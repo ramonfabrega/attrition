@@ -1419,14 +1419,18 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5196's rule, on the tree with item 5193 merged: 5313 -> 7967
         // (units; world 9708, guys 9707), items whole 24,001 of 24,001. The
         // standing turn reads `guy_flags & 2` whole: a pair of pushes that
-        // cancel still takes the body's turn (RECGAME §79). Not read here.
+        // cancel still takes the body's turn (RECGAME §79). Item 5197's
+        // rule: 7967 -> 9707 (units 8,500 -> 9,707 agreeing): a captured
+        // city's old centre leaves its city before it closes, so who 6's
+        // Town `6/2062`'s arrow on the Light Horse `5/128` on 7966 takes no
+        // Obsidian term, 5 not 6 (RECGAME §84).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                8500, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
+                9707, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
             ],
             first: &[
-                ("units", (7967, Some(3563011188), 1768111219)),
+                ("units", (9707, Some(3812852923), 3138684089)),
                 ("builds", (9789, Some(2553903699), 398162500)),
                 ("ammo", (9791, Some(607230506), 2233506217)),
                 ("deaths", (9795, Some(862221671), 371225958)),
@@ -1469,25 +1473,28 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // re-issues its leader's copied `ATTACK 1/46` (uid 323, dead), and
         // `Group::action_attack@00712490` asks only `whom >= 0`; group 387's
         // `order_num` 51 -> 52 and its 83 members' head `ATTACK`, as theirs.
+        // Item 5203 (RECGAME §82): 11124 -> 13677 (units and guys; world
+        // 13679), items and goods whole. `do_move@005f7b30`'s captain
+        // retarget reads `near` by its number: `4/284` (TI 136) on 11123
+        // retargets to the holder of `7/116` (uid 647) where our slot held
+        // the dead uid 595, and its chase and attack go as theirs'.
         moved: Some(super::held_out::Score {
             states: 14511,
             agreed: [
-                11124, 11134, 14511, 11125, 11125, 11148, 11125, 11126, 11153, 12798, 11423, 11126,
+                13677, 13693, 14511, 13681, 13776, 13773, 13677, 13699, 13704, 14511, 14511, 13679,
             ],
             first: &[
-                ("units", (11124, Some(2060472649), 3454153281)),
-                ("builds", (11134, Some(3065009757), 3394197549)),
-                ("ammo", (11125, Some(1628293993), 4192586650)),
-                ("deaths", (11125, Some(1523960767), 1254149054)),
-                ("groups", (11148, Some(3843290475), 2158360095)),
-                ("guys", (11125, Some(4075935577), 3967604643)),
-                ("leaders", (11126, Some(3625773459), 3635079851)),
-                ("cities", (11134, Some(316277698), 3263562671)),
-                ("items", (12798, Some(2880447568), 2219646827)),
-                ("goods", (11423, Some(3058148927), 932619871)),
-                ("world", (11126, Some(1254509018), 2586069084)),
+                ("units", (13677, Some(990309574), 2515529320)),
+                ("builds", (13690, Some(49544431), 1072561357)),
+                ("ammo", (13681, Some(1403996715), 1971669227)),
+                ("deaths", (13776, Some(1869155241), 3053328872)),
+                ("groups", (13685, Some(3606301972), 1457769747)),
+                ("guys", (13677, Some(156211853), 469408519)),
+                ("leaders", (13690, Some(2136071532), 3266108776)),
+                ("cities", (13690, Some(1640436246), 1215828478)),
+                ("world", (13679, Some(1870112751), 2504960097)),
             ],
-            over: None,
+            over: Some(14236),
         }),
     }),
     // run2370: row 85
@@ -1519,19 +1526,22 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // near is past the quarter of 526,315, and American who 2's
         // make-list offer of Versailles drops, as theirs: leaders 2560 ->
         // 9451, the first parting units and guys 9328; items whole; ours no
-        // longer over on 9909.
+        // longer over on 9909. Item 5201 (`docs/RECGAME.md` §81): who 1's
+        // bribe on the tick from 9327 leaves the copy `1/88`'s trackless crew
+        // on the unit's angle (1927872512) where guy 0 takes the old figure's
+        // (-2029096344), as theirs: units and guys 9328 -> 9441.
         moved: Some(super::held_out::Score {
             states: 13333,
             agreed: [
-                9440, 9451, 13333, 9441, 9458, 9449, 9440, 9451, 9457, 13333, 10119, 9446,
+                9441, 9451, 13333, 9441, 9458, 9449, 9441, 9451, 9457, 13333, 10119, 9446,
             ],
             first: &[
-                ("units", (9328, Some(2896534112), 3834092048)),
+                ("units", (9441, Some(2484896466), 70091466)),
                 ("builds", (9451, Some(3656382325), 2500786305)),
                 ("ammo", (9441, Some(1409189518), 3614279163)),
                 ("deaths", (9458, Some(1803468240), 829468548)),
                 ("groups", (9449, Some(763457712), 2883416235)),
-                ("guys", (9328, Some(4076187904), 4232622256)),
+                ("guys", (9441, Some(220920388), 2484402748)),
                 ("leaders", (9451, Some(2392182525), 1120587408)),
                 ("cities", (9455, Some(1499969847), 3164256535)),
                 ("goods", (9879, Some(530409157), 864904909)),

@@ -10260,7 +10260,8 @@ through its stored clock keeps the offer, and its President beside it drops the 
 `constr_time` turns it red on the second assert; `tools/mutate.py`, `mutation: held — zsh exited 101`.
 
 **After.** `print_ranges … 2558 13333` reads 0 ranges: the record holds sets to 8370, where the tracer's 20 GiB
-cap ended it, so every line agrees on 2558 to 8370. The next word, **9328** (units, guys), lies past the record.
+cap ended it, so every line agrees on 2558 to 8370. ~~The next word, **9328** (units, guys), lies past the record.~~
+Taken (run2383, the pass) and built: §81, row 85 to 9441.
 
 **Diff-backed**: every line through 9327 on row 85, and the make-list on 2560. That the President arm is the one that
 applied to `5/2028` is read from the listing (the only arm a French wonder reaches) and the closed print, not from a
@@ -10462,3 +10463,148 @@ refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 
   building.
 
 **The next word, 11124** (units). run2378's ranges end at 6833, so the next word needs a ranges take.
+
+## 81. Parity held out, twenty-first: row 85 from 9328, a bribed unit's trackless crew face the unit's angle (item 5201)
+
+**Row 85's first parting moves 9328 → 9441** (units, guys and ammo; world 9446, groups 9449, builds and leaders 9451,
+cities 9455, deaths 9458, goods 9879, items and walls whole), on run2370 (Great Lakes, Industrial start, the Huge map
+with eight seats). Row 105 held as pinned. Re-pinned with `repin_held.py --row 85 --write`.
+
+**The value diff, 9328** (run2383, `print_ranges … item5178-row085-24000.rcx run2383/map-14 9326 9328 --all`): 9326
+and 9327 agree on every line. On 9328 four ranges part, the units line's and the guys line's copies of two figures of
+who 1's unit record 88 (TypeIndex 269, land, four figures, at (641, 38567)), which neither side prints on 9327. Guys 1
+and 3 have no track (`gpiece` 19227 and 44571). Ours has their `angle` and `des_angle` −2029096344; theirs has
+1927872512 for both, with `last_angle` 1927872512 on both sides. Guy 0 reads `angle` −2029096344, `last_angle` and
+`des_angle` 1927872512 on both sides; guy 2 (track (−96, 144)) reads 1927872512 on both. The unit's `angle` (`+0x50`)
+is 1927872512 and `dest_angle` 1431655765 on both.
+
+`--rec units:88` over 9324 to 9340: from 9329 guy 0 turns (2146566760, then 2027262568) and the trackless crew turn
+with it on both sides. Every field of the unit agrees from 9329.
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5201`, committed and reverted whole, put a backtrace in
+`guy_set_angle` and `do_turn_anim` for who 1's 88. It fired once, on the tick from 9327: `work → do_cast →
+do_cast_targeted → cast_bribe_unit → unit_swap_team → copy_figure → set_new_location_turning → guy_set_angle`, the
+angle 1927872512 with the snap. Unit 88 is the copy who 1's Bribe made, and its birth is why 9327 prints no record 88
+of who 1.
+
+**The listing.** `Unit::swap_team@006118d0` sets the copy down with `set_new_location(…, 1, 1)`. Its `param_4` arm
+calls `Guy::set_angle(guy 0, angle, 1)`, and `Guy::set_angle@005d9010:64` snaps every crew figure from the type's
+`+0x304` up to the same angle, `angle` and `last_angle` both (`set_angle(crew, des_angle, 1)`), with `des_angle`
+written at `:28`. The per-guy loop that follows (`006118d0:81`–`105`) copies the old figure's `angle` (`+0x18`) back
+onto the squad alone, `0 .. guy_mark`, which is guy 0. Nothing turns the crew to it. `Guy::do_turn@005d97a0:37`
+turns a trackless crew figure with guy 0 on guy 0's next turn, which `Guy::move`'s standing arm makes on the next
+frame because guy 0's `des_angle` is not its `angle`. This crate printed a trackless crew figure with guy 0's
+facing always (`guy_record_bytes`), which is true from any turn or snap of guy 0 and false between the copy and the
+next turn.
+
+**Built.** [`Guy::own_angle`] (`crates/sim/src/units/anim.rs`) holds a trackless crew figure's own `angle` while it is
+not guy 0's. `copy_figure` (`crates/sim/src/spells/bribe.rs`) sets it to the unit's `angle` on the live arm when that
+differs from the copied facing. The guys line prints it as `angle` and `des_angle`. It is cleared by guy 0's
+`do_turn` (`Sim::do_turn_anim`), by the movement step when guy 0's facing moved (the trackless crew's late heads),
+by a snapping crew loop (`Sim::crew_des`) and by `seat_guys`. The heads take `last_angle` from it while it stands,
+and `update_gpiece`'s trackless → tracked arm starts the new body facing it.
+
+**Test**: `a_bribed_unit_s_trackless_crew_face_the_unit_s_angle` (sim, `spells/cast/tests.rs`). **Mutation**: the
+copy's crew left with no own angle fails it on guy 1's `angle`; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … run2383/map-14 9326 9445` reads nothing on 9328 to 9440. The score test reads units and
+guys 9,440 → 9,441 states agreeing, of 13,333.
+
+**Diff-backed**: guys 1 and 3's `angle` and `des_angle` on 9328, and the turn with guy 0 from 9329, on row 85. That
+the crew loop snaps before the squad's copy is read from the listing.
+
+**Not established.**
+- A copy whose guy 0 does not turn on its next frame (its `guy_flags & 2` set by a push, say): the crew would keep
+  their own angle into a second frame, and ours clears it only on guy 0's turn or a snap. No row has reached it.
+- A tracked crew figure that loses its track keeps its own `angle` in the original (`Guy::update_gpiece@005d8530`
+  writes none). Ours' `update_gpiece` tracked → trackless arm does not carry it (§76 carries only the point).
+- The bribe's target's owner, and why who 1's caster cast on 9327, are not read. Both sides agree on the cast.
+
+**The next word, 9441** (units, guys, ammo). On 9441 `print_ranges … 9326 9445` parts who 1's record 24 (slot 447,
+TypeIndex 100, at (1128, 35832)) on guy 0's `cur_anim` (ours 12, theirs 13), who 5's record 164 (slot 1817,
+TypeIndex 137, at (62664, 32952)) on `end_time` (ours 44, theirs 34) and `cur_anim` (1, 0), who 5's record 181 (slot
+2137, TypeIndex 100) on `cur_anim` (11, 13), and ammo record 4's landing (`land_x`/`land_y` (63933, 29950) ours,
+(63925, 29956) theirs). run2383's ranges cover it.
+
+## 82. Parity held out, twenty-first: row 65 from 11124, a captain's `near` is read by its number (item 5203)
+
+**The value diff, 11124** (run2385, `print_ranges … item5178-row065-24000.rcx run2385/map-7 11120 11124 --rec
+units:284`): 11120 to 11123 agree. On 11124 fourteen ranges part, all in who 4's unit record 284 (TI 136, at
+(33720, 66552)). Ours: `collide_frame` 11123, `collide` 24, four orders `[MOVE, ATTACK 7/38 uid 615, ATTACK_TO,
+GUARD]`, `orders_x`/`orders_y` (34872, 64248), path 18. Theirs: `collide_frame` 11122, `collide` 23, orders
+`[ATTACK 7/116 uid 647, ATTACK_TO, GUARD]` (the print shifts where the kinds differ), `orders_x`/`orders_y` the
+unit's own cell, `dest_angle` none, path 16. `7/38` and the collider `4/261` agree on both sides on every state of
+the window. The unit's `near_o`/`near_who` read `116`/`7` on both sides from 11121.
+
+**Which side acted: theirs.** run2386's packet at logger frame 11123, with `step4.py` running the tick's two
+halves and a hook on `Unit::kill_current_order@005e2cb0`, makes one kill on the unit. It comes from
+`Unit::change_target@005e36c0`, called from `Unit::do_move@005f7b30` at `005f8216` with `(38, 7, 116, 7)`. This is
+the captain retarget (`docs/COMBAT.md` §37.2): the unit is a captain from 11123 on both sides, and `near` is in
+reach. `change_target` rewrites the action's target to `7/116` and pops the chase above it.
+
+**Why ours did not.** A probe on ours' arm (reverted whole) printed `captain` true on 11123 and
+`active(near)` false. Ours keeps `near` as the slot its search found, `Unit(3939)`, which holds `7/116`'s uid 595,
+now dead. The original keeps the **number** (`UnitData +0x34`/`+0x36`) and reads `objects[near_who][near_o]`
+(`do_move@005f7b30:252`–`:283`). After the death the number was handed on to uid 647, which is alive, in reach, not
+a poor target and admitted. That is the holder theirs' `change_target` writes (the order's uid `0x287`).
+
+**Built.** `Sim::near_holding` (`units/store.rs`) answers `object_holding(near_who, near_o)`, and `do_move`'s
+captain retarget reads `near` through it. A `Built` row in `core/sibling_reads.rs` (4.28; read 129 → 130 of 134 →
+135, agreeing 114 → 115). Test `a_captain_s_near_is_the_holder_of_its_number_not_the_dead_slot`. The mutation
+restoring the slot read is held (`mutate.py`, `print_ranges … run2385/map-7 11122 11126` exits 1, 298 ranges).
+
+**After.** `print_ranges … run2385/map-7 11120 11400` reads 0 ranges differ. The score test re-pinned row 65 with
+`repin_held.py --row 65 --write`: units 11124 → 13677, guys 11125 → 13677, world 11126 → 13679, ammo 11125 →
+13681; items and goods whole to 14,511. Row 45 holds as pinned.
+
+**What is not established.**
+- `near`'s other readers keep the slot: `Unit::work`'s arm in `orders/think.rs` (`unit.near`) and a building's
+  `near` (`combat/fight/projectiles.rs`, `air.rs`). None is read at its address here (5203a).
+- The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
+  14510. That is past the parting on 13677 and not read here.
+
+**The next word, 13677** (units and guys). run2385's ranges run to 14509.
+
+## 84. Parity held out, twenty-first: row 45 from 7967, a captured city's old centre leaves its city before it closes (item 5197)
+
+**Row 45's first parting moves 7967 → 9707** (units; guys already 9707, world 9708), on run2368 (Great Sahara, age 1,
+the Huge map with eight seats). Read on run2384's ranges (7963 to 13283); no take.
+
+**The value diff, 7967** (`print_ranges … item5178-row045-24000.rcx run2384/map-7 7963 7967 --all`): 7964 to 7966
+agree. On 7967 units record 128, who 5's Light Horse `5/128` (TI 209, land, uid 174), reads `damage` 15 → 21 ours and
+15 → 20 theirs, `damage_frac` 0 on both. Both write `damage_frame` 7966, `damage_who` 6 and `damage_o` 2062.
+
+**What struck it.** Ammo record 20 (`owner` 6, `o` 2062, aimed at `whom` 5 `ox` 78, launched at (30663, 38694),
+`total_time` 24) lands on 7966 and strikes `5/128` instead. who 6 holds no object 2062 on 7964 to 7967. The building
+at the launch point is `5/2075`, type 415 (`TOWN`, 0x19f), `founder` 6, `damage` 2740 of 2750: who 6's Town, captured
+and handed over with ten hit points while its arrow was in flight. Both sides price the blow on the closed slot
+(`docs/COMBAT.md` §7.1).
+
+**The sum.** A probe on `do_damage_round` (`RON_PROBE_5197`, reverted whole) printed ours' inputs: `attack_of` 100,
+the type's 90 and `build_attack_terms` 10 (who 6 holds Obsidian, `OBSIDIAN_ARCHERS_ATTACK × 10`), the target's
+armour 4, net 6. `BuildData::attack@0062e610` adds its garrison terms only past `flags & 0x20 && city >= 0`.
+`Cities::capture_city@00733380:1157` reads the old record's building, and `:1170` writes its `+0x72` to `0xffff`
+before `:1171`'s `close(5)`. So theirs' closed slot has no city and prices the arrow at 90, net 5. Ours kept the
+city (`close_city` clears its members, and the centre is not one of them).
+
+**Built.** `Sim::capture_city` (`crates/sim/src/cities/city.rs`) reads the old centre off the record at entry and sets
+its `city` to `None` before its close. `close_building_for`'s city arm already took its border-fix branch for the
+closed record, so the close is unchanged. The probe, re-run, printed attack 90 and dmg 5, and 7966..7967 read 0
+ranges differ.
+
+**Test**: `a_captured_city_s_old_centre_takes_no_garrison_term` (sim, `cities_tests.rs`): an Obsidian holder's city
+centre reads 10 live and 0 once captured and closed. **Mutation**: the `city = None` write removed;
+`tools/mutate.py`, `mutation: held — zsh exited 101` (`+0x72 is −1`, left `Some(0)`).
+
+**After.** `print_ranges … run2384/map-7 7966 9800` reads units and guys first parting on 9707.
+
+`docs/CITIES.md` §7.3 step 8 is not amended: `## 7. Capture` stands at its size ceiling. This paragraph is that
+step's `:1170`.
+
+**What is not established.**
+- Whether a captured fort or Tower (`swap_team` with no city) leaves anything on its closed slot that a later round
+  reads. No row reaches one.
+
+**The next word, 9707** (units, guys). who 5's `5/235` and `5/236` (TI 133) each take an `ATTACK` (10) on who 2's
+`2/82` (uid 114) in ours and `2/40` (uid 67) in theirs; `5/236`'s path and `order.move` follow. run2384's ranges cover
+it.
