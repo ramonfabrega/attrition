@@ -10162,7 +10162,169 @@ no point is read from the listing.
 - What swapped the pieces on 10203 (the unit's `unit_masks & 0x80000` did not change) is not read. Both sides agree
   on the pieces.
 
-**The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.
+~~**The next word, 11819** (units). run2361's ranges end at 10295, so the next word needs a ranges take.~~ Taken
+(run2381) and built: §77, row 30 whole.
+
+**The next word, 10203** (units, guys). run2361's ranges end at 10295, so the next word's widening is on disk.
+
+## 77. Parity held out, twentieth: row 30 from 11819, a repair find on an ally's building is read as my own number (item 5199)
+
+**Row 30 is whole: 13,715 of 13,715 states on all twelve lines**, on run2348 (East Indies, age 5). Before this it
+parted on 11819 (units; guys and ammo 11820, world 11821, builds and groups 11825, leaders and cities 11826, deaths
+11835, goods 13334). Row 10 held as pinned. Re-pinned with `repin_held.py --row 30 --write`.
+
+**The value diff, 11819** (run2381, `print_ranges … item5145-row030-24000.rcx run2381/map-18 11815 11820 --all`):
+11816 to 11818 agree on every line. On 11819 units record 161 parts. That is who 7's Citizen in slot 3648
+(TypeIndex 50, land, uid 466), standing at (48408, 32184). It finished its walk on 11818 with `orders.count` 0 on
+both sides. On 11819 ours has `orders.count` 2: a move to `orders_x`/`orders_y` (48072, 33960) and an order with a
+target. Ours also has `unit_masks` 8651784 (theirs 8650760, `0x400` in ours alone) and a new `dest_angle`. Theirs has
+0 orders and stays at (48408, 32184). It prints `idle` 4 and takes its first order on 11855.
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5199`, committed and reverted whole, caught the enqueue. On
+the tick that makes state 11819, `work → do_idle → think_peasant → find_repair_spot → swarm_around_last` queues
+`Repair` on who 5's `5/2100` (our slot 579, at (48000, 34368), `damage` 49). The same probe printed every one of who
+7's repair finds in the game. The first 51 are all its own buildings, and this one on 11818 is the first that is
+an ally's.
+
+**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
+returns the object number and leaves the owner in `this->find_who`. `Unit::find_repair_spot@00604320` never reads
+`find_who`. The tile test reads `objects[this->who][o]` (`field_0x14 + who × 0x1c`, then `+0x10`/`+0x14`), and the
+swarm is `action_swarm_around(o, this->who, QUEUE_LAST, REPAIR, 0)`. So an ally's find names my own object of that
+number. `Group::action_swarm_around@0070fbe0` returns with no order when that object's `+8 & 1` is clear.
+`find_repair_spot` still returns 1, so `think_peasant`'s AI arm stops there (§5.10 of `docs/ORDERS.md`: `find_build_spot
+or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.
+
+**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
+is not mine, it takes my building of that number: the last occupant of my number's slot. The tile test reads that
+building's position. A dead occupant answers `true` with no order. A number I never used answers `true` with no
+order (a `SEAM`: the original reads a never-initialised slot's position).
+
+**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
+repairing the find itself (`if true`) fails it on its no-order assert; `tools/mutate.py`, `mutation: held — zsh
+exited 101`.
+
+**After.** `print_ranges … 11816 13714` reads 0 ranges. The score test reads 13,715 of 13,715 on every line.
+
+**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. The
+listing alone backs the swarm on my own live building of the same number, which no row has reached.
+
+**Not established.**
+- What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
+  the slot holds an object. If its tile failed the test, the answer would be 0 and `find_gather_spot` would run.
+  Here theirs stayed idle, which fits 1.
+- What gave theirs' citizen its order on 11855 is not read. Both sides agree from there to the close.
+- Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
+  have not been listed.
+
+## 78. Parity held out, twenty-first: row 85 from 2560, a rival's wonder quarter is of its live clock (item 5195)
+
+**Row 85's first parting moves 2560 → 9328** (units and guys; world 9446, cities 9455, ammo 9441, groups 9449,
+builds and leaders 9451, deaths 9458, goods 9879), on run2370 (Great Lakes, Industrial start, the Huge map with
+eight seats). Items become whole, 13,333 of 13,333, beside walls: 2 of 12 lines. Ours is no longer over on 9909:
+it is over on 13333, the tick after the original's close on 13332, won by team 3 (`won` 0xa0, `defeated` 0x5f,
+victory type 1, defeat type 5), so `GAME_END` (81, 84) → (82, 84). Re-pinned with `repin_held.py --row 85 --write`.
+
+**The booking's mechanism was not the leaf.** The solve's two-byte fits all named leaders record 0's
+`who..ally_mask` range, which is the whole `LeaderData` image from `who`, not its alliances. The ranges name record
+2's `make_list`.
+
+**The value diff, 2560** (run2379, `print_ranges … item5178-row085-24000.rcx run2379/map-14 2558 2560 --all`):
+2558 and 2559 agree on every line. On 2560 three ranges part, all leaders record 2 (who 2, the American computer,
+team 0), `make_list[k]` 307 to 309, as (`t`, `val`):
+
+| k | ours | theirs |
+|---|---|---|
+| 307 | 536 Versailles, 228,571 | 535 Angkor Wat, 228,571 |
+| 308 | 535 Angkor Wat, 228,571 | 533 Porcelain Tower, 152,380 |
+| 309 | 533 Porcelain Tower, 152,380 | 530 Colosseum, 152,380 |
+
+Every other field of the three entries agrees (`escrow` 1, `city` 2, `cat` 8). Theirs' list is ours' without
+Versailles (TypeIndex 536, `BASE_BUILDTYPES` 414 + 122 in `buildingrules.xml`). The values agree wherever both hold
+an entry, so the difference is a predicate, not a price.
+
+**The sites.** `--rec builds:-1` on 2560 holds two Versailles sites, equal on both sides: who 1's `1/2034` (unstarted,
+`job_counter` 0, `frame_started` −1) and who 5's `5/2028` (`job_counter` 156,328, `constr_time` 700,000, 22 %). Who
+1 and who 5 are rivals of who 2 (teams 0, 1, 0, 1, 2, 3, 2, 3). Who 5 is French (tribe 10).
+
+**The listing.** `Leader::create_buildings@006c1be0`'s wonder branch walks every seated leader. A rival with the
+type queued drops it when a site's `job_counter (+0x48) / vslot +0x18c(0)` passes `0.25`. Build vslot `+0x18c` is
+`BuildData::construct_time@0062d5c0` (`vtables.txt`): the live clock, the stored `+0x50` with the American first
+wonder, the Hanging Gardens, the President near and the Iroquois senate applied. For a French wonder only the
+President arm can apply: `700,000 · 100 / (THEPRESIDENT_BUILDING_SPEED 33 + 100)` = 526,315, and 4 · 156,328 =
+625,312 is past it. Ours divided by the stored 700,000, under it, and kept the offer.
+
+**Built.** `wonder_value`'s rival arm divides by [`Sim::construct_time_of`], the clock `rival_wonders` already reads
+(item 5106), cross-multiplied in `i64` (`crates/sim/src/ai/ai_build.rs`). Test:
+`a_rival_s_quarter_is_of_its_live_clock_with_its_president_near` (sim, `ai/ai_build/tests.rs`): a rival's site 22 %
+through its stored clock keeps the offer, and its President beside it drops the offer. Mutation: the divisor back at
+`constr_time` turns it red on the second assert; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**After.** `print_ranges … 2558 13333` reads 0 ranges: the record holds sets to 8370, where the tracer's 20 GiB
+cap ended it, so every line agrees on 2558 to 8370. The next word, **9328** (units, guys), lies past the record.
+
+**Diff-backed**: every line through 9327 on row 85, and the make-list on 2560. That the President arm is the one that
+applied to `5/2028` is read from the listing (the only arm a French wonder reaches) and the closed print, not from a
+probe of ours' clock on that site.
+
+**Not established.**
+- The original's compare is `float` (`__real_3e800000 < (float)job / (float)time`). Ours is the exact rational. The
+  two part only where the quotient's rounding lands on the other side of 0.25 (the same `SEAM` as `rival_wonders`).
+- The ally arm (`num_queued[t]` of an ally, the type dropped whatever the progress) is unchanged and was not read
+  against the listing here.
+
+## 79. Parity held out, twenty-first: row 105 from 6485, two pushes that cancel still take the body's turn (item 5196)
+
+**Row 105's first parting moves 6485 → 7749** (deaths; units, builds, ammo and guys 7974, world 7978, leaders 7980,
+groups 7983, cities 7986, goods 8138, items 10192), on run2371 (East Indies, Modern start, the Huge map with eight
+seats). Ours' game no longer ends on 16015 before the original's close on 17337. Re-pinned with `repin_held.py --row
+105 --write`. Row 85 holds as pinned on the same score. **Row 45 moves 5313 → 7967** on the tree with item 5193 merged
+(units; items whole). Not read there.
+
+**The value diff, 6485** (run2380, the ranges take from 6481; `print_ranges … item5178-row105-24000.rcx
+run2380/map-18 6481 6486`). 6482 to 6484 agree on every line. On 6485 units, ammo and guys part, and nothing of it is
+the solve's two fits:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| `2/2167`, `2/1650` (TI 294, air) | `order.air.cruising_alt` | 1700, 1500 | 1600, 1700 |
+| `4/0`, slot 1321 (TI 272, land) | guy `angle`, `cur_anim` | 123348992, 0 | 505123840, 8 |
+| `7/849` (TI 245) | `order.move.pause` | 3 | 1 |
+| ammo 3 to 27 | `land_x`, `land_y`, the spline | … | … |
+
+**The direction: ours drew once more, early in the tick.** Theirs' draws on trace frame 6484 (`report.py … draws 6484`,
+run2380) are 182 on the game's generator. Ours' are 185 (a probe on `Rng::get` behind `RON_PROBE_5196`, committed and
+reverted whole). The seed entering the tick is `fb1f3487` on both sides. The sites line up one for one through
+`GameDaemon::calc_market`'s three. Then ours spends one draw theirs does not:
+`guy_set_anim < do_turn_anim < guys_follow_on < process_movement_on` for `4/0`. Every later draw is one value off.
+The three aircraft's `cruising_alt` and the scatter's landings are those draws. Two gaia birds' walk coins (`9/16`,
+`9/18`, TI 402) then roll the other way and spend two more `walk_variant` draws, which is the 185.
+
+**Why ours turned.** On 6484 both dumps hold `4/0` idle on its point, no order, `collide_frame` 6483 with `4/93`, and
+the guy's `angle` 505123840 against its `des_angle` −515964928. **Both print `guy_flags` 10, bit 2 set.**
+`Guy::move@005d9240`'s at-des arm reaches `turn_towards` only behind `guy_flags & 2` clear (`LAB_005d9362`), so theirs'
+body stands. Ours gated on the facing against `frame_facing`. A probe on `push_turn` named what set the bit on 6483,
+after `4/0`'s own walk. Two boat-collision pushes (`detect_boat_collision → turn_idle`) turned the guy 505123840 →
+696011264 on a bearing of 1618804736, then 696011264 → 505123840 on −515964928. Each `Guy::do_turn` moved the angle,
+so each set the bit (`Movement::turned`). The pair left the facing back on `frame_facing`, so ours read no turn.
+
+**Built.** `process_movement_on` reads `Movement::turned` before its head clears it. The gate is now the facing off
+`frame_facing` **or** a push since the last clear (`crates/sim/src/movement/step.rs`). Test:
+`two_pushes_that_cancel_still_take_the_body_s_turn` (sim, `movement/collide/tests.rs`). A standing unit pushed away
+and back keeps its facing for one walk and turns on the next. Mutation: dropping the push half (`pushed && false`)
+turns the body to 894784853 (`tools/mutate.py`, `mutation: held — zsh exited 101`).
+
+**Diff-backed**: every line through 7748 on row 105; both dumps' `guy_flags` 10 on 6484; the 182 seeds against ours'
+first 182. Read from ours' probe alone: the two pushes and their angles. Theirs' pushers are not named; the bit's
+being set is the dump's.
+
+**Not established.**
+- Which units pushed `4/0` on 6483 in either walk. The probe named the arm (`turn_idle`), not the pusher.
+- Whether any other reader of the facing against `frame_facing` stands for `guy_flags & 2`. `body_follow`'s
+  `turned_this_frame` takes the new value. No other reader was found.
+
+**The next word, 7749** (deaths). `print_ranges … run2380/map-18 7745 7750`: 7745 to 7748 agree. On 7749 two
+records part, deaths 71 and 74, at bytes 8, 12 and 16 of `first_frame..unit_crew`: ours `0xb4`, `0x1e`, `0xa2`,
+theirs `0x9d`, `0x16`, `0xa1`. The same on 7750. Units part on 7974. run2380's ranges cover both.
 
 ## 80. Parity held out, twenty-first: row 65 from 6583, a group attack on a dead unit's slot is issued (item 5200)
 

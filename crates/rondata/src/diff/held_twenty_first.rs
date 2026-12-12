@@ -1416,7 +1416,29 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5196's rule, on the tree with item 5193 merged: 5313 -> 7967
+        // (units; world 9708, guys 9707), items whole 24,001 of 24,001. The
+        // standing turn reads `guy_flags & 2` whole: a pair of pushes that
+        // cancel still takes the body's turn (RECGAME §79). Not read here.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                8500, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
+            ],
+            first: &[
+                ("units", (7967, Some(3563011188), 1768111219)),
+                ("builds", (9789, Some(2553903699), 398162500)),
+                ("ammo", (9791, Some(607230506), 2233506217)),
+                ("deaths", (9795, Some(862221671), 371225958)),
+                ("groups", (9807, Some(1458702546), 3898277896)),
+                ("guys", (9707, Some(2661282500), 2300900135)),
+                ("leaders", (9789, Some(914860144), 236497006)),
+                ("cities", (9789, Some(331606492), 1560209870)),
+                ("goods", (10302, Some(1373219864), 1459072152)),
+                ("world", (9708, Some(2842142438), 2844894950)),
+            ],
+            over: None,
+        }),
     }),
     // run2369: row 65
     Some(super::held_out::FirstScore {
@@ -1491,7 +1513,32 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(9909),
         },
-        moved: None,
+        // Item 5195 (`docs/RECGAME.md` §78): `wonder_value`'s rival quarter
+        // reads the live clock, `construct_time(0)`. On 2560 French who 5's
+        // Versailles `5/2028` (156,328 of a stored 700,000) with its President
+        // near is past the quarter of 526,315, and American who 2's
+        // make-list offer of Versailles drops, as theirs: leaders 2560 ->
+        // 9451, the first parting units and guys 9328; items whole; ours no
+        // longer over on 9909.
+        moved: Some(super::held_out::Score {
+            states: 13333,
+            agreed: [
+                9440, 9451, 13333, 9441, 9458, 9449, 9440, 9451, 9457, 13333, 10119, 9446,
+            ],
+            first: &[
+                ("units", (9328, Some(2896534112), 3834092048)),
+                ("builds", (9451, Some(3656382325), 2500786305)),
+                ("ammo", (9441, Some(1409189518), 3614279163)),
+                ("deaths", (9458, Some(1803468240), 829468548)),
+                ("groups", (9449, Some(763457712), 2883416235)),
+                ("guys", (9328, Some(4076187904), 4232622256)),
+                ("leaders", (9451, Some(2392182525), 1120587408)),
+                ("cities", (9455, Some(1499969847), 3164256535)),
+                ("goods", (9879, Some(530409157), 864904909)),
+                ("world", (9446, Some(1082216736), 1936478124)),
+            ],
+            over: None,
+        }),
     }),
     // run2371: row 105
     Some(super::held_out::FirstScore {
@@ -1516,7 +1563,31 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(16015),
         },
-        moved: None,
+        // Item 5196: 6485 -> 7749 (deaths; units, ammo and guys 7974). Who
+        // 4's `4/0` (TI 272, land) is pushed twice after its walk on 6483,
+        // 505123840 -> 696011264 -> 505123840: the facing is back on
+        // `frame_facing` and `guy_flags & 2` stands (10 on both dumps of
+        // 6484), so `Guy::move`'s standing turn is skipped, as theirs.
+        moved: Some(super::held_out::Score {
+            states: 17338,
+            agreed: [
+                7974, 7981, 17338, 7976, 7854, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
+            ],
+            first: &[
+                ("units", (7974, Some(719474684), 1429099766)),
+                ("builds", (7974, Some(2503348921), 1682051769)),
+                ("ammo", (7974, Some(3280849412), 2683029933)),
+                ("deaths", (7749, Some(3036578557), 2305721021)),
+                ("groups", (7983, Some(2945684980), 1345623541)),
+                ("guys", (7974, Some(1051235834), 2137299458)),
+                ("leaders", (7980, Some(498589532), 2541870930)),
+                ("cities", (7986, Some(90518083), 1391538765)),
+                ("items", (10192, Some(1), 975635520)),
+                ("goods", (8138, Some(3746912849), 3753335313)),
+                ("world", (7978, Some(660203924), 3079203837)),
+            ],
+            over: None,
+        }),
     }),
     // run2372: row 125
     Some(super::held_out::FirstScore {

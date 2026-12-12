@@ -102,6 +102,58 @@ fn find_repair_spot_is_a_tier_arm_and_takes_the_nearest_damaged_building() {
     );
 }
 
+/// **An ally's find is read as my own number** (item 5199,
+/// `find_repair_spot@00604320`, `docs/RECGAME.md` §77): the search keeps
+/// an ally's damaged building, but the tile test and the swarm address
+/// `objects[this->who][o]`. With no live building of mine on that number,
+/// `action_swarm_around` refuses and the answer is still 1: run2381's who 7
+/// Citizen `7/161` finds who 5's `5/2100` on 11818 and stands idle until
+/// 11855, where ours sent it to repair. With one, the repair is on mine.
+/// Made to fail by repairing the find (the first `none` assert falls).
+#[test]
+fn an_ally_s_damaged_building_is_read_as_my_own_number() {
+    let mut world = World::new(60, 60);
+    world.fill_region(
+        crate::world::Terrain::Land,
+        crate::world::Cell::new(0, 0),
+        crate::world::Cell::new(59, 59),
+    );
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, world, 3);
+    sim.make_allies(1, 2);
+    let citizen = sim.add_unit_type(crate::UnitType {
+        hits: 10,
+        worker: Worker::Citizen,
+        ..crate::UnitType::default()
+    });
+    let theirs = sim.add_building(2, Pos::new(0x1000, 0x1000), 1);
+    sim.buildings[theirs].active = true;
+    sim.buildings[theirs].damage = 5;
+    sim.buildings[theirs].index = 2100;
+    let mut u = crate::Unit::new(1, 0, Pos::new(0x1400, 0x1000), 10);
+    u.ty = Some(citizen);
+    u.on_map = true;
+    let u = sim.add_unit(u);
+    sim.cities.nation[1].human = false;
+    sim.ai.lobby.difficulty = 2;
+    assert!(sim.is_ally(1, 2));
+    assert!(sim.find_repair_spot(u), "the find answers 1");
+    assert!(
+        sim.units[u].orders.is_empty(),
+        "no live 1/2100: the swarm refuses, no order"
+    );
+    let mine = sim.add_building(1, Pos::new(0x1800, 0x1000), 1);
+    sim.buildings[mine].active = true;
+    sim.buildings[mine].index = 2100;
+    assert!(sim.find_repair_spot(u));
+    assert!(
+        sim.units[u]
+            .orders
+            .iter()
+            .any(|o| matches!(o.body, Body::Repair(b) if b == mine)),
+        "the repair is on my own 1/2100"
+    );
+}
+
 /// **A human builder's failed searches end in a repair, and keep the mark**
 /// (item 4859, `think_peasant@005f5760:112`–`:117`, `docs/RECGAME.md`
 /// §7.1): for a unit without `unit_masks & 0x40000`, `(0x400 or stance

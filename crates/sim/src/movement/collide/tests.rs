@@ -558,6 +558,54 @@ fn a_push_before_the_pushed_unit_s_process_takes_its_body_s_turn() {
     );
 }
 
+/// **Two pushes that turn the figure there and back still take its
+/// body's turn** (item 5196, `docs/RECGAME.md` §79). `Guy::do_turn`
+/// sets `guy_flags & 2` on each push that moves the angle, so a pair
+/// that cancels leaves the facing where the last walk put it and the
+/// bit set; `Guy::move@005d9240`'s standing `turn_towards`
+/// (`LAB_005d9362`) reads the bit, not the facing. Row 105's `4/0`
+/// (TI 272) on 6483: 505123840 → 696011264 → 505123840, `guy_flags` 10
+/// on both dumps of 6484, and theirs' body stands unturned where this
+/// crate's turned and drew once for the turn's animation.
+///
+/// Written to fail first: with the gate on the facing alone the body
+/// turns toward its heading.
+#[test]
+fn two_pushes_that_cancel_still_take_the_body_s_turn() {
+    let (mut sim, a, _b) = pair(
+        ucell_centre(Pos::new(20, 20)),
+        ucell_centre(Pos::new(30, 30)),
+    );
+    sim.units[a].movement.turning.instant_from_stop = false;
+    let mut events = Vec::new();
+    let frame = sim.frame;
+    sim.process_unit(a, frame, &mut events);
+    let start = sim.units[a].movement.facing;
+    let away = Angle(start.0.wrapping_add(0x2000_0000));
+    sim.units[a].movement.heading = Angle(start.0.wrapping_sub(0x3000_0000));
+    sim.push_turn(a, away);
+    assert_ne!(sim.units[a].movement.facing, start, "the push turned guy 0");
+    sim.push_turn(a, start);
+    assert_eq!(
+        sim.units[a].movement.facing, start,
+        "the second push turned it back"
+    );
+    assert!(sim.units[a].movement.turned, "the bit stands");
+    let frame = sim.frame;
+    sim.process_unit(a, frame, &mut events);
+    assert_eq!(
+        sim.units[a].movement.facing, start,
+        "the pushed body took its own turn as well"
+    );
+    // And the mark is spent: the next frame's body turns.
+    let frame = sim.frame;
+    sim.process_unit(a, frame, &mut events);
+    assert_ne!(
+        sim.units[a].movement.facing, start,
+        "the body never turned once the mark was cleared"
+    );
+}
+
 /// **A push after the pushed unit's walk leaves `guy_flags & 2` on the
 /// frame** (item 4453, `docs/CHECKSUM.md` §23.11). `Guy::do_turn@005d97a0:15`
 /// sets the bit on a turn that moves the angle, and only
