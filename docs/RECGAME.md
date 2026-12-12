@@ -10748,5 +10748,38 @@ the write removed; `tools/mutate.py`, `mutation: held — zsh exited 101`.
   still a SEAM. No row reaches it.
 
 **The next word, 22114** (groups alone). The checksum's first parting is groups on 22114 (the score's pair
-1770014439, 267273916). run2384's ranges end at 13283, so no range on disk covers it. A ranges take from about 22110 is the next
-row's first act.
+1770014439, 267273916). ~~run2384's ranges end at 13283, so no range on disk covers it. A ranges take from about 22110 is the next
+row's first act.~~ Taken as run2402 and built by item 5209, §88: the row is whole.
+
+## 88. Parity held out, twenty-first: row 45 from 22114, a find normalizes its slot's record when every member is dead (item 5209)
+
+**Row 45's first parting moves 22114 → whole** (groups, the twelfth line; the other eleven were whole to 24,001), on
+run2368 (Great Sahara, the Huge map with eight seats). Read on run2402's groups ranges from 22106 to the end.
+
+**The value diff, 22114** (`print_ranges … item5178-row045-24000.rcx run2402/map-7 22108 22115 --all`): 22108 to
+22113 agree. On 22114 one record parts, groups record 130 (who 2, pool slot 2, `army` −1, `stamp` 22006): `num` 1
+ours and 0 theirs, `role` 329731 (`0x50803`) ours and 0 theirs, and its member arrays (`list[0]` = 26) in ours alone.
+The member is `2/26` (TI 133), which died on the tick that makes 22105; both sides kept it listed from 22105 to 22113.
+
+**Which side acted.** Theirs: something normalized record 130 on the tick that makes 22114. `Group::normalize@00711540`
+prunes a dead member and then calls `find_role`, which writes 0 on an empty record; `Group::get_num@00714700` on a
+record with `army` −1 prunes the dead without `find_role` and would leave `role` standing. So the writer is
+`normalize` or `Groups::process@006fa210`, and slot 2's turn under `Groups::process`'s cursor is 22082 and 22146, not
+22113. Ours (probe `RON_PROBE_5209`, reverted whole): two live who-2 units, `2/22` and `2/25` (TI 133), still name
+slot 2 in `group_ptr` and are not in its list. On the tick that makes 22114 `2/22` reaches `nearby_normalize`, the
+port of `Object::find_nearby_target@00648da0`'s normalize at `649978` (decompile `:495`–`:499`). `seat_of` answers
+`None`, because no seat lists `2/22` and the one seat on slot 2 has no live member, so ours normalized nothing.
+Theirs normalizes `groups[objects[who][o] +0x80]` with no test on the record.
+
+**Built.** `Sim::nearby_normalize` (`crates/sim/src/orders/attack.rs`): when `seat_of` answers `None` and the unit's
+`group_ptr` names a slot, the slot's own record (`Sim::pool_seat`) is normalized. `print_ranges … run2402/map-7 22106
+24000` reads 0 ranges differ.
+
+**Test**: `a_find_normalizes_its_slot_s_record_when_every_member_is_dead` (sim, `groups/group/tests.rs`).
+**Mutation**: the fallback answering `None` (`.filter(|_| false)`); `tools/mutate.py`, `mutation: held — zsh exited
+101`.
+
+**What is not established.**
+- `seat_of`'s other readers. The fallback is built in `nearby_normalize` alone; every other `normalize` caller
+  (twenty-one in the executable: `Group::is_attacking_to`, `kill_group_move`, `distribute_attack`, …) that this crate
+  reaches through `seat_of` still answers nothing for a unit whose slot's members are all dead. No row reaches one.
