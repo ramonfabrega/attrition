@@ -1207,11 +1207,17 @@ pub(crate) const SITES: &[Site] = &[
         "ObjectsData::find_any_building_at@00659180",
         Built("5088 B-holder#4.27"),
     ), // 4.27
+    obj(
+        "orders/moving.rs",
+        "do_move",
+        "Unit::do_move@005f7b30:252",
+        Built("5203 near by its number"),
+    ), // 4.28
 ];
 
 /// The item's count: the sites read at their address, of the lister's
 /// total (rows; a row is one function's lines of one family).
-const READ_AT_ADDRESS: (usize, usize) = (129, 134);
+const READ_AT_ADDRESS: (usize, usize) = (130, 135);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1221,8 +1227,9 @@ const READ_AT_ADDRESS: (usize, usize) = (129, 134);
 /// building walks by `o` and by chain (item 5088); 113 with item 5087's
 /// two (A34, A19; A18's build parted two whole games); 114 with item
 /// 5200's `group_action_attack_slot`, A18 built for `finish_insert`'s
-/// case 10 alone.
-const AGREE: (usize, usize) = (114, 134);
+/// case 10 alone; 115 with item 5203's `do_move` captain retarget, `near`
+/// read by its number.
+const AGREE: (usize, usize) = (115, 135);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
