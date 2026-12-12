@@ -343,12 +343,6 @@ impl Sim {
         if who >= 8 || self.ai.lobby.reveal_map == 3 {
             return true;
         }
-        // The two leader exits, ahead of the grid: the peace pair's who=1
-        // holds the Space Program from before 5401 (run867's `leader_flags`
-        // `0xa3f03`), so its scout's region scan accepts no cell on 5564.
-        if self.sees_every_unit(who) {
-            return true;
-        }
         let Some(bits) = self.world.seen2(fx, fy) else {
             return true;
         };
@@ -358,7 +352,14 @@ impl Sim {
             .get(who as usize)
             .map_or(0, |a| a.census.ally_mask)
             | (1 << who);
-        u32::from(bits) & mask != 0
+        // The two leader exits, read only for a cell the grid leaves
+        // unseen: the answer is the same either way, and the exits scan
+        // every building and unit, where the grid is one read (item 5204:
+        // `PathFinder::calc_cost` asks it of every step, 5 to 7 % of a
+        // held-out walk). The peace pair's who=1 holds the Space Program
+        // from before 5401 (run867's `leader_flags` `0xa3f03`), so its
+        // scout's region scan accepts no cell on 5564.
+        u32::from(bits) & mask != 0 || self.sees_every_unit(who)
     }
 
     // ------------------------------------------------------------------

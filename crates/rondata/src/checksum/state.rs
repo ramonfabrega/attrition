@@ -8,15 +8,31 @@ pub(crate) fn build_pieces_with(
     look: &crate::artdata::BuildLook,
     tribes: &[crate::TribeDef],
 ) -> std::collections::BTreeMap<usize, i32> {
-    let scene = sim.observe(None);
-    let placed = crate::free::placed_buildings(&scene, look, tribes);
+    // The piece [`crate::free::placed_buildings`] would give each live,
+    // typed building of `sim.observe(None)`'s scene, read without building
+    // the scene: the piece wants only the type, the founder's nation and
+    // the age ([`sim::Sim::building_look`], which the scene's own fields
+    // are read through). A building takes the first such piece in building
+    // order under its `(owner, index)`, as the scene's `find` did. Item
+    // 5204: the whole scene was a sixth of a held-out walk.
+    let base = crate::load::BASE_BUILDTYPES;
+    let mut first = std::collections::HashMap::new();
+    for (i, b) in sim.buildings.iter().enumerate() {
+        let Some(ty) = b.ty.filter(|_| b.alive) else {
+            continue;
+        };
+        first.entry((b.owner, b.index)).or_insert_with(|| {
+            let (tribe, age) = sim.building_look(i);
+            let (style, backup) = tribes
+                .get(tribe)
+                .map_or((0, 0), |t| (t.build_continent, t.backup_build_continent));
+            look.piece(base + ty as i32, style, backup, age)
+        });
+    }
     let mut out = std::collections::BTreeMap::new();
     for (i, b) in sim.buildings.iter().enumerate() {
-        if let Some(p) = placed
-            .iter()
-            .find(|p| p.who == b.owner && p.o == b.index && b.alive)
-        {
-            out.insert(i, p.piece);
+        if let Some(&piece) = first.get(&(b.owner, b.index)).filter(|_| b.alive) {
+            out.insert(i, piece);
         }
     }
     out
