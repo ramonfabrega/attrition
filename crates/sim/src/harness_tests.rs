@@ -1527,6 +1527,47 @@ fn an_age_snaps_the_leader_s_figures_and_a_plain_tech_does_not() {
     );
 }
 
+/// **An age's snap is not a turn** (item 5211, `docs/RECGAME.md` §91):
+/// `Guy::set_angle@005d9010` writes the figure's angles and no
+/// `guy_flags`, and only `Guy::do_turn` sets the `2` that
+/// `Guy::move@005d9240:108` gates its standing turn on. So a figure the
+/// age has snapped, standing on its unit, takes the next turn an order asks
+/// for on the next frame, at once for a foot type. Row 115's Citizen `7/7`
+/// (TI 50): snapped to its move's angle after the units on 3986, turned by
+/// its gather on 3987; theirs faces the gather on 3988, ours stood a frame.
+#[test]
+fn an_age_s_snap_leaves_the_next_standing_turn_to_the_figure() {
+    use crate::tech::{TechTree, TypeDef};
+
+    let mut tree = TechTree::new();
+    let classical = tree.add(TypeDef::age("Classical Age", 0));
+    let mut sim = skirmish(4);
+    sim.set_tech_tree(tree);
+    sim.start_techs(0);
+
+    // Mid-turn when the age comes: facing north, heading east.
+    let u = sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(2, 0)), 100));
+    make_mobile(&mut sim, u, movement::Angle::NORTH);
+    sim.units[u].movement.heading = movement::Angle::EAST;
+
+    sim.gain_tech(0, classical);
+    assert_eq!(sim.units[u].movement.facing, movement::Angle::EAST);
+
+    // The order's own turn, `Unit::set_angle(a, a, 0)`: the heading moves,
+    // the figure is left to turn.
+    sim.unit_set_angle(u, movement::Angle::SOUTH);
+    assert_eq!(
+        sim.units[u].movement.body.pos, sim.units[u].pos,
+        "the age put the body on its unit"
+    );
+    sim.process_movement(u);
+    assert_eq!(
+        sim.units[u].movement.facing,
+        movement::Angle::SOUTH,
+        "a standing foot figure turns at once: the age's snap set no turn bit"
+    );
+}
+
 /// **The age's seating writes each unit's own `z` from the ground**
 /// (item 4942, `docs/RECGAME.md` §18): `Unit::set_new_location` on the
 /// unit's own point reaches `LAB_005f9033`, which writes `+0xc` from

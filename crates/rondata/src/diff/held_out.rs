@@ -23604,7 +23604,8 @@ pub(crate) const FIFTH: Battery = Battery {
 /// the body's turn, on 6485). The twenty-second joined when item 5210 read
 /// row 95's leaf (a Russian victim steals no capital's plunder,
 /// `capture_city`'s EE test, on 3421), all eight pinned as found by item
-/// 5198.
+/// 5198; item 5211, landing beside it, read row 115's (an age's snap is not
+/// a turn: who=7's Citizen `7/7` faces its gather on 3988).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,

@@ -1472,7 +1472,18 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5211: units and guys 3988 -> whole, the game 24,001 of 24,001
+        // on every line: an age's snap is no turn (`Guy::set_angle` writes
+        // no `guy_flags`), so who 7's Citizen `7/7` (TI 50), snapped by its
+        // age after the units on 3986 and turned by its gather on 3987,
+        // faces the gather on 3988, where ours read the snap as a turn and
+        // stood a frame (RECGAME §91).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2400: row 135
     Some(super::held_out::FirstScore {
@@ -1500,8 +1511,9 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
 
 /// **The twenty-second's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_SECOND_SCORES`] alone. Item 5198's declaration:
-/// (0, 0); its pins as found, all eight taken: (6, 8).
-pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (6, 8);
+/// (0, 0); its pins as found, all eight taken: (6, 8). Item 5211's row 115
+/// whole: (7, 8).
+pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (7, 8);
 
 /// **The twenty-second battery** (item 5198; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
