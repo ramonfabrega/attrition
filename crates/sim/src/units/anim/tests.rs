@@ -1677,3 +1677,51 @@ fn a_trackless_crew_figure_an_order_has_just_turned_is_not_idled() {
         "the crew kept its turn"
     );
 }
+
+/// **A trackless crew figure an order has just turned plays its turn
+/// out** (`Guy::set_anim@005da300`'s slot `0x15`/`0x16` early return,
+/// which reads the figure's own `des_angle` (`+0x64`) against its
+/// `angle` (`+0x18`); item 5207, `docs/RECGAME.md` §86). Row 65's
+/// Supply Wagon `2/34` (TI 64) on 13676: three figures on
+/// `CHAR_TURN_RIGHT`, its guard's facing moves, `do_guard` calls
+/// `Unit::set_angle` and then stands it. The crew loop wrote each crew
+/// figure's `des_angle` and left its `angle`, so theirs rolls for
+/// neither; ours rolled twice, and every draw after it went to the next
+/// unit.
+///
+/// Written to fail first: with the early return asking `guy_settled`
+/// alone, the stand draws twice. Unturned this frame, the crew still
+/// rolls (item 1338).
+#[test]
+fn a_trackless_crew_figure_an_order_has_just_turned_rolls_no_idle() {
+    for turned in [true, false] {
+        let mut s = sim_at(12345);
+        let u = animal(&mut s, 2, 34, -1, TURN_RIGHT, 10, 30);
+        let lead = s.units[u].guys[0];
+        s.units[u].guys = vec![lead, lead, lead];
+        let a = crate::movement::Angle(0x7000_0000);
+        s.units[u].movement.facing = a;
+        s.units[u].movement.heading = a;
+        if turned {
+            s.unit_set_angle(u, crate::movement::Angle(0x7900_0000));
+        } else {
+            // Guy 0 still turning from an earlier frame: no snap this
+            // frame, so the crew's pair is guy 0's and reads equal.
+            s.units[u].movement.heading = crate::movement::Angle(0x7900_0000);
+        }
+        let seed = s.rng.seed;
+        s.set_anim(u, DEFAULT, false, true);
+        let draws = if s.rng.seed == seed { 0 } else { 1 };
+        assert_eq!(
+            (draws, turned),
+            (if turned { 0 } else { 1 }, turned),
+            "the crew's idle rolls"
+        );
+        if turned {
+            assert!(
+                s.units[u].guys.iter().all(|g| g.anim == TURN_RIGHT),
+                "a figure left its turn"
+            );
+        }
+    }
+}

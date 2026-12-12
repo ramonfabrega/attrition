@@ -1478,10 +1478,12 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // retarget reads `near` by its number: `4/284` (TI 136) on 11123
         // retargets to the holder of `7/116` (uid 647) where our slot held
         // the dead uid 595, and its chase and attack go as theirs'.
-        // Merge of items 5205 and 5206: 13677 -> whole, every line on all
-        // 14,511 states, ours over on the original's close (14236 before).
-        // Measured on the merged tree; neither side alone read it whole
-        // (5205's gate held 13677 before 5206 merged). Not read further.
+        // Item 5207 (RECGAME §86): 13677 -> whole, 14,511 of 14,511 on
+        // every line, and ours' end 14236 -> none. `Guy::set_anim@005da300`'s
+        // turn early return reads a trackless crew figure's own pair: the
+        // Supply Wagon `2/34` (TI 64) on 13676 is turned by `do_guard` and
+        // stood, its two crew roll no idle in theirs, and every draw after
+        // them on the tick went two seeds late in ours.
         moved: Some(super::held_out::Score {
             states: 14511,
             agreed: [14511; 12],
@@ -1613,10 +1615,10 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// (0, 0); taken and pinned as found (runs 2366 to 2373): (4, 8), rows 5,
 /// 25, 125 and 145 whole. Item 5206: (4, 8) -> (5, 8), row 85 whole (a
 /// trackless crew figure an order has just turned is not idled while it
-/// plays its turn, `docs/RECGAME.md` §85). Item 5205: (5, 8) -> (6, 8), row
-/// 105 whole (`check_target`'s range test reads the slot alone,
-/// `docs/RECGAME.md` §79). The merge of 5205 and 5206: (6, 8) -> (7, 8),
-/// row 65 whole on the merged tree.
+/// plays its turn, `docs/RECGAME.md` §85). Item 5207: (5, 8) -> (6, 8),
+/// row 65 whole by the same rule (`docs/RECGAME.md` §86). Item 5205: (6, 8)
+/// -> (7, 8), row 105 whole (`check_target`'s range test reads the slot
+/// alone, `docs/RECGAME.md` §79).
 pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (7, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`

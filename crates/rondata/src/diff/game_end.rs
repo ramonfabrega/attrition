@@ -103,11 +103,12 @@
 /// Item 5196 (§79): the count unmoved. Row 105 parts on 7749 now and is
 /// not over in ours by the original's close on 17337, as row 65
 /// (`ENDS`: run2371 (160, 95, 1, 5) -> (0, 0, -1, -1)).
-/// Item 5205 (§79): (82, 84) -> (83, 84). Row 105 is whole and over on
+/// Item 5207 (§86): (82, 84) -> (83, 84). Row 65 is whole and over on its
+/// tick, 14511 after the original's close on 14510, slot 0 defeated (type
+/// 0) as theirs; 14236 before (`ENDS`: run2369 unmoved, (0, 1, -1, 0)).
+/// Item 5205 (§79): (83, 84) -> (84, 84). Row 105 is whole and over on
 /// its tick, 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; `ENDS`: run2371 (0, 0, -1, -1) -> (160, 95, 1, 5)).
-/// The merge of 5205 and 5206: (83, 84) -> (84, 84). Row 65 is whole and
-/// over on its tick, 14511 (`ENDS` run2369 unmoved, (0, 1, -1, 0)).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (84, 84);
 
@@ -201,7 +202,8 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2350, 0, 1, -1, 0),
     (2366, 0, 1, -1, 0),
     // Item 5203: row 65 parts on 13677 now, and ours is over on 14236 with
-    // slot 0 defeated (type 0), where it held no end before.
+    // slot 0 defeated (type 0), where it held no end before. Item 5207:
+    // whole, and over on its tick, 14511, with the same defeat.
     (2369, 0, 1, -1, 0),
     (2370, 160, 95, 1, 5),
     (2371, 160, 95, 1, 5),
