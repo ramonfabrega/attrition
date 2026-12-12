@@ -1522,19 +1522,22 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // near is past the quarter of 526,315, and American who 2's
         // make-list offer of Versailles drops, as theirs: leaders 2560 ->
         // 9451, the first parting units and guys 9328; items whole; ours no
-        // longer over on 9909.
+        // longer over on 9909. Item 5201 (`docs/RECGAME.md` §81): who 1's
+        // bribe on the tick from 9327 leaves the copy `1/88`'s trackless crew
+        // on the unit's angle (1927872512) where guy 0 takes the old figure's
+        // (-2029096344), as theirs: units and guys 9328 -> 9441.
         moved: Some(super::held_out::Score {
             states: 13333,
             agreed: [
-                9440, 9451, 13333, 9441, 9458, 9449, 9440, 9451, 9457, 13333, 10119, 9446,
+                9441, 9451, 13333, 9441, 9458, 9449, 9441, 9451, 9457, 13333, 10119, 9446,
             ],
             first: &[
-                ("units", (9328, Some(2896534112), 3834092048)),
+                ("units", (9441, Some(2484896466), 70091466)),
                 ("builds", (9451, Some(3656382325), 2500786305)),
                 ("ammo", (9441, Some(1409189518), 3614279163)),
                 ("deaths", (9458, Some(1803468240), 829468548)),
                 ("groups", (9449, Some(763457712), 2883416235)),
-                ("guys", (9328, Some(4076187904), 4232622256)),
+                ("guys", (9441, Some(220920388), 2484402748)),
                 ("leaders", (9451, Some(2392182525), 1120587408)),
                 ("cities", (9455, Some(1499969847), 3164256535)),
                 ("goods", (9879, Some(530409157), 864904909)),

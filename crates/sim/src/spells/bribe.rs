@@ -209,6 +209,18 @@ impl Sim {
             let mv = &mut self.units[m].movement;
             mv.facing = facing;
             mv.frame_facing = facing;
+            // **The crew keep the snap's angle** (item 5201,
+            // `docs/RECGAME.md` §81): the turn above snapped every crew
+            // figure to the unit's `angle` (`Guy::set_angle@005d9010:64`),
+            // and the per-guy loop copies the old figure's `angle` back
+            // onto the squad alone (`006118d0:81`–`105`). A trackless
+            // figure faces the unit's `angle` until guy 0 next turns.
+            let own = (heading != facing).then_some(heading);
+            for g in self.units[m].guys.iter_mut().skip(SQUAD_SIZE) {
+                if g.follow.is_none() {
+                    g.own_angle = own;
+                }
+            }
         } else {
             self.units[m].on_map = false;
         }

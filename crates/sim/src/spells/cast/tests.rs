@@ -684,6 +684,57 @@ fn a_bribed_packer_s_crew_keep_their_packed_pieces() {
     );
 }
 
+/// **A bribed unit's trackless crew face the unit's angle, not guy 0's**
+/// (`Unit::swap_team@006118d0`, item 5201, `docs/RECGAME.md` §81): the
+/// copy's `set_new_location(…, 1, 1)` snaps guy 0 and, through
+/// `Guy::set_angle@005d9010:64`'s crew loop, every crew figure to the
+/// unit's `angle` (`+0x50`); the per-guy loop then copies the old figure's
+/// `angle` (`+0x18`) back onto the squad alone. Row 85's who 1 `88` (TI
+/// 269), bribed by who 1 on the tick from 9327: guy 0 prints −2029096344 and guys 1
+/// and 3 (trackless) print 1927872512, `angle` and `des_angle`, in theirs.
+/// Guy 0's next `Guy::do_turn` turns them with it (`005d97a0:37`).
+///
+/// Made to fail with the crew's own angle left unset in the copy.
+#[test]
+fn a_bribed_unit_s_trackless_crew_face_the_unit_s_angle() {
+    let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+    let ty = s.units[filler].ty.expect("a type");
+    s.tables.unit_types[ty].combat.crew_size = 3;
+    s.tables.unit_types[ty].hits = 20;
+    let target = s.init_unit(0, ty, Pos::new(3 * 768 + 24, 3 * 768 + 24));
+    assert_eq!(s.units[target].guys.len(), 4, "guy 0 and three crew");
+    assert!(
+        s.units[target].alive(),
+        "a live figure, set down by the copy"
+    );
+    let (heading, facing) = (
+        crate::movement::Angle(1_927_872_512),
+        crate::movement::Angle(-2_029_096_344),
+    );
+    s.units[target].movement.heading = heading;
+    s.units[target].movement.facing = facing;
+    s.units[spy].owner = 1;
+    let n = s.cast_bribe_unit(spy, target).expect("a copy is born");
+    // `guy_record` starts at `+0x8`.
+    let word = |s: &Sim, g: usize, off: usize| {
+        let b = s.guy_record(n, g);
+        i32::from_le_bytes(b[off - 8..off - 4].try_into().expect("four bytes"))
+    };
+    assert_eq!(word(&s, 0, 0x18), facing.0, "guy 0: the old figure's angle");
+    for g in 1..4 {
+        assert!(s.units[n].guys[g].follow.is_none(), "a trackless figure");
+        assert_eq!(word(&s, g, 0x18), heading.0, "guy {g}: the unit's angle");
+        assert_eq!(word(&s, g, 0x64), heading.0, "guy {g}: its des_angle");
+    }
+    // Guy 0's next turn turns them with it.
+    let to = crate::movement::Angle(facing.0.wrapping_add(0x0100_0000));
+    s.do_turn_anim(n, facing, to, heading);
+    s.units[n].movement.facing = to;
+    for g in 1..4 {
+        assert_eq!(word(&s, g, 0x18), to.0, "guy {g}: turned with guy 0");
+    }
+}
+
 /// **A bribed figure's copy lights its disc where it is set down**
 /// (`Unit::set_new_location@005f8d20`'s `update_seen(param_3 == 0)`, item
 /// 4838, `docs/VISION.md` §6). `Unit::swap_team` moves each live copy from
