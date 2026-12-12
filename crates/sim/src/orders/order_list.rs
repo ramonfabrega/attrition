@@ -806,22 +806,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        if std::env::var_os("RON_PROBE_5208").is_some()
-            && (9690..=9710).contains(&self.frame)
-            && self.units[u].owner == 5
-            && matches!(self.units[u].index, 235 | 236)
-        {
-            eprintln!(
-                "P5208 f{} ADD u {} target {:?} pos {:?} mand {} action {} heads {:?}",
-                self.frame,
-                self.units[u].index,
-                self.obj_o_who(target),
-                pos,
-                mandatory,
-                action,
-                self.units[u].orders.iter().map(|o| (o.index(), o.flags)).collect::<Vec<_>>()
-            );
-        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);

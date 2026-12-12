@@ -1379,26 +1379,6 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
-                        if std::env::var_os("RON_PROBE_5208").is_some()
-                            && (9690..=9710).contains(&self.frame)
-                            && matches!(self.obj_o_who(attacker).1, 5)
-                            && matches!(self.obj_o_who(attacker).0, 235 | 236)
-                        {
-                            eprintln!(
-                                "P5208 f{} att {:?} cand {:?} dist {} targeted {} value {} in_range {} score {} best {:?} flags {:#x} max {}",
-                                self.frame,
-                                self.obj_o_who(attacker),
-                                self.obj_o_who(o),
-                                dist,
-                                targeted,
-                                value,
-                                in_range,
-                                score,
-                                best.map(|(b, x)| (b, self.obj_o_who(x))),
-                                flags,
-                                max_dist
-                            );
-                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
@@ -1423,19 +1403,6 @@ impl Sim {
         // This crate bumped on the *order* instead, which counted a
         // three-figure squad three times and never let the count fall.
         // `docs/COMBAT.md` §33.
-        if std::env::var_os("RON_PROBE_5208").is_some()
-            && (9690..=9710).contains(&self.frame)
-            && matches!(self.obj_o_who(attacker).1, 5)
-            && matches!(self.obj_o_who(attacker).0, 235 | 236)
-        {
-            eprintln!(
-                "P5208 f{} att {:?} WIN {:?} bt {}",
-                self.frame,
-                self.obj_o_who(attacker),
-                best.map(|(b, x)| (b, self.obj_o_who(x))),
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if let Some((_, o)) = best {
             self.bump_targeted(o, 1);
         }
