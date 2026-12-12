@@ -10487,4 +10487,59 @@ the crew loop snaps before the squad's copy is read from the listing.
 TypeIndex 100, at (1128, 35832)) on guy 0's `cur_anim` (ours 12, theirs 13), who 5's record 164 (slot 1817,
 TypeIndex 137, at (62664, 32952)) on `end_time` (ours 44, theirs 34) and `cur_anim` (1, 0), who 5's record 181 (slot
 2137, TypeIndex 100) on `cur_anim` (11, 13), and ammo record 4's landing (`land_x`/`land_y` (63933, 29950) ours,
-(63925, 29956) theirs). run2383's ranges cover it.
+(63925, 29956) theirs). run2383's ranges cover it. **Answered by item 5206** (§85): one idle roll ours took for
+another unit's trackless crew figure earlier on the tick; row 85 is whole.
+
+## 85. Parity held out, twenty-first: row 85 from 9441, a trackless crew figure an order has just turned is not idled (item 5206)
+
+**Row 85 is whole: 13,333 of 13,333 states on all twelve lines** (units, guys and ammo 9441 → whole; world 9446,
+groups 9449, builds and leaders 9451, cities 9455, deaths 9458 and goods 9879 → whole), on run2370 (Great Lakes,
+Industrial start, the Huge map with eight seats). The twenty-first reads 5 of 8 (`TWENTY_FIRST_LINE` (4, 8) →
+(5, 8)). Row 105 held as pinned (7974). Re-pinned with `repin_held.py --row 85 --write`.
+
+**The value diff, 9441** (run2383, `print_ranges … item5178-row085-24000.rcx run2383/map-14 9439 9442 --all`): 9439
+and 9440 agree. On 9441 the figures §81 names part on `cur_anim` and `end_time`, and ammo record 4 on its landing;
+on 9442 twenty-nine ranges part on eleven units' animations, three more landings, a move's `retry` and a gather's
+`wait`. Many random values parting on one state is a draw offset.
+
+**The draws, tick 9440.** Theirs takes 512 game draws (`report.py run2383/map-14/rontrace.log draws 9440`), ours 464
+(a probe on `Rng::get` with backtraces, `RON_PROBE_5206=9440`). Both enter at seed `9632fb6e`. By site, the two lists
+agree for 166 draws (the armies' `find_target`, the fights' figures, `find_attack_pos`). From index 166 theirs takes
+five `Guy::set_anim` draws before the farm animal's two, ours six. Every later block is the one-draw shift: the
+birds' coins (90 theirs, 30 ours) and the road costs (155, 166).
+
+**Which side acted: ours.** A second probe named ours' sixth draw: `guy_set_anim < set_anim < do_guard`, the stand's
+`set_anim(CHAR_DEFAULT, 0, 1)` for who 7's `o 315` (TypeIndex 123, two figures, the second trackless), on its first
+idle frame (`idle` 1). Its order before the guard (type 10) left both figures on the turn slot 22 (`cur_time` 2 of
+31). The guard's `unit_set_angle` turned the unit back to its post, from facing −882874880 to heading −1527119872.
+Ours spared guy 0, whose pair reads apart, and rolled figure 1's idle (`crew_des` this frame). Both dumps print the
+same record for `7/315` on 9441 (`cur_anim` 21, `cur_time` 1, `end_time` 31 for both figures, and `idle` 1): guy 0's
+turn later in the frame sets the crew on the new turn, so the roll changed only the stream.
+
+**The listing.** `Guy::set_anim@005da300:184`, the turn arm of the idle request's early returns, reads the figure's
+own `des_angle` (`+0x64`) against its `angle` (`+0x18`). A non-snap `Unit::set_angle` writes the trackless crew's
+`des_angle` and leaves its `angle` (item 3762, [`Sim::crew_unturned`]), so between the guard's turn and guy 0's next
+`Guy::do_turn` the crew figure's own pair reads apart and the turn arm returns. Ours' `guy_settled` answered true for
+every trackless crew figure. Item 1338's "the trackless crew is not spared" holds once `Guy::do_turn` has written the
+pair equal.
+
+**Built.** `Sim::guy_settled` (`crates/sim/src/units/anim.rs`) answers a trackless crew figure `!crew_unturned`. The
+attack deferral, which asked `crew_unturned` beside it, now reads the one test.
+
+**Test**: `a_trackless_crew_figure_an_order_has_just_turned_is_not_idled` (sim, `units/anim/tests.rs`). It covers
+both sides: no draw on the turning frame, and one roll for the crew a frame on. **Mutation**: the crew arm answering
+`true` again fails it.
+
+**After.** `print_ranges … run2383/map-14 9436 9700` reads 0 ranges. The score test reads all twelve lines 13,333
+of 13,333.
+
+**Diff-backed**: ours' one extra draw on tick 9440 and the game whole after it, on row 85. That the original's
+early return reads the crew figure's own pair is from the listing; that a non-snap `set_angle` writes the crew's
+`des_angle` is item 3762's reading.
+
+**Not established.**
+- A crew figure on a turn whose `cur_time` has run past its end on the guard's frame takes the arm's rewind (`cur_time`
+  0) in the original. Ours takes the same rewind through the same branch, but no row has printed it.
+- What order type 10 was for `7/315`, and why it ended on 9440, is not read. Both sides agree on it.
+
+**The next word.** None on row 85: the game is whole to the original's close on 13332.

@@ -1522,24 +1522,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // longer over on 9909. Item 5201 (`docs/RECGAME.md` §81): who 1's
         // bribe on the tick from 9327 leaves the copy `1/88`'s trackless crew
         // on the unit's angle (1927872512) where guy 0 takes the old figure's
-        // (-2029096344), as theirs: units and guys 9328 -> 9441.
+        // (-2029096344), as theirs: units and guys 9328 -> 9441. Item 5206
+        // (`docs/RECGAME.md` §85): who 7's guard `7/315` (TI 123) turns back
+        // to its post on the tick from 9440 and asks the stand's idle while
+        // its trackless crew figure still plays its turn; ours rolled the
+        // figure's idle where theirs spares it on its own `des_angle !=
+        // angle`, one draw: units, guys and ammo 9441 -> whole, the game
+        // 13,333 of 13,333 on every line.
         moved: Some(super::held_out::Score {
             states: 13333,
-            agreed: [
-                9441, 9451, 13333, 9441, 9458, 9449, 9441, 9451, 9457, 13333, 10119, 9446,
-            ],
-            first: &[
-                ("units", (9441, Some(2484896466), 70091466)),
-                ("builds", (9451, Some(3656382325), 2500786305)),
-                ("ammo", (9441, Some(1409189518), 3614279163)),
-                ("deaths", (9458, Some(1803468240), 829468548)),
-                ("groups", (9449, Some(763457712), 2883416235)),
-                ("guys", (9441, Some(220920388), 2484402748)),
-                ("leaders", (9451, Some(2392182525), 1120587408)),
-                ("cities", (9455, Some(1499969847), 3164256535)),
-                ("goods", (9879, Some(530409157), 864904909)),
-                ("world", (9446, Some(1082216736), 1936478124)),
-            ],
+            agreed: [13333; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1628,8 +1621,10 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// **The twenty-first's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_FIRST_SCORES`] alone. Item 5178's declaration:
 /// (0, 0); taken and pinned as found (runs 2366 to 2373): (4, 8), rows 5,
-/// 25, 125 and 145 whole.
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (4, 8);
+/// 25, 125 and 145 whole. Item 5206: (4, 8) -> (5, 8), row 85 whole (a
+/// trackless crew figure an order has just turned is not idled while it
+/// plays its turn, `docs/RECGAME.md` §85).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (5, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
