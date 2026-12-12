@@ -11044,7 +11044,7 @@ else in that call is known to read its hit points.
 **The value diff on 2502** (`print_ranges … item5212-row123-24000.rcx run2417/map-14 2498 2502 --all`): 2499 to
 2501 agree. On 2502 one range parts: range 654, groups record −1, `last_group[0]` ours 256, theirs 257. That is
 who 4 (the Goths, a computer player, tribe 12) on pool slot 0 in ours and slot 1 in theirs. Every slot record
-agrees (`--rec groups:-1`). On tick 2501 who 4 seats two one-building groups. Its library `4/2005` goes into slot 0,
+agrees (`--rec groups:-1`). On tick 2501 who 4 seats two one-building groups. Its building `4/2005` goes into slot 0,
 which was empty. Its other producer `4/2007` goes into slot 1, which held the building group {`4/2000`} (stamp
 1701). The swapped `last_group` is the whole parting until 2778. Then who 4's next unit push (unit slot 46,
 `TypeIndex` 71) takes the open slot that is not `last_group`: slot 1 in ours and slot 0 in theirs. So the slot
@@ -11078,7 +11078,13 @@ already asked them, and now does so through this function. The research path
 - **Test** `a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group` (sim, `cities_tests.rs`), with its
   control: with the prerequisite held, the same ask queues and moves `last_group`. **Mutation**
   (`tools/mutate.py`, the term dropped from the research path): `mutation: held — zsh exited 101`.
-- **Score**: SCORE_PLACEHOLDER
+- **Score** (`the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143`, 185 s): row 123's groups 21,174
+  → 21,999 agreeing (first 2502 → 21999) and units 21,480 → 21,913 (first 2778 → 21913). The row's first parting
+  moves 2502 → 21913, units, with guys and world on 21914. Row 143 unchanged. Re-pinned with `repin_held.py --row
+  123 --write`.
+
+**The next word, 21913**: units, then guys and world on 21914. run2417's ranges end at 5000, and no take on disk
+covers 21913. A ranges take from 21909 is the next word's first act.
 
 **What is not established.** The train path (`train_unit*`, `ai_host.rs`'s other `action_queue_up` callers) was
 not read against `can_make` here. Its push on 2501 is the one both sides make. Whether it asks `type_avail` before
