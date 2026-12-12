@@ -10459,6 +10459,9 @@ centre reads 10 live and 0 once captured and closed. **Mutation**: the `city = N
 
 **After.** `print_ranges … run2384/map-7 7966 9800` reads units and guys first parting on 9707.
 
+`docs/CITIES.md` §7.3 step 8 is not amended: `## 7. Capture` stands at its size ceiling. This paragraph is that
+step's `:1170`.
+
 **What is not established.**
 - Whether a captured fort or Tower (`swap_team` with no city) leaves anything on its closed slot that a later round
   reads. No row reaches one.

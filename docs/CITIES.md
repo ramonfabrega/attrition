@@ -1942,12 +1942,7 @@ with an animal inside the radius, `CITIES=5` and `UNITS=3` over the window.
    `find_capital(O, skip c)` finds no capital held by `O` → `Leader::
    lost_capital(O, A)` (§8.5); the new city has `0x10` and `A` held none →
    `recapture_capital(A)`.
-8. **`City::close(old, A)`** (§8.4) — `lost_a_city`; then the old building's
-   city is −1 (`+0x72 = 0xffff`, `capture_city@00733380:1170`) and it
-   `close(5)`s. A round the old centre fired lands priced on the closed slot
-   (`docs/COMBAT.md` §7.1), and with no city `BuildData::attack@0062e610`'s
-   garrison terms are gone (item 5197, `docs/RECGAME.md` §84; diff-backed on
-   row 45 of the twenty-first).
+8. **`City::close(old, A)`** (§8.4) — `lost_a_city`; the old building `close(5)`.
 9. The new city building: `update_hits(0)`; **`damage = hits(0) − 10`** —
    **a captured city is handed over with ten hit points**; `update_los`;
    `calc_pop_cap(A)`.
