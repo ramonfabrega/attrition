@@ -50,7 +50,10 @@ impl Sim {
     pub(crate) fn process_movement_on(&mut self, i: usize, walk: &[usize]) {
         // `Guy::process@005e0230:28`'s `guy_flags & 0xfffd`, after
         // `Guy::move`: the head stands for it because nothing in this
-        // walk sets [`Movement::turned`] (item 4453).
+        // walk sets [`Movement::turned`] (item 4453). Its value is read
+        // first: a push's `do_turn` since the last clear is half of the
+        // bit `Guy::move` gates its standing turn on (below).
+        let pushed = self.units[i].movement.turned;
         self.units[i].movement.turned = false;
         let unit = &self.units[i];
         let m = unit.movement;
@@ -112,7 +115,17 @@ impl Sim {
         // arrives on still reads the step it just took, so the turn is one
         // frame and not two: `docs/SYNC.md` §3.11's arrival pair, whose second
         // draw the third frame would have made a third.
-        let turned = facing != m.frame_facing;
+        // **`guy_flags & 2` on entry**: set by every `Guy::do_turn` that
+        // moved the angle since the last `Guy::process` cleared it — the
+        // unit's own step this frame (the facing off `frame_facing`) or a
+        // push by another unit ([`Movement::turned`]). The facing alone
+        // misses a pair of pushes that cancel (item 5196,
+        // `docs/RECGAME.md` §79): row 105's `4/0` (TI 272, land) is turned
+        // 505123840 → 696011264 → 505123840 by two boat pushes after its
+        // walk on 6483, both dumps print `guy_flags` 10 on 6484, and
+        // `Guy::move@005d9240`'s standing `turn_towards` (`LAB_005d9362`)
+        // is skipped on it.
+        let turned = facing != m.frame_facing || pushed;
         let turning = movement::Turning {
             packed: self.units[i].combat.packed,
             ..m.turning

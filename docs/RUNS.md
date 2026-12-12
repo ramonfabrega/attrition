@@ -49833,3 +49833,43 @@ before, 113 after. Map 18, seed 12345.
   `unit_masks` 8651784 and 8650760; `dest_angle`. Theirs' citizen stands idle until 11855. Item 5199's: built as
   `find_repair_spot` reading an ally's find as its own number (`docs/RECGAME.md` §77); `print_ranges … 11816 13714`
   0 ranges, **row 30 whole**.
+## run2380 — parity held out, twenty-first, row 105's file from 6481 with every line's ranges, closed by the original on 17337 (2026-12-11, item 5196, `att-5196`)
+
+**What the disk could not answer**: run2371 holds row 105's sums alone (East Indies, Modern start, the Huge map with
+eight seats); units, ammo and guys part first on 6485, and the solve's two one-byte fits are candidates. The take:
+`~/Library/Caches/attrition/gates/item-5196/take.sh`, item 5156's line on row 105's file
+(`~/ron-golden/recordings/item5178-row105-24000.rcx`), `--end-frame 24000 --allow-early-end --cover cover=1
+--log-window 0 31 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
+--tracer-def RNG_FROM=6481 --stall-seconds 600`, waited on with `waitrun.sh` in the background. The console was idle
+2,708 s before the launch (`tools/gamelog/away.sh`). Pool lane 3, launched 15:11:33 −05:00, exited 15:34:02 (1,341 s
+launch to exit), exit 0, `success` true, no relaunch, page faults 0; `last_frame` 17337, `ended_early`. Disk 177 GB free
+before, 121 after the take, 138 after compression.
+
+- Filed with `filerun.py run2380 heldout21-row105-ranges` (linked). `rontrace.log` 3,856,656,960 bytes, SHA-256
+  `018ce4d0d0a5f17fd7cf29c716f69738599c60a98629a4f48f24f318ed67c340`, and its sums file 22,258,208;
+  `rontrace.ranges` 21,474,123,560 bytes in 20 pieces (the tracer's 20 GiB), SHA-256
+  `ccea311392cbbf2a34413e1c637787a6faff36c5548b5f13f630a2ca51665d74`, 2.70 GiB on disk after compression.
+- **The same game as run2371**: the type-13 sets of the two sums files are equal on all 69,352 (word 7 the frame,
+  `r[1] & 0xff` the part).
+- **Printed** (`print_ranges … item5178-row105-24000.rcx run2380/map-18 6481 6486`): 6482 to 6484 agree on every
+  line. On 6485 units, ammo and guys part: three aircraft's `cruising_alt` (`2/2167`, `2/1650`, TI 294), `7/849`'s
+  `order.move.pause`, `4/0`'s guy `angle` and `cur_anim`, and the ammo's landing points. Neither solve fit is among
+  them. Item 5196 read the cause off the draws (RECGAME §79).
+## run2378 — parity held out, twenty-first, row 65's file from 6579 to 6833 with every line's ranges (2026-12-11, item 5194, `att-5194`)
+
+What the disk could not answer: run2369 holds row 65's sums alone (Great Sahara, age 4, the Huge map with eight seats). Units and groups part on 6583, and the solve (item 5178, `solve-run2369.log`) fits no one- or two-byte change. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/gates/item-5194 --wait 600`, with `takes.tsv` holding `run2378 item5178-row065-24000.rcx 6833 6583`. The launch line is `pass_takes.sh`'s own (`--end-frame 6833 --allow-early-end`, `cover=1`, `RNG_FROM=6579`, `RNG_MASK=0xfff`).
+- **The run**: pool lane 1, launched 15:11:12 −05:00, exited 15:23:08 (716 s), `waitrun.sh` exit 0, `success` true, relaunched: none, page faults 0. Receipt `last_frame` 6833, below the 20 GiB cap. The console was idle 2,679 s before the launch (`away.sh`). Disk 167 GB free before, 141 after. Map 7, seed 12345.
+- Filed with `filerun.py run2378 heldout21-row065-ranges-6579-6833` (linked). In place, `~/ron-golden/run2378/map-7/`:
+  `rontrace.ranges`, 1,094,900,376 bytes, SHA-256 `5a437d6e941bd27ef4db6a752fd36785ba62bfda831e37b4a9168587300f70a0`; `rontrace.log`,
+  1,338,802,176 bytes, SHA-256 `4ea7633a784008490bda50f7dda8b03cb8d38065c628fb30407b7e0f363cd550`, and its sums file 19,449,216.
+
+**What it holds**: its type-13 sets equal run2369's on all 27,332 (frame, part) keys to frame 6832, so it is the scored game's own take. `print_ranges … item5178-row065-24000.rcx run2378/map-7 6580 6583`: 6580 to 6582 agree. On 6583, 672 ranges part: units (48,465 ranges ours, 48,880 theirs) and groups record 387 (who 6's army 4, `order_num` 51 ours, 52 theirs). In theirs, all 83 live members of group 387 hold an `ATTACK` (10) at the head, five orders where ours holds four. Their targets are spread over eight who 1 and who 5 units, and who 1's `targeted` rises (record 44, uid 384: 6 → 22). Item 5194's.
+## run2379 — parity held out, twenty-first, row 85's file from 2556 to 8370 with every line's ranges, closed by the original on 13332 (2026-12-11, item 5195, `att-5195`)
+
+**What the disk could not answer**: run2370 holds row 85's sums alone (Great Lakes, Industrial start, the Huge map with eight seats); leaders part first on 2560, and the solve fits no one-byte change and 56 two-byte ones, all in leaders record 0's `who..ally_mask`. The file: `~/ron-golden/recordings/item5178-row085-24000.rcx` (SHA-256 `28ca1c44…`, unchanged). The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/gates/item-5195/take --wait 3600`, one line in its `takes.tsv` (end 13333, word 2560), the launch line `pass_takes.sh`'s own (`--end-frame 13333 --allow-early-end`, `RNG_FROM=2556`, `RNG_MASK=0xfff`, `--cover cover=1`, `rontrace.cmd` `37 !ffwd 15`, `13333 !quit`). Pool lane 2, 15:11:11 to 15:34:18 (−05:00), waiter exit 0, `success` true, receipt `last_frame` 13332, no relaunch, page faults 0; **the 20 GiB cap ended the record at 8370**. The console was idle 2,686 s before the launch (`tools/gamelog/away.sh`). Disk 171 GB free before, 121 after, before compression. Map 14, seed 12345.
+
+- `rontrace.ranges` 21,471,877,360 bytes, SHA-256 `323688eef6a4c8d592d33f4003a9299922be5289086463489637be1b9a007526`;
+  `rontrace.log` 3,666,578,112 bytes, SHA-256 `be1d895ef2cf1e460891916a3743a384f98dc5f13dcb12eb1b921ea4b8e7d2d2`, and its
+  sums file 21,125,376. First and last set read by `print_ranges` (2556; 8371 on holds no set).
+- **Printed** (`print_ranges … item5178-row085-24000.rcx run2379/map-14 2558 2560 --all`): 2558 and 2559 agree on every line. On 2560 three ranges part, all leaders record 2 (who 2), `make_list[k]` 307 to 309: ours offers Versailles (TypeIndex 536, 228,571) ahead of Angkor Wat, Porcelain Tower and Colosseum, theirs the same list without it. Item 5195's: built as a rival's wonder quarter on its live clock (`docs/RECGAME.md` §78); `print_ranges … 2558 13333` 0 ranges, row 85 2560 → 9328, past this record.
+

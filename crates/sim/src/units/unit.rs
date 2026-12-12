@@ -712,8 +712,10 @@ pub struct Movement {
     /// frame (`Unit::detect_boat_collision+0x630`, [`Sim::push_turn`]).
     /// Every `do_turn` of the unit's own work and of `Guy::move` is
     /// cleared in the same `Unit::process`, so only the push sets this,
-    /// and [`Sim::process_movement_on`]'s head clears it. Read only by the
-    /// units and guys lines.
+    /// and [`Sim::process_movement_on`]'s head clears it. Read by the
+    /// units and guys lines, and by that head before it clears it: two
+    /// pushes that turn the figure and back leave the facing on
+    /// [`Movement::frame_facing`] and the bit set (item 5196).
     pub turned: bool,
     /// Where it *wants* to face: **`UnitData::angle` (`+0x50`)**, which is
     /// also **`GuyData::des_angle` (`+0x64`)** — `Unit::set_angle` writes the
