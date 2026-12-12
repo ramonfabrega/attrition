@@ -98,6 +98,9 @@ impl Sim {
     pub(crate) fn fight_as(&mut self, i: usize, target: Obj, frame: i64, cavarch: bool) -> bool {
         let me = Obj::Unit(i);
         let p = self.profile(me);
+        if std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 1 >= f && self.frame <= f) {
+            eprintln!("P5205 fight_as f{} u{} {}/{} ti {} cavarch {cavarch} target {:?} immortals {} rech {}", self.frame, i, self.units[i].owner, self.units[i].index, self.units[i].type_index, target, p.is(role::IS_IMMORTALS), self.units[i].combat.recharging);
+        }
         // `local_1c`, `is_in_range`'s out-distance (`fight@005fd4d0:481`),
         // measured before the cell-centre snap below: the Immortals' arm
         // reads it at `:784`.

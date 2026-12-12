@@ -350,6 +350,9 @@ impl Sim {
             return false;
         };
         let me = Obj::Unit(u);
+        if std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame + 1 >= f && self.frame <= f) {
+            eprintln!("P5205 do_attack_fight f{} u{} {}/{} ti {} order {:?} rech {}", self.frame, u, self.units[u].owner, self.units[u].index, self.units[u].type_index, a, self.units[u].combat.recharging);
+        }
         // **`fight`'s arguments, as `do_attack` passed them**: the order's
         // `(ox, whom)` at entry. `Unit::fight@005fd4d0` copies them at
         // `5fd4ec`/`5fd4ef` to `-0x1c`/`-0x20(%ebp)`, which the follower's
