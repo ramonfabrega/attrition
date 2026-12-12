@@ -1104,9 +1104,9 @@ impl Sim {
     /// crew's `last_angle` (item 4253, parked 4253a: no walk parts on it).
     pub(crate) fn guy_set_angle(&mut self, u: usize, angle: Angle, snap: bool) {
         if std::env::var("RON_PROBE_5201").is_ok()
-            && (9320..=9328).contains(&self.frame)
+            && (9325..=9328).contains(&self.frame)
             && self.units[u].owner as i32 == 1
-            && self.units[u].index == 88
+            && self.units[u].index == 3056
         {
             let tracks: Vec<_> = self.units[u]
                 .guys
