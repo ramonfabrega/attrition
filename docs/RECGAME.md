@@ -10369,6 +10369,43 @@ targets `ox` 2006 in ours and 2037 in theirs (`order.target` `uid` 261 against 2
 1600 against 1800, `3/28`'s (TI 131) guy `end_time` and `cur_anim`, `7/22`'s (TI 245) `cur_anim`. run2380's ranges
 cover it.
 
+**Row 105 from 7974: `check_target`'s range test reads the slot, never the health (item 5205).** Row 105 is
+**whole**: every line agrees on all 17,338 states, to the original's close on 17337. The first parting moves 7974 →
+none. Re-pinned with `repin_held.py --row 105 --write`. Row 85 holds as pinned on the same score. The twenty-first
+reads 5 of 8 (`TWENTY_FIRST_LINE` (4, 8) → (5, 8)).
+
+*The draws on 7973.* Both sides enter 7973 at seed `95c9ebed`. Theirs (`report.py … draws 7973`, run2380) spends 274
+draws on the game's generator, and ours 272. Ours' count comes from 5196's `Rng::get` probe with its raw-caller print,
+committed and reverted whole. **The seeds cannot align two lists from one seed in**: one generator from one seed
+gives one sequence, so the alignment is by site. Through index 18 the sites match. At 19 theirs' `Unit::fight+0x9b0`
+(the one-in-five re-search, who 1's `1/18`, TI 349) is ours' `do_attack_fight` roll. At 20 theirs spends
+`GameAccess::rnd` inside `fight`. That is the radar-jam roll at `5fee5a`, an `ANTI_AIR` type's, for who 1's Cruiser
+`1/34` (slot 2367, TI 329, sea, `recharging` 0) swinging at who 7's `7/2037`. Ours' `1/34` never reaches `fight_as`,
+and every draw after it is one off. That is 2/115's `cruising_alt` and the ammo's landings on 7974.
+
+*The direction: ours dropped 2037 at the re-search.* The target is a building, so `fight`'s re-search runs with no
+roll: the target's vslot `+0x18` answers 0 and `find_new_target` is called, as ours does. `find_new_target` kills the order and searches. Probed on 7973, the ring
+walk holds two candidates. `7/2037` (building 370, an unfinished site: active 0, damage 30, no health) is at
+`attack_dist` 1044, valid and in range by the slot. `7/2006` (building 402) is at 1660. Ours' `check_target_reaches`
+refused 2037: the Cruiser floats in another `tregion`, and `is_in_range` answered false on the site's health. The
+search handed 2006 (score 2). `unit_masks2` took `NOT_FIRING`: 20 ours against 4 theirs on 7974. Theirs re-took 2037
+and swung.
+
+*The rule.* `Object::check_target@00649e00` asks the eight-argument `ObjectData::is_in_range@006486b0` with its sixth
+argument 0. That function's head reads the target slot's `flags & 1` and, for a unit, `is_on_map`, and nothing else.
+That is ours' `is_in_range_struck`. **Built**: `check_target_reaches` asks it
+(`crates/sim/src/combat/fight/target_valid.rs`). Its other caller, `guard_check_target`, is the same `check_target`
+call. Test: `a_site_with_no_health_in_another_region_is_taken_in_range` (sim, `combat/fight/tests.rs`). Mutation:
+`is_in_range` back in the test (`tools/mutate.py`) turns it red, `left: None`: `mutation: held — zsh exited 101`.
+After: `print_ranges … 7970 8200` reads 0 ranges.
+
+**Diff-backed**: every line on all 17,338 states of row 105. Read from the listing alone: `006486b0`'s head has no
+health term. The score is what backs it for this caller.
+
+**Not established.**
+- `is_in_range_at_margin`'s other callers still ask the health term (the SEAM on `is_in_range_struck`, parked
+  2051). This item moved only `check_target`'s.
+
 ## 80. Parity held out, twenty-first: row 65 from 6583, a group attack on a dead unit's slot is issued (item 5200)
 
 **Row 65's first parting moves 6583 → 11124** (units; ammo, deaths and guys 11125, leaders and world 11126, builds and
