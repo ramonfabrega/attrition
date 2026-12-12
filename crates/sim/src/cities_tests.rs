@@ -12535,6 +12535,82 @@ fn an_attrition_blow_on_a_computer_citizen_rings_its_city_s_bell() {
     );
 }
 
+/// **A killing blow's Citizen takes its own place in the bell's ten**
+/// (item 5213, `docs/RECGAME.md` §93): `Object::take_damage@00652020`
+/// rings the bell (`:176`–`:214`) before its kill arm closes the victim,
+/// and the bell's cell walk asks each object for vslot `+0x8`,
+/// `SubObjectData::is_active@0046cda0`, `flags & 1`, not its hit points.
+/// The dying Citizen therefore counts against the city's garrison limit.
+/// Row 95's 4170 (run2403): the nuke kills who 7's `7/36` inside city 16,
+/// theirs' bell fills its ten with `7/36` among them and never reaches
+/// `7/7`. With `limit` other Citizens in the radius, the blow (and the
+/// attrition tick, the same arm) sends `limit − 1` of them.
+///
+/// Made to fail with the health written before the bell, on each caller.
+#[test]
+fn a_killing_blow_s_citizen_takes_its_own_place_in_the_bell_s_ten() {
+    use crate::combat::{Obj, Taken};
+    use crate::orders::Body;
+    let fresh = || {
+        let (mut sim, t, citizen, _) = alarm_sim();
+        sim.tables.unit_types[citizen].worker = crate::orders::Worker::Citizen;
+        let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+        sim.cities.nation[0].human = false;
+        sim.ai.lobby.difficulty = 2;
+        // The victim on the city's own cell, the first the walk reads.
+        let victim = sim.init_unit(0, citizen, tile_pos(35, 35));
+        let limit = sim.garrison_limit(b);
+        assert!(limit > 1, "a city that holds Citizens: {limit}");
+        let others: Vec<usize> = (0..limit)
+            .map(|k| sim.init_unit(0, citizen, tile_pos(44 + k % 4, 30 + k / 4)))
+            .collect();
+        let enemy = sim.init_unit(1, citizen, tile_pos(36, 36));
+        (sim, b, c, victim, others, enemy, limit)
+    };
+    let sent = |sim: &Sim, others: &[usize], b: usize| {
+        others
+            .iter()
+            .filter(|&&u| {
+                matches!(sim.units[u].orders.front().map(|o| o.body),
+                    Some(Body::Garrison { building, search: true }) if building == b)
+            })
+            .count() as i32
+    };
+
+    // The blow.
+    let (mut sim, b, c, victim, others, enemy, limit) = fresh();
+    sim.units[victim].health = 1;
+    let taken = sim.do_damage(
+        Obj::Unit(enemy),
+        Obj::Unit(victim),
+        crate::movement::Angle(0),
+        false,
+        0x1000,
+        true,
+        false,
+        4170,
+    );
+    assert!(matches!(taken, Some(Taken::Died { .. })), "{taken:?}");
+    assert!(sim.cities.cities[c].alarm, "the bell");
+    assert_eq!(
+        sent(&sim, &others, b),
+        limit - 1,
+        "the dying Citizen holds one of the {limit} places"
+    );
+
+    // The attrition tick that kills.
+    let (mut sim, b, c, victim, others, _, limit) = fresh();
+    sim.units[victim].health = 1;
+    let tick = sim.suffer_attrition(victim, 4170);
+    assert!(tick.killed, "the tick kills");
+    assert!(sim.cities.cities[c].alarm, "the bell");
+    assert_eq!(
+        sent(&sim, &others, b),
+        limit - 1,
+        "the bleeding Citizen holds one of the {limit} places"
+    );
+}
+
 /// The bell's group seated on `who`'s pool (`Groups::push_group(who, g,
 /// 1)` in both of `Object::take_damage@00652020`'s arms, item 4440): the
 /// slot `last_group` names holds `[b]` alone, a building group.
