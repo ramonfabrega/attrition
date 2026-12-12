@@ -1573,24 +1573,15 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // trackless figures) dies on 7748 with its `pos` a step ahead of guy
         // 0's body; its two crew records lie on guy 0's point, (60573,
         // 46870), as theirs, not on the `pos`, (60596, 46878).
+        // Item 5205: 7974 -> whole, every line on all 17,338 states. Who 1's
+        // Cruiser `1/34` (TI 329, sea) re-searches its target on 7973, who
+        // 7's unfinished site `7/2037` (no health, in range, another
+        // `tregion`); `check_target`'s range test reads the slot alone, so it
+        // keeps 2037 (`uid` 231) as theirs, not 2006 (`uid` 261).
         moved: Some(super::held_out::Score {
             states: 17338,
-            agreed: [
-                7974, 7981, 17338, 7976, 7991, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
-            ],
-            first: &[
-                ("units", (7974, Some(719474684), 1429099766)),
-                ("builds", (7974, Some(2503348921), 1682051769)),
-                ("ammo", (7974, Some(3280849412), 2683029933)),
-                ("deaths", (7991, Some(1962889281), 2186235970)),
-                ("groups", (7983, Some(2945684980), 1345623541)),
-                ("guys", (7974, Some(1051235834), 2137299458)),
-                ("leaders", (7980, Some(498589532), 2541870930)),
-                ("cities", (7986, Some(90518083), 1391538765)),
-                ("items", (10192, Some(1), 975635520)),
-                ("goods", (8138, Some(3746912849), 3753335313)),
-                ("world", (7978, Some(660203924), 3079203837)),
-            ],
+            agreed: [17338; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1625,8 +1616,10 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// **The twenty-first's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_FIRST_SCORES`] alone. Item 5178's declaration:
 /// (0, 0); taken and pinned as found (runs 2366 to 2373): (4, 8), rows 5,
-/// 25, 125 and 145 whole.
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (4, 8);
+/// 25, 125 and 145 whole. Item 5205: (4, 8) -> (5, 8), row 105 whole
+/// (`check_target`'s range test reads the slot alone, `docs/RECGAME.md`
+/// §79).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (5, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
