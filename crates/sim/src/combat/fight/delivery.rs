@@ -2276,24 +2276,6 @@ impl Sim {
             self.world.height() * crate::world::UNITS_PER_CELL,
         );
         let squad = crate::units::anim::SQUAD_SIZE.min(places.len());
-        if std::env::var_os("RON_PROBE_5202").is_some() {
-            let u = &self.units[i];
-            eprintln!(
-                "PROBE5202 relay frame={} {}/{} ty={:?} lead={:?} angle={} squad={} n={} guys={:?}",
-                self.frame,
-                u.owner,
-                u.index,
-                u.ty,
-                lead,
-                angle.0,
-                squad,
-                places.len(),
-                u.guys
-                    .iter()
-                    .map(|g| (g.gpiece, g.follow.map(|f| (f.track, f.body.pos)), self.roster.art.tracks.get(&g.gpiece)))
-                    .collect::<Vec<_>>()
-            );
-        }
         for (k, place) in places.iter_mut().enumerate().skip(squad) {
             let piece = self.units[i].guys[k].gpiece;
             let pos = self.roster.art.tracks.get(&piece).map_or(lead, |&track| {
