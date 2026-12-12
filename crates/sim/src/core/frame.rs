@@ -93,7 +93,7 @@ impl Sim {
             for o in [22i16, 25] {
                 if let Some(u) = self.unit_by_o(2, o) {
                     let x = &self.units[u];
-                    eprintln!("P5209 f{frame} U2/{o} pos {:?} path {} masks {:#x} orders {:?}", x.pos, x.path.len(), x.unit_masks, x.orders);
+                    eprintln!("P5209 f{frame} U2/{o} pos {:?} path {} masks {:#x} orders {:?}", x.pos, x.path.len(), x.unit_masks2, x.orders);
                 }
             }
             if let Some(u) = self.unit_by_o(2, 26) {
