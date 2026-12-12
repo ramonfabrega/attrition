@@ -17,9 +17,6 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
-        if crate::combat::PROBE_5196_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("P5196 mark {} seed {:08x}", phase, self.rng.seed);
-        }
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
