@@ -1478,23 +1478,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // retarget reads `near` by its number: `4/284` (TI 136) on 11123
         // retargets to the holder of `7/116` (uid 647) where our slot held
         // the dead uid 595, and its chase and attack go as theirs'.
+        // Item 5207 (RECGAME §86): 13677 -> whole, 14,511 of 14,511 on
+        // every line, and ours' end 14236 -> none. `Guy::set_anim@005da300`'s
+        // turn early return reads a trackless crew figure's own pair: the
+        // Supply Wagon `2/34` (TI 64) on 13676 is turned by `do_guard` and
+        // stood, its two crew roll no idle in theirs, and every draw after
+        // them on the tick went two seeds late in ours.
         moved: Some(super::held_out::Score {
             states: 14511,
-            agreed: [
-                13677, 13693, 14511, 13681, 13776, 13773, 13677, 13699, 13704, 14511, 14511, 13679,
-            ],
-            first: &[
-                ("units", (13677, Some(990309574), 2515529320)),
-                ("builds", (13690, Some(49544431), 1072561357)),
-                ("ammo", (13681, Some(1403996715), 1971669227)),
-                ("deaths", (13776, Some(1869155241), 3053328872)),
-                ("groups", (13685, Some(3606301972), 1457769747)),
-                ("guys", (13677, Some(156211853), 469408519)),
-                ("leaders", (13690, Some(2136071532), 3266108776)),
-                ("cities", (13690, Some(1640436246), 1215828478)),
-                ("world", (13679, Some(1870112751), 2504960097)),
-            ],
-            over: Some(14236),
+            agreed: [14511; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2370: row 85
