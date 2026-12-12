@@ -49815,6 +49815,24 @@ The take: item 5145's line with `~/ron-golden/run2373` and `--stall-seconds 600`
 
 **What it holds**: its type-13 sets (`rontrace.log.sums`) equal run2359's on every set the two share (23,156, to frame 5788), and part from run2353's on frame 4578's, units first (196748257 run2353, 1963139553 run2377 and run2359), every line but walls parting by the close. Two takes of three agree, so run2377 is the original's and run2353 the odd take. `diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150`, `TWENTIETH_SCORES[6]` (row 130 re-pointed to run2377, `TWENTIETH.runs`): every line whole on all 5,848 states, to the original's close on 5,847.
 
+## run2381 — parity held out, twentieth, row 30's file from 11815 to the close with every line's ranges (2026-12-11, item 5199)
+
+**What the disk could not answer**: run2361's ranges end at 10295, and row 30 parts on 11819 (units; guys 11820).
+The take: `zsh tools/pass_takes.sh <job dir> --wait 600` on one row (`run2381`, `item5145-row030-24000.rcx`, end
+13715, word 11819), the launch line `pass_takes.sh`'s own (`--end-frame 13715 --allow-early-end`,
+`RNG_FROM=11815`, `RNG_MASK=0xfff`). Pool lane 1, 16:41:49 to 16:59:55 (−05:00), exit 0, receipt `last_frame`
+13714, no relaunch. The console was idle 3,519 s before the launch (`tools/gamelog/away.sh`). Disk 120 GB free
+before, 113 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 7,135,328,508 bytes, SHA-256 `e890f3a793c16d19859fff84c486e07cc7a288926dfab4b9ebe4b808d60b4429`;
+  `rontrace.log` 3,061,251,008 bytes, SHA-256 `0ec9323c7eec013070c4f09151ecd30a0561bd7bd6309ac55b630a982fc973a0`, and
+  its sums file 21,674,752.
+- **Printed** (`print_ranges … item5145-row030-24000.rcx run2381/map-18 11815 11820 --all`): 11815 holds no set;
+  11816 to 11818 agree on every line. On 11819 units record 161 (who 7, slot 3648, a Citizen, TypeIndex 50, at
+  (48408, 32184)) parts: `orders.count` 2 ours, 0 theirs; `orders_x`, `orders_y` (48072, 33960) and (48408, 32184);
+  `unit_masks` 8651784 and 8650760; `dest_angle`. Theirs' citizen stands idle until 11855. Item 5199's: built as
+  `find_repair_spot` reading an ally's find as its own number (`docs/RECGAME.md` §77); `print_ranges … 11816 13714`
+  0 ranges, **row 30 whole**.
 ## run2380 — parity held out, twenty-first, row 105's file from 6481 with every line's ranges, closed by the original on 17337 (2026-12-11, item 5196, `att-5196`)
 
 **What the disk could not answer**: run2371 holds row 105's sums alone (East Indies, Modern start, the Huge map with

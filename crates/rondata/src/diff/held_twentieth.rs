@@ -1450,23 +1450,14 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // figure whose track `Guy::update_gpiece@005d8530` drops keeps its
         // point: who 7's `4200` (TI 269) guy 2 stands at (38220, 25252)
         // from 10203 to 10231, as theirs, where ours put it on guy 0.
+        // Item 5199 (§77): 11819 -> whole, 13,715 of 13,715 on every line.
+        // `find_repair_spot@00604320` reads an ally's find as its own
+        // number: who 7's Citizen `7/161` finds who 5's `5/2100` on 11818,
+        // who 7 has no live 2100, and it stands idle to 11855, as theirs.
         moved: Some(super::held_out::Score {
             states: 13715,
-            agreed: [
-                11819, 11825, 13715, 11820, 11835, 11834, 11820, 11826, 11826, 13715, 13334, 11821,
-            ],
-            first: &[
-                ("units", (11819, Some(2666067347), 2735921070)),
-                ("builds", (11825, Some(4187121843), 1876322832)),
-                ("ammo", (11820, Some(4255714391), 567872881)),
-                ("deaths", (11835, Some(3590155067), 3424086841)),
-                ("groups", (11825, Some(521687728), 2197770927)),
-                ("guys", (11820, Some(2524925407), 224021600)),
-                ("leaders", (11826, Some(506486978), 1984848067)),
-                ("cities", (11826, Some(4038692474), 4038758010)),
-                ("goods", (13334, Some(2410697303), 2719240793)),
-                ("world", (11821, Some(3699518996), 2760912397)),
-            ],
+            agreed: [13715; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1615,8 +1606,10 @@ pub(crate) const TWENTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
 /// Item 5187: (5, 8) -> (6, 8), row 10 whole (`INSTANT_UNIT_BONUS`,
 /// `docs/RECGAME.md` §71). Item 5191: (6, 8) -> (7, 8), row 130 whole
 /// against run2377, the third take that sided with run2359 against run2353
-/// (`docs/RECGAME.md` §72).
-pub(crate) const TWENTIETH_LINE: (usize, usize) = (7, 8);
+/// (`docs/RECGAME.md` §72). Item 5199: (7, 8) -> (8, 8), row 30 whole
+/// (`find_repair_spot` reads an ally's find as its own number,
+/// `docs/RECGAME.md` §77).
+pub(crate) const TWENTIETH_LINE: (usize, usize) = (8, 8);
 
 /// **The twentieth battery** (item 5145; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
