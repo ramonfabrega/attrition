@@ -125,6 +125,14 @@ impl Sim {
                     .collect()
             })
             .unwrap_or_default();
+        if std::env::var_os("RON_PROBE_5208").is_some() && (9690..=9710).contains(&self.frame) && g.who == 5 {
+            eprintln!(
+                "P5208 f{} SETUP leader {:?} saved {:?}",
+                self.frame,
+                leader.map(|l| self.units[l].index),
+                saved.iter().map(|o| (o.index(), o.flags)).collect::<Vec<_>>()
+            );
+        }
         Insert { saved }
     }
 
@@ -2141,6 +2149,18 @@ impl Sim {
             Obj::Unit(i) => i < self.units.len(),
             Obj::Building(_) => self.struck(target),
         };
+        if std::env::var_os("RON_PROBE_5208").is_some() && (9690..=9710).contains(&self.frame) && g.who == 5 {
+            eprintln!(
+                "P5208 f{} GAA target {:?} mand {} queue {:?} ignore {} list {:?} leader {:?}",
+                self.frame,
+                self.obj_o_who(target),
+                mandatory,
+                queue,
+                ignore,
+                g.list.iter().map(|&u| self.units[u].index).collect::<Vec<_>>(),
+                self.group_find_leader(g).map(|l| self.units[l].index)
+            );
+        }
         if !held {
             return;
         }
