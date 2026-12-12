@@ -1417,6 +1417,20 @@ impl Sim {
             Obj::Unit(me) => self.units[me].near = near,
             Obj::Building(b) => self.buildings[b].near = near,
         }
+        if std::env::var_os("RON_PROBE_5214").is_some()
+            && let Obj::Unit(me) = attacker
+            && self.units[me].owner == 4
+            && (70..=75).contains(&self.units[me].index)
+        {
+            eprintln!(
+                "probe5214 f{} find_nearby_target 4/{} max {} best {:?} near {:?}",
+                self.frame,
+                self.units[me].index,
+                max_dist,
+                best.map(|(s, o)| (s, self.obj_o_who(o))),
+                near.map(|o| self.obj_o_who(o))
+            );
+        }
         best.map(|(_, o)| o)
     }
 
