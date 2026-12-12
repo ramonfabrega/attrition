@@ -10523,8 +10523,8 @@ restoring the slot read is held (`mutate.py`, `print_ranges … run2385/map-7 11
 **What is not established.**
 - `near`'s other readers keep the slot: `Unit::work`'s arm in `orders/think.rs` (`unit.near`) and a building's
   `near` (`combat/fight/projectiles.rs`, `air.rs`). None is read at its address here (5203a).
-- The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
-  14510. That is past the parting on 13677 and not read here.
+- ~~The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
+  14510. That is past the parting on 13677 and not read here.~~ Gone with the row whole: §86 (item 5207).
 
 **The next word, 13677** (units and guys). run2385's ranges run to 14509.
 
@@ -10571,3 +10571,48 @@ step's `:1170`.
 **The next word, 9707** (units, guys). who 5's `5/235` and `5/236` (TI 133) each take an `ATTACK` (10) on who 2's
 `2/82` (uid 114) in ours and `2/40` (uid 67) in theirs; `5/236`'s path and `order.move` follow. run2384's ranges cover
 it.
+
+## 86. Parity held out, twenty-first: row 65 from 13677, a trackless crew figure an order has just turned plays its turn out (item 5207)
+
+**The value diff, 13677** (run2385, `print_ranges … item5178-row065-24000.rcx run2385/map-7 13676 13678`): 13676
+agrees. On 13677 units and guys part on eleven records of six players at once: guy `end_time` and `cur_anim` (who 2's
+`2/46` 75 ours, 60 theirs; `2/52` 33 and 123, `cur_anim` 0 and 3; who 8's `8/1` 30 and 99), who 2's `2/205` guard
+`retry` 6 and 8, `5/141` `targeted` 2 and 1, and two move offsets that trade values: `3/180`'s `order.move` `off_x`,
+`off_y` (120, 696) ours and (504, 312) theirs, `4/85`'s (504, 312) ours and (120, 696) theirs. Many random-looking
+values on one state is a draw offset.
+
+**The draws.** Both sides enter the tick at seed `814f6e01`. Theirs' trace frame 13676 holds 104 game draws
+(`report.py … draws 13676`); ours' (an `Rng::get` probe with the units' marks, reverted whole) holds 106, and its
+first 104 seeds are theirs' in order, its last two theirs' first two on 13677. Counted by site, ours has two more
+`Guy::set_anim+0x97a < Unit::do_guard+0x7f4` (the guard's idle stand on the post, `SITE_GUARD_IDLE`): 20 to 18.
+Aligned by site, theirs' draw 14 is one stand and draw 15 `2/46`'s `Unit::fight+0x9b0`; ours spends 14 and 15 on
+who 2's `2/34` and 16 on `2/45`, and `fight` at 17. Every consumer after it took the seed two later, which is the
+row of partings above.
+
+**Which side acted: ours, two draws it does not owe.** `2/34` is a Supply Wagon (TI 64, land), three figures (guy 0
+and two trackless crew), guarding, all three on `cur_anim` 22 (`CHAR_TURN_RIGHT`) with `cur_time` 10 and `end_time`
+30, and agreeing on both sides on 13676 and 13677. Its unit `angle` moves 2027683840 → 2040594432 on the tick: the
+guard's facing moved, so `do_guard` calls `Unit::set_angle` (snap clear) and then the stand's `set_anim(CHAR_DEFAULT,
+0, 1)`. `Guy::set_anim@005da300`'s slot `0x15`/`0x16` early return asks the **figure's own** `des_angle` (`+0x64`)
+against its `angle` (`+0x18`). `Unit::set_angle`'s crew loop has just written each crew figure's `des_angle` and left
+its `angle`, so the pair reads apart and theirs returns without a draw. Ours asked `guy_settled`, which answers yes for
+every trackless crew figure, and rolled each crew figure's idle. `2/45` (TI 136, one figure) resets its animation on
+both sides (`cur_time` 5 → 1), which is theirs' one stand.
+
+**Built.** The turn early return in `Sim::guy_set_anim` (`units/anim.rs`) asks `!guy_settled || crew_unturned`, the
+same pair the attack deferral already asks (item 3762). `crew_unturned` is `crew_des` written this frame and the
+unit's facing not yet its heading. A crew figure on a turn slot that no order has turned this frame still rolls
+(item 1338). Test `a_trackless_crew_figure_an_order_has_just_turned_rolls_no_idle`, written to fail first. The
+mutation (the early return back to `guy_settled` alone) through `tools/mutate.py`, scored by `print_ranges … 13674
+13680`'s own exit: in the journal.
+
+**After.** `print_ranges … run2385/map-7 13674 14000` reads 0 ranges differ. The score test prints row 65 whole:
+14,511 of 14,511 states on all twelve lines, `first` empty, and **ours' end 14236 → none**. Our walk no longer holds
+`Sim::game_over` before the original's close on 14510. Re-pinned with `repin_held.py --row 65 --write`. Row 45 holds
+as pinned (9707).
+
+**What is not established.**
+- The other `guy_settled` reader past the attack deferral and this return: `guy_follow_anim`'s `settled`
+  (`anim.rs`, `Guy::move:55`) already folds `crew_unturned` in. No other is read here.
+- The game's end itself: ours no longer ends early, and the original closes on 14510. `game_end::`'s `ENDS` pin for
+  run2369 is re-pinned to what our walk now prints (see the journal); the close's own frame is not diffed here.
