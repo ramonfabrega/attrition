@@ -478,6 +478,18 @@ pub struct Guy {
     /// `des`). Row 30's who 7 `4200` (TI 269) on 10203: guy 2 holds
     /// (38220, 25252) through 10231 in theirs.
     pub parked: Option<Parked>,
+    /// **A trackless crew figure's own `angle` (`+0x18`) while it is not
+    /// guy 0's** (item 5201, `docs/RECGAME.md` §81). `None` is the rule:
+    /// `Guy::do_turn@005d97a0:37` turns every trackless crew figure with
+    /// guy 0, so it faces guy 0's way. `Unit::swap_team@006118d0` is the
+    /// exception: its `set_new_location(…, 1, 1)` snaps guy 0 and, through
+    /// `Guy::set_angle@005d9010:64`'s crew loop, every crew figure to the
+    /// unit's `angle` (`+0x50`), and its per-guy loop then copies the old
+    /// figure's `angle` back onto the squad alone. The crew keep the unit's
+    /// angle, with `des_angle` the same, until guy 0's next `do_turn`. Row
+    /// 85's who 1 `88` (TI 269), bribed from who 6 on 9327: guys 1 and 3
+    /// print 1927872512 in theirs, guy 0 −2029096344.
+    pub own_angle: Option<Angle>,
     /// A pivot figure's turret (`docs/COMBAT.md` §55): zero on every
     /// figure whose piece has no `<RESTRICTION>` row.
     pub turret: Turret,
@@ -681,6 +693,7 @@ impl Guy {
             aim: None,
             follow: None,
             parked: None,
+            own_angle: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1158,15 +1171,17 @@ impl Sim {
             // its track stands where it stood ([`Guy::parked`], item 5193),
             // and one that gains a track starts its body from that point.
             let own = guy.parked.map_or((at, at), |p| (p.at, p.des));
+            let own_facing = guy.own_angle.unwrap_or(facing);
             guy.follow = match (guy.follow, track) {
                 (Some(f), Some(track)) => Some(Follow { track, ..f }),
                 (None, Some(track)) => {
                     guy.parked = None;
+                    guy.own_angle = None;
                     Some(Follow {
                         body: crate::movement::Body::at(own.0),
                         des: own.1,
-                        facing,
-                        des_angle: facing,
+                        facing: own_facing,
+                        des_angle: own_facing,
                         track,
                     })
                 }
@@ -1622,8 +1637,14 @@ impl Sim {
     /// [`SITE_TURN_CREW`], the recursion's own chain, and the caller's
     /// label is restored after it so nothing past the turn is relabelled.
     pub(crate) fn do_turn_anim(&mut self, u: usize, was: Angle, to: Angle, heading: Angle) {
-        // `do_turn:31`–`37`: the trackless crew take `angle == des_angle`.
+        // `do_turn:31`–`37`: the trackless crew take `angle == des_angle`,
+        // guy 0's, whatever they faced before (item 5201).
         self.units[u].movement.crew_des = None;
+        for guy in self.units[u].guys.iter_mut().skip(SQUAD_SIZE) {
+            if guy.follow.is_none() {
+                guy.own_angle = None;
+            }
+        }
         for g in 0..self.units[u].guys.len() {
             if self.units[u].guys[g].follow.is_some() {
                 continue;
@@ -3213,7 +3234,12 @@ impl Sim {
         // The body a crew figure walks and the point and facing its last
         // `Guy::move` began from (`Guy::last`) are the walk's, not the
         // clock's: a dumped clock carries neither.
-        let (follow, last, parked) = (guys[g].follow, guys[g].last, guys[g].parked);
+        let (follow, last, parked, own_angle) = (
+            guys[g].follow,
+            guys[g].last,
+            guys[g].parked,
+            guys[g].own_angle,
+        );
         // `turret_inc` is the walk's as well: no reader parses the dump's
         // `*((dword*) &turret_inc)` (item 4420).
         let inc = guys[g].turret.inc;
@@ -3221,6 +3247,7 @@ impl Sim {
             follow,
             last,
             parked,
+            own_angle,
             turret: Turret { inc, ..guy.turret },
             ..guy
         };
@@ -3270,6 +3297,7 @@ impl Sim {
             });
             self.units[u].guys[g].follow = follow;
             self.units[u].guys[g].parked = None;
+            self.units[u].guys[g].own_angle = None;
         }
     }
 }
