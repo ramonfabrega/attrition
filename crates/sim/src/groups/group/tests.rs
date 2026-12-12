@@ -1830,6 +1830,42 @@ fn a_cleared_record_a_member_joins_keeps_its_player_when_pruned_empty() {
     assert_eq!(who_at(&s), (-1, 0, 1), "pruned, the player stands");
 }
 
+/// **A find normalizes the record its unit's `+0x80` names, every member
+/// dead** (item 5209, `docs/RECGAME.md` §88): `find_nearby_target+0xbd8`
+/// normalizes `groups[+0x80]` with no test on the record, so a unit the
+/// record does not list still prunes it. Row 45's `2/22` (TI 133) names
+/// who=2 slot 2 (record 130) on 22113, whose one member `2/26` died on
+/// 22104; run2402 prints `num` 0, `role` 0 on 22114.
+#[test]
+fn a_find_normalizes_its_slot_s_record_when_every_member_is_dead() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let mut g = group_of(1, &[a]);
+    assert!(s.push_group(&mut g, true));
+    let i = g.pushed.expect("a pushed seat");
+    let pool = s.orders.pushed[i].state.pool.expect("a slot");
+    // `c` names the slot and the record does not list it.
+    s.units[c].group_ptr = Some(pool);
+    s.orders.pushed[i].state.role = 0x50803;
+    s.units[a].health = 0;
+    assert_eq!(
+        s.seat_of(c),
+        None,
+        "no seat lists c, none has a live member"
+    );
+    s.nearby_normalize(c);
+    assert!(
+        s.orders.pushed[i].list.is_empty(),
+        "the dead member is pruned"
+    );
+    assert_eq!(
+        s.orders.pushed[i].state.role, 0,
+        "find_role on the empty record"
+    );
+}
+
 /// **A squad pushed out of an army leaves the army record's `role`**
 /// (item 4551, `docs/GROUPS.md` §3.4): `Group::kill@00714110` shifts the
 /// list, stamps and runs the speed tail, and calls no `find_role`, so the
