@@ -54,9 +54,17 @@ impl Rng {
             let bt = std::backtrace::Backtrace::force_capture().to_string();
             let sites: Vec<&str> = bt
                 .lines()
-                .filter(|l| l.contains("sim::") && !l.contains("Rng::") && !l.contains("backtrace"))
                 .map(|l| l.trim())
-                .take(4)
+                .filter(|l| {
+                    !l.starts_with("at ")
+                        && !l.contains("std::")
+                        && !l.contains("core::")
+                        && !l.contains("Rng")
+                        && !l.contains("backtrace")
+                        && !l.contains(": get")
+                        && !l.contains(": roll")
+                })
+                .take(6)
                 .collect();
             eprintln!("P5206 draw seed {:08x} lo {lo} hi {hi} | {}", self.seed, sites.join(" < "));
         }
