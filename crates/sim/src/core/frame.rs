@@ -389,7 +389,13 @@ impl Sim {
                     if !self.units[i].alive() && self.units[i].hold_frames != 0 {
                         self.units[i].hold_frames -= 1;
                     }
+                    let p5211 = std::env::var_os("RON_PROBE_5211").is_some() && (3985..=3988).contains(&frame);
+                    let pf = |s: &Self| s.units.iter().find(|u| u.owner == 7 && u.index == 7).map(|u| (u.movement.facing.0, u.movement.frame_facing.0, u.movement.heading.0, u.guys.first().and_then(|g| g.last).map(|l| l.1.0)));
+                    let before = if p5211 { pf(self) } else { None };
                     self.process_unit(i, frame, &mut events);
+                    if p5211 && pf(self) != before {
+                        eprintln!("P5211U f{} by {}/{}: {:?} -> {:?}", frame, self.units[i].owner, self.units[i].index, before, pf(self));
+                    }
                 } else if let Some(&i) = dead[w].get(&o)
                     && self.units[i].hold_frames != 0
                 {
@@ -421,6 +427,9 @@ impl Sim {
             self.process_unit(i, frame, &mut events);
         }
 
+        if std::env::var_os("RON_PROBE_5211").is_some() && (3985..=3988).contains(&frame) {
+            eprintln!("P5211U f{} after units: {:?}", frame, self.units.iter().find(|u| u.owner == 7 && u.index == 7).map(|u| (u.movement.facing.0, u.movement.frame_facing.0, u.movement.heading.0)));
+        }
         self.mark("buildings");
         // Then the buildings — **after** every unit, not before.
         // `Objects::process_all@0065dce0` is two loops: the units, rotated by
