@@ -1946,6 +1946,11 @@ impl Sim {
                 // arm read it as always empty until item 837, the stash
                 // having been wired after it was written (`docs/ANIM.md`
                 // §14).
+                if crate::combat::PROBE_5206_ON.load(std::sync::atomic::Ordering::Relaxed) {
+                    let x = &self.units[u].guys[g];
+                    let m = self.units[u].movement;
+                    eprintln!("P5206 idle roll who {:?} o {} g {g} anim {} cur {} end {} follow {} own {:?} facing {} heading {} crew_des {:?} cur_cat {cur_cat} p3 {p3}", self.units[u].owner, self.units[u].index, x.anim, x.cur_time, x.end_time, x.follow.is_some(), x.own_angle, m.facing.0, m.heading.0, m.crew_des);
+                }
                 let p = if self.units[u].search.is_some() {
                     0
                 } else {
