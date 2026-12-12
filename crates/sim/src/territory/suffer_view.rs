@@ -200,8 +200,13 @@ impl SufferView for SimSuffer<'_> {
         );
         let (combat::Taken::Alive { lost } | combat::Taken::Died { lost, .. }) = taken;
         unit.damage_frac = frac;
-        unit.health -= lost;
         let killed = matches!(taken, combat::Taken::Died { .. });
+        // A killing blow's health is written after the bell, as
+        // `take_damage_typed`'s (item 5213): the victim's slot is open
+        // (`flags & 1`) until the kill arm, and the bell counts it.
+        if !killed {
+            unit.health -= lost;
+        }
         // **An attrition blow rings a Citizen's city bell too** (item
         // 4571, `docs/RECGAME.md` §12.3): `Object::take_damage@00652020`'s
         // arm for an object that is not a city building (`:176`–`:214`,
@@ -213,6 +218,7 @@ impl SufferView for SimSuffer<'_> {
         // `0x2000000`, raises the bell and sends `1/84` to garrison.
         self.sim.peasant_alarm(self.unit);
         if killed {
+            self.sim.units[self.unit].health -= lost;
             self.sim.units[self.unit].health = self.sim.units[self.unit].health.min(0);
         } else {
             self.sim.struck_alive(self.unit);
