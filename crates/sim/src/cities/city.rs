@@ -3202,6 +3202,9 @@ impl Sim {
             return None;
         }
         let was_capital = self.cities.cities[c].capital;
+        // `capture_city@00733380:1157`: the old record's building (`+8`),
+        // which `:1170` unhooks from its city below.
+        let centre = self.cities.cities[c].building;
         // The head — entry to `City::find_buildings` — is
         // `capture_view::capture_city_steps`, swept against the original
         // (item 3362); the failed-swap arm below is not.
@@ -3266,7 +3269,15 @@ impl Sim {
         if self.cities.cities[c].alive {
             self.close_city(c, Some(a));
         }
-        // `capture_city@00733380:1170`–`:1172`: the old centre's `close(5)`.
+        // **`capture_city@00733380:1170`: the old centre's city is −1
+        // before it closes** (`+0x72 = 0xffff`, item 5197, `docs/RECGAME.md`
+        // §84). A round it fired lands priced on the closed slot (COMBAT
+        // §7.1), and `BuildData::attack@0062e610`'s garrison terms are
+        // gated on `flags & 0x20 && city >= 0`: row 45's captured Town
+        // `6/2062` (type 415, Obsidian held) strikes the Light Horse
+        // `5/128` on 7966 at 90, not 100 — 5 where the kept city made 6.
+        self.buildings[centre].city = None;
+        // `:1171`–`:1172`: the old centre's `close(5)`.
         if let Some(b) = old_centre
             && self.buildings[b].alive
         {
