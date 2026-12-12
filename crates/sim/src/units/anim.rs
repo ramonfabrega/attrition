@@ -487,7 +487,7 @@ pub struct Guy {
     /// unit's `angle` (`+0x50`), and its per-guy loop then copies the old
     /// figure's `angle` back onto the squad alone. The crew keep the unit's
     /// angle, with `des_angle` the same, until guy 0's next `do_turn`. Row
-    /// 85's who 1 `88` (TI 269), bribed from who 6 on 9327: guys 1 and 3
+    /// 85's who 1 `88` (TI 269), bribed by who 1 on the tick from 9327: guys 1 and 3
     /// print 1927872512 in theirs, guy 0 −2029096344.
     pub own_angle: Option<Angle>,
     /// A pivot figure's turret (`docs/COMBAT.md` §55): zero on every

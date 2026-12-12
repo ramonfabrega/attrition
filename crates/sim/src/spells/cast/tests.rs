@@ -690,7 +690,7 @@ fn a_bribed_packer_s_crew_keep_their_packed_pieces() {
 /// `Guy::set_angle@005d9010:64`'s crew loop, every crew figure to the
 /// unit's `angle` (`+0x50`); the per-guy loop then copies the old figure's
 /// `angle` (`+0x18`) back onto the squad alone. Row 85's who 1 `88` (TI
-/// 269), bribed from who 6 on 9327: guy 0 prints −2029096344 and guys 1
+/// 269), bribed by who 1 on the tick from 9327: guy 0 prints −2029096344 and guys 1
 /// and 3 (trackless) print 1927872512, `angle` and `des_angle`, in theirs.
 /// Guy 0's next `Guy::do_turn` turns them with it (`005d97a0:37`).
 ///
