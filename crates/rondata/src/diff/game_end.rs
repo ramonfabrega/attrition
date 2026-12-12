@@ -109,8 +109,12 @@
 /// Item 5205 (§79): (83, 84) -> (84, 84). Row 105 is whole and over on
 /// its tick, 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; `ENDS`: run2371 (0, 0, -1, -1) -> (160, 95, 1, 5)).
+/// Item 5198, the twenty-second's three closed rows: (84, 84) -> (87, 87).
+/// Rows 55, 75 and 95 are over on their ticks (5189, 4220 and 4337;
+/// run2396 to run2398), the human defeated (`defeated` 0x01, defeat type
+/// 0), row 95 though it parted on 3421.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (84, 84);
+pub(crate) const GAME_END: (usize, usize) = (87, 87);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -209,6 +213,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2371, 160, 95, 1, 5),
     (2373, 0, 1, -1, 0),
     (2377, 0, 1, -1, 0),
+    (2396, 0, 1, -1, 0),
+    (2397, 0, 1, -1, 0),
+    (2398, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
