@@ -1379,6 +1379,10 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
+                        if matches!(attacker, Obj::Unit(ui) if self.units[ui].owner == 1 && self.units[ui].index == 34) && std::env::var("RON_PROBE_5205").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| self.frame == f) {
+                            let (oo, ow) = self.obj_o_who(o);
+                            eprintln!("P5205 cand o{oo} w{ow} {o:?} dist {dist} raw {} targeted {targeted} value {value} in_range {in_range} score {score} ring {r}", self.attack_dist(attacker, o));
+                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
