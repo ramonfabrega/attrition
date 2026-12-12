@@ -1417,7 +1417,20 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5214's rule (RECGAME §94): units and groups 3393, guys and
+        // world 3395 and the rest -> whole, the row whole to the original's
+        // close (5,105 of 5,105 on every line). On the tick that makes 3393
+        // the Solduri `4/73` (TI 153), a follower, looks on its group's
+        // attack-move; its captain `4/71` holds the Iroquois Scout `1/16`
+        // (TI 79), which stands in a forest, and `valid_target_const`
+        // refuses a forest tile's target to a melee asker, so theirs searches
+        // and takes `1/18` where ours copied the captain's `1/16`.
+        moved: Some(super::held_out::Score {
+            states: 5105,
+            agreed: [5105; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2408: row 63
     Some(super::held_out::FirstScore {
@@ -1520,8 +1533,9 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
 
 /// **The twenty-third's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_THIRD_SCORES`] alone. Item 5212's declaration:
-/// (0, 0); its pins as found, all eight taken: (4, 8).
-pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = (4, 8);
+/// (0, 0); its pins as found, all eight taken: (4, 8); item 5214's row 43
+/// whole: (5, 8).
+pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = (5, 8);
 
 /// **The twenty-third battery** (item 5212; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

@@ -23614,7 +23614,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// row 95's leaf (a Russian victim steals no capital's plunder,
 /// `capture_city`'s EE test, on 3421), all eight pinned as found by item
 /// 5198; item 5211, landing beside it, read row 115's (an age's snap is not
-/// a turn: who=7's Citizen `7/7` faces its gather on 3988).
+/// a turn: who=7's Citizen `7/7` faces its gather on 3988). The
+/// twenty-third joined when item 5214 read row 43's leaf (a target on a
+/// forest tile is no melee asker's: who=4's Solduri `4/73` passes over its
+/// captain's Iroquois Scout `1/16` on 3393), all eight pinned as found by
+/// item 5212.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23638,6 +23642,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twentieth::TWENTIETH,
     &super::held_twenty_first::TWENTY_FIRST,
     &super::held_twenty_second::TWENTY_SECOND,
+    &super::held_twenty_third::TWENTY_THIRD,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

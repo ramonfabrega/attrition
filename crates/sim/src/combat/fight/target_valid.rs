@@ -368,8 +368,8 @@ impl Sim {
         {
             return false;
         }
-        // **A target on a forest tile is no melee asker's** (`6473ec`–
-        // `647430`, item 5214, `docs/RECGAME.md` §94): unless the asker's
+        // **A target on a forest tile is no melee asker's** (`6473f0`–
+        // `647441`, item 5214, `docs/RECGAME.md` §94): unless the asker's
         // vslot `+0x130` answers — `UnitData::max_range@0060fe90` (and
         // `BuildData::max_range`), 0 exactly when the type's range `+0x1fc`
         // is 0 — the TData byte (`world +0x138`) under the target's point
@@ -843,9 +843,11 @@ pub(crate) fn valid_target_steps<C>(
 /// calls, which may be asked more than once and are answered in call order.
 ///
 /// **Not implemented by [`Sim`]**: this crate's [`Sim::valid_target_const`]
-/// is the older partial port (no type-flag arms, no fog-cell arm, no
-/// helicopter arm), kept as it stands until a capture parts on one of them;
-/// the steps below are the original's whole decision tree, held to it by
+/// is the older partial port, which takes an arm when a capture parts on
+/// it: the sea-only asker (item 3646), the helicopter (item 3800), the
+/// submarine (item 4976) and the TData cell's forest refusal to a melee
+/// asker (item 5214) since; no audit has walked it against the steps for
+/// the rest. The steps below are the original's whole decision tree, held to it by
 /// `sweep::object_data_valid_target_const`.
 pub trait TargetConstView {
     /// The asker's `who` byte (`this+9`).

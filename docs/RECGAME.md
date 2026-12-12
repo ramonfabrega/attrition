@@ -11034,3 +11034,59 @@ victim is open through the bell. A blow that does not kill writes it first, as b
 holds a Citizen killed by attrition inside its city with a bell to ring. Other readers of the bit inside the
 bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
 else in that call is known to read its hit points.
+
+## 94. Parity held out, twenty-third: row 43 from 3393, a target on a forest tile is no melee asker's (item 5214)
+
+**The word**: row 43 (Great Sahara from the first age, the Huge map with eight seats, run2407, closed by the
+original on 5104) parted on units and groups on 3393 (§92), on sums alone. **The take**: run2414 (`RUNS.md`),
+every line's ranges from 3389 to the close; `takes_agree.py` puts it frame for frame on run2407.
+
+**The value diff on 3393** (`print_ranges … item5212-row043-24000.rcx run2414/map-7 3389 3393 --all`): 3390 to
+3392 agree. On 3393 four ranges part, all from one look:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| who 4's Solduri `4/73` (slot 686, TI 153, land) | `order.target` `(ox, whom, uid)` | (16, 1, 30) | (18, 1, 32) |
+| `4/73` | `near_o`, `near_who` | −1, −1 | 18, 1 |
+| who 1's Scout `1/18` (slot 204, TI 79, land) | `targeted` | 0 | 1 |
+| group 258 (army 2, who 4) | `speed` | 28 | 25 |
+
+On 3394 `4/72` follows the same way (`ATTACK` `1/16` ours, `1/18` theirs) and `4/73`'s chase path parts.
+
+**Which side acted.** Both. `4/73` is a follower of the squad `4/71` (captain, `o_up` −1) → `4/72` → `4/73`,
+walking group 258's `GROUP_ATTACK_TO`, and `(73 + 3392) % 15 == 0` puts its look on the tick that makes 3393
+(`Unit::do_group_attack_to@005e74e0` → `find_melee_target(−1, NULL, 0, 1, 0)`). The captain's action is
+`ATTACK` `1/16` on both sides (its ranges agree through 3393). Ours (`RON_PROBE_5214`, reverted whole): the squad
+head (`melee_squad_head`, `find_melee_target@005ff9c0:32`–`:91`) found the captain's target valid and added it,
+`attack_move_look` → `add_attack_order(4/73, 1/16, QUEUE_FIRST)`, with no `find_nearby_target`. Theirs wrote
+`near_o` and bumped `1/18`'s `targeted`, and `Object::find_nearby_target@00648da0` is the only writer of
+either (§33 of `COMBAT.md`). So theirs' head refused `1/16` and searched.
+
+**The rule, read.** The head adds the captain's target only if `Object::valid_target(this, 16, 1)` answers.
+`ObjectData::valid_target_const@006472c0` holds one test this crate's `Sim::valid_target_const` did not carry.
+At `6473f0` it asks the asker's vslot `+0x130` (`UnitData::max_range@0060fe90`, 0 exactly when the type's range
+`+0x1fc` is 0). Unless that answers, `6473fe`–`647441` read the TData byte (`world +0x138`) under the
+target's point, tile `(x / 192, y / 192)`, and refuse when `& 0x30 == 0x30`, a forest. The Solduri is melee,
+and `1/16` stands in a forest (its Iroquois forest cloak, `unit_masks & 0x800`, comes up on 3393 on both sides,
+but `0x1000` is set, so `UnitData::is_seen` skips the stealth arm and that is not the gate). `COMBAT.md`
+§12.1 states this arm, and parked 4810a recorded it unbuilt.
+
+**The build**: `Sim::valid_target_const` (`crates/sim/src/combat/fight/target_valid.rs`) refuses a target whose
+tile is forest (`tile_mask & SURFACE == SURFACE_FOREST`, the test `step_cloak` makes) to an asker whose
+profile's `max_range` is 0.
+
+- With the build the probe reads `valid false` for `1/16`. `4/73`'s `find_nearby_target` wins `1/18` (score
+  1, `near` `1/18`) on the tick that makes 3393, and `4/72`'s on the next tick.
+- `print_ranges … run2414/map-7 3389 5104`: **0 ranges differ on states 3389..=5104**. The row is whole to the
+  original's close.
+- **Test** `a_target_on_a_forest_tile_is_no_melee_asker_s` (sim, `combat/fight/tests.rs`): a melee asker is
+  refused a forest tile's target and takes one on open ground; a ranged asker takes both. **Mutations**
+  (`tools/mutate.py`): the arm off, and the arm on every asker, both `mutation: held — zsh exited 101`.
+- **Score**: row 43, every line 5,105 of 5,105 (units and groups from 3,393, guys and world from 3,395, the
+  rest from 3,447 to 3,869). Re-pinned with `repin_held.py --row 43 --write`; row 63 is unmoved.
+  `TWENTY_THIRD_LINE` (4, 8) → (5, 8), and the twenty-third joins `SPENT` at this first leaf.
+
+**What is not established.** A building asker takes the same test by `BuildData::max_range`, which this build
+reads as the profile's `max_range` without reading that function. The target's point for a building is
+`pos_of`, the building's own point, which no capture has put on a forest tile. The domain-0/1 closing test
+(`0064748e`) is still not in the live port (COMBAT §12.1).

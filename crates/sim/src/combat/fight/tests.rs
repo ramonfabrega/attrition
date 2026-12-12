@@ -1560,7 +1560,7 @@ fn a_submarine_is_no_land_asker_s_target() {
 }
 
 /// **A target on a forest tile is no melee asker's** (item 5214,
-/// `valid_target_const@006472c0`'s `6473ec`–`647430`, `docs/RECGAME.md`
+/// `valid_target_const@006472c0`'s `6473f0`–`647441`, `docs/RECGAME.md`
 /// §94): an asker whose `max_range` (vslot `+0x130`) is 0 is refused a
 /// target whose point's TData byte has both `0x30` bits, a forest; a
 /// ranged asker still takes it, and a melee asker still takes a target on
