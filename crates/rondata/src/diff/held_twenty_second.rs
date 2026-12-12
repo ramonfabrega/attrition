@@ -1499,8 +1499,9 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
 
 /// **The twenty-second's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_SECOND_SCORES`] alone. Item 5198's declaration:
-/// (0, 0); its pins as found, all eight taken: (6, 8).
-pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (6, 8);
+/// (0, 0); its pins as found, all eight taken: (6, 8); item 5213's row 95
+/// whole: (7, 8).
+pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (7, 8);
 
 /// **The twenty-second battery** (item 5198; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
