@@ -1463,7 +1463,32 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5200 (RECGAME §80): 6583 -> 11124 (units; ammo, deaths and
+        // guys 11125). A group attack on a dead unit's slot is issued:
+        // army 4 of who 6 charges on 6582, `Group::finish_insert@0070e620`
+        // re-issues its leader's copied `ATTACK 1/46` (uid 323, dead), and
+        // `Group::action_attack@00712490` asks only `whom >= 0`; group 387's
+        // `order_num` 51 -> 52 and its 83 members' head `ATTACK`, as theirs.
+        moved: Some(super::held_out::Score {
+            states: 14511,
+            agreed: [
+                11124, 11134, 14511, 11125, 11125, 11148, 11125, 11126, 11153, 12798, 11423, 11126,
+            ],
+            first: &[
+                ("units", (11124, Some(2060472649), 3454153281)),
+                ("builds", (11134, Some(3065009757), 3394197549)),
+                ("ammo", (11125, Some(1628293993), 4192586650)),
+                ("deaths", (11125, Some(1523960767), 1254149054)),
+                ("groups", (11148, Some(3843290475), 2158360095)),
+                ("guys", (11125, Some(4075935577), 3967604643)),
+                ("leaders", (11126, Some(3625773459), 3635079851)),
+                ("cities", (11134, Some(316277698), 3263562671)),
+                ("items", (12798, Some(2880447568), 2219646827)),
+                ("goods", (11423, Some(3058148927), 932619871)),
+                ("world", (11126, Some(1254509018), 2586069084)),
+            ],
+            over: None,
+        }),
     }),
     // run2370: row 85
     Some(super::held_out::FirstScore {

@@ -1724,6 +1724,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          wonder counters held 2, unbuilt 0, team 4, so has_unbuilt_wonder's has_wonder half \
          makes the count 8; no word walks it",
     ),
+    (
+        "run2382",
+        6582,
+        "the twenty-first battery's row 65 with a packet at 6582, army 4's charge (item \
+         5200): step4.py over Objects::process_all then Objects::inc_time names who 6's \
+         group 387's one Group::action_attack, finish_insert's re-issue of its leader 6/14's \
+         copied ATTACK on 1/46 (uid 323, dead); no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1803,7 +1811,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5158: run2332's packet at 5338 named, not held, (181, …, 71).
 // Item 5165: run2339's packet at 8039 named, not held, (182, …, 72).
 // Item 5168: run2342's packet at 6404 named, not held, (183, …, 73).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (183, 87, 7, 12, 1, 3, 73);
+// Item 5200: run2382's packet at 6582 named, not held, (184, …, 74).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (184, 87, 7, 12, 1, 3, 74);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

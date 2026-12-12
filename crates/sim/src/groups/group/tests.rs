@@ -6118,6 +6118,43 @@ fn a_player_s_attack_on_a_garrisoned_unit_is_issued() {
     assert_eq!(s.units[a].orders.len(), 1);
 }
 
+#[test]
+fn a_copied_attack_on_a_dead_unit_s_slot_is_issued() {
+    // Item 5200 (`docs/RECGAME.md` §80): `Group::finish_insert@0070e620`'s
+    // case 10 re-issues a copied attack by its `(ox, whom)` alone, and
+    // `Group::action_attack@00712490` asks `whom >= 0` and reads the
+    // slot's object without asking whether it lives. Row 65's army 4 of
+    // who 6 charges on 6582 with `ATTACK 1/46` (uid 323, gone from the
+    // dump since 6582) in its leader's queue; theirs' 6583 holds the
+    // re-issue on every member and `order_num` one higher.
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let foe = spawn(&mut s, 0, t, Pos::new(0x9000, 0x1000));
+    s.units[foe].health = 0;
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    s.add_move_order(
+        a,
+        Pos::new(0x1000, 0x3000),
+        MoveKind::MoveTo,
+        QueuePos::New,
+        false,
+    );
+    let g = group_of(1, &[a]);
+    s.group_action_attack(&g, Obj::Unit(foe), false, QueuePos::New, 0);
+    assert_eq!(
+        s.order_type(a),
+        index::MOVE_TO,
+        "every other caller is held to the live"
+    );
+    s.group_action_attack_slot(&g, Obj::Unit(foe), false, QueuePos::New, 0);
+    assert_eq!(
+        s.order_type(a),
+        index::ATTACK,
+        "case 10's attack is issued though its target is dead"
+    );
+    assert_eq!(s.units[a].orders.len(), 1);
+}
+
 /// **A grouped move order follows the Form's leader, not `find_leader`'s**
 /// (item 4992, `docs/RECGAME.md` §18.3). `Group::action_move_near@00704990`
 /// hands `add_group_move_order` `list[form+0x34]` as the order's `oxx`
