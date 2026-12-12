@@ -10205,7 +10205,7 @@ the twentieth's row 90 (whole on 24,001 states) parted on 13203 (groups, guys, u
 
 **Test**: `a_copied_attack_on_a_dead_unit_s_slot_is_issued` (sim, `groups/group/tests.rs`): `group_action_attack`
 refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 10 sent through
-`group_action_attack` fails it (journal).
+`group_action_attack` makes 5,748 ranges differ on 6580..6590; `tools/mutate.py`, `mutation: held — zsh exited 1`.
 
 **After.** `print_ranges … run2378/map-7 6580 6833` reads 0 ranges differ. The score test reads units 6,583 →
 11,124 states agreeing, of 14,511.
