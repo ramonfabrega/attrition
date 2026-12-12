@@ -509,8 +509,8 @@ def note_gates_run(note):
 # the poke that takes `step4.py` past `find_upath`'s static guard at 17:07
 # and item 5130's tick stopped there at 19:30, its landing a first act; item
 # 5122 spent two runs on `adler_solve.py`'s `SOLVE` prefix and item 5124
-# found it again. The lines ride every brief until the next pass, newest
-# first, held to a size.
+# found it again. The lines ride every brief through the next pass and until
+# the tranche after it has written past the size, newest first.
 LOOP_NOTES_CHARS = 3000
 LOOP_SECTION = re.compile(r'^## For the Loop[^\n]*\n(.*?)(?=^## |\Z)', re.S | re.M)
 NOTHING = re.compile(r'^[-*\s]*none\.?$', re.I)
@@ -537,14 +537,24 @@ def loop_notes(journals):
     return sorted(out, key=lambda row: -row[0])
 
 
+EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
+
+
 def tranche_journals(root=ROOT):
-    """`{file name: text}` for the journals added since the newest pass
-    record's commit: the tranche's own. Empty when no record was added."""
+    """`{file name: text}` for the journals added since the commit of the
+    pass record **before the newest**: this tranche's and the one the last
+    pass closed. Empty when no record was added. The carry began at the
+    newest record until the pass of 2026-12-11 (DECISIONS 183 §7): the first
+    lanes after a pass then read none of what the lanes before it wrote on
+    the same rows, and the pass copies no line into the frame. `loop_lines`
+    cuts newest first, so the older tranche leaves as this one writes."""
     sys.path.insert(0, str(ROOT / 'tools'))
     import handover
-    _, sha = handover.landings_since_pass(cwd=root)
-    if not sha:
+    shas = subprocess.run(['git', 'log', '--diff-filter=A', '--format=%H', '-2', 'HEAD', '--',
+                           handover.PASS_RECORDS], cwd=root, capture_output=True, text=True).stdout.split()
+    if not shas:
         return {}
+    sha = shas[1] if len(shas) > 1 else EMPTY_TREE
     names = subprocess.run(['git', 'diff', '--name-only', '--diff-filter=A', sha, 'HEAD', '--', 'docs/journal'],
                            cwd=root, capture_output=True, text=True).stdout.split()
     return {Path(n).name: (Path(root) / n).read_text() for n in names if (Path(root) / n).is_file()}
@@ -660,7 +670,7 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     notes = [row for row in (loop() if loop is not None else []) if row[0] != item]
     if notes:
         out += ['', '## For the Loop, this tranche', '',
-                'What the lanes landed since the last pass wrote under `For the Loop`, newest first: a '
+                'What the lanes landed in this tranche and the one before it wrote under `For the Loop`, newest first: a '
                 "tool's stop and its way round, read before you meet it. A line is another lane's reading; "
                 'its journal is `docs/journal/*-item-<N>.md`.', '']
         out += loop_lines(notes)

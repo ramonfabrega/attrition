@@ -698,7 +698,13 @@ driver's at the minting** (170 §2): `python3 tools/adler_solve.py <rcx>
 item whose print fits nothing, on a row with no ranges to its last state,
 opens on its ranges take, and a one-byte fit on a line under 65,521 bytes
 is a candidate the tool marks. Three landings of 2026-12-01 ended at a
-first act, two of them asking for a take. **A take with no recording holds lane 1 and waits for it**
+first act, two of them asking for a take. **A row whose print and score disagree, or whose parting no reading
+explains, asks its takes first** (DECISIONS 183 §2): `python3
+tools/takes_agree.py --of <take>` reads it against every other take of its
+file in a second; where two part, a third take decides, the battery's
+`runs` names the take two agree with, and the odd take scores nothing
+(row 130 of the twentieth: run2353 against run2359 and run2377).
+**A take with no recording holds lane 1 and waits for it**
 (DECISIONS 168 §6; parked 4903a: pool lane 2 starts another game from a
 lobby line, and four photographs were of it; a recording carries its
 own lobby and plays on either). **A battery is spent when a row
@@ -824,14 +830,14 @@ the tree is removed, DECISIONS 151 §7).
    its leaves, a row that holds sums is solved first (`tools/adler_solve.py`:
    the line's two sums against our bytes name a one-byte change, a moved
    record or none; DECISIONS 167 §6) and prints the one take its parted lines
-   ask for when the solve fits nothing, **and the pass takes it, after act 10's
-   walk has been read for that row** (168 §11: row 98's take confirmed a
-   leaf the seam walk had named on its first parting), one game at a time behind the
+   ask for when the solve fits nothing, **and the pass takes it, at once where
+   the row holds no ranges at its word and after act 10's walk where it holds
+   some** (168 §11, 183 §4), **each take read against the row's others as it
+   is filed** (`takes_agree.py --of`, 183 §2), one game at a time behind the
    compressor, each waited on and filed, **through `zsh tools/pass_takes.sh
    <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
    run, file, end frame and word; the record starts four states before the
-   word, the original's own close is allowed, since a game it ended on 4207
-   was refused as a take to 4208 after running whole, and **nothing is
+   word, the original's own close is allowed, and **nothing is
    launched while `tools/gamelog/away.sh` reads a person at the console**,
    Ramon's rule of entry 174 §1, asked before every game; **a row whose
    score's take holds sums alone names its ranges take in `rows.tsv`'s

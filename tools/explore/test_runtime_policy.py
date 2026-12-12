@@ -247,6 +247,21 @@ class CheckTimeout(unittest.TestCase):
         # Not a test run: the floor.
         self.assertEqual(runtime.check_timeout(['cargo', 'build', '--release'], names), 1800)
 
+    def test_a_few_long_tests_are_allowed_their_timed_seconds(self):
+        # The pass of 2026-12-11: three batteries' score tests in one call
+        # were five timed tests, 10 s by the count, and were killed at the
+        # 1,800 s floor with four rows unrun; the pass's own drift step went
+        # the same way the day before. The file's seconds say what they run.
+        names = {f'diff::held_twentieth::tests::rows_{i}': 600.0 for i in range(5)}
+        names['diff::golden::quick'] = 0.5
+        allowed = self.timeout('--release', '-p', 'rondata', 'held_twentieth', names=names)
+        self.assertEqual(allowed, runtime.CHECK_BUILD_SECONDS + int(runtime.CHECK_TIMED_FACTOR * 3000))
+        self.assertGreater(allowed, 3000)
+        # A selection the seconds do not lift keeps the floor, and names
+        # given without seconds are counted as before.
+        self.assertEqual(self.timeout('--release', '-p', 'rondata', 'quick', names=names), 1800)
+        self.assertEqual(self.timeout('--release', '-p', 'rondata', 'held_twentieth', names=list(names)), 1800)
+
     def test_the_whole_lib_on_the_live_timings_outruns_the_old_1800(self):
         # Today's computation (`resource_budget.py`'s fixed default) is 1800
         # for every selection; the whole lib's count asks for more.

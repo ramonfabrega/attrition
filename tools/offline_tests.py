@@ -110,6 +110,7 @@ SUITES = (
     'test_seam_table',  # the pass of 2026-12-07, second: a battery whose walk wrote no file is named (DECISIONS 179 §7)
     'test_trace_sums',  # item 5033: a trace log's sums file and the lister of what each test takes from a log (DECISIONS 173 §5)
     'test_ranges_slice',  # item 5036: a ranges record sliced to what its tests read, frozen and thawed (DECISIONS 173 §5)
+    'test_takes_agree',  # the pass of 2026-12-11: the original's own takes of one game file compared (DECISIONS 183 §2)
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger

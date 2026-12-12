@@ -39,6 +39,14 @@ def execution_timeout(name):
 # the isolated runner pass no flag and keep the budget's own default.
 CHECK_FLOOR_SECONDS = 1800
 CHECK_SECONDS_PER_TEST = 2
+# **And the seconds the file times them at** (the pass of 2026-12-11): a
+# count allows a held-out battery's score test, 200 to 670 s alone, two
+# seconds. Three batteries' score tests in one call were five timed tests and
+# were killed at the floor with four rows unrun, and the pass's drift step,
+# twenty batteries' score tests, went the same way on 2026-12-10. The
+# selection's timed seconds, half again for a loaded host, over the build.
+CHECK_BUILD_SECONDS = 600
+CHECK_TIMED_FACTOR = 1.5
 # Cargo options before `--` and libtest options after it whose value is the
 # next word, so that value is never read as a test-name filter.
 CARGO_VALUED = {'-p', '--package', '--exclude', '-F', '--features', '--target', '--target-dir',
@@ -49,13 +57,13 @@ LIBTEST_VALUED = {'--test-threads', '--skip', '--format', '--color', '--logfile'
 
 
 def timed_names():
-    """The test names the lane gate's timings file times."""
+    """The tests the lane gate's timings file times, each with its seconds."""
     from release_gate import TIMINGS
     from suite_timings import timed
     try:
-        return list(timed(TIMINGS.read_text()))
+        return timed(TIMINGS.read_text())
     except OSError:
-        return []
+        return {}
 
 
 def selected(cargo_args, names):
@@ -108,10 +116,16 @@ def selected(cargo_args, names):
 
 def check_timeout(command, names):
     """Seconds `check.sh test` may run `command`: the per-test allowance times
-    the timed tests it selects, never under the floor."""
+    the timed tests it selects, or what the file times them at when `names`
+    carries seconds, never under the floor."""
     if command[:2] != ['cargo', 'test']:
         return CHECK_FLOOR_SECONDS
-    return max(CHECK_FLOOR_SECONDS, CHECK_SECONDS_PER_TEST * len(selected(command[2:], names)))
+    chosen = selected(command[2:], names)
+    allowed = max(CHECK_FLOOR_SECONDS, CHECK_SECONDS_PER_TEST * len(chosen))
+    if isinstance(names, dict):
+        timed = sum(names[n] for n in chosen)
+        allowed = max(allowed, CHECK_BUILD_SECONDS + int(CHECK_TIMED_FACTOR * timed))
+    return allowed
 
 
 def child_environment(environ=None, *, platform=None, test_name=None, dispatcher=False):

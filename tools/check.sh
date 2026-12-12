@@ -25,7 +25,12 @@ if [[ "$CHECK_COMMAND" == probe ]]; then
   [[ -x "$binary" ]] || { print -u2 "check.sh probe: no $binary; build it once: $build"; exit 2; }
   newer="$(find crates -name '*.rs' -newer "$binary" -print -quit 2>/dev/null || true)"
   [[ -z "$newer" ]] || { print -u2 "check.sh probe: $binary is older than $newer; rebuild: $build"; exit 2; }
-  exec python3 tools/resource_budget.py --cpu 1 --memory-mib "${RON_PROBE_MIB:-4096}" -- "$binary" "$@"
+  # A Huge-map row's score holds its take whole: items 5173 and 5180 were
+  # killed at the 4 GiB (exit 137), and the pass of 2026-12-11 read 3.7 GiB
+  # resident on the twenty-first's row 45.
+  mib=4096
+  [[ "$name" == score_recording ]] && mib=8192
+  exec python3 tools/resource_budget.py --cpu 1 --memory-mib "${RON_PROBE_MIB:-$mib}" -- "$binary" "$@"
 fi
 export CARGO_BUILD_JOBS=8
 export RUST_TEST_THREADS=2

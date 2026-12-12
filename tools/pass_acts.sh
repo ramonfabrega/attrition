@@ -101,7 +101,12 @@ while IFS=$'\t' read -r row rcx take window; do
 done < "$rows"
 
 mark "held score"
-zsh tools/check.sh test --release -p rondata -- held_out_games_score_as_pinned --nocapture --test-threads 6 \
+# The runner's own line here too: `check.sh test` counts two seconds a timed
+# test over a floor of 1,800 s, and twenty-one batteries' score tests ran past
+# it at two passes (2026-12-10, second: 159 of 168 rows printed; a driver's
+# three batteries in one call, 2026-12-11).
+CARGO_BUILD_JOBS=8 python3 tools/resource_budget.py --cpu 8 --memory-mib 32768 --timeout 7200 -- \
+  cargo test --jobs 8 --release -p rondata -- held_out_games_score_as_pinned --nocapture --test-threads 6 \
   > "$dir/held-score.log" 2>&1
 print "held score exit $?" >> "$acts"
 grep -n '^test result' "$dir/held-score.log" >> "$acts"

@@ -18,7 +18,8 @@
 # `--allow-early-end`**: the receipt counts frames 0 to the end frame, and a
 # game the original closed on 4207 was refused as a take to 4208 after it
 # had run whole (run2041, the pass of 2026-12-05). The receipt's last frame
-# is written beside each take's exit.
+# is written beside each take's exit, **and under it what `tools/takes_agree.py
+# --of` reads**: the take against every other take on disk of its game file.
 #
 # It waits for the compressor and the fold (`== after dedup` in the pass's
 # `acts.log`, when one stands): neither runs beside a take. **It launches
@@ -110,6 +111,14 @@ while IFS=$'\t' read -r run rcx end word; do
   last=$(grep -o '"last_frame": *[0-9]*' "$dir/wait-$run.txt" | tail -1)
   print "$run waitrun exit $code $(date +%H:%M:%S) $(free) GB ${last:-no receipt}" >> "$log"
   (( code == 0 )) || verdict=1
+  # The take is a second witness of the row's other takes (DECISIONS 183 §2:
+  # run2353 parted from its file's other two on frame 4578). A parting is
+  # written here and stops nothing: the pass reads it before it writes an
+  # item on either take.
+  if (( code == 0 )); then
+    python3 tools/takes_agree.py --of "$golden/$run" >> "$log" 2>&1
+    print "$run takes_agree exit $?" >> "$log"
+  fi
 done < "$takes"
 
 print "== done $(date +%H:%M:%S) exit $verdict" >> "$log"

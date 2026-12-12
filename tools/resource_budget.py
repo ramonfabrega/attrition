@@ -390,7 +390,8 @@ def main():
             args.timeout = test_runtime.check_timeout(command, names)
             count = len(test_runtime.selected(command[2:], names)) if command[:2] == ['cargo', 'test'] else 0
             print(f'resource budget: execution timeout {args.timeout}s ({count} timed tests selected x '
-                  f'{test_runtime.CHECK_SECONDS_PER_TEST} s, floor {test_runtime.CHECK_FLOOR_SECONDS} s)',
+                  f'{test_runtime.CHECK_SECONDS_PER_TEST} s or their timed seconds x '
+                  f'{test_runtime.CHECK_TIMED_FACTOR}, floor {test_runtime.CHECK_FLOOR_SECONDS} s)',
                   file=sys.stderr)
     if not command or args.timeout <= 0:
         parser.error('a command and positive timeout are required')

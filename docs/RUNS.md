@@ -49653,6 +49653,18 @@ receipt `last_frame` 13714, no relaunch; **the 20 GiB cap ended the record at fr
   sums file 21,659,616. Filed by `pass_takes.sh`; first and last set read off the record's own set headers.
 - **Printed** (`print_ranges … item5145-row030-24000.rcx run2361/map-18 4956 4958`): 4956 and 4957 agree on every line. On 4958 29 ranges part. Builds record 2049 (who 2's new building): `x`, `y` (8256, 41088) ours and (14400, 46464) theirs, `city` 1 and 2, `down` 96 and −1, `down_who` 2 and 0; builds 2020's `city_down` 2049 ours, −1 theirs, and 2048's −1 and 2049. Units record 109 (who 2, slot 1699, type 50): `orders_x`, `orders_y` (8136, 41352) ours and (14136, 46584) theirs, `path.length` 13 and 11; units record 96 (slot 1421, type 131) `up` 2049 ours, −1 theirs. Four world cells follow. Item 5181's.
 
+## run2365 — parity held out, twentieth, row 30's file to 4,963, a packet at logger frame 4957 (2026-12-11, item 5184, `att-5184`)
+
+Headed by the pass of 2026-12-11 from the item's journal and the take's receipt: the lane filed the take and cited
+it in `docs/RECGAME.md` §66 with no section here (DECISIONS 183 §6). **What the disk could not answer**: which side
+refused cell (10, 53) to who 2's site on the tick from 4957. The take: `RON_STATE_FRAME=4957` on
+`item5145-row030-24000.rcx`, run2342's line (`--end-frame 4963 --log-window 4953 4961`). Pool lane 1, 02:50:20 to
+02:56:28 (−05:00) on 2026-12-11, exit 0, receipt `last_frame` 4963, no relaunch. Map 18, seed 12345.
+
+- `frame-snapshot.bin` 992,625,800 bytes; `rontrace.log` 1,057,328,448 bytes and its sums file 20,095,296.
+- **Read by item 5184** (`docs/RECGAME.md` §66): `enemy_object_in_cell` walks the cell's object chain, read under
+  `step4.py --hook` at `006e250c` on this packet. No test reads the packet.
+
 ## run2366 — parity held out, twenty-first, row 5 on the Huge map with eight seats: the human building, training and researching, closed by the original on 8502 (2026-12-11, item 5178, `att-5178`)
 
 DECISIONS 179 §4; item 5178 declared residue 5's eight rows again at the Huge size, before any file (`711dc6f1d`). The file:
@@ -49903,3 +49915,62 @@ and not whether the target lives. Built in item 5200 (`Sim::group_action_attack`
   sums file 21,125,376. First and last set read by `print_ranges` (2556; 8371 on holds no set).
 - **Printed** (`print_ranges … item5178-row085-24000.rcx run2379/map-14 2558 2560 --all`): 2558 and 2559 agree on every line. On 2560 three ranges part, all leaders record 2 (who 2), `make_list[k]` 307 to 309: ours offers Versailles (TypeIndex 536, 228,571) ahead of Angkor Wat, Porcelain Tower and Colosseum, theirs the same list without it. Item 5195's: built as a rival's wonder quarter on its live clock (`docs/RECGAME.md` §78); `print_ranges … 2558 13333` 0 ranges, row 85 2560 → 9328, past this record.
 
+
+## run2383 — parity held out, twenty-first, row 85's file from 9324 to its end with every line's ranges (2026-12-11, the pass of 2026-12-11)
+
+`docs/audit/2026-12-11-fable-pass-twenty-second.md`. **What the disk could not answer**: run2370 holds row 85's sums and
+run2379's ranges end at 8370 (Great Lakes, age 5, the Huge map with eight seats); item 5195's rule moved the row from
+2560 to units and guys on 9328. The take: `zsh tools/pass_takes.sh ~/Library/Caches/attrition/pass-1211 --wait 1800`,
+the launch line `pass_takes.sh`'s own (`--end-frame 13333 --allow-early-end`, `RNG_FROM=9324`, `RNG_MASK=0xfff`). Pool
+lane 1, 23:35:19 to 23:51:23 (−05:00), exit 0, receipt `last_frame` 13332, no relaunch, 11.3 frames a second; the
+record runs to the game's last tracer frame, 4.1 GB a thousand. The console was idle 28,322 s before the launch
+(`tools/gamelog/away.sh`). Disk 171 GB free before, 151 after, before compression. Map 14, seed 12345.
+
+- `rontrace.ranges` 16,544,903,892 bytes, SHA-256 `2afd38765fc93f527d9564fa67b50f79d8d0eae6361f34eed2b36337204db73d`,
+  4,041 sets on trace frames 9324 to 13331 (`ranges.py summary`); `rontrace.log` 3,671,997,824 bytes, SHA-256
+  `840a86bd1d7c7f65f3b65713ec71c126d094fb77088d664e473fff57705fc0e2`, and its sums file 21,124,032.
+- **Against the file's other takes** (`tools/takes_agree.py --of`): run2370 and run2379, 13,333 frames shared each,
+  equal on every one.
+- **Printed** (`print_ranges … item5178-row085-24000.rcx run2383/map-14 9326 9328`): 9326 and 9327 agree on every
+  line. On 9328 four ranges part, two on units and two on guys, all one figure of units record 88 (who 1, slot 3056,
+  type 269, at (641, 38567)): `angle` and `des_angle` −2029096344 ours and 1927872512 theirs. Item 5201's.
+
+## run2385 — parity held out, twenty-first, row 65's file from 11120 to its end with every line's ranges (2026-12-11, the pass of 2026-12-11)
+
+`docs/audit/2026-12-11-fable-pass-twenty-second.md`. **What the disk could not answer**: run2369 holds row 65's sums and
+run2378's ranges end at 6833 (Great Sahara, age 4, the Huge map with eight seats); item 5200's rule moved the row from
+6583 to units on 11124. The take: the same chain (`--end-frame 14511 --allow-early-end`, `RNG_FROM=11120`,
+`RNG_MASK=0xfff`). Pool lane 1, 23:51:42 to 00:09:02 (−05:00), exit 0, receipt `last_frame` 14510, no relaunch, 11.9
+frames a second; the record runs to the game's last tracer frame, 3.7 GB a thousand. The console was idle 29,305 s
+before the launch. Disk 151 GB free before, 136 after, before compression. Map 7, seed 12345.
+
+- `rontrace.ranges` 12,488,645,804 bytes, SHA-256 `8f120ffa9d4a17560c44bb6ce19833c90d6e930d61b249fe5f0383e159702335`,
+  3,419 sets on trace frames 11120 to 14509; `rontrace.log` 2,948,746,336 bytes, SHA-256
+  `79c13eb776aa2efc812024f87abf5b5c312d567f890ad98a7e45d77c8b5e089c`, and its sums file 20,683,968.
+- **Against the file's other takes**: run2369 (14,511 frames shared), run2378 (6,834) and run2382 (6,591), equal on
+  every one.
+- **Printed** (`print_ranges … item5178-row065-24000.rcx run2385/map-7 11122 11124`): 11122 and 11123 agree on every
+  line. On 11124 fourteen ranges part, all units record 284 (who 4, slot 3362, type 136, at (33720, 66552)), 41,837
+  ranges in ours and 41,831 in theirs: `collide_frame` 11123 ours and 11122 theirs, `collide` 24 and 23, `orders_x`,
+  `orders_y` (34872, 64248) and (33720, 66552), `dest_angle` 674496512 and none, `path.length` 18 and 16,
+  `orders.count` 4 ours with a move and an attack in ours alone. Theirs' order ranges print shifted against ours
+  where the kinds differ (item 5190's line). Item 5203's.
+
+## run2384 — parity held out, twenty-first, row 45's file from 7963 to 13283 with every line's ranges (2026-12-12, the pass of 2026-12-11)
+
+`docs/audit/2026-12-11-fable-pass-twenty-second.md`. **What the disk could not answer**: run2368 holds row 45's sums
+alone (Great Sahara, age 2, the Huge map with eight seats); item 5196's rule moved the row from 5313 to units on 7967.
+The take: the same chain (`--end-frame 13500`, `RNG_FROM=7963`, `RNG_MASK=0xfff`): the game runs to 24,000 and the
+take stops at 13,500, past where the cap ends a record from its word. Pool lane 1, 00:09:24 to 00:25:37 (−05:00),
+exit 0, receipt `last_frame` 13500, no relaunch, 11.9 frames a second; **the 20 GiB cap ended the record at trace
+frame 13283**, 4.0 GB a thousand. The console was idle 30,367 s before the launch. Disk 136 GB free before, 114
+after, before compression. Map 7, seed 12345.
+
+- `rontrace.ranges` 21,471,800,124 bytes, SHA-256 `fda5a46f12d3c871bbd141d4a2c460cb08716b4126f79e7a14dff851029c211a`,
+  5,364 sets on trace frames 7963 to 13283; `rontrace.log` 2,674,197,984 bytes, SHA-256
+  `66b2108b59460072e84fe34ee05b18bedd98a6e5fafcc20ba83304466cadadb6`, and its sums file 20,520,448.
+- **Against the file's other take**: run2368, 13,501 frames shared, equal on every one. Past 13499 the row rests on
+  run2368 alone.
+- **Printed** (`print_ranges … item5178-row045-24000.rcx run2384/map-7 7965 7967`): 7965 and 7966 agree on every
+  line. On 7967 one range parts: units record 128 (who 5, slot 1140, type 209, at (31327, 40738)),
+  `myhits..launch_frames`, `damage` 21 ours and 20 theirs. Item 5197's.

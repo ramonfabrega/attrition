@@ -602,6 +602,35 @@ class TheTrancheSLoopLinesRideTheBrief(unittest.TestCase):
         self.assertNotIn('For the Loop, this tranche', compose(1131, loop=lambda: []))
         self.assertNotIn('For the Loop, this tranche', compose(1131))
 
+    def test_the_tranche_before_the_pass_rides_until_this_one_s_lines_crowd_it_out(self):
+        # The pass of 2026-12-11 (DECISIONS 183 §7): the carry began at the
+        # newest pass record, so the first lanes after a pass read none of
+        # the lines the lanes before it had written on the same rows.
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            def git(*args):
+                subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *args], cwd=root,
+                               check=True, capture_output=True)
+
+            def add(path, text):
+                p = Path(root, path)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text)
+                git('add', path)
+                git('commit', '-m', path)
+            git('init', '-q')
+            add('docs/journal/2026-12-01-item-5001.md', '# 5001\n\n## For the Loop\n\n- two passes back.\n')
+            add('docs/audit/2026-12-02-fable-pass-first.md', 'a pass')
+            add('docs/journal/2026-12-03-item-5002.md', '# 5002\n\n## For the Loop\n\n- the tranche before.\n')
+            self.assertEqual(sorted(brief.tranche_journals(root)),
+                             ['2026-12-01-item-5001.md', '2026-12-03-item-5002.md'])
+            add('docs/audit/2026-12-04-fable-pass-second.md', 'a pass')
+            self.assertEqual(sorted(brief.tranche_journals(root)), ['2026-12-03-item-5002.md'])
+            add('docs/journal/2026-12-05-item-5003.md', '# 5003\n\n## For the Loop\n\n- this tranche.\n')
+            notes = brief.loop_notes(brief.tranche_journals(root))
+            self.assertEqual(notes, [(5003, 'this tranche.'), (5002, 'the tranche before.')])
+
     def test_the_section_is_held_to_its_size_and_says_what_it_left(self):
         notes = [(5200 - k, 'x' * 400) for k in range(12)]
         lines = brief.loop_lines(notes)

@@ -1,9 +1,11 @@
-# Every rondata release test timed alone, 2026-12-11, tools/suite_timings.py (tree 422f69f2).
+# Every rondata release test timed alone, 2026-12-12, tools/suite_timings.py (tree de672b87).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 16,142 s over 3037 tests; --stale-only merged. Top 10 = 5042 s, top 30 = 9070, top 100 = 11110; 1274 tests under 1 s.
-# By module: held_out 4154 s / 307 tests, held_eighteenth 1945 s / 21 tests, held_twentieth 1496 s / 9 tests, held_nineteenth 1283 s / 8 tests, mapgen 687 s / 134 tests.
+# Sum 17,892 s over 3046 tests; --stale-only merged. Top 10 = 5692 s, top 30 = 10436, top 100 = 12806; 1278 tests under 1 s.
+# By module: held_out 4154 s / 307 tests, held_eighteenth 1945 s / 21 tests, held_twenty_first 1750 s / 9 tests, held_twentieth 1496 s / 9 tests, held_nineteenth 1283 s / 8 tests.
+777.21	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_45_and_65
 672.80	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 615.42	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
+609.73	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_85_and_105
 598.60	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -21,6 +23,7 @@
 230.01	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
 216.02	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 215.48	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70
+214.06	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_125_and_145
 211.47	diff::held_out::tests::the_seventh_held_out_games_score_as_pinned
 210.29	diff::held_out::tests::the_ninth_held_out_games_score_as_pinned
 208.63	diff::held_out::tests::the_eighth_held_out_games_score_as_pinned
@@ -28,6 +31,7 @@
 189.79	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
 148.69	diff::sample::tests::the_sample_s_lines_against_the_hook
 144.47	diff::checksum_frames::our_lines_part_from_the_hook_s_on_their_first_frame
+143.50	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_5_and_25
 100.35	diff::held_out::tests::the_fifth_held_out_games_score_as_pinned
 95.10	diff::held_out::tests::the_second_held_out_games_score_as_pinned
 91.99	diff::held_out::tests::the_fourth_held_out_games_score_as_pinned
@@ -209,6 +213,7 @@
 5.90	diff::audit::inca_word_corrections_change_nothing
 5.86	diff::lakota_pair::run881_s_word_frame_is_widened_whole
 5.78	diff::third_pair::run600_french_east_indies_closing_state
+5.75	diff::held_twenty_first::tests::the_twenty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 5.74	diff::audit::third_pair_east_indies_corrections_change_nothing
 5.72	diff::third_pair::run667_s_closing_frame_is_widened_whole
 5.72	diff::greek_medieval_pair::greek_medieval_pair_run1380b_s_word_frame_is_widened_whole
@@ -2536,6 +2541,7 @@
 0.03	typesdump::tests::reads_types_and_the_table_from_a_small_dump
 0.03	diff::held_eighteenth::tests::the_eighteenth_s_files_carry_the_declared_lobby_and_orders
 0.03	diff::held_twentieth::tests::the_twentieth_s_files_carry_the_declared_lobby_and_orders
+0.03	diff::held_twenty_first::tests::the_twenty_first_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
@@ -2928,6 +2934,9 @@
 0.01	diff::held_twentieth::tests::the_twentieth_held_out_line_reads_as_pinned
 0.01	diff::held_twentieth::tests::the_twentieth_s_files_are_minted
 0.01	diff::held_twentieth::tests::residue_10_s_eight_are_the_twentieth_s_rows
+0.01	diff::held_twenty_first::tests::the_twenty_first_held_out_line_reads_as_pinned
+0.01	diff::held_twenty_first::tests::residue_5_s_eight_are_the_twenty_first_s_rows
+0.00	diff::held_twenty_first::tests::the_twenty_first_s_files_are_minted
 0.00	diff::held_nineteenth::tests::the_nineteenth_held_out_line_reads_as_pinned
 0.00	diff::held_nineteenth::tests::residue_0_s_eight_are_the_nineteenth_s_rows
 0.00	diff::held_out::tests::a_battery_s_rows_are_the_row_rule_s
