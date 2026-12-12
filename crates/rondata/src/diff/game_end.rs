@@ -106,8 +106,10 @@
 /// Item 5205 (§79): (82, 84) -> (83, 84). Row 105 is whole and over on
 /// its tick, 17338, won by team 3 (`won` 0xa0, seats 5 and 7; victory type
 /// 1; `ENDS`: run2371 (0, 0, -1, -1) -> (160, 95, 1, 5)).
+/// The merge of 5205 and 5206: (83, 84) -> (84, 84). Row 65 is whole and
+/// over on its tick, 14511 (`ENDS` run2369 unmoved, (0, 1, -1, 0)).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (83, 84);
+pub(crate) const GAME_END: (usize, usize) = (84, 84);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
