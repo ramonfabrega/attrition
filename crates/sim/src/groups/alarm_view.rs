@@ -334,7 +334,15 @@ fn bell<V: AlarmView>(v: &mut V, who: i32, c: i32, rang: &mut bool) {
         if x < 0 || y < 0 || x >= w || y >= h {
             continue;
         }
-        if v.find_city_at(x * 0x300 + 0x180, y * 0x300 + 0x180, who) != c {
+        let probe = std::env::var("RON_PROBE_5213").is_ok() && who == 7;
+        let fc = v.find_city_at(x * 0x300 + 0x180, y * 0x300 + 0x180, who);
+        if probe {
+            let (i0, _) = v.get_down(x, y);
+            if i0 >= 0 || fc == c {
+                eprintln!("PROBE5213 bell c{c} r{r} rc{rc} k{k} cell ({x},{y}) fca {fc} first {i0} room {room} limit {limit}");
+            }
+        }
+        if fc != c {
             continue;
         }
         let (mut idx, mut p) = v.get_down(x, y);
@@ -360,6 +368,9 @@ fn bell<V: AlarmView>(v: &mut V, who: i32, c: i32, rang: &mut bool) {
                     if t == 0x32 || t == 0x33 {
                         let (ox, oy) = v.obj_tile(who, idx);
                         let (tx, ty) = v.city_tile(who, c);
+                        if probe {
+                            eprintln!("PROBE5213 bell   unit {p}/{idx} tile ({ox},{oy}) city ({tx},{ty}) d {} r {r} member {} room {room} limit {limit}", vector_dist((ox - tx).abs(), (oy - ty).abs()), v.group_member(idx, who));
+                        }
                         if vector_dist((ox - tx).abs(), (oy - ty).abs()) <= r
                             && !v.group_member(idx, who)
                         {
