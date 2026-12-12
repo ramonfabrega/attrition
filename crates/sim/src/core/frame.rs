@@ -74,6 +74,25 @@ impl Sim {
         self.in_play = true;
         let frame = self.frame;
         let mut events = Vec::new();
+        if std::env::var_os("RON_PROBE_5209").is_some() && (22108..=22116).contains(&frame) {
+            for (i, p) in self.orders.pushed.iter().enumerate() {
+                if p.who == 2 && p.state.pool == Some(2) {
+                    eprintln!(
+                        "P5209 f{frame} pushed[{i}] stamp {} role {:#x} list {:?} builds {:?}",
+                        p.state.stamp,
+                        p.state.role,
+                        p.list.iter().map(|&u| (u, self.units[u].index, self.units[u].type_index, self.units[u].alive())).collect::<Vec<_>>(),
+                        p.builds.iter().map(|&b| self.buildings[b].index).collect::<Vec<_>>()
+                    );
+                }
+            }
+            if let Some(u) = self.unit_by_o(2, 26) {
+                let x = &self.units[u];
+                eprintln!("P5209 f{frame} 2/26 slot {u} ti {} alive {} seat {:?} orders {:?}", x.type_index, x.alive(), self.seat_of(u), x.orders);
+            } else {
+                eprintln!("P5209 f{frame} 2/26 no unit");
+            }
+        }
         // The staged input's marks, taken before the clear and put back at
         // the head of the frame's own — `do_frame`'s entry, which is where
         // the cheat channel spends them (`docs/INPUT.md` §11.1).
