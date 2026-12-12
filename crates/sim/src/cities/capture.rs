@@ -797,8 +797,18 @@ impl Sim {
             return;
         }
         let hero = self.cities.nation[a as usize].plunder_hero;
+        // **A Russian victim steals only a city that is not its capital**
+        // (item 5210, `docs/CITIES.md` §8.3): `capture_city@00733380:471`–
+        // `:495` asks `has_tribe_bonus(O, 0xd)` and `RUSSIAN_PLUNDER_STEAL`,
+        // then, on a game newer than `xpack_rtm_version` — every game this
+        // crate plays, as `version_newer` answers — writes `local_30 == 0`,
+        // `local_30` being the city's `flags & 0x10` read at `:151`. Both
+        // arms below read that one flag (`local_2c`, `uVar26`). Row 95 of
+        // the twenty-second: the French took the Russian capital on 3421,
+        // and the original paid the French 500 of five goods.
         let russian = self.cities.nation[o as usize].russians
-            && self.tables.tuning.russian_plunder_steal != 0;
+            && self.tables.tuning.russian_plunder_steal != 0
+            && !was_capital;
         let first_capital = was_capital && !self.cities.city_tally[o as usize].capital_plundered;
         // Every arm walks the six goods (`BASE_GOODTYPES` while `< 6`) that
         // both leaders can use, **Knowledge skipped** (`capture_city@00733380`
