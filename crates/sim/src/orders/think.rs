@@ -2014,9 +2014,6 @@ impl Sim {
         let t = g.target;
         // `ObjectData::flags & 1` — the target's slot is still an object.
         if !self.units[t].alive() {
-        if crate::combat::PROBE_5206_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("P5206 guard SITE_GUARD_DEAD u {u} who {:?} o {} ty {:?} t {t} t_who {:?} t_o {} t_alive {} g {:?} pos {:?}", self.units[u].owner, self.units[u].index, self.units[u].ty, self.units[t].owner, self.units[t].index, self.units[t].alive(), g, self.units[u].pos);
-        }
             self.mark(SITE_GUARD_DEAD);
             self.set_anim(u, anim::DEFAULT, false, true);
             self.kill_current_order(u);
@@ -2129,9 +2126,6 @@ impl Sim {
             if self.order_type(u) != index::GUARD {
                 return;
             }
-        if crate::combat::PROBE_5206_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("P5206 guard SITE_GUARD_STAND u {u} who {:?} o {} ty {:?} t {t} t_who {:?} t_o {} t_alive {} g {:?} pos {:?}", self.units[u].owner, self.units[u].index, self.units[u].ty, self.units[t].owner, self.units[t].index, self.units[t].alive(), g, self.units[u].pos);
-        }
             self.mark(SITE_GUARD_STAND);
             self.set_anim(u, anim::DEFAULT, false, true);
             self.mark(SITE_GUARD_RETRY);
@@ -2148,9 +2142,6 @@ impl Sim {
         store(self, 0, g);
         if self.guard_unpacks(u, g.idle) {
             return;
-        }
-        if crate::combat::PROBE_5206_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("P5206 guard SITE_GUARD_IDLE u {u} who {:?} o {} ty {:?} t {t} t_who {:?} t_o {} t_alive {} g {:?} pos {:?}", self.units[u].owner, self.units[u].index, self.units[u].ty, self.units[t].owner, self.units[t].index, self.units[t].alive(), g, self.units[u].pos);
         }
         self.mark(SITE_GUARD_IDLE);
         self.set_anim(u, anim::DEFAULT, false, true);

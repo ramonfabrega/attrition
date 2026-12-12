@@ -36,38 +36,17 @@ pub struct Rng {
     pub seed: u32,
 }
 
-/// PROBE 5206: on while the probed tick runs.
-pub static PROBE_5206_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
 impl Rng {
     pub const fn new(seed: u32) -> Rng {
         Rng { seed }
     }
 
     /// `Random::get(lo, hi)`.
-    pub fn get(&mut self, lo: i32, hi: i32) -> i32 {
+    pub const fn get(&mut self, lo: i32, hi: i32) -> i32 {
         if lo == hi {
             return lo;
         }
         let (lo, hi) = if hi < lo { (hi, lo) } else { (lo, hi) };
-        if PROBE_5206_ON.load(std::sync::atomic::Ordering::Relaxed) {
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            let sites: Vec<&str> = bt
-                .lines()
-                .map(|l| l.trim())
-                .filter(|l| {
-                    !l.starts_with("at ")
-                        && !l.contains("std::")
-                        && !l.contains("core::")
-                        && !l.contains("Rng")
-                        && !l.contains("backtrace")
-                        && !l.contains(": get")
-                        && !l.contains(": roll")
-                })
-                .take(6)
-                .collect();
-            eprintln!("P5206 draw seed {:08x} lo {lo} hi {hi} | {}", self.seed, sites.join(" < "));
-        }
         self.seed = self.seed.wrapping_mul(0x19660d).wrapping_add(0x3c6ef35f);
         let span = (hi - lo) as u32;
         (((self.seed & 0xffff) * span) >> 16) as i32 + lo
@@ -75,7 +54,7 @@ impl Rng {
 
     /// The draw every combat site takes: `Random::get(0, 0xffff)`, a value in
     /// `0..=0xfffe`.
-    pub fn roll(&mut self) -> i32 {
+    pub const fn roll(&mut self) -> i32 {
         self.get(0, 0xffff)
     }
 
