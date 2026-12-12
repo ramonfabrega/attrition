@@ -74,7 +74,7 @@ impl Sim {
         self.in_play = true;
         let frame = self.frame;
         let mut events = Vec::new();
-        if std::env::var_os("RON_PROBE_5209").is_some() && (22108..=22116).contains(&frame) {
+        if std::env::var_os("RON_PROBE_5209").is_some() && (22000..=22116).contains(&frame) {
             for (i, p) in self.orders.pushed.iter().enumerate() {
                 if p.who == 2 && p.state.pool == Some(2) {
                     eprintln!(
