@@ -480,6 +480,19 @@ that parted row 100's world line on state 134 (`docs/RECGAME.md` §10.3,
 run1721). Diff-backed by run1721's ranges; the killer is
 `movement::roads::tests::a_footprint_is_masked_column_by_column`.
 
+**The unmask unblocks the template's blocking tiles alone.** On the unmask
+(`param_4 == 0`) `mask_me`'s walk hands `param_4` to `set_blocked_at` only
+where the template byte is 1; the other arm's `set_blocked_at(…, 0)` runs
+under `param_4 != 0`, on the mask alone. An unblock clears every neighbour's
+`0x2000` that has no blocked neighbour left, so unblocking an open edge row
+too wipes the bit off the tiles beside it, a dock's water apron among them
+(TRANSPORT §5.4). This crate unblocked every footprint tile until item 5216,
+and that parted row 103 of the twenty-third's world line on state 4415: a
+nuke closed who=2's building 2021, whose top row does not block, and the
+three apron tiles above it lost the bit and their cell's `bad` 15 → 12
+(`docs/RECGAME.md` §96, run2416). Diff-backed by run2416's ranges; the
+killer is `cities_tests::an_unmask_unblocks_the_template_s_blocking_tiles_alone`.
+
 So a building raises the *pathfinder's terrain cost* of every cell it
 stands on, by the number of tiles of that cell it covers. That is the whole
 of §12's frame-1476 scout: a city with nine of a cell's sixteen tiles under

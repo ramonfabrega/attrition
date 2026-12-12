@@ -23614,7 +23614,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// row 95's leaf (a Russian victim steals no capital's plunder,
 /// `capture_city`'s EE test, on 3421), all eight pinned as found by item
 /// 5198; item 5211, landing beside it, read row 115's (an age's snap is not
-/// a turn: who=7's Citizen `7/7` faces its gather on 3988).
+/// a turn: who=7's Citizen `7/7` faces its gather on 3988). The
+/// twenty-third joined when item 5216 read row 103's leaf (a nuke's unmask
+/// of who=2's building 2021 unblocks the template's blocking tiles alone,
+/// so Dock 2023's apron above its open top row keeps `BAD_PATH`, on 4415),
+/// all eight pinned as found by item 5212.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23638,6 +23642,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twentieth::TWENTIETH,
     &super::held_twenty_first::TWENTY_FIRST,
     &super::held_twenty_second::TWENTY_SECOND,
+    &super::held_twenty_third::TWENTY_THIRD,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
