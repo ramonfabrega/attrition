@@ -1430,7 +1430,24 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5210's rule (RECGAME §90): leaders 3421 -> whole (3,421 ->
+        // 4,337 agreeing), first parting 3421 -> 4171 (units). The French
+        // take the Russian capital on 3421, and a Russian victim steals no
+        // capital's plunder (`capture_city@00733380:478`): the original pays
+        // who 5 500 of each good but Knowledge, where ours paid who 1.
+        moved: Some(super::held_out::Score {
+            states: 4337,
+            agreed: [
+                4334, 4337, 4337, 4337, 4173, 4337, 4335, 4337, 4337, 4337, 4337, 4335,
+            ],
+            first: &[
+                ("units", (4171, Some(1990299594), 351178252)),
+                ("deaths", (4173, Some(2410103672), 4007281500)),
+                ("guys", (4172, Some(1096737355), 2997543546)),
+                ("world", (4172, Some(1732534367), 1688494175)),
+            ],
+            over: None,
+        }),
     }),
     // run2399: row 115
     Some(super::held_out::FirstScore {
