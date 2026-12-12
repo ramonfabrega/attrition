@@ -4458,6 +4458,42 @@ fn a_capture_carries_max_age_visible_and_traded_with_and_leaves_the_slots() {
     assert_eq!(sim.city_index_in_owner(c2), 1, "the slot stays 1, not 0");
 }
 
+/// **A captured city's old centre leaves its city before it closes**
+/// (item 5197, `docs/RECGAME.md` §84): `Cities::capture_city@00733380:1170`
+/// writes the old building's `+0x72` to −1 ahead of its `close(5)`, so a
+/// round it fired that lands after the capture — priced on the closed slot
+/// (`docs/COMBAT.md` §7.1) — fails `BuildData::attack@0062e610`'s
+/// `flags & 0x20 && city >= 0` gate and takes none of the garrison terms.
+/// Row 45 of the twenty-first: who 6's city `6/2062` (Obsidian held) is
+/// taken as `5/2075` with an arrow in flight, which strikes `5/128` on 7966
+/// for 5 at 90, where the kept city's Obsidian 10 made 6.
+#[test]
+fn a_captured_city_s_old_centre_takes_no_garrison_term() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+    city_at(&mut sim, &t, 1, 8, 8);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    sim.economy.ledgers[1].rare |= 1 << (economy::OBSIDIAN - economy::BASE_RARE);
+    assert_eq!(sim.build_attack_terms(b), 10, "the live centre's Obsidian");
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(!sim.buildings[b].alive, "the old centre closed");
+    assert_eq!(sim.buildings[b].city, None, "`+0x72` is −1");
+    assert_eq!(
+        sim.build_attack_terms(b),
+        0,
+        "the closed slot takes no garrison term"
+    );
+}
+
 /// **A last city's capture defeats its owner and keeps its footprint**
 /// (item 4521, run1771's 5256: computer 1's last Village `1/2007`, taken as
 /// `3/2029`). The old record's close reaches `Leader::defeat` with the

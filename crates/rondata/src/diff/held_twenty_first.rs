@@ -1419,14 +1419,18 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5196's rule, on the tree with item 5193 merged: 5313 -> 7967
         // (units; world 9708, guys 9707), items whole 24,001 of 24,001. The
         // standing turn reads `guy_flags & 2` whole: a pair of pushes that
-        // cancel still takes the body's turn (RECGAME §79). Not read here.
+        // cancel still takes the body's turn (RECGAME §79). Item 5197's
+        // rule: 7967 -> 9707 (units 8,500 -> 9,707 agreeing): a captured
+        // city's old centre leaves its city before it closes, so who 6's
+        // Town `6/2062`'s arrow on the Light Horse `5/128` on 7966 takes no
+        // Obsidian term, 5 not 6 (RECGAME §84).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                8500, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
+                9707, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
             ],
             first: &[
-                ("units", (7967, Some(3563011188), 1768111219)),
+                ("units", (9707, Some(3812852923), 3138684089)),
                 ("builds", (9789, Some(2553903699), 398162500)),
                 ("ammo", (9791, Some(607230506), 2233506217)),
                 ("deaths", (9795, Some(862221671), 371225958)),
