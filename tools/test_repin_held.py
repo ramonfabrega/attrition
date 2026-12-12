@@ -18,7 +18,8 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
 (i) a residue played again at another map size is found by run: row 0 as run2258 is the
     nineteenth's, as any other run the first's, and a log scoring both keeps both (item 5126;
     row 10 as run2347 is the twentieth's, as any other run the second's (item 5145); row 5
-    as run2366 is the twenty-first's, as any other run the third's (item 5178).
+    as run2366 is the twenty-first's, as any other run the third's (item 5178); row 15
+    as run2394 is the twenty-second's, as any other run the fourth's (item 5198).
 """
 import contextlib
 import io
@@ -174,6 +175,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(5, '2374'), 'SCORES_THIRD')
         self.assertEqual(rh.battery_of(10, '2366'), 'SCORES_SECOND')
         self.assertEqual(rh.FILES[rh.battery_of(5, '2366')].name, 'held_twenty_first.rs')
+        # The twenty-second replays residue 15, the fourth battery's, by its runs (item 5198).
+        self.assertEqual(rh.battery_of(15, '2394'), 'TWENTY_SECOND_SCORES')
+        self.assertEqual(rh.battery_of(155, '2401'), 'TWENTY_SECOND_SCORES')
+        self.assertEqual(rh.battery_of(15, '2402'), 'SCORES_FOURTH')
+        self.assertEqual(rh.battery_of(5, '2394'), 'SCORES_THIRD')
+        self.assertEqual(rh.FILES[rh.battery_of(15, '2394')].name, 'held_twenty_second.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
