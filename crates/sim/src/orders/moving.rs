@@ -1133,13 +1133,6 @@ impl Sim {
                             && self.units[u].index == 284
                         {
                             let near = self.units[u].near;
-                            if let Some(Obj::Unit(n)) = near {
-                                let nu = &self.units[n];
-                                let occ = self.unit_by_o(7, 116);
-                                eprintln!("PROBE5203 near slot {n}: who {} o {} uid {} alive {} on_map {}; unit_by_o(7,116) = {:?} {:?}",
-                                    nu.owner, nu.index, nu.uid, nu.alive(), nu.on_map, occ,
-                                    occ.map(|k| (self.units[k].uid, self.units[k].alive(), self.units[k].on_map, self.is_in_range(me, Obj::Unit(k)), self.poor_target(me, Obj::Unit(k)), self.retarget_admits(u, Obj::Unit(k)))));
-                            }
                             eprintln!(
                                 "PROBE5203 f{frame} t={t:?} near={near:?} captain={} mand={} phase16={} active={:?} inrange={:?} poor={:?} admits={:?}",
                                 self.units[u].captain,
