@@ -1622,6 +1622,26 @@ impl Sim {
     /// [`SITE_TURN_CREW`], the recursion's own chain, and the caller's
     /// label is restored after it so nothing past the turn is relabelled.
     pub(crate) fn do_turn_anim(&mut self, u: usize, was: Angle, to: Angle, heading: Angle) {
+        if std::env::var("RON_PROBE_5201").is_ok()
+            && (9325..=9328).contains(&self.frame)
+            && self.units[u].owner as i32 == 1
+            && self.units[u].index == 3056
+        {
+            let tracks: Vec<_> = self.units[u]
+                .guys
+                .iter()
+                .map(|g| (g.follow.map(|f| f.track), g.gpiece))
+                .collect();
+            eprintln!(
+                "PROBE5201 do_turn_anim f{} was {} to {} heading {} tracks {:?}\n{}",
+                self.frame,
+                was.0,
+                to.0,
+                heading.0,
+                tracks,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // `do_turn:31`–`37`: the trackless crew take `angle == des_angle`.
         self.units[u].movement.crew_des = None;
         for g in 0..self.units[u].guys.len() {
