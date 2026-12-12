@@ -3888,6 +3888,59 @@ fn a_captains_attack_on_a_building_re_searches_every_frame() {
     assert_eq!(sim.units[u].combat.target, Some(Obj::Building(b)));
 }
 
+/// **The other region's range test is the slot's, never the health's**
+/// (item 5205, `docs/RECGAME.md` §79): `check_target` asks
+/// `ObjectData::is_in_range@006486b0`, whose head reads `flags & 1` and
+/// nothing of a building's health. Row 105's 7973: who=1's Cruiser `1/34`
+/// (TI 329, sea) keeps who=7's unfinished site `7/2037`, in range across
+/// the regions with no health, where this crate refused it and took
+/// `7/2006`.
+///
+/// Made to fail by `check_target_reaches` asking `is_in_range`: the
+/// search answers `None`.
+#[test]
+fn a_site_with_no_health_in_another_region_is_taken_in_range() {
+    use crate::world::Terrain;
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.combat_role = true;
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    let land = sim.world.add_region(Terrain::Land);
+    let sea = sim.world.add_region(Terrain::Sea);
+    for x in 0..60 {
+        for y in 0..60 {
+            let r = if x < 30 { land } else { sea };
+            sim.world.set_region(crate::Cell::new(x, y), r);
+        }
+    }
+    let bt = sim.add_build_type(crate::cities::build::BuildType {
+        x_size: 2,
+        y_size: 2,
+        ..crate::cities::build::BuildType::default()
+    });
+    let at = Pos::new(29 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+    let site = sim.add_building(0, at, 0);
+    sim.buildings[site].ty = Some(bt);
+    sim.buildings[site].hits = 400;
+    // A site: its slot stands and it has no health yet.
+    sim.buildings[site].health = 0;
+    sim.buildings[site].combat = Some(Profile::default());
+    sim.tables.unit_types[ty].kind.domain = Domain::Sea;
+    sim.tables.unit_types[ty].combat.domain = Domain::Sea;
+    let ship = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    assert!(sim.is_in_range_struck(Obj::Unit(ship), Obj::Building(site)));
+    assert!(
+        !sim.is_in_range(Obj::Unit(ship), Obj::Building(site)),
+        "the health-gated form is what this test separates"
+    );
+    assert!(sim.valid_target(Obj::Unit(ship), Obj::Building(site)));
+    assert_eq!(
+        sim.find_melee_target(ship, -1),
+        Some(Obj::Building(site)),
+        "the ship refused a site of no health in range across the regions"
+    );
+}
+
 /// **A candidate in another region is taken only in range**
 /// (`Object::check_target@00649e00`'s head, `docs/COMBAT.md` §86, item
 /// 1214). East Indies 8907's shape: the computer's Caravel, idle on
