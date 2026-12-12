@@ -267,11 +267,14 @@ impl Sim {
                 let (at, des) = guy
                     .parked
                     .map_or((m.body.pos, m.body.pos), |p| (p.at, p.des));
+                // A figure's own angle (item 5201,
+                // [`crate::units::anim::Guy::own_angle`]).
+                let facing = guy.own_angle.unwrap_or(m.facing);
                 (
                     crate::movement::Body { pos: at, ..m.body },
-                    m.facing,
+                    facing,
                     des,
-                    if open { m.heading } else { m.facing },
+                    if open { m.heading } else { facing },
                 )
             }
         };
