@@ -10425,3 +10425,44 @@ refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 
   building.
 
 **The next word, 11124** (units). run2378's ranges end at 6833, so the next word needs a ranges take.
+
+## 84. Parity held out, twenty-first: row 45 from 7967, a captured city's old centre leaves its city before it closes (item 5197)
+
+**Row 45's first parting moves 7967 → 9707** (units; guys already 9707, world 9708), on run2368 (Great Sahara, age 1,
+the Huge map with eight seats). Read on run2384's ranges (7963 to 13283); no take.
+
+**The value diff, 7967** (`print_ranges … item5178-row045-24000.rcx run2384/map-7 7963 7967 --all`): 7964 to 7966
+agree. On 7967 units record 128, who 5's Light Horse `5/128` (TI 209, land, uid 174), reads `damage` 15 → 21 ours and
+15 → 20 theirs, `damage_frac` 0 on both. Both write `damage_frame` 7966, `damage_who` 6 and `damage_o` 2062.
+
+**What struck it.** Ammo record 20 (`owner` 6, `o` 2062, aimed at `whom` 5 `ox` 78, launched at (30663, 38694),
+`total_time` 24) lands on 7966 and strikes `5/128` instead. who 6 holds no object 2062 on 7964 to 7967. The building
+at the launch point is `5/2075`, type 415 (`TOWN`, 0x19f), `founder` 6, `damage` 2740 of 2750: who 6's Town, captured
+and handed over with ten hit points while its arrow was in flight. Both sides price the blow on the closed slot
+(`docs/COMBAT.md` §7.1).
+
+**The sum.** A probe on `do_damage_round` (`RON_PROBE_5197`, reverted whole) printed ours' inputs: `attack_of` 100,
+the type's 90 and `build_attack_terms` 10 (who 6 holds Obsidian, `OBSIDIAN_ARCHERS_ATTACK × 10`), the target's
+armour 4, net 6. `BuildData::attack@0062e610` adds its garrison terms only past `flags & 0x20 && city >= 0`.
+`Cities::capture_city@00733380:1157` reads the old record's building, and `:1170` writes its `+0x72` to `0xffff`
+before `:1171`'s `close(5)`. So theirs' closed slot has no city and prices the arrow at 90, net 5. Ours kept the
+city (`close_city` clears its members, and the centre is not one of them).
+
+**Built.** `Sim::capture_city` (`crates/sim/src/cities/city.rs`) reads the old centre off the record at entry and sets
+its `city` to `None` before its close. `close_building_for`'s city arm already took its border-fix branch for the
+closed record, so the close is unchanged. The probe, re-run, printed attack 90 and dmg 5, and 7966..7967 read 0
+ranges differ.
+
+**Test**: `a_captured_city_s_old_centre_takes_no_garrison_term` (sim, `cities_tests.rs`): an Obsidian holder's city
+centre reads 10 live and 0 once captured and closed. **Mutation**: the `city = None` write removed;
+`tools/mutate.py`, `mutation: held — zsh exited 101` (`+0x72 is −1`, left `Some(0)`).
+
+**After.** `print_ranges … run2384/map-7 7966 9800` reads units and guys first parting on 9707.
+
+**What is not established.**
+- Whether a captured fort or Tower (`swap_team` with no city) leaves anything on its closed slot that a later round
+  reads. No row reaches one.
+
+**The next word, 9707** (units, guys). who 5's `5/235` and `5/236` (TI 133) each take an `ATTACK` (10) on who 2's
+`2/82` (uid 114) in ours and `2/40` (uid 67) in theirs; `5/236`'s path and `order.move` follow. run2384's ranges cover
+it.
