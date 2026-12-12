@@ -474,7 +474,7 @@ start builder (`Setup::`), whose state the harness takes from the dump.
 | `LeaderData::has_tribe_bonus@006e1370` |  +var | carried at animal_data_is_seen.rs | `006e1370` |
 | `Leader::init@006e3930` | 0 5 6 13 19 20 22 23 | carried at ai.rs | `006e3930` |
 | `Options::describe@00724460` | 4 22 | not sim | `interface or render side` |
-| `Cities::capture_city@00733380` | 13 23 | carried at cities_capture_city.rs | `00733380` |
+| `Cities::capture_city@00733380` | 13 23 | carried at capture.rs | `00733380` |
 | `City::capture@00736c40` | 23 | carried at city.rs | `00736c40` |
 | `City::assimilate@00738e90` | 14 | carried at city_views.rs | `00738e90` |
 | `Caravan::trade_value@0073d9d0` | 21 | carried at caravan.rs | `0073d9d0` |

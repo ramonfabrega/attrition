@@ -10841,3 +10841,46 @@ trunk of the hour, `64606cbb3`). Each row's first parting, ours then theirs:
 **What is not established.** Whether the two parted rows part on one rule or two: no leaf is read before the last
 pin (DECISIONS 170 §4). The solves are in item 5198's journal. The seam walk (`held_seams`) was not run, on 5126a's
 ground.
+
+## 90. Parity held out, twenty-second, row 95 from 3421: a Russian capital's plunder is the captor's (item 5210)
+
+**The word**: row 95 (East Indies from the eighth age, run2398, closed by the original on 4336) parted on leaders
+alone on 3421, and the take held sums only (§89). **The take**: run2403, every line's ranges from 3417 to 4336
+(`RUNS.md`), agreeing with run2398 on every frame.
+
+**The value diff on 3421** (`print_ranges … item5198-row095-24000.rcx run2403/map-18 3417 3421 --all`): 3418 to
+3420 agree. On 3421 ten ranges part, all `LeaderDataEncrypt` `bucket` words:
+
+| leader | Food | Timber | Wealth | Knowledge | Metal | Oil |
+|---|---|---|---|---|---|---|
+| who 1 (Russians), 3420, both | 13857 | 13572 | 18050 | 7618 | 12908 | 15376 |
+| who 1, 3421, ours | 14357 | 14072 | 18550 | 7618 | 13408 | 15877 |
+| who 1, 3421, theirs | 13857 | 13572 | 18050 | 7618 | 12908 | 15377 |
+| who 5 (French), 3420, both | 12572 | 14863 | 14736 | 3923 | 15144 | 15652 |
+| who 5, 3421, ours | 12572 | 14863 | 14736 | 3923 | 15144 | 15652 |
+| who 5, 3421, theirs | 13072 | 15363 | 15236 | 3923 | 15644 | 16152 |
+
+(Oil's extra 1 is the tick's income, on both sides.) **Both sides pay 500 of every good but Knowledge on 3421, to
+different leaders**: ours to the Russians, theirs to the French. That is the first-capital arm of the capture's
+plunder (§8.3 of `docs/CITIES.md`, `CAPITAL_PLUNDER` 500): the French took the Russian capital on both sides, the
+cities line agreeing throughout, and ours took the Russian-steal arm.
+
+**Which side acted, read**: `Cities::capture_city@00733380:471`–`:495` sets the steal flag (`uVar26`, `local_2c`)
+from `has_tribe_bonus(O, 0xd)` and `RUSSIAN_PLUNDER_STEAL`, and then, on a game whose version is newer than
+`xpack_rtm_version`, to `local_30 == 0`, where `local_30` is the captured city's `flags & 0x10` (the capital) read
+at `:151`; an older game steals every city. Both arms (`:656`, the city; `:882`, the first capital) read that flag.
+The crate tested the tribe and the constant alone.
+
+**The build**: `Sim::plunder_on_capture` (`crates/sim/src/cities/capture.rs`) asks `!was_capital` beside the two.
+Every game the crate plays is the Extended Edition's, as `version_newer` answers elsewhere (item 4818).
+
+- `print_ranges … run2403/map-18 3417 4336`: leaders agree to the close; the first parting is units on 4171 (who 7's
+  record 7: `orders.count` 3 ours, 2 theirs, head `order.type` 26 against 3), then guys and world 4172, deaths
+  4173.
+- **Test** `a_russian_victim_steals_a_city_s_plunder_and_not_its_capital_s` (sim, `cities_tests.rs`).
+- **Score**: row 95's leaders 3,421 → 4,337 agreeing; whole lines 7 → 8; first parting 3421 → 4171 (units).
+  Re-pinned with `repin_held.py --row 95 --write`.
+
+**What is not established.** That the capture on 3421 is who 5's of who 1's capital is read from the payment, not
+from a printed capture (the cities line is in no ranges take). `Build::plunder@00623660`'s Russian arm has no
+version test, and is left as it stands. **The next word is units on 4171**, who 7's record 7, on run2403's ranges.
