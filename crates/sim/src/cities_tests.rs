@@ -5042,6 +5042,49 @@ fn a_capture_s_spoils_skip_knowledge_and_reach_oil() {
     );
 }
 
+/// **A Russian victim steals a city's plunder, and not its capital's**
+/// (item 5210, `docs/CITIES.md` §8.3; row 95 of the twenty-second, run2403's
+/// 3421: the French took the Russian capital, and the original paid the
+/// French 500 of each good but Knowledge where the crate paid the Russians).
+/// `capture_city@00733380:478`: on an Extended Edition game the steal is
+/// `local_30 == 0`, the city's `flags & 0x10`.
+#[test]
+fn a_russian_victim_steals_a_city_s_plunder_and_not_its_capital_s() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (_, c) = city_at(&mut sim, &t, 1, 32, 32);
+    for w in [0, 1] {
+        sim.economy.holdings[w].available = [true; economy::RESOURCES];
+    }
+    sim.cities.nation[1].russians = true;
+    sim.tables.tuning.russian_plunder_steal = 1;
+    sim.frame = 1000;
+    let held = [1000, 1000, 1000, 1000, 1000, 1000];
+    let paid = |sim: &mut crate::Sim, base: i32, capital: bool| {
+        for w in [0, 1] {
+            sim.economy.ledgers[w].bucket = held;
+        }
+        sim.cities.city_tally[1].capital_plundered = false;
+        sim.plunder_on_capture(0, 1, c, base, capital);
+        [0, 1].map(|w| {
+            (0..economy::RESOURCES)
+                .map(|g| sim.economy.ledgers[w].bucket[g] - held[g])
+                .collect::<Vec<i32>>()
+        })
+    };
+    let cap = sim.tables.tuning.capital_plunder;
+    assert_eq!(
+        paid(&mut sim, 0, true),
+        [vec![cap, cap, cap, 0, cap, cap], vec![0; 6]],
+        "the capital's plunder is the captor's, Knowledge skipped"
+    );
+    assert_eq!(
+        paid(&mut sim, 75, false),
+        [vec![0; 6], vec![75, 0, 0, 0, 0, 0]],
+        "a city that is not the capital is stolen by its Russian owner"
+    );
+}
+
 /// **An unassimilated city's claim wins as −2** (item 4469, run1724's
 /// 3889: the Inca capital taken on 3887). `compute_reg_territory@006b0bb0:
 /// 425`–`:483` compares the city's `race` (`+0x5f`) with the slot whose
