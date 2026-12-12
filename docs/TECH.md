@@ -779,6 +779,13 @@ with `last` on its point rather than one step behind (run1591, frame 6537,
 diff-backed by `MINTED_PACKETS`). An aircraft's figure 0 keeps
 `airframe.last_z`: the air arm's climb is not ported here.
 
+**The snap is not a turn** (item 5211, `docs/RECGAME.md` §91). `Guy::set_angle@005d9010`
+writes no `guy_flags`, and only `Guy::do_turn@005d97a0` sets the `2` that `Guy::move`'s
+standing turn is gated on, so a figure the age snapped takes the next turn an order asks
+for on the next frame. `Movement::frame_facing` moves with the snapped facing; before item
+5211 it did not, and the next frame read the snap as a turn. Diff-backed: row 115 of the
+twenty-second, 24,001 of 24,001 states.
+
 ### The piece moves with the age (item 1281, 2026-09-30)
 
 `Unit::update_gpiece@005e2920` runs `Guy::update_gpiece@005d8530` on every
