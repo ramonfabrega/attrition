@@ -3737,6 +3737,81 @@ fn the_one_in_five_retarget_freezes_the_frame() {
     );
 }
 
+/// **The re-search's find is written over the head `ATTACK`** (item
+/// 5208, `Unit::fight@005fd4d0`, `005fdf68`–`005fdfea`): whatever the
+/// search's own add left at the head — a group hand-off's member search
+/// names its own target — the head reads the find's `(ox, whom, uid)`.
+/// Row 45's `5/235` (TI 133) on run2393's packet, tick 9706: its group's
+/// add wrote `2/82` (uid 114), and `fight+0xaea`/`+0xb17` wrote the
+/// find `2/40` (uid 67) over it. The write and the mark stand off under
+/// `recharging`, a head that is not an `ATTACK`, and a find that is
+/// `fight`'s entry pair.
+///
+/// Made to fail first with the write left off.
+#[test]
+fn the_re_search_s_find_is_written_over_the_head_attack() {
+    for case in ["write", "recharging", "entry", "not an attack"] {
+        let (mut sim, ty) = at_war();
+        let me = put(&mut sim, 1, ty, Pos::new(0x4000, 0x4000));
+        let added = put(&mut sim, 0, ty, Pos::new(0x4000 + 9 * 0xc0, 0x4000));
+        let find = put(&mut sim, 0, ty, Pos::new(0x4000 + 2 * 0xc0, 0x4000));
+        sim.units[find].uid = 67;
+        sim.units[added].uid = 114;
+        if case == "not an attack" {
+            sim.add_move_order(
+                me,
+                Pos::new(0x4000, 0x5000),
+                crate::orders::MoveKind::MoveTo,
+                crate::orders::QueuePos::New,
+                false,
+            );
+        } else {
+            sim.add_attack_order(
+                me,
+                Obj::Unit(added),
+                crate::orders::QueuePos::New,
+                false,
+                false,
+            );
+        }
+        if case == "recharging" {
+            sim.units[me].combat.recharging = 3;
+        }
+        let entry = if case == "entry" {
+            Some((sim.units[find].index, sim.units[find].owner))
+        } else {
+            Some((sim.units[added].index, sim.units[added].owner))
+        };
+        sim.units[me].unit_masks2 = 0;
+        let before = sim.units[me].orders.front().copied();
+        sim.research_retarget(me, Obj::Unit(find), entry);
+        let frozen = sim.units[me].unit_masks2 & crate::combat::umask2::NOT_FIRING != 0;
+        if case == "write" {
+            let Some(crate::orders::Order {
+                body: crate::orders::Body::Attack(a),
+                ..
+            }) = sim.units[me].orders.front().copied()
+            else {
+                panic!("{case}: the head is an ATTACK");
+            };
+            assert_eq!(
+                a.target,
+                Some((sim.units[find].index, sim.units[find].owner, 67)),
+                "{case}: the head reads the find"
+            );
+            assert_eq!(sim.units[me].combat.target, Some(Obj::Unit(find)), "{case}");
+            assert!(frozen, "{case}: the frame is frozen");
+        } else {
+            assert_eq!(
+                sim.units[me].orders.front().copied(),
+                before,
+                "{case}: the head stands"
+            );
+            assert!(!frozen, "{case}: no mark");
+        }
+    }
+}
+
 /// **The one-in-five re-search kills the attack first** (item 1099,
 /// `docs/COMBAT.md` §80): `Unit::fight@005fd4d0:413` is
 /// `find_new_target(this, &who, 0)`, so with the attack gone the head

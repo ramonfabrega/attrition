@@ -1423,24 +1423,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // rule: 7967 -> 9707 (units 8,500 -> 9,707 agreeing): a captured
         // city's old centre leaves its city before it closes, so who 6's
         // Town `6/2062`'s arrow on the Light Horse `5/128` on 7966 takes no
-        // Obsidian term, 5 not 6 (RECGAME §84).
+        // Obsidian term, 5 not 6 (RECGAME §84). Item 5208's rule: 9707 ->
+        // 22114 (groups alone; eleven lines whole 24,001 of 24,001): the
+        // captain re-search's find is written over the head `ATTACK`, so
+        // who 5's `5/235` and `5/236` take `2/40` (uid 67) on 9707, not
+        // their group add's `2/82` (RECGAME §87).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                9707, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
+                24001, 24001, 24001, 24001, 24001, 23968, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (9707, Some(3812852923), 3138684089)),
-                ("builds", (9789, Some(2553903699), 398162500)),
-                ("ammo", (9791, Some(607230506), 2233506217)),
-                ("deaths", (9795, Some(862221671), 371225958)),
-                ("groups", (9807, Some(1458702546), 3898277896)),
-                ("guys", (9707, Some(2661282500), 2300900135)),
-                ("leaders", (9789, Some(914860144), 236497006)),
-                ("cities", (9789, Some(331606492), 1560209870)),
-                ("goods", (10302, Some(1373219864), 1459072152)),
-                ("world", (9708, Some(2842142438), 2844894950)),
-            ],
+            first: &[("groups", (22114, Some(1770014439), 267273916))],
             over: None,
         }),
     }),
