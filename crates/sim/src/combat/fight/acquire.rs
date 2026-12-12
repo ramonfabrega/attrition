@@ -363,6 +363,26 @@ impl Sim {
         from_think: bool,
     ) {
         let frame = self.frame;
+        if std::env::var_os("RON_PROBE_5215").is_some() && (7250..=7276).contains(&frame) {
+            let (_, st) = self.seat_parts(seat);
+            let last = st.opportunity;
+            let a = &self.units[asker];
+            let att = match attacker {
+                Obj::Unit(x) => format!(
+                    "unit {}/{} ty {:?} at ({},{})",
+                    self.units[x].owner,
+                    self.units[x].index,
+                    self.units[x].ty,
+                    self.units[x].pos.x,
+                    self.units[x].pos.y
+                ),
+                Obj::Building(b) => format!("build {}/{}", self.buildings[b].owner, self.buildings[b].index),
+            };
+            eprintln!(
+                "P5215 {frame} gto seat {seat:?} last {last} asker {}/{} ty {:?} at ({},{}) attacker {att} from_think {from_think}",
+                a.owner, a.index, a.ty, a.pos.x, a.pos.y
+            );
+        }
         {
             let (_, st) = self.seat_parts(seat);
             if frame - st.opportunity <= 0xe {
