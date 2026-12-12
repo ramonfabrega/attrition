@@ -1559,6 +1559,41 @@ fn a_submarine_is_no_land_asker_s_target() {
     assert_eq!(takes(&sim, askers[2]), [true, true], "the frigate");
 }
 
+/// **A target on a forest tile is no melee asker's** (item 5214,
+/// `valid_target_const@006472c0`'s `6473ec`–`647430`, `docs/RECGAME.md`
+/// §94): an asker whose `max_range` (vslot `+0x130`) is 0 is refused a
+/// target whose point's TData byte has both `0x30` bits, a forest; a
+/// ranged asker still takes it, and a melee asker still takes a target on
+/// open ground. Row 43's Solduri `4/73` passes over its captain's Iroquois
+/// Scout `1/16` in a forest on the tick that makes 3393 (run2414).
+#[test]
+fn a_target_on_a_forest_tile_is_no_melee_asker_s() {
+    let (mut sim, ranged) = at_war();
+    let mut melee = sim.tables.unit_types[ranged].clone();
+    melee.combat.max_range = 0;
+    let melee = sim.add_unit_type(melee);
+    let at = |x| Pos::new(0x1000 + x, 0x1000);
+    let askers = [
+        Obj::Unit(put(&mut sim, 1, melee, at(0))),
+        Obj::Unit(put(&mut sim, 1, ranged, at(0x20))),
+    ];
+    let wood = Obj::Unit(put(&mut sim, 0, ranged, at(0x200)));
+    let open = Obj::Unit(put(&mut sim, 0, ranged, at(0x400)));
+    sim.world.set_tile_field(
+        at(0x200).tile(),
+        crate::world::tile::SURFACE,
+        crate::world::tile::SURFACE_FOREST,
+    );
+    assert_ne!(
+        at(0x200).tile(),
+        at(0x400).tile(),
+        "the fixture's two tiles"
+    );
+    let takes = |sim: &Sim, a: Obj| [wood, open].map(|t| sim.valid_target_const(a, t));
+    assert_eq!(takes(&sim, askers[0]), [false, true], "the melee asker");
+    assert_eq!(takes(&sim, askers[1]), [true, true], "the ranged asker");
+}
+
 /// **A standing building is a target whatever its hit points** (item 4833,
 /// `docs/COMBAT.md` §94): `valid_target_const@006472c0` reads the slot's
 /// `flags & 1` and none. Row 93's Howitzer `2/78` fires on at who=1's site
