@@ -1631,3 +1631,49 @@ fn the_crew_swing_seats_last_with_the_body() {
     );
     assert_eq!(g.last, Some((to, kept)), "last is the seat, its angle kept");
 }
+
+/// **A trackless crew figure an order has just turned is not idled
+/// while it plays its turn** (`Guy::set_anim@005da300:184`, item 5206,
+/// `docs/RECGAME.md` §85). The turn arm reads the figure's own
+/// `des_angle` against its `angle`, and a non-snap `Unit::set_angle`
+/// writes the crew's `des_angle` and leaves its `angle`. run2370's who 7
+/// `o 315` (TI 123) on tick 9440: its guard turns it back to its post
+/// and asks the stand's idle while both figures still play the turn the
+/// order before began; the original rolls for neither. On a later frame,
+/// with `Guy::do_turn` having written the crew's pair equal, the crew's
+/// idle is rolled as before (item 1338).
+///
+/// Written to fail first: with every trackless crew figure settled the
+/// stand draws one idle roll for the crew.
+#[test]
+fn a_trackless_crew_figure_an_order_has_just_turned_is_not_idled() {
+    let mut s = sim_at(12345);
+    let u = animal(&mut s, 7, 315, -1, TURN_RIGHT, 2, 31);
+    let crew = s.units[u].guys[0];
+    s.units[u].guys.push(crew);
+    s.units[u].movement.facing = crate::movement::Angle(-882_874_880);
+    s.units[u].movement.heading = crate::movement::Angle(-743_178_240);
+    s.unit_set_angle(u, crate::movement::Angle(-1_527_119_872));
+    let before = s.rng.seed;
+    s.set_default_anim(u);
+    assert_eq!(s.rng.seed, before, "the just-turned crew rolled its idle");
+    assert_eq!(
+        (s.units[u].guys[0].anim, s.units[u].guys[1].anim),
+        (TURN_RIGHT, TURN_RIGHT),
+        "a figure left its turn"
+    );
+    // A frame on, the turn's crew pair reads equal: the crew is idled.
+    s.frame += 1;
+    s.set_default_anim(u);
+    let mut once = Rng::new(before);
+    once.roll();
+    assert_eq!(
+        s.rng.seed, once.seed,
+        "the crew's later idle was not one roll"
+    );
+    assert_eq!(
+        category(s.units[u].guys[1].anim),
+        0,
+        "the crew kept its turn"
+    );
+}
