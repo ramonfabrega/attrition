@@ -86,6 +86,10 @@ impl Sim {
                     );
                 }
             }
+            if frame >= 22100 {
+                let ptr2: Vec<_> = self.units.iter().enumerate().filter(|(_, x)| x.owner == 2 && x.alive() && x.group_ptr == Some(2)).map(|(i, x)| (i, x.index, x.type_index, x.orders.iter().map(|o| format!("{:?}", o.body).chars().take(60).collect::<String>()).collect::<Vec<_>>())).collect();
+                eprintln!("P5209 f{frame} ptr2 {ptr2:?}");
+            }
             if let Some(u) = self.unit_by_o(2, 26) {
                 let x = &self.units[u];
                 eprintln!("P5209 f{frame} 2/26 slot {u} ti {} alive {} seat {:?} orders {:?}", x.type_index, x.alive(), self.seat_of(u), x.orders);
