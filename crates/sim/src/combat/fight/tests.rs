@@ -9935,3 +9935,29 @@ fn a_unit_healed_past_its_hits_weighs_its_hits() {
     );
     assert_eq!(weigh(&mut sim, -5), weigh(&mut sim, 0), "floored at 0");
 }
+
+/// **`do_move`'s captain retarget reads `near` by its number** (item 5203,
+/// `do_move@005f7b30:252`–`:283`, `docs/RECGAME.md` §82): the original
+/// keeps `near_o`/`near_who` and asks `objects[near_who][near_o]`, so a
+/// number handed on after a death names its new holder. Row 65's `4/284`
+/// (TI 136) on 11123: `near` `7/116`, our slot the dead uid 595, the
+/// number's holder uid 647, which theirs' `change_target` writes.
+#[test]
+fn a_captain_s_near_is_the_holder_of_its_number_not_the_dead_slot() {
+    let (mut sim, ty) = at_war();
+    let me = put(&mut sim, 0, ty, Pos::new(3000, 3000));
+    let dead = put(&mut sim, 1, ty, Pos::new(3300, 3000));
+    let number = sim.units[dead].index;
+    sim.units[dead].health = 0;
+    let heir = put(&mut sim, 1, ty, Pos::new(3400, 3000));
+    sim.units[heir].index = number;
+    sim.units[me].near = Some(Obj::Unit(dead));
+    assert_eq!(
+        sim.near_holding(me),
+        Some(Obj::Unit(heir)),
+        "the number's holder"
+    );
+    assert!(sim.active(Obj::Unit(heir)), "and it is live");
+    sim.units[me].near = None;
+    assert_eq!(sim.near_holding(me), None, "no near, no holder");
+}
