@@ -618,6 +618,30 @@ impl Sim {
         let Some((held, mandatory)) = self.action_attack_target(cap) else {
             return SquadHead::Nothing;
         };
+        if std::env::var_os("RON_PROBE_5214").is_some()
+            && self.units[u].owner == 4
+            && (70..=75).contains(&self.units[u].index)
+            && let Some(Obj::Unit(t)) = held
+        {
+            let tu = &self.units[t];
+            let fog = crate::vision::UNITS_PER_FOG;
+            eprintln!(
+                "probe5214 f{} squad_head 4/{} cap 4/{} held {}/{} cloak {} blown {} pos {:?} seen3 {:#x} mask {:#x} hides {} world_sees {} valid {}",
+                self.frame,
+                self.units[u].index,
+                self.units[cap].index,
+                tu.owner,
+                tu.index,
+                tu.cloak,
+                tu.blown,
+                tu.pos,
+                self.world.seen3(tu.pos.x / fog, tu.pos.y / fog),
+                self.seen_ally_mask(4),
+                self.unit_stealth_hides(t, 4),
+                self.world_sees(tu.pos, 4),
+                self.valid_target_const(me, Obj::Unit(t))
+            );
+        }
         if let Some(t) = held
             && self.valid_target(me, t)
             && ((self.units[u].combat.stance != combat::Stance::StandGround
