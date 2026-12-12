@@ -1784,8 +1784,21 @@ impl Sim {
     /// Hoplites (pool slot 1, pushed on 622 at `(0, 0)`) read 25 from 625,
     /// the frame the captain's guard look finds the Stockade (run801).
     /// `find_role` is not modelled ([`Sim::groups_process`]).
+    ///
+    /// **The record is the index's, whatever its members** (item 5209,
+    /// `docs/RECGAME.md` §88): `649978` normalizes `groups[+0x80]` with no
+    /// test on the record. [`Sim::seat_of`] answers a unit its record does
+    /// not list with the seat that still has a live member, and none when
+    /// every member is dead, so that unit's find normalizes the slot's own
+    /// record ([`Sim::pool_seat`]). Row 45's `2/22` (TI 133) on 22113 names
+    /// slot 2, whose one member `2/26` died on 22104: theirs prunes it and
+    /// `find_role` writes 0 (record 130 `num` 0, `role` 0 on 22114).
     pub(crate) fn nearby_normalize(&mut self, u: usize) {
-        if let Some(seat) = self.seat_of(u) {
+        let seat = self.seat_of(u).or_else(|| {
+            let s = self.units[u].group_ptr?;
+            self.pool_seat(self.units[u].owner, s)
+        });
+        if let Some(seat) = seat {
             self.seat_normalize(seat);
         }
     }
