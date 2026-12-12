@@ -957,6 +957,13 @@ impl Sim {
         // `Objects::find_collision(my own spot, o, who, 1) == 0`.
         // ~~The `vector_dist < 0x481` guard on the re-path arm is the
         // third.~~ **Item 487 landed it**, below.
+        if std::env::var_os("RON_PROBE_5203").is_some()
+            && (11120..=11124).contains(&frame)
+            && self.units[u].owner as i32 == 4
+            && self.units[u].index == 284
+        {
+            eprintln!("PROBE5203 f{frame} do_move action={:?}", self.action_of(u).map(|a| self.units[u].orders[a].body));
+        }
         if let Some(a) = self.action_of(u)
             && let Body::Attack(_) = self.units[u].orders[a].body
         {
@@ -1120,6 +1127,23 @@ impl Sim {
                         // The Russian pair's Cruiser `1/25` is the same
                         // shape on 5815, its search finding `0/0` itself
                         // (item 3527, §304).
+                        if std::env::var_os("RON_PROBE_5203").is_some()
+                            && (11120..=11124).contains(&frame)
+                            && self.units[u].owner as i32 == 4
+                            && self.units[u].index == 284
+                        {
+                            let near = self.units[u].near;
+                            eprintln!(
+                                "PROBE5203 f{frame} t={t:?} near={near:?} captain={} mand={} phase16={} active={:?} inrange={:?} poor={:?} admits={:?}",
+                                self.units[u].captain,
+                                self.action_attack_mandatory(u),
+                                self.units[u].phase(frame) % 16,
+                                near.map(|c| self.active(c)),
+                                near.map(|c| self.is_in_range(me, c)),
+                                near.map(|c| self.poor_target(me, c)),
+                                near.map(|c| self.retarget_admits(u, c)),
+                            );
+                        }
                         let searched = if !self.action_attack_mandatory(u)
                             && self.units[u].captain
                             && self.units[u].phase(frame) % 16 == 0
