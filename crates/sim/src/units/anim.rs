@@ -1800,10 +1800,17 @@ impl Sim {
             && m.facing != m.heading
     }
 
+    /// **A trackless crew figure is settled unless an order has just turned
+    /// it** ([`Sim::crew_unturned`]; item 5206). `Guy::set_anim@005da300`'s
+    /// turn arm (`:184`) reads the figure's own `+0x64` against `+0x18`, and
+    /// a non-snap `Unit::set_angle` writes the crew's `des_angle` and leaves
+    /// its `angle`. run2370's who 7 `o 315` (TI 123) on tick 9440: its guard
+    /// turns it back to its post and asks the stand's idle while the crew
+    /// figure still plays its turn, and the original rolls nothing for it.
     fn guy_settled(&self, u: usize, g: usize) -> bool {
         match self.units[u].guys.get(g).and_then(|x| x.follow) {
             Some(f) => f.facing == f.des_angle,
-            None if g >= SQUAD_SIZE => true,
+            None if g >= SQUAD_SIZE => !self.crew_unturned(u, g),
             None => {
                 let m = self.units[u].movement;
                 m.facing == m.heading
@@ -1849,24 +1856,16 @@ impl Sim {
                     self.units[u].guys[g].cur_time = 0;
                 }
                 return;
-            } else if (guy.anim == TURN_LEFT || guy.anim == TURN_RIGHT)
-                && (!self.guy_settled(u, g) || self.crew_unturned(u, g))
-            {
+            } else if (guy.anim == TURN_LEFT || guy.anim == TURN_RIGHT) && !self.guy_settled(u, g) {
                 // **A turn still turning is not idled** — the same
                 // nothing-or-rewind, on the *slot* `0x15`/`0x16` rather
                 // than a category, while `des_angle != angle` (`+0x64`
                 // against `+0x18`). A packing type's guy 0 plays its turn
                 // until it faces its heading and rolls no idle on the
                 // way; its trackless crew, whose pair `Guy::do_turn`
-                // writes equal, is not spared (item 1338) — **unless an
-                // order has turned the unit this frame**
-                // ([`Sim::crew_unturned`], item 5207, `docs/RECGAME.md`
-                // §86): `Unit::set_angle`'s crew loop has written each
-                // figure's `des_angle` and left its `angle`, so the
-                // figure's own pair reads apart until guy 0's next
-                // `Guy::do_turn`. Row 65's Supply Wagon `2/34` (TI 64, land) on
-                // 13676: its guard's facing moves, `do_guard` turns it
-                // and stands it, and theirs rolls for neither crew figure.
+                // writes equal, is not spared (item 1338) — unless a
+                // non-snap `set_angle` has just written it apart (item
+                // 5206, [`Sim::guy_settled`]).
                 if guy.cur_time >= guy.end_time {
                     self.units[u].guys[g].cur_time = 0;
                 }
@@ -1888,7 +1887,7 @@ impl Sim {
         // is the one exemption, and it plays its attack where it is asked.
         if category(anim) == 12 && !self.is_plane(u) {
             let v = if p3 { 1 } else { anim };
-            if !self.body_at_des(u, g) || !self.guy_settled(u, g) || self.crew_unturned(u, g) {
+            if !self.body_at_des(u, g) || !self.guy_settled(u, g) {
                 self.units[u].guys[g].pending_attack = v;
                 return;
             }
