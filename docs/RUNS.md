@@ -50377,3 +50377,24 @@ launched through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh
   3421 ten leaders ranges part, all `encrypt` `bucket` words: who 1 (the Russians) holds 500 more of Food, Timber,
   Wealth, Metal and Oil in ours, and who 5 (the French) 500 less; Knowledge agrees. Item 5210's.
 - Filed with `filerun.py run2403 heldout22-row095-ranges-3417` (linked).
+
+## run2417 — parity held out, twenty-third, row 123's file to 5,000 with every line's ranges from 2498 (2026-12-12, item 5217, `att-5217`)
+
+`docs/journal/2026-12-12-item-5217.md`, `docs/RECGAME.md` §97. **What the disk could not answer**: row 123 parts on
+groups on 2502, and run2411 holds sums only. The take: `pass_takes.sh` on one row (`run2417
+item5212-row123-24000.rcx 5000 2502`), so `RNG_MASK=0xfff`, `RNG_FROM=2498`, `--end-frame 5000 --allow-early-end`.
+The end is past units' parting on 2778 and holds every line's ranges, inside the tracer's cap. Launched through
+`viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` exited 0 before it.
+
+- **The run**: pool lane 2, launched 18:09:10 −05:00, exited 18:15:40, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 5000, `ended_early` false, relaunched: none, page faults 0. Map 14, seed 12345. Disk 156 GB free
+  before, 142 GB after.
+- `takes_agree.py --of run2417`: against run2411, 5,001 frames shared, agreeing on every one to 4999.
+- `rontrace.ranges` 4,226,375,844 bytes in 4 pieces, SHA-256
+  `8f4ca620a23f440dd7605a393230ede07850a7f418829098eae6f567c242ed23`, every line on states 2499 to 5000;
+  `rontrace.log` 73,622,560 bytes, SHA-256 `3b4e2ba56dcea36ef06b9a8f283deb21cb7a079dee82072889e569510ab3c96e`,
+  and its sums file 19,766,080.
+- **Printed** (`print_ranges … item5212-row123-24000.rcx run2417/map-14 2498 2502 --all`): 2499 to 2501 agree. On
+  2502 one range parts, range 654, groups record −1: `last_group[0]` ours 256, theirs 257, who 4's slot 0 against
+  slot 1. Every slot record agrees. Item 5217's.
+- Filed with `filerun.py run2417 heldout23-row123-ranges-2498` (linked).
