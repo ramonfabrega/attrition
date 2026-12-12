@@ -1469,25 +1469,28 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // re-issues its leader's copied `ATTACK 1/46` (uid 323, dead), and
         // `Group::action_attack@00712490` asks only `whom >= 0`; group 387's
         // `order_num` 51 -> 52 and its 83 members' head `ATTACK`, as theirs.
+        // Item 5203 (RECGAME §82): 11124 -> 13677 (units and guys; world
+        // 13679), items and goods whole. `do_move@005f7b30`'s captain
+        // retarget reads `near` by its number: `4/284` (TI 136) on 11123
+        // retargets to the holder of `7/116` (uid 647) where our slot held
+        // the dead uid 595, and its chase and attack go as theirs'.
         moved: Some(super::held_out::Score {
             states: 14511,
             agreed: [
-                11124, 11134, 14511, 11125, 11125, 11148, 11125, 11126, 11153, 12798, 11423, 11126,
+                13677, 13693, 14511, 13681, 13776, 13773, 13677, 13699, 13704, 14511, 14511, 13679,
             ],
             first: &[
-                ("units", (11124, Some(2060472649), 3454153281)),
-                ("builds", (11134, Some(3065009757), 3394197549)),
-                ("ammo", (11125, Some(1628293993), 4192586650)),
-                ("deaths", (11125, Some(1523960767), 1254149054)),
-                ("groups", (11148, Some(3843290475), 2158360095)),
-                ("guys", (11125, Some(4075935577), 3967604643)),
-                ("leaders", (11126, Some(3625773459), 3635079851)),
-                ("cities", (11134, Some(316277698), 3263562671)),
-                ("items", (12798, Some(2880447568), 2219646827)),
-                ("goods", (11423, Some(3058148927), 932619871)),
-                ("world", (11126, Some(1254509018), 2586069084)),
+                ("units", (13677, Some(990309574), 2515529320)),
+                ("builds", (13690, Some(49544431), 1072561357)),
+                ("ammo", (13681, Some(1403996715), 1971669227)),
+                ("deaths", (13776, Some(1869155241), 3053328872)),
+                ("groups", (13685, Some(3606301972), 1457769747)),
+                ("guys", (13677, Some(156211853), 469408519)),
+                ("leaders", (13690, Some(2136071532), 3266108776)),
+                ("cities", (13690, Some(1640436246), 1215828478)),
+                ("world", (13679, Some(1870112751), 2504960097)),
             ],
-            over: None,
+            over: Some(14236),
         }),
     }),
     // run2370: row 85

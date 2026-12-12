@@ -49935,6 +49935,26 @@ record runs to the game's last tracer frame, 4.1 GB a thousand. The console was 
   line. On 9328 four ranges part, two on units and two on guys, all one figure of units record 88 (who 1, slot 3056,
   type 269, at (641, 38567)): `angle` and `des_angle` −2029096344 ours and 1927872512 theirs. Item 5201's.
 
+## run2386 — parity held out, twenty-first, row 65's file to 11,131, a packet at logger frame 11123 (2026-12-12, item 5203, `att-5203`)
+
+`docs/journal/2026-12-12-item-5203.md`, `docs/RECGAME.md` §82. **What the disk could not answer**: run2385's ranges show
+who 4's unit record 284 (TI 136) at (33720, 66552) dropping its chase `MOVE` and its `ATTACK` on `7/38` (uid 615,
+alive and unchanged) on tick 11123 in theirs. Ours collides with `4/261` a 24th time instead. The trace holds no path
+search from the unit's cell on that tick, and no dump prints which call killed the orders. The state parts on 11124,
+so the packet is logger frame 11123. The take: item 5200's line (`~/Library/Caches/attrition/gates/item-5203/take.sh`)
+with `--end-frame 11131 --log-window 11119 11127 --tracer-def RON_STATE_FRAME=11123`, waited on with `waitrun.sh` in
+the background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 184 GB free before.
+
+- **The run**: pool lane 1, launched 04:03:22 −05:00, `waitrun.sh` exit 0 at 04:17:24, `success` true, relaunched:
+  none, receipt `last_frame` 11131. Map 7, seed 12345.
+- **The packet**: snapshot frame 11123. `frame-snapshot.bin`, 1,051,288,912 bytes, SHA-256
+  `a02578b2b9f3d4d194c863cd1079bec2948343c8bdfe4656600bac71db068fcf`.
+- **Read off it**: `unitaddr.py` puts the unit at `0x40c82fcc`. `step4.py --entry 65dce0 --then 65db70 --poke
+  97fb30=31C0C3 --hook 5e2cb0 --hook 5f9d30 --hook 5fd4d0` makes one `Unit::kill_current_order@005e2cb0` on it, from
+  `Unit::change_target@005e36c0+0xb6`, itself called from `Unit::do_move@005f7b30` (`005f8216`) with `(38, 7, 116, 7)`:
+  the captain retarget, from `7/38` to `near`'s `7/116`.
+- Filed with `filerun.py run2386 heldout21-row065-packet-11123` (linked).
+
 ## run2385 — parity held out, twenty-first, row 65's file from 11120 to its end with every line's ranges (2026-12-11, the pass of 2026-12-11)
 
 `docs/audit/2026-12-11-fable-pass-twenty-second.md`. **What the disk could not answer**: run2369 holds row 65's sums and

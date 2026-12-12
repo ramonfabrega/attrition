@@ -1741,6 +1741,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          docs/RUNS.md, so no tree counted it until the pass of 2026-12-11 headed it \
          (DECISIONS 183 §7); no word walks it",
     ),
+    (
+        "run2386",
+        11123,
+        "the twenty-first battery's row 65 with a packet at 11123, who 4's 4/284 (TI 136) \
+         retargets (item 5203): step4.py with a hook on Unit::kill_current_order names \
+         Unit::change_target from Unit::do_move's captain retarget, from 7/38 to near's \
+         7/116, the number's holder uid 647; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1822,7 +1830,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5168: run2342's packet at 6404 named, not held, (183, …, 73).
 // Item 5200: run2382's packet at 6582 named, not held, (184, …, 74).
 // The pass of 2026-12-11: item 5184's run2365 packet at 4957 named, not held, (185, …, 75).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (185, 87, 7, 12, 1, 3, 75);
+// Item 5203: run2386's packet at 11123 named, not held, (186, …, 76).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (186, 87, 7, 12, 1, 3, 76);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
