@@ -806,23 +806,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        if std::env::var_os("RON_PROBE_5214").is_some()
-            && self.units[u].owner == 4
-            && (70..=75).contains(&self.units[u].index)
-        {
-            let t = self.obj_o_who(target);
-            eprintln!(
-                "probe5214 f{} add_attack_order 4/{} -> {}/{} pos {:?} mand {} action {}\n{}",
-                self.frame,
-                self.units[u].index,
-                t.1,
-                t.0,
-                pos,
-                mandatory,
-                action,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
