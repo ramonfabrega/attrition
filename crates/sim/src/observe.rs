@@ -856,15 +856,27 @@ impl Sim {
     /// **Guy `k`'s own point and facing** (`GuyData` `x`, `y`, `angle`):
     /// a crew body's where it follows one; guy 0's own body
     /// (`Movement::body`, `GuyData +0xc`), which a push that does not move
-    /// the guys leaves behind its unit's `pos` (item 4027); otherwise the
-    /// unit's. The door draws a figure here, and a death record lies here
-    /// (item 4191, [`crate::combat::Lie`]).
+    /// the guys leaves behind its unit's `pos` (item 4027); and a
+    /// trackless crew figure's guy 0's body too, or its own parked point
+    /// ([`crate::units::anim::Guy::parked`]), as the guys line prints it
+    /// (item 4460, `docs/CHECKSUM.md` §23.12). The door draws a figure
+    /// here, and a death record lies here (item 4191,
+    /// [`crate::combat::Lie`]). **Never the unit's `pos` for a crew
+    /// figure** (item 5202, `docs/RECGAME.md` §79): row 105's Supply Wagon
+    /// `1/55` (TI 63) dies on 7748 a step behind its `pos`, and theirs'
+    /// two crew records lie on guy 0's point, (60573, 46870).
     pub(crate) fn figure_point(&self, i: usize, k: usize) -> (Pos, Angle) {
         let u = &self.units[i];
-        let own = if k == 0 { u.movement.body.pos } else { u.pos };
-        match u.guys.get(k).and_then(|g| g.follow) {
+        let guy = u.guys.get(k);
+        match guy.and_then(|g| g.follow) {
             Some(f) => (f.body.pos, f.facing),
-            None => (own, u.movement.facing),
+            None => {
+                let parked = guy.and_then(|g| g.parked).filter(|_| k != 0);
+                (
+                    parked.map_or(u.movement.body.pos, |p| p.at),
+                    u.movement.facing,
+                )
+            }
         }
     }
 
