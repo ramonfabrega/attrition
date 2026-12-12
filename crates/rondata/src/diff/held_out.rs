@@ -20724,8 +20724,14 @@ pub(crate) mod tests {
     /// first-age (32, 53) -> (35, 57) with rows 15, 135 and 155, whole, and
     /// 115 (parted on 3988); later-age (17, 59) -> (20, 63) with rows 35 (age
     /// 1), 55 (age 2, ended on 5188) and 75 (age 3, ended on 4219), whole,
-    /// and 95 (age 7, ended on 4336, parted on 3421).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(35, 57), (20, 63)];
+    /// and 95 (age 7, ended on 4336, parted on 3421). Item 5212, the
+    /// twenty-third, on the Huge map: first-age (35, 57) -> (38, 61) with
+    /// rows 3, 23 and 143 (ended on 13508), whole, and 43 (ended on 5104,
+    /// parted on 3393); later-age (20, 63) -> (21, 67) with row 83 (age 5,
+    /// ended on 4535), whole, and 63 (age 4, ended on 9829, parted on 7275),
+    /// 103 (age 6, ended on 21683, parted on 4415) and 123 (age 3, parted
+    /// on 2502).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(38, 61), (21, 67)];
 
     #[test]
     fn as_found_reads_by_start_age() {
