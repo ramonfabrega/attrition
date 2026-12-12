@@ -23590,7 +23590,12 @@ pub(crate) const FIFTH: Battery = Battery {
 /// release on 3563). The twentieth joined at the drain of 2026-12-10, all
 /// eight pinned as found by item 5145: row 110 came whole on a rule of
 /// items 5171 to 5177, merged after its pin, with no lane reading its
-/// leaf (not bisected; `docs/audit/queue-ledger.md`, 5182).
+/// leaf (not bisected; `docs/audit/queue-ledger.md`, 5182). The
+/// twenty-first joined when item 5195 read row 85's leaf (who=2's
+/// `make_list` Versailles offer, a rival's wonder quarter of its live
+/// clock, on 2560), all eight pinned as found by item 5178; item 5196,
+/// landing beside it, read row 105's (two pushes that cancel still take
+/// the body's turn, on 6485).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23612,6 +23617,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_eighteenth::EIGHTEENTH,
     &super::held_nineteenth::NINETEENTH,
     &super::held_twentieth::TWENTIETH,
+    &super::held_twenty_first::TWENTY_FIRST,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
