@@ -1613,8 +1613,10 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// plays its turn, `docs/RECGAME.md` §85). Item 5207: (5, 8) -> (6, 8),
 /// row 65 whole by the same rule (`docs/RECGAME.md` §86). Item 5205: (6, 8)
 /// -> (7, 8), row 105 whole (`check_target`'s range test reads the slot
-/// alone, `docs/RECGAME.md` §79).
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (7, 8);
+/// alone, `docs/RECGAME.md` §79). Item 5209: (7, 8) -> (8, 8), row 45
+/// whole (a find normalizes the record its unit's `+0x80` names whatever
+/// its members, `docs/RECGAME.md` §88).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (8, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
