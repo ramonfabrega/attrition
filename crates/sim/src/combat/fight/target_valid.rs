@@ -368,6 +368,22 @@ impl Sim {
         {
             return false;
         }
+        // **A target on a forest tile is no melee asker's** (`6473ec`–
+        // `647430`, item 5214, `docs/RECGAME.md` §94): unless the asker's
+        // vslot `+0x130` answers — `UnitData::max_range@0060fe90` (and
+        // `BuildData::max_range`), 0 exactly when the type's range `+0x1fc`
+        // is 0 — the TData byte (`world +0x138`) under the target's point
+        // with both `0x30` bits set, a forest, refuses it. Row 43's Solduri
+        // `4/73` (TI 153, land) on the tick that makes 3393: its captain
+        // `4/71` holds the Iroquois Scout `1/16` (TI 79, land), which
+        // stands in a forest, so `find_melee_target`'s squad head refuses
+        // the captain's target and the search takes `1/18`.
+        if ap.max_range == 0
+            && self.world.tile_mask(self.pos_of(target).tile()) & crate::world::tile::SURFACE
+                == crate::world::tile::SURFACE_FOREST
+        {
+            return false;
+        }
         // **A submarine is no land asker's target** (`647450`–`647488`,
         // item 4976, `docs/RECGAME.md` §18.3): on a domain-1 (sea) target
         // the original refuses a unit (vslot `+0x18`) whose type's
