@@ -10875,5 +10875,5 @@ test reads row 115 whole to 24,001; row 95 is unmoved.
 **What is not established.**
 - Rows 15 and 115 are one map, seed and human order stream, and row 15 is whole. Whether who 7 meets the same
   arrival, age and gather in row 15 was not read.
-- The other snaps that write `facing` without `frame_facing` (`Sim::plane_snap_angle`, `ai::transport`'s unload,
-  `garrison.rs:966`'s `last`) were not checked against this bit; no row reaches one at a parting.
+- The other writes of `facing` outside a turn (`Sim::plane_snap_angle`, `ai::transport`'s unload, `gaia::flock`)
+  were not checked against this bit; no row reaches one at a parting (5211a).
