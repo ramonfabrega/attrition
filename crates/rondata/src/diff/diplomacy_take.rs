@@ -2111,8 +2111,13 @@ pub(crate) fn run1646() -> Option<(String, String)> {
 /// item 5063) with the silo strike's crater (`TerrainOut::terraform_for_nuke`,
 /// `docs/PRODUCTION.md` "The nuke"): the road cost reads the lowered
 /// corners. On 5704 ours 197, theirs 207, at index 47 ours
-/// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`, theirs `Unit::do_move+0xe84`.
-pub(crate) const RUN1646_WORD: i64 = 5704;
+/// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`, theirs `Unit::do_move+0xe84`;
+/// **6080** (+376, item 5213, `docs/RECGAME.md` §93) with a killing blow's
+/// Citizen holding its place in its city's bell, so the bell garrisons the
+/// original's set of Citizens. On 6080 ours 126, theirs 127, at index 0 ours
+/// `Guy::set_anim+0x97a < Unit::do_idle+0x7d`, theirs
+/// `Leader::diplomacy+0x1da0`.
+pub(crate) const RUN1646_WORD: i64 = 6080;
 
 /// **run1646 walks to [`RUN1646_WORD`]**, its head word agreeing on every
 /// frame walked, with the alliance staged off `alliance4316.cmd`. The
