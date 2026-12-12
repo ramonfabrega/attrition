@@ -2698,9 +2698,13 @@ fn a_boat_s_chain_is_the_order_its_riders_boarded() {
     }
     let order = vec![riders[2], riders[0], riders[1]];
     assert_eq!(f.sim.cargo_chain(boat), order);
+    // The index the units line builds once holds the same chain, and an
+    // empty one for a rider, which hosts nothing (item 5204).
+    assert_eq!(f.sim.cargo_chains().chain(boat), order.as_slice());
+    assert!(f.sim.cargo_chains().chain(riders[0]).is_empty());
     let o = |s: &Sim, x: usize| (s.units[x].index, s.units[x].owner);
     // The host's `inside_down`: the head, at byte 8 of its 34.
-    let head = f.sim.unit_object_bytes(boat);
+    let head = f.sim.unit_object_bytes(boat, &f.sim.cargo_chains());
     assert_eq!(
         i16::from_le_bytes([head[8], head[9]]),
         f.sim.units[riders[2]].index
@@ -2720,6 +2724,7 @@ fn a_boat_s_chain_is_the_order_its_riders_boarded() {
     // The middle figure leaves: `remove_from_inside` unlinks in place.
     f.sim.units[riders[0]].inside_unit = None;
     assert_eq!(f.sim.cargo_chain(boat), vec![riders[2], riders[1]]);
+    assert_eq!(f.sim.cargo_chains().chain(boat), &[riders[2], riders[1]]);
     assert_eq!(
         f.sim.garrison_links(riders[1]),
         Some((o(&f.sim, riders[2]), None))
@@ -2729,6 +2734,10 @@ fn a_boat_s_chain_is_the_order_its_riders_boarded() {
     assert_eq!(
         f.sim.cargo_chain(boat),
         vec![riders[2], riders[1], riders[0]]
+    );
+    assert_eq!(
+        f.sim.cargo_chains().chain(boat),
+        &[riders[2], riders[1], riders[0]]
     );
 }
 

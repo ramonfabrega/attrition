@@ -1571,16 +1571,21 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 505123840 -> 696011264 -> 505123840: the facing is back on
         // `frame_facing` and `guy_flags & 2` stands (10 on both dumps of
         // 6484), so `Guy::move`'s standing turn is skipped, as theirs.
+        // Item 5202: 7749 -> 7974 (deaths 7749 -> 7991; units, builds, ammo
+        // and guys 7974). Who 1's Supply Wagon `1/55` (TI 63, land, three
+        // trackless figures) dies on 7748 with its `pos` a step ahead of guy
+        // 0's body; its two crew records lie on guy 0's point, (60573,
+        // 46870), as theirs, not on the `pos`, (60596, 46878).
         moved: Some(super::held_out::Score {
             states: 17338,
             agreed: [
-                7974, 7981, 17338, 7976, 7854, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
+                7974, 7981, 17338, 7976, 7991, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
             ],
             first: &[
                 ("units", (7974, Some(719474684), 1429099766)),
                 ("builds", (7974, Some(2503348921), 1682051769)),
                 ("ammo", (7974, Some(3280849412), 2683029933)),
-                ("deaths", (7749, Some(3036578557), 2305721021)),
+                ("deaths", (7991, Some(1962889281), 2186235970)),
                 ("groups", (7983, Some(2945684980), 1345623541)),
                 ("guys", (7974, Some(1051235834), 2137299458)),
                 ("leaders", (7980, Some(498589532), 2541870930)),
