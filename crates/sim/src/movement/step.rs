@@ -138,6 +138,17 @@ impl Sim {
             movement::TurnMode::Body,
         );
         let mut follow = movement::body_follow(m.body, facing, pos, heading, turned, rate);
+        if std::env::var_os("RON_PROBE_5211").is_some()
+            && (3984..=3990).contains(&self.frame)
+            && self.units[i].owner == 7
+            && self.units[i].index == 7
+        {
+            eprintln!(
+                "P5211 f{} was_at_des {} pushed {} facing {} frame_facing {} heading {} body {:?} pos {:?} last_speed {} rate {:#x} follow.facing {} settled {}",
+                self.frame, was_at_des, pushed, facing.0, m.frame_facing.0, heading.0, m.body.pos, pos,
+                m.body.last_speed, rate, follow.facing.0, facing_settled
+            );
+        }
         if !self.world.accepts(follow.body.pos) {
             follow.body.pos = m.body.pos;
         }
