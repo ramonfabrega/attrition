@@ -90,6 +90,12 @@ impl Sim {
                 let ptr2: Vec<_> = self.units.iter().enumerate().filter(|(_, x)| x.owner == 2 && x.alive() && x.group_ptr == Some(2)).map(|(i, x)| (i, x.index, x.type_index, x.orders.iter().map(|o| format!("{:?}", o.body).chars().take(60).collect::<String>()).collect::<Vec<_>>())).collect();
                 eprintln!("P5209 f{frame} ptr2 {ptr2:?}");
             }
+            for o in [22i16, 25] {
+                if let Some(u) = self.unit_by_o(2, o) {
+                    let x = &self.units[u];
+                    eprintln!("P5209 f{frame} U2/{o} pos {:?} path {} masks {:#x} orders {:?}", x.pos, x.path.len(), x.unit_masks, x.orders);
+                }
+            }
             if let Some(u) = self.unit_by_o(2, 26) {
                 let x = &self.units[u];
                 eprintln!("P5209 f{frame} 2/26 slot {u} ti {} alive {} seat {:?} orders {:?}", x.type_index, x.alive(), self.seat_of(u), x.orders);
