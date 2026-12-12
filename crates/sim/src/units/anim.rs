@@ -1849,14 +1849,24 @@ impl Sim {
                     self.units[u].guys[g].cur_time = 0;
                 }
                 return;
-            } else if (guy.anim == TURN_LEFT || guy.anim == TURN_RIGHT) && !self.guy_settled(u, g) {
+            } else if (guy.anim == TURN_LEFT || guy.anim == TURN_RIGHT)
+                && (!self.guy_settled(u, g) || self.crew_unturned(u, g))
+            {
                 // **A turn still turning is not idled** — the same
                 // nothing-or-rewind, on the *slot* `0x15`/`0x16` rather
                 // than a category, while `des_angle != angle` (`+0x64`
                 // against `+0x18`). A packing type's guy 0 plays its turn
                 // until it faces its heading and rolls no idle on the
                 // way; its trackless crew, whose pair `Guy::do_turn`
-                // writes equal, is not spared (item 1338).
+                // writes equal, is not spared (item 1338) — **unless an
+                // order has turned the unit this frame**
+                // ([`Sim::crew_unturned`], item 5207, `docs/RECGAME.md`
+                // §86): `Unit::set_angle`'s crew loop has written each
+                // figure's `des_angle` and left its `angle`, so the
+                // figure's own pair reads apart until guy 0's next
+                // `Guy::do_turn`. Row 65's Supply Wagon `2/34` (TI 64, land) on
+                // 13676: its guard's facing moves, `do_guard` turns it
+                // and stands it, and theirs rolls for neither crew figure.
                 if guy.cur_time >= guy.end_time {
                     self.units[u].guys[g].cur_time = 0;
                 }
