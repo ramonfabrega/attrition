@@ -10489,6 +10489,45 @@ TypeIndex 137, at (62664, 32952)) on `end_time` (ours 44, theirs 34) and `cur_an
 2137, TypeIndex 100) on `cur_anim` (11, 13), and ammo record 4's landing (`land_x`/`land_y` (63933, 29950) ours,
 (63925, 29956) theirs). run2383's ranges cover it.
 
+## 82. Parity held out, twenty-first: row 65 from 11124, a captain's `near` is read by its number (item 5203)
+
+**The value diff, 11124** (run2385, `print_ranges … item5178-row065-24000.rcx run2385/map-7 11120 11124 --rec
+units:284`): 11120 to 11123 agree. On 11124 fourteen ranges part, all in who 4's unit record 284 (TI 136, at
+(33720, 66552)). Ours: `collide_frame` 11123, `collide` 24, four orders `[MOVE, ATTACK 7/38 uid 615, ATTACK_TO,
+GUARD]`, `orders_x`/`orders_y` (34872, 64248), path 18. Theirs: `collide_frame` 11122, `collide` 23, orders
+`[ATTACK 7/116 uid 647, ATTACK_TO, GUARD]` (the print shifts where the kinds differ), `orders_x`/`orders_y` the
+unit's own cell, `dest_angle` none, path 16. `7/38` and the collider `4/261` agree on both sides on every state of
+the window. The unit's `near_o`/`near_who` read `116`/`7` on both sides from 11121.
+
+**Which side acted: theirs.** run2386's packet at logger frame 11123, with `step4.py` running the tick's two
+halves and a hook on `Unit::kill_current_order@005e2cb0`, makes one kill on the unit. It comes from
+`Unit::change_target@005e36c0`, called from `Unit::do_move@005f7b30` at `005f8216` with `(38, 7, 116, 7)`. This is
+the captain retarget (`docs/COMBAT.md` §37.2): the unit is a captain from 11123 on both sides, and `near` is in
+reach. `change_target` rewrites the action's target to `7/116` and pops the chase above it.
+
+**Why ours did not.** A probe on ours' arm (reverted whole) printed `captain` true on 11123 and
+`active(near)` false. Ours keeps `near` as the slot its search found, `Unit(3939)`, which holds `7/116`'s uid 595,
+now dead. The original keeps the **number** (`UnitData +0x34`/`+0x36`) and reads `objects[near_who][near_o]`
+(`do_move@005f7b30:252`–`:283`). After the death the number was handed on to uid 647, which is alive, in reach, not
+a poor target and admitted. That is the holder theirs' `change_target` writes (the order's uid `0x287`).
+
+**Built.** `Sim::near_holding` (`units/store.rs`) answers `object_holding(near_who, near_o)`, and `do_move`'s
+captain retarget reads `near` through it. A `Built` row in `core/sibling_reads.rs` (4.28; read 129 → 130 of 134 →
+135, agreeing 114 → 115). Test `a_captain_s_near_is_the_holder_of_its_number_not_the_dead_slot`. The mutation
+restoring the slot read is held (`mutate.py`, `print_ranges … run2385/map-7 11122 11126` exits 1, 298 ranges).
+
+**After.** `print_ranges … run2385/map-7 11120 11400` reads 0 ranges differ. The score test re-pinned row 65 with
+`repin_held.py --row 65 --write`: units 11124 → 13677, guys 11125 → 13677, world 11126 → 13679, ammo 11125 →
+13681; items and goods whole to 14,511. Row 45 holds as pinned.
+
+**What is not established.**
+- `near`'s other readers keep the slot: `Unit::work`'s arm in `orders/think.rs` (`unit.near`) and a building's
+  `near` (`combat/fight/projectiles.rs`, `air.rs`). None is read at its address here (5203a).
+- The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
+  14510. That is past the parting on 13677 and not read here.
+
+**The next word, 13677** (units and guys). run2385's ranges run to 14509.
+
 ## 84. Parity held out, twenty-first: row 45 from 7967, a captured city's old centre leaves its city before it closes (item 5197)
 
 **Row 45's first parting moves 7967 → 9707** (units; guys already 9707, world 9708), on run2368 (Great Sahara, age 1,

@@ -195,7 +195,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2349, 0, 1, -1, 0),
     (2350, 0, 1, -1, 0),
     (2366, 0, 1, -1, 0),
-    (2369, 0, 0, -1, -1),
+    // Item 5203: row 65 parts on 13677 now, and ours is over on 14236 with
+    // slot 0 defeated (type 0), where it held no end before.
+    (2369, 0, 1, -1, 0),
     (2370, 160, 95, 1, 5),
     (2371, 0, 0, -1, -1),
     (2373, 0, 1, -1, 0),

@@ -1138,9 +1138,12 @@ impl Sim {
                         } else {
                             None
                         };
+                        // **`near` is read by its number** (`do_move@005f7b30:252`–
+                        // `:283`, `objects[near_who][near_o]`; item 5203): the
+                        // slot's holder now, never the unit the search left.
                         if !self.action_attack_mandatory(u)
                             && self.units[u].captain
-                            && let Some(near) = self.units[u].near
+                            && let Some(near) = self.near_holding(u)
                             && let c = searched
                                 .filter(|&f| self.is_in_range(me, f))
                                 .unwrap_or(near)

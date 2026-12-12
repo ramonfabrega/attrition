@@ -355,6 +355,23 @@ impl Sim {
             .map(crate::combat::Obj::Building)
     }
 
+    /// `objects[near_who][near_o]`: what the original's table holds at a
+    /// unit's `near` **number** (`UnitData +0x34`/`+0x36`), alive or not.
+    /// This crate keeps `near` as the slot its search found. The original
+    /// keeps the number, and a number handed on after a death names the
+    /// new holder (item 5203, `docs/RECGAME.md` §82). Row 65's
+    /// `4/284` (TI 136) on 11123: `near` is `7/116`. Our slot held
+    /// the dead uid 595, and the number holds uid 647 that the original
+    /// retargets to.
+    pub(crate) fn near_holding(&self, u: usize) -> Option<crate::combat::Obj> {
+        let near = self.units[u].near?;
+        let (o, who) = self.obj_o_who(near);
+        if o < 0 || who < 0 {
+            return None;
+        }
+        self.object_holding(who as Player, o as i16)
+    }
+
     /// `units.list[collide_who][collide_o]`: the unit the original's table
     /// holds at a unit's collider's number, **alive or not**, where
     /// `Sim::collider_of` asks `alive()`. `resolve_unit_collision@005f9d30`
