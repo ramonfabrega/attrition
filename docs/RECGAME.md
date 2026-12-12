@@ -10571,3 +10571,43 @@ step's `:1170`.
 **The next word, 9707** (units, guys). who 5's `5/235` and `5/236` (TI 133) each take an `ATTACK` (10) on who 2's
 `2/82` (uid 114) in ours and `2/40` (uid 67) in theirs; `5/236`'s path and `order.move` follow. run2384's ranges cover
 it.
+
+## 87. Parity held out, twenty-first: row 45 from 9707, the captain re-search's find is written over the head attack (item 5208)
+
+**Row 45's first parting moves 9707 → 22114** (groups alone; the other eleven lines whole, 24,001 of 24,001), on
+run2368 (Great Sahara, age 1, the Huge map with eight seats). Read on run2384's ranges and run2393's packet.
+
+**The value diff, 9707** (`print_ranges … item5178-row045-24000.rcx run2384/map-7 9703 9707`): 9703 to 9706 agree.
+On 9707 ten ranges part, all on who 5's `5/235` and `5/236` (TI 133): `order.target` `ox` 82 ours and 40 theirs, `uid`
+114 ours and 67 theirs, and `5/236`'s path, `orders_x/y`, `dest_angle`, `order.move` and guy `des_angle` after it. Both
+candidates are who 2's Light Horse (TI 209) and agree in every field on 9706.
+
+**Which side acted.** On 9706 `5/235` holds `[ATTACK 2/2021, GROUP_ATTACK_TO]` in group 327. Its `fight`'s captain
+arm re-searches (`find_new_target(this, &who, 0)`, `005fdee2`). The attack-move look wins `2/40`.
+`attack_move_add` hands it to the group (`group_action_attack`, `QUEUE_FIRST`), and the member loop's own search for
+`5/235` wins `2/82` and adds it to `5/235` and `5/236`. Up to here both sides match: ours' probe (`RON_PROBE_5208`,
+reverted whole) and theirs' `step4.py` run on run2393's packet (`docs/RUNS.md`) read the same calls. Theirs then
+writes again. `--watch` on the head `AttackOrder`'s `whom`/`uid` (`TargetOrder +0xc`/`+0x10`) names
+`add_attack_order+0x4d`/`+0x78` writing `2/82`, and then **`Unit::fight@005fd4d0+0xaea` and `+0xb17`** writing `2/40`.
+
+**The listing** (`005fdf68`–`005fdfea`, `fight:430`–`:451`). When the find `(o, who)` differs from the order's target:
+if `order_type()` is `ATTACK`, `recharging` (`UnitData +0xae`, `types.txt`) is 0, and the find is not `fight`'s entry
+pair (`local_20`/`local_24`), then `update_order()`'s vslot `+0x3c` view takes `+8 = o`, `+0xc = who` and
+`+0x10 = objects[who][o] +0x30` (the uid). After that comes `unit_masks2 |= 0x10`. Ours set the mark and left the
+head's target as the add wrote it.
+
+**Built.** `Sim::research_retarget` (`crates/sim/src/orders/attack.rs`) writes the find's `(ox, whom, uid)` into the
+head `ATTACK` under those three conditions, then sets the mark. It replaces the SEAM on the entry-pair return.
+`5/236` copies its captain's order as before. `print_ranges … run2384/map-7 9706 13283` reads 0 ranges differ.
+
+**Test**: `the_re_search_s_find_is_written_over_the_head_attack` (sim, `combat/fight/tests.rs`) covers four cases: the
+write, and none under `recharging`, a find that is the entry pair, or a head that is not an `ATTACK`. **Mutation**:
+the write removed; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**What is not established.**
+- The cavalry archer's arm (`iVar13 != 0`, `find_melee_target` writing `cavarch_o`/`cavarch_who`/`cavarch_uid`) is
+  still a SEAM. No row reaches it.
+
+**The next word, 22114** (groups alone). The checksum's first parting is groups on 22114 (the score's pair
+1770014439, 267273916). run2384's ranges end at 13283, so no range on disk covers it. A ranges take from about 22110 is the next
+row's first act.
