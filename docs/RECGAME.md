@@ -11041,7 +11041,7 @@ East Indies, the seventh age's start, run2410 (21,684 states, the original's clo
 `item5212-row103-24000.rcx`. World parted alone on 4415 (ours 1687307923, theirs 653149942); units and guys on
 6584. The take held sums only, and the solve's first one-byte fit (range 2643 record 2619 `cell[7]`) was not the
 parting. **The take**: run2416, `pass_takes.sh` from 4411 to 4665 (`--allow-early-end`, `cover=1`,
-`RNG_MASK=0xfff`), pool lane 1, `success`, `takes_agree.py` against run2410 on all 4,666 frames.
+`RNG_MASK=0xfff`), pool lane 2, `success`, `takes_agree.py` against run2410 on all 4,666 frames.
 
 **The value diff.** `print_ranges … run2416/map-18 4411 4416`: 4411 to 4414 agree. On 4415 two world ranges
 part. Range 4898, record 4874 (cell (14, 54)), `cell` byte 18, `bad`: **ours 12, theirs 15**. Range 8124,
