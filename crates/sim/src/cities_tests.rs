@@ -13098,7 +13098,7 @@ fn the_garrison_chain_s_words_name_the_order_of_entry() {
     let idx = |sim: &Sim, u: usize| sim.units[u].index;
     let words = |sim: &Sim, u: usize| {
         (
-            word(&sim.unit_object_bytes(u), 0x28 - 0x20),
+            word(&sim.unit_object_bytes(u, &sim.cargo_chains()), 0x28 - 0x20),
             word(&sim.unit_record_bytes(u), 0x82 - 0x48),
         )
     };

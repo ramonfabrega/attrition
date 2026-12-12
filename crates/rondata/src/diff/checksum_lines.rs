@@ -577,6 +577,48 @@ fn build_pieces(sim: &sim::Sim) -> std::collections::BTreeMap<usize, i32> {
 
 use crate::checksum::state::build_pieces_with;
 
+/// **The builds line's pieces are the scene's** (item 5204): the map
+/// [`build_pieces_with`] reads off each building without building
+/// `Sim::observe`'s scene is, building for building, the one the scene
+/// gave through [`crate::free::placed_buildings`] — each live building
+/// with the first placed piece under its `(owner, index)`. On run 1562's
+/// packet, its fifteen buildings, and on the same packet with every
+/// building's founder moved to a seat of another nation, where the pieces
+/// change and the two still agree.
+#[test]
+fn the_builds_line_s_pieces_are_the_scene_s() {
+    let Some((_, _, mut sim)) = line_inputs("builds", "Builds") else {
+        return;
+    };
+    let inst = crate::testenv::install().expect("the install");
+    let loaded = crate::load::load(&inst).unwrap();
+    let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+    let tribes = inst.tribe_defs(&inst.rules().unwrap()).unwrap();
+    let by_scene = |sim: &sim::Sim| {
+        let placed = crate::free::placed_buildings(&sim.observe(None), &look, &tribes);
+        let mut out = std::collections::BTreeMap::new();
+        for (i, b) in sim.buildings.iter().enumerate() {
+            if let Some(p) = placed
+                .iter()
+                .find(|p| p.who == b.owner && p.o == b.index && b.alive)
+            {
+                out.insert(i, p.piece);
+            }
+        }
+        out
+    };
+    let first = build_pieces_with(&sim, &look, &tribes);
+    assert_eq!(first.len(), BUILDS.0, "every building has its piece");
+    assert_eq!(first, by_scene(&sim));
+    let seats = sim.tech.len() as u8;
+    for b in &mut sim.buildings {
+        b.founder = (b.founder + 1) % seats;
+    }
+    let moved = build_pieces_with(&sim, &look, &tribes);
+    assert_ne!(moved, first, "the founder's nation picks the piece");
+    assert_eq!(moved, by_scene(&sim));
+}
+
 /// The pinned outcome of the builds line on run 1562's packet:
 /// `(buildings, ranges, bytes, ranges parted, bytes in the ranges that
 /// agree)` (`docs/CHECKSUM.md` §14, §15): 519 of 519 ranges and 4,923 of

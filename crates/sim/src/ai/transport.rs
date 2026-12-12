@@ -45,6 +45,17 @@ pub enum TransportType {
     Civilian = 3,
 }
 
+/// Every unit host's `inside_down` chain, head first, built at once by
+/// [`Sim::cargo_chains`]; a host with nothing aboard has an empty one.
+pub(crate) struct CargoChains(std::collections::BTreeMap<usize, Vec<usize>>);
+
+impl CargoChains {
+    /// `boat`'s chain, as [`Sim::cargo_chain`] gives it.
+    pub(crate) fn chain(&self, boat: usize) -> &[usize] {
+        self.0.get(&boat).map_or(&[], Vec::as_slice)
+    }
+}
+
 /// The leader's side: the three level bits of `leader_flags`, the scenario
 /// lock in `leader_flags2`, and the "scouts auto-transport" option
 /// (`LeaderOptionData.flags & 2`, on by default).
@@ -1249,6 +1260,22 @@ impl Sim {
             .collect();
         v.sort_by_key(|&x| self.units[x].boarded);
         v
+    }
+
+    /// [`Sim::cargo_chain`] of every unit host at once, in one pass over
+    /// the units: each chain holds its figures in index order, then sorted
+    /// stably by [`Unit::boarded`], as `cargo_chain` builds it (item 5204).
+    pub(crate) fn cargo_chains(&self) -> CargoChains {
+        let mut chains: std::collections::BTreeMap<usize, Vec<usize>> = Default::default();
+        for (x, un) in self.units.iter().enumerate() {
+            if let Some(boat) = un.inside_unit.filter(|_| un.alive()) {
+                chains.entry(boat).or_default().push(x);
+            }
+        }
+        for v in chains.values_mut() {
+            v.sort_by_key(|&x| self.units[x].boarded);
+        }
+        CargoChains(chains)
     }
 
     /// `Unit::go_inside(o, who, 0)@0061a2e0` with a **unit** for a host —

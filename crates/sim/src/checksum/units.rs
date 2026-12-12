@@ -15,6 +15,7 @@
 
 use super::{Line, Range};
 use crate::Sim;
+use crate::ai::transport::CargoChains;
 use crate::combat::Obj;
 use crate::orders::Body;
 
@@ -244,13 +245,17 @@ impl Sim {
             .map(|u| u.owner)
             .max();
         if let Some(last) = last {
+            // Every host's chain at once: a unit's `inside_down` is the
+            // head of its own, and scanning every unit for every unit was
+            // a tenth of a held-out walk (item 5204).
+            let cargo = self.cargo_chains();
             for who in 0..=last {
                 let mut mine: Vec<usize> = (0..self.units.len())
                     .filter(|&u| self.units[u].alive() && self.units[u].owner == who)
                     .collect();
                 mine.sort_by_key(|&u| self.units[u].index);
                 for u in mine {
-                    self.checksum_unit(&mut ranges, u);
+                    self.checksum_unit(&mut ranges, u, &cargo);
                 }
             }
         }
@@ -269,7 +274,7 @@ impl Sim {
     }
 
     /// One unit's ranges, in the stream's order (`docs/CHECKSUM.md` §17).
-    fn checksum_unit(&self, ranges: &mut Vec<Range>, u: usize) {
+    fn checksum_unit(&self, ranges: &mut Vec<Range>, u: usize, cargo: &CargoChains) {
         let unit = &self.units[u];
         let record = unit.index;
         {
@@ -294,7 +299,7 @@ impl Sim {
             put("type", unit.type_index.to_le_bytes().to_vec());
             // The same vcall again, from `Object::walk_data`.
             put("must_walk", vec![1]);
-            put("myhits..launch_frames", self.unit_object_bytes(u));
+            put("myhits..launch_frames", self.unit_object_bytes(u, cargo));
             // `Object::walk_data`'s own local: `launching` (`+0x44`) is not
             // null — a building's launcher; never a unit's here.
             put("launching", vec![0]);
@@ -390,8 +395,10 @@ impl Sim {
         None
     }
 
-    /// The unit's 34 `ObjectData` bytes ([`super::builds::OBJECT_FIELDS`]).
-    pub(crate) fn unit_object_bytes(&self, u: usize) -> Vec<u8> {
+    /// The unit's 34 `ObjectData` bytes ([`super::builds::OBJECT_FIELDS`]),
+    /// with every unit host's chain built once by the caller
+    /// ([`Sim::cargo_chains`], item 5204).
+    pub(crate) fn unit_object_bytes(&self, u: usize, cargo: &CargoChains) -> Vec<u8> {
         let un = &self.units[u];
         let mut v = vec![0u8; 0x42 - 0x20];
         let mut p = |at, w, x: i64| put(&mut v, 0x20, at, w, x);
@@ -407,7 +414,7 @@ impl Sim {
         // Freighter `1/135` on 3359, where this was the last by index).
         let inside = match self.garrison_links(u) {
             Some((_, below)) => below.map(|x| (i64::from(x.0), i64::from(x.1))),
-            None => self.cargo_chain(u).first().map(|&x| {
+            None => cargo.chain(u).first().map(|&x| {
                 (
                     i64::from(self.units[x].index),
                     i64::from(self.units[x].owner),

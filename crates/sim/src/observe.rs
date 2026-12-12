@@ -598,6 +598,19 @@ impl Sim {
             .collect()
     }
 
+    /// **What a building's piece is chosen by**, besides its type: the
+    /// nation of its founder (0 for a founder with no seat) and the age it
+    /// is drawn at ([`Sim::build_max_age`]) — [`BuildingScene::tribe`] and
+    /// [`BuildingScene::age`], read here so that a reader wanting only the
+    /// piece need not build the whole [`Scene`] (item 5204).
+    pub fn building_look(&self, i: usize) -> (usize, i32) {
+        let b = &self.buildings[i];
+        (
+            self.tech.get(b.founder as usize).map_or(0, |p| p.tribe),
+            self.build_max_age(i) as i32,
+        )
+    }
+
     /// This tick's drawable state as `viewer` sees it, or everything when
     /// `viewer` is `None`. Reads only; see the module note.
     pub fn observe(&self, viewer: Option<Player>) -> Scene {
@@ -712,8 +725,8 @@ impl Sim {
                 orig_ty: b.orig_ty,
                 job_counter: b.job_counter,
                 construct_time: self.construct_time_of(i),
-                tribe: self.tech.get(b.founder as usize).map_or(0, |p| p.tribe),
-                age: self.build_max_age(i) as i32,
+                tribe: self.building_look(i).0,
+                age: self.building_look(i).1,
                 // A record in the list — `farm.valid` is `Farms::add`'s,
                 // and a farm the harness stood up from a dump joins the
                 // list without it.

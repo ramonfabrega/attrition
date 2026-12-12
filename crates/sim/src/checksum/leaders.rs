@@ -1517,9 +1517,19 @@ impl Sim {
                         v[0x32 + r] = i64::from(*n);
                     }
                 }
-                for rec in 0..self.tables.build_types.len() {
+                // [`Sim::num_sites_of`] for every record, in one pass over
+                // the buildings (item 5204).
+                let mut sites = vec![0i64; self.tables.build_types.len()];
+                for b in &self.buildings {
+                    if let Some(rec) = b.ty.filter(|_| b.alive && !b.active && b.owner == who)
+                        && let Some(n) = sites.get_mut(rec)
+                    {
+                        *n += 1;
+                    }
+                }
+                for (rec, &n) in sites.iter().enumerate() {
                     if 0x19e + rec < count {
-                        v[0x19e + rec] = i64::from(self.num_sites_of(who, rec));
+                        v[0x19e + rec] = n;
                     }
                 }
                 for (id, n) in t.queued.iter().enumerate() {
@@ -1530,17 +1540,20 @@ impl Sim {
                 }
                 Some(v)
             }
-            "num_buildings" => Some(
-                (0..count)
-                    .map(|rec| {
-                        if rec < self.tables.build_types.len() {
-                            i64::from(self.num_buildings_of(who, rec))
-                        } else {
-                            0
-                        }
-                    })
-                    .collect(),
-            ),
+            "num_buildings" => {
+                // [`Sim::num_buildings_of`] for every record below `count`,
+                // in one pass over the buildings (item 5204).
+                let mut v = vec![0i64; count];
+                let records = self.tables.build_types.len().min(count);
+                for (b, bd) in self.buildings.iter().enumerate() {
+                    if let Some(rec) = bd.ty.filter(|&r| r < records && bd.owner == who)
+                        && self.leader_counts_building(b)
+                    {
+                        v[rec] += 1;
+                    }
+                }
+                Some(v)
+            }
             "reg_buildings" => {
                 // `[64][129]`, the land region by its own number, then the
                 // building record: finished buildings standing there.
