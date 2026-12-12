@@ -806,9 +806,6 @@ impl Sim {
         // `0/10`, latched on its chase of who=1's Citizen `1/6` on 778,
         // drops the attack and stands on its `GUARD` (`near` −1).
         //
-        // SEAM: the retarget arm's early return when the search names
-        // `fight`'s own entry arguments (`local_20`/`local_24`) after the
-        // target was changed above; nothing here changes it in between.
         // SEAM: the cavalry archer's `find_melee_target` in place of
         // `find_new_target`.
         // The arm is `recharging == 0`'s alone (`fight@005fd4d0:368`): a
@@ -835,15 +832,21 @@ impl Sim {
             if research {
                 match self.find_new_target(u, false) {
                     None => return false,
+                    // **The find is written over the head `ATTACK`**
+                    // (`005fdf68`–`005fdfea`, `fight@005fd4d0:430`–`:451`;
+                    // item 5208): under an `ATTACK` head with `recharging`
+                    // (`UnitData +0xae`) zero and a find other than
+                    // `fight`'s entry pair (`local_20`/`local_24`), the
+                    // current order's `+8`/`+0xc`/`+0x10` take the find's
+                    // `(ox, whom, uid)`, then the frozen mark. So whatever
+                    // the search's own add left at the head — a group
+                    // hand-off's member search names its own target —
+                    // reads the find: row 45's `5/235` (TI 133) on
+                    // run2393's packet, tick 9706, whose group add wrote
+                    // `2/82` (uid 114) and whose `fight+0xaea`/`+0xb17`
+                    // wrote `2/40` (uid 67) over it.
                     Some(f) if f != target => {
-                        if self.units[u].combat.recharging == 0
-                            && matches!(
-                                self.current_order(u).map(|o| &o.body),
-                                Some(Body::Attack(_))
-                            )
-                        {
-                            self.units[u].unit_masks2 |= combat::umask2::NOT_FIRING;
-                        }
+                        self.research_retarget(u, f, entry);
                         return false;
                     }
                     Some(_) => {
@@ -986,6 +989,33 @@ impl Sim {
         self.add_move_order(u, dest, MoveKind::MoveTo, QueuePos::First, false);
         self.chase_reentry(u, here, dest, frame);
         false
+    }
+
+    /// **The captain re-search's tail** (`fight@005fd4d0`, `005fdf68`–
+    /// `005fdfea`, `:430`–`:451`; item 5208): the find `f`, another than
+    /// the order's target, is written over the head `ATTACK`'s `(ox,
+    /// whom, uid)` — `update_order()`'s vslot `+0x3c` view, `+8`, `+0xc`,
+    /// `+0x10` — and then the frame is frozen (`unit_masks2 |= 0x10`).
+    /// Nothing happens unless the head is an `ATTACK`, `recharging`
+    /// (`UnitData +0xae`, `types.txt`) is zero, and the find is not
+    /// `fight`'s entry pair (`local_20`/`local_24`).
+    pub(crate) fn research_retarget(
+        &mut self,
+        u: usize,
+        f: Obj,
+        entry: Option<(i16, crate::Player)>,
+    ) {
+        let id = self.attack_target_id(f);
+        if self.units[u].combat.recharging == 0
+            && matches!(
+                self.current_order(u).map(|o| &o.body),
+                Some(Body::Attack(_))
+            )
+            && Some((id.0, id.1)) != entry
+        {
+            self.set_attack_target_as(u, f, id);
+            self.units[u].unit_masks2 |= combat::umask2::NOT_FIRING;
+        }
     }
 
     /// **`fight`'s own defensive leash** (`Unit::fight@005fd4d0`,
