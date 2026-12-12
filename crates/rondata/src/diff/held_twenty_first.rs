@@ -1478,23 +1478,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // retarget reads `near` by its number: `4/284` (TI 136) on 11123
         // retargets to the holder of `7/116` (uid 647) where our slot held
         // the dead uid 595, and its chase and attack go as theirs'.
+        // Item 5207 (RECGAME §86): 13677 -> whole, 14,511 of 14,511 on
+        // every line, and ours' end 14236 -> none. `Guy::set_anim@005da300`'s
+        // turn early return reads a trackless crew figure's own pair: the
+        // Supply Wagon `2/34` (TI 64) on 13676 is turned by `do_guard` and
+        // stood, its two crew roll no idle in theirs, and every draw after
+        // them on the tick went two seeds late in ours.
         moved: Some(super::held_out::Score {
             states: 14511,
-            agreed: [
-                13677, 13693, 14511, 13681, 13776, 13773, 13677, 13699, 13704, 14511, 14511, 13679,
-            ],
-            first: &[
-                ("units", (13677, Some(990309574), 2515529320)),
-                ("builds", (13690, Some(49544431), 1072561357)),
-                ("ammo", (13681, Some(1403996715), 1971669227)),
-                ("deaths", (13776, Some(1869155241), 3053328872)),
-                ("groups", (13685, Some(3606301972), 1457769747)),
-                ("guys", (13677, Some(156211853), 469408519)),
-                ("leaders", (13690, Some(2136071532), 3266108776)),
-                ("cities", (13690, Some(1640436246), 1215828478)),
-                ("world", (13679, Some(1870112751), 2504960097)),
-            ],
-            over: Some(14236),
+            agreed: [14511; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2370: row 85
@@ -1630,8 +1624,9 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// (0, 0); taken and pinned as found (runs 2366 to 2373): (4, 8), rows 5,
 /// 25, 125 and 145 whole. Item 5206: (4, 8) -> (5, 8), row 85 whole (a
 /// trackless crew figure an order has just turned is not idled while it
-/// plays its turn, `docs/RECGAME.md` §85).
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (5, 8);
+/// plays its turn, `docs/RECGAME.md` §85). Item 5207: (5, 8) -> (6, 8),
+/// row 65 whole by the same rule (`docs/RECGAME.md` §86).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (6, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
