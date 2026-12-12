@@ -2092,11 +2092,9 @@ impl Sim {
     /// the crate's view over them ([`crate::groups::attack_view::SimAttack`]).
     ///
     /// The one line that is the crate's own is the target's liveness: the
-    /// original asks only `whom >= 0`. **A dead unit's slot is a target**
-    /// (item 5200, `docs/RECGAME.md` §80): `finish_insert`'s case 10 hands
-    /// it a copied attack whose unit has died, and row 65's group 387 takes
-    /// it on 6582. Only a slot past the units held is refused here.
-    /// **A unit is live off the map too** (item 4949, `docs/RECGAME.md`
+    /// original asks only `whom >= 0` (this crate's callers other than
+    /// `finish_insert` are held to the live; [`Self::group_action_attack_slot`]
+    /// is case 10's, item 5200). **A unit is live off the map too** (item 4949, `docs/RECGAME.md`
     /// §18.3): `Group::action_attack@00712490` asks the group's
     /// `is_on_map` and `whom >= 0` and nothing of the target's place, so a
     /// player's attack on a garrisoned unit is issued and the member's
@@ -2111,16 +2109,39 @@ impl Sim {
         ignore: i32,
     ) {
         // A city at zero health is still on the map. This order can
-        // enter the capture arm and send the group to its centre. **A
-        // dead unit's slot is a target too** (item 5200, `docs/RECGAME.md`
-        // §80): `finish_insert`'s case 10 re-issues a copied attack by its
-        // `(ox, whom)` alone, and the original reads the slot's object
-        // without asking whether it lives.
+        // enter the capture arm and send the group to its centre.
         let live = match target {
-            Obj::Unit(i) => i < self.units.len(),
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
             Obj::Building(_) => self.struck(target),
         };
         if !live {
+            return;
+        }
+        self.group_action_attack_slot(g, target, mandatory, queue, ignore);
+    }
+
+    /// **`Group::finish_insert@0070e620`'s case 10**: the copied attack
+    /// re-issued by its `(ox, whom)` alone, **a dead unit's slot
+    /// included** (item 5200, `docs/RECGAME.md` §80).
+    /// `Group::action_attack@00712490` asks `whom >= 0` and reads the
+    /// slot's object without asking whether it lives. Row 65's army 4 of
+    /// who 6 charges on 6582 with its leader `6/14` holding `ATTACK 1/46`
+    /// (uid 323, dead): theirs re-issues it, group 387's `order_num` 51 →
+    /// 52 and its 83 members' head `ATTACK`. Only a slot past the units
+    /// held, and a building [`Sim::struck`] refuses, are refused here.
+    pub(crate) fn group_action_attack_slot(
+        &mut self,
+        g: &Group,
+        target: Obj,
+        mandatory: bool,
+        queue: QueuePos,
+        ignore: i32,
+    ) {
+        let held = match target {
+            Obj::Unit(i) => i < self.units.len(),
+            Obj::Building(_) => self.struck(target),
+        };
+        if !held {
             return;
         }
         let (whom, wwho) = crate::groups::attack_view::obj_key(self, target);

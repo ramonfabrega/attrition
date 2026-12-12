@@ -225,7 +225,7 @@ impl crate::groups::finish_insert_view::FinishInsertView for SimInsert<'_> {
             return;
         };
         self.sim
-            .group_action_attack(&self.g, t, a.mandatory, QueuePos::Last, 0);
+            .group_action_attack_slot(&self.g, t, a.mandatory, QueuePos::Last, 0);
     }
 
     fn action_follow(&mut self, _a: [i32; 3]) {}

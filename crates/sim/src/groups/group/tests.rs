@@ -6143,8 +6143,14 @@ fn a_copied_attack_on_a_dead_unit_s_slot_is_issued() {
     s.group_action_attack(&g, Obj::Unit(foe), false, QueuePos::New, 0);
     assert_eq!(
         s.order_type(a),
+        index::MOVE_TO,
+        "every other caller is held to the live"
+    );
+    s.group_action_attack_slot(&g, Obj::Unit(foe), false, QueuePos::New, 0);
+    assert_eq!(
+        s.order_type(a),
         index::ATTACK,
-        "the attack is issued though its target is dead"
+        "case 10's attack is issued though its target is dead"
     );
     assert_eq!(s.units[a].orders.len(), 1);
 }
