@@ -11034,3 +11034,44 @@ victim is open through the bell. A blow that does not kill writes it first, as b
 holds a Citizen killed by attrition inside its city with a bell to ring. Other readers of the bit inside the
 bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
 else in that call is known to read its hit points.
+
+## 95. Parity held out, twenty-third: row 63 from 7275, a Culverin Mahout's first idle search takes a Man o' War (item 5215)
+
+**The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on units,
+ammo, groups, guys and world on 7275, and run2408 holds sums only. **The take**: run2415 (`RUNS.md`), every line's
+ranges from 7271 to the original's close.
+
+**The value diff on 7275** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 7271 7275 --all`): 7272 to
+7274 agree. On 7275, 77 ranges part:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 194 (who 3, 26 members, AI army 0) | `think_frame` | 7274 | 6978 |
+| units `3/109` (Culverin Mahout, `TypeIndex` 264, land; group 194) | `orders.count`, head | 1, `ATTACK` (10) | 0 |
+| units `3/109` | `near_o`, `near_who` | 77, 2 | −1, −1 |
+| units `3/29`, `3/43`, `3/45` (`TypeIndex` 268), `3/47` (230), `3/82`, `3/91` (264), `3/100` (212) | `orders.count` | one more, an `ATTACK` at the head | — |
+| units `2/57` (Man o' War, `TypeIndex` 344, water) | `targeted` | 1 | 0 |
+
+The other partings on 7275 are `3/127` to `3/129` (`TypeIndex` 99; `unit_masks` bit `0x4`, and `3/127`'s step),
+`4/263`'s figure animation, ammo record 0's flight (`land_x` 21622 against 21719, `total_time` 6 against 5) and
+one world block body. None of them is walked back here.
+
+**Which side acted: ours.** A probe on the walk (reverted whole) printed `Group::target_opportunity`'s entry on
+7274 for group 194 (`Seat::Army(3, 0)`, last 6978): asker `3/109`, attacker `2/57` at (20856, 46680), `from_think`.
+That is `Unit::think_attack@005f5a80`'s tail (`:175`–`:186`, this crate's `think.rs`), which hands a unit find to
+the group. `3/109`'s `GUARD` (12) ended on the tick to 7274 on both sides, and `idle` reads 0 → 1 on 7275 on both,
+so both sides ran its first idle `think` on 7274. Ours' search found; theirs added no order and left `near_o` at −1.
+
+**What the search had in ours** (the same probe in `find_melee_target_as`): `range` −1, `r` 10 (the Culverin's
+second range under the `+0x2b4 & 0x400` bracket), `radius` 4608 (the AI's `unit_respond_range × 0x180`), flags
+`0`, stance aggressive, and the find `2/57` at distance 2282. The radius and the word are the listing's own
+(`find_melee_target@005ff9c0:157`–`:197`; unit vslot `+0x130` is `UnitData::max_range`). The search is then
+`Object::find_nearby_target@00648da0`, and **theirs refuses or never reaches the Man o' War inside it**.
+`3/109`'s elephant figure held `2/57` (`ox` 57, `whom` 2, `cavarch_uid` 353) on both sides through its
+attack-move, which fought it on the move (`cavarch_fight`).
+
+**Not built here.** The context passed 200 k before the build began (DECISIONS 134 §9). The next word is this one,
+7275, with run2415's ranges on disk. Its first act is `find_nearby_target`'s candidate filters, read against a
+land searcher with a ranged second weapon and a water candidate. Ask what the bracket's `+0x1fc` holds there, and
+whether the land-on-water arm asks the base range or the second. A packet at 7274 running `Unit::think_attack`
+on `3/109` (`step4.py --hook` on `find_nearby_target`'s callees) names the refusal if the reading does not.
