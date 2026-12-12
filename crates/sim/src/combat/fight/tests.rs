@@ -3737,6 +3737,81 @@ fn the_one_in_five_retarget_freezes_the_frame() {
     );
 }
 
+/// **The re-search's find is written over the head `ATTACK`** (item
+/// 5208, `Unit::fight@005fd4d0`, `005fdf68`–`005fdfea`): whatever the
+/// search's own add left at the head — a group hand-off's member search
+/// names its own target — the head reads the find's `(ox, whom, uid)`.
+/// Row 45's `5/235` (TI 133) on run2393's packet, tick 9706: its group's
+/// add wrote `2/82` (uid 114), and `fight+0xaea`/`+0xb17` wrote the
+/// find `2/40` (uid 67) over it. The write and the mark stand off under
+/// `recharging`, a head that is not an `ATTACK`, and a find that is
+/// `fight`'s entry pair.
+///
+/// Made to fail first with the write left off.
+#[test]
+fn the_re_search_s_find_is_written_over_the_head_attack() {
+    for case in ["write", "recharging", "entry", "not an attack"] {
+        let (mut sim, ty) = at_war();
+        let me = put(&mut sim, 1, ty, Pos::new(0x4000, 0x4000));
+        let added = put(&mut sim, 0, ty, Pos::new(0x4000 + 9 * 0xc0, 0x4000));
+        let find = put(&mut sim, 0, ty, Pos::new(0x4000 + 2 * 0xc0, 0x4000));
+        sim.units[find].uid = 67;
+        sim.units[added].uid = 114;
+        if case == "not an attack" {
+            sim.add_move_order(
+                me,
+                Pos::new(0x4000, 0x5000),
+                crate::orders::MoveKind::MoveTo,
+                crate::orders::QueuePos::New,
+                false,
+            );
+        } else {
+            sim.add_attack_order(
+                me,
+                Obj::Unit(added),
+                crate::orders::QueuePos::New,
+                false,
+                false,
+            );
+        }
+        if case == "recharging" {
+            sim.units[me].combat.recharging = 3;
+        }
+        let entry = if case == "entry" {
+            Some((sim.units[find].index, sim.units[find].owner))
+        } else {
+            Some((sim.units[added].index, sim.units[added].owner))
+        };
+        sim.units[me].unit_masks2 = 0;
+        let before = sim.units[me].orders.front().copied();
+        sim.research_retarget(me, Obj::Unit(find), entry);
+        let frozen = sim.units[me].unit_masks2 & crate::combat::umask2::NOT_FIRING != 0;
+        if case == "write" {
+            let Some(crate::orders::Order {
+                body: crate::orders::Body::Attack(a),
+                ..
+            }) = sim.units[me].orders.front().copied()
+            else {
+                panic!("{case}: the head is an ATTACK");
+            };
+            assert_eq!(
+                a.target,
+                Some((sim.units[find].index, sim.units[find].owner, 67)),
+                "{case}: the head reads the find"
+            );
+            assert_eq!(sim.units[me].combat.target, Some(Obj::Unit(find)), "{case}");
+            assert!(frozen, "{case}: the frame is frozen");
+        } else {
+            assert_eq!(
+                sim.units[me].orders.front().copied(),
+                before,
+                "{case}: the head stands"
+            );
+            assert!(!frozen, "{case}: no mark");
+        }
+    }
+}
+
 /// **The one-in-five re-search kills the attack first** (item 1099,
 /// `docs/COMBAT.md` §80): `Unit::fight@005fd4d0:413` is
 /// `find_new_target(this, &who, 0)`, so with the attack gone the head
@@ -3886,6 +3961,59 @@ fn a_captains_attack_on_a_building_re_searches_every_frame() {
         sim.units[u].orders
     );
     assert_eq!(sim.units[u].combat.target, Some(Obj::Building(b)));
+}
+
+/// **The other region's range test is the slot's, never the health's**
+/// (item 5205, `docs/RECGAME.md` §79): `check_target` asks
+/// `ObjectData::is_in_range@006486b0`, whose head reads `flags & 1` and
+/// nothing of a building's health. Row 105's 7973: who=1's Cruiser `1/34`
+/// (TI 329, sea) keeps who=7's unfinished site `7/2037`, in range across
+/// the regions with no health, where this crate refused it and took
+/// `7/2006`.
+///
+/// Made to fail by `check_target_reaches` asking `is_in_range`: the
+/// search answers `None`.
+#[test]
+fn a_site_with_no_health_in_another_region_is_taken_in_range() {
+    use crate::world::Terrain;
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.combat_role = true;
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    let land = sim.world.add_region(Terrain::Land);
+    let sea = sim.world.add_region(Terrain::Sea);
+    for x in 0..60 {
+        for y in 0..60 {
+            let r = if x < 30 { land } else { sea };
+            sim.world.set_region(crate::Cell::new(x, y), r);
+        }
+    }
+    let bt = sim.add_build_type(crate::cities::build::BuildType {
+        x_size: 2,
+        y_size: 2,
+        ..crate::cities::build::BuildType::default()
+    });
+    let at = Pos::new(29 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+    let site = sim.add_building(0, at, 0);
+    sim.buildings[site].ty = Some(bt);
+    sim.buildings[site].hits = 400;
+    // A site: its slot stands and it has no health yet.
+    sim.buildings[site].health = 0;
+    sim.buildings[site].combat = Some(Profile::default());
+    sim.tables.unit_types[ty].kind.domain = Domain::Sea;
+    sim.tables.unit_types[ty].combat.domain = Domain::Sea;
+    let ship = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    assert!(sim.is_in_range_struck(Obj::Unit(ship), Obj::Building(site)));
+    assert!(
+        !sim.is_in_range(Obj::Unit(ship), Obj::Building(site)),
+        "the health-gated form is what this test separates"
+    );
+    assert!(sim.valid_target(Obj::Unit(ship), Obj::Building(site)));
+    assert_eq!(
+        sim.find_melee_target(ship, -1),
+        Some(Obj::Building(site)),
+        "the ship refused a site of no health in range across the regions"
+    );
 }
 
 /// **A candidate in another region is taken only in range**

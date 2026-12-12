@@ -1423,24 +1423,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // rule: 7967 -> 9707 (units 8,500 -> 9,707 agreeing): a captured
         // city's old centre leaves its city before it closes, so who 6's
         // Town `6/2062`'s arrow on the Light Horse `5/128` on 7966 takes no
-        // Obsidian term, 5 not 6 (RECGAME §84).
+        // Obsidian term, 5 not 6 (RECGAME §84). Item 5208's rule: 9707 ->
+        // 22114 (groups alone; eleven lines whole 24,001 of 24,001): the
+        // captain re-search's find is written over the head `ATTACK`, so
+        // who 5's `5/235` and `5/236` take `2/40` (uid 67) on 9707, not
+        // their group add's `2/82` (RECGAME §87).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                9707, 9789, 24001, 9791, 9795, 9807, 9707, 9795, 9833, 24001, 10302, 9709,
+                24001, 24001, 24001, 24001, 24001, 23968, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (9707, Some(3812852923), 3138684089)),
-                ("builds", (9789, Some(2553903699), 398162500)),
-                ("ammo", (9791, Some(607230506), 2233506217)),
-                ("deaths", (9795, Some(862221671), 371225958)),
-                ("groups", (9807, Some(1458702546), 3898277896)),
-                ("guys", (9707, Some(2661282500), 2300900135)),
-                ("leaders", (9789, Some(914860144), 236497006)),
-                ("cities", (9789, Some(331606492), 1560209870)),
-                ("goods", (10302, Some(1373219864), 1459072152)),
-                ("world", (9708, Some(2842142438), 2844894950)),
-            ],
+            first: &[("groups", (22114, Some(1770014439), 267273916))],
             over: None,
         }),
     }),
@@ -1478,23 +1471,17 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // retarget reads `near` by its number: `4/284` (TI 136) on 11123
         // retargets to the holder of `7/116` (uid 647) where our slot held
         // the dead uid 595, and its chase and attack go as theirs'.
+        // Item 5207 (RECGAME §86): 13677 -> whole, 14,511 of 14,511 on
+        // every line, and ours' end 14236 -> none. `Guy::set_anim@005da300`'s
+        // turn early return reads a trackless crew figure's own pair: the
+        // Supply Wagon `2/34` (TI 64) on 13676 is turned by `do_guard` and
+        // stood, its two crew roll no idle in theirs, and every draw after
+        // them on the tick went two seeds late in ours.
         moved: Some(super::held_out::Score {
             states: 14511,
-            agreed: [
-                13677, 13693, 14511, 13681, 13776, 13773, 13677, 13699, 13704, 14511, 14511, 13679,
-            ],
-            first: &[
-                ("units", (13677, Some(990309574), 2515529320)),
-                ("builds", (13690, Some(49544431), 1072561357)),
-                ("ammo", (13681, Some(1403996715), 1971669227)),
-                ("deaths", (13776, Some(1869155241), 3053328872)),
-                ("groups", (13685, Some(3606301972), 1457769747)),
-                ("guys", (13677, Some(156211853), 469408519)),
-                ("leaders", (13690, Some(2136071532), 3266108776)),
-                ("cities", (13690, Some(1640436246), 1215828478)),
-                ("world", (13679, Some(1870112751), 2504960097)),
-            ],
-            over: Some(14236),
+            agreed: [14511; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2370: row 85
@@ -1576,24 +1563,15 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // trackless figures) dies on 7748 with its `pos` a step ahead of guy
         // 0's body; its two crew records lie on guy 0's point, (60573,
         // 46870), as theirs, not on the `pos`, (60596, 46878).
+        // Item 5205: 7974 -> whole, every line on all 17,338 states. Who 1's
+        // Cruiser `1/34` (TI 329, sea) re-searches its target on 7973, who
+        // 7's unfinished site `7/2037` (no health, in range, another
+        // `tregion`); `check_target`'s range test reads the slot alone, so it
+        // keeps 2037 (`uid` 231) as theirs, not 2006 (`uid` 261).
         moved: Some(super::held_out::Score {
             states: 17338,
-            agreed: [
-                7974, 7981, 17338, 7976, 7991, 7985, 7974, 7980, 7998, 15712, 8138, 7978,
-            ],
-            first: &[
-                ("units", (7974, Some(719474684), 1429099766)),
-                ("builds", (7974, Some(2503348921), 1682051769)),
-                ("ammo", (7974, Some(3280849412), 2683029933)),
-                ("deaths", (7991, Some(1962889281), 2186235970)),
-                ("groups", (7983, Some(2945684980), 1345623541)),
-                ("guys", (7974, Some(1051235834), 2137299458)),
-                ("leaders", (7980, Some(498589532), 2541870930)),
-                ("cities", (7986, Some(90518083), 1391538765)),
-                ("items", (10192, Some(1), 975635520)),
-                ("goods", (8138, Some(3746912849), 3753335313)),
-                ("world", (7978, Some(660203924), 3079203837)),
-            ],
+            agreed: [17338; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1630,8 +1608,11 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// (0, 0); taken and pinned as found (runs 2366 to 2373): (4, 8), rows 5,
 /// 25, 125 and 145 whole. Item 5206: (4, 8) -> (5, 8), row 85 whole (a
 /// trackless crew figure an order has just turned is not idled while it
-/// plays its turn, `docs/RECGAME.md` §85).
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (5, 8);
+/// plays its turn, `docs/RECGAME.md` §85). Item 5207: (5, 8) -> (6, 8),
+/// row 65 whole by the same rule (`docs/RECGAME.md` §86). Item 5205: (6, 8)
+/// -> (7, 8), row 105 whole (`check_target`'s range test reads the slot
+/// alone, `docs/RECGAME.md` §79).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (7, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

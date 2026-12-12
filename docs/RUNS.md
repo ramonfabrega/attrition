@@ -50130,3 +50130,22 @@ The take: item 5178's line with `~/ron-golden/run2401` and `--stall-seconds 600`
 - Filed with `filerun.py run2401 heldout22-row155-24000` (linked). In place, `~/ron-golden/run2401/map-7/`:
   `gamelog_p.txt`, 5,059 bytes, SHA-256 `277918b86ad0de2dd7a4c07a9c6d8addba625d94db5c85a6f0346fda73aa7c67`; `rontrace.log`,
   499,721,408 bytes, SHA-256 `b3220714f1736d372c86c1f01ef34353ff58ce9674b95d49c925712968ac8610`.
+## run2393 — parity held out, twenty-first, row 45's file to 9,714, a packet at logger frame 9706 (2026-12-12, item 5208, `att-5208`)
+
+`docs/journal/2026-12-12-item-5208.md`, `docs/RECGAME.md` §87. **What the disk could not answer**: run2384's ranges
+show who 5's `5/235` and `5/236` (TI 133) taking an `ATTACK` on `2/40` (uid 67) in theirs on 9707, where ours takes
+`2/82` (uid 114). Ours' probe saw the group hand-off's member search add `2/82` and `fight`'s re-search return `2/40`;
+no dump says which write stood last in theirs. The state parts on 9707, so the packet is logger frame 9706. The take:
+run2382's line (`~/Library/Caches/attrition/gates/item-5208/take.sh`) with `--end-frame 9714 --log-window 9702 9710
+--tracer-def RON_STATE_FRAME=9706`, waited on with `waitrun.sh` in the background.
+
+- **The run**: pool lane 1, launched 07:30:18 −05:00, `waitrun.sh` exit 0 at 07:44:03, `success` true, relaunched:
+  none, page faults 0. Map 7, seed 12345.
+- **The packet**: snapshot frame 9706 (trace 9705), `frame_snapshot.py` verified, the completion receipt checked.
+  `frame-snapshot.bin`, 1,013,539,292 bytes, SHA-256
+  `c30346afe0a705d28ce4ad21d2cf8a10aedea3c40f5c5ae70390662a1f0edf2a`.
+- **Read off it**: `step4.py --entry 6ed2a0 --then 6ed430 --then 732700 --then 6f3b00 --then 65dce0 --then 65db70
+  --poke 97fb30=31C0C3 --watch 3eade3f0+0xc:8` (the next `do_frame`'s front, `Objects::process_all`, `inc_time`):
+  `add_attack_order+0x4d`/`+0x78` write `whom` 2 and `uid` 114 into `5/235`'s head `AttackOrder` (`3eade3f0`), and
+  then `Unit::fight@005fd4d0+0xaea` and `+0xb17` write `whom` 2 and `uid` 67 over them; the final `ox` reads 40.
+- Filed with `filerun.py run2393 heldout21-row045-packet-9706` (linked).

@@ -137,6 +137,16 @@ impl Sim {
     /// it cannot hit from where it floats — East Indies' Caravel `1/35`
     /// on 8907 (item 1214), which took `0/2004` five thousand units inland
     /// here and `think_scout` there.
+    ///
+    /// **The range question is the slot's, never the health's** (item
+    /// 5205, `docs/RECGAME.md` §79): `check_target` asks
+    /// `ObjectData::is_in_range@006486b0` with its sixth argument 0, whose
+    /// head reads the target's `flags & 1` and, for a unit, `is_on_map`, and
+    /// nothing else ([`Self::is_in_range_struck`]). Row 105's 7973: who=1's
+    /// Cruiser `1/34` (TI 329, sea) re-searches its target, who=7's
+    /// unfinished site `7/2037` (no health, in range, in another
+    /// `tregion`), and keeps it in theirs; the health-gated form refused it
+    /// here and the search handed it `7/2006`.
     pub(crate) fn check_target_reaches(&self, u: usize, target: Obj, duty: bool) -> bool {
         let me = Obj::Unit(u);
         let (here, there) = (self.units[u].pos, self.pos_of(target));
@@ -147,7 +157,7 @@ impl Sim {
         let defensive = !duty
             && self.units[u].combat.stance == Stance::Defensive
             && self.current_order(u).is_some();
-        !((defensive || other) && !self.is_in_range(me, target))
+        !((defensive || other) && !self.is_in_range_struck(me, target))
     }
 
     /// `Object::poor_target@0064a270` — "chasing this one is futile", the

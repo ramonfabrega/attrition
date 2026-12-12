@@ -10370,6 +10370,43 @@ targets `ox` 2006 in ours and 2037 in theirs (`order.target` `uid` 261 against 2
 1600 against 1800, `3/28`'s (TI 131) guy `end_time` and `cur_anim`, `7/22`'s (TI 245) `cur_anim`. run2380's ranges
 cover it.
 
+**Row 105 from 7974: `check_target`'s range test reads the slot, never the health (item 5205).** Row 105 is
+**whole**: every line agrees on all 17,338 states, to the original's close on 17337. The first parting moves 7974 →
+none. Re-pinned with `repin_held.py --row 105 --write`. Row 85 holds as pinned on the same score. The twenty-first
+reads 5 of 8 (`TWENTY_FIRST_LINE` (4, 8) → (5, 8)).
+
+*The draws on 7973.* Both sides enter 7973 at seed `95c9ebed`. Theirs (`report.py … draws 7973`, run2380) spends 274
+draws on the game's generator, and ours 272. Ours' count comes from 5196's `Rng::get` probe with its raw-caller print,
+committed and reverted whole. **The seeds cannot align two lists from one seed in**: one generator from one seed
+gives one sequence, so the alignment is by site. Through index 18 the sites match. At 19 theirs' `Unit::fight+0x9b0`
+(the one-in-five re-search, who 1's `1/18`, TI 349) is ours' `do_attack_fight` roll. At 20 theirs spends
+`GameAccess::rnd` inside `fight`. That is the radar-jam roll at `5fee5a`, an `ANTI_AIR` type's, for who 1's Cruiser
+`1/34` (slot 2367, TI 329, sea, `recharging` 0) swinging at who 7's `7/2037`. Ours' `1/34` never reaches `fight_as`,
+and every draw after it is one off. That is 2/115's `cruising_alt` and the ammo's landings on 7974.
+
+*The direction: ours dropped 2037 at the re-search.* The target is a building, so `fight`'s re-search runs with no
+roll: the target's vslot `+0x18` answers 0 and `find_new_target` is called, as ours does. `find_new_target` kills the order and searches. Probed on 7973, the ring
+walk holds two candidates. `7/2037` (building 370, an unfinished site: active 0, damage 30, no health) is at
+`attack_dist` 1044, valid and in range by the slot. `7/2006` (building 402) is at 1660. Ours' `check_target_reaches`
+refused 2037: the Cruiser floats in another `tregion`, and `is_in_range` answered false on the site's health. The
+search handed 2006 (score 2). `unit_masks2` took `NOT_FIRING`: 20 ours against 4 theirs on 7974. Theirs re-took 2037
+and swung.
+
+*The rule.* `Object::check_target@00649e00` asks the eight-argument `ObjectData::is_in_range@006486b0` with its sixth
+argument 0. That function's head reads the target slot's `flags & 1` and, for a unit, `is_on_map`, and nothing else.
+That is ours' `is_in_range_struck`. **Built**: `check_target_reaches` asks it
+(`crates/sim/src/combat/fight/target_valid.rs`). Its other caller, `guard_check_target`, is the same `check_target`
+call. Test: `a_site_with_no_health_in_another_region_is_taken_in_range` (sim, `combat/fight/tests.rs`). Mutation:
+`is_in_range` back in the test (`tools/mutate.py`) turns it red, `left: None`: `mutation: held — zsh exited 101`.
+After: `print_ranges … 7970 8200` reads 0 ranges.
+
+**Diff-backed**: every line on all 17,338 states of row 105. Read from the listing alone: `006486b0`'s head has no
+health term. The score is what backs it for this caller.
+
+**Not established.**
+- `is_in_range_at_margin`'s other callers still ask the health term (the SEAM on `is_in_range_struck`, parked
+  2051). This item moved only `check_target`'s.
+
 ## 80. Parity held out, twenty-first: row 65 from 6583, a group attack on a dead unit's slot is issued (item 5200)
 
 **Row 65's first parting moves 6583 → 11124** (units; ammo, deaths and guys 11125, leaders and world 11126, builds and
@@ -10524,8 +10561,8 @@ restoring the slot read is held (`mutate.py`, `print_ranges … run2385/map-7 11
 **What is not established.**
 - `near`'s other readers keep the slot: `Unit::work`'s arm in `orders/think.rs` (`unit.near`) and a building's
   `near` (`combat/fight/projectiles.rs`, `air.rs`). None is read at its address here (5203a).
-- The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
-  14510. That is past the parting on 13677 and not read here.
+- ~~The re-pinned score's `over` is 14236: our walk holds `Sim::game_over` from 14236, where the original closes on
+  14510. That is past the parting on 13677 and not read here.~~ Gone with the row whole: §86 (item 5207).
 
 **The next word, 13677** (units and guys). run2385's ranges run to 14509.
 
@@ -10626,3 +10663,90 @@ early return reads the crew figure's own pair is from the listing; that a non-sn
 - What order type 10 was for `7/315`, and why it ended on 9440, is not read. Both sides agree on it.
 
 **The next word.** None on row 85: the game is whole to the original's close on 13332.
+
+## 86. Parity held out, twenty-first: row 65 from 13677, a trackless crew figure an order has just turned plays its turn out (item 5207)
+
+**The value diff, 13677** (run2385, `print_ranges … item5178-row065-24000.rcx run2385/map-7 13676 13678`): 13676
+agrees. On 13677 units and guys part on eleven records of six players at once: guy `end_time` and `cur_anim` (who 2's
+`2/46` 75 ours, 60 theirs; `2/52` 33 and 123, `cur_anim` 0 and 3; who 8's `8/1` 30 and 99), who 2's `2/205` guard
+`retry` 6 and 8, `5/141` `targeted` 2 and 1, and two move offsets that trade values: `3/180`'s `order.move` `off_x`,
+`off_y` (120, 696) ours and (504, 312) theirs, `4/85`'s (504, 312) ours and (120, 696) theirs. Many random-looking
+values on one state is a draw offset.
+
+**The draws.** Both sides enter the tick at seed `814f6e01`. Theirs' trace frame 13676 holds 104 game draws
+(`report.py … draws 13676`); ours' (an `Rng::get` probe with the units' marks, reverted whole) holds 106, and its
+first 104 seeds are theirs' in order, its last two theirs' first two on 13677. Counted by site, ours has two more
+`Guy::set_anim+0x97a < Unit::do_guard+0x7f4` (the guard's idle stand on the post, `SITE_GUARD_IDLE`): 20 to 18.
+Aligned by site, theirs' draw 14 is one stand and draw 15 `2/46`'s `Unit::fight+0x9b0`; ours spends 14 and 15 on
+who 2's `2/34` and 16 on `2/45`, and `fight` at 17. Every consumer after it took the seed two later, which is the
+row of partings above.
+
+**Which side acted: ours, two draws it does not owe.** `2/34` is a Supply Wagon (TI 64, land), three figures (guy 0
+and two trackless crew), guarding, all three on `cur_anim` 22 (`CHAR_TURN_RIGHT`) with `cur_time` 10 and `end_time`
+30, and agreeing on both sides on 13676 and 13677. Its unit `angle` moves 2027683840 → 2040594432 on the tick: the
+guard's facing moved, so `do_guard` calls `Unit::set_angle` (snap clear) and then the stand's `set_anim(CHAR_DEFAULT,
+0, 1)`. `Guy::set_anim@005da300`'s slot `0x15`/`0x16` early return asks the **figure's own** `des_angle` (`+0x64`)
+against its `angle` (`+0x18`). `Unit::set_angle`'s crew loop has just written each crew figure's `des_angle` and left
+its `angle`, so the pair reads apart and theirs returns without a draw. Ours asked `guy_settled`, which answers yes for
+every trackless crew figure, and rolled each crew figure's idle. `2/45` (TI 136, one figure) resets its animation on
+both sides (`cur_time` 5 → 1), which is theirs' one stand.
+
+**Built, and found built.** This lane built the turn early return in `Sim::guy_set_anim` as `!guy_settled ||
+crew_unturned`, the attack deferral's pair (item 3762). Item 5206 landed the same rule first, on row 85's tick 9440
+(§85), inside `guy_settled` itself: a trackless crew figure is settled unless `crew_unturned`. The merge keeps 5206's
+code and drops this lane's edit to the return, so row 65 whole is §85's rule reaching a second row. This lane's test
+`a_trackless_crew_figure_an_order_has_just_turned_rolls_no_idle` stays as row 65's holder (three figures, turned
+through `unit_set_angle`; unturned, the crew still rolls, item 1338). The mutation (the return back to the pre-rule
+test), through `tools/mutate.py` on this lane's tree before the merge and scored by `print_ranges … 13674 13680`'s own
+exit, is held: exit 1, 281 units ranges from 13677.
+
+**After.** `print_ranges … run2385/map-7 13674 14000` reads 0 ranges differ. The score test prints row 65 whole:
+14,511 of 14,511 states on all twelve lines, `first` empty, and **ours' end 14236 → none**. Our walk no longer holds
+`Sim::game_over` before the original's close on 14510. Re-pinned with `repin_held.py --row 65 --write`. Row 45 holds
+as pinned (9707).
+
+**What is not established.**
+- The other `guy_settled` reader past the attack deferral and this return: `guy_follow_anim`'s `settled`
+  (`anim.rs`, `Guy::move:55`) already folds `crew_unturned` in. No other is read here.
+- The game's end itself: ours no longer ends early, and the original closes on 14510. `game_end::`'s `ENDS` pin for
+  run2369 is re-pinned to what our walk now prints (see the journal); the close's own frame is not diffed here.
+
+## 87. Parity held out, twenty-first: row 45 from 9707, the captain re-search's find is written over the head attack (item 5208)
+
+**Row 45's first parting moves 9707 → 22114** (groups alone; the other eleven lines whole, 24,001 of 24,001), on
+run2368 (Great Sahara, age 1, the Huge map with eight seats). Read on run2384's ranges and run2393's packet.
+
+**The value diff, 9707** (`print_ranges … item5178-row045-24000.rcx run2384/map-7 9703 9707`): 9703 to 9706 agree.
+On 9707 ten ranges part, all on who 5's `5/235` and `5/236` (TI 133): `order.target` `ox` 82 ours and 40 theirs, `uid`
+114 ours and 67 theirs, and `5/236`'s path, `orders_x/y`, `dest_angle`, `order.move` and guy `des_angle` after it. Both
+candidates are who 2's Light Horse (TI 209) and agree in every field on 9706.
+
+**Which side acted.** On 9706 `5/235` holds `[ATTACK 2/2021, GROUP_ATTACK_TO]` in group 327. Its `fight`'s captain
+arm re-searches (`find_new_target(this, &who, 0)`, `005fdee2`). The attack-move look wins `2/40`.
+`attack_move_add` hands it to the group (`group_action_attack`, `QUEUE_FIRST`), and the member loop's own search for
+`5/235` wins `2/82` and adds it to `5/235` and `5/236`. Up to here both sides match: ours' probe (`RON_PROBE_5208`,
+reverted whole) and theirs' `step4.py` run on run2393's packet (`docs/RUNS.md`) read the same calls. Theirs then
+writes again. `--watch` on the head `AttackOrder`'s `whom`/`uid` (`TargetOrder +0xc`/`+0x10`) names
+`add_attack_order+0x4d`/`+0x78` writing `2/82`, and then **`Unit::fight@005fd4d0+0xaea` and `+0xb17`** writing `2/40`.
+
+**The listing** (`005fdf68`–`005fdfea`, `fight:430`–`:451`). When the find `(o, who)` differs from the order's target:
+if `order_type()` is `ATTACK`, `recharging` (`UnitData +0xae`, `types.txt`) is 0, and the find is not `fight`'s entry
+pair (`local_20`/`local_24`), then `update_order()`'s vslot `+0x3c` view takes `+8 = o`, `+0xc = who` and
+`+0x10 = objects[who][o] +0x30` (the uid). After that comes `unit_masks2 |= 0x10`. Ours set the mark and left the
+head's target as the add wrote it.
+
+**Built.** `Sim::research_retarget` (`crates/sim/src/orders/attack.rs`) writes the find's `(ox, whom, uid)` into the
+head `ATTACK` under those three conditions, then sets the mark. It replaces the SEAM on the entry-pair return.
+`5/236` copies its captain's order as before. `print_ranges … run2384/map-7 9706 13283` reads 0 ranges differ.
+
+**Test**: `the_re_search_s_find_is_written_over_the_head_attack` (sim, `combat/fight/tests.rs`) covers four cases: the
+write, and none under `recharging`, a find that is the entry pair, or a head that is not an `ATTACK`. **Mutation**:
+the write removed; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+
+**What is not established.**
+- The cavalry archer's arm (`iVar13 != 0`, `find_melee_target` writing `cavarch_o`/`cavarch_who`/`cavarch_uid`) is
+  still a SEAM. No row reaches it.
+
+**The next word, 22114** (groups alone). The checksum's first parting is groups on 22114 (the score's pair
+1770014439, 267273916). run2384's ranges end at 13283, so no range on disk covers it. A ranges take from about 22110 is the next
+row's first act.
