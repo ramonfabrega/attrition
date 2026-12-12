@@ -1785,9 +1785,6 @@ impl Sim {
     /// the frame the captain's guard look finds the Stockade (run801).
     /// `find_role` is not modelled ([`Sim::groups_process`]).
     pub(crate) fn nearby_normalize(&mut self, u: usize) {
-        if std::env::var_os("RON_PROBE_5209").is_some() && (22000..=22116).contains(&self.frame) && self.units[u].owner == 2 {
-            eprintln!("P5209 f{} NN u {} o {} ptr {:?} seat {:?}", self.frame, u, self.units[u].index, self.units[u].group_ptr, self.seat_of(u));
-        }
         if let Some(seat) = self.seat_of(u) {
             self.seat_normalize(seat);
         }
