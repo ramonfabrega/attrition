@@ -1823,27 +1823,4 @@ mod tests {
     fn the_twenty_second_held_out_line_reads_as_pinned() {
         super::super::held_out::tests::line_reads_as_pinned(&TWENTY_SECOND);
     }
-
-    /// PROBE 5213: row 95 walked to `RON_PROBE_5213`'s frame under `RON_DEBUG_UNIT`.
-    #[test]
-    fn probe_5213_row_95() {
-        let Ok(to) = std::env::var("RON_PROBE_5213") else { return };
-        let to: i64 = to.parse().expect("a frame");
-        let Some(inst) = crate::testenv::install() else { return };
-        let (Some(rcx), _) = paths(4) else { return };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 95's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < to {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-        for s in [679usize, 49, 1075, 1331, 904, 1274, 1461, 603, 846, 45] {
-            let u = &built.sim.units[s];
-            eprintln!("PROBE5213 slot {s} = {}/{} TI {} alive {} hp {} pos {:?} orders {:?}", u.owner, u.index, u.type_index, u.alive(), u.health, u.pos, u.orders.iter().map(|o| o.index()).collect::<Vec<_>>());
-        }
-    }
 }
