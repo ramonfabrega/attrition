@@ -52,10 +52,6 @@ impl Rng {
         let (lo, hi) = if hi < lo { (hi, lo) } else { (lo, hi) };
         if PROBE_5196_ON.load(std::sync::atomic::Ordering::Relaxed) {
             let bt = std::backtrace::Backtrace::force_capture().to_string();
-            static RAW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-            if !RAW.swap(true, std::sync::atomic::Ordering::Relaxed) {
-                eprintln!("P5196 RAW {bt}");
-            }
             let sites: Vec<&str> = bt
                 .lines()
                 .filter(|l| l.contains("sim::") && !l.contains("Rng::") && !l.contains("backtrace"))
