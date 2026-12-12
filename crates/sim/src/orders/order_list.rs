@@ -668,6 +668,9 @@ impl Sim {
         pos: QueuePos,
         action: bool,
     ) {
+        if std::env::var("RON_PROBE_5213").is_ok() && self.units[u].owner == 7 && self.units[u].index == 7 {
+            eprintln!("PROBE5213 garrison f{} b{b} search {search} pos {pos:?} action {action}\n{}", self.frame, std::backtrace::Backtrace::force_capture());
+        }
         let order = Order {
             flags: if action { flag::ACTION } else { 0 },
             body: Body::Garrison {
