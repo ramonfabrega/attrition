@@ -1427,13 +1427,15 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 22114 (groups alone; eleven lines whole 24,001 of 24,001): the
         // captain re-search's find is written over the head `ATTACK`, so
         // who 5's `5/235` and `5/236` take `2/40` (uid 67) on 9707, not
-        // their group add's `2/82` (RECGAME §87).
+        // their group add's `2/82` (RECGAME §87). Item 5209's rule: 22114
+        // -> whole (groups 23,968 -> 24,001): a find normalizes the record
+        // its unit's `+0x80` names whatever its members, so who 2's `2/22`
+        // prunes the dead `2/26` from record 130 on 22113, `num` 0 and
+        // `role` 0 on 22114 (RECGAME §88).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 23968, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("groups", (22114, Some(1770014439), 267273916))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1611,8 +1613,10 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// plays its turn, `docs/RECGAME.md` §85). Item 5207: (5, 8) -> (6, 8),
 /// row 65 whole by the same rule (`docs/RECGAME.md` §86). Item 5205: (6, 8)
 /// -> (7, 8), row 105 whole (`check_target`'s range test reads the slot
-/// alone, `docs/RECGAME.md` §79).
-pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (7, 8);
+/// alone, `docs/RECGAME.md` §79). Item 5209: (7, 8) -> (8, 8), row 45
+/// whole (a find normalizes the record its unit's `+0x80` names whatever
+/// its members, `docs/RECGAME.md` §88).
+pub(crate) const TWENTY_FIRST_LINE: (usize, usize) = (8, 8);
 
 /// **The twenty-first battery** (item 5178; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

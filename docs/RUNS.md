@@ -50166,3 +50166,22 @@ run2382's line (`~/Library/Caches/attrition/gates/item-5208/take.sh`) with `--en
   `add_attack_order+0x4d`/`+0x78` write `whom` 2 and `uid` 114 into `5/235`'s head `AttackOrder` (`3eade3f0`), and
   then `Unit::fight@005fd4d0+0xaea` and `+0xb17` write `whom` 2 and `uid` 67 over them; the final `ox` reads 40.
 - Filed with `filerun.py run2393 heldout21-row045-packet-9706` (linked).
+
+## run2402 — parity held out, twenty-first, row 45's file to 24,000 with the groups line's ranges from 22106 (2026-12-12, item 5209, `att-5209`)
+
+`docs/journal/2026-12-12-item-5209.md`, `docs/RECGAME.md` §88. **What the disk could not answer**: row 45 parts on
+groups alone on 22114, and run2384's ranges end at 13283 (its 20 GiB cap). The take: `pass_takes.sh`'s line on one
+game, with `--end-frame 24000 --allow-early-end`, `RNG_MASK=0x20` (groups, line 5) and `RNG_FROM=22106`, launched
+through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in the background.
+
+- **The run**: pool lane 2, launched 09:46:19 −05:00, exited 10:25:59, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 24000, `ended_early` false, relaunched: none, page faults 0, 11.6 frames a second. Map 7, seed 12345.
+  Disk 153 GB free before.
+- `rontrace.ranges` 109,025,828 bytes, SHA-256
+  `70f1102b325f5a9aaff9906b0a9935352a2b897d870791cac19e1e10bd8f3d92`, the groups line on states 22107 to 24000;
+  `rontrace.log` 3,843,925,184 bytes, SHA-256 `2cab9faef5222723fb98b2e056758f029fafb6b8693bc9b4838575604e0f075c`,
+  and its sums file 22,210,432.
+- **Printed** (`print_ranges … item5178-row045-24000.rcx run2402/map-7 22108 22115 --all`): 22108 to 22113 agree.
+  On 22114 groups record 130 (who 2, pool slot 2, `army` −1) parts: `num` 1 ours and 0 theirs, `role` 329731
+  (`0x50803`) ours and 0 theirs, and the member arrays (`list[0]` 26) in ours alone. Item 5209's.
+- Filed with `filerun.py run2402 heldout21-row045-ranges-22106` (linked).

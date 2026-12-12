@@ -843,7 +843,7 @@ impl Sim {
 
     /// The seat whose record pool slot `s` of `who` is — the army whose
     /// group sits on it, else the [`Pushed`] entry that names it.
-    pub(super) fn pool_seat(&self, who: Player, s: u8) -> Option<Seat> {
+    pub(crate) fn pool_seat(&self, who: Player, s: u8) -> Option<Seat> {
         if let Some(a) = self.pool_army(who, s) {
             return Some(Seat::Army(who, a));
         }
