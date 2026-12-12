@@ -19,7 +19,8 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
     nineteenth's, as any other run the first's, and a log scoring both keeps both (item 5126;
     row 10 as run2347 is the twentieth's, as any other run the second's (item 5145); row 5
     as run2366 is the twenty-first's, as any other run the third's (item 5178); row 15
-    as run2394 is the twenty-second's, as any other run the fourth's (item 5198).
+    as run2394 is the twenty-second's, as any other run the fourth's (item 5198); row 3
+    as run2405 is the twenty-third's, as any other run the fifth's (item 5212).
 """
 import contextlib
 import io
@@ -181,6 +182,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(15, '2402'), 'SCORES_FOURTH')
         self.assertEqual(rh.battery_of(5, '2394'), 'SCORES_THIRD')
         self.assertEqual(rh.FILES[rh.battery_of(15, '2394')].name, 'held_twenty_second.rs')
+        # The twenty-third replays residue 3, the fifth battery's, by its runs (item 5212).
+        self.assertEqual(rh.battery_of(3, '2405'), 'TWENTY_THIRD_SCORES')
+        self.assertEqual(rh.battery_of(143, '2412'), 'TWENTY_THIRD_SCORES')
+        self.assertEqual(rh.battery_of(3, '2413'), 'SCORES_FIFTH')
+        self.assertEqual(rh.battery_of(15, '2405'), 'SCORES_FOURTH')
+        self.assertEqual(rh.FILES[rh.battery_of(3, '2405')].name, 'held_twenty_third.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
@@ -189,6 +196,18 @@ class RepinHeld(unittest.TestCase):
         code, text, out, err = self.run_tool(table, log, '--write')
         self.assertEqual(code, 0, err)
         self.assertIn('row 20 (NINETEENTH_SCORES[1].moved): units agreeing 12,001 -> 11,000', out)
+
+    def test_a_declared_table_spans_each_row_under_fmt(self):
+        # `cargo fmt` trails each run comment onto the `None,` before it; every row is
+        # still its own entry (item 5212: before the mend, row 3 spanned all eight).
+        rows = [3 + 20 * k for k in range(8)]
+        body = f'    // run2405: row {rows[0]}\n' + ''.join(
+            f'    None, // run{2406 + k}: row {r}\n' for k, r in enumerate(rows[1:])) + '    None,\n'
+        text = 'pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] = [\n' + body + '];\n'
+        for k, r in enumerate(rows):
+            start, end, _ = rh.entry_span(text, r, 'TWENTY_THIRD_SCORES')
+            self.assertTrue(text[start:end].lstrip().startswith('None,'), r)
+            self.assertLess(end - start, 40, r)
 
     def test_the_real_table_parses(self):
         seen = 0
@@ -216,6 +235,11 @@ class RepinHeld(unittest.TestCase):
                     untaken.append((const, residue + 20 * k))
                     continue
                 self.assertEqual(named, const)
+                # A declared row no take has scored: `None,`, under its run comment
+                # (item 5212's declaration, the twenty-third's eight).
+                if text[start:end].lstrip().startswith('None,'):
+                    untaken.append((const, residue + 20 * k))
+                    continue
                 a, b = rh.moved_span(text, start, end)
                 got = rh.read_moved(text[a:b])
                 if got is not None:
