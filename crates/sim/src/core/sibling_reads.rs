@@ -326,6 +326,17 @@ pub(crate) const SITES: &[Site] = &[
     ),
     site(
         Struck,
+        "groups/group/actions.rs",
+        "group_action_attack_slot",
+        1,
+        "Group::action_attack@00712490:67",
+        Built(
+            "item 5200: finish_insert's case 10 alone takes a dead unit's slot (row 65's \
+             ATTACK 1/46 on 6582); a building keeps struck",
+        ),
+    ),
+    site(
+        Struck,
         "units/anim.rs",
         "guy_release_events",
         1,
@@ -1200,7 +1211,7 @@ pub(crate) const SITES: &[Site] = &[
 
 /// The item's count: the sites read at their address, of the lister's
 /// total (rows; a row is one function's lines of one family).
-const READ_AT_ADDRESS: (usize, usize) = (128, 133);
+const READ_AT_ADDRESS: (usize, usize) = (129, 134);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1208,8 +1219,10 @@ const READ_AT_ADDRESS: (usize, usize) = (128, 133);
 /// with the attack copy's twelve read off the action order (item 5084);
 /// 111 with `Unit::work`'s uid test for `FOLLOW` and `CAST` and the eight
 /// building walks by `o` and by chain (item 5088); 113 with item 5087's
-/// two (A34, A19; A18's build parted two whole games).
-const AGREE: (usize, usize) = (113, 133);
+/// two (A34, A19; A18's build parted two whole games); 114 with item
+/// 5200's `group_action_attack_slot`, A18 built for `finish_insert`'s
+/// case 10 alone.
+const AGREE: (usize, usize) = (114, 134);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

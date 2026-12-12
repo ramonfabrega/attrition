@@ -10362,8 +10362,9 @@ attack has died.
 unit target whose slot is held, alive or not. A building target keeps `struck` (a city at zero health is still on
 the map). `Sim::group_action_attack`, every other caller's entry, keeps the liveness test. Lifted for every caller,
 the twentieth's row 90 (whole on 24,001 states) parted on 13203 (groups, guys, units, world), and `GAME_END` fell 81 →
-80 of 84. So some caller of ours hands a dead unit where the original's does not; which one is not read (parked
-5200b).
+80 of 84. So some caller of ours hands a dead unit where the original's does not. That is A18's standing `Differs`
+row in `crates/sim/src/core/sibling_reads.rs` (item 5087's same lift parted run1994 and run1954 at 13203); which
+caller is not read (parked 5200b). Case 10's entry is a `Built` row of its own.
 
 **Test**: `a_copied_attack_on_a_dead_unit_s_slot_is_issued` (sim, `groups/group/tests.rs`): `group_action_attack`
 refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 10 sent through
