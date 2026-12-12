@@ -914,6 +914,21 @@ impl Sim {
         };
         let flags = self.melee_search_flags_with(i, word);
         let found = self.find_nearby_target_as(me, radius, flags, cavarch);
+        if std::env::var_os("RON_PROBE_5215").is_some()
+            && (7270..=7276).contains(&self.frame)
+            && self.units[i].owner == 3
+            && self.units[i].index == 109
+        {
+            let fd = found.map(|f| {
+                let p = self.pos_of(f);
+                let h = self.units[i].pos;
+                (self.obj_number(f), self.owner_of(f), p.x, p.y, crate::world::vector_dist((h.x - p.x).abs(), (h.y - p.y).abs()))
+            });
+            eprintln!(
+                "P5215 {} fmt 3/109 range {range} r {r} radius {radius} flags {flags:#x} word {word} cavarch {cavarch} stance {:?} found {fd:?}",
+                self.frame, st.stance
+            );
+        }
         if found.is_none() {
             self.reset_pivots_on_no_find(i);
         }
