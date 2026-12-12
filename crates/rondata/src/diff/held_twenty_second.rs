@@ -1435,17 +1435,16 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // take the Russian capital on 3421, and a Russian victim steals no
         // capital's plunder (`capture_city@00733380:478`): the original pays
         // who 5 500 of each good but Knowledge, where ours paid who 1.
+        // Item 5213's rule (RECGAME §93): units 4171, guys and world 4172,
+        // deaths 4173 -> whole, the row whole to the original's close (4,337
+        // of 4,337 on every line). On 4170 the nuke's blow kills who 7's
+        // Citizen `7/36` and rings city 16's bell; theirs counts the dying
+        // Citizen (`is_active@0046cda0`, `flags & 1`) in the bell's ten, so
+        // `7/7` is not sent to garrison, where ours sent it.
         moved: Some(super::held_out::Score {
             states: 4337,
-            agreed: [
-                4334, 4337, 4337, 4337, 4173, 4337, 4335, 4337, 4337, 4337, 4337, 4335,
-            ],
-            first: &[
-                ("units", (4171, Some(1990299594), 351178252)),
-                ("deaths", (4173, Some(2410103672), 4007281500)),
-                ("guys", (4172, Some(1096737355), 2997543546)),
-                ("world", (4172, Some(1732534367), 1688494175)),
-            ],
+            agreed: [4337; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1512,8 +1511,8 @@ pub(crate) const TWENTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
 /// **The twenty-second's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_SECOND_SCORES`] alone. Item 5198's declaration:
 /// (0, 0); its pins as found, all eight taken: (6, 8). Item 5211's row 115
-/// whole: (7, 8).
-pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (7, 8);
+/// whole: (7, 8); item 5213's row 95 whole: (8, 8).
+pub(crate) const TWENTY_SECOND_LINE: (usize, usize) = (8, 8);
 
 /// **The twenty-second battery** (item 5198; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
