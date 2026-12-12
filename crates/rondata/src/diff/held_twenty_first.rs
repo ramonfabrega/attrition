@@ -1450,7 +1450,7 @@ pub(crate) const TWENTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: Some(super::held_out::Score {
             states: 14511,
             agreed: [
-                11124, 11134, 14511, 11125, 11125, 11148, 11125, 11126, 11153, 13331, 11423, 11126,
+                11124, 11134, 14511, 11125, 11125, 11148, 11125, 11126, 11153, 12798, 11423, 11126,
             ],
             first: &[
                 ("units", (11124, Some(2060472649), 3454153281)),

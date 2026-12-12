@@ -10196,16 +10196,23 @@ eight targets theirs' members hold on 6583 are that retarget's. This crate refus
 reading that the original's callers never hand one. `finish_insert`'s case 10 hands one whenever the leader's queued
 attack has died.
 
-**Built.** `Sim::group_action_attack` (`crates/sim/src/groups/group/actions.rs`) takes a unit target whose slot is
-held, alive or not. A building target keeps `struck` (a city at zero health is still on the map).
+**Built.** `Sim::group_action_attack_slot` (`crates/sim/src/groups/group/actions.rs`) is case 10's entry. It takes a
+unit target whose slot is held, alive or not. A building target keeps `struck` (a city at zero health is still on
+the map). `Sim::group_action_attack`, every other caller's entry, keeps the liveness test. Lifted for every caller,
+the twentieth's row 90 (whole on 24,001 states) parted on 13203 (groups, guys, units, world), and `GAME_END` fell 81 →
+80 of 84. So some caller of ours hands a dead unit where the original's does not; which one is not read (parked
+5200b).
 
-**Test**: `a_copied_attack_on_a_dead_unit_s_slot_is_issued` (sim, `groups/group/tests.rs`). **Mutation**: the
-liveness test restored fails it at its `ATTACK` assertion; `tools/mutate.py`, `mutation: held — zsh exited 101`.
+**Test**: `a_copied_attack_on_a_dead_unit_s_slot_is_issued` (sim, `groups/group/tests.rs`): `group_action_attack`
+refuses the dead unit, `group_action_attack_slot` issues it. **Mutation**: case 10 sent through
+`group_action_attack` fails it (journal).
 
 **After.** `print_ranges … run2378/map-7 6580 6833` reads 0 ranges differ. The score test reads units 6,583 →
 11,124 states agreeing, of 14,511.
 
 **What is not established.**
+- Which of ours' other callers of `group_action_attack` hands a dead unit that the original's never does. Row 90 of
+  the twentieth parts on 13203 when the test is lifted for all (parked 5200b).
 - A unit's slot recycled to a new object before the copy is re-issued: ours' `object_holding` answers the slot's
   current unit and the original reads the slot's object, so they should agree, but no capture reaches it.
 - A dead building target still takes `struck`'s test. No capture hands `finish_insert` a copied attack on a gone
