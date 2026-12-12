@@ -930,9 +930,6 @@ impl Sim {
         let (z, exact) = self.world.data_z(at.x, at.y);
         if !exact {
             self.trace.ground_inexact += 1;
-            if std::env::var("RON_PROBE_5213").is_ok() {
-                eprintln!("PROBE5213 inexact f{} at {at:?} z {z}\n{}", self.frame, std::backtrace::Backtrace::force_capture());
-            }
         }
         z
     }
