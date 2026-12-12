@@ -1631,3 +1631,97 @@ fn the_crew_swing_seats_last_with_the_body() {
     );
     assert_eq!(g.last, Some((to, kept)), "last is the seat, its angle kept");
 }
+
+/// **A trackless crew figure an order has just turned is not idled
+/// while it plays its turn** (`Guy::set_anim@005da300:184`, item 5206,
+/// `docs/RECGAME.md` §85). The turn arm reads the figure's own
+/// `des_angle` against its `angle`, and a non-snap `Unit::set_angle`
+/// writes the crew's `des_angle` and leaves its `angle`. run2370's who 7
+/// `o 315` (TI 123) on tick 9440: its guard turns it back to its post
+/// and asks the stand's idle while both figures still play the turn the
+/// order before began; the original rolls for neither. On a later frame,
+/// with `Guy::do_turn` having written the crew's pair equal, the crew's
+/// idle is rolled as before (item 1338).
+///
+/// Written to fail first: with every trackless crew figure settled the
+/// stand draws one idle roll for the crew.
+#[test]
+fn a_trackless_crew_figure_an_order_has_just_turned_is_not_idled() {
+    let mut s = sim_at(12345);
+    let u = animal(&mut s, 7, 315, -1, TURN_RIGHT, 2, 31);
+    let crew = s.units[u].guys[0];
+    s.units[u].guys.push(crew);
+    s.units[u].movement.facing = crate::movement::Angle(-882_874_880);
+    s.units[u].movement.heading = crate::movement::Angle(-743_178_240);
+    s.unit_set_angle(u, crate::movement::Angle(-1_527_119_872));
+    let before = s.rng.seed;
+    s.set_default_anim(u);
+    assert_eq!(s.rng.seed, before, "the just-turned crew rolled its idle");
+    assert_eq!(
+        (s.units[u].guys[0].anim, s.units[u].guys[1].anim),
+        (TURN_RIGHT, TURN_RIGHT),
+        "a figure left its turn"
+    );
+    // A frame on, the turn's crew pair reads equal: the crew is idled.
+    s.frame += 1;
+    s.set_default_anim(u);
+    let mut once = Rng::new(before);
+    once.roll();
+    assert_eq!(
+        s.rng.seed, once.seed,
+        "the crew's later idle was not one roll"
+    );
+    assert_eq!(
+        category(s.units[u].guys[1].anim),
+        0,
+        "the crew kept its turn"
+    );
+}
+
+/// **A trackless crew figure an order has just turned plays its turn
+/// out** (`Guy::set_anim@005da300`'s slot `0x15`/`0x16` early return,
+/// which reads the figure's own `des_angle` (`+0x64`) against its
+/// `angle` (`+0x18`); item 5207, `docs/RECGAME.md` §86). Row 65's
+/// Supply Wagon `2/34` (TI 64) on 13676: three figures on
+/// `CHAR_TURN_RIGHT`, its guard's facing moves, `do_guard` calls
+/// `Unit::set_angle` and then stands it. The crew loop wrote each crew
+/// figure's `des_angle` and left its `angle`, so theirs rolls for
+/// neither; ours rolled twice, and every draw after it went to the next
+/// unit.
+///
+/// Written to fail first: with the early return asking `guy_settled`
+/// alone, the stand draws twice. Unturned this frame, the crew still
+/// rolls (item 1338).
+#[test]
+fn a_trackless_crew_figure_an_order_has_just_turned_rolls_no_idle() {
+    for turned in [true, false] {
+        let mut s = sim_at(12345);
+        let u = animal(&mut s, 2, 34, -1, TURN_RIGHT, 10, 30);
+        let lead = s.units[u].guys[0];
+        s.units[u].guys = vec![lead, lead, lead];
+        let a = crate::movement::Angle(0x7000_0000);
+        s.units[u].movement.facing = a;
+        s.units[u].movement.heading = a;
+        if turned {
+            s.unit_set_angle(u, crate::movement::Angle(0x7900_0000));
+        } else {
+            // Guy 0 still turning from an earlier frame: no snap this
+            // frame, so the crew's pair is guy 0's and reads equal.
+            s.units[u].movement.heading = crate::movement::Angle(0x7900_0000);
+        }
+        let seed = s.rng.seed;
+        s.set_anim(u, DEFAULT, false, true);
+        let draws = if s.rng.seed == seed { 0 } else { 1 };
+        assert_eq!(
+            (draws, turned),
+            (if turned { 0 } else { 1 }, turned),
+            "the crew's idle rolls"
+        );
+        if turned {
+            assert!(
+                s.units[u].guys.iter().all(|g| g.anim == TURN_RIGHT),
+                "a figure left its turn"
+            );
+        }
+    }
+}
