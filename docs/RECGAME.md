@@ -10783,3 +10783,61 @@ Theirs normalizes `groups[objects[who][o] +0x80]` with no test on the record.
 - `seat_of`'s other readers. The fallback is built in `nearby_normalize` alone; every other `normalize` caller
   (twenty-one in the executable: `Group::is_attacking_to`, `kill_group_move`, `distribute_attack`, …) that this crate
   reaches through `seat_of` still answers nothing for a unit whose slot's members are all dead. No row reaches one.
+
+## 89. Parity held out, twenty-second: residue 15 on the Huge map with eight seats, declared, taken and pinned as found (item 5198)
+
+**The rule** (DECISIONS 179 §4, 182 §3): the row rule's next at the Huge size, residue 15's eight rows, the fourth
+battery's (rows 15, 35, …, 155: three Great Sahara, two East Indies, two Southwest Mesa, one Great Lakes by
+`MAP_STYLE`), again on `MAP_SIZE` 5 with §73's recipe: eight seats, the lobby's own two and the six nations of item
+5100's Huge lobbies, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The
+fourth battery played these lobbies on the small map with two seats; the original had not played any of them at
+the Huge size with eight. Residue 15 has no ninth row while `Start:` counts 163.
+
+**The declaration is item 5198's first commit** (`9e1f1b86f`, pushed and named to the driver before any file; no
+word changed the booked shape): `held_twenty_second.rs`, `TWENTY_SECOND_EIGHTS` (the eighteenth's),
+`HELD_OUT_TWENTY_SECOND` and `TWENTY_SECOND_HUMANS`, printed by `RON_HELD_OUT_PRINT=22` and held by
+`the_twenty_second_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the
+teams `0, 1, 0, 1, 2, 2, 3, 3`: `mutation: held — zsh exited 101`, `row 15: the lobby the rule named, seated`).
+Every row's lobby holds two seats of its own and takes all six additions; every row builds at 90 by 90 (no New
+World) and gives the rule a human; none refuses. No row seats a tribe twice: the lobbies' own computers (tribes 11,
+6, 22, 13, 13, 19, 0, 19) are none of the additions' (20, 21, 12, 10, 14, 7). The battery `TWENTY_SECOND` is
+`run2394 + k`, on `BATTERIES`, off `SPENT`, with its seam walk and an empty `FALLBACK` row;
+`a_battery_s_rows_are_the_row_rule_s` holds it to residue 15 at the Huge size, and the Huge map's next is residue 3.
+`repin_held.py` finds its rows by run (`REPLAYED`, 2394 to 2401), and `NEWEST` is the twenty-second's table.
+`ORDINALS` names the twenty-third.
+
+**As found, 6 of 8 whole** (`TWENTY_SECOND_LINE` (0, 0) → (6, 8); runs 2394 to 2401, `docs/RUNS.md`; scored on the
+trunk of the hour, `64606cbb3`). Each row's first parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 15 | Southwest Mesa, 0 | 2394 | 24,001 | 12 | none |
+| 35 | Great Sahara, 1 | 2395 | 24,001 | 12 | none |
+| 55 | East Indies, 2 | 2396 | 5,189 (closed on 5188) | 12 | none |
+| 75 | Great Lakes, 3 | 2397 | 4,220 (closed on 4219) | 12 | none |
+| 95 | East Indies, 7 | 2398 | 4,337 (closed on 4336) | 7 | leaders 3421 (2268440802, 2570823651); units 4171 |
+| 115 | Southwest Mesa, 0 | 2399 | 24,001 | 1 (walls) | units, guys 3988 (units 397424978, 1453668675) |
+| 135 | Great Sahara, 0 | 2400 | 24,001 | 12 | none |
+| 155 | Great Sahara, 0 | 2401 | 24,001 | 12 | none |
+
+- **Six rows whole as found**: four to 24,000 (rows 15, 35, 135, 155) and two to the original's close (55, 75).
+  Lines 80 of 96; reach 84 % of states, 93 % of the first 6,001.
+- **Row 95 parts earliest**, the leaders line on 3421 and units on 4171, an East Indies game from the eighth age
+  (`STARTING_TECHNOLOGY` 7); its other seven lines agree to the close on 4336. Row 115, a Southwest Mesa game from
+  the first age, parts on units and guys together on 3988; walls alone agree to 24,000.
+- **Rows 15 and 115 are one map**: both Southwest Mesa on seed 12345, the human's start and orders the same
+  (`TWENTY_SECOND_HUMANS` rows 0 and 5), the lobbies differing in their computer (tribe 11 against 19) and
+  `DIFFICULTY`. One is whole to 24,000 and the other parts on 3988.
+- **The game's end** (`GAME_END` (84, 84) → (87, 87); `ENDS` with run2396 to run2398): all three closed rows end on
+  the original's tick, the human defeated (`defeated` 0x01, defeat type 0), row 95 though it parted on 3421.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (32, 53) → (35, 57), rows 15, 135 and 155 whole and 115
+  parted; later-age (17, 59) → (20, 63), rows 35, 55 and 75 whole and 95 parted.
+- **The takes' length and size.** Run2394 to run2401 ran 08:37 to 11:22 −05:00 on 2026-12-12, one at a time on lane
+  1 with a 600 s stall limit, every one `success` at its first launch, no page fault. The five that ran to 24,000
+  took 1,680 to 1,795 s; the three that closed early, 333 to 389 s. The take directories hold 8.3 GiB together by
+  `du`, 382 MiB (run2394) to 4.2 GiB (run2395); the disk read 144 GB free at the first launch, 166 GB at the last
+  (other trees' reaps between).
+
+**What is not established.** Whether the two parted rows part on one rule or two: no leaf is read before the last
+pin (DECISIONS 170 §4). The solves are in item 5198's journal. The seam walk (`held_seams`) was not run, on 5126a's
+ground.

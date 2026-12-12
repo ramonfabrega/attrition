@@ -181,6 +181,8 @@ mod held_twentieth;
 #[cfg(test)]
 mod held_twenty_first;
 #[cfg(test)]
+mod held_twenty_second;
+#[cfg(test)]
 mod inca_classical_pair;
 #[cfg(test)]
 mod inca_enlightenment_pair;
