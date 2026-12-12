@@ -363,26 +363,6 @@ impl Sim {
         from_think: bool,
     ) {
         let frame = self.frame;
-        if std::env::var_os("RON_PROBE_5215").is_some() && (7250..=7276).contains(&frame) {
-            let (_, st) = self.seat_parts(seat);
-            let last = st.opportunity;
-            let a = &self.units[asker];
-            let att = match attacker {
-                Obj::Unit(x) => format!(
-                    "unit {}/{} ty {:?} at ({},{})",
-                    self.units[x].owner,
-                    self.units[x].index,
-                    self.units[x].ty,
-                    self.units[x].pos.x,
-                    self.units[x].pos.y
-                ),
-                Obj::Building(b) => format!("build {}/{}", self.buildings[b].owner, self.buildings[b].index),
-            };
-            eprintln!(
-                "P5215 {frame} gto seat {seat:?} last {last} asker {}/{} ty {:?} at ({},{}) attacker {att} from_think {from_think}",
-                a.owner, a.index, a.ty, a.pos.x, a.pos.y
-            );
-        }
         {
             let (_, st) = self.seat_parts(seat);
             if frame - st.opportunity <= 0xe {
@@ -914,21 +894,6 @@ impl Sim {
         };
         let flags = self.melee_search_flags_with(i, word);
         let found = self.find_nearby_target_as(me, radius, flags, cavarch);
-        if std::env::var_os("RON_PROBE_5215").is_some()
-            && (7270..=7276).contains(&self.frame)
-            && self.units[i].owner == 3
-            && self.units[i].index == 109
-        {
-            let fd = found.map(|f| {
-                let p = self.pos_of(f);
-                let h = self.units[i].pos;
-                (self.obj_number(f), self.owner_of(f), p.x, p.y, crate::world::vector_dist((h.x - p.x).abs(), (h.y - p.y).abs()))
-            });
-            eprintln!(
-                "P5215 {} fmt 3/109 range {range} r {r} radius {radius} flags {flags:#x} word {word} cavarch {cavarch} stance {:?} found {fd:?}",
-                self.frame, st.stance
-            );
-        }
         if found.is_none() {
             self.reset_pivots_on_no_find(i);
         }
