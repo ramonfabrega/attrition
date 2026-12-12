@@ -1623,9 +1623,9 @@ impl Sim {
     /// label is restored after it so nothing past the turn is relabelled.
     pub(crate) fn do_turn_anim(&mut self, u: usize, was: Angle, to: Angle, heading: Angle) {
         if std::env::var("RON_PROBE_5201").is_ok()
-            && (9325..=9328).contains(&self.frame)
+            && (9320..=9328).contains(&self.frame)
             && self.units[u].owner as i32 == 1
-            && self.units[u].index == 3056
+            && self.units[u].index == 88
         {
             let tracks: Vec<_> = self.units[u]
                 .guys
