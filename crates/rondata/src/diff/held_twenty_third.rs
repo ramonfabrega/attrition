@@ -1461,14 +1461,19 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // search; theirs skips the Man o' War 2/57 (TI 344, domain 1) under
         // `find_nearby_target@00648da0`'s `local_50` (`:328`-`:331`), where
         // ours took it and handed ATTACK to group 194 (RECGAME §95).
+        // Item 5222: groups 8691 -> 9455 (9,450 -> 9,455 agreeing). On
+        // 8690 who=3 army 1 closes with its record 196 emptied and
+        // unlinked; `Army::close@006f8ea0` halts only a record whose
+        // `army` names it, so theirs keeps `form` 0 where ours halted it
+        // to -1 (RECGAME §98).
         moved: Some(super::held_out::Score {
             states: 9830,
             agreed: [
-                9455, 9830, 9830, 9830, 9830, 9450, 9816, 9830, 9830, 9830, 9830, 9830,
+                9455, 9830, 9830, 9830, 9830, 9455, 9816, 9830, 9830, 9830, 9830, 9830,
             ],
             first: &[
                 ("units", (9455, Some(336196317), 1065209407)),
-                ("groups", (8691, Some(472235765), 142785273)),
+                ("groups", (9455, Some(481443234), 3096133032)),
                 ("guys", (9485, Some(2385318976), 2058949624)),
             ],
             over: None,

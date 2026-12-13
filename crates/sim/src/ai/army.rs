@@ -308,12 +308,24 @@ impl Sim {
     /// original's group 71 still lists `1/69` and `1/72` on 18933; the
     /// wagon's new army took another slot, and the escort's stale pointers
     /// at 71 are what its collisions read on 18938.
+    ///
+    /// **Only a record that still names the army is halted** (item 5222,
+    /// `docs/RECGAME.md` §98): `close`'s loop over `+0x54[..+0x96]` asks
+    /// `groups[i].army == this->+0x2` before it writes `army` −1 and calls
+    /// `Group::action_halt`, whose first act is `form` −1. A record
+    /// `Group::kill`'s `clear(-1)`, `remove_group` or another army's push
+    /// unlinked ([`crate::groups::group::GroupState::unlinked`]) is passed
+    /// by, so its `form` stands. Row 63's who=3 army 1 closes on 8690 with
+    /// its record 196 emptied and unlinked: theirs keeps `form` 0, ours
+    /// wrote −1.
     pub fn close_army(&mut self, who: Player, slot: usize) {
         if !self.ai.armies[who as usize].list[slot].valid {
             return;
         }
-        let g = self.army_group(who, slot);
-        self.group_action_halt(&g, 0);
+        if !self.ai.armies[who as usize].list[slot].group.unlinked {
+            let g = self.army_group(who, slot);
+            self.group_action_halt(&g, 0);
+        }
         let a = &mut self.ai.armies[who as usize].list[slot];
         a.valid = false;
         a.status = 0;

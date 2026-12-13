@@ -11238,12 +11238,42 @@ covers 21913. A ranges take from 21909 is the next word's first act.
 not read against `can_make` here. Its push on 2501 is the one both sides make. Whether it asks `type_avail` before
 its push, as `research_tech_with_cost` does, is unread.
 
-## 98. Reserved for the next item on the parity track
+## 98. Parity held out, twenty-third: row 63 from 8691, a closed army halts only a record that still names it (item 5222)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on groups
+alone on 8691, after item 5220 (§95). run2415 holds every line's ranges from 7271, so no take was booked.
+
+**The value diff on 8691** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 8689 8691 --rec groups:196
+--all`): 8689 and 8690 agree. On 8691 one range parts:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 196 (who 3, pool slot 4; `army` −1, `num` 0, `stamp` and `think_frame` 8588, `order_num` 1, `facing` 1) | `form` | −1 | 0 |
+
+Every other field of the record agrees on all three states. The record was emptied on 8588 and holds no member, so
+no unit or building is named.
+
+**Which side acted: ours.** A probe on `Sim::gstate_mut` (`#[track_caller]` and a backtrace, reverted whole) printed
+one write to the record on the tick from 8690: `armies_process_all → army_process → close_army →
+action_halt_steps → set_form` (`halt_view.rs`), on who=3 army slot 1, whose group list is empty and whose record is
+`unlinked`. Theirs wrote nothing.
+
+**The term.** `Army::close@006f8ea0` loops over the army's groups (`+0x54`, count `+0x96`). For each, it asks
+`groups[i].army` (`GroupData +0x8`) `== this->+0x2` (the army's number) before it writes −1 there and calls
+`Group::action_halt(g, 0)`. `action_halt@0070d0c0`'s first write on a unit group (`+0x49` clear) is `form` (`+0x10`)
+−1. Record 196's `army` already read −1 on both sides, so theirs passed it by. Ours' `close_army` halted the army's
+record on every close. **The build**: `close_army` halts only when `!group.unlinked`, which is this crate's
+"the record names this army" (`GroupState::unlinked`; a claim in `send.rs` relinks it). `docs/ARMY.md` §22 already read the
+predicate; the crate had not built it.
+
+**Diff-backed**: `print_ranges … run2415/map-18 8686 8700` prints 0 ranges differ (1 before the build). The score
+(`the_twenty_third_held_out_games_score_as_pinned_rows_43_and_63`): row 63's groups `agreed` 9,450 → 9,455, and its
+first parting moves 8691 → 9455 (ours 481443234, theirs 3096133032). Units still part on 9455 and guys on 9485; nine
+lines stay whole to 9829. Re-pinned with `repin_held.py --row 63 --write`. The killer is
+`a_closed_army_halts_only_a_record_that_still_names_it`.
+
+**What is not established.** An army that lists no group (`+0x96` 0) halts nothing in theirs. Ours still halts its
+own record there when that record is linked with no pool slot. No capture has been read for that case.
 
 ## 99. Parity held out, twenty-third, row 123 from 21913: a unit holding fire searches on duty (item 5221)
 
