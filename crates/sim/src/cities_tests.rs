@@ -4536,6 +4536,57 @@ fn a_last_city_s_capture_defeats_its_owner_and_keeps_its_cells() {
     );
 }
 
+/// **A last city's close defeats its owner before it re-homes the members**
+/// (item 5232, `docs/RECGAME.md` §111): `City::close@00737550` calls
+/// `Leader::lost_a_city` (`:88`) before its member walk writes each member's
+/// city −1 (`:97`), so the defeat's captor walk closes a member the capture
+/// left (a `NOT_CIVILIAN` one) while it still holds the city, and its
+/// unmask's ring arm ("otherwise, and in a city", `docs/ROADS.md` §3) takes
+/// the widened ring away. Row 103's 15424: who 7 falls to who 6, and theirs
+/// strips the Missile Silo `7/2024`'s ring (cell 694's `ROAD`) where ours,
+/// re-homing first, kept it.
+#[test]
+fn a_last_city_s_close_defeats_before_it_re_homes_its_members() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+    let silo_t = sim.add_build_type(bt(Ident::Other, None, "en", 2, 2, 420, 1200, 0));
+    let silo = sim.init_build(1, silo_t, tile_pos(38, 32), false);
+    finish(&mut sim, silo);
+    assert_eq!(sim.buildings[silo].city, Some(c), "the silo is a member");
+    let corner = sim.tile_corner(silo_t, sim.buildings[silo].pos);
+    // The widened ring's far corner: the third arm walks one column and row
+    // past the city arm's.
+    let far = Pos::new(corner.x + 2, corner.y + 2);
+    sim.place_ring_roads(silo);
+    let road = |sim: &Sim, p: Pos| sim.world.tile_mask(p) & tile::SURFACE == tile::SURFACE_ROAD;
+    assert!(road(&sim, far), "the ring's road is down");
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 28 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(sim.leaders.defeated[1], "its last city: defeated");
+    assert!(
+        !sim.buildings[silo].alive,
+        "the defeat's walk closed the silo"
+    );
+    assert!(
+        (0..sim.buildings.len()).any(|n| sim.buildings[n].alive
+            && sim.buildings[n].owner == 0
+            && sim.buildings[n].ty == Some(silo_t)),
+        "and handed it to the captor"
+    );
+    assert!(
+        !road(&sim, far),
+        "the close, still in the city, took the ring away"
+    );
+}
+
 /// **A countdown's captor arm runs ahead of the defeated guard, and its walk
 /// spares a fort, a Tower and a Lookout** (item 4867, `docs/LEADERS.md`
 /// §10.3; the 2017 sample's 18138: leader 0's capital countdown runs out,

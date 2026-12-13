@@ -11799,12 +11799,58 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 111. Reserved for the next item on the parity track
+## 111. Parity held out, twenty-third: row 103 from 15424, a conquered leader's ground and roads (item 5232, the build)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges (§107). **Both builds §107 named are
+in, and each has a killer that fails without it.** Row 103: units 15424 → 15898. The row's first parting stays on
+15424, on the world line alone, which now parts on the fog planes and nothing else.
+
+**Build one: `City::close` defeats before it re-homes** (`crate::cities::city`, `close_city`). `City::close@00737550`
+calls `Leader::lost_a_city` (`:88`) before its member walk writes each member's `+0x72` −1 (`:97`). Ours now does the
+same. The defeat's captor walk closes each member the capture left (`NOT_CIVILIAN`, so `capture_city`'s member loop
+skips it) while the member still holds its city. The close's unmask then reaches the ring's third arm and takes the
+widened ring away (ROADS §3, §13). The walk after it re-homes only what the defeat left attached. Killer:
+`a_last_city_s_close_defeats_before_it_re_homes_its_members`. A member with `NO_CITY | NOT_CIVILIAN` has its ring laid,
+then its city is captured as the owner's last. The ring's far corner must lose its road surface. The mutation that
+puts `lost_a_city` back after the walk fails it on that assertion.
+
+**Build two: a defeated ground owner bleeds nothing** (`crate::territory::upkeep`, `attrition_for`).
+`Unit::process_attrition@005e11a0:64`–`:69` exempts a unit when the ground owner's `leader_flags` lacks bit 0 or bit 1.
+`PlayerState::active` had no writer (§107). It is now derived at the read from `!leaders.defeated`, because every slot
+this crate holds is seated (the checksum's own `leader_flag_words` emits bit 0 for every seat and bit 1 for the
+undefeated). Killer: `a_defeated_owner_s_ground_bleeds_nothing`. A unit stands on a rival's ground and takes a period
+until the rival is defeated, then is exempt `NoOwner` and bleeds nothing for 600 frames. The mutation that drops the
+derivation fails it. `docs/ATTRITION.md`'s check 4 is amended in place.
+
+**The value diff, 15424.** `print_ranges … run2443/map-18 15420 15424 --all` on the built tree prints 3 ranges, where
+the base printed 19:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 6 `o` 161 (Flamethrower, TI 131, land) | `attrition`, `unit_masks` | 0, `0x84000e` | the same (base: 12, `0x84008e`) |
+| world cells 694 … 1599 (14), and the road tiles from (256, 28) | `flags`, surface | `0x4002`, plain | the same (base: `ROAD`, road) |
+| world `seen` (range 8125) | bytes 1003, 1004, 1182, 1183 | `0x40` | `0x00` |
+| the same | bytes 1009–1015, 1188 … | `0x40` | `0xc0` |
+| world `seen3` (range 8127) | bytes 1368–1374, 1548–1552 … | `0x40` | `0x00` |
+| world `wcoord_seen` (range 8128) | bytes 231, 320, 409, 410 | `0x40` | `0x00` |
+| the same | bytes 234–237, 323, 328, 412, 419 … | `0x40` | `0xc0` |
+
+**The score** (`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with `repin_held.py --row
+103`): units 15424 → 15898, builds 15443 → 15903, ammo 15433 → 15898, deaths 15444 → 15945, groups 15438 → 15907,
+guys 15433 → 15898, leaders 15437 → 15898, cities 15443 → 15907, goods 16504 → 17123. The world line stays on 15424,
+and its sum there moves (ours 2599952715 → 4165080299; theirs 3933564186). No line becomes whole, so the held-out line
+does not move.
+
+**The next leaf: the fog on a defeat.** On 15424, theirs adds who 7's bit (`0x80`) on some `seen` and `wcoord_seen`
+cells. On others, nearby, it drops who 6's (`0x40`), and it drops who 6's whole `seen3` disc round bytes 1368–1552.
+Ours keeps who 6's and adds none of 7's. Who 7 is defeated on the frame. Who 6 hands over who 7's buildings, and
+closes `7/2028`. A building's close and its copy's activation both move vision. Which writer adds the loser's bit and
+takes the captor's is not read.
+
+**What is not established.** Whether the fog's parting follows from the order of the hand-over's close and the copy's
+activation, from the defeat itself, or from a later vision pass in the frame. The bit-0 arm of build two, which no
+unseated slot owns ground to reach. Neither killer runs on the original's frame. The row's diff backs both builds on
+15424: the units line agrees past it, and the roads, flags and mask ranges are gone.
 
 ## 112. Reserved for the next item on the parity track
 

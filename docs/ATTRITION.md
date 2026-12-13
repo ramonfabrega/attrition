@@ -348,7 +348,15 @@ only the first one reached is the reason.
 1. The unit is inside a scenario-defined attrition-free radius.
 2. The cell is unowned *and* the victim's `neutral_attrition` is zero.
 3. The cell's owner is the unit's own player.
-4. The owner is not an active, initialised player.
+4. The owner is not an active, initialised player: its `leader_flags` lacks
+   bit 0 (the slot is seated) or bit 1 (alive, which `Leader::defeat` clears;
+   `:64`–`:69`). **A defeated owner's ground bleeds nothing.** Until item 5232
+   this crate's `PlayerState::active` had no writer and read `true` forever.
+   [`Sim::attrition_for`] now derives it at the read from `leaders.defeated`,
+   since every slot here is seated. The diff backs it on row 103's 15424
+   (`docs/RECGAME.md` §111): who 7 falls to who 6, and Flamethrower 6/161's
+   period 12 → 0 on both sides, units 15424 → 15898. Not established: the
+   bit-0 arm, which no unseated slot owns ground to reach.
 5. The owner is `leaders[victim].who` — the victim's own slot index again.
    There is no team concept here; this is check 3 a second time, and it can
    never fire. (An earlier draft read it as a team test. The implementation

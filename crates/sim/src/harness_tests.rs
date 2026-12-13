@@ -5896,3 +5896,21 @@ fn a_reused_number_walks_its_dead_occupants_figure_allocation() {
         "three old figures plus two new crew"
     );
 }
+
+/// **A defeated ground owner bleeds nothing** (item 5232, `docs/RECGAME.md`
+/// §111): `Unit::process_attrition@005e11a0:64`–`:69` exempts a unit whose
+/// ground owner's `leader_flags` lacks bit 1, which `Leader::defeat` clears.
+/// Row 103's 15424: who 7 falls to who 6, and theirs ends Flamethrower
+/// 6/161's period 12 on its refresh that frame, where ours kept it.
+#[test]
+fn a_defeated_owner_s_ground_bleeds_nothing() {
+    use crate::territory::attrition::{Exempt, Outcome};
+    let mut sim = skirmish(1);
+    let u = sim.add_unit(Unit::new(0, 0, centre_of(Cell::new(19, 0)), 100));
+    assert_eq!(sim.world.owner_at(sim.units[u].pos).player(), Some(1));
+    assert!(matches!(sim.attrition_for(u), Outcome::Period { .. }));
+    sim.leaders.defeated[1] = true;
+    assert_eq!(sim.attrition_for(u), Outcome::Exempt(Exempt::NoOwner));
+    assert!(run(&mut sim, 600).is_empty());
+    assert_eq!(sim.units[u].health, 100);
+}
