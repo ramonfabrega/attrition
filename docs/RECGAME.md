@@ -11670,12 +11670,57 @@ the listing says it does in theirs; no capture shows a Chinese assimilation of o
 (`crate::cities::activate`) keeps its own `!is(0x213)` test, which is that function's, not this one's. Row 103's
 new parting on 15424 is unread, past run2420's ranges (12863): run2410 holds the row's sums alone there.
 
-## 107. Reserved for the next item on the parity track
+## 107. Parity held out, twenty-third: row 103 from 15424, a conquered leader's ground and roads (item 5231, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **The take**: run2443, every line's ranges from 15420
+(`RNG_FROM=15420`) to the original's close on 21683, under the tracer's cap (16.9 GB). It agrees with run2410,
+run2416, run2420 and run2423 on every frame they share. **No score moved**: the session passed 200 k before a build
+began (DECISIONS 134 §9). This section is the leaf and both builds the next item owes.
+
+**The word, 15424.** `print_ranges … run2443/map-18 15420 15424`: 15421 to 15423 agree. On 15424, 19 ranges part,
+on the units and world lines only. Leaders, builds and cities agree there.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 6 `o` 161 (Flamethrower, TI 131, land; slot 3908; at (49066, 10348)) | `attrition` | 12 | 0 |
+| the same | `unit_masks` | `0x84008e` | `0x84000e` (no `0x80`) |
+| world cells 694, 971, 972, 1061, 1151, 1232, 1322, 1324, 1412, 1418, 1503, 1504, 1508, 1599 | `flags` | `ROAD` (`0x80`) set | clear |
+| world `mask`, tiles from (256, 28) (the first 32 printed: x 251–288, y 28–56) | surface | `0x10` (road) | 0 |
+| world `seen`, `seen3`, `wcoord_seen` | player bits | 6's (`0x40`) | 7's (`0x80`) added on 24 half-cells; 6's gone on others, `seen3` among them |
+
+On 15423 both sides held the Flamethrower at period 12 with the mark set, and cell 694 with `ROAD`. So **theirs
+cleared both**. Ours kept them.
+
+**What happened on 15424, on both sides.** Leaders record 7 (who 7) reads `flags` 3 → 65 (alive bit `0x2` off,
+`0x40` set) and `defeated_by` −1 → 6. Who 6 took who 7's last city, and who 7 fell to it. Builds record `7/2024`, a
+Missile Silo (TI 520, city 2) at (49728, 5952), cell (64, 7), is handed over as `6/2078` (TI 520, `city` −1,
+`up_who` −1). Cell 694 gains `CLOSED` (`0x2`) and its head becomes `6/2078`.
+
+**The probe** (`RON_PROBE_5231`, committed alone and reverted whole) put ours' frame in order. First,
+`capture_city(6, city 15, 7)` swaps the city building `7/2027` and seven members. Then comes `defeat(7, 0, by 6)`.
+Its captor walk hands `7/2005`, `2010`, `2011`, `2020`, `2024` and `2039` to who 6 with `close_building_for(b, 0)`
+and closes `7/2028` with reason 1. Each of these reaches `ring_roads(b, false)` with `city None`. The ring's third
+arm ("otherwise, and in a city", `docs/ROADS.md` §3) needs a city, so it removes nothing.
+
+**Build one: the order of `City::close`.** `City::close@00737550` clears `CityData +0x4` bit 0 (`:87`). It then calls
+`Leader::lost_a_city` (`:88`), which reaches `defeat_by`'s captor walk. Only after that does it walk the
+member chain and write each member's `+0x72` −1 (`:97`). So every building the defeat closes still holds its city.
+`Wall::close`'s unmask (`mask_me(0, REGEN_SIMPLE)`) therefore takes the widened ring away (§13 of ROADS). The copy is
+masked with `mask_me(1, 1)` (`6d2126`/`6d2128`; `REGEN_SIMPLE` is 1 by the PDB's enum). With its `city` −1, the copy
+lays none. Ours' `close_city` (`crate::cities::city`) re-homes the members (`city = None`) **before**
+`lost_a_city`. The build moves `lost_a_city` ahead of the member walk.
+
+**Build two: a defeated owner's ground bleeds nothing.** On 15424 the Flamethrower's refresh is due: `o` 161 plus
+frame 15423 is a multiple of 32. `Unit::process_attrition@005e11a0` returns 0 when the ground owner's leader flags
+lack bit 0 or bit 1 (`:64`–`:69`), and who 7's bit 1 is off. Ours' `PlayerState::active`
+(`crate::territory::attrition`) has no writer and is always `true`. The build sets it from the leader: seated, and
+not `leaders.defeated`.
+
+**What is not established.** Both builds are readings checked against this one frame. Neither is built or run.
+Whether the fog planes' parting (who 7's bits added in theirs, who 6's `seen3` disc gone) follows from build one is
+not read. The `--all` print caps each range at 32 entries, so the full road and fog footprints are unprinted.
+Whether ours' capture reaches the defeat before the Flamethrower's `process` in the frame is not checked: build two
+moves the units line only if it does.
 
 ## 108. Reserved for the next item on the parity track
 
