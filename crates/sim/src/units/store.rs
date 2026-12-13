@@ -60,25 +60,6 @@ impl Sim {
             .find(|old| old.owner == unit.owner && old.index == unit.index)
             .filter(|old| !old.alive() && !old.guys.is_empty())
             .map(|old| old.movement.body.pos);
-        if std::env::var_os("RON_PROBE_5224").is_some() && (6570..=6600).contains(&self.frame) {
-            let last = self
-                .units
-                .iter()
-                .rev()
-                .find(|old| old.owner == unit.owner && old.index == unit.index);
-            eprintln!(
-                "P5224 f{} add_unit {}/{} ty {:?} pos {:?} previous_body {:?} last alive {:?} guys {:?} body {:?}",
-                self.frame,
-                unit.owner,
-                unit.index,
-                unit.ty,
-                unit.pos,
-                previous_body,
-                last.map(|o| o.alive()),
-                last.map(|o| o.guys.len()),
-                last.map(|o| o.movement.body.pos)
-            );
-        }
         // **`path_recursion` (`UnitData +0xaf`) survives the slot**: only
         // `UnitData::UnitData@00606670` zeroes it, and `Unit::init@00612100`
         // never writes it, so a recycled object number keeps its last
