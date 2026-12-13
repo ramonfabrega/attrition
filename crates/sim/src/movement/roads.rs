@@ -309,6 +309,10 @@ impl Sim {
         let Some(ty) = self.buildings[b].ty else {
             return;
         };
+        if std::env::var("RON_PROBE_5231").is_ok() && (15420..=15426).contains(&self.frame) {
+            let x = &self.buildings[b];
+            eprintln!("P5231 f{} ring_roads {}/{} ty {} city {:?} set {set}", self.frame, x.owner, x.index, ty, x.city);
+        }
         let (w, h) = (
             self.tables.build_types[ty].x_size,
             self.tables.build_types[ty].y_size,
