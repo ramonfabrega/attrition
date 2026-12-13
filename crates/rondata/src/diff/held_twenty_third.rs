@@ -1569,24 +1569,29 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `can_queue` -> `could_queue` -> `can_make` refuses it on
         // `type_avail` before `research_tech_with_cost@009ee700` pushes, so
         // `last_group[4]` stays on the train's slot 1, where ours pushed the
-        // building `4/2005` again and read slot 0.
+        // building `4/2005` again and read slot 0. Item 5221 (RECGAME §99):
+        // units 21913 -> 21914, world 21914 -> 21915, the row's first
+        // parting 21913 -> 21914 (units, guys). On 21912 who 5's
+        // Arquebusiers `5/48` (TI 98, stance 5) takes its army's `ATTACK_TO`
+        // and is on duty, so theirs' `find_melee_target` passes its
+        // hold-fire refusal (`LAB_005ffba3`) and takes the Citizen `2/20`.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                21913, 21936, 24001, 23990, 23352, 21999, 21914, 21926, 21936, 23526, 23295, 21914,
+                21914, 21933, 24001, 23990, 23352, 21999, 21914, 21926, 21976, 23526, 23171, 21915,
             ],
             first: &[
-                ("units", (21913, Some(3935298074), 3443844730)),
-                ("builds", (21936, Some(3297876034), 3622597934)),
+                ("units", (21914, Some(2651291279), 547068485)),
+                ("builds", (21933, Some(3820384062), 4181355278)),
                 ("ammo", (21933, Some(1), 3835628585)),
-                ("deaths", (22203, Some(3612413474), 3594849822)),
-                ("groups", (21999, Some(347368477), 2889706667)),
-                ("guys", (21914, Some(3646892893), 2185702267)),
+                ("deaths", (22203, Some(3616804387), 3594849822)),
+                ("groups", (21999, Some(409380283), 2889706667)),
+                ("guys", (21914, Some(2674600868), 2185702267)),
                 ("leaders", (21926, Some(2213742973), 3978234300)),
-                ("cities", (21936, Some(584420063), 818514658)),
+                ("cities", (21976, Some(4186409661), 4073818812)),
                 ("items", (23526, Some(421148050), 418264464)),
-                ("goods", (23295, Some(2547801094), 2648726536)),
-                ("world", (21914, Some(1679988385), 1749587989)),
+                ("goods", (23171, Some(2582404104), 2547801094)),
+                ("world", (21915, Some(1155438312), 2457966498)),
             ],
             over: None,
         }),

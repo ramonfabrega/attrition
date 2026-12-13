@@ -50486,7 +50486,9 @@ compression. Map 14, seed 12345.
   slot 492, type 98, at (61416, 34968)): `near_o` −1 ours and 20 theirs, `near_who` −1 and 2, `orders.count` 1 and 2,
   the first order's type 2 ours and 10 theirs, `orders_x`, `orders_y` (61320, 49128) and (61416, 34968). Record 20
   (who 2, slot 336, type 50, at (60936, 31080)): `targeted` 0 ours and 1 theirs. On 21914 record 48 has moved in
-  ours and stands in theirs, and guys and world part with it. Item 5221's.
+  ours and stands in theirs, and guys and world part with it. Item 5221's. **Read by item 5221** (RECGAME §99):
+  21913 agrees once a unit holding fire searches on duty; the next parting is 21914, units and guys
+  (`5/48`'s head `EXPLORE_TO` theirs, `ATTACK` ours).
 
 ## run2420 — parity held out, twenty-third, row 103's file from 6579 to 12863 with every line's ranges (2026-12-12, the pass of 2026-12-12)
 
