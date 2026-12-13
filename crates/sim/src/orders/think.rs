@@ -471,13 +471,14 @@ impl Sim {
             let who = self.units[u].owner;
             let army = self.army_of(u);
             let hurry = army.and_then(|s| self.ai.armies[who as usize].list.get(s)).map(|a| (a.hurry, a.muster));
+            let sq = self.melee_squad_head(u);
             eprintln!(
                 "P5221 {} look 5/48 hurry_gate {hurry_gate} attack {} ai {} army {army:?} hurry {hurry:?} cell {:?} head {:?}",
                 self.frame,
                 self.profile(me).attack,
                 self.ai_driven(who),
                 self.units[u].pos.cell(),
-                self.melee_squad_head(u)
+                sq
             );
         }
         let supply = self.units[u].ty.is_some_and(|t| {
