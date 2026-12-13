@@ -304,6 +304,47 @@ fn a_human_s_packed_boat_on_its_fish_walks_and_casts_with_ai_off() {
     );
 }
 
+/// **A human's unit loses the tail with the cheat off too** (item 5237,
+/// `docs/RECGAME.md` §116): `think@005f6e40`'s block opens on
+/// `(leader_flags & 4) != 0 || ai_off`, and `leader_flags & 4` is the
+/// human's word, so a human's unit without `0x40000` returns there
+/// whatever `ai_off` reads. Row 53's empty Transport Barge `0/92` took
+/// `think_carry`'s move on 21605 in ours alone, the frame after the
+/// second toggle cleared the cheat. Here the tail's `think_fish`: an
+/// unpacked boat on its 1,024-frame look (`o` 14, frame 1010) with fish
+/// five cells off moves for a computer and stands for a human, on and
+/// off.
+#[test]
+fn a_human_s_boat_takes_no_tail_with_the_cheat_off() {
+    let run = |human: bool, ai_off: bool| {
+        let (mut s, u) = fish_sim();
+        s.cities.nation[1].human = human;
+        s.ai.ai_off = ai_off;
+        s.units[u].combat.packed = false;
+        s.units[u].idle = 1;
+        s.world.add_good(crate::world::Good {
+            pos: Pos::new(17 * 768 + 384, 18 * 768 + 384),
+            ty: A_GOOD,
+            alive: true,
+        });
+        s.work(u, 1010);
+        s.units[u]
+            .orders
+            .iter()
+            .map(|o| o.body)
+            .collect::<Vec<Body>>()
+    };
+    assert!(
+        matches!(run(false, false).as_slice(), [Body::Move(m)] if m.dest.cell() == Cell::new(17, 18)),
+        "a computer's boat walks to its fish"
+    );
+    assert!(
+        run(true, false).is_empty(),
+        "a human's boat stands with the cheat off"
+    );
+    assert!(run(true, true).is_empty(), "and with it on");
+}
+
 /// The arm's other exit: a human's packed boat with nothing to gather
 /// where it stands takes no order, and `think:196` bumps `idle` a
 /// second time on the way past.
