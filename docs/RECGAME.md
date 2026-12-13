@@ -12124,12 +12124,53 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 119. Reserved for the next item on the parity track
+## 119. Parity held out, twenty-fifth: row 28 from 5402, a builder whose site died is handed a gather on it (item 5240)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the seventh age's start, run2436 (24,001 states), `item5230-row028-24000.rcx`, scored on run2446's
+ranges (5398 to 11626, the tracer's cap). The twenty-fifth's first leaf: it joins `SPENT` here.
+
+**The word, 5402, read whole.** `print_ranges … run2446/map-18 5398 5402`: 5399 to 5401 agree, and on 5402 eight
+ranges part, all on one record: who 0's Citizen `0/4` (uid 11, TI 50, land, human-owned). On 5401 both sides hold
+one order, `BUILD_AT` (6) on `0/2012` (uid 37), flags 4, and `unit_masks` `0x40c`. On 5402 theirs holds `GATHER` (7)
+on the same `0/2012`, flags 0, its body tile (−1, −1), type 421, wait 0, `goto_build` 1, `non_flat` 0, `dist_mod` 0,
+and `unit_masks` `0xc`. Ours holds no order and keeps `0x40c`. The solve's sums (§110: `da 2475`, 933 records
+changed, no fit) were the walk's, not this frame's parting.
+
+**The direction.** `0/2012` is an Oil Well (TI 421), unbuilt (`job_counter` 16025 of 42000), damaged 281 of 800,
+at (23424, 59520) on 5400. It is gone from the builds line on 5401 on both sides: who 0's buildings 13 → 12, uid 37
+printed nowhere. So the site died on 5401 alike, and on 5402 the builder's `Unit::do_build@005eebf0` takes its
+dead-site arm on both sides: the object's vslot `+0xc` answers 0, `kill_current_order`, and, with no order behind
+it, `build_done(ox, who, unit_gather_respond_range · 0xc0)`. Theirs acted in that call, and ours did not.
+
+**The leaf.** `Unit::build_done@00603bf0`'s tail (`00603d14` on, past the human's build, gather and repair
+searches, none of which a stance-0 Citizen's empty search took) asks `ox >= 0` and that the order's player is the
+unit's. It then reads the object in `objects[who][ox]` by its data alone: vslot `+0xac`'s type `+0x90` (a
+gatherer), `+0x144(0x1a4, 1)` and `+0x144(0x1a6, 1)` (not a University or an Oil Platform), and
+`BuildData::num_gatherers` under `gather_max` (`+0x80`). That gives `add_gather_order(ox, QUEUE_NEW, 0)`. **No
+test of the object's life is on the path.** `add_gather_order@0061a5c0` reads the dead slot as well: its uid (`+0x30`)
+and type (`+0x18 → +4`) into the order, and its type's `+0x94` (flat) for `dist_mod`. Its `61a5f7` takes `0x400` off.
+Ours' tail (`Sim::build_done`, `crate::orders::jobs`) asked `bd.alive && bd.owner == who`; the `alive` was ours alone.
+
+**The build.** `bd.alive` is struck from the tail; `bd.owner == who` stands for the order's player test, since a
+dead building keeps its owner. Killer: `a_builder_whose_site_died_is_handed_a_gather_on_it`
+(`crate::orders::all_gathering_tests`). A stance-3 human builder, whose only arm is the tail, is handed `GATHER` with
+`goto_build` on a dead gather-type site, and loses `was_builder`; another player's slot lays nothing.
+`tools/mutate.py --edit` putting `bd.alive` back: exit 101, the test red on its first assertion. Held.
+
+**The value diff.** `print_ranges … run2446/map-18 5398 12000` on the built tree: **0 ranges differ on
+5398..=11626**, where the base parted on 5402 (`unit_masks` ours 1036 theirs 12, `orders.count` ours 0 theirs 1,
+and theirs' order's five ranges alone).
+
+**The score** (`the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28`, re-pinned with `repin_held.py
+--row 28`): row 28's units 5402, guys 5403, world 5410, ammo and deaths 5427, leaders 5431, builds 5436, cities
+5437, goods 5509 and items 6206 all go whole to 24,001. Groups 5404 → 11890 (agreeing 5427 → 13481; ours
+3139386640, theirs 4291378364 there). Eleven of twelve lines whole; the row's first parting is groups on 11890,
+past run2446's ranges, so its next leaf needs a ranges take from 11886.
+
+**What is not established.** The dead slot is read as the building record ours keeps; the original's slot after a
+death is the dead object until `objects` reuses it, and no capture shows a builder's site reused within the frames
+between its death and the builder's next think. What the gather on a corpse does on the frames after is diffed only
+as far as run2446's ranges reach (11626), where both sides agree.
 
 ## 120. Reserved for the next item on the parity track
 

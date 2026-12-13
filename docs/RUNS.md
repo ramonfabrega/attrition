@@ -50898,3 +50898,22 @@ Disk 156 GB free before, 141 after. Map 18, seed 12345.
   who 6's and who 7's bits. Who 7 is defeated by who 6 on the frame on both sides (leaders `flags` 3 → 65,
   `defeated_by` 6). Item 5231's.
 - Filed with `filerun.py run2443 heldout23-row103-ranges-15420` (linked).
+
+## run2446 — parity held out, twenty-fifth, row 28's file from 5398 with every line's ranges, to the tracer's cap (2026-12-13, item 5240, `att-5240`)
+
+`docs/journal/2026-12-13-item-5240.md`, `docs/RECGAME.md` §119. **What the disk could not answer**: run2436 holds row
+28's sums alone, and item 5230 left the row at 5402 on units with no one- or two-byte fit. The take:
+`~/Library/Caches/attrition/gates/item-5240/take.sh`, item 5229's line on `item5230-row028-24000.rcx`:
+`--end-frame 24000 --allow-early-end`, `RNG_FROM=5398`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=3600`. Pool lane 2,
+16:27:53 to 16:59:41 (−05:00), `waitrun.sh` exit 0, receipt `last_frame` 24000, no relaunch, page faults 0.
+`away.sh` exited 0 before the launch. Disk 124 GB free before, 94 after the game, 106 after the compression. Map 18.
+
+- `rontrace.ranges` 21,472,850,732 bytes, SHA-256 `0680f74ac4b3d06fe9d7aee1727ebf078df5a2435843d906a212b3f4a9869b08`,
+  from trace frame 5398 to 11626, where the tracer's 20 GiB cap ends it; in 20 pieces and compressed (20.00 GiB on
+  disk before, 2.67 GiB after). `rontrace.log` 5,016,891,232 bytes, and its sums file 23,329,664.
+- **Against the file's other take**: run2436, 24,001 frames shared, equal on every one.
+- **Printed** (`print_ranges … item5230-row028-24000.rcx run2446/map-18 5398 5402`): 5399 to 5401 agree. On 5402
+  8 ranges part, all on who 0's Citizen `o` 4 (uid 11, TI 50): theirs holds one order, `GATHER` on the Oil Well
+  `0/2012` (uid 37, TI 421, dead on 5401 on both sides) with `goto_build` 1, and `unit_masks` `0xc`; ours holds no
+  order and `0x40c`. Item 5240's.
+- Filed with `filerun.py run2446 heldout25-row028-ranges5398` (linked).

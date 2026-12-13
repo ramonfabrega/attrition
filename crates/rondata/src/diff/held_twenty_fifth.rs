@@ -1408,7 +1408,19 @@ pub(crate) const TWENTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5240 (`docs/RECGAME.md` §119): a builder whose site died is
+        // handed a gather on it. Who 0's Citizen `0/4` takes `GATHER` on its
+        // dead Oil Well `0/2012` on 5402, so units 5402, guys 5403, world
+        // 5410 and the rest -> whole; groups 5404 -> 11890, past run2446's
+        // ranges (to 11626).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 13481, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[("groups", (11890, Some(3139386640), 4291378364))],
+            over: None,
+        }),
     }),
     // run2437: row 48
     Some(super::held_out::FirstScore {

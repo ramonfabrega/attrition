@@ -1563,6 +1563,13 @@ number. Diff-backed: run2095's `2/39`, `2/43` and `2/53` hold `(2032, uid
 85)` on 5019 where 2032 is a fresh site of uid 243, and theirs sends `2/9`
 to 2041; row 67 of the sixteenth comes whole on all 6,071 states with it.
 
+**The tail reads `o`'s slot dead or alive** (item 5240, `docs/RECGAME.md`
+§119): no vslot `+0xc` is asked between `o ≥ 0` and `add_gather_order`, so
+`do_build`'s dead-site arm, which calls `build_done` with the dead site's
+`o`, hands the builder a gather on the corpse. Diff-backed: the
+twenty-fifth's row 28, who 0's Citizen `0/4` on its Oil Well `0/2012`, dead
+on 5401, `GATHER` with `goto_build` on 5402 (run2446).
+
 `find_repair_spot@00604320` is §5.10 too; `find_gather_spot` is §6.6.
 
 ## 5.6 `Unit::do_repair(order)@005ee420`
