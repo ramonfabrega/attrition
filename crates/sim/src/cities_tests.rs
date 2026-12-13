@@ -4657,6 +4657,58 @@ fn a_city_s_close_remasks_the_other_cities_whole() {
     );
 }
 
+/// **An unmask unblocks the template's blocking tiles alone** (item 5216,
+/// `docs/RECGAME.md` §96): `BuildType::mask_me@006312a0`'s footprint walk
+/// hands `param_4` to `set_blocked_at` only where the template byte is 1;
+/// its other arm's `set_blocked_at(…, 0)` runs under `param_4 != 0`. An
+/// unblock clears each neighbour's `BAD_PATH` with no blocked neighbour
+/// left, so unblocking a non-blocking edge row wiped the tiles beside it.
+/// Row 103 of the twenty-third (run2416): a nuke closes who 2's building
+/// 2021, whose top row (y 220) does not block, and the three tiles above it
+/// (56..58, 219), Dock 2023's water apron, keep `0x2000` in the original's
+/// world line and their cell's `bad` 15. Ours read 12.
+#[test]
+fn an_unmask_unblocks_the_template_s_blocking_tiles_alone() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    // The top row (v = 0) is open ground, the rest blocks.
+    let mut mask = vec![1u8; 16];
+    mask[..4].fill(0);
+    sim.tables.build_types[store_t].block_mask = mask;
+    let granary = sim.init_build(1, store_t, tile_pos(6, 6), false);
+    finish(&mut sim, granary);
+    let corner = sim.tile_corner(store_t, sim.buildings[granary].pos);
+    assert_eq!(
+        sim.world.tile_mask(corner) & tile::BLOCKED,
+        0,
+        "the top row is open"
+    );
+    assert!(
+        sim.world.tile_mask(Pos::new(corner.x, corner.y + 1)) & tile::BLOCKED != 0,
+        "the second row blocks"
+    );
+    // The tile above the open row, two rows from any blocked tile: a dock's
+    // apron put the bit there (row 103's Dock 2023).
+    let above = Pos::new(corner.x + 1, corner.y - 1);
+    sim.world.set_bad_path(above, true);
+    let cell = crate::world::World::cell_of_tile(above);
+    let bad = sim.world.cell_data(cell).bad;
+    sim.close_building(granary, false);
+    assert!(!sim.buildings[granary].alive, "the Granary closes");
+    assert!(
+        sim.world.tile_mask(Pos::new(corner.x, corner.y + 1)) & tile::BLOCKED == 0,
+        "its blocking tiles unblock"
+    );
+    assert_ne!(
+        sim.world.tile_mask(above) & tile::BAD_PATH,
+        0,
+        "the open row's unmask leaves the apron's bit"
+    );
+    assert_eq!(sim.world.cell_data(cell).bad, bad, "and the cell's count");
+}
+
 /// **A defeat's hand-over unmasks the old half and masks the new one**
 /// (item 5081, `docs/RECGAME.md` §25.9): `Leader::defeat_by@006d1c80`
 /// closes the old half with reason 0, which unmasks it, then calls

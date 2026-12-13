@@ -2091,7 +2091,16 @@ impl Sim {
                 }
             } else {
                 self.world.set_tile_field(t, tile::OBJECT, 0);
-                self.set_blocked_at(t, false);
+                // The unmask unblocks the template's 1-bytes **alone**
+                // (`mask_me@006312a0`: the `== 1` arm passes `param_4`
+                // through; the other arm's `set_blocked_at(…, 0)` runs only
+                // under `param_4 != 0`). An unblock clears every neighbour's
+                // `BAD_PATH` that has no blocked neighbour left, so a
+                // non-blocking edge row unblocked here wiped a dock's apron
+                // beside it (item 5216, RECGAME §96).
+                if self.tables.build_types[ty].blocks(u, v) {
+                    self.set_blocked_at(t, false);
+                }
                 self.world
                     .clear_tile_bits(t, tile::PLACED | tile::PLACED_TWICE);
             }

@@ -11035,6 +11035,89 @@ holds a Citizen killed by attrition inside its city with a bell to ring. Other r
 bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
 else in that call is known to read its hit points.
 
+## 95. Parity held out, twenty-third: row 63 from 7275, a Culverin Mahout's first idle search takes a Man o' War (item 5215)
+
+**The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on units,
+ammo, groups, guys and world on 7275, and run2408 holds sums only. **The take**: run2415 (`RUNS.md`), every line's
+ranges from 7271 to the original's close.
+
+**The value diff on 7275** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 7271 7275 --all`): 7272 to
+7274 agree. On 7275, 77 ranges part:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 194 (who 3, 26 members, AI army 0) | `think_frame` | 7274 | 6978 |
+| units `3/109` (Culverin Mahout, `TypeIndex` 264, land; group 194) | `orders.count`, head | 1, `ATTACK` (10) | 0 |
+| units `3/109` | `near_o`, `near_who` | 77, 2 | −1, −1 |
+| units `3/29`, `3/43`, `3/45` (`TypeIndex` 268), `3/47` (230), `3/82`, `3/91` (264), `3/100` (212) | `orders.count` | one more, an `ATTACK` at the head | — |
+| units `2/57` (Man o' War, `TypeIndex` 344, water) | `targeted` | 1 | 0 |
+
+The other partings on 7275 are `3/127` to `3/129` (`TypeIndex` 99; `unit_masks` bit `0x4`, and `3/127`'s step),
+`4/263`'s figure animation, ammo record 0's flight (`land_x` 21622 against 21719, `total_time` 6 against 5) and
+one world block body. None of them is walked back here.
+
+**Which side acted: ours.** A probe on the walk (reverted whole) printed `Group::target_opportunity`'s entry on
+7274 for group 194 (`Seat::Army(3, 0)`, last 6978): asker `3/109`, attacker `2/57` at (20856, 46680), `from_think`.
+That is `Unit::think_attack@005f5a80`'s tail (`:175`–`:186`, this crate's `think.rs`), which hands a unit find to
+the group. `3/109`'s `GUARD` (12) ended on the tick to 7274 on both sides, and `idle` reads 0 → 1 on 7275 on both,
+so both sides ran its first idle `think` on 7274. Ours' search found; theirs added no order and left `near_o` at −1.
+
+**What the search had in ours** (the same probe in `find_melee_target_as`): `range` −1, `r` 10 (the Culverin's
+second range under the `+0x2b4 & 0x400` bracket), `radius` 4608 (the AI's `unit_respond_range × 0x180`), flags
+`0`, stance aggressive, and the find `2/57` at distance 2282. The radius and the word are the listing's own
+(`find_melee_target@005ff9c0:157`–`:197`; unit vslot `+0x130` is `UnitData::max_range`). The search is then
+`Object::find_nearby_target@00648da0`, and **theirs refuses or never reaches the Man o' War inside it**.
+`3/109`'s elephant figure held `2/57` (`ox` 57, `whom` 2, `cavarch_uid` 353) on both sides through its
+attack-move, which fought it on the move (`cavarch_fight`).
+
+**Not built here.** The context passed 200 k before the build began (DECISIONS 134 §9). The next word is this one,
+7275, with run2415's ranges on disk. Its first act is `find_nearby_target`'s candidate filters, read against a
+land searcher with a ranged second weapon and a water candidate. Ask what the bracket's `+0x1fc` holds there, and
+whether the land-on-water arm asks the base range or the second. A packet at 7274 running `Unit::think_attack`
+on `3/109` (`step4.py --hook` on `find_nearby_target`'s callees) names the refusal if the reading does not.
+
+## 96. Parity held out, twenty-third: row 103 from 4415, an unmask unblocks the template's blocking tiles alone (item 5216)
+
+East Indies, the seventh age's start, run2410 (21,684 states, the original's close on 21683),
+`item5212-row103-24000.rcx`. World parted alone on 4415 (ours 1687307923, theirs 653149942); units and guys on
+6584. The take held sums only, and the solve's first one-byte fit (range 2643 record 2619 `cell[7]`) was not the
+parting. **The take**: run2416, `pass_takes.sh` from 4411 to 4665 (`--allow-early-end`, `cover=1`,
+`RNG_MASK=0xfff`), pool lane 2, `success`, `takes_agree.py` against run2410 on all 4,666 frames.
+
+**The value diff.** `print_ranges … run2416/map-18 4411 4416`: 4411 to 4414 agree. On 4415 two world ranges
+part. Range 4898, record 4874 (cell (14, 54)), `cell` byte 18, `bad`: **ours 12, theirs 15**. Range 8124,
+`mask` bytes 157793, 157795 and 157797, the high bytes of tiles (56, 219), (57, 219) and (58, 219): **ours
+0x05, theirs 0x25**, the tile's `BAD_PATH` (`0x2000`). `--rec world:4874` reads `bad` 15 on both sides through
+4414. So **ours acted**: it cleared three bits that theirs kept. `blocked` agrees (4).
+
+**Which side acted, and where.** A probe behind `RON_PROBE_5216` (`39ecbed81`, `f74d1ce82`; reverted whole by
+`6a7511b28`) printed every change to the three tiles' bits with its call chain. On the tick that makes 4415,
+`nuke_do_damage` → `damage_building` → `close_building_for` → `mask_building` unmasks who=2's building 2021
+(type 3, footprint corner (56, 220)), and `World::set_blocked_at(t, false)` on its top row clears the three
+tiles above it. They had taken the bit on 1690 from who=2's Dock 2023 (corner (54, 214), 4 by 4), whose water
+apron reaches row 220 (`mask_dock_water`, TRANSPORT §5.4).
+
+**The rule, read.** `BuildType::mask_me@006312a0`'s footprint walk calls `set_blocked_at(…, param_4)` only where
+the template byte is 1. Its other arm calls `set_blocked_at(…, 0)` only under `param_4 != 0`, on the mask. So the
+unmask unblocks the template's blocking tiles alone. The top row of 2021's template does not block, so theirs
+never unblocks it, and `set_blocked_at`'s neighbour arm never reaches row 219. Ours unblocked every footprint
+tile, and each open tile's unblock cleared the neighbours that had no blocked neighbour left.
+
+**The build**: `Sim::mask_building`'s unmask arm (`crates/sim/src/cities/city.rs`) calls `set_blocked_at(t,
+false)` only where `BuildType::blocks(u, v)`.
+
+- `print_ranges … run2416/map-18 4411 4665`: **0 ranges differ**.
+- **Test** `an_unmask_unblocks_the_template_s_blocking_tiles_alone` (sim, `cities_tests.rs`): a Granary with an
+  open top row, a `BAD_PATH` set above it, then a close; the bit and its cell's `bad` stand. **Mutation**
+  (`tools/mutate.py`, the predicate made `true`): `mutation: held — zsh exited 101`, on the apron assertion.
+- **Score**: row 103 world 4,415 → 6,583. Units and guys still part on 6584, the rest unmoved.
+  `TWENTY_THIRD_SCORES[5].moved` is re-pinned by `repin_held.py --row 103 --write`. The twenty-third joins
+  `SPENT` at this leaf.
+
+**What is not established.** The next parting is world on 6583, one state ahead of units and guys on 6584; run2416
+does not reach it. The unmask's other per-tile writes were not compared: theirs clears the object field only when
+it reads 3, and ours zeroes it.
+
 ## 97. Parity held out, twenty-third, row 123 from 2502: a research the script cannot make pushes no group (item 5217)
 
 **The word**: row 123 (Great Lakes from the fourth age, run2411, to 24,000) parted on groups on 2502 (ours
