@@ -1442,7 +1442,24 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5220 (run2415, ranges from 7271): units, groups, guys 7275 ->
+        // 9455, 8691, 9485, and nine lines whole. On 7274 the Culverin
+        // Mahout 3/109 (TI 264, `unit_flags & 0x400`) runs its first idle
+        // search; theirs skips the Man o' War 2/57 (TI 344, domain 1) under
+        // `find_nearby_target@00648da0`'s `local_50` (`:328`-`:331`), where
+        // ours took it and handed ATTACK to group 194 (RECGAME §95).
+        moved: Some(super::held_out::Score {
+            states: 9830,
+            agreed: [
+                9455, 9830, 9830, 9830, 9830, 9450, 9816, 9830, 9830, 9830, 9830, 9830,
+            ],
+            first: &[
+                ("units", (9455, Some(336196317), 1065209407)),
+                ("groups", (8691, Some(472235765), 142785273)),
+                ("guys", (9485, Some(2385318976), 2058949624)),
+            ],
+            over: None,
+        }),
     }),
     // run2409: row 83
     Some(super::held_out::FirstScore {
