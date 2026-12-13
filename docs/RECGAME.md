@@ -12143,7 +12143,7 @@ sizes the second list by `o`, so both name the same unit. Ours: `Sim::resign` al
 every unit's orders and kills no plane. So `5/69` flies on in ours.
 
 **Leaf two: the AI bit is `init`'s, not the leader's.** `unit_masks & 0x40000` has three setters in the executable:
-`Unit::init@00612100` (`612dc1`, when `leader_flags & 0xc` is not 4), `Unit::set_ai_control@00605200`, and the
+`Unit::init@00612100` (`612dc1`, when `leader_flags & 0xc` is not 4), `Unit::set_ai_control` (`605209`), and the
 console. Its clears are `set_ai_control` and the defeat walk above. `Unit::swap_team@006118d0` keeps the new record's
 own bit (`611a19`) and copies the rest from the old record (`611a31`). Nothing clears the bit on a unit born after
 its leader's defeat. Who 5's `5/7` is born on tick 15897, after the capture's defeat: who 5's `5/11` boards a
