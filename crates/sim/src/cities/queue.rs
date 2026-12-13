@@ -942,6 +942,27 @@ impl Sim {
 
     /// [`Sim::queue_tech`] with the caller's escrow flag, as
     /// [`Sim::queue_up_with`]: the same `Build::queue_up`.
+    /// `BuildData::can_make@0062db10`'s two terms a technology meets at
+    /// building `at` before its own arm: `BuildTypeData::queue_here` and
+    /// `LeaderData::type_avail(t, 1)`. `could_queue@0062da50` asks it
+    /// through vslot `+0x198`, so `can_queue@0062da00` refuses a
+    /// technology whose prerequisite is only being researched, and
+    /// `research_tech_with_cost@009ee700` then pushes no group (item 5217:
+    /// run2411's who=4 on 2501, `RECGAME.md` §97).
+    pub(crate) fn tech_makeable_at(&self, at: usize, t: tech::TypeId) -> bool {
+        let who = self.buildings[at].owner;
+        self.buildings[at]
+            .ty
+            .and_then(|b| self.tables.build_types[b].tree)
+            .is_some_and(|b| self.tables.tech_tree.queue_here(b, t))
+            && self.tables.tech_tree.type_avail(
+                &self.tables.setup,
+                &self.tech[who as usize],
+                t,
+                true,
+            ) == tech::AVAILABLE
+    }
+
     pub(crate) fn queue_tech_with(
         &mut self,
         at: usize,
@@ -956,20 +977,10 @@ impl Sim {
         {
             return Err(crate::cities::production::QueueFail::CantTrain);
         }
-        let here = self.buildings[at]
-            .ty
-            .and_then(|b| self.tables.build_types[b].tree)
-            .is_some_and(|b| self.tables.tech_tree.queue_here(b, t));
         // `BuildData::can_make@0062db10`'s tech arm, after `type_avail`: a
         // technology already held (`has_tech`, the bit) or `researching`
         // anywhere is refused (`docs/GOLDEN.md` §35).
-        if !here
-            || self.tables.tech_tree.type_avail(
-                &self.tables.setup,
-                &self.tech[who as usize],
-                t,
-                true,
-            ) != tech::AVAILABLE
+        if !self.tech_makeable_at(at, t)
             || self.tech[who as usize].tech[t]
             || self.researching(who, t)
         {

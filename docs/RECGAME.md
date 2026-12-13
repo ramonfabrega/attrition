@@ -11035,6 +11035,64 @@ holds a Citizen killed by attrition inside its city with a bell to ring. Other r
 bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
 else in that call is known to read its hit points.
 
+## 94. Parity held out, twenty-third: row 43 from 3393, a target on a forest tile is no melee asker's (item 5214)
+
+**The word**: row 43 (Great Sahara from the first age, the Huge map with eight seats, run2407, closed by the
+original on 5104) parted on units and groups on 3393 (§92), on sums alone. **The take**: run2414 (`RUNS.md`),
+every line's ranges from 3389 to the close; `takes_agree.py` puts it frame for frame on run2407.
+
+**The value diff on 3393** (`print_ranges … item5212-row043-24000.rcx run2414/map-7 3389 3393 --all`): 3390 to
+3392 agree. On 3393 four ranges part, all from one look:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| who 4's Solduri `4/73` (slot 686, TI 153, land) | `order.target` `(ox, whom, uid)` | (16, 1, 30) | (18, 1, 32) |
+| `4/73` | `near_o`, `near_who` | −1, −1 | 18, 1 |
+| who 1's Scout `1/18` (slot 204, TI 79, land) | `targeted` | 0 | 1 |
+| group 258 (army 2, who 4) | `speed` | 28 | 25 |
+
+On 3394 `4/72` follows the same way (`ATTACK` `1/16` ours, `1/18` theirs) and `4/73`'s chase path parts.
+
+**Which side acted.** Both. `4/73` is a follower of the squad `4/71` (captain, `o_up` −1) → `4/72` → `4/73`,
+walking group 258's `GROUP_ATTACK_TO`, and `(73 + 3392) % 15 == 0` puts its look on the tick that makes 3393
+(`Unit::do_group_attack_to@005e74e0` → `find_melee_target(−1, NULL, 0, 1, 0)`). The captain's action is
+`ATTACK` `1/16` on both sides (its ranges agree through 3393). Ours (`RON_PROBE_5214`, reverted whole): the squad
+head (`melee_squad_head`, `find_melee_target@005ff9c0:32`–`:91`) found the captain's target valid and added it,
+`attack_move_look` → `add_attack_order(4/73, 1/16, QUEUE_FIRST)`, with no `find_nearby_target`. Theirs wrote
+`near_o` and bumped `1/18`'s `targeted`, and `Object::find_nearby_target@00648da0` is the only writer of
+either (§33 of `COMBAT.md`). So theirs' head refused `1/16` and searched.
+
+**The rule, read.** The head adds the captain's target only if `Object::valid_target(this, 16, 1)` answers.
+`ObjectData::valid_target_const@006472c0` holds one test this crate's `Sim::valid_target_const` did not carry.
+At `6473f0` it asks the asker's vslot `+0x130` (`UnitData::max_range@0060fe90`, 0 exactly when the type's range
+`+0x1fc` is 0). Unless that answers, `6473fe`–`647441` read the TData byte (`world +0x138`) under the
+target's point, tile `(x / 192, y / 192)`, and refuse when `& 0x30 == 0x30`, a forest. The Solduri is melee,
+and `1/16` stands in a forest (its Iroquois forest cloak, `unit_masks & 0x800`, comes up on 3393 on both sides,
+but `0x1000` is set, so `UnitData::is_seen` skips the stealth arm and that is not the gate). `COMBAT.md`
+§12.1 states this arm, and parked 4810a recorded it unbuilt.
+
+**The build**: `Sim::valid_target_const` (`crates/sim/src/combat/fight/target_valid.rs`) refuses a target whose
+tile is forest (`tile_mask & SURFACE == SURFACE_FOREST`, the test `step_cloak` makes) to an asker whose
+profile's `max_range` is 0.
+
+- With the build the probe reads `valid false` for `1/16`. `4/73`'s `find_nearby_target` wins `1/18` (score
+  1, `near` `1/18`) on the tick that makes 3393, and `4/72`'s on the next tick.
+- `print_ranges … run2414/map-7 3389 5104`: **0 ranges differ on states 3389..=5104**. The row is whole to the
+  original's close.
+- **Test** `a_target_on_a_forest_tile_is_no_melee_asker_s` (sim, `combat/fight/tests.rs`): a melee asker is
+  refused a forest tile's target and takes one on open ground; a ranged asker takes both. **Mutations**
+  (`tools/mutate.py`): the arm off, and the arm on every asker, both `mutation: held — zsh exited 101`.
+- **Score**: row 43, every line 5,105 of 5,105 (units and groups from 3,393, guys and world from 3,395, the
+  rest from 3,447 to 3,869). Re-pinned with `repin_held.py --row 43 --write`; row 63 is unmoved.
+  `TWENTY_THIRD_LINE` (4, 8) → (5, 8), and the twenty-third joins `SPENT` at this first leaf.
+- **The game's end** (`GAME_END` (89, 92) → (90, 92)): row 43 is now over in ours on the original's tick, 5105,
+  the human defeated (`defeated` 0x01, defeat type 0; `ENDS` run2407 (0, 0, −1, −1) → (0, 1, −1, 0)).
+
+**What is not established.** A building asker takes the same test by `BuildData::max_range`, which this build
+reads as the profile's `max_range` without reading that function. The target's point for a building is
+`pos_of`, the building's own point, which no capture has put on a forest tile. The domain-0/1 closing test
+(`0064748e`) is still not in the live port (COMBAT §12.1).
+
 ## 95. Parity held out, twenty-third: row 63 from 7275, a Culverin Mahout's first idle search takes a Man o' War (item 5215)
 
 **The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on units,
@@ -11124,3 +11182,58 @@ false)` only where `BuildType::blocks(u, v)`.
 **What is not established.** The next parting is world on 6583, one state ahead of units and guys on 6584; run2416
 does not reach it. The unmask's other per-tile writes were not compared: theirs clears the object field only when
 it reads 3, and ours zeroes it.
+
+## 97. Parity held out, twenty-third, row 123 from 2502: a research the script cannot make pushes no group (item 5217)
+
+**The word**: row 123 (Great Lakes from the fourth age, run2411, to 24,000) parted on groups on 2502 (ours
+4055046456, theirs 4056095033), then on units on 2778. **The take**: run2417 (`RUNS.md`), every line's ranges from
+2498 to 5000.
+
+**The value diff on 2502** (`print_ranges … item5212-row123-24000.rcx run2417/map-14 2498 2502 --all`): 2499 to
+2501 agree. On 2502 one range parts: range 654, groups record −1, `last_group[0]` ours 256, theirs 257. That is
+who 4 (the Goths, a computer player, tribe 12) on pool slot 0 in ours and slot 1 in theirs. Every slot record
+agrees (`--rec groups:-1`). On tick 2501 who 4 seats two one-building groups. Its building `4/2005` goes into slot 0,
+which was empty. Its other producer `4/2007` goes into slot 1, which held the building group {`4/2000`} (stamp
+1701). The swapped `last_group` is the whole parting until 2778. Then who 4's next unit push (unit slot 46,
+`TypeIndex` 71) takes the open slot that is not `last_group`: slot 1 in ours and slot 0 in theirs. So the slot
+records, unit 46's `group` (257 against 256) and everything after them part there.
+
+**Which side acted.** Ours: a probe on every push (`RON_PROBE_5217`, reverted whole) names four calls from who 4's
+scripts on tick 2501, each through `action_queue_up`:
+
+| call | building | asks | push | `last_group` after |
+|---|---|---|---|---|
+| `research_tech_with_cost` | `4/2005` | tech 557 | {2005} | slot 0 |
+| a train | `4/2007` | unit type 52 | {2007} | slot 1 |
+| `research_tech_with_cost` | `4/2005` | tech 558 | {2005} again | slot 0 |
+| `research_tech_with_cost` | `4/2005` | tech 558 | equal, reused | slot 0 |
+
+The builds line agrees, so 558 queues on neither side. Ours' `queue_tech_with` refused it after the push. Theirs
+ends on slot 1, which is the train's push, so theirs makes neither of the last two pushes.
+
+**The rule, read.** `ScenarioFuncSet::research_tech_with_cost@009ee700` calls `Group::add`, `Groups::push_group` and
+`Group::action_queue_up` only when `BuildData::can_queue` passes. `can_queue@0062da00` asks the price, then
+`could_queue@0062da50`. That asks vslot `+0x198` first, which is `BuildData::can_make@0062db10`
+(`vtables.txt`). `can_make` refuses on `BuildTypeData::queue_here` or `LeaderData::type_avail(t, 1)` before its
+tech arm. 558 is not available while 557 is only in research. Ours' research path asked the price, `researching`
+and the queue's room, but not `can_make`'s two terms.
+
+**The build**: `Sim::tech_makeable_at` (`crates/sim/src/cities/queue.rs`) is those two terms. `queue_tech_with`
+already asked them, and now does so through this function. The research path
+(`crates/sim/src/ai/ai_host.rs`) asks it before its push.
+
+- `print_ranges … run2417/map-14 2498 5000`: **0 ranges differ**. Units on 2778 followed from the slots.
+- **Test** `a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group` (sim, `cities_tests.rs`), with its
+  control: with the prerequisite held, the same ask queues and moves `last_group`. **Mutation**
+  (`tools/mutate.py`, the term dropped from the research path): `mutation: held — zsh exited 101`.
+- **Score** (`the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143`, 185 s): row 123's groups 21,174
+  → 21,999 agreeing (first 2502 → 21999) and units 21,480 → 21,913 (first 2778 → 21913). The row's first parting
+  moves 2502 → 21913, units, with guys and world on 21914. Row 143 unchanged. Re-pinned with `repin_held.py --row
+  123 --write`.
+
+**The next word, 21913**: units, then guys and world on 21914. run2417's ranges end at 5000, and no take on disk
+covers 21913. A ranges take from 21909 is the next word's first act.
+
+**What is not established.** The train path (`train_unit*`, `ai_host.rs`'s other `action_queue_up` callers) was
+not read against `can_make` here. Its push on 2501 is the one both sides make. Whether it asks `type_avail` before
+its push, as `research_tech_with_cost` does, is unread.

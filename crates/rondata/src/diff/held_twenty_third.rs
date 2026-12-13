@@ -1417,7 +1417,20 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5214's rule (RECGAME §94): units and groups 3393, guys and
+        // world 3395 and the rest -> whole, the row whole to the original's
+        // close (5,105 of 5,105 on every line). On the tick that makes 3393
+        // the Solduri `4/73` (TI 153), a follower, looks on its group's
+        // attack-move; its captain `4/71` holds the Iroquois Scout `1/16`
+        // (TI 79), which stands in a forest, and `valid_target_const`
+        // refuses a forest tile's target to a melee asker, so theirs searches
+        // and takes `1/18` where ours copied the captain's `1/16`.
+        moved: Some(super::held_out::Score {
+            states: 5105,
+            agreed: [5105; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2408: row 63
     Some(super::held_out::FirstScore {
@@ -1545,7 +1558,33 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5217 (RECGAME §97): groups 2502 -> 21999 and units 2778 ->
+        // 21913, the row's first parting 2502 -> 21913 (units). On 2501
+        // who 4's script asks tech 558 twice while 557 researches; theirs'
+        // `can_queue` -> `could_queue` -> `can_make` refuses it on
+        // `type_avail` before `research_tech_with_cost@009ee700` pushes, so
+        // `last_group[4]` stays on the train's slot 1, where ours pushed the
+        // building `4/2005` again and read slot 0.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                21913, 21936, 24001, 23990, 23352, 21999, 21914, 21926, 21936, 23526, 23295, 21914,
+            ],
+            first: &[
+                ("units", (21913, Some(3935298074), 3443844730)),
+                ("builds", (21936, Some(3297876034), 3622597934)),
+                ("ammo", (21933, Some(1), 3835628585)),
+                ("deaths", (22203, Some(3612413474), 3594849822)),
+                ("groups", (21999, Some(347368477), 2889706667)),
+                ("guys", (21914, Some(3646892893), 2185702267)),
+                ("leaders", (21926, Some(2213742973), 3978234300)),
+                ("cities", (21936, Some(584420063), 818514658)),
+                ("items", (23526, Some(421148050), 418264464)),
+                ("goods", (23295, Some(2547801094), 2648726536)),
+                ("world", (21914, Some(1679988385), 1749587989)),
+            ],
+            over: None,
+        }),
     }),
     // run2412: row 143
     Some(super::held_out::FirstScore {
@@ -1562,8 +1601,9 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
 
 /// **The twenty-third's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_THIRD_SCORES`] alone. Item 5212's declaration:
-/// (0, 0); its pins as found, all eight taken: (4, 8).
-pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = (4, 8);
+/// (0, 0); its pins as found, all eight taken: (4, 8); item 5214's row 43
+/// whole: (5, 8).
+pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = (5, 8);
 
 /// **The twenty-third battery** (item 5212; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

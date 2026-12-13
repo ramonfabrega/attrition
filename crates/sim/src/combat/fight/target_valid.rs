@@ -368,6 +368,22 @@ impl Sim {
         {
             return false;
         }
+        // **A target on a forest tile is no melee asker's** (`6473f0`–
+        // `647441`, item 5214, `docs/RECGAME.md` §94): unless the asker's
+        // vslot `+0x130` answers — `UnitData::max_range@0060fe90` (and
+        // `BuildData::max_range`), 0 exactly when the type's range `+0x1fc`
+        // is 0 — the TData byte (`world +0x138`) under the target's point
+        // with both `0x30` bits set, a forest, refuses it. Row 43's Solduri
+        // `4/73` (TI 153, land) on the tick that makes 3393: its captain
+        // `4/71` holds the Iroquois Scout `1/16` (TI 79, land), which
+        // stands in a forest, so `find_melee_target`'s squad head refuses
+        // the captain's target and the search takes `1/18`.
+        if ap.max_range == 0
+            && self.world.tile_mask(self.pos_of(target).tile()) & crate::world::tile::SURFACE
+                == crate::world::tile::SURFACE_FOREST
+        {
+            return false;
+        }
         // **A submarine is no land asker's target** (`647450`–`647488`,
         // item 4976, `docs/RECGAME.md` §18.3): on a domain-1 (sea) target
         // the original refuses a unit (vslot `+0x18`) whose type's
@@ -827,9 +843,11 @@ pub(crate) fn valid_target_steps<C>(
 /// calls, which may be asked more than once and are answered in call order.
 ///
 /// **Not implemented by [`Sim`]**: this crate's [`Sim::valid_target_const`]
-/// is the older partial port (no type-flag arms, no fog-cell arm, no
-/// helicopter arm), kept as it stands until a capture parts on one of them;
-/// the steps below are the original's whole decision tree, held to it by
+/// is the older partial port, which takes an arm when a capture parts on
+/// it: the sea-only asker (item 3646), the helicopter (item 3800), the
+/// submarine (item 4976) and the TData cell's forest refusal to a melee
+/// asker (item 5214) since; no audit has walked it against the steps for
+/// the rest. The steps below are the original's whole decision tree, held to it by
 /// `sweep::object_data_valid_target_const`.
 pub trait TargetConstView {
     /// The asker's `who` byte (`this+9`).
