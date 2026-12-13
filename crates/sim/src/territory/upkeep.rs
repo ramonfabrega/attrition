@@ -423,8 +423,17 @@ impl Sim {
         // `ages` word, `*(leaders[p] +0x6eb8) +0xdc ^ 0x62766`, the ground
         // owner's less the unit owner's ([`tech::PlayerTech::ages`]). The
         // record never held an age of its own.
+        //
+        // **And a defeated ground owner bleeds nothing** (item 5232,
+        // `docs/RECGAME.md` §111): `Unit::process_attrition@005e11a0:64`–`:69`
+        // returns 0 when the owner's `leader_flags` lacks bit 0 (seated) or
+        // bit 1 (alive; `Leader::defeat` clears it). Every slot here is
+        // seated, so [`PlayerState::active`] is the defeat's complement, read
+        // at the call (row 103's 15424: who 7 falls to who 6 and theirs ends
+        // Flamethrower 6/161's period 12).
         let aged = |p: Player| crate::territory::attrition::PlayerState {
             age: self.tech.get(p as usize).map_or(0, |t| t.ages),
+            active: !self.leaders.defeated.get(p as usize).copied().unwrap_or(false),
             ..self.territory.players[p as usize]
         };
         let victim = &aged(unit.owner);
