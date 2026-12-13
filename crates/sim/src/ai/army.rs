@@ -3515,13 +3515,10 @@ impl TransView for TransSim<'_> {
     /// **A 0 from the search puts the muster on the city's own cell, one
     /// row down** (item 5225, `docs/RECGAME.md` §104;
     /// `Army::do_transporting@006f4690:108`–`:122`): `+0x48`/`+0x4c` take
-    /// `div_3_table` of `CityData::x`/`y` (`+0xc`, `+0x10`), and `y` steps
-    /// one row down, or up on the world's last row. The muster angle
-    /// (`+0x50`) is not written, so the angle the search's friend arm wrote
-    /// stays. Row 63's who 2 army 5 on 9415: the search answered 0 with the
-    /// muster on a damaged and attacked building's cell, (26, 46) + 1; the
-    /// original's muster is the city's (26, 48) + 1, and the forming move on
-    /// 9454 goes there.
+    /// `div_3_table` of `CityData::x`/`y` (`+0xc`, `+0x10`), one row down,
+    /// or up on the world's last row; the angle (`+0x50`) is not written.
+    /// Row 63's who 2 army 5 on 9415 answered 0 with the muster on a
+    /// damaged, attacked building's cell + 1; theirs' is the city's.
     fn muster_fallback(&mut self, c: usize) {
         let p = self.sim.cities.cities[c].pos.cell();
         let h = self.sim.world.height();
