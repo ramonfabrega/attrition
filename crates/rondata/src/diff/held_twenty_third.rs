@@ -1491,7 +1491,32 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(16367),
         },
-        moved: None,
+        // Item 5216 (run2416, ranges from 4411): world 4415 -> 6583. On 4414
+        // a nuke closes who 2's building 2021, whose top row (y 220) does not
+        // block; theirs unblocks the template's 1-bytes alone
+        // (`mask_me@006312a0`), so the three tiles above it (56..58, 219),
+        // Dock 2023's water apron, keep `BAD_PATH` and cell 4874's `bad` 15,
+        // where ours unblocked the open row and read 12 (RECGAME §96).
+        moved: Some(super::held_out::Score {
+            states: 21684,
+            agreed: [
+                6584, 6624, 21684, 6596, 6635, 6595, 6584, 6600, 6661, 7164, 6819, 6583,
+            ],
+            first: &[
+                ("units", (6584, Some(363782520), 1021699074)),
+                ("builds", (6603, Some(3365641392), 2798165178)),
+                ("ammo", (6595, Some(1686028651), 4257988563)),
+                ("deaths", (6599, Some(2210505926), 2093065413)),
+                ("groups", (6595, Some(25787019), 1472297902)),
+                ("guys", (6584, Some(608706369), 2231967487)),
+                ("leaders", (6596, Some(131725113), 992278330)),
+                ("cities", (6628, Some(3113743281), 2963796912)),
+                ("items", (7164, Some(1316295084), 1322062254)),
+                ("goods", (6627, Some(3777118354), 2116173938)),
+                ("world", (6583, Some(3920855742), 1945731535)),
+            ],
+            over: Some(16367),
+        }),
     }),
     // run2411: row 123
     Some(super::held_out::FirstScore {
@@ -1516,7 +1541,33 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5217 (RECGAME §97): groups 2502 -> 21999 and units 2778 ->
+        // 21913, the row's first parting 2502 -> 21913 (units). On 2501
+        // who 4's script asks tech 558 twice while 557 researches; theirs'
+        // `can_queue` -> `could_queue` -> `can_make` refuses it on
+        // `type_avail` before `research_tech_with_cost@009ee700` pushes, so
+        // `last_group[4]` stays on the train's slot 1, where ours pushed the
+        // building `4/2005` again and read slot 0.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                21913, 21936, 24001, 23990, 23352, 21999, 21914, 21926, 21936, 23526, 23295, 21914,
+            ],
+            first: &[
+                ("units", (21913, Some(3935298074), 3443844730)),
+                ("builds", (21936, Some(3297876034), 3622597934)),
+                ("ammo", (21933, Some(1), 3835628585)),
+                ("deaths", (22203, Some(3612413474), 3594849822)),
+                ("groups", (21999, Some(347368477), 2889706667)),
+                ("guys", (21914, Some(3646892893), 2185702267)),
+                ("leaders", (21926, Some(2213742973), 3978234300)),
+                ("cities", (21936, Some(584420063), 818514658)),
+                ("items", (23526, Some(421148050), 418264464)),
+                ("goods", (23295, Some(2547801094), 2648726536)),
+                ("world", (21914, Some(1679988385), 1749587989)),
+            ],
+            over: None,
+        }),
     }),
     // run2412: row 143
     Some(super::held_out::FirstScore {

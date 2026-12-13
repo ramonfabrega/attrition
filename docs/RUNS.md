@@ -50400,3 +50400,66 @@ solve (`da 64525 db 60181`) has no one- or two-byte fit. The take: `zsh tools/pa
   theirs, with `near_o`/`near_who` (−1, −1) against (18, 1); who 1's Scout `1/18` (TI 79) `targeted` 0 against 1;
   group 258's `speed` 28 against 25. Item 5214's; with its build, 3389 to 5104 print 0 ranges.
 - Filed with `filerun.py run2414 heldout23-row043-ranges-3389-5104` (linked).
+## run2417 — parity held out, twenty-third, row 123's file to 5,000 with every line's ranges from 2498 (2026-12-12, item 5217, `att-5217`)
+
+`docs/journal/2026-12-12-item-5217.md`, `docs/RECGAME.md` §97. **What the disk could not answer**: row 123 parts on
+groups on 2502, and run2411 holds sums only. The take: `pass_takes.sh` on one row (`run2417
+item5212-row123-24000.rcx 5000 2502`), so `RNG_MASK=0xfff`, `RNG_FROM=2498`, `--end-frame 5000 --allow-early-end`.
+The end is past units' parting on 2778 and holds every line's ranges, inside the tracer's cap. Launched through
+`viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` exited 0 before it.
+
+- **The run**: pool lane 2, launched 18:09:10 −05:00, exited 18:15:40, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 5000, `ended_early` false, relaunched: none, page faults 0. Map 14, seed 12345. Disk 156 GB free
+  before, 142 GB after.
+- `takes_agree.py --of run2417`: against run2411, 5,001 frames shared, agreeing on every one to 4999.
+- `rontrace.ranges` 4,226,375,844 bytes in 4 pieces, SHA-256
+  `8f4ca620a23f440dd7605a393230ede07850a7f418829098eae6f567c242ed23`, every line on states 2499 to 5000;
+  `rontrace.log` 73,622,560 bytes, SHA-256 `3b4e2ba56dcea36ef06b9a8f283deb21cb7a079dee82072889e569510ab3c96e`,
+  and its sums file 19,766,080.
+- **Printed** (`print_ranges … item5212-row123-24000.rcx run2417/map-14 2498 2502 --all`): 2499 to 2501 agree. On
+  2502 one range parts, range 654, groups record −1: `last_group[0]` ours 256, theirs 257, who 4's slot 0 against
+  slot 1. Every slot record agrees. Item 5217's.
+- Filed with `filerun.py run2417 heldout23-row123-ranges-2498` (linked).
+## run2415 — parity held out, twenty-third, row 63's file to the original's close (9829) with every line's ranges from 7271 (2026-12-12, item 5215, `att-5215`)
+
+`docs/journal/2026-12-12-item-5215.md`, `docs/RECGAME.md` §95. **What the disk could not answer**: row 63 parts on
+units, ammo, groups, guys and world on 7275, and run2408 holds sums only. The take: `pass_takes.sh` on one row
+(`run2415 item5212-row063-24000.rcx 9829 7275`), so `RNG_MASK=0xfff`, `RNG_FROM=7271`, `--end-frame 9829
+--allow-early-end`, `cover=1`, launched through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in
+the background. `away.sh` exited 0 before it.
+
+- **The run**: pool lane 3, launched 18:03:11 −05:00, exited 18:19:23, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 9829, `ended_early` false, relaunched: none, page faults 0. Map 18, seed 12345. Disk 149 GB free
+  before, 127 GB after the take and 131 GB after `filerun.py`'s compression.
+- `takes_agree.py --of run2415`: against run2408, 9,830 frames shared, agreeing on every one to 9828.
+- `rontrace.ranges` 11,921,772,724 bytes in 12 pieces, SHA-256
+  `db4e0f97bb80f1852e61d83e0cfd11fbacbbf7a875fce42bdfaeaa89a8e8232b` (11.10 GiB on disk before the compression,
+  1.60 GiB after), every line on states 7272 to 9829; `rontrace.log` 2,816,067,296 bytes, SHA-256
+  `e4595d7fbf37600f2a684d1f8717412c09158766d0cbef165650fbf9bbfbae44`, and its sums file 21,059,584. Its coverage is
+  first entries only (window −1..−2).
+- **Printed** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 7271 7275 --all`): 7272 to 7274 agree. On
+  7275, 77 ranges part. The first in the walk is groups record 194 (who 3) `think_frame`, 7274 ours and 6978 theirs:
+  ours ran `Group::target_opportunity` for it on 7274 and theirs did not. Item 5215's.
+- Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
+## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
+
+`docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
+103's sums alone (East Indies, the seventh age's start, the Huge map with eight seats); the world line parts alone on
+4415, and the solve's twelve one-byte fits are candidates. The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/gates/item-5216 --wait 3600`, with `takes.tsv` holding `run2416
+item5212-row103-24000.rcx 4665 4415`; the launch line is `pass_takes.sh`'s own (`--end-frame 4665
+--allow-early-end`, `cover=1`, `RNG_FROM=4411`, `RNG_MASK=0xfff`).
+
+- **The run**: pool lane 2, launched 18:03:12 −05:00, exited 18:08:57 (344 s launch to exit), `waitrun.sh` exit 0,
+  `success` true, `last_frame` 4665, `ended_early` false, page faults 0. One relaunch: the first launch's Wine
+  exited before frame zero (`exit_before_frame_zero`, exit 5, after 2 s). Map 18, seed 12345. The console was idle
+  94,791 s before the launch (`away.sh`). Disk 149 GB free before, 153 after.
+- **The same game as run2410**: `takes_agree.py` over 4,666 shared frames, to 4664, agrees on every one.
+- `rontrace.ranges` 828,154,708 bytes, SHA-256
+  `f6163f2eb437067bceb66fc102b7f756ba19fbb4319001f23a1351c67df10a4a`; `rontrace.log` 836,718,944 bytes, SHA-256
+  `bc062a1374b956571c9f253102450547191d246a95db151a8ad2ca9d9b5af9c3`, and its sums file 20,222,144.
+- **Printed** (`print_ranges … item5212-row103-24000.rcx run2416/map-18 4411 4416`): 4411 to 4414 agree. On 4415 two
+  world ranges part: cell (14, 54)'s `bad` 12 ours and 15 theirs, and the `BAD_PATH` bit of tiles (56..58, 219),
+  `mask` high bytes 0x05 ours and 0x25 theirs. The solve's first fit (range 2643's `cell[7]`) is not among them.
+  Item 5216's; with its build, 4411 to 4665 print 0 ranges.
+- Filed with `filerun.py run2416 heldout23-row103-ranges-4411-4665` (linked).

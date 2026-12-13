@@ -4657,6 +4657,58 @@ fn a_city_s_close_remasks_the_other_cities_whole() {
     );
 }
 
+/// **An unmask unblocks the template's blocking tiles alone** (item 5216,
+/// `docs/RECGAME.md` §96): `BuildType::mask_me@006312a0`'s footprint walk
+/// hands `param_4` to `set_blocked_at` only where the template byte is 1;
+/// its other arm's `set_blocked_at(…, 0)` runs under `param_4 != 0`. An
+/// unblock clears each neighbour's `BAD_PATH` with no blocked neighbour
+/// left, so unblocking a non-blocking edge row wiped the tiles beside it.
+/// Row 103 of the twenty-third (run2416): a nuke closes who 2's building
+/// 2021, whose top row (y 220) does not block, and the three tiles above it
+/// (56..58, 219), Dock 2023's water apron, keep `0x2000` in the original's
+/// world line and their cell's `bad` 15. Ours read 12.
+#[test]
+fn an_unmask_unblocks_the_template_s_blocking_tiles_alone() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 1, 32, 32);
+    let store_t = sim.add_build_type(bt(Ident::Granary, None, "ean", 4, 4, 420, 1200, 0));
+    // The top row (v = 0) is open ground, the rest blocks.
+    let mut mask = vec![1u8; 16];
+    mask[..4].fill(0);
+    sim.tables.build_types[store_t].block_mask = mask;
+    let granary = sim.init_build(1, store_t, tile_pos(6, 6), false);
+    finish(&mut sim, granary);
+    let corner = sim.tile_corner(store_t, sim.buildings[granary].pos);
+    assert_eq!(
+        sim.world.tile_mask(corner) & tile::BLOCKED,
+        0,
+        "the top row is open"
+    );
+    assert!(
+        sim.world.tile_mask(Pos::new(corner.x, corner.y + 1)) & tile::BLOCKED != 0,
+        "the second row blocks"
+    );
+    // The tile above the open row, two rows from any blocked tile: a dock's
+    // apron put the bit there (row 103's Dock 2023).
+    let above = Pos::new(corner.x + 1, corner.y - 1);
+    sim.world.set_bad_path(above, true);
+    let cell = crate::world::World::cell_of_tile(above);
+    let bad = sim.world.cell_data(cell).bad;
+    sim.close_building(granary, false);
+    assert!(!sim.buildings[granary].alive, "the Granary closes");
+    assert!(
+        sim.world.tile_mask(Pos::new(corner.x, corner.y + 1)) & tile::BLOCKED == 0,
+        "its blocking tiles unblock"
+    );
+    assert_ne!(
+        sim.world.tile_mask(above) & tile::BAD_PATH,
+        0,
+        "the open row's unmask leaves the apron's bit"
+    );
+    assert_eq!(sim.world.cell_data(cell).bad, bad, "and the cell's count");
+}
+
 /// **A defeat's hand-over unmasks the old half and masks the new one**
 /// (item 5081, `docs/RECGAME.md` §25.9): `Leader::defeat_by@006d1c80`
 /// closes the old half with reason 0, which unmasks it, then calls
@@ -14999,6 +15051,76 @@ fn a_script_s_second_ask_for_a_tech_in_research_is_refused() {
     assert!(sim.researching(0, written_word));
     assert_eq!(ask(&mut sim), 0, "the second is `could_queue`'s refusal");
     assert_eq!(sim.buildings[lib].queue.items.len(), 1);
+}
+
+/// **A script's ask for a tech whose prerequisite is still in research
+/// pushes no group** (item 5217, `docs/RECGAME.md` §97).
+/// `ScenarioFuncSet::research_tech_with_cost@009ee700` calls
+/// `Groups::push_group` only when `BuildData::can_queue@0062da00` passes.
+/// That runs `could_queue@0062da50` → vslot `+0x198`, which is
+/// `BuildData::can_make@0062db10`, and `can_make` refuses on
+/// `LeaderData::type_avail(t, 1)` before its tech arm. Run2411's who=4
+/// asks 558 twice on 2501 while 557 researches. Theirs leaves
+/// `last_group` on the slot its train pushed. Ours pushed the library
+/// again and `queue_tech_with` refused after the push.
+#[test]
+fn a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group() {
+    use crate::ai::ai_host::ScriptHost;
+    use crate::ai::bhs::{Host, Value};
+    use crate::tech::{Line, TechTree, TypeDef};
+    let food = economy::Resource::Food.index();
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let library_t = tree.add(TypeDef::building("Library"));
+    let written_word = tree.add(TypeDef::epoch("Written Word", Line::Science, 0).at(library_t));
+    let literacy = tree.add(
+        TypeDef::plain("Literacy", 0)
+            .needs(0, written_word)
+            .at(library_t),
+    );
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.library].tree = Some(library_t);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let lib = sim.init_build(0, t.library, tile_pos(36, 32), false);
+    finish(&mut sim, lib);
+    sim.economy.ledgers[0].bucket[food] = 1_000;
+    let ask = |sim: &mut Sim, name: &str| {
+        ScriptHost { sim, who: 0 }
+            .call(
+                "research_tech_with_cost",
+                &[Value::Int(1), Value::Str(name.into())],
+            )
+            .unwrap()
+            .as_int()
+    };
+    assert!(ask(&mut sim, "Written Word") > 0, "the first ask queues it");
+    assert!(sim.researching(0, written_word));
+    let pushed = sim.orders.pushed.len();
+    let last = sim.orders.last_group[0];
+    // Another slot is the last pushed, as run2411's train left it.
+    sim.orders.last_group[0] = last + 1;
+    assert_eq!(
+        ask(&mut sim, "Literacy"),
+        0,
+        "`can_make`'s `type_avail` refuses it"
+    );
+    assert_eq!(
+        sim.orders.last_group[0],
+        last + 1,
+        "no push moved `last_group`"
+    );
+    assert_eq!(sim.orders.pushed.len(), pushed, "no group was seated");
+    assert!(!sim.researching(0, literacy));
+    // The control: with its prerequisite held, the same ask queues and pushes.
+    sim.tech[0].tech[written_word] = true;
+    assert!(ask(&mut sim, "Literacy") > 0, "available, it queues");
+    assert!(sim.researching(0, literacy));
+    assert_ne!(
+        sim.orders.last_group[0],
+        last + 1,
+        "and its push moves `last_group`"
+    );
 }
 
 /// **`find_nearby_target`'s siege-city arm** (item 3744, `docs/AI.md`
