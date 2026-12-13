@@ -50709,3 +50709,24 @@ item5212-row103-24000.rcx --end-frame 6590 --log-window 6578 6586 --tracer-def R
 
 **What it holds**: theirs' last writer of row 103's 6583 column, and the old `5/84`'s figure point, a Nuclear Missile's
 after its launch. Item 5224's.
+
+## run2443 — parity held out, twenty-third, row 103's file from 15420 to its close with every line's ranges (2026-12-13, item 5231, `att-5231`)
+
+`docs/journal/2026-12-13-item-5231.md`, `docs/RECGAME.md` §107. **What the disk could not answer**: run2420's ranges
+end at 12863, and run2410 holds row 103's sums alone past it; item 5227 moved the row to 15424. The take:
+`tools/pass_takes.sh` with one row (`run2443 item5212-row103-24000.rcx 21684 15424`): `--end-frame 21684
+--allow-early-end`, `RNG_FROM=15420`, `RNG_MASK=0xfff`. Pool lane 1, 08:00:51 to 08:27:37 (−05:00), `waitrun.sh`
+exit 0, receipt `last_frame` 21683, no relaunch, page faults 0. `away.sh` read 145,061 s idle before the launch.
+Disk 156 GB free before, 141 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 16,911,643,188 bytes, SHA-256 `7ec1509fd1b46745b325233f646510e3027d33791d323cf658af9f11ec87d751`,
+  from trace frame 15420 to the original's close on 21683, under the tracer's cap; split into 16 pieces and compressed
+  (15.75 GiB on disk before, 1.88 GiB after). `rontrace.log` 3,902,635,648 bytes, and its sums file 22,959,328.
+- **Against the file's other takes**: run2410 and run2420 (21,684 frames shared), run2416 (4,666) and run2423
+  (6,591), equal on every one.
+- **Printed** (`print_ranges … item5212-row103-24000.rcx run2443/map-18 15420 15424`): 15421 to 15423 agree. On 15424
+  19 ranges part, units and world: who 6's Flamethrower `o` 161 (TI 131) holds `attrition` 12 and `unit_masks` `0x80`
+  in ours and 0 in theirs; 14 cells keep `ROAD` and their tiles the road surface in ours alone; the fog planes part on
+  who 6's and who 7's bits. Who 7 is defeated by who 6 on the frame on both sides (leaders `flags` 3 → 65,
+  `defeated_by` 6). Item 5231's.
+- Filed with `filerun.py run2443 heldout23-row103-ranges-15420` (linked).
