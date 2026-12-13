@@ -1422,24 +1422,16 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // push takes who=6's Phalanxes 158, 197, 224 out of army 11's
         // record 419, and `Group::kill` recounts no army: army 11 still
         // counts four on 9813, so `6/43`'s `init_army` takes army 9, not
-        // 11 (RECGAME §114). Next: the units line on 21605.
+        // 11 (RECGAME §114). Item 5237: whole, every line 21605 or past ->
+        // 24001. The 21602 toggle clears `ai_off`, and the human's empty
+        // Transport Barge `0/92` (TI 320, sea) took a tail's move to
+        // (21912, 46488) on 21605 in ours alone: `Unit::think`'s block
+        // returns a human's unit without `0x40000` whatever `ai_off` reads
+        // (RECGAME §116).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                21605, 21635, 24001, 22087, 21901, 21630, 21607, 21626, 21711, 24001, 22852, 21607,
-            ],
-            first: &[
-                ("units", (21605, Some(1371760133), 105466808)),
-                ("builds", (21628, Some(2333535828), 2734288473)),
-                ("ammo", (21616, Some(270735232), 1971656162)),
-                ("deaths", (21884, Some(597520), 4988433)),
-                ("groups", (21620, Some(1817988496), 2832813457)),
-                ("guys", (21607, Some(3016165152), 104662925)),
-                ("leaders", (21626, Some(1376881170), 3881536017)),
-                ("cities", (21711, Some(3513754627), 2969871360)),
-                ("goods", (22852, Some(1813141595), 1807374423)),
-                ("world", (21607, Some(4170780862), 4184543422)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

@@ -1552,25 +1552,29 @@ impl Sim {
         // `if ((leader_flags & 4) != 0 || ai_off != 0)`, and its only
         // unconditional statement is the exit below it:
         // `if ((unit_masks & 0x40000) == 0) goto LAB_005f761a` — the
-        // function's return. The arms inside are the computer leader's
-        // alone (`uVar4 != 0` guards them), so for a human leader with the
-        // cheat on the block is exactly one thing: **a unit that is not
-        // AI-driven loses the whole tail** — `think_fish`,
-        // `think_merchant`, `think_scout`, `think_carry`, the army join.
-        // Everything above this line — the auto-attack arm,
-        // `think_peasant`, `think_caravan` — is untouched, which is what
-        // `docs/RUNS.md` run101–run105 measured as "auto-engage survives
-        // AI-off".
+        // function's return. `leader_flags & 4` is the **human** leader's
+        // word (`Nation::human`; the arms the block guards with
+        // `uVar4 != 0` are the human's auto-explore and spellcaster, below),
+        // so the block is entered by every human leader's unit **and** by
+        // every unit while the cheat is on, and a unit without `0x40000`
+        // loses the whole tail — `think_fish`, `think_merchant`,
+        // `think_scout`, `think_carry`, the army join. Everything above
+        // this line — the auto-attack arm, `think_peasant`,
+        // `think_caravan` — is untouched, which is what `docs/RUNS.md`
+        // run101–run105 measured as "auto-engage survives AI-off".
         //
-        // **Why the predicate is one term here and two there.** This crate
-        // has a single stand-in, `ai_driven(owner)`, for both of the
-        // original's words — `leader_flags & 4` on the leader and
-        // `unit_masks & 0x40000` on the unit. Substituting it for both,
-        // `(x || ai_off) && !x` is `ai_off && !x`, which is what stands.
-        // SEAM: the two are not the same word in the original — a human
-        // who leaves the auto-manage option on has citizens carrying
-        // `0x40000` under a leader that is not computer-controlled — so
-        // when a per-unit bit lands, this reverts to the two-term form.
+        // **The predicate has both terms** (item 5237, `docs/RECGAME.md`
+        // §116): `(human || ai_off) && !unit_masks & 0x40000`, the unit's
+        // bit [`Sim::unit_ai_bit`]. It once read `ai_off && !ai_driven`,
+        // taking `leader_flags & 4` for the computer's word, which let a
+        // human's unit into the tail whenever the cheat was off: row 53's
+        // empty Transport Barge `0/92` (`TypeIndex` 320, sea) took a
+        // tail's move on 21605, the first think after the second
+        // toggle (21602) cleared `ai_off`, where theirs stood.
+        // SEAM: a human who leaves the auto-manage option on has citizens
+        // carrying `0x40000` under a leader that is not computer-controlled
+        // (`leader_flags & 0xc == 0xc`); this crate keeps no such leader, so
+        // `unit_ai_bit` answers false for every human's unit.
         // **The human block's auto-explore** (`think@005f6e40:208`–`261`,
         // item 4291, `docs/SCOUT.md` §13 item 8): inside the block a human
         // leader enters, a unit with `unit_masks & 0x100` calls
@@ -1613,7 +1617,9 @@ impl Sim {
         {
             self.units[u].explore_queued = false;
         }
-        if self.ai.ai_off && !self.ai_driven(self.units[u].owner) {
+        let owner = self.units[u].owner;
+        if (self.cities.nation[owner as usize].human || self.ai.ai_off) && !self.unit_ai_bit(owner)
+        {
             return;
         }
         // **The tail's own cadence gate** (§2.4 step 5), the second of the

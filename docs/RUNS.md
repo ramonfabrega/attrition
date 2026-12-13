@@ -50898,3 +50898,23 @@ Disk 156 GB free before, 141 after. Map 18, seed 12345.
   who 6's and who 7's bits. Who 7 is defeated by who 6 on the frame on both sides (leaders `flags` 3 → 65,
   `defeated_by` 6). Item 5231's.
 - Filed with `filerun.py run2443 heldout23-row103-ranges-15420` (linked).
+## run2444 — parity held out, twenty-fourth, row 53's file to 24,000 with every line's ranges from 21601 (2026-12-13, item 5237, `att-5237`)
+
+`docs/journal/2026-12-13-item-5237.md`, `docs/RECGAME.md` §116. **What the disk could not answer**: run2434's ranges
+end at the tracer's 20 GiB cap before 21600, and run2426 holds row 53's sums alone past it; item 5235 moved the row to
+21605, where the driver's solve fits no one or two bytes (1,268 records changed). The take: item 5229's line
+(`~/Library/Caches/attrition/gates/item-5237/take.sh`) with `RNG_FROM=21601`, `RNG_MASK=0xfff`, `--end-frame 24000
+--allow-early-end --stall-seconds 600`, `RON_LANE_WAIT=3600`; `away.sh` exit 0 first (14,310 s idle).
+- **The run**: pool lane 1, launched 15:26:11 −05:00, exited 15:55:51 (1,780 s), exit 0, `success` true, relaunched:
+  none, page faults 0. 24,001 frames, to 24,000. Map 18 (East Indies), seed 12345. Disk 119 GB free before, 112 after
+  the wait, 120 after compression.
+- Filed with `filerun.py run2444 heldout24-row053-ranges21601` (linked). `rontrace.log` 4,961,319,680 bytes, and its
+  sums file 23,333,312. `rontrace.ranges` 9,932,691,188 bytes in 10 pieces, SHA-256
+  `fc610d3c85c0c02d4807cc20557c016220b130f920cb2c3e162ee543f7e6dd9f`, compressed from 9.27 GiB to 1.28 GiB on disk.
+- **Printed** (`print_ranges … item5218-row053-24000.rcx run2444/map-18 21601 21606`): 21601 holds no set; 21602 to
+  21604 agree. On 21605 units record 92 parts: who 0's Transport Barge `0/92` (`TypeIndex` 320, sea) at (20243,
+  66060) holds a `MOVE_TO` (21912, 46488) in ours (`orders.count` 1, `dest_angle` 52953088, `orders_x`/`orders_y`
+  21912/46488) and none in theirs (`dest_angle` −628359168, `orders_x`/`orders_y` 20243/66060).
+
+**What it holds**: row 53's last leaf and the row whole past it: after item 5237's build, `print_ranges … 21601 24000`
+prints `0 ranges differ`. Item 5237's.

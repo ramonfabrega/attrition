@@ -12103,12 +12103,47 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 116. Reserved for the next item on the parity track
+## 116. Parity held out, twenty-fourth: row 53 from 21605, a human's unit takes no think tail with the cheat off (item 5237)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the second age's start, run2426 (24,001 states), `item5218-row053-24000.rcx`, read on run2444's ranges
+(`RNG_FROM=21601`, to 24,000). **Score: row 53 whole**, every line 24,001 of 24,001: units 21605, guys and world
+21607, ammo 21616, groups 21620, leaders 21626, builds 21628, cities 21711, deaths 21884 and goods 22852, each →
+none; walls and items were whole already. The twenty-fourth reads 7 of 8 on the tree after it.
+
+**The leaf.** `print_ranges … run2444/map-18 21601 21606`: units record 92 parts on 21605. It is who 0's Transport
+Barge `0/92` (`TypeIndex` 320, sea), empty, standing at (20243, 66060) since 20891. Ours holds a `MOVE_TO` (21912,
+46488): `orders.count` 1, `dest_angle` 52953088, `orders_x`/`orders_y` 21912/46488. Theirs holds no order:
+`dest_angle` −628359168, `orders_x`/`orders_y` 20243/66060. Every other field agrees, and on 21606 the path and
+`idle` (0 ours, 53 theirs) follow.
+
+**Which side acted.** Ours did; ours' watch (`RON_DEBUG_UNIT=0/92`) shows the order appear on 21605 with no package
+for the barge. Who 0 is the battery's human. Its file carries the `toggled` kind twice, a `CheatAiToggle` on 10202
+and again on 21602, so `ai_off` reads true from 10202 and false again from the tick that consumes 21602's package.
+The barge's `(o + frame) & 31` phase is 0 on 21604 (92 + 21604 = 21696). So 21604 is the first think after the cheat
+cleared, and ours' tail moved it (which arm of the tail was not read; the barge is a `CARRY` type, so
+`think_carry` is the likely one).
+
+**The term.** `Unit::think@005f6e40` at `LAB_005f730d` reads `uVar4 = leader_flags & 4`. It enters the block when
+`uVar4 != 0 || ai_off != 0`, and runs the arms that `uVar4 != 0` guards: the human's auto-explore (`think_scout`) and
+the spellcaster turn. Then `if ((unit_masks & 0x40000) == 0) goto LAB_005f761a`, the function's return.
+`leader_flags & 4` is the human's word (`Nation::human`; `docs/INPUT.md` §11.4 measured it set on who 0, the human),
+and `0x40000` is set only for a leader that is not a plain human. So a human's unit never reaches the tail
+(`think_fish`, `think_merchant`, `think_carry`, `think_scout`, the army join), whatever `ai_off` reads. Ours read the
+block as `ai_off && !ai_driven(owner)`, which took `leader_flags & 4` for the computer's word. A human's unit got the
+tail whenever the cheat was off, and no capture before this one gave a human a unit the tail moves.
+
+**The build.** `Sim::work`'s gate (`crate::orders::think`) is now `(human || ai_off) && !unit_ai_bit(owner)`, both of
+the original's terms. Under it, `print_ranges … 21601 24000` prints `0 ranges differ`, and the score test prints row
+53 `agreed [24001; 12]`, `first []`. `repin_held.py --row 53 --write` re-pinned it.
+
+**The killer.** `a_human_s_boat_takes_no_tail_with_the_cheat_off` (`crate::units::think::fish::tests`). An unpacked
+fishing boat on its 1,024-frame look, with fish five cells off, walks to the fish for a computer and stands for a
+human, with the cheat on and with it off. Under `tools/mutate.py`, the old one-term predicate failed it at the
+human-with-the-cheat-off assert (`mutation: held — zsh exited 101`), the only red of the 80 `think` tests.
+
+**What is not established.** A human leader with the auto-manage option (`leader_flags & 0xc == 0xc`) has units
+carrying `0x40000`, and they take the tail. No lobby this crate mints seats one, so `unit_ai_bit` answers false for
+every human's unit (the `SEAM` at the gate).
 
 ## 117. Parity held out, twenty-third: row 103 from 15898, a conquered player's planes die and its later units keep the AI bit (item 5238, the first act)
 
