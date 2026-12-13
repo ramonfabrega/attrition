@@ -11370,12 +11370,51 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 103. Reserved for the next item on the parity track
+## 103. Parity held out, twenty-third: row 103 from 6583, a missile's launch is the missile's whole `Unit::process` (item 5224, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **The take**: run2423, a packet at logger frame 6582. **No build:
+the first act landed alone, past 200 k** (DECISIONS 134 §9). The score is unmoved.
+
+**Theirs sets the column too, and a later call clears it.** `step4.py --entry 6ed2a0 --then 6ed430 --then 732700
+--then 6f3b00 --then 65dce0 --then 65db70 --watch 3e9cce7c+0xc:32` watches block (82, 37)'s body (the block at
+`GameAccess::world` `0xc06188` → `+0x134` cell `(37·90 + 82)·0x1c` → `+0x18`). At instruction ~5.76 M the Transport
+Galleon `5/70`'s `move_unit((1317, 600) → (1316, 600), 3)` clears column 1320 and sets column 1313's rows 597 to 603,
+as ours does (§100). At ~6.26 M the Shock Infantry `5/102` punches its hole. At ~8.93 M a third `move_unit` clear pass
+writes 0 over columns 1312 and 1313: `(1306, 601) → (1376, 544)`, size 7.
+
+**That call is a birth into a reused slot** (`docs/COLLISION.md` §23). `--hook 5f8d20` names it:
+`Objects::init_unit` → `Unit::init` → `Unit::set_new_location(66072, 26136, 1, 1)` → `Guy::set_new_location`, for
+who 5's new `5/84`, a Battleship (record 299, `TypeIndex` 349, `coll_size` 7). The reused guy 0 (`0x3eb9faec`) still
+holds its last occupant's point, (62691, 28858) = unit cell (1306, 601). Its 15×15 clear reaches column 1313. Ours
+makes the same rebirth move (`add_unit` → `coll_rebirth`) from the retained `movement.body.pos`.
+
+**The value diff** (a probe behind `RON_PROBE_5224`, three commits reverted whole):
+
+| | the old `5/84`'s figure at the rebirth | unit cell | the clear's columns |
+|---|---|---|---|
+| ours | (62592, 28800) | (1304, 600) | 1297 to 1311 |
+| theirs | (62691, 28858) | (1306, 601) | 1299 to **1313** |
+
+**The old `5/84` is a Nuclear Missile** (record 265, `TypeIndex` 315), the silo's on 6312. Ours' launch, for every
+missile in the window (6312, 6457, 6459, 6561, 6581): `come_out` puts unit and figure on the silo's point, then
+`work` → `do_air_attack_ground` → `plane_air_physics` moves the unit (+75, +34) and the missile fires and dies in the
+same call. The unit ends on (62691, 28858) and the figure stays on the silo, (62592, 28800).
+
+**Theirs' term.** `Building::do_missile_launch@00622670` ends `Unit::come_out(m, 0)` and then vslot `+0x9c` on the
+missile. By `vtables.txt` that is `Unit::process`, not `Unit::work` (`+0x188`). `Unit::process@00610bc0` runs the
+`+0x188` think and then `Guy::process` over the guy array, with no test between them (the dead arm item 1191 read,
+`crate::units::process`). `do_air_physics` sets the point with `set_new_location(x, y, 0, 1)`, which writes guy 0's
+`des` (`+0x5c`, `+0x60`) and not its point. So the figure walks onto `des` in the `Guy::process` after the missile's
+death. Ours calls `self.work(u, frame)` (`crate::air::Sim::do_missile_launch`).
+
+**The build, for the next item.** Make the launch's tail the missile's `process_unit`, or the narrow form: the dead
+arm's figure step after `work`. The full form also runs the head's countdowns (`recharging`, `full`, `waiting`,
+`healing`) and the phase checks before the think, as theirs does. Check `recharging` first: `do_air_attack_ground`
+returns on it. Measure row 103 on both forms.
+
+**What is not established.** Whether the guy's `Guy::move` lands exactly on `des` for the missile. Theirs' point
+equals ours' unit point, which says it does on this frame. Whether the full `Unit::process` parts any other row's
+missile.
 
 ## 104. Reserved for the next item on the parity track
 
