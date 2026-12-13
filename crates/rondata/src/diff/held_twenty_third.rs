@@ -1466,16 +1466,17 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // unlinked; `Army::close@006f8ea0` halts only a record whose
         // `army` names it, so theirs keeps `form` 0 where ours halted it
         // to -1 (RECGAME §98).
+        // Item 5225: units, groups, guys 9455, 9455, 9485 -> whole; the
+        // row is whole to the original's close (9829). On 9415 who=2 army
+        // 5's `do_transporting` search answered 0 with its muster on a
+        // damaged, attacked building's cell, (26, 46) + 1;
+        // `Army::do_transporting@006f4690:108`-`:122` then puts it on the
+        // city's own cell, (26, 48) + 1, and the forming move on 9454 sends
+        // group 155 to `oy` 37824 where ours sent 36288 (RECGAME §104).
         moved: Some(super::held_out::Score {
             states: 9830,
-            agreed: [
-                9455, 9830, 9830, 9830, 9830, 9455, 9816, 9830, 9830, 9830, 9830, 9830,
-            ],
-            first: &[
-                ("units", (9455, Some(336196317), 1065209407)),
-                ("groups", (9455, Some(481443234), 3096133032)),
-                ("guys", (9485, Some(2385318976), 2058949624)),
-            ],
+            agreed: [9830; 12],
+            first: &[],
             over: None,
         }),
     }),
