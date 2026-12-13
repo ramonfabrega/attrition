@@ -8521,6 +8521,48 @@ fn an_idle_melee_and_ranged_type_searches_at_its_second_range() {
     }
 }
 
+/// **A melee-and-ranged searcher takes nothing of the sea** (item 5220,
+/// `docs/RECGAME.md` §95; `Object::find_nearby_target@00648da0:65`–`71`,
+/// `:328`–`:331`): `local_50` is a unit searcher whose type carries
+/// `unit_flags & 0x400`, and with it a candidate whose type's `+0x218` is
+/// 1 is skipped before `check_target`, so neither the find nor `near` is
+/// written. The cavalry archer's call (`param_4`) is exempt. Row 63's
+/// 7275: the Culverin Mahout `3/109` (TI 264) takes nothing where ours
+/// took the Man o' War `2/57` (TI 344). A land foe is still taken, and an
+/// unflagged searcher takes the ship.
+#[test]
+fn a_melee_and_ranged_searcher_takes_nothing_of_the_sea() {
+    for (flagged, sea, cavarch, taken) in [
+        (true, true, false, false),
+        (true, false, false, true),
+        (false, true, false, true),
+        (true, true, true, true),
+    ] {
+        let (mut sim, ty) = at_war();
+        let mut mine = sim.tables.unit_types[ty].clone();
+        if flagged {
+            mine.cols.unit_flags |= uflags::MELEE_AND_RANGED;
+        }
+        let mine = sim.add_unit_type(mine);
+        let mut theirs = sim.tables.unit_types[ty].clone();
+        if sea {
+            theirs.combat.domain = Domain::Sea;
+        }
+        let theirs = sim.add_unit_type(theirs);
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, mine, at);
+        let foe = put(&mut sim, 1, theirs, Pos::new(at.x + 600, at.y));
+        let found = sim.find_nearby_target_as(Obj::Unit(me), 0x1000, 0, cavarch);
+        let case = format!("flagged {flagged}, sea {sea}, cavarch {cavarch}");
+        assert_eq!(found == Some(Obj::Unit(foe)), taken, "{case}: {found:?}");
+        assert_eq!(
+            sim.units[me].near == Some(Obj::Unit(foe)),
+            taken,
+            "{case}: near"
+        );
+    }
+}
+
 /// **A mandatory attack chases where a found one re-searches**
 /// (`Unit::fight@005fd4d0:1051`, `5fe108`/`5fe135`; item 2864): a
 /// packer's out-of-range attack carrying `mandatory` (`fight`'s third
