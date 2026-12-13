@@ -348,7 +348,9 @@ pub struct GroupState {
     /// ([`Sim::army_take_index_record`]); the record names the army it was
     /// taken from until a claim (`march_to_target`, `send_here`,
     /// `do_forming`) writes the taker's number. `None` when the holder is
-    /// linked or the record reads −1.
+    /// linked or the record reads −1. **On a [`crate::groups::group::Pushed`]
+    /// seat**, the army a record `Army::init` took over still names (item
+    /// 5229, `docs/RECGAME.md` §109).
     pub names: Option<i16>,
     /// `+0x4a who` **reads 0**: `Group::clear@00713e80` wrote it, and
     /// neither `copy_group` nor a `Group::add@00714350` has written the

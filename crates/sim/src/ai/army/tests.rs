@@ -692,6 +692,39 @@ fn put(sim: &mut Sim, who: Player, ty: usize, p: Pos) -> usize {
     sim.add_unit(u)
 }
 
+/// **A record `Army::init` takes over still names its army** (item 5229,
+/// `docs/RECGAME.md` §109): with all sixteen slots valid, `init_army`
+/// re-initialises the one with fewest units, and `Army::init@006f9000`
+/// writes no group's `army` (`+0x8`). The old group stays on its pool
+/// index naming the army `Army::add_group@006f8c00` wrote — run2434's
+/// records 411, 420 and 423 read `army` 13 on 9689 — while the unit is in
+/// no army (`Object::get_army` asks the army's own list).
+#[test]
+fn a_record_army_init_takes_over_still_names_the_army() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let mut first = Vec::new();
+    for i in 0..SLOTS as i32 {
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x2000 + i * 0x200, 0x3000));
+        sim.army_add_unit(1, slot, u);
+        first.push((slot, u));
+    }
+    let (slot, old) = first[SLOTS - 1];
+    let pool = sim.ai.armies[1].list[slot]
+        .group
+        .pool
+        .expect("a pushed group");
+    let id = 64 + usize::from(pool);
+    assert_eq!(sim.group_slot_image(id).0[1], slot as i64, "linked before");
+    let again = sim.init_army(1, Some(c));
+    assert_eq!(again, slot, "the fewest units, ties to the later slot");
+    let (f, members) = sim.group_slot_image(id);
+    assert_eq!(members.len(), 1, "the old group keeps its member");
+    assert_eq!(f[1], slot as i64, "and its record still names the army");
+    assert_eq!(sim.army_of(old), None, "while the unit is in no army");
+}
+
 /// **`Army::normalize` puts the group's cap back to its leader's
 /// speed** (`docs/AI.md` §161): it calls `Group::normalize@00711540`
 /// on each of the army's groups, and that ends with `speed =

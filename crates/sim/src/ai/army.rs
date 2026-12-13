@@ -275,10 +275,22 @@ impl Sim {
         // it (twenty-fourth pass, group 4; A5 #10). The crate's pool record
         // carries no `army` back-pointer, so the seat is the orphan's, the
         // same one `close_army` leaves — without its halt.
+        //
+        // **And the record still names the army** (item 5229,
+        // `docs/RECGAME.md` §109): `init` writes no group's `army` (`+0x8`),
+        // so a linked record keeps the number `Army::add_group@006f8c00`
+        // wrote. `Object::get_army@00649d70` asks `Army::member` on the
+        // army's own list, so the stale number moves no membership; the
+        // record prints it. Row 53's who=6 re-inits army 13 four times on
+        // 9688 (units 67, 141, 186, 200), and run2434's records 411, 420
+        // and 423 read `army` 13 where this crate wrote −1.
         if self.ai.armies[who as usize].list[slot].valid {
             let old = &mut self.ai.armies[who as usize].list[slot];
             let list = std::mem::take(&mut old.units);
-            let state = std::mem::take(&mut old.group);
+            let mut state = std::mem::take(&mut old.group);
+            if !state.unlinked {
+                state.names = Some(old.army);
+            }
             self.seat_closed_group(who, list, state);
         }
         let mut a = Army::empty(slot, who);
@@ -593,6 +605,7 @@ impl Sim {
                 crate::groups::group::GroupState {
                     pool: Some(s),
                     unlinked: false,
+                    names: None,
                     ..prev
                 }
             } else {
