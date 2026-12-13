@@ -50664,6 +50664,29 @@ The take: item 5212's line with `~/ron-golden/run2431` and `--stall-seconds 600`
   528,840,448 bytes, SHA-256 `7872e5453d176c057d9883ae859725308dccd19110fe061e337176c534001128`.
 
 **What it holds**: `diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, `TWENTY_FOURTH_SCORES[7]`: all twelve lines whole on 24,001 states, to 24,000.
+
+## run2433 — parity held out, twenty-fourth, row 133's file to the original's close with every line's ranges from 7721 (2026-12-13, item 5228, `att-5228`)
+
+`docs/journal/2026-12-13-item-5228.md`, `docs/RECGAME.md` §108. **What the disk could not answer**: row 133 parts on
+units and builds on 7725, and run2430 holds sums only. The take: `pass_takes.sh` on one row (`run2433
+item5218-row133-24000.rcx 20235 7725`), so `RNG_MASK=0xfff`, `RNG_FROM=7721`, `--end-frame 20235 --allow-early-end`,
+the end the original's close; the record ends at the tracer's 20 GiB cap. Launched through `viadriver.sh
+golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` exited 0 before it (idle 149,635 s).
+
+- **The run**: pool lane 1, launched 09:17:05 −05:00, exited 09:51:52, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 20235, relaunched: none, page faults 0. Map 7 (Great Sahara), seed 12345. Disk 148 GB free before,
+  104 GB after, 120 GB after the record's compression.
+- `takes_agree.py --of run2433`: against run2430, 20,236 frames shared, agreeing on every one to 20234.
+- `rontrace.ranges` 21,473,650,176 bytes in 20 pieces (3.06 GiB on disk after `filerun.py`), SHA-256
+  `7a9a1f85213da5455e06c5226cf25e2f09b9271ab53155c603a4f25b2fa286d0`, every line on states 7722 to 12748;
+  `rontrace.log` 5,151,150,432 bytes, SHA-256 `c62494e3aa245a44a27e8af525de8abfd723b09b2456f2887a77f492b5706342`,
+  and its sums file 21,587,872 bytes.
+- Filed with `filerun.py run2433 heldout24-row133-ranges-7721` (linked).
+- **Printed** (`print_ranges … item5218-row133-24000.rcx run2433/map-7 7721 7727`): 7722 to 7724 agree on every
+  line. On 7725 units record 2 (who 3, slot 21, `TypeIndex` 50, a Citizen) parts: `orders.count` 2 ours, 1 theirs;
+  `order.type` 1 then 13 (`MOVE_TO`, `REPAIR` on `3/2057`) ours, 7 (`GATHER` on `3/2030`) theirs; `gather_down` −1
+  ours, 194 theirs; and builds record 2030's `gather_down` 194 ours, 2 theirs. Item 5228's.
+
 ## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
 
 `docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges
@@ -50837,3 +50860,41 @@ The take: item 5218's line with `~/ron-golden/run2442` and `--stall-seconds 600`
   124,231,968 bytes, SHA-256 `89bc2201f43e967f5e195eee45d4443c0e4641a1746ff5dc71f3e7444702f5f9`.
 
 **What it holds**: scored by `held_twenty_fifth::`, pinned as found by item 5230.
+## run2434 — parity held out, twenty-fourth, row 53's file to 24,000 with every line's ranges from 9685 (2026-12-13, item 5229, `att-5229`)
+
+**What the disk could not answer**: run2426 holds row 53's sums alone (East Indies, the second age's start, the Huge
+map with eight seats). The groups line first parts on 9689 there, and the solve names seventeen changed records, which
+are candidates rather than the parting. The take: item 5218's line with `--tracer-def RON_RANGES --tracer-def
+RNG_MASK=0xfff --tracer-def RNG_FROM=9685`, `--end-frame 24000 --allow-early-end --stall-seconds 600`
+(`~/Library/Caches/attrition/gates/item-5229/take.sh`, `away.sh` exit 0 before the launch, `RON_LANE_WAIT=3600`).
+- **The run**: pool lane 2, launched 09:17:22 −05:00, exited 09:54:59 (2,258 s), exit 0, `success` true, relaunched:
+  none, page faults 0. 24,001 frames, to 24,000. Map 18 (East Indies), seed 12345. Disk 159 GB free before, 104 after,
+  before compression.
+- Filed with `filerun.py run2434 heldout24-row053-ranges9685` (linked). `rontrace.log` 4,960,141,408 bytes, and its
+  sums file 23,334,144. `rontrace.ranges` 21,474,085,520 bytes in 20 pieces, to the tracer's 20 GiB cap, SHA-256
+  `da470899c8c78ad45205217746258529fe401205af56977bc26b8f01c483fdd4`, compressed from 20.00 GiB to 2.79 GiB on disk.
+- **Printed** (`print_ranges … item5218-row053-24000.rcx run2434/map-18 9686 9689`): 9686 to 9688 agree. On 9689 three
+  group records part: 411, 420 and 423 (who 6) read `army` 13 theirs and −1 ours.
+
+**What it holds**: row 53's groups leaf on 9689 and the next parting past it, record 414 on 9814 (`army` 9 theirs,
+11 ours). Item 5229's.
+## run2443 — parity held out, twenty-third, row 103's file from 15420 to its close with every line's ranges (2026-12-13, item 5231, `att-5231`)
+
+`docs/journal/2026-12-13-item-5231.md`, `docs/RECGAME.md` §107. **What the disk could not answer**: run2420's ranges
+end at 12863, and run2410 holds row 103's sums alone past it; item 5227 moved the row to 15424. The take:
+`tools/pass_takes.sh` with one row (`run2443 item5212-row103-24000.rcx 21684 15424`): `--end-frame 21684
+--allow-early-end`, `RNG_FROM=15420`, `RNG_MASK=0xfff`. Pool lane 1, 08:00:51 to 08:27:37 (−05:00), `waitrun.sh`
+exit 0, receipt `last_frame` 21683, no relaunch, page faults 0. `away.sh` read 145,061 s idle before the launch.
+Disk 156 GB free before, 141 after. Map 18, seed 12345.
+
+- `rontrace.ranges` 16,911,643,188 bytes, SHA-256 `7ec1509fd1b46745b325233f646510e3027d33791d323cf658af9f11ec87d751`,
+  from trace frame 15420 to the original's close on 21683, under the tracer's cap; split into 16 pieces and compressed
+  (15.75 GiB on disk before, 1.88 GiB after). `rontrace.log` 3,902,635,648 bytes, and its sums file 22,959,328.
+- **Against the file's other takes**: run2410 and run2420 (21,684 frames shared), run2416 (4,666) and run2423
+  (6,591), equal on every one.
+- **Printed** (`print_ranges … item5212-row103-24000.rcx run2443/map-18 15420 15424`): 15421 to 15423 agree. On 15424
+  19 ranges part, units and world: who 6's Flamethrower `o` 161 (TI 131) holds `attrition` 12 and `unit_masks` `0x80`
+  in ours and 0 in theirs; 14 cells keep `ROAD` and their tiles the road surface in ours alone; the fog planes part on
+  who 6's and who 7's bits. Who 7 is defeated by who 6 on the frame on both sides (leaders `flags` 3 → 65,
+  `defeated_by` 6). Item 5231's.
+- Filed with `filerun.py run2443 heldout23-row103-ranges-15420` (linked).

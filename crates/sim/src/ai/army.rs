@@ -268,17 +268,18 @@ impl Sim {
 
     /// `Army::init`: the muster point one cell south of the city (§2).
     fn army_init(&mut self, who: Player, slot: usize, city: Option<usize>) {
-        // `Army::init@006f9000` writes only `ArmyData`'s own fields (`list[]`
-        // to −1, `num_groups` to 0) and touches no group: when all sixteen
-        // slots are valid and the one with fewest units is taken over, the
-        // old army's group stays in the pool with its members still naming
-        // it (twenty-fourth pass, group 4; A5 #10). The crate's pool record
-        // carries no `army` back-pointer, so the seat is the orphan's, the
-        // same one `close_army` leaves — without its halt.
+        // `Army::init@006f9000` writes only `ArmyData`'s own fields and no
+        // group: when all sixteen slots are valid and the fewest-units one is
+        // taken over, its group stays in the pool as the orphan `close_army`
+        // leaves, without the halt (twenty-fourth pass, group 4; A5 #10),
+        // and a linked record still names the army (item 5229, RECGAME §109).
         if self.ai.armies[who as usize].list[slot].valid {
             let old = &mut self.ai.armies[who as usize].list[slot];
             let list = std::mem::take(&mut old.units);
-            let state = std::mem::take(&mut old.group);
+            let mut state = std::mem::take(&mut old.group);
+            if !state.unlinked {
+                state.names = Some(old.army);
+            }
             self.seat_closed_group(who, list, state);
         }
         let mut a = Army::empty(slot, who);
@@ -593,6 +594,7 @@ impl Sim {
                 crate::groups::group::GroupState {
                     pool: Some(s),
                     unlinked: false,
+                    names: None,
                     ..prev
                 }
             } else {

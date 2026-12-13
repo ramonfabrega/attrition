@@ -604,6 +604,16 @@ impl Sim {
         self.sync_has_city(owner);
         self.cities.lost_city_stamp[owner as usize] = Some(self.frame);
         self.remove_source_of_city(c);
+        // **`lost_a_city` runs before the member walk** (item 5232,
+        // `docs/RECGAME.md` §111): `City::close@00737550` clears the alive
+        // bit (`:87`), calls `Leader::lost_a_city` (`:88`), and only then
+        // walks the member chain writing each member's `+0x72` −1 (`:97`).
+        // A defeat that call reaches closes the loser's buildings while they
+        // still hold this city, so each close's ring arm ("otherwise, and in
+        // a city", `docs/ROADS.md` §3) takes its widened ring away (row 103's
+        // 15424: who 7's fall strips 14 cells' `ROAD` in theirs). The walk
+        // below re-homes what the defeat left attached.
+        self.lost_a_city(owner, was_capital, captor);
         let members = std::mem::take(&mut self.cities.cities[c].members);
         for m in members {
             self.buildings[m].city = None;
@@ -611,7 +621,6 @@ impl Sim {
                 self.find_city(m);
             }
         }
-        self.lost_a_city(owner, was_capital, captor);
         self.close_city_caravans(c);
         self.sync_pop_cities();
         self.sync_territory();

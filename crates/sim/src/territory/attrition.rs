@@ -272,7 +272,10 @@ pub struct PlayerState {
     pub take_disabled: bool,
     /// Set by a scenario: this player's territory inflicts none.
     pub give_disabled: bool,
-    /// Whether the player slot is in use and initialised.
+    /// Whether the player slot is in use and its leader not defeated
+    /// (`leader_flags & 1` and `& 2`). The stored record keeps its default;
+    /// [`crate::Sim::attrition_for`] writes it from `leaders.defeated` at the
+    /// read (item 5232).
     pub active: bool,
     /// Whether the player holds Foraging tier 1, which makes idle units immune.
     pub foraging_1: bool,

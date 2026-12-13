@@ -1532,22 +1532,28 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // (founder 5) sets it a Town whatever its level: `type` 415 both
         // sides on 12136, where ours kept 416, `gpiece` 56629, and the
         // leader's per-type counts one Town more and one Major City less.
+        // Item 5232 (RECGAME §111): units 15424 -> 15898, world still 15424
+        // (fog planes). Who 7 falls to who 6 on 15424: a defeated ground
+        // owner exempts attrition, so Flamethrower 6/161's `attrition` is 0
+        // both sides (ours 12); and `City::close` runs `lost_a_city` before
+        // its member walk, so the defeat's hand-overs take their rings and
+        // the 14 cells' `ROAD` goes as in theirs (19 ranges -> 3).
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                15424, 15448, 21684, 15442, 15445, 15439, 15433, 15437, 15443, 21684, 16504, 15424,
+                15898, 15922, 21684, 15898, 15945, 15921, 15898, 15898, 15911, 21684, 18185, 15891,
             ],
             first: &[
-                ("units", (15424, Some(1118326915), 17911799)),
-                ("builds", (15443, Some(2486747756), 3536372456)),
-                ("ammo", (15433, Some(3945838885), 2464987511)),
-                ("deaths", (15444, Some(2156817780), 2161208693)),
-                ("groups", (15438, Some(3819259321), 878724538)),
-                ("guys", (15433, Some(92109665), 2571467468)),
-                ("leaders", (15437, Some(2269544568), 2035449974)),
-                ("cities", (15443, Some(257433393), 374480708)),
-                ("goods", (16504, Some(1442865864), 935355076)),
-                ("world", (15424, Some(2599952715), 3933564186)),
+                ("units", (15898, Some(3497070543), 2771439251)),
+                ("builds", (15903, Some(2863820590), 3266277171)),
+                ("ammo", (15898, Some(802121406), 2830657357)),
+                ("deaths", (15945, Some(531293804), 963377254)),
+                ("groups", (15907, Some(3096909381), 2099713624)),
+                ("guys", (15898, Some(111749509), 2120751599)),
+                ("leaders", (15898, Some(329803493), 708404961)),
+                ("cities", (15907, Some(2755794578), 2567050868)),
+                ("goods", (17123, Some(935355076), 2619368148)),
+                ("world", (15424, Some(4165080299), 3933564186)),
             ],
             over: None,
         }),

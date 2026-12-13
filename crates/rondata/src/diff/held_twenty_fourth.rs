@@ -1416,7 +1416,32 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5229: groups 9689 -> 9814 (`agreed` 9689 -> 9814), the other
+        // eleven lines unchanged. On 9688 who=6's idle units each find no
+        // local army and `init_army` re-inits army 13 four times (units 67,
+        // 141, 186, 200); `Army::init@006f9000` writes no group's `army`,
+        // so records 411, 420 and 423 keep 13 (RECGAME §109). Next:
+        // record 414's join on 9813 into army 9 theirs, 11 ours.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                9815, 9829, 24001, 9989, 10890, 9814, 9815, 9816, 9850, 23674, 10036, 9815,
+            ],
+            first: &[
+                ("units", (9815, Some(1004784526), 3272714403)),
+                ("builds", (9829, Some(4114140272), 1771752895)),
+                ("ammo", (9816, Some(1174079832), 820643973)),
+                ("deaths", (9824, Some(4081033932), 3860374219)),
+                ("groups", (9814, Some(3336554060), 1904985674)),
+                ("guys", (9815, Some(1085728202), 521923150)),
+                ("leaders", (9816, Some(1349607840), 2947834144)),
+                ("cities", (9846, Some(2160427869), 1454408574)),
+                ("items", (11254, Some(35064294), 4282911190)),
+                ("goods", (9927, Some(2183025337), 1032802937)),
+                ("world", (9815, Some(1470497638), 1448477542)),
+            ],
+            over: None,
+        }),
     }),
     // run2427: row 73
     Some(super::held_out::FirstScore {
@@ -1474,7 +1499,26 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(14484),
         },
-        moved: None,
+        // Item 5228: 7725 -> 9803 (units and guys; world 12523, leaders
+        // 16772), and ours' game no longer ends on 14484. On 7725 who=3's
+        // Citizen `3/2` (TI 50) finishes its SAM site `3/2110` and asks
+        // `find_repair_spot`; `SEARCH_FRIENDLY` keeps the searcher's own
+        // buildings alone (`Search::valid_search@0067daa0`, `67daca`), so
+        // theirs finds none and gathers at the Mine `3/2030` where ours read
+        // who=1's damaged `1/2057` as its own Temple `3/2057` (RECGAME §108).
+        moved: Some(super::held_out::Score {
+            states: 20236,
+            agreed: [
+                20235, 20236, 20236, 20236, 20236, 20236, 20235, 16772, 20236, 20236, 20236, 20225,
+            ],
+            first: &[
+                ("units", (9803, Some(923945472), 382814678)),
+                ("guys", (9803, Some(1205916681), 1542968287)),
+                ("leaders", (16772, Some(3796884927), 1292099277)),
+                ("world", (12523, Some(462144939), 1846096980)),
+            ],
+            over: None,
+        }),
     }),
     // run2431: row 153
     Some(super::held_out::FirstScore {

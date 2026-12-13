@@ -10186,35 +10186,44 @@ the tick that makes state 11819, `work → do_idle → think_peasant → find_re
 7's repair finds in the game. The first 51 are all its own buildings, and this one on 11818 is the first that is
 an ally's.
 
-**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
+~~**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
 returns the object number and leaves the owner in `this->find_who`. `Unit::find_repair_spot@00604320` never reads
 `find_who`. The tile test reads `objects[this->who][o]` (`field_0x14 + who × 0x1c`, then `+0x10`/`+0x14`), and the
 swarm is `action_swarm_around(o, this->who, QUEUE_LAST, REPAIR, 0)`. So an ally's find names my own object of that
 number. `Group::action_swarm_around@0070fbe0` returns with no order when that object's `+8 & 1` is clear.
 `find_repair_spot` still returns 1, so `think_peasant`'s AI arm stops there (§5.10 of `docs/ORDERS.md`: `find_build_spot
-or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.
+or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.~~
 
-**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
+~~**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
 is not mine, it takes my building of that number: the last occupant of my number's slot. The tile test reads that
 building's position. A dead occupant answers `true` with no order. A number I never used answers `true` with no
-order (a `SEAM`: the original reads a never-initialised slot's position).
+order (a `SEAM`: the original reads a never-initialised slot's position).~~
 
-**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
+~~**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
 repairing the find itself (`if true`) fails it on its no-order assert; `tools/mutate.py`, `mutation: held — zsh
-exited 101`.
+exited 101`.~~
+
+**Struck by item 5228** (§108): `SEARCH_FRIENDLY` keeps the searcher's own buildings alone.
+`find_any_building` asks `Search::valid_search@0067daa0` with the candidate's owner as `this` (`659e44`), and the
+first arm (`SEARCH_FRIENDLY = 1`, `67daca`) answers 0 unless that owner is the searcher. So who 7's search on 11818
+found nothing of who 5's, `find_repair_spot` answered 0, and the citizen's idle there is the later arms' answer.
+The row stays whole under the corrected rule (`the_twentieth_held_out_games_score_as_pinned_rows_10_and_30` green on
+item 5228's tree), and the test is `an_ally_s_damaged_building_is_no_find`.
 
 **After.** `print_ranges … 11816 13714` reads 0 ranges. The score test reads 13,715 of 13,715 on every line.
 
-**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. The
-listing alone backs the swarm on my own live building of the same number, which no row has reached.
+**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. ~~The
+listing alone backs the swarm on my own live building of the same number, which no row has reached.~~ Row 133 of the
+twenty-fourth reached it, and theirs did not swarm (§108).
 
 **Not established.**
-- What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
+- ~~What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
   the slot holds an object. If its tile failed the test, the answer would be 0 and `find_gather_spot` would run.
-  Here theirs stayed idle, which fits 1.
+  Here theirs stayed idle, which fits 1.~~ No such read happens: the find is always mine (§108).
 - What gave theirs' citizen its order on 11855 is not read. Both sides agree from there to the close.
-- Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
-  have not been listed.
+- ~~Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
+  have not been listed.~~ Moot: a `SEARCH_FRIENDLY` find is the caller's own (§108; `crates/sim/src/air.rs` and
+  `cities/rally.rs` already read case 1 so).
 
 ## 78. Parity held out, twenty-first: row 85 from 2560, a rival's wonder quarter is of its live clock (item 5195)
 
@@ -11670,26 +11679,154 @@ the listing says it does in theirs; no capture shows a Chinese assimilation of o
 (`crate::cities::activate`) keeps its own `!is(0x213)` test, which is that function's, not this one's. Row 103's
 new parting on 15424 is unread, past run2420's ranges (12863): run2410 holds the row's sums alone there.
 
-## 107. Reserved for the next item on the parity track
+## 107. Parity held out, twenty-third: row 103 from 15424, a conquered leader's ground and roads (item 5231, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **The take**: run2443, every line's ranges from 15420
+(`RNG_FROM=15420`) to the original's close on 21683, under the tracer's cap (16.9 GB). It agrees with run2410,
+run2416, run2420 and run2423 on every frame they share. **No score moved**: the session passed 200 k before a build
+began (DECISIONS 134 §9). This section is the leaf and both builds the next item owes.
 
-## 108. Reserved for the next item on the parity track
+**The word, 15424.** `print_ranges … run2443/map-18 15420 15424`: 15421 to 15423 agree. On 15424, 19 ranges part,
+on the units and world lines only. Leaders, builds and cities agree there.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 6 `o` 161 (Flamethrower, TI 131, land; slot 3908; at (49066, 10348)) | `attrition` | 12 | 0 |
+| the same | `unit_masks` | `0x84008e` | `0x84000e` (no `0x80`) |
+| world cells 694, 971, 972, 1061, 1151, 1232, 1322, 1324, 1412, 1418, 1503, 1504, 1508, 1599 | `flags` | `ROAD` (`0x80`) set | clear |
+| world `mask`, tiles from (256, 28) (the first 32 printed: x 251–288, y 28–56) | surface | `0x10` (road) | 0 |
+| world `seen`, `seen3`, `wcoord_seen` | player bits | 6's (`0x40`) | 7's (`0x80`) added on 24 half-cells; 6's gone on others, `seen3` among them |
 
-## 109. Reserved for the next item on the parity track
+On 15423 both sides held the Flamethrower at period 12 with the mark set, and cell 694 with `ROAD`. So **theirs
+cleared both**. Ours kept them.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**What happened on 15424, on both sides.** Leaders record 7 (who 7) reads `flags` 3 → 65 (alive bit `0x2` off,
+`0x40` set) and `defeated_by` −1 → 6. Who 6 took who 7's last city, and who 7 fell to it. Builds record `7/2024`, a
+Missile Silo (TI 520, city 2) at (49728, 5952), cell (64, 7), is handed over as `6/2078` (TI 520, `city` −1,
+`up_who` −1). Cell 694 gains `CLOSED` (`0x2`) and its head becomes `6/2078`.
+
+**The probe** (`RON_PROBE_5231`, committed alone and reverted whole) put ours' frame in order. First,
+`capture_city(6, city 15, 7)` swaps the city building `7/2027` and seven members. Then comes `defeat(7, 0, by 6)`.
+Its captor walk hands `7/2005`, `2010`, `2011`, `2020`, `2024` and `2039` to who 6 with `close_building_for(b, 0)`
+and closes `7/2028` with reason 1. Each of these reaches `ring_roads(b, false)` with `city None`. The ring's third
+arm ("otherwise, and in a city", `docs/ROADS.md` §3) needs a city, so it removes nothing.
+
+**Build one: the order of `City::close`.** `City::close@00737550` clears `CityData +0x4` bit 0 (`:87`). It then calls
+`Leader::lost_a_city` (`:88`), which reaches `defeat_by`'s captor walk. Only after that does it walk the
+member chain and write each member's `+0x72` −1 (`:97`). So every building the defeat closes still holds its city.
+`Wall::close`'s unmask (`mask_me(0, REGEN_SIMPLE)`) therefore takes the widened ring away (§13 of ROADS). The copy is
+masked with `mask_me(1, 1)` (`6d2126`/`6d2128`; `REGEN_SIMPLE` is 1 by the PDB's enum). With its `city` −1, the copy
+lays none. Ours' `close_city` (`crate::cities::city`) re-homes the members (`city = None`) **before**
+`lost_a_city`. The build moves `lost_a_city` ahead of the member walk.
+
+**Build two: a defeated owner's ground bleeds nothing.** On 15424 the Flamethrower's refresh is due: `o` 161 plus
+frame 15423 is a multiple of 32. `Unit::process_attrition@005e11a0` returns 0 when the ground owner's leader flags
+lack bit 0 or bit 1 (`:64`–`:69`), and who 7's bit 1 is off. Ours' `PlayerState::active`
+(`crate::territory::attrition`) has no writer and is always `true`. The build sets it from the leader: seated, and
+not `leaders.defeated`.
+
+**What is not established.** Both builds are readings checked against this one frame. Neither is built or run.
+Whether the fog planes' parting (who 7's bits added in theirs, who 6's `seen3` disc gone) follows from build one is
+not read. The `--all` print caps each range at 32 entries, so the full road and fog footprints are unprinted.
+Whether ours' capture reaches the defeat before the Flamethrower's `process` in the frame is not checked: build two
+moves the units line only if it does.
+
+## 108. Parity held out, twenty-fourth: row 133 from 7725, a repair search keeps my own buildings alone (item 5228)
+
+**Row 133 moves 7725 → 9803** (units and guys first; world 12523, leaders 16772; builds, ammo, deaths, groups,
+cities, items, goods and walls whole to the original's close on 20235), on run2433 (Great Sahara, age 8, the Huge
+map with eight seats). Ours' game no longer ends on 14484. Re-pinned with `repin_held.py --row 133 --write`. Row 153
+held as pinned.
+
+**The value diff, 7725** (run2433, `print_ranges … item5218-row133-24000.rcx run2433/map-7 7721 7727`): 7722 to
+7724 agree on every line. On 7725 units record 2 parts: who 3's Citizen `3/2` (unit slot 21, `TypeIndex` 50, land),
+at (23688, 25752). Through 7724 both sides hold one `BUILD_AT` (6) on its SAM site `3/2110` (`TypeIndex` 525),
+which finishes on 7725 (`job_counter` `0x40000000` on both sides). Then:
+
+| field | ours | theirs |
+|---|---|---|
+| `orders.count` | 2 | 1 |
+| `order.type` | 1 (`MOVE_TO` to (33000, 27384)), then 13 (`REPAIR`, `ox` 2057, uid 132) | 7 (`GATHER`, `ox` 2030, uid 47) |
+| `unit_masks` | 263178 (`0x4040a`) | 262154 (`0x4000a`) |
+| `gather_down` | −1 | 194 |
+| builds record 2030 `gather_down` | 194 | 2 |
+
+`3/2030` is who 3's Mine (`TypeIndex` 419), `3/2057` its Temple (437, 2106 of 2106 hits, `damage` 0). Cities record
+24's `gatherers` parts on 7726 (1 ours, 2 theirs).
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5228` (`43e80f9f0`, reverted whole by `5ef41c6dd`) printed
+every `find_repair_spot` find of the game. On the tick that makes 7725, `3/2` finds **who 1's** `1/2057` (type 426,
+`damage` 2, `flags` 0x17, at (24480, 26592)). §77's rule then read that number as its own Temple `3/2057` and
+swarmed a repair there. This is the game's only find on another player's building.
+
+**The listing.** `Unit::find_repair_spot@00604320` pushes search 1 (`6043c9`) to
+`ObjectsData::find_any_building@00659ca0`. The circle arm asks `Search::valid_search@0067daa0` with `ecx` the
+candidate's owner (`659e44`) and the search and searcher on the stack. Its jump table's first entry (`67db90` →
+`67daca`, `SEARCH_FRIENDLY = 1` in the PDB's `SearchIndexBH`) is `cmp ecx, esi`: 0 unless the owner is the searcher.
+The list arm calls the same predicate. So `find_repair_spot` never finds an ally's building, and §77's mapping is a
+misreading. `FILTER_DAMAGED` (`67dda2`) is vslot `+0xc` (`is_active`), `WallData::is_active` (`flags & 4`) and
+`damage != 0`, as built. Theirs found nothing on 7725 and `think_peasant` went on to the gather arm.
+
+**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps my own buildings alone, and the ally
+mapping with its `SEAM` is gone. **Test**: `an_ally_s_damaged_building_is_no_find` (sim,
+`orders/all_gathering_tests.rs`; it replaces §77's): an ally's damaged `2/2057` is no find and my undamaged
+`1/2057` takes no order; my own damaged one is repaired.
+
+**After.** `print_ranges … 7721 13000` (the record ends at 12748): 37 ranges differ, none before 9803. On 9803 who 2's
+two figures of `TypeIndex` 301 (unit slots 4089 and 4124) part on `guy.last_z` (1882 ours, 1857 theirs; 2302 ours,
+2285 theirs). World `seen`, `seen3` and `wcoord_seen` part on 12523 to 12533. The twentieth's rows 10 and 30 (§77's
+row) hold as pinned.
+
+**Diff-backed**: the gather on 7725 and the row to 9803; row 30's idle citizen under the corrected rule.
+**Listing-backed**: `valid_search`'s first arm, which the crate already read so at `air.rs` and `cities/rally.rs`.
+
+**Not established.**
+- The next word, 9803: `last_z` on two who 2 figures of `TypeIndex` 301. It is not read here.
+- Which of `think_peasant`'s later arms gave theirs' `GATHER` on the Mine is not read. Ours' agrees on every line
+  after the fix.
+
+## 109. Parity held out, twenty-fourth: row 53 from 9689, a record `Army::init` takes over still names its army (item 5229)
+
+East Indies, the second age's start, run2426 (24,001 states), `item5218-row053-24000.rcx`. **The take**: run2434,
+every line's ranges from 9685 (`RNG_FROM`) to the tracer's 20 GiB cap. **Score: row 53's groups 9689 → 9814**; the
+other eleven lines stand (units, guys and world 9815). The twenty-fourth is in `SPENT` from item 5228's leaf, landed
+beside this one.
+
+**The leaf.** `print_ranges … run2434/map-18 9686 9689`: 9686 to 9688 agree. On 9689 three ranges part, all in
+`id..march`. Group records 411, 420 and 423 (who 6) read `army` 13 in theirs and −1 in ours. Every other field
+agrees, and so does each record's list: 411 holds unit 67, 420 holds 141 and 423 holds 186. Each is a one-unit
+group stamped 9688. Record 422 (unit 200) reads `army` 13 on both sides.
+
+**Which side acted.** A probe on ours' `pool_slot_for` and `army_add_unit`, committed and reverted whole
+(`780c7151b`, `56b158ceb`), showed who=6's 125-unit army 8 breaking up on 9688. Each idle unit calls
+`Unit::add_to_army@005f7740` from `do_idle`. Units 67, 141, 186 and 200 each find no local army, and with all
+sixteen slots valid `Armies::init_army` takes the one with the fewest units, which is army 13 each time. Each join
+finds army 13 just re-initialised (`pool None`, no units) and pushes a fresh record: 67 to 411, 141 to 420, 186 to
+423 and 200 to 422. Both sides make the same records with the same members. They part only in what the record
+remembers.
+
+**The term.** `Army::init@006f9000` writes the army's own fields (its `+0x54` list to −1 and `+0x96` to 0) and
+touches no group. The record's `army` (`+0x8`) therefore keeps the number `Army::add_group@006f8c00` wrote. Only
+`Group::clear`, `Army::close` (on a record that names it) and `Army::remove_group` write −1. Ours derived a record's
+`army` from the army holding it, and a seat `army_init` orphaned printed −1. `Object::get_army@00649d70` asks
+`Army::member` on the army's own list, so the stale number moves no membership. Units 67, 141 and 186 are in no army
+on either side.
+
+**The build.** `army_init`'s takeover arm keeps the army's number on a linked record's
+`GroupState::names`. The groups image prints a pushed seat's `names` (`crate::checksum::groups`). A linked equal
+push clears it (`army_add_unit`'s equal arm), because `add_group` writes the link. With it, `print_ranges …
+9686 12000` reads groups whole to 9813.
+
+**The killer.** `a_record_army_init_takes_over_still_names_the_army` (`crate::ai::army::tests`) fills the sixteen
+slots one unit each and re-inits the last. The old record keeps its member and reads the army, and the unit is in
+no army. Under `tools/mutate.py`, dropping the `names` write failed it: `mutation: held — zsh exited 101`, the
+killer the only red of `ai::army::`'s 72.
+
+**What is not established.** `Groups::copy_group@006fa690` leaves `army` too (`docs/GROUPS.md` §3.2), so a
+non-army push into a slot an orphan held keeps the old number in theirs. Ours' `GroupState::copied` clears `names`,
+and no capture has shown that case. **The next parting**, groups 9814: on 9813 who=6 pushes record 414 (slot 30,
+army 8's old record) for one unit. Theirs reads `army` 9 and ours 11, so the join takes a different army. It is
+unread; run2434's ranges cover it.
 
 ## 110. Reserved for the next item on the parity track
 
@@ -11698,12 +11835,58 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 111. Reserved for the next item on the parity track
+## 111. Parity held out, twenty-third: row 103 from 15424, a conquered leader's ground and roads (item 5232, the build)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges (§107). **Both builds §107 named are
+in, and each has a killer that fails without it.** Row 103: units 15424 → 15898. The row's first parting stays on
+15424, on the world line alone, which now parts on the fog planes and nothing else.
+
+**Build one: `City::close` defeats before it re-homes** (`crate::cities::city`, `close_city`). `City::close@00737550`
+calls `Leader::lost_a_city` (`:88`) before its member walk writes each member's `+0x72` −1 (`:97`). Ours now does the
+same. The defeat's captor walk closes each member the capture left (`NOT_CIVILIAN`, so `capture_city`'s member loop
+skips it) while the member still holds its city. The close's unmask then reaches the ring's third arm and takes the
+widened ring away (ROADS §3, §13). The walk after it re-homes only what the defeat left attached. Killer:
+`a_last_city_s_close_defeats_before_it_re_homes_its_members`. A member with `NO_CITY | NOT_CIVILIAN` has its ring laid,
+then its city is captured as the owner's last. The ring's far corner must lose its road surface. The mutation that
+puts `lost_a_city` back after the walk fails it on that assertion.
+
+**Build two: a defeated ground owner bleeds nothing** (`crate::territory::upkeep`, `attrition_for`).
+`Unit::process_attrition@005e11a0:64`–`:69` exempts a unit when the ground owner's `leader_flags` lacks bit 0 or bit 1.
+`PlayerState::active` had no writer (§107). It is now derived at the read from `!leaders.defeated`, because every slot
+this crate holds is seated (the checksum's own `leader_flag_words` emits bit 0 for every seat and bit 1 for the
+undefeated). Killer: `a_defeated_owner_s_ground_bleeds_nothing`. A unit stands on a rival's ground and takes a period
+until the rival is defeated, then is exempt `NoOwner` and bleeds nothing for 600 frames. The mutation that drops the
+derivation fails it. `docs/ATTRITION.md`'s check 4 is amended in place.
+
+**The value diff, 15424.** `print_ranges … run2443/map-18 15420 15424 --all` on the built tree prints 3 ranges, where
+the base printed 19:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 6 `o` 161 (Flamethrower, TI 131, land) | `attrition`, `unit_masks` | 0, `0x84000e` | the same (base: 12, `0x84008e`) |
+| world cells 694 … 1599 (14), and the road tiles from (256, 28) | `flags`, surface | `0x4002`, plain | the same (base: `ROAD`, road) |
+| world `seen` (range 8125) | bytes 1003, 1004, 1182, 1183 | `0x40` | `0x00` |
+| the same | bytes 1009–1015, 1188 … | `0x40` | `0xc0` |
+| world `seen3` (range 8127) | bytes 1368–1374, 1548–1552 … | `0x40` | `0x00` |
+| world `wcoord_seen` (range 8128) | bytes 231, 320, 409, 410 | `0x40` | `0x00` |
+| the same | bytes 234–237, 323, 328, 412, 419 … | `0x40` | `0xc0` |
+
+**The score** (`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with `repin_held.py --row
+103`): units 15424 → 15898, builds 15443 → 15903, ammo 15433 → 15898, deaths 15444 → 15945, groups 15438 → 15907,
+guys 15433 → 15898, leaders 15437 → 15898, cities 15443 → 15907, goods 16504 → 17123. The world line stays on 15424,
+and its sum there moves (ours 2599952715 → 4165080299; theirs 3933564186). No line becomes whole, so the held-out line
+does not move.
+
+**The next leaf: the fog on a defeat.** On 15424, theirs adds who 7's bit (`0x80`) on some `seen` and `wcoord_seen`
+cells. On others, nearby, it drops who 6's (`0x40`), and it drops who 6's whole `seen3` disc round bytes 1368–1552.
+Ours keeps who 6's and adds none of 7's. Who 7 is defeated on the frame. Who 6 hands over who 7's buildings, and
+closes `7/2028`. A building's close and its copy's activation both move vision. Which writer adds the loser's bit and
+takes the captor's is not read.
+
+**What is not established.** Whether the fog's parting follows from the order of the hand-over's close and the copy's
+activation, from the defeat itself, or from a later vision pass in the frame. The bit-0 arm of build two, which no
+unseated slot owns ground to reach. Neither killer runs on the original's frame. The row's diff backs both builds on
+15424: the units line agrees past it, and the roads, flags and mask ranges are gone.
 
 ## 112. Reserved for the next item on the parity track
 
@@ -11727,6 +11910,48 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 115. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 116. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 117. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 118. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 119. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 120. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 121. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own
