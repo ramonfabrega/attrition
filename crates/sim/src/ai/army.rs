@@ -1198,7 +1198,22 @@ impl Sim {
                 }
                 let bypass = a.status & status::HURRY != 0;
                 a.status &= !status::HURRY;
+                let probe = std::env::var_os("RON_PROBE_5225").is_some() && w == 2 && s == 5;
+                if probe {
+                    let a = &self.ai.armies[w].list[s];
+                    eprintln!(
+                        "PROBEARMY f{} before status {:#x} target {:?} pos ({},{}) angle {:#x} muster ({},{}) mang {:#x} city {:?} hurry {} units {} navy {}",
+                        self.frame, a.status, a.target, a.pos.x, a.pos.y, a.angle.0, a.muster.x, a.muster.y, a.muster_angle.0, a.city, a.hurry, a.units.len(), a.navy
+                    );
+                }
                 self.army_process(who, s, bypass);
+                if probe {
+                    let a = &self.ai.armies[w].list[s];
+                    eprintln!(
+                        "PROBEARMY f{} after  status {:#x} target {:?} pos ({},{}) angle {:#x} muster ({},{}) mang {:#x} city {:?} hurry {} units {} navy {}",
+                        self.frame, a.status, a.target, a.pos.x, a.pos.y, a.angle.0, a.muster.x, a.muster.y, a.muster_angle.0, a.city, a.hurry, a.units.len(), a.navy
+                    );
+                }
             }
         }
     } // twin of Armies::process_all
@@ -2084,9 +2099,40 @@ impl Sim {
     /// muster set. Kept as it is, because `do_mustering` and
     /// `do_defending` act on that 0.
     pub fn find_muster_spot(&mut self, who: Player, slot: usize, target: Obj, flag: bool) -> bool {
-        crate::ai::army::muster::find_muster_spot_steps(
+        let on = std::env::var_os("RON_PROBE_5225").is_some()
+            && who == 2
+            && slot == 5
+            && (9400..=9455).contains(&self.frame);
+        if on {
+            let a = &self.ai.armies[2].list[5];
+            eprintln!(
+                "PROBEMUSTER f{} enter target {:?} tpos {:?} flag {} pos ({},{}) muster ({},{}) reg {:?}",
+                self.frame, target, self.pos_of(target), flag, a.pos.x, a.pos.y, a.muster.x, a.muster.y, a.reg
+            );
+            for (j, b) in self.ai.armies[2].list.iter().enumerate() {
+                if b.valid {
+                    eprintln!("PROBEMUSTER   army {j} muster ({},{}) status {:#x}", b.muster.x, b.muster.y, b.status);
+                }
+            }
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let names: Vec<&str> = bt
+                .lines()
+                .filter(|l| l.trim_start().chars().next().is_some_and(|c| c.is_ascii_digit()))
+                .filter(|l| l.contains("sim::"))
+                .take(8)
+                .collect();
+            eprintln!("{}", names.join("\n"));
+        }
+        crate::ai::army::muster::PROBE.store(on || (std::env::var_os("RON_PROBE_5225").is_some() && who == 2 && slot == 5 && (7600..=7670).contains(&self.frame)), std::sync::atomic::Ordering::Relaxed);
+        let r = crate::ai::army::muster::find_muster_spot_steps(
             &mut crate::ai::army::muster::SimMuster::new(self, who, slot, target, flag),
-        )
+        );
+        crate::ai::army::muster::PROBE.store(false, std::sync::atomic::Ordering::Relaxed);
+        if on {
+            let a = &self.ai.armies[2].list[5];
+            eprintln!("PROBEMUSTER f{} exit {} muster ({},{}) mang {:#x}", self.frame, r, a.muster.x, a.muster.y, a.muster_angle.0);
+        }
+        r
     }
 
     // ---- transporting (docs/TRANSPORT.md §8.2) ----

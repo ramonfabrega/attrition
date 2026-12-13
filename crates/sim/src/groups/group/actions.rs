@@ -332,6 +332,22 @@ impl Sim {
         form: i32,
         width: i32,
     ) {
+        if std::env::var_os("RON_PROBE_5225").is_some()
+            && (9450..=9455).contains(&self.frame)
+            && g.who == 2
+        {
+            let bt = std::backtrace::Backtrace::force_capture().to_string();
+            let names: Vec<&str> = bt
+                .lines()
+                .filter(|l| l.trim_start().chars().next().is_some_and(|c| c.is_ascii_digit()))
+                .filter(|l| l.contains("sim::"))
+                .take(14)
+                .collect();
+            eprintln!(
+                "PROBE5225 f{} move_near who {} army {:?} pushed {:?} to ({},{}) list {:?}\n{}",
+                self.frame, g.who, g.army, g.pushed, to.x, to.y, g.list, names.join("\n")
+            );
+        }
         if !self.group_is_on_map(g) || g.list.is_empty() {
             return;
         }
