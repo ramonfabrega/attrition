@@ -129,8 +129,15 @@
 /// the human defeated (`defeated` 0x01, defeat type 0), though units,
 /// groups and guys part on 9455, 8691 and 9485 (`ENDS`: run2408 (0, 0, -1,
 /// -1) -> (0, 1, -1, 0)).
+/// Item 5218, the twenty-fourth's five closed rows: (91, 92) -> (94, 97).
+/// Rows 33, 73 and 113 are over on their ticks (5853, 5031 and 5629;
+/// run2425, run2427 and run2429), the human defeated (`defeated` 0x01,
+/// defeat type 0). Row 93 is not over in ours by the original's close on
+/// 7474 (run2428), though all twelve lines agree to it. Row 133 is over in
+/// ours on 14484 against the original's close on 20235 (run2430; parted on
+/// 7725), the human defeated (`defeated` 0x01, defeat type 0).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (91, 92);
+pub(crate) const GAME_END: (usize, usize) = (94, 97);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -237,6 +244,11 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2409, 0, 1, -1, 0),
     (2410, 160, 95, 1, 5),
     (2412, 0, 1, -1, 0),
+    (2425, 0, 1, -1, 0),
+    (2427, 0, 1, -1, 0),
+    (2428, 0, 0, -1, -1),
+    (2429, 0, 1, -1, 0),
+    (2430, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
