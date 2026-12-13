@@ -809,7 +809,15 @@ impl Sim {
         let russian = self.cities.nation[o as usize].russians
             && self.tables.tuning.russian_plunder_steal != 0
             && !was_capital;
-        let first_capital = was_capital && !self.cities.city_tally[o as usize].capital_plundered;
+        // **The first capital's arm** (`capture_city@00733380:653`–`:654`,
+        // its `else` from `:833`): the loser's `leader_flags & 0x400000` clear, the
+        // city a capital, and **`team_style != 3`**, which sends a capital
+        // to the plain arm below unmarked (item 5239, `docs/RECGAME.md`
+        // §118). The Persians' `local_88` is the fourth conjunct and is not
+        // built (`docs/CITIES.md`, "What is not established").
+        let first_capital = was_capital
+            && !self.cities.city_tally[o as usize].capital_plundered
+            && self.ai.lobby.team_style != 3;
         // Every arm walks the six goods (`BASE_GOODTYPES` while `< 6`) that
         // both leaders can use, **Knowledge skipped** (`capture_city@00733380`
         // lines 672-688, 754-772, 898-910, 982-995; item 4533).
@@ -856,7 +864,20 @@ impl Sim {
             }
         } else {
             self.cities.city_tally[o as usize].capital_plundered = true;
-            let base = base.max(self.tables.tuning.capital_plunder);
+            // **Team styles 1, 2 and 9 pay `CAPITAL_PLUNDER_ASSASSIN` per
+            // defeated seat** (item 5239, `docs/RECGAME.md` §118;
+            // `capture_city@00733380:834`–`:880`): the base is replaced, not
+            // floored, by the constant times the seats whose `leader_flags
+            // & 3 == 1` — seated with the live bit cleared, which only
+            // `Leader::defeat` does — and never by less than one. The
+            // constant is loaded from `CAPITAL_PLUNDER`'s own key
+            // (`Constants::init@00569a90`, `+0x9b14` twice), so the two are
+            // one value. Every other style floors the base at it.
+            let base = if matches!(self.ai.lobby.team_style, 1 | 2 | 9) {
+                self.tables.tuning.capital_plunder * self.defeated_seats().max(1)
+            } else {
+                base.max(self.tables.tuning.capital_plunder)
+            };
             let (take, steal) = if !russian {
                 (
                     if hero {
@@ -874,6 +895,22 @@ impl Sim {
                 self.economy.ledgers[o as usize].bucket[g] += steal;
             }
         }
+    }
+}
+
+impl Sim {
+    /// The seats whose `leader_flags & 3 == 1`: seated (bit 0) with the live
+    /// bit (bit 1) cleared, which `Leader::defeat@006ecb00` alone does
+    /// ([`Sim::leader_flag_words`]). An unseated slot holds neither bit.
+    pub(crate) fn defeated_seats(&self) -> i32 {
+        let seats = self
+            .economy
+            .ledgers
+            .len()
+            .min(crate::checksum::leaders::LEADER_SLOTS);
+        (0..seats)
+            .filter(|&w| self.leaders.defeated.get(w).copied().unwrap_or(false))
+            .count() as i32
     }
 }
 

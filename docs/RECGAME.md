@@ -12202,12 +12202,75 @@ unit from the walk (here every who 5 unit but the newborn agrees, so none was mi
 `init` would set the bit again on an upgrade after a defeat, and no capture shows one. Ours' `resign` derives the
 bit too, so a resign's later births carry the same gap.
 
-## 118. Reserved for the next item on the parity track
+## 118. Parity held out, twenty-fourth: row 133 from 16772, a locked-teams capital pays its plunder per defeated seat (item 5239)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 133 is whole: leaders 16772 → 20,236 of 20,236, and every one of the twelve lines agrees to the original's
+close.** Its whole lines go 11 → 12. Re-pinned with `repin_held.py --row 133 --write`. Read off run2445, §118's own
+take (`RNG_FROM=16768`, every line to the original's close on 20235; `docs/RUNS.md`).
+
+**The value diff, 16772** (`print_ranges … item5218-row133-24000.rcx run2445/map-7 16768 16773 --all`, then
+`--rec leaders:5` over 16771 and 16772): 16769 to 16771 agree on every line. On 16772 leaders record 5 parts on five
+of its 62 `LeaderDataEncrypt` words, `bucket[g]` for Food, Timber, Wealth, Metal and Oil (goods 0, 1, 2, 4, 5), and
+on nothing else:
+
+| good | 16771, both | 16772 ours | 16772 theirs |
+|---|---|---|---|
+| Food | 12749 | 13401 | 13251 |
+| Timber | 16304 | 16956 | 16806 |
+| Wealth | 13252 | 13904 | 13754 |
+| Knowledge | 2449 | 2449 | 2449 |
+| Metal | 10693 | 11344 | 11194 |
+| Oil | 25623 | 26275 | 26125 |
+
+Every `leftover`, `income` and `rate` agrees. A gain the same size in every good but Knowledge is no income. It is
+`capture_city`'s first-capital plunder, which pays exactly those goods (§8.3 of `docs/CITIES.md`). Ours paid 650, and
+theirs 500.
+
+**What the trace says happened.** The take's coverage (`report.py … coverage 16770 16771 16772`) has
+`Leader::lost_capital` entered for the first time in the game on 16771 and `Game::retake_capital` on 16772. Who 5
+took a capital on the tick from 16771. The loser's `lost_capital_*` leaves, the cities line and the builds line agree
+on both sides, so the captured city, its level and its members are one city on both sides. The difference is in how
+the base was turned into a payment.
+
+**Which side acted: both, on different arms.** `capture_city@00733380:653`–`:654` sends a capital whose loser is not
+yet marked `0x400000` to the first-capital arm, unless `local_88` (the Persians) or `team_style == 3`. That arm
+(`:833`–`:880`) marks the loser and then branches on the game's team style:
+
+- styles 1, 2 and 9: `local_28 = CAPITAL_PLUNDER_ASSASSIN × max(1, n)`, where `n` counts the eight slots whose
+  `leader_flags & 3 == 1` (a seated slot with the live bit cleared, which only `Leader::defeat` does);
+- every other style: `local_28 = max(local_28, CAPITAL_PLUNDER)`.
+
+`Constants::init@00569a90` loads `capital_plunder_assassin` from `CAPITAL_PLUNDER`'s own key (`+0x9b14`, read twice),
+so both are 500. The take's `gamelog_p.txt` reads `TEAM_STYLE 1`. Ours had only the floor:
+`max(650, 500) = 650` against theirs' `500 × 1`. The base of 650 is the head's (`capture_view`: 100 per level above
+one plus 25 per swapped member), and it agrees with the original's, because the cities line does.
+
+`docs/CITIES.md` §12 had the arm as `max(1, live nations)`. The walk subtracts each `& 3 == 1` slot from
+`num_nations` and then takes `num_nations` less that, so the count is the defeated seats. A count of live nations
+here would have paid 3,500.
+
+**Built.** `Sim::plunder_on_capture` (`crates/sim/src/cities/capture.rs`): the first-capital arm needs
+`team_style != 3`, and on styles 1, 2 and 9 its base is `capital_plunder × max(1, Sim::defeated_seats())`.
+**Test**: `a_locked_teams_capital_pays_its_plunder_per_defeated_seat` (sim, `cities_tests.rs`). **Mutations**
+(`tools/mutate.py`), each `held — zsh exited 101`:
+
+- styles 1, 2 and 9 never matched: red at (650, 500), "nobody defeated";
+- the count replaced by 1: red at (500, 1000), "two defeated";
+- the floor of one dropped: red at (0, 500);
+- the style-3 gate dropped: red at the loser's mark, (650, true) against (650, false).
+
+**The value diff on the built tree**: `print_ranges … run2445/map-7 16768 16800`, 0 ranges. The score test,
+`the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, prints `agreed [20236; 12] first []`.
+
+**How confident.** For style 1 with none or one seat defeated, the value diff and the listing say the same thing. The
+listing alone gives the count's sign and the floor of one. Style 3 rests on the reading.
+
+**What is not established.**
+- A style-1 capital taken with two or more seats defeated: no capture on disk.
+- Team style 3's plain arm for a capital: no capture on disk.
+- The Persians' `local_88` conjunct, still not built (`docs/CITIES.md` §12).
+
+**The next word**: none on row 133. The row is whole to the original's close.
 
 ## 119. Reserved for the next item on the parity track
 

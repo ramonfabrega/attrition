@@ -2110,8 +2110,16 @@ item 5210, *diff-backed* by row 95 of the twenty-second, run2403's 3421,
 where the French took the Russian capital and the original paid the French
 500 of each good but Knowledge). **The first
 capital loss**: `O.leader_flags |= 0x400000`; `base = max(base,
-CAPITAL_PLUNDER (500))` (team styles 1, 2, 9: `CAPITAL_PLUNDER_ASSASSIN ×
-max(1, nations − eliminated)`), paid into **every** usable good, Knowledge
+CAPITAL_PLUNDER (500))`, **and on team styles 1, 2 and 9 `base =
+CAPITAL_PLUNDER_ASSASSIN × max(1, defeated seats)`**, replacing the base
+rather than flooring it (`:834`–`:880`: the walk counts the slots whose
+`leader_flags & 3 == 1`, seated with the live bit cleared, which only
+`Leader::defeat` does; the constant is loaded from `CAPITAL_PLUNDER`'s own
+key, so it is 500 too; item 5239, *diff-backed* by row 133 of the
+twenty-fourth, run2445's 16771, `TEAM_STYLE 1`, where who 5 took a capital
+on a base of 650 and the original paid 500); team style 3 sends a capital
+to the plain arm and leaves the loser unmarked (`:653`–`:654`; reading
+only), paid into **every** usable good, Knowledge
 again skipped (lines 898-910; the Russian steal arms, 754-772 and 982-995,
 walk the same goods).
 
@@ -2540,11 +2548,15 @@ heal, ejection), then the sites' `construct_hits` refresh.
   4466, parked 4466a): `capture_city@00733380` runs step 7 after step 6;
   `Sim::capture_city` runs `capture_capital_calls` before it. No line
   parts on it on run1724's 3888.
-- **The first capital's plunder arm takes two predicates on reading
-  only** (§8.3, item 4466): `team_style == 3` and the Persians'
-  `find_capital` (`local_88`) send it to the plain arm, and team styles 1,
-  2 and 9 pay `CAPITAL_PLUNDER_ASSASSIN × max(1, live nations)`;
-  `plunder_on_capture` builds neither. The bit itself is on the leaders
+- **The first capital's plunder arm takes one predicate on reading
+  only** (§8.3, item 4466): the Persians' `find_capital` (`local_88`)
+  sends it to the plain arm, and `plunder_on_capture` does not build it.
+  ~~`team_style == 3` and team styles 1, 2 and 9~~ are built (item 5239,
+  `docs/RECGAME.md` §118): styles 1, 2 and 9 pay `CAPITAL_PLUNDER_ASSASSIN
+  × max(1, defeated seats)` (diff-backed, run2445's 16771; "live nations"
+  read the subtraction inverted); style 3 rests on the reading. No capture
+  on disk plays style 3 to a capital's fall, nor a style-1 capital taken
+  with two seats defeated. The bit itself is on the leaders
   line since 4466 (`leader_flags & 0x400000`, diff-backed on 3888).
 - **The wonder disband's `+8 & 1`** (§4, item 4322; parked 4322a): read as
   `alive`; a dying site held over `hold_frames` is not separated. No capture
@@ -2601,8 +2613,10 @@ heal, ejection), then the sites' `construct_hits` refresh.
     the refund.
 13. **`CAPITAL_PLUNDER_ASSASSIN` is loaded from the same string as
     `CAPITAL_PLUNDER`** (the second reading's capture reader: a loader bug or a
-    shared key) — which is why the two ship equal. Not checked further; the
-    team-style branch that reads it is not modelled.
+    shared key) — which is why the two ship equal. ~~Not checked further; the
+    team-style branch that reads it is not modelled.~~ Checked:
+    `Constants::init@00569a90` reads key `+0x9b14` for both, so the crate
+    reads `capital_plunder` for both; the branch is built (item 5239, §8.3).
 14. **`BuildTypeData::to` is last-writer-wins** (2026-08-20, the loader,
     `docs/DATALAYER.md`): `BuildType::init` writes `B[from].to = this` for
     every non-hero record with a `FROM`, in record order. ~~So the Forbidden
