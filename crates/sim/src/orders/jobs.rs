@@ -717,7 +717,11 @@ impl Sim {
     /// `SEARCH_FRIENDLY`, range `UNIT_BUILD_RESPOND_RANGE × 0xc0` (×0x180
     /// for a human on worker stance 1 or 2), the `0x200` region gate,
     /// `FILTER_DAMAGED` (an active building with `damage != 0`) and
-    /// `FILTER_NOT_UNDER_ATTACK`. It keeps the **nearest** candidate,
+    /// `FILTER_NOT_UNDER_ATTACK`. **`SEARCH_FRIENDLY` is my own objects
+    /// alone** (item 5228, `docs/RECGAME.md` §108): `find_any_building`
+    /// asks `Search::valid_search@0067daa0` with the candidate's owner as
+    /// `this`, and its first arm (`SEARCH_FRIENDLY = 1`, `67daca`) answers
+    /// 0 unless that owner is the searcher. It keeps the **nearest** candidate,
     /// `vector_dist <= find_dist`, so a tie goes to the later one visited:
     /// the circle's cells in order (`range / 0x300 <= 9`), else the object
     /// arrays. A building on a tile owned by a leader that is not me or a
@@ -746,7 +750,7 @@ impl Sim {
                 && bd.active
                 && bd.damage != 0
                 && !bd.is_under_attack()
-                && (bd.owner == who || sim.is_ally(who, bd.owner))
+                && bd.owner == who
                 && sim.world.region_of(bd.pos.cell()) == Some(region)
                 && vector_dist(bd.pos.x - here.x, bd.pos.y - here.y) <= range
         };
@@ -781,41 +785,14 @@ impl Sim {
                 best = Some((d, b));
             }
         }
-        let Some((_, found)) = best else {
+        let Some((_, b)) = best else {
             return false;
-        };
-        // **The find is read as my own number** (item 5199, `docs/RECGAME.md`
-        // §77): `find_any_building` keeps an ally's building and records
-        // its owner in `find_who`, but `find_repair_spot@00604320` never
-        // reads `find_who`: the tile test reads `objects[this->who][o]`
-        // and the swarm is `action_swarm_around(o, this->who, …)`. So an
-        // ally's find names my object of the same number. Its slot's last
-        // occupant gives the tile, and `action_swarm_around@0070fbe0`
-        // returns with no order when that object is not alive (`+8 & 1`).
-        // The function still answers 1, so the worker stays idle. SEAM: a
-        // number I never used has no position here; the original reads a
-        // never-initialised slot's, and this answers 1 with no order.
-        let b = if self.buildings[found].owner == who {
-            found
-        } else {
-            let o = self.buildings[found].index;
-            match self
-                .buildings
-                .iter()
-                .rposition(|x| x.owner == who && x.index == o)
-            {
-                Some(mine) => mine,
-                None => return true,
-            }
         };
         if let crate::Owner::Player(p) = self.world.owner_at(self.buildings[b].pos)
             && p != who
             && !self.is_ally(who, p)
         {
             return false;
-        }
-        if !self.buildings[b].alive {
-            return true;
         }
         let kind = MoveKind::MoveTo;
         self.swarm_around_last(u, b, Body::Repair(b), false, kind, QueuePos::Last);

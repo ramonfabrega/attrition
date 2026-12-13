@@ -23705,6 +23705,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// all eight pinned as found by item 5212; item 5214, landing beside it,
 /// read row 43's (a target on a forest tile is no melee asker's: who=4's
 /// Solduri `4/73` passes over its captain's Iroquois Scout `1/16` on 3393).
+/// The twenty-fourth joined when item 5228 read row 133's leaf (a repair
+/// search keeps the searcher's own buildings alone: who=3's Citizen `3/2`
+/// finds none and gathers, on 7725), all eight pinned as found by item 5218.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23729,6 +23732,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_first::TWENTY_FIRST,
     &super::held_twenty_second::TWENTY_SECOND,
     &super::held_twenty_third::TWENTY_THIRD,
+    &super::held_twenty_fourth::TWENTY_FOURTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

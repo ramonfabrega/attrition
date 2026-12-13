@@ -142,8 +142,14 @@
 /// 7474 (run2428), though all twelve lines agree to it. Row 133 is over in
 /// ours on 14484 against the original's close on 20235 (run2430; parted on
 /// 7725), the human defeated (`defeated` 0x01, defeat type 0).
+/// Item 5228 (`docs/RECGAME.md` §108): (95, 97) -> (96, 97). Row 133 parts
+/// on 9803 now (7725 before) and is over on its tick, 20236 after the
+/// original's close on 20235, where ours was over on 14484; won by seats 1
+/// and 3 (`won` 0x0a, victory type 1; `defeated` 0xf5, defeat type 5;
+/// `ENDS`: run2430 (0, 1, -1, 0) -> (10, 245, 1, 5)). The winner is ours'
+/// alone: the leaders line parts on 16772, so no dump confirms it.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (95, 97);
+pub(crate) const GAME_END: (usize, usize) = (96, 97);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -254,7 +260,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2427, 0, 1, -1, 0),
     (2428, 0, 0, -1, -1),
     (2429, 0, 1, -1, 0),
-    (2430, 0, 1, -1, 0),
+    (2430, 10, 245, 1, 5),
 ];
 
 #[cfg(test)]
