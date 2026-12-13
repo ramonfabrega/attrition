@@ -2623,6 +2623,11 @@ No mechanism is named.
   army on 18692.
 - **Both of `close`'s loops** read the army's group list. This crate's
   army has one group (§3.2), so the loop is one iteration here.
+- **A takeover's record keeps the army's number** (item 5229,
+  `docs/RECGAME.md` §109): `Army::init` writes no group's `army`, so the
+  orphan's record prints the army it was taken from. A later non-army
+  `copy_group` into that slot keeps the number in theirs, and ours clears
+  it; no capture compares that case.
 
 ### 22.6 Coverage
 

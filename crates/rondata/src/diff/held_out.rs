@@ -23707,7 +23707,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// Solduri `4/73` passes over its captain's Iroquois Scout `1/16` on 3393).
 /// The twenty-fourth joined when item 5228 read row 133's leaf (a repair
 /// search keeps the searcher's own buildings alone: who=3's Citizen `3/2`
-/// finds none and gathers, on 7725), all eight pinned as found by item 5218.
+/// finds none and gathers, on 7725), all eight pinned as found by item 5218;
+/// item 5229, landing beside it, read row 53's (a record `Army::init` takes
+/// over still names its army: who=6's army 13, re-initialised four times on
+/// 9688, leaves records 411, 420 and 423 reading 13).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,

@@ -1416,7 +1416,32 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5229: groups 9689 -> 9814 (`agreed` 9689 -> 9814), the other
+        // eleven lines unchanged. On 9688 who=6's idle units each find no
+        // local army and `init_army` re-inits army 13 four times (units 67,
+        // 141, 186, 200); `Army::init@006f9000` writes no group's `army`,
+        // so records 411, 420 and 423 keep 13 (RECGAME §109). Next:
+        // record 414's join on 9813 into army 9 theirs, 11 ours.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                9815, 9829, 24001, 9989, 10890, 9814, 9815, 9816, 9850, 23674, 10036, 9815,
+            ],
+            first: &[
+                ("units", (9815, Some(1004784526), 3272714403)),
+                ("builds", (9829, Some(4114140272), 1771752895)),
+                ("ammo", (9816, Some(1174079832), 820643973)),
+                ("deaths", (9824, Some(4081033932), 3860374219)),
+                ("groups", (9814, Some(3336554060), 1904985674)),
+                ("guys", (9815, Some(1085728202), 521923150)),
+                ("leaders", (9816, Some(1349607840), 2947834144)),
+                ("cities", (9846, Some(2160427869), 1454408574)),
+                ("items", (11254, Some(35064294), 4282911190)),
+                ("goods", (9927, Some(2183025337), 1032802937)),
+                ("world", (9815, Some(1470497638), 1448477542)),
+            ],
+            over: None,
+        }),
     }),
     // run2427: row 73
     Some(super::held_out::FirstScore {
