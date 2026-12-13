@@ -295,7 +295,9 @@ written down is **what it means for an army**, because an army's one group
 
 A unit killed out of the army's group stops being `Army::member` (§3.1) and
 stops being counted by `Army::normalize` (§3.3) — `num_units`,
-`num_captains`, `num_standard`, `role`, all of it — and, decisively, every
+`num_captains`, `num_standard`, `role`, all of it, **from the army's next
+normalize**: until then the counts are the last normalize's, because the
+kill calls into no `Army` (item 5235, `docs/RECGAME.md` §114) — and, decisively, every
 later `Group::action_*` the army issues (§8, §9, §14) walks the group's own
 list and so **goes out without it**. The army has no idea it shrank; there
 is no `remove_unit`, and nothing in the family notices.
@@ -2628,6 +2630,10 @@ No mechanism is named.
   orphan's record prints the army it was taken from. A later non-army
   `copy_group` into that slot keeps the number in theirs, and ours clears
   it; no capture compares that case.
+- **A kill's stale counts' other readers** (item 5235, `docs/RECGAME.md`
+  §114): only `init_army`'s fewest is diff-backed; the attack and retreat
+  tests and `get_unit` read the same stale counts, and no capture parts
+  on one (parked 5235a).
 
 ### 22.6 Coverage
 

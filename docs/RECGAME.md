@@ -11943,12 +11943,66 @@ activation, from the defeat itself, or from a later vision pass in the frame. Th
 unseated slot owns ground to reach. Neither killer runs on the original's frame. The row's diff backs both builds on
 15424: the units line agrees past it, and the roads, flags and mask ranges are gone.
 
-## 112. Reserved for the next item on the parity track
+## 112. Parity held out, twenty-fourth: row 133 from 9803, a re-typed aircraft copies its height into `last_z` (item 5233)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 133 moves 9803 → 12523** (world; leaders 16772). Units and guys are whole to the original's close (20,236
+of 20,236), so the row's whole lines go 8 → 10. Re-pinned with `repin_held.py --row 133 --write`; read off run2433's
+ranges, so no capture was taken.
+
+**The value diff, 9803** (run2433, `print_ranges … item5218-row133-24000.rcx run2433/map-7 9800 9805 --all`): units
+and guys records 55 and 215 part on `guy.last_z` alone. Every other field agrees, `z`, `pitch` and `last_pitch`
+among them:
+
+| record | unit | `z` | `last_z` ours | `last_z` theirs | `pitch` / `last_pitch` |
+|---|---|---|---|---|---|
+| 55 | `2/55` (`ox` 233), unit slot 4089, at (38377, 19206) | 1857 | 1882 | 1857 | −20.0 / −22.0 |
+| 215 | `2/215` (`ox` 240), unit slot 4124, at (39108, 17665) | 2285 | 2302 | 2285 | −14.0 / −12.0 |
+
+**What the two are.** `--rec units:-1` over 9800 to 9804 shows the same `o` and `ox` as `TypeIndex` 295 (domain 2)
+through 9802 and as 301 (`advanced_fighter`, domain 2) from 9803. So who 2's two planes are **upgraded in place**
+on 9803, not born. Both sides show the re-init's marks on 9803: `avg_speed` and `last_speed` 0, `stopped` 1,
+`cur_anim` 0. On 9802 they stood at `z` 1882 and 2302. On the tick from 9802 each figure stepped down first,
+25 and 17 (`pitch_plane`: `last_z = z; z += pitch · 25 / 20`, −20.0 and −14.0). The gain was then applied to the figure that had already
+moved.
+
+**Which side acted: theirs.** It made a write that ours lacked. `Unit::set_type@00612fa0`'s `SET_TYPE_NORMAL` tail
+(decompile `:300`–`:311`) calls `Guy::set_new_location(guy i, unit x, unit y, 1)` for each squad figure.
+`Guy::set_new_location@005d86f0` sets `z` (`+0x14`) only for these types:
+
+- a land type: the ground;
+- domain 1: 0;
+- domain 2: only under `+0x2b4 & 0x20`, the helicopter's climb (`:40`–`:54`).
+
+Then `param_3 != 0` copies `x`, `y` and `z` into `last_x`, `last_y` and `last_z` (`+0x68`, `+0x6c`, `+0x70`,
+`:66`–`:70`). A plane's figure therefore ends the upgrade tick with `last_z == z`. Ours'
+`SimSetType::seat_guy` (`crates/sim/src/units/set_type_adapter.rs`) wrote the point into `last` and cleared the land
+heights (`Guy::seat_heights`). A plane's figure-0 height lives in `Unit::airframe`, so ours never reached it.
+
+**Built.** `seat_guy(0)` on a domain-2 type now runs the helicopter's climb (`Sim::helicopter_climb`, which answers
+nothing for a fixed-wing type) and then copies `airframe.last_z = airframe.z`. **Test**:
+`a_re_typed_aircraft_s_figure_copies_its_height_into_last_z` (sim, `air/airbase/tests.rs`). A Fighter at `z` 1857
+and `last_z` 1882 re-typed reads (1857, 1857). A helicopter re-typed climbs 30 once and copies. **Mutations**
+(`tools/mutate.py`):
+
+- the copy dropped: `mutation: held — zsh exited 101`, the plane's assert red at (1857, 1882);
+- the climb dropped: held, the helicopter's assert red at (158, 158).
+
+**Score**: `the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`. Row 133's units and guys go
+20,235 → 20,236 agreeing, and its first parting goes 9803 → 12523 (world). `print_ranges … 9800 12748` reads 33
+ranges, all on the world line from 12523 (`seen`, `seen3`, `wcoord_seen`).
+
+**How confident.** The value diff and the listing say the same thing. The copy is `param_3`'s, the same write
+§40.2 already built for `last_x`/`last_y`. The helicopter's half is the listing's, and no capture re-types a
+helicopter.
+
+**What is not established.**
+- The helicopter's climb at a re-type has no diff: no capture on disk re-types a helicopter.
+- The crew figures past the squad on an air type: `Guy::set_new_location`'s crew loop seats them with their own
+  `param_3`. No air type here carries a crew whose height the guys line reads apart from guy 0's.
+
+**The next word, 12523: world.** Its `seen`, `seen3` and `wcoord_seen` bytes part: ours sets fog bits (`0x05`
+against `0x04`, `0x0a` against `0x08`/`0x02`, `0x4a` against `0x0a`) where theirs holds them clear. That is a
+vision parting, and run2433's ranges cover it (sets to 12748).
 
 ## 113. Reserved for the next item on the parity track
 
@@ -11957,12 +12011,48 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 114. Reserved for the next item on the parity track
+## 114. Parity held out, twenty-fourth: row 53 from 9814, a push's kill leaves the army's count (item 5235)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the second age's start, run2426 (24,001 states), `item5218-row053-24000.rcx`, read on run2434's ranges
+(§109). **Score: row 53, every line 9814 → 21605 or past**: units 9815 → 21605, groups 9814 → 21620, guys and world
+9815 → 21607, ammo 9816 → 21616, leaders 9816 → 21626, builds 9829 → 21628, cities 9846 → 21711, deaths 9824 → 21884,
+goods 9927 → 22852, and items whole (11254 → none). No line was whole before that is not now, and the row is still
+parted, so the held-out line stays 6 of 8.
+
+**The leaf.** `print_ranges … run2434/map-18 9810 9815`: one range on 9814. Group record 414 (who 6, pool slot 30)
+reads `army` 11 ours and 9 theirs. Every other field and the list agree: one member, `6/43` (Catapult, `TypeIndex`
+265, land), stamped 9813. So both sides put `6/43` into an army on the tick from 9813, and they chose different ones.
+
+**Which side acted, and on what.** Ours' army print (`RON_DEBUG_ARMIES=9810-9815` through
+`a_recording_s_line_solved_on_a_frame`) shows all sixteen of who=6's slots valid on 9813. Armies 1, 2, 4, 5, 6, 9 and
+11 each count one unit. `Armies::init_army@006f36a0` takes the fewest `num_units` (`ArmyData +0x10`), ties to the
+later slot, so ours took 11. Theirs took 9, which it can do only if army 11 counted more than one. Army 11 counted
+four on 9812 in ours: the Phalanxes `6/158`, `6/197`, `6/224` (`TypeIndex` 133, land) and the Light Horse `6/211`.
+On the tick from 9812 the three Phalanxes leave army 11's record 419 for record 392, a non-army group with a move
+(`army` −1, `num` 3, `stamp` 9812). The dump agrees on both records on 9813, so both sides made the same push.
+`6/158` is hit on that tick (`dframe` 9812).
+
+**The term.** `Groups::push_group@0070f9e0`'s second walk takes each member out of the group its `+0x80` names
+through `Group::kill@00714110` (`docs/ARMY.md` §3.4). Neither function calls into `Army`. `kill` shifts the list,
+stamps the record and runs the speed tail. Nothing writes `ArmyData`'s `role` or its four counts until the army's
+next `Army::normalize@006f9b50`. Ours followed the kill with its own recount (`Sim::army_recount_after_kill`, item
+350), which already kept the group record's `role` (item 4551) and the list (item 5026). It still rewrote the counts,
+so army 11 read one. `docs/GROUPS.md` §3.4 had named the counts as not established.
+
+**The build.** `army_recount_after_kill` (`crate::groups::group::pool`) now keeps the army's `role` and its four
+counts (`num_units`, `num_captains`, `num_standard`, `num_decoys`) as well. With it, `print_ranges … 9810 12000`
+prints no range, and the score test reads row 53 as above.
+
+**The killer.** `a_push_s_kill_leaves_the_army_s_count_for_init_army` (`crate::ai::army::tests`) fills the sixteen
+slots with one unit each and gives the last a second unit. A push takes that unit out. The army must still count two,
+and `init_army` must take the slot before. Under `tools/mutate.py`, restoring the recount's counts failed it:
+`mutation: held — zsh exited 101`, the killer the only red of `ai::army::`'s 73.
+
+**What is not established.** The counts' other readers between a kill and the army's next normalize. The AI's
+attack and retreat tests read `num_units` and `num_standard`, and `ArmyData::get_unit` walks `num_units` against a
+list that is now shorter. No capture has parted on one, and none is compared by a dump, because no capture writes an
+`ARMYDATA` record. **The next parting**: units on 21605, with ammo 21616 and guys and world 21607 after it. Whether
+run2434's ranges reach it is in item 5235's journal.
 
 ## 115. Reserved for the next item on the parity track
 

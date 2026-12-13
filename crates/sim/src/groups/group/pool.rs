@@ -442,11 +442,38 @@ impl Sim {
     /// away from a sea attacker on 10292 and leaves army 0's group (slot
     /// 1, record 129); run2004's record lists the dead `2/260` still on
     /// 10293 (`num` 91), where ours pruned it (90).
+    ///
+    /// **Nor does it recount the army** (item 5235, `docs/RECGAME.md`
+    /// §114): neither `Group::kill` nor `Groups::push_group@0070f9e0` calls
+    /// into `Army`, so `ArmyData`'s `role` (`+0xc`) and its four counts
+    /// (`num_units` `+0x10`, `num_captains`, `num_standard`, `num_decoys`)
+    /// stay as the army's last `Army::normalize@006f9b50` wrote them.
+    /// `Armies::init_army@006f36a0` reads `num_units` for the fewest. Row
+    /// 53's who=6 Phalanxes `6/158`, `6/197`, `6/224` (TI 133) are pushed
+    /// out of army 11's record 419 onto record 392 on 9812; on 9813 unit
+    /// `6/43` takes over army 9 in theirs, army 11 still counting four,
+    /// where ours' recount had left it one and the tie went to 11.
     pub(crate) fn army_recount_after_kill(&mut self, who: Player, slot: usize) {
         let w = who as usize;
-        let role = self.ai.armies[w].list[slot].group.role;
+        let a = &self.ai.armies[w].list[slot];
+        let kept = (
+            a.group.role,
+            a.role,
+            a.num_units,
+            a.num_captains,
+            a.num_standard,
+            a.num_decoys,
+        );
         self.army_normalize_as(who, slot, false);
-        self.ai.armies[w].list[slot].group.role = role;
+        let a = &mut self.ai.armies[w].list[slot];
+        (
+            a.group.role,
+            a.role,
+            a.num_units,
+            a.num_captains,
+            a.num_standard,
+            a.num_decoys,
+        ) = kept;
     }
 
     /// `push_group`'s second walk (`0070f9e0`), the kill half, **on the
