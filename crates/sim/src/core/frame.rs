@@ -558,6 +558,7 @@ impl Sim {
         // (`Leader::process_event_frame@006ec180`, `docs/LEADERS.md` §3.2).
         self.fold_rates(frame);
         self.frame += 1;
+        crate::movement::collide::PROBE_5219_FRAME.store(i64::from(self.frame), std::sync::atomic::Ordering::Relaxed);
         // `Game::do_frame`, after the increment: the stray-road sweep
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
         self.scan_and_kill_stray_roads();

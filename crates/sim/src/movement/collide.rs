@@ -105,6 +105,9 @@ impl ProbeSlots {
 /// A unit cell, `0x30` position units — the grid the index is keyed on.
 pub use crate::ids::scale::UNITS_PER_UCELL;
 /// Unit cells to a world cell, each way.
+/// Probe 5219's frame.
+pub static PROBE_5219_FRAME: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
 pub const UCELLS_PER_CELL: i32 = UNITS_PER_CELL / UNITS_PER_UCELL;
 /// `Constants::unit_block_radius` — the scale `BLOCK_RADIUS` is loaded at.
 const UNIT_BLOCK_RADIUS: i32 = 48;
@@ -736,6 +739,24 @@ impl CollGrid {
     /// its world cell's block where none is (`World::new_coll_block`); a
     /// clear never does.
     pub fn set(&mut self, x: i32, y: i32, on: bool) {
+        if std::env::var_os("RON_PROBE_5219").is_some()
+            && x == 1313
+            && (597..=603).contains(&y)
+            && let Some(i) = self.index(x, y)
+        {
+            let f = PROBE_5219_FRAME.load(std::sync::atomic::Ordering::Relaxed);
+            if (6560..=6590).contains(&f) {
+                let was = self.bits[i / 64] >> (i % 64) & 1;
+                let bt = std::backtrace::Backtrace::force_capture().to_string();
+                let names: Vec<&str> = bt
+                    .lines()
+                    .filter(|l| !l.trim_start().starts_with("at "))
+                    .skip(1)
+                    .take(10)
+                    .collect();
+                eprintln!("P5219 f{f} ({x}, {y}) {was} -> {on} :: {}", names.join(" | "));
+            }
+        }
         if let Some(i) = self.index(x, y) {
             if on {
                 self.bits[i / 64] |= 1u64 << (i % 64);
@@ -1789,6 +1810,15 @@ impl Sim {
     /// own end's tile region.
     pub(crate) fn coll_move(&mut self, u: usize, from: Pos, to: Pos) {
         let size = self.coll_size(u);
+        if std::env::var_os("RON_PROBE_5219").is_some() && (6575..=6585).contains(&self.frame) {
+            let un = &self.units[u];
+            if un.owner == 5 && (from.x / 48 - 1316).abs() < 8 {
+                eprintln!(
+                    "P5219 f{} coll_move u {} who {} index {} size {} from {:?} {:?} to {:?} {:?}",
+                    self.frame, u, un.owner, un.index, size, from, ucell(from), to, ucell(to)
+                );
+            }
+        }
         if size == 0 || self.is_air(u) {
             return;
         }
