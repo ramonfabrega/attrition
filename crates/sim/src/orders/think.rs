@@ -1471,6 +1471,16 @@ impl Sim {
         }
         let unit = &self.units[u];
         let p = self.profile(me);
+        if std::env::var_os("RON_PROBE_5221").is_some()
+            && (21905..=21913).contains(&self.frame)
+            && unit.owner == 5
+            && unit.index == 48
+        {
+            eprintln!(
+                "P5221 {} arm 5/48 exploring {exploring} attack {} role {} idle {} phase {} stance {:?} target {:?} near {:?}",
+                self.frame, p.attack, p.combat_role, unit.idle, phase & 0x1f, unit.combat.stance, unit.combat.target, unit.near
+            );
+        }
         if !exploring
             && p.attack != 0
             && p.combat_role
@@ -1479,6 +1489,17 @@ impl Sim {
         {
             let joined = self.think_attack_join_army(u);
             let unit = &self.units[u];
+            if std::env::var_os("RON_PROBE_5221").is_some()
+                && (21905..=21913).contains(&self.frame)
+                && unit.owner == 5
+                && unit.index == 48
+            {
+                eprintln!(
+                    "P5221 {} joined 5/48 {joined:?} stance {:?} target {:?} orders {:?}",
+                    self.frame, unit.combat.stance, unit.combat.target,
+                    unit.orders.iter().map(|o| o.body).collect::<Vec<_>>()
+                );
+            }
             // **The packed computer siege engine takes its army's target
             // first** (`find_nearby_target@00648da0:198`–`222`, reached
             // from `think_attack`'s `find_melee_target`; item 2864,
