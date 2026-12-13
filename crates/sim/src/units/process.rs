@@ -219,6 +219,16 @@ impl Sim {
         // order (`docs/ORDERS.md` §2.3): a move steps the unit, a build
         // runs the clock, an attack runs `fight`, an idle unit thinks.
         self.work(i, frame);
+        self.figures_after_work(i);
+    }
+
+    /// **`Unit::process@00610bc0`'s tail after the `+0x188` think**: the
+    /// guy loops, `Guy::process` on each figure, with no test of the unit's
+    /// life or place between the think and them. [`Sim::process_unit`]
+    /// ends on it, and so does a missile's launch
+    /// ([`Sim::do_missile_launch`], item 5226, `docs/RECGAME.md` §105),
+    /// whose vslot `+0x9c` is the missile's whole `Unit::process`.
+    pub(crate) fn figures_after_work(&mut self, i: usize) {
         if !self.units[i].alive() {
             // **A boat that stepped ashore in its own work still takes its
             // figures' `Guy::move`** (item 1191, `docs/TRANSPORT.md` §6.4).

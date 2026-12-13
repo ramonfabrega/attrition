@@ -1520,25 +1520,32 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // (`mask_me@006312a0`), so the three tiles above it (56..58, 219),
         // Dock 2023's water apron, keep `BAD_PATH` and cell 4874's `bad` 15,
         // where ours unblocked the open row and read 12 (RECGAME §96).
+        // Item 5226 (RECGAME §105): world 6583 -> 12136 (builds and
+        // leaders), and ours plays to the take's end (`over` 16367 -> none).
+        // A missile's launch runs its whole `Unit::process`, so the dead
+        // Nuclear Missile's figure walks to its unit's point: the old 5/84's
+        // guy 0 at the Battleship's rebirth into the slot on 6583 is
+        // (62691, 28858) both sides, where ours stood (62592, 28800), and
+        // the clear reaches column 1313 of block (82, 37) as theirs does.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                6584, 6624, 21684, 6596, 6635, 6595, 6584, 6600, 6661, 7164, 6819, 6583,
+                12171, 12136, 21684, 12706, 12707, 12765, 12618, 12136, 12176, 18770, 15400, 12141,
             ],
             first: &[
-                ("units", (6584, Some(363782520), 1021699074)),
-                ("builds", (6603, Some(3365641392), 2798165178)),
-                ("ammo", (6595, Some(1686028651), 4257988563)),
-                ("deaths", (6599, Some(2210505926), 2093065413)),
-                ("groups", (6595, Some(25787019), 1472297902)),
-                ("guys", (6584, Some(608706369), 2231967487)),
-                ("leaders", (6596, Some(131725113), 992278330)),
-                ("cities", (6628, Some(3113743281), 2963796912)),
-                ("items", (7164, Some(1316295084), 1322062254)),
-                ("goods", (6627, Some(3777118354), 2116173938)),
-                ("world", (6583, Some(3920855742), 1945731535)),
+                ("units", (12171, Some(2169527985), 590110251)),
+                ("builds", (12136, Some(3264529469), 1637598207)),
+                ("ammo", (12704, Some(417217107), 3428792315)),
+                ("deaths", (12707, Some(733599560), 625989447)),
+                ("groups", (12745, Some(3153930536), 745351465)),
+                ("guys", (12618, Some(3225256943), 4019815479)),
+                ("leaders", (12136, Some(1280542478), 1280804622)),
+                ("cities", (12176, Some(3744343567), 2427463135)),
+                ("items", (18770, Some(1), 921044035)),
+                ("goods", (13334, Some(3858325039), 3281608235)),
+                ("world", (12141, Some(4258350609), 761284149)),
             ],
-            over: Some(16367),
+            over: None,
         }),
     }),
     // run2411: row 123
