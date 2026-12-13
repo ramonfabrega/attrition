@@ -1725,6 +1725,47 @@ fn a_closed_army_halts_only_a_record_that_still_names_it() {
     }
 }
 
+/// **A 0 from `do_transporting`'s search puts the muster on the city's own
+/// cell, one row down** (item 5225, `docs/RECGAME.md` §104;
+/// `Army::do_transporting@006f4690:108`–`:122`). Row 63's who=2 army 5 on
+/// 9415: the search's friend arm left the muster on a damaged, attacked
+/// building's cell (26, 46) + 1 with angle 0 and answered 0; the original
+/// overwrote the cell with the city's (26, 48) + 1 and kept the angle, and
+/// the forming move on 9454 went to `oy` 37824 where ours went to 36288.
+/// On the world's last row the step is one row up.
+#[test]
+fn a_transporting_army_whose_search_answers_0_musters_on_its_city_s_cell() {
+    use crate::ai::army::TransView;
+    for (cy, want_y) in [(16, 17), (59, 58)] {
+        let (mut sim, c) = sim_with_city();
+        let slot = sim.init_army(1, Some(c));
+        let pos = Pos::new(0x3000, cy * UNITS_PER_CELL + 0x100);
+        sim.cities.cities[c].pos = pos;
+        {
+            let a = &mut sim.ai.armies[1].list[slot];
+            a.muster = Cell { x: 26, y: 47 };
+            a.muster_angle = Angle(0x1234_0000);
+        }
+        TransSim {
+            sim: &mut sim,
+            who: 1,
+            slot,
+        }
+        .muster_fallback(c);
+        let a = &sim.ai.armies[1].list[slot];
+        assert_eq!(
+            a.muster,
+            Cell { x: 16, y: want_y },
+            "city row {cy}: the city's cell, one row down (up on the last row)"
+        );
+        assert_eq!(
+            a.muster_angle,
+            Angle(0x1234_0000),
+            "the fallback writes no angle"
+        );
+    }
+}
+
 #[test]
 fn release_mustering_wants_five_and_the_city_count_before_the_thresholds() {
     let (mut sim, c) = sim_with_city();
