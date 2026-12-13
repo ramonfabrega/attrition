@@ -53,7 +53,7 @@ const SLOTS_PER_PLAYER: usize = 64;
 /// One slot as the walk reads it: the 21 fields' values in
 /// [`GROUP_RECORD_FIELDS`] order, then per member `(list, off_x, off_y, curr_x,
 /// curr_y, angles)`.
-type SlotImage = ([i64; 21], Vec<(i16, i32, i32, i32, i32, i8)>);
+pub(crate) type SlotImage = ([i64; 21], Vec<(i16, i32, i32, i32, i32, i8)>);
 
 impl Sim {
     /// **The groups line** (`docs/CHECKSUM.md` §19).
@@ -125,7 +125,7 @@ impl Sim {
 
     /// Slot `id`'s fields and members, from the record this crate holds on
     /// it (`docs/CHECKSUM.md` §19 has the rule for each field).
-    fn group_slot_image(&self, id: usize) -> SlotImage {
+    pub(crate) fn group_slot_image(&self, id: usize) -> SlotImage {
         let who = (id / SLOTS_PER_PLAYER) as Player;
         let s = (id % SLOTS_PER_PLAYER) as u8;
         let w = who as usize;
@@ -166,13 +166,18 @@ impl Sim {
         // number; `Group::clear` −1, and `copy_group` leaves it.
         // An unlinked holder's record names the army it was taken from
         // until a claim writes the holder's (item 5157).
-        let army_no = army.map_or(-1, |a| {
-            if a.group.unlinked {
-                a.group.names.map_or(-1, i64::from)
-            } else {
-                i64::from(a.army)
-            }
-        });
+        // A pushed seat no army holds prints the number its record kept
+        // (`Army::init` took the army over, item 5229).
+        let army_no = army.map_or_else(
+            || pushed.and_then(|p| p.state.names).map_or(-1, i64::from),
+            |a| {
+                if a.group.unlinked {
+                    a.group.names.map_or(-1, i64::from)
+                } else {
+                    i64::from(a.army)
+                }
+            },
+        );
         // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and any
         // `Group::add` onto an empty record the owner — so a cleared record
         // reads 0 until a member joins it, and a prune that empties it after
