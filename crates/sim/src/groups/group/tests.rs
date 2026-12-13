@@ -1670,7 +1670,10 @@ fn a_pushed_group_marches_unless_its_member_is_in_danger() {
 /// units, `Group::add` brings both squads, and the original's army
 /// issues every later order to the nine that are left. Here the
 /// fixture is the same shape at two units — push one of them, and the
-/// army is one unit, one captain, one standard.
+/// army is one unit, one captain, one standard once `Army::normalize`
+/// has run. **Not before** (item 5235, `docs/RECGAME.md` §114): the
+/// kill calls into no `Army`, so the counts are the last normalize's
+/// until the next.
 #[test]
 fn a_pushed_group_takes_its_members_out_of_the_army() {
     let mut s = sim();
@@ -1695,6 +1698,11 @@ fn a_pushed_group_takes_its_members_out_of_the_army() {
         vec![b],
         "the pushed member is killed out of the army's group"
     );
+    assert_eq!(
+        s.ai.armies[1].list[slot].num_units, 2,
+        "the kill leaves the army's count"
+    );
+    s.army_normalize(1, slot);
     assert_eq!(
         (
             s.ai.armies[1].list[slot].num_units,
