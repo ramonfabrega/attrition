@@ -1520,9 +1520,7 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             agreed: [
                 20236, 20236, 20236, 20236, 20236, 20236, 20236, 16772, 20236, 20236, 20236, 20236,
             ],
-            first: &[
-                ("leaders", (16772, Some(3796884927), 1292099277)),
-            ],
+            first: &[("leaders", (16772, Some(3796884927), 1292099277))],
             over: None,
         }),
     }),
