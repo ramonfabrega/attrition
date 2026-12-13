@@ -268,22 +268,11 @@ impl Sim {
 
     /// `Army::init`: the muster point one cell south of the city (§2).
     fn army_init(&mut self, who: Player, slot: usize, city: Option<usize>) {
-        // `Army::init@006f9000` writes only `ArmyData`'s own fields (`list[]`
-        // to −1, `num_groups` to 0) and touches no group: when all sixteen
-        // slots are valid and the one with fewest units is taken over, the
-        // old army's group stays in the pool with its members still naming
-        // it (twenty-fourth pass, group 4; A5 #10). The crate's pool record
-        // carries no `army` back-pointer, so the seat is the orphan's, the
-        // same one `close_army` leaves — without its halt.
-        //
-        // **And the record still names the army** (item 5229,
-        // `docs/RECGAME.md` §109): `init` writes no group's `army` (`+0x8`),
-        // so a linked record keeps the number `Army::add_group@006f8c00`
-        // wrote. `Object::get_army@00649d70` asks `Army::member` on the
-        // army's own list, so the stale number moves no membership; the
-        // record prints it. Row 53's who=6 re-inits army 13 four times on
-        // 9688 (units 67, 141, 186, 200), and run2434's records 411, 420
-        // and 423 read `army` 13 where this crate wrote −1.
+        // `Army::init@006f9000` writes only `ArmyData`'s own fields and no
+        // group: when all sixteen slots are valid and the fewest-units one is
+        // taken over, its group stays in the pool as the orphan `close_army`
+        // leaves, without the halt (twenty-fourth pass, group 4; A5 #10),
+        // and a linked record still names the army (item 5229, RECGAME §109).
         if self.ai.armies[who as usize].list[slot].valid {
             let old = &mut self.ai.armies[who as usize].list[slot];
             let list = std::mem::take(&mut old.units);
