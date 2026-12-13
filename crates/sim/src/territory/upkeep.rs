@@ -433,7 +433,12 @@ impl Sim {
         // Flamethrower 6/161's period 12).
         let aged = |p: Player| crate::territory::attrition::PlayerState {
             age: self.tech.get(p as usize).map_or(0, |t| t.ages),
-            active: !self.leaders.defeated.get(p as usize).copied().unwrap_or(false),
+            active: !self
+                .leaders
+                .defeated
+                .get(p as usize)
+                .copied()
+                .unwrap_or(false),
             ..self.territory.players[p as usize]
         };
         let victim = &aged(unit.owner);

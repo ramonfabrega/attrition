@@ -4571,7 +4571,10 @@ fn a_last_city_s_close_defeats_before_it_re_homes_its_members() {
         .collect();
     assert!(sim.check_capture(b, hs[2]));
     assert!(sim.leaders.defeated[1], "its last city: defeated");
-    assert!(!sim.buildings[silo].alive, "the defeat's walk closed the silo");
+    assert!(
+        !sim.buildings[silo].alive,
+        "the defeat's walk closed the silo"
+    );
     assert!(
         (0..sim.buildings.len()).any(|n| sim.buildings[n].alive
             && sim.buildings[n].owner == 0
