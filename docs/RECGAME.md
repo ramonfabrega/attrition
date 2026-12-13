@@ -12110,12 +12110,62 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 117. Reserved for the next item on the parity track
+## 117. Parity held out, twenty-third: row 103 from 15898, a conquered player's planes die and its later units keep the AI bit (item 5238, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, read off run2443's ranges (§107). **No build: the first act
+ended at the context cap (DECISIONS 134 §9).** It names two leaves on one tick, both read at the address with both
+sides' values, and the build is the next item's.
+
+**The word, 15898.** `print_ranges … run2443/map-18 15894 15898`: 15894 to 15897 agree, and 39 ranges part on
+15898. On tick 15897 who 4 captures who 5's last city: every who 5 building leaves and 33 come up as who 4's
+(`--rec builds:-1` over 15897 and 15898, both sides equal). Theirs' trace dates it: `Cities::capture_city`,
+`Leader::lost_a_city`, `Player::lose` and `process_victory` are the frame's first draws (`report.py … draws 15897`,
+138 draws). Who 5 is defeated, type 0, by the capture.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 5 `o` 69 (Fighter, TI 289, air; uid 319, `myhits` 138, `damage` 80, orders STRAFE then AIR_PATROL on 15897) | the record | stands, `z` 1656 | gone, no deaths record |
+| units, who 4 `o` 148 (TI 109, the Fighter's cell neighbour) | `down`, `down_who` | 69, 5 | −1, 0 |
+| units, who 5 `o` 7 (Transport Freighter, TI 322, carrying `5/11`; born on tick 15897) | `unit_masks` | `0x0` | `0x40000` |
+| leaders, who 5 | `move_orders_issued` (`+0x934`), `column_orders_issued` (`+0x938`) | 0x48, 0x52 | 0x47, 0x51 |
+| the same | `combat_units` (`+0xa04`), `num_units[235]` (`+0x5938`) | 1, 1 | 0, 0 |
+| guys | who 5's figure 69 and the records after it | the Fighter's figure | shifted by one |
+| ammo record 6 (owner 4 `o` 98 at who 2 `ox` 32, launched on tick 15897) | `land_x`, `land_y` | 3916, 42505 | 3911, 42508 |
+
+**Leaf one: a conquered player's planes die.** `Leader::defeat@006ecb00:104`–`:125` (the listing `6ecc30`–`6eccad`)
+walks `o` from 0 to `unit_mark[who]`. A record whose `+0x8 & 1` is set asks vslot `+0xc0`, `UnitData::is_plane`. A
+plane takes vslot `+0x158`, `Unit::die@0060eda0` → `Object::die(0, −1, 0)`: `dtype` 0, no draw and no deaths
+record. Any other unit takes `Unit::clear_orders`. Every visited unit then loses `unit_masks & 0x40000`
+(`6ecc9b`). The walk reads `objects.lists[who][o]` (`objects` at `0xc0ab70`) for the gate and
+`units.lists[who][o]` (`units` at `0xc0aeb0`, the PDB's `S_GDATA32`) for the unit. `Units::make_valid@0061a960`
+sizes the second list by `o`, so both name the same unit. Ours: `Sim::resign` already carries this walk
+(`leaders/resign.rs`: `is_plane` → `die_quietly`), but `Sim::defeat` (`cities/city.rs`), the captor's path, clears
+every unit's orders and kills no plane. So `5/69` flies on in ours.
+
+**Leaf two: the AI bit is `init`'s, not the leader's.** `unit_masks & 0x40000` has three setters in the executable:
+`Unit::init@00612100` (`612dc1`, when `leader_flags & 0xc` is not 4), `Unit::set_ai_control@00605200`, and the
+console. Its clears are `set_ai_control` and the defeat walk above. `Unit::swap_team@006118d0` keeps the new record's
+own bit (`611a19`) and copies the rest from the old record (`611a31`). Nothing clears the bit on a unit born after
+its leader's defeat. Who 5's `5/7` is born on tick 15897, after the capture's defeat: who 5's `5/11` boards a
+Transport Freighter, and `5/7` was absent on 15897. Theirs prints it with `0x40000`. Ours derives the bit as
+`ai_driven && !defeated` (`Sim::unit_ai_bit`, `units/think/scout.rs`), so it reads 0 there.
+
+**The rest follows from these two, unproven.** `4/148`'s `down` is the Fighter in the same cell. The leader's
+`combat_units` and `num_units[235]` count the Fighter. Ammo record 6 is aimed with theirs' draws 113 and 114 on the
+tick, and its landing parts by a few units. Ours' draws on the tick were not counted (no probe ran). The hypothesis is
+that the surviving Fighter's flight draws ahead of the aim in ours. The two order counters and the guys' `cur_anim`
+and `end_time` on `1/37` and `5/60` are not traced to either leaf.
+
+**The build owed.** Share `resign`'s unit walk with `defeat` (live units only: plane → `die_quietly`, else
+`clear_orders`). Store the AI bit on the unit: set at birth off `ai_driven(owner)`, cleared by the defeat walk on the
+units it visits, and taken from the new owner at a swap. Then `unit_ai_bit` reads the unit, and its 24 sites move
+with it. A killer for each: a captured last city kills an airborne plane of the loser's, and a unit the loser makes
+after the capture keeps the bit.
+
+**What is not established.** Ours' draw count on tick 15897. Whether `+0x8 & 1` leaves out a garrisoned or carried
+unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). `Unit::set_type`'s call into
+`init` would set the bit again on an upgrade after a defeat, and no capture shows one. Ours' `resign` derives the
+bit too, so a resign's later births carry the same gap.
 
 ## 118. Reserved for the next item on the parity track
 
