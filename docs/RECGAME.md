@@ -11252,12 +11252,56 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 100. Reserved for the next item on the parity track
+## 100. Parity held out, twenty-third: row 103 from 6583, a Transport Galleon's leading column is set in ours alone (item 5219, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the seventh age's start, run2410, `item5212-row103-24000.rcx`. **The take**: run2420 (the pass of
+2026-12-12), every line's ranges from 6579 to 12863. **No build: the first act landed alone, past 200 k** (DECISIONS
+134 §9). The score is unmoved.
+
+**The field.** World record 3412 is section 9's world cell 3412 = (82, 37) on the 90-cell-wide map: its collision
+block (`WData +0x18`, `CollBlock`; `docs/COLLISION.md` §2, §26). `block.body` is the `BitMask<768>`'s bits at `+0xc`.
+Unit cell `(x, y)` is bit `(x & 15)·16 + (y & 15)`. So bytes 2 and 3 are the cell's local column 1, which is unit
+column x 1313, rows y 592 to 607. `0x0fe0` is rows 597 to 603.
+
+**The value diff** (`print_ranges … run2420/map-18 6579 6584 --rec world:3412`; columns are the cell's local x 1 to 8):
+
+| state | ours | theirs |
+|---|---|---|
+| 6582 | columns 2–8, rows 597–603 | the same |
+| 6583 | columns **1**–7, a hole at column 5 rows 599–601 | columns 2–7, the same hole |
+
+The 7×7 is who=5's `5/70` (unit slot 2294, `TypeIndex` 271, the Transport Galleon in `unitrules.xml`'s order;
+`coll_size` 3). Its figure walks from unit cell (1317, 600) to (1316, 600) on the tick from 6582. The hole is
+`5/102` (slot 2284, `TypeIndex` 58, the Shock Infantry, `coll_size` 1) stepping from (1316, 600) to (1315, 600).
+Both sides clear the galleon's trailing column 1320. **Ours sets its leading column 1313 and theirs does not.**
+Every unit, guy and death record on 6582 and 6583 agrees on both sides. On 6584 the column is the whole parting:
+`5/102`'s next step west probes column 1313. Ours finds it set and records the galleon (`collide` 3, `collide_o`
+70, `unit_masks |= 0x40`) and stops at (63131, 28832). Theirs walks to (63116, 28811).
+
+**Ours' writer** (a probe behind `RON_PROBE_5219`, three commits reverted whole). On the tick from 6582,
+`Sim::tick` → `process_unit` → `process_movement_on` → `coll_move(2294, (1317, 600) → (1316, 600))`. This is
+the one-block form (§2.4). The set pass marks column 1313's seven rows.
+
+**What the reading says theirs does.** `Guy::set_new_location@005d86f0` calls `CollCheck::move_unit@00682ad0`
+with the same two cells and `coll_size` 3. Its one-block form runs the clear and set passes on one block, behind
+one region test. So by the export, theirs sets column 1313 too. Then something clears it later in the tick, or
+the call is not the one the export prints.
+
+**Ruled out, each by the dump or the probe:**
+
+- **The region gate.** Both units stand on tile (329, 150), mask `0x110` (not ocean). Their `get_tregion` is 8, and
+  cell (82, 37) has region 8 (`region2` 1, flags `0x280`). `5/102`'s new tile (328, 150) is also region 8.
+- **The order of the two units.** Either order leaves the same bits.
+- **Another figure.** The guys line holds no figure within reach of column 1313 on 6582 or 6583 but these two.
+- **A death's `clear_blocking`.** The deaths line agrees on 6582 and 6583. No record of who=5 is in the pool, and
+  none stands within a disc of the column. Ours culls no record on that tick.
+
+**The next act.** A packet at `RON_STATE_FRAME=6582`. Run `5/70`'s `Unit::process` and then `5/102`'s
+(`step4.py --watch` on block (82, 37)'s 32 body bytes) to name theirs' last writer of column 1313. If both leave it
+set, run the whole `Objects::process_all` (EMULATOR §8). The word stays row 103's world on 6583.
+
+**What is not established.** Whether theirs ever sets the column on this tick. Why a one-block `move_unit` would
+clear the trailing column and not set the leading one.
 
 ## 101. Reserved for the next item on the parity track
 

@@ -2827,6 +2827,16 @@ three clauses rests on `get_action@00608450` read against the dump's own
   shipped type any capture trains has a zero `block_radius`; a Citizen's
   is 1. *Capture:* a scenario that
   trains one of the ten `BLOCK_RADIUS 0` types beside a crowded trainer.
+- **A one-block `move_unit` that clears the trailing column and leaves the
+  leading one unset** (item 5219, `docs/RECGAME.md` §100): on run2420's
+  tick from 6582 theirs leaves `5/70`'s new column 1313 clear in world
+  cell (82, 37) where the export's `move_unit` and this crate set it. Not
+  yet read on a packet.
+- **`DeathObj::inc_time` asks the slot's current occupant** (item 5219,
+  parked 5219a): its domain picks the corpse's life and its
+  `blocks_while_dead` decides `clear_blocking`. This crate fixes the life
+  at the death and asks the dead unit. A slot reused before the cull is
+  where the two part. No row parts on it yet.
 
 ## 11. The soft arm asks the army where the original asks the group (item 489, 2026-09-22)
 
