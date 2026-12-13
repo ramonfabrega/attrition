@@ -50443,6 +50443,8 @@ the background. `away.sh` exited 0 before it.
 - Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
 - **Printed after item 5220's build** (`find_nearby_target`'s `local_50`): 7271 to 7276, 0 ranges differ; 8686 to 8691,
   one: groups record 196 (who 3) `form` −1 ours, 0 theirs on 8691. Row 63's next word.
+- **Printed after item 5222's build** (`Army::close`'s `army` predicate on the halt, RECGAME §98): 8686 to 8700,
+  0 ranges differ. Row 63's groups move 8691 → 9455, and the row's first parting is units and groups on 9455.
 ## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
 
 `docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row

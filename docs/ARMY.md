@@ -2470,7 +2470,10 @@ group: the record, its pool index and its list stay in the pool, and
 every member's `+0x80` still names it. This crate's `close_army` dropped
 the group whole. So the next `get_open_slot` could hand its index to a
 new group, and that call's tail (`docs/GROUPS.md` §3.1) cleared every
-pointer that named it.
+pointer that named it. **The `army` predicate on the halt was not built
+until item 5222** (`docs/RECGAME.md` §98): `close_army` halted the record
+whether or not it still named the army, and an unlinked record's `form`
+went to −1 where theirs stands.
 
 ### 22.1 The frame, read whole first
 
