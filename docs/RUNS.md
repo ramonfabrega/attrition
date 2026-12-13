@@ -50664,6 +50664,29 @@ The take: item 5212's line with `~/ron-golden/run2431` and `--stall-seconds 600`
   528,840,448 bytes, SHA-256 `7872e5453d176c057d9883ae859725308dccd19110fe061e337176c534001128`.
 
 **What it holds**: `diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, `TWENTY_FOURTH_SCORES[7]`: all twelve lines whole on 24,001 states, to 24,000.
+
+## run2433 — parity held out, twenty-fourth, row 133's file to the original's close with every line's ranges from 7721 (2026-12-13, item 5228, `att-5228`)
+
+`docs/journal/2026-12-13-item-5228.md`, `docs/RECGAME.md` §108. **What the disk could not answer**: row 133 parts on
+units and builds on 7725, and run2430 holds sums only. The take: `pass_takes.sh` on one row (`run2433
+item5218-row133-24000.rcx 20235 7725`), so `RNG_MASK=0xfff`, `RNG_FROM=7721`, `--end-frame 20235 --allow-early-end`,
+the end the original's close; the record ends at the tracer's 20 GiB cap. Launched through `viadriver.sh
+golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` exited 0 before it (idle 149,635 s).
+
+- **The run**: pool lane 1, launched 09:17:05 −05:00, exited 09:51:52, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 20235, relaunched: none, page faults 0. Map 7 (Great Sahara), seed 12345. Disk 148 GB free before,
+  104 GB after, 120 GB after the record's compression.
+- `takes_agree.py --of run2433`: against run2430, 20,236 frames shared, agreeing on every one to 20234.
+- `rontrace.ranges` 21,473,650,176 bytes in 20 pieces (3.06 GiB on disk after `filerun.py`), SHA-256
+  `7a9a1f85213da5455e06c5226cf25e2f09b9271ab53155c603a4f25b2fa286d0`, every line on states 7722 to 12748;
+  `rontrace.log` 5,151,150,432 bytes, SHA-256 `c62494e3aa245a44a27e8af525de8abfd723b09b2456f2887a77f492b5706342`,
+  and its sums file 21,587,872 bytes.
+- Filed with `filerun.py run2433 heldout24-row133-ranges-7721` (linked).
+- **Printed** (`print_ranges … item5218-row133-24000.rcx run2433/map-7 7721 7727`): 7722 to 7724 agree on every
+  line. On 7725 units record 2 (who 3, slot 21, `TypeIndex` 50, a Citizen) parts: `orders.count` 2 ours, 1 theirs;
+  `order.type` 1 then 13 (`MOVE_TO`, `REPAIR` on `3/2057`) ours, 7 (`GATHER` on `3/2030`) theirs; `gather_down` −1
+  ours, 194 theirs; and builds record 2030's `gather_down` 194 ours, 2 theirs. Item 5228's.
+
 ## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
 
 `docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges
