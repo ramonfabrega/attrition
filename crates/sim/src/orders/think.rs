@@ -297,6 +297,19 @@ impl Sim {
                 self.detect_boat_collision(u, at, false);
             }
         }
+        if std::env::var_os("RON_PROBE_5221").is_some()
+            && (21905..=21913).contains(&self.frame)
+            && self.units[u].owner == 5
+            && (self.units[u].index == 48 || self.units[u].uid == 67)
+        {
+            eprintln!(
+                "P5221 {} work 5/{} uid {} frame {frame} orders {:?}",
+                self.frame,
+                self.units[u].index,
+                self.units[u].uid,
+                self.units[u].orders.iter().map(|o| o.body).collect::<Vec<_>>()
+            );
+        }
         match self.current_order(u).map(|o| o.body) {
             None => self.do_idle(u, frame),
             Some(Body::Move(m)) => {
