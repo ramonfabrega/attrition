@@ -637,9 +637,6 @@ impl Sim {
     /// type and the tail; the outer call then returns at the guard. SEAM: a
     /// captor that is the loser takes none.
     pub fn defeat(&mut self, who: Player, ty: i32, by: Option<Player>) {
-        if std::env::var("RON_PROBE_5231").is_ok() && (15420..=15426).contains(&self.frame) {
-            eprintln!("P5231 f{} defeat {who} ty {ty} by {by:?}", self.frame);
-        }
         let fresh = self.defeat_by_stamp(who, by);
         let by = by.filter(|&b| fresh && b != who && self.ai.lobby.elimination != 3);
         self.defeat_captor_arm(who, by);
@@ -2746,10 +2743,6 @@ impl Sim {
     /// and `Object::close@00647160:34`, whose arm gives a building
     /// `remove_from_world` on every reason.
     pub fn close_building_for(&mut self, b: usize, reason: u8) {
-        if std::env::var("RON_PROBE_5231").is_ok() && (15420..=15426).contains(&self.frame) {
-            let x = &self.buildings[b];
-            eprintln!("P5231 f{} close_building_for {}/{} reason {reason} started {} city {:?}", self.frame, x.owner, x.index, x.started, x.city);
-        }
         let silent = reason == 5;
         if !self.buildings[b].alive {
             return;
@@ -3214,9 +3207,6 @@ impl Sim {
     /// `Cities::capture_city(A, c, O)`: the hand-over. Returns the new city's
     /// index. `docs/CITIES.md` §7.3.
     pub fn capture_city(&mut self, a: Player, c: usize, o: Player) -> Option<usize> {
-        if std::env::var("RON_PROBE_5231").is_ok() && (15420..=15426).contains(&self.frame) {
-            eprintln!("P5231 f{} capture_city taker {a} city {c} owner {o}", self.frame);
-        }
         if !self.cities.cities[c].alive {
             return None;
         }
@@ -3372,10 +3362,6 @@ impl Sim {
     /// progress and damage carried over. Returns the new index; the old one
     /// is the caller's to close.
     pub fn swap_team(&mut self, b: usize, a: Player) -> Option<usize> {
-        if std::env::var("RON_PROBE_5231").is_ok() && (15420..=15426).contains(&self.frame) {
-            let x = &self.buildings[b];
-            eprintln!("P5231 f{} swap_team {}/{} to {a} city {:?}", self.frame, x.owner, x.index, x.city);
-        }
         let ty = self.buildings[b].ty?;
         // **A silo's occupants die first** (item 4873, ledger A-8):
         // `Build::swap_team@00628210:21`–`:26` asks the type `is(0x208)`
