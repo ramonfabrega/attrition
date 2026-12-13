@@ -11117,3 +11117,58 @@ false)` only where `BuildType::blocks(u, v)`.
 **What is not established.** The next parting is world on 6583, one state ahead of units and guys on 6584; run2416
 does not reach it. The unmask's other per-tile writes were not compared: theirs clears the object field only when
 it reads 3, and ours zeroes it.
+
+## 97. Parity held out, twenty-third, row 123 from 2502: a research the script cannot make pushes no group (item 5217)
+
+**The word**: row 123 (Great Lakes from the fourth age, run2411, to 24,000) parted on groups on 2502 (ours
+4055046456, theirs 4056095033), then on units on 2778. **The take**: run2417 (`RUNS.md`), every line's ranges from
+2498 to 5000.
+
+**The value diff on 2502** (`print_ranges … item5212-row123-24000.rcx run2417/map-14 2498 2502 --all`): 2499 to
+2501 agree. On 2502 one range parts: range 654, groups record −1, `last_group[0]` ours 256, theirs 257. That is
+who 4 (the Goths, a computer player, tribe 12) on pool slot 0 in ours and slot 1 in theirs. Every slot record
+agrees (`--rec groups:-1`). On tick 2501 who 4 seats two one-building groups. Its building `4/2005` goes into slot 0,
+which was empty. Its other producer `4/2007` goes into slot 1, which held the building group {`4/2000`} (stamp
+1701). The swapped `last_group` is the whole parting until 2778. Then who 4's next unit push (unit slot 46,
+`TypeIndex` 71) takes the open slot that is not `last_group`: slot 1 in ours and slot 0 in theirs. So the slot
+records, unit 46's `group` (257 against 256) and everything after them part there.
+
+**Which side acted.** Ours: a probe on every push (`RON_PROBE_5217`, reverted whole) names four calls from who 4's
+scripts on tick 2501, each through `action_queue_up`:
+
+| call | building | asks | push | `last_group` after |
+|---|---|---|---|---|
+| `research_tech_with_cost` | `4/2005` | tech 557 | {2005} | slot 0 |
+| a train | `4/2007` | unit type 52 | {2007} | slot 1 |
+| `research_tech_with_cost` | `4/2005` | tech 558 | {2005} again | slot 0 |
+| `research_tech_with_cost` | `4/2005` | tech 558 | equal, reused | slot 0 |
+
+The builds line agrees, so 558 queues on neither side. Ours' `queue_tech_with` refused it after the push. Theirs
+ends on slot 1, which is the train's push, so theirs makes neither of the last two pushes.
+
+**The rule, read.** `ScenarioFuncSet::research_tech_with_cost@009ee700` calls `Group::add`, `Groups::push_group` and
+`Group::action_queue_up` only when `BuildData::can_queue` passes. `can_queue@0062da00` asks the price, then
+`could_queue@0062da50`. That asks vslot `+0x198` first, which is `BuildData::can_make@0062db10`
+(`vtables.txt`). `can_make` refuses on `BuildTypeData::queue_here` or `LeaderData::type_avail(t, 1)` before its
+tech arm. 558 is not available while 557 is only in research. Ours' research path asked the price, `researching`
+and the queue's room, but not `can_make`'s two terms.
+
+**The build**: `Sim::tech_makeable_at` (`crates/sim/src/cities/queue.rs`) is those two terms. `queue_tech_with`
+already asked them, and now does so through this function. The research path
+(`crates/sim/src/ai/ai_host.rs`) asks it before its push.
+
+- `print_ranges … run2417/map-14 2498 5000`: **0 ranges differ**. Units on 2778 followed from the slots.
+- **Test** `a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group` (sim, `cities_tests.rs`), with its
+  control: with the prerequisite held, the same ask queues and moves `last_group`. **Mutation**
+  (`tools/mutate.py`, the term dropped from the research path): `mutation: held — zsh exited 101`.
+- **Score** (`the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143`, 185 s): row 123's groups 21,174
+  → 21,999 agreeing (first 2502 → 21999) and units 21,480 → 21,913 (first 2778 → 21913). The row's first parting
+  moves 2502 → 21913, units, with guys and world on 21914. Row 143 unchanged. Re-pinned with `repin_held.py --row
+  123 --write`.
+
+**The next word, 21913**: units, then guys and world on 21914. run2417's ranges end at 5000, and no take on disk
+covers 21913. A ranges take from 21909 is the next word's first act.
+
+**What is not established.** The train path (`train_unit*`, `ai_host.rs`'s other `action_queue_up` callers) was
+not read against `can_make` here. Its push on 2501 is the one both sides make. Whether it asks `type_avail` before
+its push, as `research_tech_with_cost` does, is unread.

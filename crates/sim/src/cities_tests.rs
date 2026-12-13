@@ -15053,6 +15053,76 @@ fn a_script_s_second_ask_for_a_tech_in_research_is_refused() {
     assert_eq!(sim.buildings[lib].queue.items.len(), 1);
 }
 
+/// **A script's ask for a tech whose prerequisite is still in research
+/// pushes no group** (item 5217, `docs/RECGAME.md` §97).
+/// `ScenarioFuncSet::research_tech_with_cost@009ee700` calls
+/// `Groups::push_group` only when `BuildData::can_queue@0062da00` passes.
+/// That runs `could_queue@0062da50` → vslot `+0x198`, which is
+/// `BuildData::can_make@0062db10`, and `can_make` refuses on
+/// `LeaderData::type_avail(t, 1)` before its tech arm. Run2411's who=4
+/// asks 558 twice on 2501 while 557 researches. Theirs leaves
+/// `last_group` on the slot its train pushed. Ours pushed the library
+/// again and `queue_tech_with` refused after the push.
+#[test]
+fn a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group() {
+    use crate::ai::ai_host::ScriptHost;
+    use crate::ai::bhs::{Host, Value};
+    use crate::tech::{Line, TechTree, TypeDef};
+    let food = economy::Resource::Food.index();
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let mut tree = TechTree::new();
+    let library_t = tree.add(TypeDef::building("Library"));
+    let written_word = tree.add(TypeDef::epoch("Written Word", Line::Science, 0).at(library_t));
+    let literacy = tree.add(
+        TypeDef::plain("Literacy", 0)
+            .needs(0, written_word)
+            .at(library_t),
+    );
+    sim.set_tech_tree(tree);
+    sim.tables.build_types[t.library].tree = Some(library_t);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let lib = sim.init_build(0, t.library, tile_pos(36, 32), false);
+    finish(&mut sim, lib);
+    sim.economy.ledgers[0].bucket[food] = 1_000;
+    let ask = |sim: &mut Sim, name: &str| {
+        ScriptHost { sim, who: 0 }
+            .call(
+                "research_tech_with_cost",
+                &[Value::Int(1), Value::Str(name.into())],
+            )
+            .unwrap()
+            .as_int()
+    };
+    assert!(ask(&mut sim, "Written Word") > 0, "the first ask queues it");
+    assert!(sim.researching(0, written_word));
+    let pushed = sim.orders.pushed.len();
+    let last = sim.orders.last_group[0];
+    // Another slot is the last pushed, as run2411's train left it.
+    sim.orders.last_group[0] = last + 1;
+    assert_eq!(
+        ask(&mut sim, "Literacy"),
+        0,
+        "`can_make`'s `type_avail` refuses it"
+    );
+    assert_eq!(
+        sim.orders.last_group[0],
+        last + 1,
+        "no push moved `last_group`"
+    );
+    assert_eq!(sim.orders.pushed.len(), pushed, "no group was seated");
+    assert!(!sim.researching(0, literacy));
+    // The control: with its prerequisite held, the same ask queues and pushes.
+    sim.tech[0].tech[written_word] = true;
+    assert!(ask(&mut sim, "Literacy") > 0, "available, it queues");
+    assert!(sim.researching(0, literacy));
+    assert_ne!(
+        sim.orders.last_group[0],
+        last + 1,
+        "and its push moves `last_group`"
+    );
+}
+
 /// **`find_nearby_target`'s siege-city arm** (item 3744, `docs/AI.md`
 /// §368.1; `00649912`–`00649b40`): a computer's siege unit, an active
 /// member of its army's group, that adds a find which is a city centre

@@ -1181,7 +1181,15 @@ impl ScriptHost<'_> {
         // — `economic.bhs`'s population preamble, then its step 24 — gets 0
         // the second time (item 3343: the Bantu word 4376, `docs/AI.md`
         // §276).
-        if !paid || self.sim.researching(w, t) || !self.sim.buildings[b].queue.has_room() {
+        // `could_queue`'s first ask is `can_make` (vslot `+0x198`), whose
+        // `queue_here` and `type_avail(t, 1)` refuse a technology whose
+        // prerequisite is still in research, and nothing is pushed (item
+        // 5217: run2411's who=4 asks 558 twice on 2501 while 557 researches).
+        if !paid
+            || !self.sim.tech_makeable_at(b, t)
+            || self.sim.researching(w, t)
+            || !self.sim.buildings[b].queue.has_room()
+        {
             return NO;
         }
         // `find_counters[0x1e]` is written on the success arm alone
