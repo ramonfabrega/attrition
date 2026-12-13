@@ -102,16 +102,18 @@ fn find_repair_spot_is_a_tier_arm_and_takes_the_nearest_damaged_building() {
     );
 }
 
-/// **An ally's find is read as my own number** (item 5199,
-/// `find_repair_spot@00604320`, `docs/RECGAME.md` §77): the search keeps
-/// an ally's damaged building, but the tile test and the swarm address
-/// `objects[this->who][o]`. With no live building of mine on that number,
-/// `action_swarm_around` refuses and the answer is still 1: run2381's who 7
-/// Citizen `7/161` finds who 5's `5/2100` on 11818 and stands idle until
-/// 11855, where ours sent it to repair. With one, the repair is on mine.
-/// Made to fail by repairing the find (the first `none` assert falls).
+/// **An ally's damaged building is no find** (item 5228,
+/// `find_repair_spot@00604320`, `docs/RECGAME.md` §108, which strikes
+/// §77's reading): `find_any_building` asks `Search::valid_search` with
+/// the candidate's owner as `this`, and `SEARCH_FRIENDLY`'s arm (`67daca`)
+/// answers 0 unless that owner is the searcher. run2433's who 3 Citizen
+/// `3/2` finishes its SAM site `3/2110` on 7725 beside who 1's damaged
+/// `1/2057`; theirs answers 0 and gathers at its Mine `3/2030`, where ours
+/// had read the find as its own Temple `3/2057` and sent it to repair. With
+/// a damaged building of my own on the same number, the repair is on mine.
+/// Made to fail by keeping an ally's building (the first assert falls).
 #[test]
-fn an_ally_s_damaged_building_is_read_as_my_own_number() {
+fn an_ally_s_damaged_building_is_no_find() {
     let mut world = World::new(60, 60);
     world.fill_region(
         crate::world::Terrain::Land,
@@ -128,7 +130,10 @@ fn an_ally_s_damaged_building_is_read_as_my_own_number() {
     let theirs = sim.add_building(2, Pos::new(0x1000, 0x1000), 1);
     sim.buildings[theirs].active = true;
     sim.buildings[theirs].damage = 5;
-    sim.buildings[theirs].index = 2100;
+    sim.buildings[theirs].index = 2057;
+    let mine = sim.add_building(1, Pos::new(0x1800, 0x1000), 1);
+    sim.buildings[mine].active = true;
+    sim.buildings[mine].index = 2057;
     let mut u = crate::Unit::new(1, 0, Pos::new(0x1400, 0x1000), 10);
     u.ty = Some(citizen);
     u.on_map = true;
@@ -136,21 +141,22 @@ fn an_ally_s_damaged_building_is_read_as_my_own_number() {
     sim.cities.nation[1].human = false;
     sim.ai.lobby.difficulty = 2;
     assert!(sim.is_ally(1, 2));
-    assert!(sim.find_repair_spot(u), "the find answers 1");
+    assert!(
+        !sim.find_repair_spot(u),
+        "an ally's damaged 2/2057 is no find: the answer is 0"
+    );
     assert!(
         sim.units[u].orders.is_empty(),
-        "no live 1/2100: the swarm refuses, no order"
+        "and my own undamaged 1/2057 takes no repair"
     );
-    let mine = sim.add_building(1, Pos::new(0x1800, 0x1000), 1);
-    sim.buildings[mine].active = true;
-    sim.buildings[mine].index = 2100;
+    sim.buildings[mine].damage = 5;
     assert!(sim.find_repair_spot(u));
     assert!(
         sim.units[u]
             .orders
             .iter()
             .any(|o| matches!(o.body, Body::Repair(b) if b == mine)),
-        "the repair is on my own 1/2100"
+        "my own damaged 1/2057 is repaired"
     );
 }
 

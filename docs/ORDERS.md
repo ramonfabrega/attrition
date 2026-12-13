@@ -1754,10 +1754,14 @@ difficulty ≥ 2** (per-leader in network mode, the lobby's otherwise), else
 return 0 — the gate and the branch shape per audit R3 F3, third pass
 2026-08-23. Then `find_any_building(SEARCH_FRIENDLY, range, FILTER_DAMAGED,
 FILTER_NOT_UNDER_ATTACK)` whose tile's territory owner is nobody, me or a
-mutual ally; `swarm_around(b, QUEUE_LAST, REPAIR, 0)`. **Both read the number
+mutual ally; `swarm_around(b, QUEUE_LAST, REPAIR, 0)`. ~~**Both read the number
 under my own `who`**, never `find_who`, so an ally's find names my object of
 that number, and with none alive the swarm refuses and the answer is 1
-(item 5199, `docs/RECGAME.md` §77).
+(item 5199, `docs/RECGAME.md` §77).~~ **`SEARCH_FRIENDLY` keeps my own
+buildings alone** (item 5228, `docs/RECGAME.md` §108): `Search::valid_search@0067daa0`
+is asked with the candidate's owner as `this` and `SEARCH_FRIENDLY = 1` as the
+search, and that arm (`67daca`) answers 0 unless the owner is the searcher. So
+the find is always mine, and reading it under my own `who` is no lookup.
 
 ### 5.10 `UnitData::stance` — the byte that means four things
 
