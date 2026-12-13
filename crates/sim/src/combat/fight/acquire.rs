@@ -1076,6 +1076,18 @@ impl Sim {
             rings += 1;
         }
         let rings = rings.min(32);
+        // `local_50` (`:65`–`:71`): a unit searcher of a melee-and-ranged
+        // type, read off the type's flags and not the live bracket; with
+        // the cavalry archer's call it reads nothing (`:328`).
+        let melee_and_ranged = !cavarch
+            && match attacker {
+                Obj::Unit(i) => self.units[i].ty.is_some_and(|t| {
+                    self.tables.unit_types[t]
+                        .cols
+                        .flag(uflags::MELEE_AND_RANGED)
+                }),
+                Obj::Building(_) => false,
+            };
         // **`local_24`: the searchers that must reach what they take**
         // (`docs/COMBAT.md` §60, the listing `64911b`–`64918d`). A unit in
         // STAND_GROUND, an entrenched one without `unit_masks2 & 0x20000`,
@@ -1233,6 +1245,20 @@ impl Sim {
                         // **The `flags` filter** (`00649430`–`00649515`),
                         // above `check_target` and so above `near`.
                         if !self.search_admits(o, flags) {
+                            continue;
+                        }
+                        // **`local_50`: a melee-and-ranged searcher takes
+                        // nothing of the sea** (item 5220, `docs/RECGAME.md`
+                        // §95; `find_nearby_target@00648da0:65`–`71`,
+                        // `:328`–`:331`). A unit searcher whose type carries
+                        // `unit_flags & 0x400` ([`uflags::MELEE_AND_RANGED`],
+                        // the three Mahouts) skips a candidate whose type's
+                        // domain (`+0x218`) is 1, before `check_target` and
+                        // so before `near` is written. The cavalry archer's
+                        // own call (`param_4`) is exempt. Row 63's 7275:
+                        // ours' Culverin Mahout `3/109` took the Man o' War
+                        // `2/57` on its first idle search, theirs nothing.
+                        if melee_and_ranged && self.profile(o).domain == Domain::Sea {
                             continue;
                         }
                         // **`check_target`'s head** (§86): a candidate
