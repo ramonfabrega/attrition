@@ -378,17 +378,19 @@ impl Sim {
         // `param_3`, which every mandatory test below reads (`fight:201`,
         // `:299`, `:368`, `5fe108`, `5fe135`), never the unit's copy.
         let mandatory = a.mandatory;
-        // **A mandatory order ignores the stance.** `Unit::do_attack@
-        // 005f1b80:225`-`244`: the order's `+0x1c` (mandatory) jumps
-        // straight to `LAB_005f2224`, which is the unconditional
-        // `fight(...)` — every stance test in the function sits under
-        // `mandatory == 0`. The probe of `docs/COMBAT.md` §17 sets
-        // `action_stance(5)` — HOLD_FIRE — on the six units it then
-        // gives a **mandatory** attack order to, and run19's block 8187
-        // has all six chasing, so this arm is what lets them.
-        if state.stance == combat::Stance::HoldFire && !mandatory {
-            return false;
-        }
+        // **No stance refuses an attack order here** (item 5223,
+        // `docs/RECGAME.md` §102). `Unit::do_attack@005f1b80`'s one stance
+        // read is `:245`–`246`, `get_combat_stance() == 2` for a
+        // melee-and-ranged type (`unit_flags & 0x400`), which swaps the
+        // attack column and still calls `fight`; `fight@005fd4d0`'s call at
+        // `5fe025` (`LAB_005fe021`) drops its answer, and its other reads
+        // are STAND_GROUND (`:1055`) and DEFENSIVE (`:1103`). A unit at
+        // HOLD_FIRE holding an `ATTACK` fights it and chases it: the stance
+        // keeps it from *taking* one (`target_opportunity`'s `== 5`,
+        // `find_melee_target`'s `> 4`), never from carrying one out. Row
+        // 123's Arquebusiers `5/48` on 21914 (run2419): its search on duty
+        // put an `ATTACK` on `2/20` out of range, and theirs pushes the
+        // approach `EXPLORE_TO` over it where this crate stood.
         // **The cell-centre snap at `fight`'s own entry** (§7.11).
         // `Unit::fight@005fd4d0`, `LAB_005fd648`:
         // `set_new_location(this, div_3_table[x >> 4] * 0x30 + 0x18, …, 1,
