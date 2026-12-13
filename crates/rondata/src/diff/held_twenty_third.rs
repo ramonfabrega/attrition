@@ -1570,24 +1570,16 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Arquebusiers `5/48` (TI 98, stance 5) takes its army's `ATTACK_TO`
         // and is on duty, so theirs' `find_melee_target` passes its
         // hold-fire refusal (`LAB_005ffba3`) and takes the Citizen `2/20`.
+        // Item 5223 (RECGAME §102): whole, every line 24,001 of 24,001
+        // (units 21914 -> none, the row's first parting 21914 -> none). On
+        // 21914 `5/48`'s `ATTACK` on `2/20` is out of range: theirs pushes
+        // the approach `EXPLORE_TO` to (61176, 33288) above it, where ours
+        // refused a hold-fire unit's non-mandatory attack, which neither
+        // `do_attack@005f1b80` nor `fight@005fd4d0` does.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                21914, 21933, 24001, 23990, 23352, 21999, 21914, 21926, 21976, 23526, 23171, 21915,
-            ],
-            first: &[
-                ("units", (21914, Some(2651291279), 547068485)),
-                ("builds", (21933, Some(3820384062), 4181355278)),
-                ("ammo", (21933, Some(1), 3835628585)),
-                ("deaths", (22203, Some(3616804387), 3594849822)),
-                ("groups", (21999, Some(409380283), 2889706667)),
-                ("guys", (21914, Some(2674600868), 2185702267)),
-                ("leaders", (21926, Some(2213742973), 3978234300)),
-                ("cities", (21976, Some(4186409661), 4073818812)),
-                ("items", (23526, Some(421148050), 418264464)),
-                ("goods", (23171, Some(2582404104), 2547801094)),
-                ("world", (21915, Some(1155438312), 2457966498)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
