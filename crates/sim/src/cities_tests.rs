@@ -5188,6 +5188,72 @@ fn a_russian_victim_steals_a_city_s_plunder_and_not_its_capital_s() {
     );
 }
 
+/// **A locked-teams game pays a first capital `CAPITAL_PLUNDER_ASSASSIN` per
+/// defeated seat, and team style 3 pays it as a plain city** (item 5239,
+/// `docs/RECGAME.md` §118; row 133 of the twenty-fourth, run2445's 16771:
+/// who 5 took a capital whose plunder base was 650 under `TEAM_STYLE 1`, and
+/// the original paid 500 of each good but Knowledge where the crate paid
+/// 650). `capture_city@00733380:834`–`:880`: styles 1, 2 and 9 replace the
+/// base by the constant times the seats whose `leader_flags & 3 == 1`, at
+/// least one; `:653`–`:654`: style 3 takes the plain arm and leaves the
+/// loser unmarked.
+#[test]
+fn a_locked_teams_capital_pays_its_plunder_per_defeated_seat() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (_, c) = city_at(&mut sim, &t, 1, 32, 32);
+    for w in [0, 1] {
+        sim.economy.holdings[w].available = [true; economy::RESOURCES];
+    }
+    sim.frame = 1000;
+    let held = [1000; economy::RESOURCES];
+    let paid = |sim: &mut crate::Sim, style: i32, base: i32| {
+        sim.ai.lobby.team_style = style;
+        sim.economy.ledgers[0].bucket = held;
+        sim.cities.city_tally[1].capital_plundered = false;
+        sim.plunder_on_capture(0, 1, c, base, true);
+        let got = sim.economy.ledgers[0].bucket[0] - held[0];
+        (got, sim.cities.city_tally[1].capital_plundered)
+    };
+    let cap = sim.tables.tuning.capital_plunder;
+    assert_eq!(cap, 500);
+    let seats = sim.economy.ledgers.len();
+    assert!(seats >= 2, "two seats at least");
+    sim.leaders.defeated = vec![false; seats];
+    assert_eq!(
+        paid(&mut sim, 0, 650),
+        (650, true),
+        "style 0 floors the base"
+    );
+    assert_eq!(
+        paid(&mut sim, 0, 75),
+        (cap, true),
+        "style 0 floors the base"
+    );
+    for style in [1, 2, 9] {
+        assert_eq!(
+            paid(&mut sim, style, 650),
+            (cap, true),
+            "style {style}, nobody defeated: one share, the base dropped"
+        );
+    }
+    sim.leaders.defeated[1] = true;
+    assert_eq!(
+        paid(&mut sim, 1, 650),
+        (cap, true),
+        "one defeated: one share"
+    );
+    if seats >= 3 {
+        sim.leaders.defeated[2] = true;
+        assert_eq!(paid(&mut sim, 1, 650), (2 * cap, true), "two defeated: two");
+    }
+    assert_eq!(
+        paid(&mut sim, 3, 650),
+        (650, false),
+        "style 3 pays the plain arm and leaves the loser unmarked"
+    );
+}
+
 /// **An unassimilated city's claim wins as −2** (item 4469, run1724's
 /// 3889: the Inca capital taken on 3887). `compute_reg_territory@006b0bb0:
 /// 425`–`:483` compares the city's `race` (`+0x5f`) with the slot whose
