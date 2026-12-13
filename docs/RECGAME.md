@@ -11034,3 +11034,45 @@ victim is open through the bell. A blow that does not kill writes it first, as b
 holds a Citizen killed by attrition inside its city with a bell to ring. Other readers of the bit inside the
 bell's call (`garrison_view`'s `obj_alive`) see the victim open only because its health is unwritten; nothing
 else in that call is known to read its hit points.
+
+## 96. Parity held out, twenty-third: row 103 from 4415, an unmask unblocks the template's blocking tiles alone (item 5216)
+
+East Indies, the seventh age's start, run2410 (21,684 states, the original's close on 21683),
+`item5212-row103-24000.rcx`. World parted alone on 4415 (ours 1687307923, theirs 653149942); units and guys on
+6584. The take held sums only, and the solve's first one-byte fit (range 2643 record 2619 `cell[7]`) was not the
+parting. **The take**: run2416, `pass_takes.sh` from 4411 to 4665 (`--allow-early-end`, `cover=1`,
+`RNG_MASK=0xfff`), pool lane 2, `success`, `takes_agree.py` against run2410 on all 4,666 frames.
+
+**The value diff.** `print_ranges … run2416/map-18 4411 4416`: 4411 to 4414 agree. On 4415 two world ranges
+part. Range 4898, record 4874 (cell (14, 54)), `cell` byte 18, `bad`: **ours 12, theirs 15**. Range 8124,
+`mask` bytes 157793, 157795 and 157797, the high bytes of tiles (56, 219), (57, 219) and (58, 219): **ours
+0x05, theirs 0x25**, the tile's `BAD_PATH` (`0x2000`). `--rec world:4874` reads `bad` 15 on both sides through
+4414. So **ours acted**: it cleared three bits that theirs kept. `blocked` agrees (4).
+
+**Which side acted, and where.** A probe behind `RON_PROBE_5216` (`39ecbed81`, `f74d1ce82`; reverted whole by
+`6a7511b28`) printed every change to the three tiles' bits with its call chain. On the tick that makes 4415,
+`nuke_do_damage` → `damage_building` → `close_building_for` → `mask_building` unmasks who=2's building 2021
+(type 3, footprint corner (56, 220)), and `World::set_blocked_at(t, false)` on its top row clears the three
+tiles above it. They had taken the bit on 1690 from who=2's Dock 2023 (corner (54, 214), 4 by 4), whose water
+apron reaches row 220 (`mask_dock_water`, TRANSPORT §5.4).
+
+**The rule, read.** `BuildType::mask_me@006312a0`'s footprint walk calls `set_blocked_at(…, param_4)` only where
+the template byte is 1. Its other arm calls `set_blocked_at(…, 0)` only under `param_4 != 0`, on the mask. So the
+unmask unblocks the template's blocking tiles alone. The top row of 2021's template does not block, so theirs
+never unblocks it, and `set_blocked_at`'s neighbour arm never reaches row 219. Ours unblocked every footprint
+tile, and each open tile's unblock cleared the neighbours that had no blocked neighbour left.
+
+**The build**: `Sim::mask_building`'s unmask arm (`crates/sim/src/cities/city.rs`) calls `set_blocked_at(t,
+false)` only where `BuildType::blocks(u, v)`.
+
+- `print_ranges … run2416/map-18 4411 4665`: **0 ranges differ**.
+- **Test** `an_unmask_unblocks_the_template_s_blocking_tiles_alone` (sim, `cities_tests.rs`): a Granary with an
+  open top row, a `BAD_PATH` set above it, then a close; the bit and its cell's `bad` stand. **Mutation**
+  (`tools/mutate.py`, the predicate made `true`): `mutation: held — zsh exited 101`, on the apron assertion.
+- **Score**: row 103 world 4,415 → 6,583. Units and guys still part on 6584, the rest unmoved.
+  `TWENTY_THIRD_SCORES[5].moved` is re-pinned by `repin_held.py --row 103 --write`. The twenty-third joins
+  `SPENT` at this leaf.
+
+**What is not established.** The next parting is world on 6583, one state ahead of units and guys on 6584; run2416
+does not reach it. The unmask's other per-tile writes were not compared: theirs clears the object field only when
+it reads 3, and ours zeroes it.
