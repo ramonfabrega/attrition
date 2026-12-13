@@ -11483,7 +11483,7 @@ missile. By `vtables.txt` that is `Unit::process`, not `Unit::work` (`+0x188`). 
 `des` (`+0x5c`, `+0x60`) and not its point. So the figure walks onto `des` in the `Guy::process` after the missile's
 death. Ours calls `self.work(u, frame)` (`crate::air::Sim::do_missile_launch`).
 
-**The build, for the next item.** Make the launch's tail the missile's `process_unit`, or the narrow form: the dead
+**The build, for the next item** (built by item 5226, the narrow form: §105). Make the launch's tail the missile's `process_unit`, or the narrow form: the dead
 arm's figure step after `work`. The full form also runs the head's countdowns (`recharging`, `full`, `waiting`,
 `healing`) and the phase checks before the think, as theirs does. Check `recharging` first: `do_air_attack_ground`
 returns on it. Measure row 103 on both forms.
@@ -11499,12 +11499,34 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 105. Reserved for the next item on the parity track
+## 105. Parity held out, twenty-third: row 103 from 6583, the missile's process (item 5226)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **No take**: §103's packet (run2423) named the term and both
+sides' values, so this item built it first. **Score: row 103 6583 → 12136**, builds and leaders parting first there
+(world 12141, units 12171). Ours now plays the take to its end: `over` 16367 → none, 21,684 states.
+
+**The build.** `Sim::figures_after_work` (`crate::units::process`) is `Unit::process@00610bc0`'s tail after the
+`+0x188` think, the guy loops with their dead, inside and on-map arms, moved out of `process_unit` unchanged.
+`Sim::do_missile_launch` (`crate::air`) now calls it after `work`, because `Build::do_missile_launch@00622670` ends on
+vslot `+0x9c`, which is `Unit::process`. So the missile that fires and dies in its think still takes `Guy::process`
+on the dead arm. Its figure, which `come_out` stood on the silo, walks to the `des` its flight wrote.
+
+**The value diff, on 6583.** Battleship `5/84` is born into the old Nuclear Missile's slot. The reused guy 0's point
+at the rebirth is (62691, 28858) on both sides. Ours stood at (62592, 28800) before this item. The rebirth's clear,
+size 7 from unit cell (1306, 601), now reaches column 1313 of block (82, 37) as theirs does, and the world line agrees
+on 6583.
+
+**The killer.** `the_launched_missile_s_figure_walks_to_its_unit_after_it_dies` (`crate::air::airbase` tests) puts
+the dead missile's `movement.body.pos` on its unit's point. `tools/mutate.py` dropped the launch's call to
+`figures_after_work`, and the killer failed with the figure on the silo's point, (9984, 12288) against the unit's
+(10049, 12326).
+
+**What is not established.** This item built the head-less form: the guy loop after the think, but not
+`Unit::process`'s head before it. The head covers the countdowns (`recharging`, `full`, `waiting`, `healing`), the
+spells, attrition, the `NOT_FIRING` clear and the cloak. Theirs runs it at the launch, ahead of the think, so a
+missile with `recharging` 1 at its launch would fire on that frame in theirs and not in ours. No capture shows such a
+missile, and the head would need `process_unit`'s attrition events routed out of a building's process (5226a).
+Row 103's new parting on 12136 is unread. run2420's ranges reach 12863.
 
 ## 106. Reserved for the next item on the parity track
 
