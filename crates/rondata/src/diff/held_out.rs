@@ -23618,7 +23618,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// twenty-third joined when item 5216 read row 103's leaf (a nuke's unmask
 /// of who=2's building 2021 unblocks the template's blocking tiles alone,
 /// so Dock 2023's apron above its open top row keeps `BAD_PATH`, on 4415),
-/// all eight pinned as found by item 5212.
+/// all eight pinned as found by item 5212; item 5214, landing beside it,
+/// read row 43's (a target on a forest tile is no melee asker's: who=4's
+/// Solduri `4/73` passes over its captain's Iroquois Scout `1/16` on 3393).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,

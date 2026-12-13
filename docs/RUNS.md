@@ -50378,6 +50378,28 @@ launched through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh
   Wealth, Metal and Oil in ours, and who 5 (the French) 500 less; Knowledge agrees. Item 5210's.
 - Filed with `filerun.py run2403 heldout22-row095-ranges-3417` (linked).
 
+## run2414 — parity held out, twenty-third, row 43's file to the original's close (5104) with every line's ranges from 3389 (2026-12-12, item 5214, `att-5214`)
+
+`docs/journal/2026-12-12-item-5214.md`, `docs/RECGAME.md` §94. **What the disk could not answer**: run2407 holds row
+43's sums only (Great Sahara, the first age, the Huge map with eight seats); units and groups part on 3393, and the
+solve (`da 64525 db 60181`) has no one- or two-byte fit. The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/gates/item-5214 --wait 600`, with `takes.tsv` holding `run2414 item5212-row043-24000.rcx
+5104 3393`; the launch line is `pass_takes.sh`'s own (`--end-frame 5104 --allow-early-end`, `cover=1`,
+`RNG_FROM=3389`, `RNG_MASK=0xfff`).
+
+- **The run**: pool lane 1, launched 18:02:55 −05:00, exited 18:12:44 (589 s launch to exit), `waitrun.sh` exit 0,
+  `success` true, `last_frame` 5104, `ended_early` false, relaunched: none, page faults 0. Map 7, seed 12345. The
+  console was idle 94,777 s before the launch (`away.sh`). Disk 149 GB free before, 147 after.
+- **The same game as run2407**: `takes_agree.py --of run2414`, 5,105 frames shared, to 5103, agree on every one.
+- `rontrace.ranges` 5,082,558,780 bytes in 5 pieces, SHA-256
+  `705084c6db514a5c6bf62d3543507a9fe5bc05f19ecaff20e9cfac6bdcc2cb0a` (4.73 GiB on disk before `filerun.py`, 0.62
+  after); `rontrace.log` 577,471,840 bytes, SHA-256
+  `69d7cc8e1d079a9d26376a022801363a900c850c44a8c437b2c6077fa752761e`, and its sums file 19,168,032.
+- **Printed** (`print_ranges … item5212-row043-24000.rcx run2414/map-7 3389 3393 --all`): 3390 to 3392 agree. On
+  3393 who 4's Solduri `4/73` (slot 686, TI 153) holds `ATTACK` `1/16` (uid 30) in ours and `1/18` (uid 32) in
+  theirs, with `near_o`/`near_who` (−1, −1) against (18, 1); who 1's Scout `1/18` (TI 79) `targeted` 0 against 1;
+  group 258's `speed` 28 against 25. Item 5214's; with its build, 3389 to 5104 print 0 ranges.
+- Filed with `filerun.py run2414 heldout23-row043-ranges-3389-5104` (linked).
 ## run2417 — parity held out, twenty-third, row 123's file to 5,000 with every line's ranges from 2498 (2026-12-12, item 5217, `att-5217`)
 
 `docs/journal/2026-12-12-item-5217.md`, `docs/RECGAME.md` §97. **What the disk could not answer**: row 123 parts on
