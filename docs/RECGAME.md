@@ -11991,8 +11991,8 @@ ours `0x40` theirs `0x00`; `wcoord_seen` 231 ours `0x40` theirs `0x00`, among 2,
 `repin_held.py --row 103`): world 15424 → 15901 (agreeing 15891 → 15901; ours 818273392, theirs 4280802852 there).
 The row's first parting moves 15424 → 15898, on units, ammo, guys and leaders, the lines §111 left there. Row 133
 (`the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, `--row 133`): world 12523 → whole (agreeing
-20225 → 20236), so the row holds nine whole lines where it held eight. Its first parting stays on 9803 (units and
-guys; leaders 16772). Neither row becomes whole, so no held-out line moves.
+20225 → 20236). Measured on the tree merged with item 5233 (§112: units and guys whole), the row holds eleven whole
+lines and parts first on leaders alone, on 16772. Neither row becomes whole, so no held-out line moves.
 
 **What is not established.** The arm's two refusals, `REVEAL_ENEMY_BONUS` and a standing Fouché, are read and
 killed in the test, but no capture holds a Space Program closing under either. A Space Program closed in any other
