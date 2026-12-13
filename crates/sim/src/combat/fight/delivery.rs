@@ -2503,23 +2503,6 @@ impl Sim {
                 continue;
             }
             self.combat.deaths.remove(k);
-            if std::env::var_os("RON_PROBE_5219").is_some() && (6500..=6590).contains(&frame) {
-                let found = self
-                    .units
-                    .iter()
-                    .rposition(|u| i32::from(u.owner) == d.who && i32::from(u.index) == d.o);
-                let all: Vec<_> = self
-                    .units
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, u)| i32::from(u.owner) == d.who && i32::from(u.index) == d.o)
-                    .map(|(i, u)| (i, u.alive(), u.ty, u.pos, u.coll_at))
-                    .collect();
-                eprintln!(
-                    "P5219 f{frame} cull death who {} o {} first {} life {:?} found {:?} all {:?}",
-                    d.who, d.o, d.first_frame, d.life, found, all
-                );
-            }
             if let Some(u) = self
                 .units
                 .iter()
