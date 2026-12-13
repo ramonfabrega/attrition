@@ -11503,7 +11503,9 @@ writes the section in the stub's place.
 
 East Indies, run2410, `item5212-row103-24000.rcx`. **No take**: §103's packet (run2423) named the term and both
 sides' values, so this item built it first. **Score: row 103 6583 → 12136**, builds and leaders parting first there
-(world 12141, units 12171). Ours now plays the take to its end: `over` 16367 → none, 21,684 states.
+(world 12141, units 12171). Ours' game no longer ends early on 16367: it is over on the original's own tick, 21684
+after theirs' close on 21683, won by seats 4 and 6 (`won` 0x50, `defeated` 0xaf, victory type 1, defeat type 5).
+`GAME_END` (91, 92) → (92, 92). The winners are ours' alone: no dump confirms them, because leaders part on 12136.
 
 **The build.** `Sim::figures_after_work` (`crate::units::process`) is `Unit::process@00610bc0`'s tail after the
 `+0x188` think, the guy loops with their dead, inside and on-map arms, moved out of `process_unit` unchanged.

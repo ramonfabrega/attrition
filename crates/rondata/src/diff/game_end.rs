@@ -129,12 +129,14 @@
 /// the human defeated (`defeated` 0x01, defeat type 0), though units,
 /// groups and guys part on 9455, 8691 and 9485 (`ENDS`: run2408 (0, 0, -1,
 /// -1) -> (0, 1, -1, 0)).
-/// Item 5226 (`docs/RECGAME.md` §105): the count unmoved. Row 103 parts on
-/// 12136 now (6583 before) and is not over in ours by the original's close
-/// on 21683, where it was over on 16367 (`ENDS`: run2410 (160, 95, 1, 5) ->
-/// (0, 0, -1, -1)).
+/// Item 5226 (`docs/RECGAME.md` §105): (91, 92) -> (92, 92). Row 103 parts
+/// on 12136 now (6583 before) and is over on its tick, 21684 after the
+/// original's close on 21683, where ours was over on 16367; won by seats 4
+/// and 6 (`won` 0x50; victory type 1; `defeated` 0xaf, defeat type
+/// 5; `ENDS`: run2410 (160, 95, 1, 5) -> (80, 175, 1, 5)). The winner is
+/// ours' alone: the leaders line parts on 12136, so no dump confirms it.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (91, 92);
+pub(crate) const GAME_END: (usize, usize) = (92, 92);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -239,7 +241,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2407, 0, 1, -1, 0),
     (2408, 0, 1, -1, 0),
     (2409, 0, 1, -1, 0),
-    (2410, 0, 0, -1, -1),
+    (2410, 80, 175, 1, 5),
     (2412, 0, 1, -1, 0),
 ];
 
