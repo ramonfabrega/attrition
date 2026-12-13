@@ -123,10 +123,6 @@ pub trait MusterView {
 
 /// The original's control flow; the return is its `eax` (the last in-bounds
 /// candidate's verdict, or 1), as a bool.
-pub static PROBE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-fn probe_on() -> bool {
-    PROBE.load(std::sync::atomic::Ordering::Relaxed)
-}
 pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
     let (who, tw, first, navy) = (v.who(), v.tw(), v.first(), v.navy());
     v.set_hurry(0);
@@ -208,9 +204,6 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
     let mut best_score = 0;
     let mut best_idx = 999_999;
     let mut best: Option<(i32, i32)> = None;
-    if probe_on() {
-        eprintln!("PROBEMUSTER   friend {} army_cell ({ax},{ay}) inner {inner} outer {outer} lo {lo} hi {hi} walk {walk} reg {reg} any_land {any_land}", v.friend(who, tw));
-    }
     let mut i = lo;
     while i < hi {
         let (cx, cy) = (ax + circle.x[i], ay + circle.y[i]);
@@ -224,9 +217,6 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
                     let near = if v.friend(tw, who) { 4 } else { 2 };
                     let (mx, my) = v.army_muster(j);
                     if vector_dist((cx - mx).abs(), (cy - my).abs()) <= near {
-                        if probe_on() {
-                            eprintln!("PROBEMUSTER   cand i {i} ({cx},{cy}) too near army {j} ({mx},{my})");
-                        }
                         too_near = true;
                         break;
                     }
@@ -294,9 +284,6 @@ pub fn find_muster_spot_steps<V: MusterView>(v: &mut V) -> bool {
                     } else if navy && j > 8 {
                         score += 10;
                     }
-                }
-                if probe_on() {
-                    eprintln!("PROBEMUSTER   cand i {i} ({cx},{cy}) out {out} score {score}");
                 }
                 local_c = !out;
                 if !out && best_score < score {
@@ -427,16 +414,6 @@ impl<'a> SimMuster<'a> {
                 .map(|c| (b, c)),
             Obj::Unit(_) => None,
         };
-        if probe_on() {
-            for e in &elems {
-                let bd = e.b.map(|b| &sim.buildings[b]);
-                eprintln!(
-                    "PROBEMUSTER   elem b {:?} idx {:?} ty {:?} cell {:?} damaged {} under_attack {} (raw {:#x}) damage {:?} health {:?} hits {:?}",
-                    e.b, bd.map(|b| b.index), bd.map(|b| b.ty), e.pos.cell(), e.damaged, e.under_attack,
-                    bd.map_or(0, |b| b.under_attack), bd.map(|b| b.damage), bd.map(|b| b.health), bd.map(|b| b.hits)
-                );
-            }
-        }
         SimMuster {
             sim,
             who,
