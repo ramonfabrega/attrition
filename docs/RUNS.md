@@ -50510,3 +50510,26 @@ no relaunch; the record ends at the tracer's 20 GiB cap on frame 12863, 3.4 GB a
   6584 the same record reads `f0 07` ours and `90 03` theirs, with bytes 8 and 9 `f0 07` and `70 04`, and units
   record 102 (who 5, slot 2284, type 58) parts on the units and guys lines: at (63131, 28832) ours and (63116, 28811)
   theirs, `collide` 3 and 2, `collide_o` 70 and −1, `collide_who` 5 and −1. Item 5219's.
+
+## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
+
+`docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges
+show cell (82, 37)'s block parting on 6583 at column 1313, and ours' probe (item 5219) named only ours' writer. No dump
+says which call leaves theirs without the column. The state parts on 6583, so the packet is logger frame 6582. The
+take: run2393's line (`~/Library/Caches/attrition/gates/item-5224/take.sh`) with `--recording
+item5212-row103-24000.rcx --end-frame 6590 --log-window 6578 6586 --tracer-def RON_STATE_FRAME=6582`, waited on with
+`waitrun.sh` in the background. `away.sh` exited 0 before the launch. Disk 171 GB free before.
+
+- **The run**: pool lane 2, launched 02:57:52 −05:00, `waitrun.sh` exit 0 at 03:06:13, `success` true, relaunched:
+  none, page faults 0. Map 18.
+- **The packet**: `frame-snapshot.bin`, 1,031,607,952 bytes, SHA-256
+  `99b849cd68d986294af4aeb913f4e9884190997b10de9d25f0c6b0e1f2200b82`.
+- **Read off it**: block (82, 37) is `0x3e9cce7c` (cell region 6, columns 1314 to 1320 set, rows 597 to 603).
+  `step4.py --entry 6ed2a0 --then 6ed430 --then 732700 --then 6f3b00 --then 65dce0 --then 65db70 --poke 97fb30=31C0C3
+  --poke 704990=31C0C22C00 --poke 63c580=31C0C21800 --watch 3e9cce7c+0xc:32`: the galleon `5/70`'s `move_unit` sets
+  column 1313, and the birth of `5/84` (a Battleship, `Unit::init` → `Unit::set_new_location` →
+  `Guy::set_new_location`, `--hook 5f8d20`) clears it from the reused guy's point (62691, 28858), size 7.
+- Filed with `filerun.py run2423 heldout23-row103-packet-6582` (linked).
+
+**What it holds**: theirs' last writer of row 103's 6583 column, and the old `5/84`'s figure point, a Nuclear Missile's
+after its launch. Item 5224's.
