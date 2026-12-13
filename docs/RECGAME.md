@@ -11583,14 +11583,40 @@ the dead missile's `movement.body.pos` on its unit's point. `tools/mutate.py` dr
 spells, attrition, the `NOT_FIRING` clear and the cloak. Theirs runs it at the launch, ahead of the think, so a
 missile with `recharging` 1 at its launch would fire on that frame in theirs and not in ours. No capture shows such a
 missile, and the head would need `process_unit`'s attrition events routed out of a building's process (5226a).
-Row 103's new parting on 12136 is unread. run2420's ranges reach 12863.
+~~Row 103's new parting on 12136 is unread. run2420's ranges reach 12863.~~ Read and built by item 5227: a Chinese
+assimilation sets a Major City to a Town (§106).
 
-## 106. Reserved for the next item on the parity track
+## 106. Parity held out, twenty-third: row 103 from 12136, a Chinese assimilation's Town (item 5227)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **No take**: run2420's ranges reach 12863 and named the leaf.
+**Score: row 103 12136 → 15424**, units and world parting first there (guys and ammo 15433, leaders 15437, builds
+and cities 15443, goods 16504; items whole). Ours' game still ends on 21684.
+
+**The leaf.** `print_ranges … run2420/map-18 12132 12136 --all`: 12132 to 12135 agree. On 12136 two records part.
+Builds record 2036 is who 1's (Wu Di, Chinese, tribe 14) city building at (58464, 29280), founder 5, `up_who` 5: a
+Major City (`METROPOLIS`, 416) on 12135 on both sides. On 12136 its `type` reads 415 (`TOWN`) in theirs and 416 in
+ours, and `gpiece` 56629 against ours' 50825. Leaders record 1 (who 1) parts at bytes 6884/6886 (theirs 1, 0; ours
+0, 1) and 21848/21850 (theirs 1, 2; ours 0, 3): the per-type counts hold one Town more and one Major City less in
+theirs. So theirs set the captured Major City down to a Town, and ours left it.
+
+**The writer.** `City::assimilate@00738e90`, for an owner with tribe bonus `0xe` and `CHINESE_LARGE_CITIES`, hands
+the city building's slot `+0x84` `(0x19f, 0)`. That is `Wall::set_type@00640da0`, which decrements the stats, calls
+`SubObject::set_type@00662450` and increments them. Neither tests the current type: the type pointer is written and
+the piece updated (`Wall::update_gpiece`). Ours' `town_up` (`crate::cities::city_views`) took the call only on a
+Village, so a Major City assimilated by the Chinese kept its level.
+
+**The build.** `town_up` now sets the Town on every city but a Town, whose own call changes nothing in theirs
+(stats out and back, the same piece). With it, `print_ranges … 12134 12863` prints 0 ranges differing: every line
+agrees to run2420's end, and the row's sums agree to 15423.
+
+**The killer.** `a_chinese_assimilation_makes_a_major_city_a_town` (`crate::cities_tests`): a captured city set to
+the Major City and assimilated reads the Town for a Chinese taker and stays the Major City for any other.
+`tools/mutate.py` put the Village-only guard back, and it failed (`mutation: held — zsh exited 101`).
+
+**What is not established.** The Forbidden City (`0x213`) takes the same call and becomes a Town in ours now, as
+the listing says it does in theirs; no capture shows a Chinese assimilation of one. `Build::activate`'s Chinese arm
+(`crate::cities::activate`) keeps its own `!is(0x213)` test, which is that function's, not this one's. Row 103's
+new parting on 15424 is unread, past run2420's ranges (12863): run2410 holds the row's sums alone there.
 
 ## 107. Reserved for the next item on the parity track
 
