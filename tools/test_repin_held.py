@@ -20,7 +20,8 @@ A two-entry table in a temporary file, rows 13 and 33 of a sixth battery, and lo
     row 10 as run2347 is the twentieth's, as any other run the second's (item 5145); row 5
     as run2366 is the twenty-first's, as any other run the third's (item 5178); row 15
     as run2394 is the twenty-second's, as any other run the fourth's (item 5198); row 3
-    as run2405 is the twenty-third's, as any other run the fifth's (item 5212).
+    as run2405 is the twenty-third's, as any other run the fifth's (item 5212); row 13
+    as run2424 is the twenty-fourth's, as any other run the sixth's (item 5218).
 """
 import contextlib
 import io
@@ -188,6 +189,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(3, '2413'), 'SCORES_FIFTH')
         self.assertEqual(rh.battery_of(15, '2405'), 'SCORES_FOURTH')
         self.assertEqual(rh.FILES[rh.battery_of(3, '2405')].name, 'held_twenty_third.rs')
+        # The twenty-fourth replays residue 13, the sixth battery's, by its runs (item 5218).
+        self.assertEqual(rh.battery_of(13, '2424'), 'TWENTY_FOURTH_SCORES')
+        self.assertEqual(rh.battery_of(153, '2431'), 'TWENTY_FOURTH_SCORES')
+        self.assertEqual(rh.battery_of(13, '2432'), 'SCORES_SIXTH')
+        self.assertEqual(rh.battery_of(3, '2424'), 'SCORES_FIFTH')
+        self.assertEqual(rh.FILES[rh.battery_of(13, '2424')].name, 'held_twenty_fourth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
