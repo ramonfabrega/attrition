@@ -388,12 +388,13 @@ readers in the simulation's own territory are three:
   `docs/COMBAT.md` §28.1). Measured identically on run112, run105 and the
   AI-on control run104, so it is a lobby property: **who=0, the human,
   carries the bit set** (`0x00000007`) and **who=1, the computer, has it
-  clear** (`0x03000013`). What the bit *is* was **not** established. The
-  claims below rest on the old reading and are left standing and flagged
-  rather than dropped; each is owed a re-check. So for a human leader with
-  the cheat on the block is exactly one thing: a unit that is not AI-driven loses the
-  whole tail — `think_fish`, `think_merchant`, `think_scout`, `think_carry`,
-  the army join. **Everything above the line is untouched**, which is what
+  clear** (`0x03000013`). ~~What the bit *is* was **not** established~~ —
+  **it is the human's word** (`Nation::human`; item 5237, `docs/RECGAME.md`
+  §116): the block's guarded arms are the human's auto-explore and
+  spellcaster, so a human's unit without `0x40000` loses the whole tail —
+  `think_fish`, `think_merchant`, `think_scout`, `think_carry`, the army
+  join — **whatever `ai_off` reads**, and the cheat adds every other
+  leader's unit without the bit. **Everything above the line is untouched**, which is what
   run101–run105 measured as "auto-engage survives AI-off".
 - **`Leader::diplomacy@006bc950`**, which this crate does not model.
 
