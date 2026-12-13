@@ -148,8 +148,14 @@
 /// and 3 (`won` 0x0a, victory type 1; `defeated` 0xf5, defeat type 5;
 /// `ENDS`: run2430 (0, 1, -1, 0) -> (10, 245, 1, 5)). The winner is ours'
 /// alone: the leaders line parts on 16772, so no dump confirms it.
+/// Item 5230, the twenty-fifth's two closed rows: (96, 97) -> (97, 99).
+/// Row 148 is over on its tick (6481 after the original's close on 6480;
+/// run2442), the human defeated (`defeated` 0x01, defeat type 0). Row 88
+/// is over in ours on 6159 against the original's close on 6157 (run2439),
+/// a frame past the tick, though all twelve lines agree to it; the human
+/// defeated (`defeated` 0x01, defeat type 0).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (96, 97);
+pub(crate) const GAME_END: (usize, usize) = (97, 99);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -261,6 +267,8 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2428, 0, 0, -1, -1),
     (2429, 0, 1, -1, 0),
     (2430, 10, 245, 1, 5),
+    (2439, 0, 1, -1, 0),
+    (2442, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

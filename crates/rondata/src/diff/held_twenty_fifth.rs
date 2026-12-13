@@ -1366,7 +1366,8 @@ pub(crate) const TWENTY_FIFTH_HUMANS: [Builds; 8] = [
 ];
 
 /// **The twenty-fifth's pins**, row for row with [`TWENTY_FIFTH_ROWS`]: `None`
-/// while a row is untaken (item 5230's declaration; runs 2435 to 2442).
+/// while a row is untaken (item 5230's declaration); all eight pinned as
+/// found by item 5230 (runs 2435 to 2442).
 /// The `// runNNNN: row R` line over each entry is what `repin_held.py`
 /// keys on, by its run (`REPLAYED`): the seventh battery's table holds the
 /// same row numbers.
@@ -1374,19 +1375,112 @@ pub(crate) const TWENTY_FIFTH_HUMANS: [Builds; 8] = [
 /// journal, "For the Loop").
 pub(crate) const TWENTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2435: row 8
-    None, // run2436: row 28
-    None, // run2437: row 48
-    None, // run2438: row 68
-    None, // run2439: row 88
-    None, // run2440: row 108
-    None, // run2441: row 128
-    None, // run2442: row 148
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2436: row 28
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                5402, 5436, 24001, 5454, 5588, 5427, 5403, 5431, 5465, 6206, 5573, 5415,
+            ],
+            first: &[
+                ("units", (5402, Some(362359608), 1744516323)),
+                ("builds", (5436, Some(2323382066), 1329267613)),
+                ("ammo", (5427, Some(1606447347), 3357438118)),
+                ("deaths", (5427, Some(3397164508), 3117522395)),
+                ("groups", (5404, Some(1098418055), 3362752308)),
+                ("guys", (5403, Some(3932644862), 3401869034)),
+                ("leaders", (5431, Some(2803159090), 1185533896)),
+                ("cities", (5437, Some(1349451418), 3717070214)),
+                ("items", (6206, Some(3993177494), 4016246174)),
+                ("goods", (5509, Some(1516583517), 1758804577)),
+                ("world", (5410, Some(355364944), 929787900)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2437: row 48
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2438: row 68
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2439: row 88
+    Some(super::held_out::FirstScore {
+        last: Some(6157),
+        found: super::held_out::Score {
+            states: 6158,
+            agreed: [6158; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2440: row 108
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2441: row 128
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2442: row 148
+    Some(super::held_out::FirstScore {
+        last: Some(6480),
+        found: super::held_out::Score {
+            states: 6481,
+            agreed: [6481; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The twenty-fifth's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_FIFTH_SCORES`] alone. Item 5230's declaration:
-/// (0, 0). **Computed from its declaration** (DECISIONS 184 §4): a row's
+/// (0, 0); its pins as found, all eight taken: (7, 8). **Computed from its declaration** (DECISIONS 184 §4): a row's
 /// landing writes its own `moved` and nothing here.
 pub(crate) const TWENTY_FIFTH_LINE: (usize, usize) = super::held_out::line_of(&TWENTY_FIFTH_SCORES);
 
