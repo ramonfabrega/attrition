@@ -5301,6 +5301,51 @@ fn a_chinese_assimilation_s_town_keeps_the_village_s_pop() {
     assert_eq!(pop(&sim), (-2, -2), "the close takes three off one");
 }
 
+/// **A Chinese assimilation makes a Major City a Town** (item 5227,
+/// `docs/RECGAME.md` §106). `City::assimilate@00738e90` hands the city
+/// building's slot `+0x84` `(0x19f, 0)` whatever it is, and
+/// `Wall::set_type@00640da0` → `SubObject::set_type@00662450` tests nothing:
+/// row 103 of the twenty-third, who 1's Major City `1/2036` (founder 5),
+/// reads `type` 415 in theirs on 12136 and stayed 416 in ours. A taker
+/// without the bonus keeps the Major City.
+#[test]
+fn a_chinese_assimilation_makes_a_major_city_a_town() {
+    let take = |chinese: bool| {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        let (b, _) = city_at(&mut sim, &t, 1, 32, 32);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 1;
+        let _ = city_at(&mut sim, &t, 1, 8, 8);
+        let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+        let bd = &mut sim.buildings[b];
+        bd.damage = bd.hits;
+        bd.sync_health();
+        sim.frame = 1000;
+        let hs: Vec<usize> = (0..3)
+            .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+            .collect();
+        assert!(sim.check_capture(b, hs[2]));
+        let nc = sim
+            .cities
+            .cities
+            .iter()
+            .position(|c| c.alive && c.owner == 0)
+            .expect("player 0 has the city now");
+        let nb = sim.cities.cities[nc].building;
+        sim.set_type(nb, t.metropolis);
+        sim.settle_borders();
+        sim.cities.nation[0].chinese = chinese;
+        sim.tables.tuning.chinese_large_cities = 1;
+        sim.in_play = true;
+        sim.assimilate(nc);
+        (sim.buildings[nb].ty, t)
+    };
+    let (ty, t) = take(true);
+    assert_eq!(ty, Some(t.town), "the Major City is a Town");
+    let (ty, t) = take(false);
+    assert_eq!(ty, Some(t.metropolis), "without the bonus it stays");
+}
+
 /// **A captured city's record is `City::init`'s on a transfer, then
 /// `City::capture`'s** (item 2106, Great Sahara's Napata `1/2086` on its
 /// capture frame 4340): all five clocks — `attack_stamp`, `raid_stamp`,

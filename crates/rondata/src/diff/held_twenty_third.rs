@@ -1527,23 +1527,27 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // guy 0 at the Battleship's rebirth into the slot on 6583 is
         // (62691, 28858) both sides, where ours stood (62592, 28800), and
         // the clear reaches column 1313 of block (82, 37) as theirs does.
+        // Item 5227 (RECGAME §106): builds and leaders 12136 -> 15424
+        // (units and world). Wu Di's assimilation of Major City 1/2036
+        // (founder 5) sets it a Town whatever its level: `type` 415 both
+        // sides on 12136, where ours kept 416, `gpiece` 56629, and the
+        // leader's per-type counts one Town more and one Major City less.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                12171, 12136, 21684, 12706, 12707, 12765, 12618, 12136, 12176, 18770, 15400, 12141,
+                15424, 15448, 21684, 15442, 15445, 15439, 15433, 15437, 15443, 21684, 16504, 15424,
             ],
             first: &[
-                ("units", (12171, Some(2169527985), 590110251)),
-                ("builds", (12136, Some(3264529469), 1637598207)),
-                ("ammo", (12704, Some(417217107), 3428792315)),
-                ("deaths", (12707, Some(733599560), 625989447)),
-                ("groups", (12745, Some(3153930536), 745351465)),
-                ("guys", (12618, Some(3225256943), 4019815479)),
-                ("leaders", (12136, Some(1280542478), 1280804622)),
-                ("cities", (12176, Some(3744343567), 2427463135)),
-                ("items", (18770, Some(1), 921044035)),
-                ("goods", (13334, Some(3858325039), 3281608235)),
-                ("world", (12141, Some(4258350609), 761284149)),
+                ("units", (15424, Some(1118326915), 17911799)),
+                ("builds", (15443, Some(2486747756), 3536372456)),
+                ("ammo", (15433, Some(3945838885), 2464987511)),
+                ("deaths", (15444, Some(2156817780), 2161208693)),
+                ("groups", (15438, Some(3819259321), 878724538)),
+                ("guys", (15433, Some(92109665), 2571467468)),
+                ("leaders", (15437, Some(2269544568), 2035449974)),
+                ("cities", (15443, Some(257433393), 374480708)),
+                ("goods", (16504, Some(1442865864), 935355076)),
+                ("world", (15424, Some(2599952715), 3933564186)),
             ],
             over: None,
         }),

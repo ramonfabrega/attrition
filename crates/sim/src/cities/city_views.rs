@@ -435,7 +435,8 @@ pub trait AssimilateView {
     fn fix_borders(&mut self);
     /// `has_tribe_bonus(0xe)` and `CHINESE_LARGE_CITIES`.
     fn chinese_large_cities(&mut self) -> bool;
-    /// The city record's slot `+0x84` handed `(0x19f, 0)`: a Village becomes a Town.
+    /// The city record's slot `+0x84` handed `(0x19f, 0)`: **every** city
+    /// becomes a Town, a Major City too (item 5227, `docs/RECGAME.md` §106).
     fn town_up(&mut self);
     /// The owner's `leader_flags |= 0x2000000`.
     fn raise_economy_flag(&mut self);
@@ -627,7 +628,10 @@ impl AssimilateView for SimAssimilate<'_> {
             .build_types
             .iter()
             .position(|t| t.ident == Ident::Town)
-            && self.sim.building_ident(b) == Ident::Village
+            // `Wall::set_type@00640da0` → `SubObject::set_type@00662450`
+            // tests nothing: a Major City drops to a Town (item 5227,
+            // `docs/RECGAME.md` §106). A Town's own call changes nothing.
+            && self.sim.building_ident(b) != Ident::Town
         {
             // Without a `mask_me`: the original leaves the radius mask
             // at the old size until the next remask.
