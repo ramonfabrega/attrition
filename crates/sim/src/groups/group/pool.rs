@@ -126,28 +126,7 @@ impl Sim {
     }
 
     /// [`Self::gstate`], to write.
-    #[track_caller]
     pub(crate) fn gstate_mut(&mut self, g: &Group) -> Option<&mut GroupState> {
-        if std::env::var_os("RON_PROBE_5222").is_some()
-            && (8689..=8691).contains(&self.frame)
-            && g.who == 3
-        {
-            let rec = g.pushed.and_then(|i| self.orders.pushed.get(i));
-            eprintln!(
-                "PROBE5222 frame {} army {:?} pushed {:?} g.list {:?} rec.list {:?} rec.form {:?} at {}",
-                self.frame,
-                g.army,
-                g.pushed,
-                g.list,
-                rec.map(|r| r.list.clone()),
-                rec.map(|r| r.state.form),
-                std::panic::Location::caller()
-            );
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            for l in bt.lines().filter(|l| l.contains("sim::")).take(14) {
-                eprintln!("PROBE5222   {}", l.trim());
-            }
-        }
         match (g.army, g.pushed) {
             (Some(s), _) => Some(&mut self.ai.armies[g.who as usize].list[s].group),
             (None, Some(i)) => self.orders.pushed.get_mut(i).map(|x| &mut x.state),
