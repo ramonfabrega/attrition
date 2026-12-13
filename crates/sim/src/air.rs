@@ -2049,16 +2049,8 @@ impl Sim {
             self.alert(-1, at, EVERYONE, Tint::White, -1);
         }
         self.come_out(u);
-        let frame = self.frame;
-        self.work(u, frame);
-        // **The launch is the missile's whole `Unit::process`** (item 5226,
-        // `docs/RECGAME.md` §105): `do_missile_launch` ends on vslot `+0x9c`,
-        // not `+0x188`, so the guy loop runs after the think. The missile
-        // fires and dies in its think; its figure, left on the silo by
-        // `come_out`, walks to the `des` its flight wrote (`set_new_location(·,
-        // ·, 0, 1)`) on the dead arm, and a later birth into the slot starts
-        // from there (row 103's Battleship `5/84` on 6583).
-        self.figures_after_work(u);
+        self.work(u, self.frame);
+        self.figures_after_work(u); // vslot `+0x9c`, `Unit::process` (item 5226, RECGAME §105)
     }
 
     /// **`Unit::do_air_attack_ground@005ea420`** (items 1050, 3911):
