@@ -624,6 +624,16 @@ mod tests {
         let rec = crate::recgame::read(&rcx).expect("the recording parses");
         let loaded = crate::load::load(&inst).expect("the install loads");
         let built = crate::checksum::playback::recording_start(&loaded, &rec);
+        if let Some((lo, hi)) = std::env::var("RON_PROBE_INPUTS").ok().and_then(|v| {
+            let (a, b) = v.split_once('-')?;
+            Some((a.parse::<i32>().ok()?, b.parse::<i32>().ok()?))
+        }) {
+            for i in crate::input::input(&rec) {
+                if (lo..=hi).contains(&i.frame) {
+                    eprintln!("PROBE input f{} play {} who {} {:?}", i.frame, i.play, i.who, i.cmd);
+                }
+            }
+        }
         let stream = crate::input::Stream::pump(&rec);
         let bytes = crate::trace::Log::read(std::path::Path::new(&take)).expect("the take reads");
         let sets = crate::trace::checksums::complete_sets(&bytes, None).expect("the hook's sets");
