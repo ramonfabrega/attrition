@@ -2048,9 +2048,19 @@ impl Sim {
             use crate::observe::alerts::{EVERYONE, Tint};
             self.alert(-1, at, EVERYONE, Tint::White, -1);
         }
+        let probe = std::env::var_os("RON_PROBE_5224").is_some();
+        if probe {
+            eprintln!("P5224 f{} launch u {u} silo {:?} pos {:?} body {:?} guys {}", self.frame, self.buildings[b].pos, self.units[u].pos, self.units[u].movement.body.pos, self.units[u].guys.len());
+        }
         self.come_out(u);
+        if probe {
+            eprintln!("P5224 f{} came out u {u} pos {:?} body {:?}", self.frame, self.units[u].pos, self.units[u].movement.body.pos);
+        }
         let frame = self.frame;
         self.work(u, frame);
+        if probe {
+            eprintln!("P5224 f{} worked u {u} pos {:?} body {:?} hp {}", self.frame, self.units[u].pos, self.units[u].movement.body.pos, self.units[u].health);
+        }
     }
 
     /// **`Unit::do_air_attack_ground@005ea420`** (items 1050, 3911):
