@@ -50443,6 +50443,8 @@ the background. `away.sh` exited 0 before it.
 - Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
 - **Printed after item 5220's build** (`find_nearby_target`'s `local_50`): 7271 to 7276, 0 ranges differ; 8686 to 8691,
   one: groups record 196 (who 3) `form` −1 ours, 0 theirs on 8691. Row 63's next word.
+- **Printed after item 5222's build** (`Army::close`'s `army` predicate on the halt, RECGAME §98): 8686 to 8700,
+  0 ranges differ. Row 63's groups move 8691 → 9455, and the row's first parting is units and groups on 9455.
 ## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
 
 `docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
@@ -50486,7 +50488,9 @@ compression. Map 14, seed 12345.
   (who 2, slot 336, type 50, at (60936, 31080)): `targeted` 0 ours and 1 theirs. On 21914 record 48 has moved in
   ours and stands in theirs, and guys and world part with it. Item 5221's. **Read by item 5221** (RECGAME §99):
   21913 agrees once a unit holding fire searches on duty; the next parting is 21914, units and guys
-  (`5/48`'s head `EXPLORE_TO` theirs, `ATTACK` ours).
+  (`5/48`'s head `EXPLORE_TO` theirs, `ATTACK` ours). **Read by item 5223** (RECGAME §102): a unit holding fire
+  chases the attack it holds, and `print_ranges … run2419/map-14 21913 24000` prints 0 ranges differing; row 123
+  is whole on every line to 24,000.
 
 ## run2420 — parity held out, twenty-third, row 103's file from 6579 to 12863 with every line's ranges (2026-12-12, the pass of 2026-12-12)
 

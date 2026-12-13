@@ -11238,12 +11238,42 @@ covers 21913. A ranges take from 21909 is the next word's first act.
 not read against `can_make` here. Its push on 2501 is the one both sides make. Whether it asks `type_avail` before
 its push, as `research_tech_with_cost` does, is unread.
 
-## 98. Reserved for the next item on the parity track
+## 98. Parity held out, twenty-third: row 63 from 8691, a closed army halts only a record that still names it (item 5222)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on groups
+alone on 8691, after item 5220 (§95). run2415 holds every line's ranges from 7271, so no take was booked.
+
+**The value diff on 8691** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 8689 8691 --rec groups:196
+--all`): 8689 and 8690 agree. On 8691 one range parts:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 196 (who 3, pool slot 4; `army` −1, `num` 0, `stamp` and `think_frame` 8588, `order_num` 1, `facing` 1) | `form` | −1 | 0 |
+
+Every other field of the record agrees on all three states. The record was emptied on 8588 and holds no member, so
+no unit or building is named.
+
+**Which side acted: ours.** A probe on `Sim::gstate_mut` (`#[track_caller]` and a backtrace, reverted whole) printed
+one write to the record on the tick from 8690: `armies_process_all → army_process → close_army →
+action_halt_steps → set_form` (`halt_view.rs`), on who=3 army slot 1, whose group list is empty and whose record is
+`unlinked`. Theirs wrote nothing.
+
+**The term.** `Army::close@006f8ea0` loops over the army's groups (`+0x54`, count `+0x96`). For each, it asks
+`groups[i].army` (`GroupData +0x8`) `== this->+0x2` (the army's number) before it writes −1 there and calls
+`Group::action_halt(g, 0)`. `action_halt@0070d0c0`'s first write on a unit group (`+0x49` clear) is `form` (`+0x10`)
+−1. Record 196's `army` already read −1 on both sides, so theirs passed it by. Ours' `close_army` halted the army's
+record on every close. **The build**: `close_army` halts only when `!group.unlinked`, which is this crate's
+"the record names this army" (`GroupState::unlinked`; a claim in `send.rs` relinks it). `docs/ARMY.md` §22 already read the
+predicate; the crate had not built it.
+
+**Diff-backed**: `print_ranges … run2415/map-18 8686 8700` prints 0 ranges differ (1 before the build). The score
+(`the_twenty_third_held_out_games_score_as_pinned_rows_43_and_63`): row 63's groups `agreed` 9,450 → 9,455, and its
+first parting moves 8691 → 9455 (ours 481443234, theirs 3096133032). Units still part on 9455 and guys on 9485; nine
+lines stay whole to 9829. Re-pinned with `repin_held.py --row 63 --write`. The killer is
+`a_closed_army_halts_only_a_record_that_still_names_it`.
+
+**What is not established.** An army that lists no group (`+0x96` 0) halts nothing in theirs. Ours still halts its
+own record there when that record is linked with no pool slot. No capture has been read for that case.
 
 ## 99. Parity held out, twenty-third, row 123 from 21913: a unit holding fire searches on duty (item 5221)
 
@@ -11363,12 +11393,58 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 102. Reserved for the next item on the parity track
+## 102. Parity held out, twenty-third, row 123 from 21914: a unit holding fire chases the attack it holds (item 5223)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The word**: row 123 (Great Lakes from the fourth age, run2411, to 24,000) parted on units and guys on 21914, and
+on world on 21915 (§99). **The take**: run2419 (`RUNS.md`), every line's ranges from 21909 to the game's end. No
+new capture.
+
+**The value diff on 21914** (`print_ranges … item5212-row123-24000.rcx run2419/map-14 21913 21914 --all`): 21913
+agrees. On 21914 three units part:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| `5/48` (Arquebusiers, `TypeIndex` 98, land, who 5's, `unit_masks` `0x40004`, `stance` 5) | `orders.count`, head `order.type` | 2, `ATTACK` (10) | 3, `EXPLORE_TO` (3) |
+| `5/48` | `orders_x`, `orders_y` | (61416, 34968) | (61176, 33288) |
+| `5/48` | `dest_angle`, `path.length` | 2104623104, 17 | −91684864, 18 |
+| `0/26` (Citizen, `TypeIndex` 50, unit slot 549) | move `dest`, `off` | (47160, 504), (312, 504) | (46968, 312), (120, 312) |
+| `7/23` (`TypeIndex` 52, unit slot 377) | figure `end_time`, `cur_anim` | 70, 30 | 30, 29 |
+
+**Which side acted: theirs.** `5/48` stands at (61416, 34968) on both sides. Its `ATTACK` on the Citizen `2/20`,
+which its search on duty took on 21913 (§99), is out of range. Theirs pushed the approach above it, an
+`EXPLORE_TO` to (61176, 33288) `QUEUE_FIRST`. Ours dispatched the attack and returned without moving.
+
+**The rule, read.** `Unit::do_attack@005f1b80` reads the combat stance once, at `:245`–`246`: a melee-and-ranged
+type (`unit_flags & 0x400`) at STAND_GROUND (2) swaps the attack column and still calls `fight`. Every other path
+reaches `LAB_005f2224`'s `fight(...)`. `Unit::fight@005fd4d0` calls `get_combat_stance` (vslot `+0xf4`) at
+`5fe025` (`LAB_005fe021`) and drops the answer: the listing's next instruction overwrites `ecx` and never reads
+`eax`. Its other stance reads are STAND_GROUND off duty (`:1055`, the refused chase) and DEFENSIVE (`:1103`, the
+leash). So a unit at HOLD_FIRE (5) holding a non-mandatory `ATTACK` fights it, and out of range it walks to
+`find_attack_pos`'s spot (`:1175`, `add_move_order(…, QUEUE_FIRST, …)`). The stance keeps a unit from *taking* an
+attack: `target_opportunity@005fffc0`'s `== 5` (`:83`, `:470`) and `find_melee_target@005ff9c0`'s `> 4` (§99). It
+never stops one already held. Before §99 no computer unit at HOLD_FIRE took a non-mandatory attack, so this
+crate's refusal had nothing to refuse.
+
+**The build**: `do_attack_fight` (`crates/sim/src/orders/attack.rs`) no longer returns at `HoldFire && !mandatory`.
+That refusal sat in this crate since the first orders reading. Its comment cited `do_attack:225`–`244` and the
+probe of `docs/COMBAT.md` §17, whose six units held mandatory orders, so the probe never tested the refusal.
+
+- `print_ranges … run2419/map-14 21913 24000`: `0 ranges differ on states 21913..=24000`. `0/26` and `7/23` agree
+  too, so their partings followed `5/48`'s.
+- **Test** `a_unit_holding_fire_chases_the_attack_it_holds` (sim, `combat/fight/tests.rs`): a computer's combat
+  unit at `HoldFire`, and at `Aggressive` as the control, holding a non-mandatory `ATTACK` out of range, takes the
+  approach move above it in one `work`. **Mutation** (`tools/mutate.py`, the refusal put back): `mutation: held —
+  zsh exited 101`; the killer is the only test that fails.
+- **Score** (`the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143`, 184 s): row 123 is **whole**.
+  Every line agrees on 24,001 of 24,001 states, against `[21914, 21933, 24001, 23990, 23352, 21999, 21914, 21926,
+  21976, 23526, 23171, 21915]` before. The row's first parting moves 21914 → none. Re-pinned with
+  `repin_held.py --row 123 --write`.
+
+**The next word**: none on row 123. The row is whole to the game's end.
+
+**What is not established.** Whether a *human's* unit at HOLD_FIRE ever holds a non-mandatory attack: no capture
+on disk shows one, and this item read none of the issuers. `do_move@005f7b30:68`'s
+HOLD_FIRE arm (a fire-on-move type clears `+0xa2`) is read here and is not this item's.
 
 ## 103. Parity held out, twenty-third: row 103 from 6583, a missile's launch is the missile's whole `Unit::process` (item 5224, the first act)
 
