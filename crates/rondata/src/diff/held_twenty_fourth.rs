@@ -1499,7 +1499,26 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(14484),
         },
-        moved: None,
+        // Item 5228: 7725 -> 9803 (units and guys; world 12523, leaders
+        // 16772), and ours' game no longer ends on 14484. On 7725 who=3's
+        // Citizen `3/2` (TI 50) finishes its SAM site `3/2110` and asks
+        // `find_repair_spot`; `SEARCH_FRIENDLY` keeps the searcher's own
+        // buildings alone (`Search::valid_search@0067daa0`, `67daca`), so
+        // theirs finds none and gathers at the Mine `3/2030` where ours read
+        // who=1's damaged `1/2057` as its own Temple `3/2057` (RECGAME §108).
+        moved: Some(super::held_out::Score {
+            states: 20236,
+            agreed: [
+                20235, 20236, 20236, 20236, 20236, 20236, 20235, 16772, 20236, 20236, 20236, 20225,
+            ],
+            first: &[
+                ("units", (9803, Some(923945472), 382814678)),
+                ("guys", (9803, Some(1205916681), 1542968287)),
+                ("leaders", (16772, Some(3796884927), 1292099277)),
+                ("world", (12523, Some(462144939), 1846096980)),
+            ],
+            over: None,
+        }),
     }),
     // run2431: row 153
     Some(super::held_out::FirstScore {
