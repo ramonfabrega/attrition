@@ -50378,6 +50378,27 @@ launched through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh
   Wealth, Metal and Oil in ours, and who 5 (the French) 500 less; Knowledge agrees. Item 5210's.
 - Filed with `filerun.py run2403 heldout22-row095-ranges-3417` (linked).
 
+## run2415 — parity held out, twenty-third, row 63's file to the original's close (9829) with every line's ranges from 7271 (2026-12-12, item 5215, `att-5215`)
+
+`docs/journal/2026-12-12-item-5215.md`, `docs/RECGAME.md` §95. **What the disk could not answer**: row 63 parts on
+units, ammo, groups, guys and world on 7275, and run2408 holds sums only. The take: `pass_takes.sh` on one row
+(`run2415 item5212-row063-24000.rcx 9829 7275`), so `RNG_MASK=0xfff`, `RNG_FROM=7271`, `--end-frame 9829
+--allow-early-end`, `cover=1`, launched through `viadriver.sh golden_capture.sh` and waited on with `waitrun.sh` in
+the background. `away.sh` exited 0 before it.
+
+- **The run**: pool lane 3, launched 18:03:11 −05:00, exited 18:19:23, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 9829, `ended_early` false, relaunched: none, page faults 0. Map 18, seed 12345. Disk 149 GB free
+  before, 127 GB after the take and 131 GB after `filerun.py`'s compression.
+- `takes_agree.py --of run2415`: against run2408, 9,830 frames shared, agreeing on every one to 9828.
+- `rontrace.ranges` 11,921,772,724 bytes in 12 pieces, SHA-256
+  `db4e0f97bb80f1852e61d83e0cfd11fbacbbf7a875fce42bdfaeaa89a8e8232b` (11.10 GiB on disk before the compression,
+  1.60 GiB after), every line on states 7272 to 9829; `rontrace.log` 2,816,067,296 bytes, SHA-256
+  `e4595d7fbf37600f2a684d1f8717412c09158766d0cbef165650fbf9bbfbae44`, and its sums file 21,059,584. Its coverage is
+  first entries only (window −1..−2).
+- **Printed** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 7271 7275 --all`): 7272 to 7274 agree. On
+  7275, 77 ranges part. The first in the walk is groups record 194 (who 3) `think_frame`, 7274 ours and 6978 theirs:
+  ours ran `Group::target_opportunity` for it on 7274 and theirs did not. Item 5215's.
+- Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
 ## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
 
 `docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
