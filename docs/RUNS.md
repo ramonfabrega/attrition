@@ -50443,6 +50443,8 @@ the background. `away.sh` exited 0 before it.
 - Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
 - **Printed after item 5220's build** (`find_nearby_target`'s `local_50`): 7271 to 7276, 0 ranges differ; 8686 to 8691,
   one: groups record 196 (who 3) `form` −1 ours, 0 theirs on 8691. Row 63's next word.
+- **Printed after item 5222's build** (`Army::close`'s `army` predicate on the halt, RECGAME §98): 8686 to 8700,
+  0 ranges differ. Row 63's groups move 8691 → 9455, and the row's first parting is units and groups on 9455.
 ## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
 
 `docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
@@ -50484,7 +50486,11 @@ compression. Map 14, seed 12345.
   slot 492, type 98, at (61416, 34968)): `near_o` −1 ours and 20 theirs, `near_who` −1 and 2, `orders.count` 1 and 2,
   the first order's type 2 ours and 10 theirs, `orders_x`, `orders_y` (61320, 49128) and (61416, 34968). Record 20
   (who 2, slot 336, type 50, at (60936, 31080)): `targeted` 0 ours and 1 theirs. On 21914 record 48 has moved in
-  ours and stands in theirs, and guys and world part with it. Item 5221's.
+  ours and stands in theirs, and guys and world part with it. Item 5221's. **Read by item 5221** (RECGAME §99):
+  21913 agrees once a unit holding fire searches on duty; the next parting is 21914, units and guys
+  (`5/48`'s head `EXPLORE_TO` theirs, `ATTACK` ours). **Read by item 5223** (RECGAME §102): a unit holding fire
+  chases the attack it holds, and `print_ranges … run2419/map-14 21913 24000` prints 0 ranges differing; row 123
+  is whole on every line to 24,000.
 
 ## run2420 — parity held out, twenty-third, row 103's file from 6579 to 12863 with every line's ranges (2026-12-12, the pass of 2026-12-12)
 
@@ -50656,3 +50662,25 @@ The take: item 5212's line with `~/ron-golden/run2431` and `--stall-seconds 600`
   528,840,448 bytes, SHA-256 `7872e5453d176c057d9883ae859725308dccd19110fe061e337176c534001128`.
 
 **What it holds**: scored by `held_twenty_fourth::`, pinned as found by item 5218.
+## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
+
+`docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges
+show cell (82, 37)'s block parting on 6583 at column 1313, and ours' probe (item 5219) named only ours' writer. No dump
+says which call leaves theirs without the column. The state parts on 6583, so the packet is logger frame 6582. The
+take: run2393's line (`~/Library/Caches/attrition/gates/item-5224/take.sh`) with `--recording
+item5212-row103-24000.rcx --end-frame 6590 --log-window 6578 6586 --tracer-def RON_STATE_FRAME=6582`, waited on with
+`waitrun.sh` in the background. `away.sh` exited 0 before the launch. Disk 171 GB free before.
+
+- **The run**: pool lane 2, launched 02:57:52 −05:00, `waitrun.sh` exit 0 at 03:06:13, `success` true, relaunched:
+  none, page faults 0. Map 18.
+- **The packet**: `frame-snapshot.bin`, 1,031,607,952 bytes, SHA-256
+  `99b849cd68d986294af4aeb913f4e9884190997b10de9d25f0c6b0e1f2200b82`.
+- **Read off it**: block (82, 37) is `0x3e9cce7c` (cell region 6, columns 1314 to 1320 set, rows 597 to 603).
+  `step4.py --entry 6ed2a0 --then 6ed430 --then 732700 --then 6f3b00 --then 65dce0 --then 65db70 --poke 97fb30=31C0C3
+  --poke 704990=31C0C22C00 --poke 63c580=31C0C21800 --watch 3e9cce7c+0xc:32`: the galleon `5/70`'s `move_unit` sets
+  column 1313, and the birth of `5/84` (a Battleship, `Unit::init` → `Unit::set_new_location` →
+  `Guy::set_new_location`, `--hook 5f8d20`) clears it from the reused guy's point (62691, 28858), size 7.
+- Filed with `filerun.py run2423 heldout23-row103-packet-6582` (linked).
+
+**What it holds**: theirs' last writer of row 103's 6583 column, and the old `5/84`'s figure point, a Nuclear Missile's
+after its launch. Item 5224's.

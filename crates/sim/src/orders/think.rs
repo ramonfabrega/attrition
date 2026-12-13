@@ -1445,14 +1445,23 @@ impl Sim {
             // human's `0/2000` this way on 6820, `mandatory 1`, and on
             // 6821 walked the ring that ours, holding a found target's
             // `mandatory 0`, dropped.
-            if unit.combat.stance != combat::Stance::HoldFire
-                && unit.combat.target.is_none()
-                && self.take_siege_army_target(u).is_some()
-            {
+            //
+            // **Holding fire refuses the search only off duty, for the
+            // computer's unit** (item 5221, `docs/RECGAME.md` §99):
+            // `think_attack`'s head asks the stance only of a unit without
+            // `unit_masks & 0x40000` (`:36`–`61`), and the search's own
+            // refusal ([`Self::melee_search_held`]) is passed over while
+            // the unit is [`Self::on_duty`] — which the `ATTACK_TO` the
+            // army join just issued makes it. Both gates below are the
+            // siege shortcut's and the search's, which sit inside
+            // `find_melee_target` past that refusal.
+            let held = unit.combat.stance == combat::Stance::HoldFire
+                && (!self.ai_driven(unit.owner) || self.melee_search_held(u, false));
+            if !held && unit.combat.target.is_none() && self.take_siege_army_target(u).is_some() {
                 return;
             }
             let unit = &self.units[u];
-            if unit.combat.stance != combat::Stance::HoldFire
+            if !held
                 && unit.combat.target.is_none()
                 && let Some(t) = self.with_second_range(u, |s| s.find_melee_target(u, -1))
                 && self.nearby_add(u, t)

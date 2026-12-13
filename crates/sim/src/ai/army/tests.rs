@@ -1683,6 +1683,48 @@ fn a_closed_army_s_emptied_group_keeps_its_record_on_its_index() {
     );
 }
 
+/// **`Army::close` halts only a record that still names the army** (item
+/// 5222, `docs/RECGAME.md` §98). `Army::close@006f8ea0` asks
+/// `groups[i].army == this->+0x2` before `Group::action_halt`, whose first
+/// write is `form` −1. Row 63's who=3 army 1 closes on 8690 with record 196
+/// emptied, unlinked and `form` 0; run2415 reads `form` 0 on 8691, where
+/// ours halted it to −1. A linked record is halted as before.
+#[test]
+fn a_closed_army_halts_only_a_record_that_still_names_it() {
+    for (unlinked, want) in [(true, 0), (false, -1)] {
+        let (mut sim, c) = sim_with_city();
+        let slot = sim.init_army(1, Some(c));
+        sim.frame = 8690;
+        {
+            let g = &mut sim.ai.armies[1].list[slot].group;
+            g.pool = Some(4);
+            g.form = 0;
+            g.stamp = 8588;
+            g.order_num = 1;
+            g.unlinked = unlinked;
+        }
+        sim.close_army(1, slot);
+        assert!(!sim.ai.armies[1].list[slot].valid);
+        let (entry, rec) = sim.pool_record(1, 4);
+        assert!(entry.is_some(), "the record is seated on its own index");
+        assert_eq!(
+            rec.form, want,
+            "unlinked {unlinked}: `form` after the close (theirs 0 unlinked, −1 halted)"
+        );
+        let line = sim.checksum_groups();
+        let r = line
+            .ranges
+            .iter()
+            .find(|r| r.record == 68 && r.field == "id..march")
+            .expect("record 68 (who 1, slot 4)");
+        assert_eq!(
+            i32::from_le_bytes(r.bytes[0xc..0x10].try_into().unwrap()),
+            want,
+            "the groups line prints `form`"
+        );
+    }
+}
+
 #[test]
 fn release_mustering_wants_five_and_the_city_count_before_the_thresholds() {
     let (mut sim, c) = sim_with_city();

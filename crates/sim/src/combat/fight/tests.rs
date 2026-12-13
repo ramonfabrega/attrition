@@ -8598,6 +8598,77 @@ fn a_melee_and_ranged_searcher_takes_nothing_of_the_sea() {
     }
 }
 
+/// **Holding fire refuses the search only off duty** (item 5221,
+/// `docs/RECGAME.md` §99; `Unit::find_melee_target@005ff9c0:92`–`101`): the
+/// `get_combat_stance() > 4` refusal at `LAB_005ffbb2` is reached by a call
+/// whose `param_3` (`cavarch`) is 0 only when `Unit::on_duty@005fff70`
+/// answers 0. Row 123's Arquebusiers `5/48` (TI 98), stance 5 on both
+/// sides, on its army's `ATTACK_TO` took the Citizen `2/20` on 21912 in
+/// theirs and nothing in ours. Idle, the same unit takes nothing, and the
+/// cavalry archer's call refuses on duty too.
+#[test]
+fn a_unit_holding_fire_searches_on_duty() {
+    use crate::orders::{MoveKind, QueuePos};
+    for (attack_move, cavarch, taken) in [
+        (true, false, true),
+        (false, false, false),
+        (true, true, false),
+    ] {
+        let (mut sim, ty) = at_war();
+        sim.tables.unit_types[ty].combat.combat_role = true;
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, ty, at);
+        let foe = put(&mut sim, 1, ty, Pos::new(at.x + 600, at.y));
+        sim.units[me].combat.stance = combat::Stance::HoldFire;
+        if attack_move {
+            sim.add_move_order(
+                me,
+                Pos::new(0x3000, 0x1200),
+                MoveKind::AttackTo,
+                QueuePos::First,
+                false,
+            );
+        }
+        let found = sim.find_melee_target_as(me, -1, 0, cavarch);
+        let case = format!("attack-move {attack_move}, cavarch {cavarch}");
+        assert_eq!(found == Some(Obj::Unit(foe)), taken, "{case}: {found:?}");
+        assert_eq!(found.is_some(), taken, "{case}: nothing else is taken");
+    }
+}
+
+/// **A unit holding fire chases the attack it holds** (item 5223,
+/// `docs/RECGAME.md` §102): `Unit::do_attack@005f1b80` and
+/// `Unit::fight@005fd4d0` read no HOLD_FIRE, so a found, non-mandatory
+/// `ATTACK` on a target out of range pushes the approach move above it
+/// whatever the stance. Row 123's Arquebusiers `5/48` on 21914: its search
+/// on duty took `2/20` out of range, and theirs walks.
+#[test]
+fn a_unit_holding_fire_chases_the_attack_it_holds() {
+    use crate::orders::{QueuePos, index};
+    for stance in [combat::Stance::Aggressive, combat::Stance::HoldFire] {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = false;
+        sim.ai.lobby.difficulty = 5;
+        sim.tables.unit_types[ty].combat.combat_role = true;
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, ty, at);
+        let foe = put(&mut sim, 1, ty, Pos::new(at.x + 0x1800, at.y));
+        sim.units[me].combat.stance = stance;
+        sim.add_attack_order(me, Obj::Unit(foe), QueuePos::New, false, false);
+        sim.work(me, 16);
+        let kinds: Vec<u8> = sim.units[me].orders.iter().map(|o| o.index()).collect();
+        assert_eq!(
+            kinds.last(),
+            Some(&index::ATTACK),
+            "{stance:?}: the attack stays below: {kinds:?}"
+        );
+        assert!(
+            matches!(kinds.first(), Some(&index::MOVE_TO | &index::EXPLORE_TO)),
+            "{stance:?}: the approach stands above it: {kinds:?}"
+        );
+    }
+}
+
 /// **A mandatory attack chases where a found one re-searches**
 /// (`Unit::fight@005fd4d0:1051`, `5fe108`/`5fe135`; item 2864): a
 /// packer's out-of-range attack carrying `mandatory` (`fight`'s third

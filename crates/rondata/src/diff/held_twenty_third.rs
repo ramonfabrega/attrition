@@ -1461,14 +1461,19 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // search; theirs skips the Man o' War 2/57 (TI 344, domain 1) under
         // `find_nearby_target@00648da0`'s `local_50` (`:328`-`:331`), where
         // ours took it and handed ATTACK to group 194 (RECGAME §95).
+        // Item 5222: groups 8691 -> 9455 (9,450 -> 9,455 agreeing). On
+        // 8690 who=3 army 1 closes with its record 196 emptied and
+        // unlinked; `Army::close@006f8ea0` halts only a record whose
+        // `army` names it, so theirs keeps `form` 0 where ours halted it
+        // to -1 (RECGAME §98).
         moved: Some(super::held_out::Score {
             states: 9830,
             agreed: [
-                9455, 9830, 9830, 9830, 9830, 9450, 9816, 9830, 9830, 9830, 9830, 9830,
+                9455, 9830, 9830, 9830, 9830, 9455, 9816, 9830, 9830, 9830, 9830, 9830,
             ],
             first: &[
                 ("units", (9455, Some(336196317), 1065209407)),
-                ("groups", (8691, Some(472235765), 142785273)),
+                ("groups", (9455, Some(481443234), 3096133032)),
                 ("guys", (9485, Some(2385318976), 2058949624)),
             ],
             over: None,
@@ -1564,25 +1569,22 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `can_queue` -> `could_queue` -> `can_make` refuses it on
         // `type_avail` before `research_tech_with_cost@009ee700` pushes, so
         // `last_group[4]` stays on the train's slot 1, where ours pushed the
-        // building `4/2005` again and read slot 0.
+        // building `4/2005` again and read slot 0. Item 5221 (RECGAME §99):
+        // units 21913 -> 21914, world 21914 -> 21915, the row's first
+        // parting 21913 -> 21914 (units, guys). On 21912 who 5's
+        // Arquebusiers `5/48` (TI 98, stance 5) takes its army's `ATTACK_TO`
+        // and is on duty, so theirs' `find_melee_target` passes its
+        // hold-fire refusal (`LAB_005ffba3`) and takes the Citizen `2/20`.
+        // Item 5223 (RECGAME §102): whole, every line 24,001 of 24,001
+        // (units 21914 -> none, the row's first parting 21914 -> none). On
+        // 21914 `5/48`'s `ATTACK` on `2/20` is out of range: theirs pushes
+        // the approach `EXPLORE_TO` to (61176, 33288) above it, where ours
+        // refused a hold-fire unit's non-mandatory attack, which neither
+        // `do_attack@005f1b80` nor `fight@005fd4d0` does.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                21913, 21936, 24001, 23990, 23352, 21999, 21914, 21926, 21936, 23526, 23295, 21914,
-            ],
-            first: &[
-                ("units", (21913, Some(3935298074), 3443844730)),
-                ("builds", (21936, Some(3297876034), 3622597934)),
-                ("ammo", (21933, Some(1), 3835628585)),
-                ("deaths", (22203, Some(3612413474), 3594849822)),
-                ("groups", (21999, Some(347368477), 2889706667)),
-                ("guys", (21914, Some(3646892893), 2185702267)),
-                ("leaders", (21926, Some(2213742973), 3978234300)),
-                ("cities", (21936, Some(584420063), 818514658)),
-                ("items", (23526, Some(421148050), 418264464)),
-                ("goods", (23295, Some(2547801094), 2648726536)),
-                ("world", (21914, Some(1679988385), 1749587989)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

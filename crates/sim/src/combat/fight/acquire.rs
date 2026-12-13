@@ -524,6 +524,21 @@ impl Sim {
         Some(attack)
     }
 
+    /// **`find_melee_target@005ff9c0`'s stance refusal is an off-duty
+    /// unit's** (item 5221, `docs/RECGAME.md` §99): `get_combat_stance() >
+    /// 4` (`HOLD_FIRE`) answers −1 at `LAB_005ffbb2`, which a call whose
+    /// `param_3` (`cavarch`) is 0 reaches only when [`Sim::on_duty`]
+    /// answers 0 (`LAB_005ffba3`, `:92`–`93`, for a captain and for a
+    /// follower whose captain's target fails alike). The cavalry archer's
+    /// own call goes to the refusal straight. So a unit holding fire still
+    /// searches while its activity is an `ATTACK_TO`, a patrol or a guard:
+    /// row 123's who 5 Arquebusiers `5/48` (`TypeIndex` 98, land), stance
+    /// 5 on both sides, took its army's `ATTACK_TO` on its first idle
+    /// think on 21912 and, in theirs, the Citizen `2/20` above it.
+    pub(crate) fn melee_search_held(&self, i: usize, cavarch: bool) -> bool {
+        self.units[i].combat.stance == Stance::HoldFire && (cavarch || !self.on_duty(i))
+    }
+
     /// **`Unit::on_duty@005fff70`**: a combat-role type (`+0x2c8 &
     /// 0x10000`) whose activity is an `ATTACK_TO`, a `PATROL` (5), a
     /// `GUARD`, a `GROUP_ATTACK_TO` or a `GROUP_PATROL` (2, 5, `0xc`,
@@ -847,7 +862,7 @@ impl Sim {
     ) -> Option<Obj> {
         let me = Obj::Unit(i);
         let st = self.units[i].combat;
-        if st.stance == Stance::HoldFire {
+        if self.melee_search_held(i, cavarch) {
             return None;
         }
         let r = self.max_range_of(me);
