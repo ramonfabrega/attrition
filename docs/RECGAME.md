@@ -11070,11 +11070,18 @@ second range under the `+0x2b4 & 0x400` bracket), `radius` 4608 (the AI's `unit_
 `3/109`'s elephant figure held `2/57` (`ox` 57, `whom` 2, `cavarch_uid` 353) on both sides through its
 attack-move, which fought it on the move (`cavarch_fight`).
 
-**Not built here.** The context passed 200 k before the build began (DECISIONS 134 §9). The next word is this one,
-7275, with run2415's ranges on disk. Its first act is `find_nearby_target`'s candidate filters, read against a
-land searcher with a ranged second weapon and a water candidate. Ask what the bracket's `+0x1fc` holds there, and
-whether the land-on-water arm asks the base range or the second. A packet at 7274 running `Unit::think_attack`
-on `3/109` (`step4.py --hook` on `find_nearby_target`'s callees) names the refusal if the reading does not.
+**The build (item 5220): a melee-and-ranged searcher takes nothing of the sea.** `find_nearby_target@00648da0:65`–`71`
+sets `local_50` for a unit searcher whose type carries `unit_flags & 0x400` (`MELEE_AND_RANGED`, the three
+Mahouts), and `:328`–`:331` skips a candidate whose type's `+0x218` (the domain) is 1. The skip comes after the
+`flags` filter and before `check_target`, so neither the find nor `near_o` is written. The cavalry archer's own
+call (`param_4`) is exempt, which is why `3/109`'s elephant figure held `2/57` on both sides. Ours had no such arm
+(`combat/fight/acquire.rs`, `find_nearby_target_as`). A sea building's type carries the domain too
+(`BUILD_FLAGS b`), and ours reads it off the building's profile. Diff-backed: `print_ranges … run2415/map-18 7271
+7276` prints 0 ranges differ, against 5215's 77 on 7275. Row 63's units, groups and guys move 7275 → 9455, 8691 and
+9485, and nine lines are whole to the original's close (9829).
+
+**The next word: 8691, groups.** `print_ranges … run2415/map-18 8686 8691 --all` prints one range: groups record
+196 (who 3, `num` 0, `stamp` and `think_frame` 8588, `order_num` 1), `form` −1 ours, 0 theirs. Not walked back.
 
 ## 96. Parity held out, twenty-third: row 103 from 4415, an unmask unblocks the template's blocking tiles alone (item 5216)
 
