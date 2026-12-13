@@ -50441,6 +50441,8 @@ the background. `away.sh` exited 0 before it.
   7275, 77 ranges part. The first in the walk is groups record 194 (who 3) `think_frame`, 7274 ours and 6978 theirs:
   ours ran `Group::target_opportunity` for it on 7274 and theirs did not. Item 5215's.
 - Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
+- **Printed after item 5220's build** (`find_nearby_target`'s `local_50`): 7271 to 7276, 0 ranges differ; 8686 to 8691,
+  one: groups record 196 (who 3) `form` −1 ours, 0 theirs on 8691. Row 63's next word.
 ## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
 
 `docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
