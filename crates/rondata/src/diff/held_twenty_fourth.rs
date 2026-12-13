@@ -1506,17 +1506,21 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // buildings alone (`Search::valid_search@0067daa0`, `67daca`), so
         // theirs finds none and gathers at the Mine `3/2030` where ours read
         // who=1's damaged `1/2057` as its own Temple `3/2057` (RECGAME §108).
+        // Item 5233: 9803 -> 12523 (world; leaders 16772), units and guys
+        // whole to 20236. On 9803 who=2's two Fighters (TI 295 -> 301,
+        // `2/55` and `2/215`) are upgraded after their step;
+        // `Unit::set_type`'s tail seats guy 0 with `Guy::set_new_location(·,
+        // 1)`, whose `param_3` writes `last_z = z` (`005d86f0:69`): theirs
+        // 1857 and 2285, ours kept 1882 and 2302 (RECGAME §112).
         // Item 5234 (RECGAME §113): world 12523 -> whole. Who 6's Space
         // Program 6/2029 (TI 542) is handed to who 1 as 1/2114 on 12523,
         // and its close resyncs the fog, as row 103's 7/2003 does.
         moved: Some(super::held_out::Score {
             states: 20236,
             agreed: [
-                20235, 20236, 20236, 20236, 20236, 20236, 20235, 16772, 20236, 20236, 20236, 20236,
+                20236, 20236, 20236, 20236, 20236, 20236, 20236, 16772, 20236, 20236, 20236, 20236,
             ],
             first: &[
-                ("units", (9803, Some(923945472), 382814678)),
-                ("guys", (9803, Some(1205916681), 1542968287)),
                 ("leaders", (16772, Some(3796884927), 1292099277)),
             ],
             over: None,

@@ -11887,12 +11887,66 @@ Space Program's close resyncs.
 unseated slot owns ground to reach. Neither killer runs on the original's frame. The row's diff backs both builds on
 15424: the units line agrees past it, and the roads, flags and mask ranges are gone.
 
-## 112. Reserved for the next item on the parity track
+## 112. Parity held out, twenty-fourth: row 133 from 9803, a re-typed aircraft copies its height into `last_z` (item 5233)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 133 moves 9803 → 12523** (world; leaders 16772). Units and guys are whole to the original's close (20,236
+of 20,236), so the row's whole lines go 8 → 10. Re-pinned with `repin_held.py --row 133 --write`; read off run2433's
+ranges, so no capture was taken.
+
+**The value diff, 9803** (run2433, `print_ranges … item5218-row133-24000.rcx run2433/map-7 9800 9805 --all`): units
+and guys records 55 and 215 part on `guy.last_z` alone. Every other field agrees, `z`, `pitch` and `last_pitch`
+among them:
+
+| record | unit | `z` | `last_z` ours | `last_z` theirs | `pitch` / `last_pitch` |
+|---|---|---|---|---|---|
+| 55 | `2/55` (`ox` 233), unit slot 4089, at (38377, 19206) | 1857 | 1882 | 1857 | −20.0 / −22.0 |
+| 215 | `2/215` (`ox` 240), unit slot 4124, at (39108, 17665) | 2285 | 2302 | 2285 | −14.0 / −12.0 |
+
+**What the two are.** `--rec units:-1` over 9800 to 9804 shows the same `o` and `ox` as `TypeIndex` 295 (domain 2)
+through 9802 and as 301 (`advanced_fighter`, domain 2) from 9803. So who 2's two planes are **upgraded in place**
+on 9803, not born. Both sides show the re-init's marks on 9803: `avg_speed` and `last_speed` 0, `stopped` 1,
+`cur_anim` 0. On 9802 they stood at `z` 1882 and 2302. On the tick from 9802 each figure stepped down first,
+25 and 17 (`pitch_plane`: `last_z = z; z += pitch · 25 / 20`, −20.0 and −14.0). The gain was then applied to the figure that had already
+moved.
+
+**Which side acted: theirs.** It made a write that ours lacked. `Unit::set_type@00612fa0`'s `SET_TYPE_NORMAL` tail
+(decompile `:300`–`:311`) calls `Guy::set_new_location(guy i, unit x, unit y, 1)` for each squad figure.
+`Guy::set_new_location@005d86f0` sets `z` (`+0x14`) only for these types:
+
+- a land type: the ground;
+- domain 1: 0;
+- domain 2: only under `+0x2b4 & 0x20`, the helicopter's climb (`:40`–`:54`).
+
+Then `param_3 != 0` copies `x`, `y` and `z` into `last_x`, `last_y` and `last_z` (`+0x68`, `+0x6c`, `+0x70`,
+`:66`–`:70`). A plane's figure therefore ends the upgrade tick with `last_z == z`. Ours'
+`SimSetType::seat_guy` (`crates/sim/src/units/set_type_adapter.rs`) wrote the point into `last` and cleared the land
+heights (`Guy::seat_heights`). A plane's figure-0 height lives in `Unit::airframe`, so ours never reached it.
+
+**Built.** `seat_guy(0)` on a domain-2 type now runs the helicopter's climb (`Sim::helicopter_climb`, which answers
+nothing for a fixed-wing type) and then copies `airframe.last_z = airframe.z`. **Test**:
+`a_re_typed_aircraft_s_figure_copies_its_height_into_last_z` (sim, `air/airbase/tests.rs`). A Fighter at `z` 1857
+and `last_z` 1882 re-typed reads (1857, 1857). A helicopter re-typed climbs 30 once and copies. **Mutations**
+(`tools/mutate.py`):
+
+- the copy dropped: `mutation: held — zsh exited 101`, the plane's assert red at (1857, 1882);
+- the climb dropped: held, the helicopter's assert red at (158, 158).
+
+**Score**: `the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`. Row 133's units and guys go
+20,235 → 20,236 agreeing, and its first parting goes 9803 → 12523 (world). `print_ranges … 9800 12748` reads 33
+ranges, all on the world line from 12523 (`seen`, `seen3`, `wcoord_seen`).
+
+**How confident.** The value diff and the listing say the same thing. The copy is `param_3`'s, the same write
+§40.2 already built for `last_x`/`last_y`. The helicopter's half is the listing's, and no capture re-types a
+helicopter.
+
+**What is not established.**
+- The helicopter's climb at a re-type has no diff: no capture on disk re-types a helicopter.
+- The crew figures past the squad on an air type: `Guy::set_new_location`'s crew loop seats them with their own
+  `param_3`. No air type here carries a crew whose height the guys line reads apart from guy 0's.
+
+**The next word, 12523: world.** Its `seen`, `seen3` and `wcoord_seen` bytes part: ours sets fog bits (`0x05`
+against `0x04`, `0x0a` against `0x08`/`0x02`, `0x4a` against `0x0a`) where theirs holds them clear. That is a
+vision parting, and run2433's ranges cover it (sets to 12748).
 
 ## 113. Parity held out, twenty-third: row 103 from 15424, a Space Program's close resyncs the fog (item 5234)
 
