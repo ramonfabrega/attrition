@@ -297,19 +297,6 @@ impl Sim {
                 self.detect_boat_collision(u, at, false);
             }
         }
-        if std::env::var_os("RON_PROBE_5221").is_some()
-            && (21905..=21913).contains(&self.frame)
-            && self.units[u].owner == 5
-            && (self.units[u].index == 48 || self.units[u].uid == 67)
-        {
-            eprintln!(
-                "P5221 {} work 5/{} uid {} frame {frame} orders {:?}",
-                self.frame,
-                self.units[u].index,
-                self.units[u].uid,
-                self.units[u].orders.iter().map(|o| o.body).collect::<Vec<_>>()
-            );
-        }
         match self.current_order(u).map(|o| o.body) {
             None => self.do_idle(u, frame),
             Some(Body::Move(m)) => {
@@ -423,18 +410,6 @@ impl Sim {
     /// The add's **air refusal** (`+0x218 == 2`, AIR, not the sea) is
     /// [`Sim::nearby_add_refuses_air`] (item 4723).
     pub(crate) fn do_attack_to_tail(&mut self, u: usize, frame: i64, dest: Pos) {
-        if std::env::var_os("RON_PROBE_5221").is_some()
-            && (21905..=21913).contains(&self.frame)
-            && self.units[u].owner == 5
-            && self.units[u].index == 48
-        {
-            let head = self.current_order(u).map(|o| o.body);
-            eprintln!(
-                "P5221 {} tail 5/48 frame {frame} phase {} dest {dest:?} head {head:?}",
-                self.frame,
-                (frame + i64::from(self.units[u].index)).rem_euclid(15)
-            );
-        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -476,24 +451,6 @@ impl Sim {
     /// search, whose find [`Self::attack_move_add`] adds.
     pub(super) fn attack_move_look(&mut self, u: usize, hurry_gate: bool) {
         let me = Obj::Unit(u);
-        if std::env::var_os("RON_PROBE_5221").is_some()
-            && (21905..=21913).contains(&self.frame)
-            && self.units[u].owner == 5
-            && self.units[u].index == 48
-        {
-            let who = self.units[u].owner;
-            let army = self.army_of(u);
-            let hurry = army.and_then(|s| self.ai.armies[who as usize].list.get(s)).map(|a| (a.hurry, a.muster));
-            let sq = self.melee_squad_head(u);
-            eprintln!(
-                "P5221 {} look 5/48 hurry_gate {hurry_gate} attack {} ai {} army {army:?} hurry {hurry:?} cell {:?} head {:?}",
-                self.frame,
-                self.profile(me).attack,
-                self.ai_driven(who),
-                self.units[u].pos.cell(),
-                sq
-            );
-        }
         let supply = self.units[u].ty.is_some_and(|t| {
             self.tables.unit_types[t]
                 .cols
@@ -1471,16 +1428,6 @@ impl Sim {
         }
         let unit = &self.units[u];
         let p = self.profile(me);
-        if std::env::var_os("RON_PROBE_5221").is_some()
-            && (21905..=21913).contains(&self.frame)
-            && unit.owner == 5
-            && unit.index == 48
-        {
-            eprintln!(
-                "P5221 {} arm 5/48 exploring {exploring} attack {} role {} idle {} phase {} stance {:?} target {:?} near {:?}",
-                self.frame, p.attack, p.combat_role, unit.idle, phase & 0x1f, unit.combat.stance, unit.combat.target, unit.near
-            );
-        }
         if !exploring
             && p.attack != 0
             && p.combat_role
@@ -1489,17 +1436,6 @@ impl Sim {
         {
             let joined = self.think_attack_join_army(u);
             let unit = &self.units[u];
-            if std::env::var_os("RON_PROBE_5221").is_some()
-                && (21905..=21913).contains(&self.frame)
-                && unit.owner == 5
-                && unit.index == 48
-            {
-                eprintln!(
-                    "P5221 {} joined 5/48 {joined:?} stance {:?} target {:?} orders {:?}",
-                    self.frame, unit.combat.stance, unit.combat.target,
-                    unit.orders.iter().map(|o| o.body).collect::<Vec<_>>()
-                );
-            }
             // **The packed computer siege engine takes its army's target
             // first** (`find_nearby_target@00648da0:198`–`222`, reached
             // from `think_attack`'s `find_melee_target`; item 2864,
