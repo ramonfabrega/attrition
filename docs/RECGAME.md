@@ -11684,12 +11684,47 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 109. Reserved for the next item on the parity track
+## 109. Parity held out, twenty-fourth: row 53 from 9689, a record `Army::init` takes over still names its army (item 5229)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the second age's start, run2426 (24,001 states), `item5218-row053-24000.rcx`. **The take**: run2434,
+every line's ranges from 9685 (`RNG_FROM`) to the tracer's 20 GiB cap. **Score: row 53's groups 9689 → 9814**; the
+other eleven lines stand (units, guys and world 9815). The twenty-fourth joins `SPENT` at this leaf.
+
+**The leaf.** `print_ranges … run2434/map-18 9686 9689`: 9686 to 9688 agree. On 9689 three ranges part, all in
+`id..march`. Group records 411, 420 and 423 (who 6) read `army` 13 in theirs and −1 in ours. Every other field
+agrees, and so does each record's list: 411 holds unit 67, 420 holds 141 and 423 holds 186. Each is a one-unit
+group stamped 9688. Record 422 (unit 200) reads `army` 13 on both sides.
+
+**Which side acted.** A probe on ours' `pool_slot_for` and `army_add_unit`, committed and reverted whole
+(`780c7151b`, `56b158ceb`), showed who=6's 125-unit army 8 breaking up on 9688. Each idle unit calls
+`Unit::add_to_army@005f7740` from `do_idle`. Units 67, 141, 186 and 200 each find no local army, and with all
+sixteen slots valid `Armies::init_army` takes the one with the fewest units, which is army 13 each time. Each join
+finds army 13 just re-initialised (`pool None`, no units) and pushes a fresh record: 67 to 411, 141 to 420, 186 to
+423 and 200 to 422. Both sides make the same records with the same members. They part only in what the record
+remembers.
+
+**The term.** `Army::init@006f9000` writes the army's own fields (its `+0x54` list to −1 and `+0x96` to 0) and
+touches no group. The record's `army` (`+0x8`) therefore keeps the number `Army::add_group@006f8c00` wrote. Only
+`Group::clear`, `Army::close` (on a record that names it) and `Army::remove_group` write −1. Ours derived a record's
+`army` from the army holding it, and a seat `army_init` orphaned printed −1. `Object::get_army@00649d70` asks
+`Army::member` on the army's own list, so the stale number moves no membership. Units 67, 141 and 186 are in no army
+on either side.
+
+**The build.** `army_init`'s takeover arm keeps the army's number on a linked record's
+`GroupState::names`. The groups image prints a pushed seat's `names` (`crate::checksum::groups`). A linked equal
+push clears it (`army_add_unit`'s equal arm), because `add_group` writes the link. With it, `print_ranges …
+9686 12000` reads groups whole to 9813.
+
+**The killer.** `a_record_army_init_takes_over_still_names_the_army` (`crate::ai::army::tests`) fills the sixteen
+slots one unit each and re-inits the last. The old record keeps its member and reads the army, and the unit is in
+no army. Under `tools/mutate.py`, dropping the `names` write failed it: `mutation: held — zsh exited 101`, the
+killer the only red of `ai::army::`'s 72.
+
+**What is not established.** `Groups::copy_group@006fa690` leaves `army` too (`docs/GROUPS.md` §3.2), so a
+non-army push into a slot an orphan held keeps the old number in theirs. Ours' `GroupState::copied` clears `names`,
+and no capture has shown that case. **The next parting**, groups 9814: on 9813 who=6 pushes record 414 (slot 30,
+army 8's old record) for one unit. Theirs reads `army` 9 and ours 11, so the join takes a different army. It is
+unread; run2434's ranges cover it.
 
 ## 110. Reserved for the next item on the parity track
 

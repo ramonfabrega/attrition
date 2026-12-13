@@ -50686,3 +50686,22 @@ item5212-row103-24000.rcx --end-frame 6590 --log-window 6578 6586 --tracer-def R
 
 **What it holds**: theirs' last writer of row 103's 6583 column, and the old `5/84`'s figure point, a Nuclear Missile's
 after its launch. Item 5224's.
+
+## run2434 — parity held out, twenty-fourth, row 53's file to 24,000 with every line's ranges from 9685 (2026-12-13, item 5229, `att-5229`)
+
+**What the disk could not answer**: run2426 holds row 53's sums alone (East Indies, the second age's start, the Huge
+map with eight seats). The groups line first parts on 9689 there, and the solve names seventeen changed records, which
+are candidates rather than the parting. The take: item 5218's line with `--tracer-def RON_RANGES --tracer-def
+RNG_MASK=0xfff --tracer-def RNG_FROM=9685`, `--end-frame 24000 --allow-early-end --stall-seconds 600`
+(`~/Library/Caches/attrition/gates/item-5229/take.sh`, `away.sh` exit 0 before the launch, `RON_LANE_WAIT=3600`).
+- **The run**: pool lane 2, launched 09:17:22 −05:00, exited 09:54:59 (2,258 s), exit 0, `success` true, relaunched:
+  none, page faults 0. 24,001 frames, to 24,000. Map 18 (East Indies), seed 12345. Disk 159 GB free before, 104 after,
+  before compression.
+- Filed with `filerun.py run2434 heldout24-row053-ranges9685` (linked). `rontrace.log` 4,960,141,408 bytes, and its
+  sums file 23,334,144. `rontrace.ranges` 21,474,085,520 bytes in 20 pieces, to the tracer's 20 GiB cap, SHA-256
+  `da470899c8c78ad45205217746258529fe401205af56977bc26b8f01c483fdd4`, compressed from 20.00 GiB to 2.79 GiB on disk.
+- **Printed** (`print_ranges … item5218-row053-24000.rcx run2434/map-18 9686 9689`): 9686 to 9688 agree. On 9689 three
+  group records part: 411, 420 and 423 (who 6) read `army` 13 theirs and −1 ours.
+
+**What it holds**: row 53's groups leaf on 9689 and the next parting past it, record 414 on 9814 (`army` 9 theirs,
+11 ours). Item 5229's.
