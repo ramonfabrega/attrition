@@ -2060,6 +2060,9 @@ footprint's `(x_size + y_size) × 0x60`); diff-backed on run1784's city
 `1/2043`, 3644 then 3641 (item 4570). No other nation bonus exists. `City::assimilate`: `city_flags &= ~0x100`; `race = who`;
 **`Region::fix_borders`** (the territory changes hands); a Chinese owner with
 `CHINESE_LARGE_CITIES` → `set_type(TOWN)` — it becomes a Large City outright,
+**whatever its level**: `Wall::set_type@00640da0` and `SubObject::set_type@00662450`
+test nothing, so a Major City drops to a Large City (diff-backed on run2420's
+`1/2036`, 416 → 415 on 12136; item 5227, `docs/RECGAME.md` §106),
 **without a `mask_me`**, so its radius mask stays at the old size until the
 next remask;
 a library's queue re-registered; a senate with no living patriot re-trains
