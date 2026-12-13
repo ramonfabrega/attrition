@@ -275,6 +275,12 @@ impl Sim {
         if self.wonders_held(who) & (1 << crate::tech::wonder::SPACE_PROGRAM) != 0 {
             return true;
         }
+        self.fouche_stands(who)
+    }
+
+    /// `LeaderData +0x59e4 != 0`: `num_units[0x141]`, a Fouché ([`FOUCHE`])
+    /// of `who` standing.
+    pub(crate) fn fouche_stands(&self, who: Player) -> bool {
         self.units
             .iter()
             .any(|u| u.owner == who && u.alive() && u.type_index == FOUCHE)

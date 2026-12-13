@@ -474,7 +474,11 @@ anything that passes the object's own two vtable predicates, and
 this pass adds nothing to it that the incremental writes have not already
 added; what it rebuilds is `seen`, and the consequence worth writing down
 is that **current visibility is only fully recomputed every hundred
-frames** — between resyncs `seen` only ever grows.
+frames** — between resyncs `seen` only ever grows. **`update_all_seen`
+has two other callers** (item 5234, `docs/RECGAME.md` §113): the game's
+start (`Game::run`), and one close. `Build::close@00628980:376`–`:395`
+resyncs mid-close when an active Space Program closes and its owner holds
+neither `REVEAL_ENEMY_BONUS` nor a Fouché.
 
 **Every building that finishes.** `Build::activate@00623e20` ends with
 `update_seen(0)` — the whole disc at §2.1's radius, from the building's

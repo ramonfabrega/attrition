@@ -2683,6 +2683,14 @@ impl Sim {
 
     /// Whether a building type is the Colossus (`is(0x20f, 0)`), by the
     /// wonder line's own type id.
+    /// `is(0x21e, 0)`, the Space Program's line (`SPACEPROGRAM`).
+    fn is_space_program(&self, ty: usize) -> bool {
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        self.tables.build_types[ty]
+            .tree
+            .is_some_and(|t| line.get(crate::tech::wonder::SPACE_PROGRAM) == Some(&t))
+    }
+
     fn is_colossus(&self, ty: usize) -> bool {
         let line = &self.tables.tech_tree.roles.wonder_line;
         self.tables.build_types[ty]
@@ -2892,6 +2900,28 @@ impl Sim {
             if self.world.region_of(cell).is_some() {
                 self.sync_territory();
             }
+        }
+        // **A finished Space Program's close resyncs the fog** (item 5234,
+        // `docs/RECGAME.md` §113): `Build::close@00628980:376`–`:395`, in the
+        // wonder-type arm and past the slot's, gated on `is_active` (the
+        // `flags & 4` local at `0x6289e5`, tested at `0x628fce`; its zero arm
+        // is `remove_unbuilt_wonder`). When the building is the Space Program
+        // (`is(0x21e, 0)`), and its owner holds no `REVEAL_ENEMY_BONUS` and no
+        // Fouché (`LeaderData +0x59e4`), the owner's `leader_flags & 0x800`
+        // clears (derived here, [`Sim::sees_every_unit`]) and
+        // `GameDaemon::update_all_seen` runs at once, mid-close: the
+        // building is already closed (`Wall::close` above), and what the
+        // closes after it hand over is still its old owner's. Row 103's
+        // `7/2003`, a capture's member, closes so on 15424, after its copy
+        // `6/2067` activated.
+        if self.buildings[b].active
+            && self.buildings[b]
+                .ty
+                .is_some_and(|t| self.is_space_program(t))
+            && !self.holds_bonus(who, self.tables.tech_tree.roles.reveal_enemy_preq)
+            && !self.fouche_stands(who)
+        {
+            self.update_all_seen();
         }
         self.forbidden_city_close(b);
         // `Build::close@00628980:326`–`328`: so does a Colossus closed, in

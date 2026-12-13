@@ -1512,15 +1512,15 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // `Unit::set_type`'s tail seats guy 0 with `Guy::set_new_location(·,
         // 1)`, whose `param_3` writes `last_z = z` (`005d86f0:69`): theirs
         // 1857 and 2285, ours kept 1882 and 2302 (RECGAME §112).
+        // Item 5234 (RECGAME §113): world 12523 -> whole. Who 6's Space
+        // Program 6/2029 (TI 542) is handed to who 1 as 1/2114 on 12523,
+        // and its close resyncs the fog, as row 103's 7/2003 does.
         moved: Some(super::held_out::Score {
             states: 20236,
             agreed: [
-                20236, 20236, 20236, 20236, 20236, 20236, 20236, 16772, 20236, 20236, 20236, 20225,
+                20236, 20236, 20236, 20236, 20236, 20236, 20236, 16772, 20236, 20236, 20236, 20236,
             ],
-            first: &[
-                ("leaders", (16772, Some(3796884927), 1292099277)),
-                ("world", (12523, Some(462144939), 1846096980)),
-            ],
+            first: &[("leaders", (16772, Some(3796884927), 1292099277))],
             over: None,
         }),
     }),
