@@ -5217,9 +5217,7 @@ fn a_locked_teams_capital_pays_its_plunder_per_defeated_seat() {
     };
     let cap = sim.tables.tuning.capital_plunder;
     assert_eq!(cap, 500);
-    let seats = sim.economy.ledgers.len();
-    assert!(seats >= 2, "two seats at least");
-    sim.leaders.defeated = vec![false; seats];
+    sim.leaders.defeated = vec![false; sim.economy.ledgers.len()];
     assert_eq!(
         paid(&mut sim, 0, 650),
         (650, true),
@@ -5243,10 +5241,9 @@ fn a_locked_teams_capital_pays_its_plunder_per_defeated_seat() {
         (cap, true),
         "one defeated: one share"
     );
-    if seats >= 3 {
-        sim.leaders.defeated[2] = true;
-        assert_eq!(paid(&mut sim, 1, 650), (2 * cap, true), "two defeated: two");
-    }
+    // The count is the walk's over every seat, whoever they are.
+    sim.leaders.defeated[0] = true;
+    assert_eq!(paid(&mut sim, 1, 650), (2 * cap, true), "two defeated: two");
     assert_eq!(
         paid(&mut sim, 3, 650),
         (650, false),
