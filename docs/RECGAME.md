@@ -11453,12 +11453,65 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 104. Reserved for the next item on the parity track
+## 104. Parity held out, twenty-third: row 63 from 9455, a transporting army whose search answers 0 musters on its city's cell (item 5225)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The word**: row 63 (East Indies from the fifth age, run2408, closed by the original on 9829) parts on units and
+groups on 9455 and on guys on 9485, after item 5222 (§98). run2415 holds every line's ranges from 7271, so no take
+was booked.
+
+**The value diff on 9455** (`print_ranges … item5212-row063-24000.rcx run2415/map-18 9452 9455 --rec groups:155`):
+9452 to 9454 agree. On 9455 group record 155 (who 2, army 5, nine members) takes a new order (`order_num` 6 → 7,
+`form_num` 6 → 9, `o_dist` 215 → 0) on both sides, to a different point:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 155 (who 2, `army` 5, `stamp` 9275) | `oy` | 36288 | 37824 |
+| units 124 (slot 3678, type 136), 127, 139, 165, 178, 195, 204, 207, 208 (all who 2) | `orders_y`, `order.move.y` | 36312 | 37848 |
+
+`ox` reads 20352 on both sides. The members' paths and `path.length` part after them. The units line has 49,116
+ranges in ours and 49,102 in theirs: the paths' lengths differ.
+
+**Which side acted: both, to different points.** A probe on `group_action_move_near` (a backtrace, reverted whole)
+printed one move for the record on the tick from 9454: `armies_process_all → army_process → do_forming_steps →
+group_action_move_near`, who=2 army slot 5, to (20352, 36288). `do_forming` projects the muster cell's centre
+`num_groups × 0xc0` along the muster angle. Ours: cell (26, 47), centre y 36480, angle 0 (`step_along` subtracts the
+cosine from y), one group, so 36480 − 192 = 36288. Theirs' 37824 is the same step from cell (26, 49): 38016 − 192.
+So the muster cell parts by two rows, and the angle agrees.
+
+**Where the muster comes from.** A second probe on the army (the same commit) printed its state on every frame. The
+muster (26, 47) and angle 0 were written on 9415, inside `armies_emergency → army_process → do_transporting_steps →
+find_muster_spot`. The army's target is city building 251 (who 2's own, cell (26, 48)). The search's friend arm
+walked the city's chain. Building 305 (index 2038, type 27, cell (26, 46)) was damaged (284) and under attack
+(`under_attack` 0x3), and no enemy was found near it. So the muster went on its cell, one row down: (26, 47), with
+angle `find_angle(0, −1)` = 0. Every ring candidate around the army's cell (6, 56) was then out, and the search
+answered 0. On 9454 the army is still marching, so step 4 of `Army::process` does not search again.
+
+**The term.** `Army::do_transporting@006f4690:106`–`:122` reads the 0:
+`+0x48`/`+0x4c` take `div_3_table[CityData::x >> 8]` and `[CityData::y >> 8]` (`+0xc`, `+0x10`, by the type record),
+and `+0x4c` steps one row down, or up when it is on the world's last row (`world +0x4` − 1). `+0x50` (the angle) is
+not written. City 251's cell is (26, 48), so theirs' muster is (26, 49) with the search's angle 0, which is the 37824
+the dump prints. `docs/TRANSPORT.md` §8.2 already read this, and the emulated sweep's view
+(`sweep/army_do_transporting.rs`) built it. The crate's `TransSim::muster_fallback` was a `seam!` no-op, on the
+belief that the search's own muster could stand.
+
+**The build**: `TransSim::muster_fallback` writes the city's cell, one row down (up on the last row), and leaves the
+angle. The killer is `a_transporting_army_whose_search_answers_0_musters_on_its_city_s_cell`.
+`tools/mutate.py` dropped the write: **held**, `zsh` exited 101 with that test the only failure (70 others in
+`ai::army::` passed).
+
+**Diff-backed**: `print_ranges … run2415/map-18 9450 9829` prints `0 ranges differ on states 9450..=9829` (125
+on 9455 before the build). The score (`the_twenty_third_held_out_games_score_as_pinned_rows_43_and_63`): row 63's
+`agreed` `[9455, 9830, 9830, 9830, 9830, 9455, 9816, 9830, …]` → `[9830; 12]`, and `first` empties. Before, units
+parted on 9455 (ours 336196317, theirs 1065209407), groups on 9455 (481443234, 3096133032) and guys on 9485
+(2385318976, 2058949624). **Row 63 is whole to the original's close.** Re-pinned with `repin_held.py --row 63
+--write`.
+
+**The other rows that enter the fallback.** The pass of 2026-12-12's seam walk (`pass-1212/seams-*.txt`) shows five
+whole rows entering `muster_fallback`: 132 (on 7826), 40 (8419), 10 (5089), 30 (5341) and 105 (8379). Item 5225 ran
+their score tests on the built tree; the journal quotes the result.
+
+**What is not established.** Whether the five whole rows read the overwritten muster has not been traced. Their
+scores answer it for the lines the dump prints. The world's last-row arm is tested but has no capture.
 
 ## 105. Reserved for the next item on the parity track
 
