@@ -868,8 +868,10 @@ no `target_o`, `reg` is put back to the cell region and the step returns
 1 with nothing changed. If `city ≥ 0`: `target_who = who`, `city`,
 `target_o = the city's object`, and `find_muster_spot(target_o, who, 1)`;
 when that fails the muster tile is the city's own cell, one row below it
-(or above it on the map's last row). Either way `status = 2` — marching —
-and return 1.
+(or above it on the map's last row), and the muster angle stays as the
+search left it. The crate built that fallback with item 5225
+(`docs/RECGAME.md` §104); before it, the crate kept the search's own muster.
+Either way `status = 2` — marching — and return 1.
 
 So "transporting" is a **one-shot retarget**: it picks the region and hands
 the army to marching, and the walk there is the units' own transport-aware
