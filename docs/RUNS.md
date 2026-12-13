@@ -50687,6 +50687,25 @@ golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` 
   `order.type` 1 then 13 (`MOVE_TO`, `REPAIR` on `3/2057`) ours, 7 (`GATHER` on `3/2030`) theirs; `gather_down` −1
   ours, 194 theirs; and builds record 2030's `gather_down` 194 ours, 2 theirs. Item 5228's.
 
+## run2445 — parity held out, twenty-fourth, row 133's file from 16768 to the original's close with every line's ranges (2026-12-13, item 5239, `att-5239`)
+
+`docs/journal/2026-12-13-item-5239.md`, `docs/RECGAME.md` §118. **What the disk could not answer**: run2433's ranges
+end at 12748, and item 5234 moved row 133 to leaders on 16772, where run2430 holds sums only. The take:
+`tools/pass_takes.sh` with one row (`run2445 item5218-row133-24000.rcx 20235 16772`): `--end-frame 20235
+--allow-early-end`, `RNG_FROM=16768`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=3600`. Pool lane 1, 16:27:52 to 17:01:51
+(−05:00), `waitrun.sh` exit 0, receipt `last_frame` 20235, no relaunch. `away.sh` read 18,014 s idle before the launch.
+Disk 115 GB free before, 105 after, 111 after filing. Map 7 (Great Sahara), seed 12345, `TEAM_STYLE 1`.
+
+- `rontrace.ranges` 12,231,258,236 bytes in 12 pieces (1.62 GiB on disk after `filerun.py`), SHA-256
+  `242ef556590ce5461b82dfcab3b7ea87d275b8bb88cad8ab69418784905e9491`, every line on states 16768 to the close;
+  `rontrace.log` 5,144,099,264 bytes, and its sums file 21,588,384.
+- `takes_agree.py --of run2445`: against run2430 and run2433, 20,236 frames shared, agreeing on every one to 20234.
+- Filed with `filerun.py run2445 heldout24-row133-ranges-16768` (linked).
+- **Printed** (`print_ranges … item5218-row133-24000.rcx run2445/map-7 16768 16773 --all`): 16769 to 16771 agree on
+  every line. On 16772 leaders record 5 parts on `bucket[g]` for every good but Knowledge, 150 higher in ours (Food
+  13401 ours, 13251 theirs): who 5's first-capital plunder, taken on 16771 (`report.py … coverage`:
+  `Leader::lost_capital` first entered on 16771). Item 5239's.
+
 ## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
 
 `docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges

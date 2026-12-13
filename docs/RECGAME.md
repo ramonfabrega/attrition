@@ -12119,8 +12119,9 @@ writes the section in the stub's place.
 
 ## 118. Parity held out, twenty-fourth: row 133 from 16772, a locked-teams capital pays its plunder per defeated seat (item 5239)
 
-**Row 133 moves 16772 → SCORE_PENDING.** Read off run2445 (§118's own take: `RNG_FROM=16768`, every line to the
-original's close on 20235; `docs/RUNS.md`).
+**Row 133 is whole: leaders 16772 → 20,236 of 20,236, and every one of the twelve lines agrees to the original's
+close.** Its whole lines go 11 → 12. Re-pinned with `repin_held.py --row 133 --write`. Read off run2445, §118's own
+take (`RNG_FROM=16768`, every line to the original's close on 20235; `docs/RUNS.md`).
 
 **The value diff, 16772** (`print_ranges … item5218-row133-24000.rcx run2445/map-7 16768 16773 --all`, then
 `--rec leaders:5` over 16771 and 16772): 16769 to 16771 agree on every line. On 16772 leaders record 5 parts on five
@@ -12166,7 +12167,15 @@ here would have paid 3,500.
 **Built.** `Sim::plunder_on_capture` (`crates/sim/src/cities/capture.rs`): the first-capital arm needs
 `team_style != 3`, and on styles 1, 2 and 9 its base is `capital_plunder × max(1, Sim::defeated_seats())`.
 **Test**: `a_locked_teams_capital_pays_its_plunder_per_defeated_seat` (sim, `cities_tests.rs`). **Mutations**
-(`tools/mutate.py`): MUTATIONS_PENDING.
+(`tools/mutate.py`), each `held — zsh exited 101`:
+
+- styles 1, 2 and 9 never matched: red at (650, 500), "nobody defeated";
+- the count replaced by 1: red at (500, 1000), "two defeated";
+- the floor of one dropped: red at (0, 500);
+- the style-3 gate dropped: red at the loser's mark, (650, true) against (650, false).
+
+**The value diff on the built tree**: `print_ranges … run2445/map-7 16768 16800`, 0 ranges. The score test,
+`the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, prints `agreed [20236; 12] first []`.
 
 **How confident.** For style 1 with none or one seat defeated, the value diff and the listing say the same thing. The
 listing alone gives the count's sign and the floor of one. Style 3 rests on the reading.
@@ -12176,7 +12185,7 @@ listing alone gives the count's sign and the floor of one. Style 3 rests on the 
 - Team style 3's plain arm for a capital: no capture on disk.
 - The Persians' `local_88` conjunct, still not built (`docs/CITIES.md` §12).
 
-**The next word**: NEXT_PENDING.
+**The next word**: none on row 133. The row is whole to the original's close.
 
 ## 119. Reserved for the next item on the parity track
 
