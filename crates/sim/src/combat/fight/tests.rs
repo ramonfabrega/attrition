@@ -8636,6 +8636,39 @@ fn a_unit_holding_fire_searches_on_duty() {
     }
 }
 
+/// **A unit holding fire chases the attack it holds** (item 5223,
+/// `docs/RECGAME.md` §102): `Unit::do_attack@005f1b80` and
+/// `Unit::fight@005fd4d0` read no HOLD_FIRE, so a found, non-mandatory
+/// `ATTACK` on a target out of range pushes the approach move above it
+/// whatever the stance. Row 123's Arquebusiers `5/48` on 21914: its search
+/// on duty took `2/20` out of range, and theirs walks.
+#[test]
+fn a_unit_holding_fire_chases_the_attack_it_holds() {
+    use crate::orders::{QueuePos, index};
+    for stance in [combat::Stance::Aggressive, combat::Stance::HoldFire] {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = false;
+        sim.ai.lobby.difficulty = 5;
+        sim.tables.unit_types[ty].combat.combat_role = true;
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, ty, at);
+        let foe = put(&mut sim, 1, ty, Pos::new(at.x + 0x1800, at.y));
+        sim.units[me].combat.stance = stance;
+        sim.add_attack_order(me, Obj::Unit(foe), QueuePos::New, false, false);
+        sim.work(me, 16);
+        let kinds: Vec<u8> = sim.units[me].orders.iter().map(|o| o.index()).collect();
+        assert_eq!(
+            kinds.last(),
+            Some(&index::ATTACK),
+            "{stance:?}: the attack stays below: {kinds:?}"
+        );
+        assert!(
+            matches!(kinds.first(), Some(&index::MOVE_TO | &index::EXPLORE_TO)),
+            "{stance:?}: the approach stands above it: {kinds:?}"
+        );
+    }
+}
+
 /// **A mandatory attack chases where a found one re-searches**
 /// (`Unit::fight@005fd4d0:1051`, `5fe108`/`5fe135`; item 2864): a
 /// packer's out-of-range attack carrying `mandatory` (`fight`'s third
