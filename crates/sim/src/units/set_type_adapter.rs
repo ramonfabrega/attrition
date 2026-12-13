@@ -246,6 +246,21 @@ impl UnitSetTypeView for SimSetType<'_> {
             self.sim.units[self.u].movement.body.pos = pos;
             self.sim.coll_follow(self.u);
             self.sim.coll_follow_off_map(self.u, from);
+            // **And an aircraft's height is copied into `last_z`** (item
+            // 5233, `docs/RECGAME.md` §112): the same call's domain-2 arm
+            // writes `z` (`+0x14`) only for a helicopter, as its climb
+            // (`005d86f0:40`–`:54`), and then `param_3`'s copy writes
+            // `last_z` (`+0x70`) from `z` (`:69`). A plane's figure 0
+            // keeps its height in `Unit::airframe`, which the seating
+            // above never reached, so a Fighter re-typed after its step
+            // kept the height it stepped down from: row 133's two who=2
+            // Fighters (TI 295 → 301) on 9803, `last_z` 1882 and 2302
+            // where theirs read their `z`, 1857 and 2285.
+            if self.sim.unit_domain_of(self.u) == crate::territory::attrition::Domain::Air {
+                self.sim.helicopter_climb(self.u, pos);
+                let af = &mut self.sim.units[self.u].airframe;
+                af.last_z = af.z;
+            }
         }
         let unit = &mut self.sim.units[self.u];
         let (pos, facing) = (unit.pos, unit.movement.facing);
