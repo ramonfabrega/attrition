@@ -555,6 +555,17 @@ impl Sim {
             .iter()
             .any(|&m| self.units[m].alive());
         let group = &self.ai.armies[w].list[slot].group;
+        if std::env::var_os("RON_PROBE_5229").is_some() && who == 6 && self.frame == 9688 {
+            let a = &self.ai.armies[w].list[slot];
+            eprintln!(
+                "PROBE5229 add_unit army {slot} unit {} pool {:?} live {live} unlinked {} units {:?} alive {:?}",
+                self.units[u].index,
+                group.pool,
+                group.unlinked,
+                a.units.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                a.units.iter().map(|&m| self.units[m].alive()).collect::<Vec<_>>()
+            );
+        }
         let pool = if group.pool.is_none() || (!live && !group.unlinked) {
             // The stack group's `Group::add`: `captain, o_down, …`.
             let mut g = crate::groups::group::Group::stack(who);
