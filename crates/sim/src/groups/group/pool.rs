@@ -1483,6 +1483,15 @@ impl Sim {
             self.open_slot(who)
         };
         self.orders.last_group[w] = s;
+        // PROBE 5229 (reverted whole): who pushes player 6's slots on 9688.
+        if std::env::var_os("RON_PROBE_5229").is_some() && who == 6 && self.frame == 9688 {
+            let units: Vec<usize> = list.iter().map(|&u| self.units[u].index as usize).collect();
+            eprintln!(
+                "PROBE5229 slot {} units {units:?}\n{}",
+                s,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         s
     }
 
