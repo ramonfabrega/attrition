@@ -1478,7 +1478,32 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(16367),
         },
-        moved: None,
+        // Item 5216 (run2416, ranges from 4411): world 4415 -> 6583. On 4414
+        // a nuke closes who 2's building 2021, whose top row (y 220) does not
+        // block; theirs unblocks the template's 1-bytes alone
+        // (`mask_me@006312a0`), so the three tiles above it (56..58, 219),
+        // Dock 2023's water apron, keep `BAD_PATH` and cell 4874's `bad` 15,
+        // where ours unblocked the open row and read 12 (RECGAME §96).
+        moved: Some(super::held_out::Score {
+            states: 21684,
+            agreed: [
+                6584, 6624, 21684, 6596, 6635, 6595, 6584, 6600, 6661, 7164, 6819, 6583,
+            ],
+            first: &[
+                ("units", (6584, Some(363782520), 1021699074)),
+                ("builds", (6603, Some(3365641392), 2798165178)),
+                ("ammo", (6595, Some(1686028651), 4257988563)),
+                ("deaths", (6599, Some(2210505926), 2093065413)),
+                ("groups", (6595, Some(25787019), 1472297902)),
+                ("guys", (6584, Some(608706369), 2231967487)),
+                ("leaders", (6596, Some(131725113), 992278330)),
+                ("cities", (6628, Some(3113743281), 2963796912)),
+                ("items", (7164, Some(1316295084), 1322062254)),
+                ("goods", (6627, Some(3777118354), 2116173938)),
+                ("world", (6583, Some(3920855742), 1945731535)),
+            ],
+            over: Some(16367),
+        }),
     }),
     // run2411: row 123
     Some(super::held_out::FirstScore {

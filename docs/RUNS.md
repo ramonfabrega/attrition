@@ -50399,3 +50399,25 @@ the background. `away.sh` exited 0 before it.
   7275, 77 ranges part. The first in the walk is groups record 194 (who 3) `think_frame`, 7274 ours and 6978 theirs:
   ours ran `Group::target_opportunity` for it on 7274 and theirs did not. Item 5215's.
 - Filed with `filerun.py run2415 heldout23-row063-ranges-7271-9829` (linked).
+## run2416 — parity held out, twenty-third, row 103's file from 4411 to 4665 with every line's ranges (2026-12-12, item 5216, `att-5216`)
+
+`docs/journal/2026-12-12-item-5216.md`, `docs/RECGAME.md` §96. **What the disk could not answer**: run2410 holds row
+103's sums alone (East Indies, the seventh age's start, the Huge map with eight seats); the world line parts alone on
+4415, and the solve's twelve one-byte fits are candidates. The take: `zsh tools/pass_takes.sh
+~/Library/Caches/attrition/gates/item-5216 --wait 3600`, with `takes.tsv` holding `run2416
+item5212-row103-24000.rcx 4665 4415`; the launch line is `pass_takes.sh`'s own (`--end-frame 4665
+--allow-early-end`, `cover=1`, `RNG_FROM=4411`, `RNG_MASK=0xfff`).
+
+- **The run**: pool lane 2, launched 18:03:12 −05:00, exited 18:08:57 (344 s launch to exit), `waitrun.sh` exit 0,
+  `success` true, `last_frame` 4665, `ended_early` false, page faults 0. One relaunch: the first launch's Wine
+  exited before frame zero (`exit_before_frame_zero`, exit 5, after 2 s). Map 18, seed 12345. The console was idle
+  94,791 s before the launch (`away.sh`). Disk 149 GB free before, 153 after.
+- **The same game as run2410**: `takes_agree.py` over 4,666 shared frames, to 4664, agrees on every one.
+- `rontrace.ranges` 828,154,708 bytes, SHA-256
+  `f6163f2eb437067bceb66fc102b7f756ba19fbb4319001f23a1351c67df10a4a`; `rontrace.log` 836,718,944 bytes, SHA-256
+  `bc062a1374b956571c9f253102450547191d246a95db151a8ad2ca9d9b5af9c3`, and its sums file 20,222,144.
+- **Printed** (`print_ranges … item5212-row103-24000.rcx run2416/map-18 4411 4416`): 4411 to 4414 agree. On 4415 two
+  world ranges part: cell (14, 54)'s `bad` 12 ours and 15 theirs, and the `BAD_PATH` bit of tiles (56..58, 219),
+  `mask` high bytes 0x05 ours and 0x25 theirs. The solve's first fit (range 2643's `cell[7]`) is not among them.
+  Item 5216's; with its build, 4411 to 4665 print 0 ranges.
+- Filed with `filerun.py run2416 heldout23-row103-ranges-4411-4665` (linked).
