@@ -11507,11 +11507,13 @@ parted on 9455 (ours 336196317, theirs 1065209407), groups on 9455 (481443234, 3
 --write`.
 
 **The other rows that enter the fallback.** The pass of 2026-12-12's seam walk (`pass-1212/seams-*.txt`) shows five
-whole rows entering `muster_fallback`: 132 (on 7826), 40 (8419), 10 (5089), 30 (5341) and 105 (8379). Item 5225 ran
-their score tests on the built tree; the journal quotes the result.
+whole rows entering `muster_fallback`: 132 (on 7826), 40 (8419), 10 (5089), 30 (5341) and 105 (8379). On the built
+tree their four score tests (`…_rows_112_and_132`, `…_rows_40_to_100`, `…_rows_10_and_30`, `…_rows_85_and_105`)
+pass, and every one of the five rows still agrees on all twelve lines to its last state.
 
-**What is not established.** Whether the five whole rows read the overwritten muster has not been traced. Their
-scores answer it for the lines the dump prints. The world's last-row arm is tested but has no capture.
+**What is not established.** Why the five whole rows agreed with the no-op has not been traced. Possibly the search's
+muster already equals the city's cell + 1 there, or a later write covers it. The world's last-row arm is tested but
+has no capture.
 
 ## 105. Reserved for the next item on the parity track
 
