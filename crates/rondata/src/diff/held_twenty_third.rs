@@ -1538,10 +1538,15 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // both sides (ours 12); and `City::close` runs `lost_a_city` before
         // its member walk, so the defeat's hand-overs take their rings and
         // the 14 cells' `ROAD` goes as in theirs (19 ranges -> 3).
+        // Item 5234 (RECGAME §113): world 15424 -> 15901. The capture closes
+        // who 7's Space Program 7/2003 (TI 542) after its copy 6/2067
+        // activates, and the close resyncs the fog: `seen` byte 1009 reads
+        // 0xc0 both sides (ours 0x40), byte 1003 0x00 (ours 0x40), 3 ranges
+        // -> 0 on 15424.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                15898, 15922, 21684, 15898, 15945, 15921, 15898, 15898, 15911, 21684, 18185, 15891,
+                15898, 15922, 21684, 15898, 15945, 15921, 15898, 15898, 15911, 21684, 18185, 15901,
             ],
             first: &[
                 ("units", (15898, Some(3497070543), 2771439251)),
@@ -1553,7 +1558,7 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("leaders", (15898, Some(329803493), 708404961)),
                 ("cities", (15907, Some(2755794578), 2567050868)),
                 ("goods", (17123, Some(935355076), 2619368148)),
-                ("world", (15424, Some(4165080299), 3933564186)),
+                ("world", (15901, Some(818273392), 4280802852)),
             ],
             over: None,
         }),

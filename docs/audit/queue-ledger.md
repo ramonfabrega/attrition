@@ -188,3 +188,6 @@ file; each one is a ten-minute read of the code the row names.
   pass of 2026-12-10, second, scored the row at six trunk commits, and item 5145 had pinned on
   `cb98fe16d`, three bookings older than the drain read (DECISIONS 182 §3). The twentieth's lines
   52 -> 63 of 96.
+- **5236** dropped at the booking of item 5234, 2026-12-13, unbuilt: row 133's fog-plane leaf named
+  5234's fields and took its seat (DECISIONS 152 §2); 5234's one build moved both rows (RECGAME §113), and
+  row 133's next word is 5239, from 16772.

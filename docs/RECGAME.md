@@ -11828,12 +11828,67 @@ and no capture has shown that case. **The next parting**, groups 9814: on 9813 w
 army 8's old record) for one unit. Theirs reads `army` 9 and ours 11, so the join takes a different army. It is
 unread; run2434's ranges cover it.
 
-## 110. Reserved for the next item on the parity track
+## 110. Parity held out, twenty-fifth: residue 8 on the Huge map with eight seats, declared, taken and pinned as found (item 5230)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 179 §4, 182 §3, 184 §6): the row rule's next at the Huge size, residue 8's eight rows, the
+seventh battery's (rows 8, 28, …, 148: four Great Sahara, three East Indies and one Great Lakes by `MAP_STYLE`), again
+on `MAP_SIZE` 5 with §73's recipe: eight seats, the lobby's own and item 5100's Huge additions, four teams of two by
+place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The seventh battery played these lobbies on the
+small map with three seats; the original had not played any of them at the Huge size with eight. Residue 8 has no ninth
+while `Start:` counts no row 168.
+
+**The declaration is item 5230's first commit** (`15887c14f`, pushed and named to the driver before any file; no word
+changed the booked shape): `held_twenty_fifth.rs`, the twenty-fourth's declared file copied, so its line is
+`held_out::line_of` (DECISIONS 184 §4); `TWENTY_FIFTH_EIGHTS` (the eighteenth's), `HELD_OUT_TWENTY_FIFTH` and
+`TWENTY_FIFTH_HUMANS`, printed by `RON_HELD_OUT_PRINT=25` and held by
+`the_twenty_fifth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the teams
+`0, 1, 0, 1, 2, 2, 3, 3`: `mutation: held — zsh exited 101`, `row 8: the lobby the rule named, seated`). Every row's
+lobby holds two seats of its own but row 108's melee, three (the human, Pericles and Ramesses II), which takes the last
+five additions as the twentieth's row 110 did (§73's draft without `--seat 20`); every row builds at 90 by 90 (no New
+World) and gives the rule a human; none refuses. The lobbies' own computers are tribes 8, 13, 16, 11, 17, 5 and 7, 13
+and 3; one row seats a tribe twice: row 108 two Egyptians (Ramesses II, the lobby's, and Cleopatra, the sixth
+addition). The battery `TWENTY_FIFTH` is `run2435 + k`, on `BATTERIES`, off `SPENT`, with its seam walk and an empty
+`FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to residue 8 at the Huge size, and the Huge map's next is
+residue 18. `repin_held.py` finds its rows by run (`REPLAYED`, 2435 to 2442), and `NEWEST` is the twenty-fifth's table.
+`ORDINALS` names the twenty-sixth.
+
+**As found, 7 of 8 whole** (`TWENTY_FIFTH_LINE` (0, 0) → (7, 8); runs 2435 to 2442, `docs/RUNS.md`; scored on the
+trunk of the hour, `b2bcde487`). Each row's first parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 8 | Great Sahara, 0 | 2435 | 24,001 | 12 | none |
+| 28 | East Indies, 6 | 2436 | 24,001 | 1 (walls) | units 5402 (362359608, 1744516323); guys 5403, groups 5404, world 5410 |
+| 48 | Great Sahara, 1 | 2437 | 24,001 | 12 | none |
+| 68 | East Indies, 1 | 2438 | 24,001 | 12 | none |
+| 88 | East Indies, 2 | 2439 | 6,158 (closed on 6157) | 12 | none |
+| 108 | Great Sahara, 1 | 2440 | 24,001 | 12 | none |
+| 128 | Great Lakes, 0 | 2441 | 24,001 | 12 | none |
+| 148 | Great Sahara, 0 | 2442 | 6,481 (closed on 6480) | 12 | none |
+
+- **Seven rows whole as found**: five to 24,000 (rows 8, 48, 68, 108, 128) and two to the original's close (88, 148).
+  Lines 85 of 96; reach 88 % of states, 98 % of the first 6,001. The Huge map's eight batteries read 1, 1, 4, 4, 6, 4,
+  6 and 7 of 8 as found, the eighteenth to the twenty-fifth.
+- **Row 28 parts alone**, units on 5402 in an East Indies game from the seventh age (`STARTING_TECHNOLOGY` 6), guys and
+  groups the two states after, every line but walls by 6206. The solve (`tools/adler_solve.py` on 5402, item 5230's
+  journal): `da 2475 db 21090`, no one- or two-byte fit; against the state before, no units record is new or gone and
+  933 change.
+- **The game's end** (`GAME_END` (96, 97) → (97, 99); `ENDS` with run2439 and run2442): row 148 ends on the original's
+  tick, the human defeated (`defeated` 0x01, defeat type 0). Row 88 is whole on all twelve lines to the original's
+  close on 6157 and over in ours on 6159, a frame past the tick, the human defeated.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (40, 63) → (43, 66), rows 8, 128 and 148 whole; later-age (25,
+  73) → (29, 78), rows 48, 68, 88 and 108 whole and 28 parted.
+- **The takes' length and size.** Run2435 to run2442 ran 09:28 to 13:05 −05:00 on 2026-12-13, one at a time, run2435
+  on lane 3 and the rest on lane 1, a 600 s stall limit, every one `success`; run2437 relaunched twice (a page fault
+  5 s in, then a stall at 601 s), the rest at their first launch. The six that ran to 24,000 took 1,713 to 1,907 s; the
+  two that closed early, 531 and 476 s. The disk read 149 GB free at the first launch; the chain stopped at the
+  driver's 100 GB floor after run2438 (98 GB) and resumed on its word, each later tree compressed in place after it was
+  filed (`archive_compress.py`, one named tree), 110 GB at the last.
+
+**What is not established.** Why row 28 parts on 5402: no leaf is read before the last pin (DECISIONS 170 §4); the
+solve names candidates, not the parting. Why row 88 is over in ours a frame past the original's close, with all twelve
+lines agreeing to it: the game-end walk names the row and no reading has asked. The seam walk (`held_seams`) was not
+run, on 5126a's ground.
 
 ## 111. Parity held out, twenty-third: row 103 from 15424, a conquered leader's ground and roads (item 5232, the build)
 
@@ -11880,11 +11935,10 @@ does not move.
 **The next leaf: the fog on a defeat.** On 15424, theirs adds who 7's bit (`0x80`) on some `seen` and `wcoord_seen`
 cells. On others, nearby, it drops who 6's (`0x40`), and it drops who 6's whole `seen3` disc round bytes 1368–1552.
 Ours keeps who 6's and adds none of 7's. Who 7 is defeated on the frame. Who 6 hands over who 7's buildings, and
-closes `7/2028`. A building's close and its copy's activation both move vision. Which writer adds the loser's bit and
-takes the captor's is not read.
+closes `7/2028`. A building's close and its copy's activation both move vision. The writer is §113's: the captured
+Space Program's close resyncs.
 
-**What is not established.** Whether the fog's parting follows from the order of the hand-over's close and the copy's
-activation, from the defeat itself, or from a later vision pass in the frame. The bit-0 arm of build two, which no
+**What is not established.** ~~What the fog's parting follows from~~ (§113: the close's resync). The bit-0 arm of build two, which no
 unseated slot owns ground to reach. Neither killer runs on the original's frame. The row's diff backs both builds on
 15424: the units line agrees past it, and the roads, flags and mask ranges are gone.
 
@@ -11949,12 +12003,55 @@ helicopter.
 against `0x04`, `0x0a` against `0x08`/`0x02`, `0x4a` against `0x0a`) where theirs holds them clear. That is a
 vision parting, and run2433's ranges cover it (sets to 12748).
 
-## 113. Reserved for the next item on the parity track
+## 113. Parity held out, twenty-third: row 103 from 15424, a Space Program's close resyncs the fog (item 5234)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges (§107). **The build moves row 103 and
+row 133 of the twenty-fourth (§101) together**: on each row's word a captured Space Program closes, and theirs resyncs
+the fog at that close.
+
+**The word, 15424, read whole.** §111's table printed 32 entries of each fog range. Over the whole plane the base
+parts on 1,124 `seen` bytes, 624 `seen3` and 269 `wcoord_seen`, and every player's bit is in them (`0x01` to `0x80`),
+not 6's and 7's alone. Most are bits ours holds and theirs has dropped. 15423 agrees. So theirs forgot the current
+plane on 15424 and relit it: a resync, on a frame that is not `frame % 100 == 0x21`.
+
+**The writer.** `GameDaemon::update_all_seen@00732840` has three callers: `process_all`'s hundredth frame, the game's
+start in `Game::run`, and `Build::close@00628980:376`–`:395`. The close's arm sits in the wonder-type arm, past the
+slot's (`:369`). It is gated on the building being active: the `flags & 4` local written at `0x6289e5` and tested at
+`0x628fce`, whose zero arm is `remove_unbuilt_wonder`. When the building is `is(0x21e, 0)` (`SPACEPROGRAM`), and its
+owner lacks `has_preq(REVEAL_ENEMY_BONUS)` and `LeaderData +0x59e4` (`num_units[0x141]`, a Fouché) is 0, the arm
+clears the owner's `leader_flags & 0x800` and calls `update_all_seen`. `Wall::close` has already run, so the closing
+building lights nothing.
+
+**Both sides' records.** Row 103: builds `7/2003`, TI 542 (Space Program, a building), at (51264, 8448), who 7's on
+15423, and `6/2067`, TI 542, at the same place, who 6's on 15424 (`print_ranges … --rec builds:-1`, both sides equal).
+It is a member of the city who 6 captures (§107). `capture_city` activates the copy and closes the old building after
+the plunder, so the resync runs after `6/2067`'s activation. Row 133 (run2430's file, run2433's ranges): `6/2029`,
+TI 542, at (22848, 42240), who 6's on 12522, and `1/2114` there, who 1's, on 12523.
+
+**The build** (`crate::cities::city`, `close_building_for`). The arm sits between the border wonder's fix and
+`forbidden_city_close`, the order of theirs' `0x21e` and `0x213` arms. Ours derives `0x800`
+([`Sim::sees_every_unit`]), so the arm calls `update_all_seen` alone. The gate reads `active`, the Space Program's
+line (`is_space_program`, by `wonder_line`), `holds_bonus(who, reveal_enemy_preq)` and `fouche_stands(who)`, which
+is split out of `sees_every_unit`. Killer: `a_space_program_s_close_resyncs_the_fog` (`crate::vision` tests). A stale
+bit far from every disc is forgotten when an active Space Program closes. It stays when a Pyramids closes, or when a
+Fouché of the owner stands. `tools/mutate.py --edit` dropping the call: exit 101, the test fails on its first
+assertion. Held.
+
+**The value diff.** `print_ranges … run2443/map-18 15423 15430 --all` on the built tree: 0 ranges, against 3 on the
+base (on 15424, `seen` byte 1009 ours `0x40` theirs `0xc0`, byte 1003 ours `0x40` theirs `0x00`; `seen3` 1368
+ours `0x40` theirs `0x00`; `wcoord_seen` 231 ours `0x40` theirs `0x00`, among 2,017 parted bytes). Row 133:
+`print_ranges … run2433/map-7 12519 12523 --all`: 0 ranges, where the base parted on 12523's fog planes.
+
+**The score.** Row 103 (`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with
+`repin_held.py --row 103`): world 15424 → 15901 (agreeing 15891 → 15901; ours 818273392, theirs 4280802852 there).
+The row's first parting moves 15424 → 15898, on units, ammo, guys and leaders, the lines §111 left there. Row 133
+(`the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, `--row 133`): world 12523 → whole (agreeing
+20225 → 20236). Measured on the tree merged with item 5233 (§112: units and guys whole), the row holds eleven whole
+lines and parts first on leaders alone, on 16772. Neither row becomes whole, so no held-out line moves.
+
+**What is not established.** The arm's two refusals, `REVEAL_ENEMY_BONUS` and a standing Fouché, are read and
+killed in the test, but no capture holds a Space Program closing under either. A Space Program closed in any other
+way (razed, or deleted) takes the same arm, and no capture has shown one. `docs/VISION.md` §6 is amended in place.
 
 ## 114. Parity held out, twenty-fourth: row 53 from 9814, a push's kill leaves the army's count (item 5235)
 
@@ -12077,6 +12174,48 @@ words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
 ## 121. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 122. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 123. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 124. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 125. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 126. Reserved for the next item on the parity track
+
+A stub the pass lands so two rows' sections never touch adjacent lines
+(DECISIONS 184 §5): the booking assigns it by number in the queue's own
+words and edits nothing here; the item's worker renames the heading and
+writes the section in the stub's place.
+
+## 127. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

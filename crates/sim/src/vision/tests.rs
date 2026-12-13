@@ -1305,3 +1305,54 @@ fn a_viewer_s_reveal_sees_a_building_its_side_never_saw() {
     s.units[f].type_index = 0x32 + 0x140;
     assert!(!s.build_is_seen(b, 1), "another type: unseen");
 }
+
+/// **A finished Space Program's close resyncs the fog** (item 5234,
+/// `docs/RECGAME.md` §113): `Build::close@00628980:376`–`:395` runs
+/// `GameDaemon::update_all_seen` when an active Space Program closes and
+/// its owner holds neither `REVEAL_ENEMY_BONUS` nor a Fouché, so the
+/// current plane forgets what no object lights. Row 103's `7/2003` closes
+/// so on 15424, and theirs' `seen` drops who 6's stale bits there. Another
+/// wonder's close forgets nothing, and neither does the Space Program's
+/// while a Fouché of its owner stands. Made to fail with the arm removed.
+#[test]
+fn a_space_program_s_close_resyncs_the_fog() {
+    let fresh = |k: usize, fouche: bool| {
+        let (mut s, b) = fog_build(6, 0, 4);
+        let mut tree = crate::tech::TechTree::new();
+        let line: Vec<crate::tech::TypeId> = (0..17)
+            .map(|i| tree.add(crate::tech::TypeDef::building(&format!("WONDER{i}"))))
+            .collect();
+        tree.roles.wonder_line = line.clone();
+        s.set_tech_tree(tree);
+        let t = s.buildings[b].ty.unwrap();
+        s.tables.build_types[t].wonder = true;
+        s.tables.build_types[t].tree = Some(line[k]);
+        s.buildings[b].owner = 1;
+        (s.buildings[b].started, s.buildings[b].active) = (true, true);
+        if fouche {
+            let mut u = crate::Unit::new(1, 0, Pos::new(0x180, 0x180), 20);
+            u.type_index = 0x32 + 0x141;
+            s.add_unit(u);
+        }
+        // A stale bit of player 0's, far from every disc.
+        assert!(s.world.set_seen(70, 70, 1));
+        s.close_building_for(b, 0);
+        s.world.seen(70, 70).unwrap()
+    };
+    use crate::tech::wonder::{PYRAMIDS, SPACE_PROGRAM};
+    assert_eq!(
+        fresh(SPACE_PROGRAM, false),
+        0,
+        "the close resyncs: the stale bit is forgotten"
+    );
+    assert_eq!(
+        fresh(PYRAMIDS, false),
+        1,
+        "another wonder's close resyncs nothing"
+    );
+    assert_eq!(
+        fresh(SPACE_PROGRAM, true),
+        1,
+        "a Fouché standing holds the resync off"
+    );
+}
