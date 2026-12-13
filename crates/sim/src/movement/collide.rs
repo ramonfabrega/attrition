@@ -1813,9 +1813,13 @@ impl Sim {
         if std::env::var_os("RON_PROBE_5219").is_some() && (6575..=6585).contains(&self.frame) {
             let un = &self.units[u];
             if un.owner == 5 && (from.x / 48 - 1316).abs() < 8 {
+                let c = Cell::new(ucell(from).x.div_euclid(16), ucell(from).y.div_euclid(16));
+                let d = self.world.cell_data(c);
                 eprintln!(
-                    "P5219 f{} coll_move u {} who {} index {} size {} from {:?} {:?} to {:?} {:?}",
-                    self.frame, u, un.owner, un.index, size, from, ucell(from), to, ucell(to)
+                    "P5219 f{} coll_move u {} who {} index {} size {} from {:?} {:?} to {:?} {:?} tile {:?}->{:?} tregion {:?}->{:?} cell {:?} region {:?} region2 {:?} flags {:#x} tmask {:#x}->{:#x}",
+                    self.frame, u, un.owner, un.index, size, from, ucell(from), to, ucell(to),
+                    from.tile(), to.tile(), self.world.tregion_alt(from.tile()), self.world.tregion_alt(to.tile()),
+                    c, self.world.region_of(c), d.region2, d.flags, self.world.tile_mask(from.tile()), self.world.tile_mask(to.tile())
                 );
             }
         }
