@@ -10186,35 +10186,44 @@ the tick that makes state 11819, `work → do_idle → think_peasant → find_re
 7's repair finds in the game. The first 51 are all its own buildings, and this one on 11818 is the first that is
 an ally's.
 
-**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
+~~**The listing.** `ObjectsData::find_any_building@00659ca0` with `SEARCH_FRIENDLY` keeps an ally's building. It
 returns the object number and leaves the owner in `this->find_who`. `Unit::find_repair_spot@00604320` never reads
 `find_who`. The tile test reads `objects[this->who][o]` (`field_0x14 + who × 0x1c`, then `+0x10`/`+0x14`), and the
 swarm is `action_swarm_around(o, this->who, QUEUE_LAST, REPAIR, 0)`. So an ally's find names my own object of that
 number. `Group::action_swarm_around@0070fbe0` returns with no order when that object's `+8 & 1` is clear.
 `find_repair_spot` still returns 1, so `think_peasant`'s AI arm stops there (§5.10 of `docs/ORDERS.md`: `find_build_spot
-or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.
+or find_repair_spot or find_gather_spot`), and the citizen stands idle. Who 7 has no building numbered 2100.~~
 
-**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
+~~**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps the search as it was. When the nearest find
 is not mine, it takes my building of that number: the last occupant of my number's slot. The tile test reads that
 building's position. A dead occupant answers `true` with no order. A number I never used answers `true` with no
-order (a `SEAM`: the original reads a never-initialised slot's position).
+order (a `SEAM`: the original reads a never-initialised slot's position).~~
 
-**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
+~~**Test**: `an_ally_s_damaged_building_is_read_as_my_own_number` (sim, `orders/all_gathering_tests.rs`). **Mutation**:
 repairing the find itself (`if true`) fails it on its no-order assert; `tools/mutate.py`, `mutation: held — zsh
-exited 101`.
+exited 101`.~~
+
+**Struck by item 5228** (§108): `SEARCH_FRIENDLY` keeps the searcher's own buildings alone.
+`find_any_building` asks `Search::valid_search@0067daa0` with the candidate's owner as `this` (`659e44`), and the
+first arm (`SEARCH_FRIENDLY = 1`, `67daca`) answers 0 unless that owner is the searcher. So who 7's search on 11818
+found nothing of who 5's, `find_repair_spot` answered 0, and the citizen's idle there is the later arms' answer.
+The row stays whole under the corrected rule (`the_twentieth_held_out_games_score_as_pinned_rows_10_and_30` green on
+item 5228's tree), and the test is `an_ally_s_damaged_building_is_no_find`.
 
 **After.** `print_ranges … 11816 13714` reads 0 ranges. The score test reads 13,715 of 13,715 on every line.
 
-**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. The
-listing alone backs the swarm on my own live building of the same number, which no row has reached.
+**Diff-backed**: the idle citizen on 11819 to 11854, on row 30, and the whole row to the original's close. ~~The
+listing alone backs the swarm on my own live building of the same number, which no row has reached.~~ Row 133 of the
+twenty-fourth reached it, and theirs did not swarm (§108).
 
 **Not established.**
-- What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
+- ~~What a never-used number's slot holds. The original reads its position for the tile test without crashing, so
   the slot holds an object. If its tile failed the test, the answer would be 0 and `find_gather_spot` would run.
-  Here theirs stayed idle, which fits 1.
+  Here theirs stayed idle, which fits 1.~~ No such read happens: the find is always mine (§108).
 - What gave theirs' citizen its order on 11855 is not read. Both sides agree from there to the close.
-- Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
-  have not been listed.
+- ~~Other callers of `find_any_building` that pass `SEARCH_FRIENDLY` and then read the number under their own `who`
+  have not been listed.~~ Moot: a `SEARCH_FRIENDLY` find is the caller's own (§108; `crates/sim/src/air.rs` and
+  `cities/rally.rs` already read case 1 so).
 
 ## 78. Parity held out, twenty-first: row 85 from 2560, a rival's wonder quarter is of its live clock (item 5195)
 
@@ -11677,12 +11686,59 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 108. Reserved for the next item on the parity track
+## 108. Parity held out, twenty-fourth: row 133 from 7725, a repair search keeps my own buildings alone (item 5228)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 133 moves 7725 → 9803** (units and guys first; world 12523, leaders 16772; builds, ammo, deaths, groups,
+cities, items, goods and walls whole to the original's close on 20235), on run2433 (Great Sahara, age 8, the Huge
+map with eight seats). Ours' game no longer ends on 14484. Re-pinned with `repin_held.py --row 133 --write`. Row 153
+held as pinned.
+
+**The value diff, 7725** (run2433, `print_ranges … item5218-row133-24000.rcx run2433/map-7 7721 7727`): 7722 to
+7724 agree on every line. On 7725 units record 2 parts: who 3's Citizen `3/2` (unit slot 21, `TypeIndex` 50, land),
+at (23688, 25752). Through 7724 both sides hold one `BUILD_AT` (6) on its SAM site `3/2110` (`TypeIndex` 525),
+which finishes on 7725 (`job_counter` `0x40000000` on both sides). Then:
+
+| field | ours | theirs |
+|---|---|---|
+| `orders.count` | 2 | 1 |
+| `order.type` | 1 (`MOVE_TO` to (33000, 27384)), then 13 (`REPAIR`, `ox` 2057, uid 132) | 7 (`GATHER`, `ox` 2030, uid 47) |
+| `unit_masks` | 263178 (`0x4040a`) | 262154 (`0x4000a`) |
+| `gather_down` | −1 | 194 |
+| builds record 2030 `gather_down` | 194 | 2 |
+
+`3/2030` is who 3's Mine (`TypeIndex` 419), `3/2057` its Temple (437, 2106 of 2106 hits, `damage` 0). Cities record
+24's `gatherers` parts on 7726 (1 ours, 2 theirs).
+
+**Which side acted: ours.** A probe behind `RON_PROBE_5228` (`43e80f9f0`, reverted whole by `5ef41c6dd`) printed
+every `find_repair_spot` find of the game. On the tick that makes 7725, `3/2` finds **who 1's** `1/2057` (type 426,
+`damage` 2, `flags` 0x17, at (24480, 26592)). §77's rule then read that number as its own Temple `3/2057` and
+swarmed a repair there. This is the game's only find on another player's building.
+
+**The listing.** `Unit::find_repair_spot@00604320` pushes search 1 (`6043c9`) to
+`ObjectsData::find_any_building@00659ca0`. The circle arm asks `Search::valid_search@0067daa0` with `ecx` the
+candidate's owner (`659e44`) and the search and searcher on the stack. Its jump table's first entry (`67db90` →
+`67daca`, `SEARCH_FRIENDLY = 1` in the PDB's `SearchIndexBH`) is `cmp ecx, esi`: 0 unless the owner is the searcher.
+The list arm calls the same predicate. So `find_repair_spot` never finds an ally's building, and §77's mapping is a
+misreading. `FILTER_DAMAGED` (`67dda2`) is vslot `+0xc` (`is_active`), `WallData::is_active` (`flags & 4`) and
+`damage != 0`, as built. Theirs found nothing on 7725 and `think_peasant` went on to the gather arm.
+
+**Built.** `Sim::find_repair_spot` (`crates/sim/src/orders/jobs.rs`) keeps my own buildings alone, and the ally
+mapping with its `SEAM` is gone. **Test**: `an_ally_s_damaged_building_is_no_find` (sim,
+`orders/all_gathering_tests.rs`; it replaces §77's): an ally's damaged `2/2057` is no find and my undamaged
+`1/2057` takes no order; my own damaged one is repaired.
+
+**After.** `print_ranges … 7721 13000` (the record ends at 12748): 37 ranges differ, none before 9803. On 9803 who 2's
+two figures of `TypeIndex` 301 (unit slots 4089 and 4124) part on `guy.last_z` (1882 ours, 1857 theirs; 2302 ours,
+2285 theirs). World `seen`, `seen3` and `wcoord_seen` part on 12523 to 12533. The twentieth's rows 10 and 30 (§77's
+row) hold as pinned.
+
+**Diff-backed**: the gather on 7725 and the row to 9803; row 30's idle citizen under the corrected rule.
+**Listing-backed**: `valid_search`'s first arm, which the crate already read so at `air.rs` and `cities/rally.rs`.
+
+**Not established.**
+- The next word, 9803: `last_z` on two who 2 figures of `TypeIndex` 301. It is not read here.
+- Which of `think_peasant`'s later arms gave theirs' `GATHER` on the Mine is not read. Ours' agrees on every line
+  after the fix.
 
 ## 109. Reserved for the next item on the parity track
 
