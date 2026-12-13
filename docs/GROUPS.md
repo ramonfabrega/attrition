@@ -283,10 +283,13 @@ is gone** (item 5026, `docs/RECGAME.md` §20.4): `kill` prunes nothing but
 the leaving squad, and run2004's record 129 lists row 41's dead `2/260` on
 10293 after a push took a squad out of who=2's army 0. The recount now
 leaves the list whole. The dead half is diff-backed; the stale-pointer
-half is the same reading of `kill` and no capture has parted on it. *Not
+half is the same reading of `kill` and no capture has parted on it. ~~*Not
 established*: the army's counts, which the recount still takes over the
 live members the group names where the original's stay as they were until
-`Army::normalize`.
+`Army::normalize`.~~ **The counts stay too** (item 5235, `docs/RECGAME.md`
+§114): the recount keeps `ArmyData`'s `role` and its four counts, and
+`Armies::init_army`'s fewest reads the stale `num_units`. Diff-backed on
+run2434's who=6 army 11 on 9813.
 
 **A push of buildings normalizes `last_group`'s slot too** (item 4222):
 `Groups::push_group@0070f9e0` calls `Group::equals_group@00708000` against
