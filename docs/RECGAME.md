@@ -11085,6 +11085,8 @@ profile's `max_range` is 0.
 - **Score**: row 43, every line 5,105 of 5,105 (units and groups from 3,393, guys and world from 3,395, the
   rest from 3,447 to 3,869). Re-pinned with `repin_held.py --row 43 --write`; row 63 is unmoved.
   `TWENTY_THIRD_LINE` (4, 8) → (5, 8), and the twenty-third joins `SPENT` at this first leaf.
+- **The game's end** (`GAME_END` (89, 92) → (90, 92)): row 43 is now over in ours on the original's tick, 5105,
+  the human defeated (`defeated` 0x01, defeat type 0; `ENDS` run2407 (0, 0, −1, −1) → (0, 1, −1, 0)).
 
 **What is not established.** A building asker takes the same test by `BuildData::max_range`, which this build
 reads as the profile's `max_range` without reading that function. The target's point for a building is
