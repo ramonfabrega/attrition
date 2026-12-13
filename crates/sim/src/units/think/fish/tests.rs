@@ -309,7 +309,7 @@ fn a_human_s_packed_boat_on_its_fish_walks_and_casts_with_ai_off() {
 /// `(leader_flags & 4) != 0 || ai_off`, and `leader_flags & 4` is the
 /// human's word, so a human's unit without `0x40000` returns there
 /// whatever `ai_off` reads. Row 53's empty Transport Barge `0/92` took
-/// `think_carry`'s move on 21605 in ours alone, the frame after the
+/// a tail's move on 21605 in ours alone, the frame after the
 /// second toggle cleared the cheat. Here the tail's `think_fish`: an
 /// unpacked boat on its 1,024-frame look (`o` 14, frame 1010) with fish
 /// five cells off moves for a computer and stands for a human, on and

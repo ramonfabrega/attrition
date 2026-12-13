@@ -1568,8 +1568,8 @@ impl Sim {
         // bit [`Sim::unit_ai_bit`]. It once read `ai_off && !ai_driven`,
         // taking `leader_flags & 4` for the computer's word, which let a
         // human's unit into the tail whenever the cheat was off: row 53's
-        // empty Transport Barge `0/92` (`TypeIndex` 320, sea) took
-        // `think_carry`'s move on 21605, the first think after the second
+        // empty Transport Barge `0/92` (`TypeIndex` 320, sea) took a
+        // tail's move on 21605, the first think after the second
         // toggle (21602) cleared `ai_off`, where theirs stood.
         // SEAM: a human who leaves the auto-manage option on has citizens
         // carrying `0x40000` under a leader that is not computer-controlled
