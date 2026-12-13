@@ -11245,12 +11245,65 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 99. Reserved for the next item on the parity track
+## 99. Parity held out, twenty-third, row 123 from 21913: a unit holding fire searches on duty (item 5221)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The word**: row 123 (Great Lakes from the fourth age, run2411, to 24,000) parted on units on 21913, then on guys
+and world on 21914. **The take**: run2419 (`RUNS.md`), every line's ranges from 21909 to the game's end.
+
+**The value diff on 21913** (`print_ranges … item5212-row123-24000.rcx run2419/map-14 21911 21913 --all`): 21911
+and 21912 agree. On 21913 two units part:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| `5/48` (Arquebusiers, `TypeIndex` 98, land; group 321; `unit_masks` `0x40004`; `stance` 5) | `near_o`, `near_who` | −1, −1 | 20, 2 |
+| `5/48` | `orders.count`, head | 1, `ATTACK_TO` (2) | 2, `ATTACK` (10) over the same `ATTACK_TO` |
+| `5/48` | `orders_x`, `orders_y` | (61320, 49128) | (61416, 34968) |
+| `2/20` (Citizen, `TypeIndex` 50) | `targeted` | 0 | 1 |
+
+**Which side acted: theirs.** A probe on the walk (`RON_PROBE_5221`, four commits reverted whole) printed `5/48`'s
+orders and its think. Its attack on who 0's building 2007 ended on the tick to 21912, so on 21912 it is idle with
+no orders, `idle` 1. Its first idle think joins the army (`think_attack_join_army`), which issues the
+`ATTACK_TO` (61320, 49128) on both sides. Then ours skipped the search: the unit's combat stance is `HoldFire`
+(the dump's `stance` 5 on both sides), and both the think arm's gate and `find_melee_target_as` refused it there.
+Theirs searched and took `2/20`, `QUEUE_FIRST` above the attack-move.
+
+**The rule, read.** `Unit::find_melee_target@005ff9c0`'s `get_combat_stance() > 4` refusal sits at
+`LAB_005ffbb2` (`:98`–`101`). A call whose `param_3` (`cavarch`) is 0 reaches it only through `LAB_005ffba3`
+(`:92`–`93`), when `Unit::on_duty@005fff70` answers 0. That holds for a captain and for a follower whose
+captain's target fails. `on_duty` answers 1 for a combat-role type whose activity is an `ATTACK_TO`, a patrol, a
+guard, a `GROUP_ATTACK_TO` or a `GROUP_PATROL`. The cavalry archer's call goes to the refusal straight.
+`Unit::think_attack@005f5a80`'s head asks the stance (`:36`–`61`) only of a unit without `unit_masks & 0x40000`.
+So a computer's unit holding fire, sent on its army's attack-move, still searches.
+
+**The build**: `Sim::melee_search_held` (`crates/sim/src/combat/fight/acquire.rs`) is the refusal:
+`HoldFire && (cavarch || !on_duty)`. `find_melee_target_as` asks it. The think arm (`crates/sim/src/orders/think.rs`,
+`think_past_gate`) holds a human's unit at `HoldFire` as before, and a computer's unit only where
+`melee_search_held` answers yes. That gate covers both the siege shortcut and the search.
+
+- `print_ranges … run2419/map-14 21911 24000`: 21913 agrees on every line; the first range parts on 21914.
+- **Test** `a_unit_holding_fire_searches_on_duty` (sim, `combat/fight/tests.rs`): at `HoldFire`, on an
+  attack-move the search takes the foe; idle, it takes nothing; with `cavarch`, on duty, it takes nothing.
+  **Mutation** (`tools/mutate.py`, `on_duty`'s exemption dropped): `mutation: held — zsh exited 101`, the killer
+  alone.
+- **Score** (`the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143`, 184 s): row 123's units 21,913
+  → 21,914 agreeing and world 21,914 → 21,915. The row's first parting moves 21913 → 21914, units and guys.
+  Re-pinned with `repin_held.py --row 123 --write`. Past the leaf, builds 21,936 → 21,933 and goods 23,295 →
+  23,171 agree for fewer states, and cities 21,936 → 21,976 for more.
+
+**The next word, 21914**: units and guys, then world on 21915. `print_ranges … run2419/map-14 21911 24000` prints
+three units on 21914, none walked back:
+
+- `5/48`: theirs holds three orders with an `EXPLORE_TO` (3) at the head, to (61176, 33288). Ours holds the
+  `ATTACK` on `2/20` at its head. `path.length` is 17 ours and 18 theirs.
+- `0/26` (Citizen, `TypeIndex` 50, unit slot 549): its move's `dest` and `off` read (47160, 504) and (312, 504)
+  ours, against (46968, 312) and (120, 312) theirs.
+- `7/23` (`TypeIndex` 52): the figure's `end_time` 70 ours and 30 theirs, `cur_anim` 30 and 29.
+
+`5/48`'s is a holding-fire unit's attack on a target out of range. It is the nearest to this leaf.
+
+**What is not established.** `think_attack_merchant`'s gate (`crates/sim/src/ai/army.rs`) still refuses
+`HoldFire` whatever the duty; no merchant at `HoldFire` has been seen. `find_melee_target`'s cloak arm beside the
+stance refusal (`leader_flags & 4`, `is_cloaked`; `:102`–`119`), which `on_duty` skips too, is not built.
 
 ## 100. Reserved for the next item on the parity track
 
