@@ -1,9 +1,11 @@
-# Every rondata release test's peak resident set alone, 2026-12-12, tools/suite_timings.py (tree de672b87).
+# Every rondata release test's peak resident set alone, 2026-12-13, tools/suite_timings.py (tree 09a8f9b9).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 8761	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 7264	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_85_and_105
 5304	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 4761	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
+4707	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35
+4553	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103
 4474	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30
 4082	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150
 3769	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_45_and_65
@@ -11,6 +13,7 @@
 3659	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70
 3481	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned
 3397	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
+3335	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_43_and_63
 3320	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92
 3294	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_90_and_110
 2826	free::ages::the_draw_list_across_the_ages_resolves
@@ -20,6 +23,7 @@
 1932	diff::testkit::indexed_road_setups_preserve_every_initial_field_except_audit_bodies
 1806	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 1753	diff::unit::tests::run89_s_window_is_great_lakes_word_frame
+1741	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_55_and_75
 1708	diff::held_out::tests::the_sixth_held_out_games_score_as_pinned
 1679	diff::unit::tests::the_install_s_piece_lengths_match_the_dumps
 1668	diff::harness::tests::run58_s_five_thousand_frames_stand_where_the_original_s_do
@@ -138,6 +142,7 @@
 1244	diff::lakota_pair::run883_s_closing_frame_is_widened_whole
 1244	diff::aztec_ancient_pair::aztec_ancient_pair_run1256_s_closing_state
 1235	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned
+1233	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_3_and_23
 1223	diff::greek_classical_pair::greek_classical_pair_first_parting
 1200	diff::harness::tests::run71_s_five_thousand_frames_reach_past_the_word
 1177	diff::dutch_medieval_pair::dutch_medieval_pair_run1273_s_closing_state
@@ -180,6 +185,7 @@
 1011	diff::spanish_gunpowder_pair::spanish_gunpowder_pair_run1304b_s_word_frame_is_widened_whole
 1010	diff::greek_classical_pair::greek_classical_pair_run1196b_s_word_frame_is_widened_whole
 1007	diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned
+1000	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_135_and_155
 999	diff::lakota_pair::run867_s_word_frame_is_widened_whole
 998	diff::british_classical_pair::british_classical_pair_run1316c_s_gap_is_widened_whole
 988	diff::korean_classical_pair::korean_classical_pair_run1250_s_closing_frame_is_widened_whole
@@ -394,6 +400,7 @@
 696	diff::coverage_pair::run660_s_word_frame_is_widened_whole
 696	diff::third_pair::run631_s_word_frame_is_widened_whole
 695	diff::third_pair::run629_s_word_frame_is_widened_whole
+694	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_95_and_115
 694	diff::third_pair::run624_s_word_frame_is_widened_whole
 694	diff::egyptian_industrial_pair::egyptian_industrial_pair_run1374_s_closing_state
 694	diff::russian_gunpowder_pair::russian_gunpowder_pair_run1340b_s_word_frame_is_widened_whole
@@ -1208,6 +1215,7 @@
 426	diff::golden::chapter_one_hundred_and_twenty_five_holds_to_the_golden_word
 426	mapgen::tests::great_sahara_s_resources_are_the_traced_stream_and_7927
 426	diff::spanish_information_pair::spanish_information_pair_run1489_s_closing_state
+425	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143
 425	diff::lakota_enlightenment_pair::lakota_enlightenment_pair_run1364b_s_closing_frame_is_widened_whole
 425	diff::second::tests::run403_s_word_frame_is_widened_whole
 425	diff::golden::chapter_seventy_four_s_word_frame_is_widened_whole
@@ -1985,6 +1993,7 @@
 169	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 167	diff::minted::the_clicked_minted_script_s_effects_on_our_walk
 167	diff::minted::the_followed_minted_script_s_effects_on_our_walk
+167	diff::checksum_lines::the_builds_line_s_pieces_are_the_scene_s
 166	diff::minted::the_boxed_minted_script_s_effects_on_our_walk
 166	diff::minted::the_original_s_playback_of_the_right_pressed_file_walks_in_lockstep
 166	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
@@ -2150,6 +2159,7 @@
 74	rules_section::tests::the_types_stretch_walks_by_index
 74	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
 74	diff::held_twenty_first::tests::the_twenty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
+73	diff::held_twenty_third::tests::the_twenty_third_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 73	diff::held_twentieth::tests::the_twentieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 73	checksum::playback::tests::the_short_window_game_agrees_through_its_closing_state
 73	diff::held_out::tests::row_53_s_dromon_looses_from_its_figure_s_own_point_on_run1847_s_ranges
@@ -2177,6 +2187,7 @@
 71	diff::held_out::tests::row_41_s_army_group_keeps_its_dead_through_a_push_s_kill
 71	diff::held_out::tests::row_57_s_closed_army_keeps_its_emptied_group_s_stamp_on_run2062
 71	diff::held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052
+70	diff::held_twenty_second::tests::the_twenty_second_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 70	diff::held_out::tests::row_93_s_new_library_takes_the_first_s_queue_on_run1799_s_ranges
 70	diff::held_out::tests::row_133_s_wonder_site_counts_a_rival_s_running_clock_on_run1797
 70	diff::held_out::tests::row_93_s_followers_take_their_captain_s_head_attack_on_run1799_s_ranges
@@ -2546,6 +2557,8 @@
 9	diff::held_nineteenth::tests::the_nineteenth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_twentieth::tests::the_twentieth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_twenty_first::tests::the_twenty_first_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_twenty_third::tests::the_twenty_third_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_twenty_second::tests::the_twenty_second_s_files_carry_the_declared_lobby_and_orders
 8	diff::held_out::tests::an_unpinned_take_this_tree_does_not_head_is_another_tree_s_to_pin
 8	diff::held_out::tests::the_tenth_s_files_carry_the_declared_seats_team_and_orders
 8	diff::held_out::tests::the_ninth_s_files_carry_the_declared_seats_team_and_orders
@@ -2622,6 +2635,13 @@
 6	trace::ranges::tests::a_record_s_readers_write_the_lister_s_rows
 6	diff::held_out::tests::no_two_batteries_play_one_row_at_one_map_size
 6	diff::held_out::tests::a_battery_s_rows_are_the_row_rule_s
+5	diff::held_out::tests::a_battery_s_line_is_computed_from_its_rows
+5	diff::held_twenty_second::tests::residue_15_s_eight_are_the_twenty_second_s_rows
+5	diff::held_twenty_second::tests::the_twenty_second_s_files_are_minted
+5	diff::held_twenty_second::tests::the_twenty_second_held_out_line_reads_as_pinned
+5	diff::held_twenty_third::tests::residue_3_s_eight_are_the_twenty_third_s_rows
+5	diff::held_twenty_third::tests::the_twenty_third_held_out_line_reads_as_pinned
+5	diff::held_twenty_third::tests::the_twenty_third_s_files_are_minted
 5	diff::held_twenty_first::tests::residue_5_s_eight_are_the_twenty_first_s_rows
 5	diff::held_twenty_first::tests::the_twenty_first_s_files_are_minted
 5	diff::held_twenty_first::tests::the_twenty_first_held_out_line_reads_as_pinned

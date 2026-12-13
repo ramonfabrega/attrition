@@ -50465,3 +50465,42 @@ item5212-row103-24000.rcx 4665 4415`; the launch line is `pass_takes.sh`'s own (
   `mask` high bytes 0x05 ours and 0x25 theirs. The solve's first fit (range 2643's `cell[7]`) is not among them.
   Item 5216's; with its build, 4411 to 4665 print 0 ranges.
 - Filed with `filerun.py run2416 heldout23-row103-ranges-4411-4665` (linked).
+
+## run2419 — parity held out, twenty-third, row 123's file from 21909 to its end with every line's ranges (2026-12-12, the pass of 2026-12-12)
+
+`docs/audit/2026-12-12-fable-pass-twenty-third.md`. **What the disk could not answer**: run2411 holds row 123's sums
+and run2417's ranges end at 5000 (Great Lakes, age 4, the Huge map with eight seats); item 5217's rule moved the row
+from 2502 to units on 21913. The take: `tools/pass_takes.sh`'s chain (`--end-frame 24000 --allow-early-end`,
+`RNG_FROM=21909`, `RNG_MASK=0xfff`). Pool lane 1, 22:39:19 to 23:08:23 (−05:00), exit 0, receipt `last_frame` 24000,
+no relaunch. The console was idle 111,369 s before the launch. Disk 167 GB free before, 159 after, before
+compression. Map 14, seed 12345.
+
+- `rontrace.ranges` 4,667,426,836 bytes, SHA-256 `2d48b73902f7a1dc24dd0f4d9b513805685503aa390bb7c67855605fe8a785a5`,
+  2,102 sets on trace frames 21909 to 23999; `rontrace.log` 362,241,120 bytes, SHA-256
+  `31dc5a417e3a0a5128e56db05085138bfd7a907f6f37136b0d2f0999ae04dc17`, and its sums file 22,822,720.
+- **Against the file's other takes**: run2411 (24,001 frames shared) and run2417 (5,001), equal on every one.
+- **Printed** (`print_ranges … item5212-row123-24000.rcx run2419/map-14 21911 21914`): 21911 and 21912 agree on every
+  line. On 21913 the units line parts on two records, 11,322 ranges in ours and 11,327 in theirs. Record 48 (who 5,
+  slot 492, type 98, at (61416, 34968)): `near_o` −1 ours and 20 theirs, `near_who` −1 and 2, `orders.count` 1 and 2,
+  the first order's type 2 ours and 10 theirs, `orders_x`, `orders_y` (61320, 49128) and (61416, 34968). Record 20
+  (who 2, slot 336, type 50, at (60936, 31080)): `targeted` 0 ours and 1 theirs. On 21914 record 48 has moved in
+  ours and stands in theirs, and guys and world part with it. Item 5221's.
+
+## run2420 — parity held out, twenty-third, row 103's file from 6579 to 12863 with every line's ranges (2026-12-12, the pass of 2026-12-12)
+
+`docs/audit/2026-12-12-fable-pass-twenty-third.md`. **What the disk could not answer**: run2410 holds row 103's sums
+and run2416's ranges are the window 4411 to 4665 (East Indies, age 7, the Huge map with eight seats); item 5216's
+rule moved the row from 4415 to world on 6583. The take: the same chain (`--end-frame 21684 --allow-early-end`,
+`RNG_FROM=6579`, `RNG_MASK=0xfff`). Pool lane 1, 23:08:24 to 23:34:47 (−05:00), exit 0, receipt `last_frame` 21683,
+no relaunch; the record ends at the tracer's 20 GiB cap on frame 12863, 3.4 GB a thousand. The console was idle
+113,114 s before the launch. Disk 159 GB free before, 135 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,473,463,436 bytes, SHA-256 `10eb7f05d3cdba37bd91decea4dbfc2fb61e3e04988d0ddb9b5fd67e3efbd7ac`,
+  6,328 sets on trace frames 6579 to 12863; `rontrace.log` 3,906,558,528 bytes, SHA-256
+  `0e60922de5ce5c51eaa0151e4f972fd1075d43013de34b77cb435ed11d986310`, and its sums file 22,960,224.
+- **Against the file's other takes**: run2410 (21,684 frames shared) and run2416 (4,666), equal on every one.
+- **Printed** (`print_ranges … item5212-row103-24000.rcx run2420/map-18 6581 6584`): 6581 and 6582 agree on every
+  line. On 6583 one range parts, world record 3412, `block.body` bytes 2 and 3: `e0 0f` ours and `00 00` theirs. On
+  6584 the same record reads `f0 07` ours and `90 03` theirs, with bytes 8 and 9 `f0 07` and `70 04`, and units
+  record 102 (who 5, slot 2284, type 58) parts on the units and guys lines: at (63131, 28832) ours and (63116, 28811)
+  theirs, `collide` 3 and 2, `collide_o` 70 and −1, `collide_who` 5 and −1. Item 5219's.

@@ -19901,6 +19901,50 @@ pub(crate) mod tests {
         line_reads_as_pinned(&FIFTH);
     }
 
+    /// [`line_of`] counts as [`whole_now`] does, on rows built here: one
+    /// not taken, one whole as found, two parted as found and whole now,
+    /// one whole as found and parted now, one whose last line stops a
+    /// state short. Seen red with `line_of`'s `moved` arm reading `found`.
+    #[test]
+    fn a_battery_s_line_is_computed_from_its_rows() {
+        let whole = Score {
+            states: 10,
+            agreed: [10; 12],
+            first: &[],
+            over: None,
+        };
+        let mut short = whole;
+        short.agreed[11] = 9;
+        let parted = Score {
+            first: &[("units", (4, Some(1), 2))],
+            ..short
+        };
+        let row = |found, moved| {
+            Some(FirstScore {
+                last: None,
+                found,
+                moved,
+            })
+        };
+        let rows = [
+            None,
+            row(whole, None),
+            row(parted, Some(whole)),
+            row(parted, Some(whole)),
+            row(whole, Some(parted)),
+            row(short, None),
+            None,
+            None,
+        ];
+        assert_eq!(line_of(&rows), (3, 5));
+        let by_rule = rows.iter().flatten().filter(|p| whole_now(p)).count();
+        assert_eq!(line_of(&rows).0, by_rule);
+        for b in BATTERIES {
+            let taken = b.scores.iter().flatten().count();
+            assert_eq!(line_of(b.scores), (b.whole_now(), taken), "{}", b.label);
+        }
+    }
+
     pub(crate) fn line_reads_as_pinned(b: &Battery) {
         let taken = b.scores.iter().flatten().count();
         assert_eq!(
@@ -22427,6 +22471,40 @@ pub(crate) fn held_verdict(want: &Score, got: &Got) -> (Vec<String>, Vec<String>
 pub(crate) fn whole_now(p: &FirstScore) -> bool {
     let s = p.moved.unwrap_or(p.found);
     s.first.is_empty() && s.agreed == [s.states; 12]
+}
+
+/// **A battery's line, computed from its rows**: the games whole now of
+/// those taken, and the games taken ([`whole_now`]'s rule, written for a
+/// constant). An open battery's `_LINE` is this and never a literal (the
+/// pass of 2026-12-12, DECISIONS 184 §4): two rows of one battery that land
+/// together each wrote the literal from one base, the two edits were one
+/// text, git merged them clean and the merged tree read one game short.
+/// Items 5205 and 5207 met so on `TWENTY_FIRST_LINE`, and 5205's lane
+/// updated twice to chain them. The count's pin is the queue's own line,
+/// the driver's to write, which `queue_line` holds to these rows.
+#[cfg(test)]
+pub(crate) const fn line_of(scores: &[Option<FirstScore>; 8]) -> (usize, usize) {
+    let (mut whole, mut taken, mut k) = (0, 0, 0);
+    while k < scores.len() {
+        if let Some(p) = &scores[k] {
+            taken += 1;
+            let s = match &p.moved {
+                Some(moved) => moved,
+                None => &p.found,
+            };
+            let mut all = s.first.is_empty();
+            let mut line = 0;
+            while line < s.agreed.len() {
+                all = all && s.agreed[line] == s.states;
+                line += 1;
+            }
+            if all {
+                whole += 1;
+            }
+        }
+        k += 1;
+    }
+    (whole, taken)
 }
 
 #[cfg(test)]

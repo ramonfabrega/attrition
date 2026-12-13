@@ -73,53 +73,8 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-02, are in their records under `docs/audit/` and in entries 152 to 170.
-
-**At the pass of 2026-12-03, second** (entry 173): **checksum** — parity 101 of 104: the eleventh declared and taken, 3 of 8 whole as
-found and 7 of 8 now (rows 1, 101, 61 and 41: thirteen row landings, 41,457 states, four games; items 5014 to 5027), its row 81 on world
-from 7683 (item 5028); the twelfth declared and taken, 5 of 8 as found and 6 on the merged rules, rows 91 and 131 open (items 5029, 5030);
-the rise from 3 to 5 is games the original ends early, seven of the twelfth's eight, and inside the first 6,001 states the two read 89 and
-91 %; forty held-out rows are closed by the original and nothing compares where ours ends the game (item 5035); the three instruments
-landed, the bays' census 699 → 30, the candidates 67,854 of 67,854 calls, our walk 83.2 % of the sim's lines (items 5007 to 5012); the
-thirteenth takes parity's seat as booked (item 5031); **renderer** — nothing drawn and no seat; **the loop** — the disk, at Ramon's ask:
-the project inventoried and budgeted (`tools/disk_inventory.py --check`, 243 → 203 GiB, a free floor of 100), 32 GiB of second copies
-folded into links, a ranges take started at its word (`RNG_FROM`), and tests to read windows and sums while a capture nothing reads goes
-cold (items 5032 to 5034); nineteen gates took twenty-one landings, 561.2 minutes against 400.6.
-
-**At the pass of 2026-12-05** (entry 175): **checksum** — parity 109 of 112: fifteen row landings bought four games and 26,818 states on
-fourteen rules, six of them a target's test read wrong (the twelfth's rows 91 and 131, the thirteenth's 137 and 117; items 5029 to 5052);
-the twelfth is closed, 88 of 88 over eleven batteries; the thirteenth and the fourteenth were declared and taken, 4 of 8 whole as found
-each, and four of those eight ran the full 24,001 states, the first on these seats (items 5031, 5047); the pass took the five open rows
-that held sums alone and each leaf is one field or one order list (runs 2041 to 2045; items 5055, 5057 to 5060); the seam walk names row
-34's piece with no turret node and row 57's six fallback rounds; four mended reads have unread siblings and are one lister ahead of the
-fifteenth (item 5062); **renderer** — nothing drawn and no seat; **the loop** — the ranges records sliced and frozen, 28.4 → 6.2 GiB
-(items 5032 to 5038), and the trace logs frozen at the pass with no lane out (993 logs, 14.15 → 6.85 GiB, item 5053); no capture is launched while a person is
-at the console (`tools/gamelog/away.sh`, `tools/pass_takes.sh`); thirteen booking gates took twenty-one landings, 597.5 minutes against
-561.2 over nineteen.
-
-**At the pass of 2026-12-06** (entry 176): **checksum** — parity 126 of 128: twenty-two row landings bought five games and 77,715 states
-on nineteen rules (the eleventh's row 81, the thirteenth's row 57, the fourteenth's rows 34, 14 and 54; items 5054 to 5077), the
-eleventh closed; the fifteenth was declared and taken, 8 of 8 whole as found, three of the eight at the full 24,001 states and five closed
-early by the original (item 5061); a battery whole as found folds at its last row's pin, where the fold had asked for a parting it could
-never have (`held_out::WHOLE_AS_FOUND`), so its eight count and the headline moved by a rule, Ramon's to reverse; all 120 held-out games
-and every capture on disk are the small map with three seats at most, and the sixteenth is booked on the Standard map with four seats
-(item 5080), its shape Ramon's until its declaration; five of the nineteen rules were an object dead or made again under its number, the
-siblings' kind, and the lister takes them (item 5062); the pass took row 97 from 16548 and its leaf is one building's pick between two
-like units (run2076, item 5078); row 94 builds an oil well's footprint first (item 5079); **renderer** — nothing drawn and no seat;
-**the loop** — the trace logs' freeze is a kept tool run last at a pass (`tools/pass_freeze.sh`); eleven booking gates took twenty-three
-landings, 454.1 minutes against 597.5 over thirteen, and a lane waited 105.4 minutes a landing against 135.1.
-
-**At the pass of 2026-12-06, second** (entry 177): **checksum** — parity 134 of 136: four row landings made the small map whole, 128 of
-128 over the fifteen closed batteries (the thirteenth's row 97 on three rules, the fourteenth's row 94 on one; items 5078 to 5085); the
-sixteenth, the first battery on the Standard map with four seats, was declared and taken, 3 of 8 whole as found and 6 now on three rules
-and one arm of the map chain (items 5080 to 5090), and it folds at its first leaf as every battery has, where the drain had left it off
-the headline in a module of its own (item 5093 makes it a `Battery`); the pass took its two open rows and each parts on a unit's pick
-between two buildings (runs 2094, 2095; items 5091, 5092); the siblings' lister read 128 of 133 sites and thirty builds moved no game, so
-the line rests (items 5062 to 5088); the seventeenth is booked on the sixteenth's recipe (item 5094), its shape Ramon's; **start** — every
-start on disk but the sixteenth's eight is the small map, and the starts are counted by size, fifteen maps at six other sizes (item 5095);
-**renderer** — nothing drawn and no seat; **the loop** — the push takes a gate's log (`handover.py push`), after a booking reached origin
-a minute before its gate, and the reflex runs every test that reads the queue; ten booking gates took sixteen landings, 416.4 minutes
-against 454.1 over eleven, and a lane waited 115.5 minutes a landing against 105.4.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-06 and 2026-12-10 to 2026-12-11, are in their records under `docs/audit/`
+and in entries 152 to 177 and 181 to 183.
 
 **At the pass of 2026-12-07** (entry 178): **checksum** — parity 136 of 136: three row landings closed the sixteenth, 8 of 8 (row 107 on
 two rules, row 67 on one; items 5091, 5092, 5098), every game of the sixteen closed batteries whole; the seventeenth was declared and
@@ -154,6 +109,17 @@ minutes a landing on 13.5 of work, 103.6 of them on its own gate, every row lane
 3,027 tests); a clean merge of a battery's own pin module now lands on its verdict, a lane's guard step runs its cheap pins first, and
 a brief carries the tranche's own `For the Loop` lines; `step4.py` seats the TEB from the packet; the readings' ledger reads 2 open;
 eighteen booking gates took twenty-one landings, 1,027.0 minutes.
+
+**At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
+1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two
+batteries; twenty landings closed the twenty-first (rows 45, 65, 85 and 105 in nine) and the twenty-second, declared 6 of 8 (rows 95
+and 115 in three), and took the twenty-third, declared 4 of 8, to 5 (row 43; items 5197 to 5220); the pass took rows 123 and 103 (runs
+2419, 2420): row 123 is one unit's search that takes a target in theirs alone, row 103 one word of a world block, and row 63 one
+group's `form`; the twenty-fourth is booked on the same recipe, residue 13, its shape Ramon's (item 5218); **renderer** — nothing drawn
+and no seat, a thirteenth pass; **the loop** — item 5204 took a held-out score from 343.5 to 233.0 and 551.5 to 329.3 user seconds, and
+a green booking gate fell from 63.3 minutes to 52.3 with sixteen more Huge games in its set; a row's brief runs the diplomacy walks, an
+open battery's line is computed from its rows, and `docs/RECGAME.md` holds a stub pool; sixteen gates took twenty landings,
+815.3 minutes against 1,114.9 over nineteen.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

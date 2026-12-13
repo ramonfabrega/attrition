@@ -1602,8 +1602,10 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
 /// **The twenty-third's line**: the games whole of those taken, and the
 /// games taken, from [`TWENTY_THIRD_SCORES`] alone. Item 5212's declaration:
 /// (0, 0); its pins as found, all eight taken: (4, 8); item 5214's row 43
-/// whole: (5, 8).
-pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = (5, 8);
+/// whole: (5, 8). **Computed since the pass of 2026-12-12** (DECISIONS 184
+/// §4): a row's landing writes its own `moved` and nothing here, and a
+/// battery declared from this file inherits the line.
+pub(crate) const TWENTY_THIRD_LINE: (usize, usize) = super::held_out::line_of(&TWENTY_THIRD_SCORES);
 
 /// **The twenty-third battery** (item 5212; DECISIONS 179 §4), a `Battery`
 /// from its declaration, so the fold, the seam walk, the game-end walk, the

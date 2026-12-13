@@ -307,10 +307,10 @@ class ABriefIsComposed(unittest.TestCase):
         queue = QUEUE.replace(head, row).replace('**Opener', board)
         self.assertEqual(brief.open_batteries(queue), ['eighteenth', 'nineteenth'])
         text = self.compose(1133, queue=queue, tests=[])
-        self.assertIn('--tests held_eighteenth:: held_nineteenth:: game_end:: a_battery_ coverage::', text)
+        self.assertIn('--tests held_eighteenth:: held_nineteenth:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
         # What the driver names stands first and is not said twice.
         text = self.compose(1133, queue=queue, tests=['held_nineteenth::', 'launch::'])
-        self.assertIn('--tests held_nineteenth:: launch:: held_eighteenth:: game_end:: a_battery_ coverage::', text)
+        self.assertIn('--tests held_nineteenth:: launch:: held_eighteenth:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
         # An item that is no row's takes nothing from the scoreboard.
         self.assertNotIn('held_eighteenth::', self.compose(1133, queue=QUEUE.replace('**Opener', board)))
         with self.assertRaisesRegex(ValueError, '--tests'):
@@ -330,7 +330,7 @@ class ABriefIsComposed(unittest.TestCase):
         queue = QUEUE.replace(head, row).replace('**Opener', board)
         self.assertEqual(brief.open_batteries(queue), ['twentieth', 'twenty-first'])
         text = self.compose(1133, queue=queue, tests=[])
-        self.assertIn('--tests held_twentieth:: held_twenty_first:: game_end:: a_battery_ coverage::', text)
+        self.assertIn('--tests held_twentieth:: held_twenty_first:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
 
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::

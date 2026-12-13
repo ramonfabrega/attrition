@@ -2778,9 +2778,17 @@ fn a_seam_that_cites_the_disk_names_its_scan() {
 /// queue's own words, editing the document not at all; the lane renames
 /// it. A refill lands when two remain, so it appends past two stubs no
 /// lane holds. Failed first on 2026-10-13 with every stub assigned.
+/// **`docs/RECGAME.md` joined on 2026-12-12** (DECISIONS 184 §5): the
+/// rows' lanes each appended a section at its end, and three merges of
+/// twenty conflicted there (items 5197, 5215 and 5217) with the numbers
+/// reserved by message. Seen red on the file before its stubs landed.
 #[test]
 fn a_track_s_stub_pool_holds_two_unassigned_sections() {
-    for (name, track) in [("AI.md", "AI"), ("GOLDEN.md", "rules")] {
+    for (name, track) in [
+        ("AI.md", "AI"),
+        ("GOLDEN.md", "rules"),
+        ("RECGAME.md", "parity"),
+    ] {
         let text = read(name);
         let mark = format!("Reserved for the next item on the {track} track");
         let free: Vec<&str> = text

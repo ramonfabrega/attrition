@@ -390,10 +390,15 @@ def only_in(tests, by_crate, crate):
 # after a whole release step (items 5132, 5146, 5149), and a battery's first
 # leaf moves `SPENT` (`a_battery_with_a_row_s_leaf_test_is_spent`, item
 # 5134). So a row's brief names every battery the scoreboard reads open, the
-# game-end count and the batteries' own list guards, itself.
+# game-end count and the batteries' own list guards, itself. **And the
+# diplomacy walks** (the pass of 2026-12-12, DECISIONS 184 §3): they are the
+# one family outside the batteries that pins a walk short of its game's end,
+# so a right rule moves it. Item 5213's bell rule took run1646's word 5704 ->
+# 6080, its lane gate never ran the module, and `gate-book-5213` was red
+# after 47.8 minutes. Twenty-one tests, about eighty seconds.
 ROW_ITEM = re.compile(r'\*\*Parity held out, [\w-]+: row')
 OPEN_LINE = re.compile(r'^Parity held out, ([\w-]+): (\d+) of (\d+) whole', re.M)
-ROW_TESTS = ('game_end::', 'a_battery_')
+ROW_TESTS = ('game_end::', 'a_battery_', 'diplomacy_take::')
 
 
 def open_batteries(queue):
