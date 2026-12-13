@@ -11956,12 +11956,48 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 114. Reserved for the next item on the parity track
+## 114. Parity held out, twenty-fourth: row 53 from 9814, a push's kill leaves the army's count (item 5235)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the second age's start, run2426 (24,001 states), `item5218-row053-24000.rcx`, read on run2434's ranges
+(§109). **Score: row 53, every line 9814 → 21605 or past**: units 9815 → 21605, groups 9814 → 21620, guys and world
+9815 → 21607, ammo 9816 → 21616, leaders 9816 → 21626, builds 9829 → 21628, cities 9846 → 21711, deaths 9824 → 21884,
+goods 9927 → 22852, and items whole (11254 → none). No line was whole before that is not now, and the row is still
+parted, so the held-out line stays 6 of 8.
+
+**The leaf.** `print_ranges … run2434/map-18 9810 9815`: one range on 9814. Group record 414 (who 6, pool slot 30)
+reads `army` 11 ours and 9 theirs. Every other field and the list agree: one member, `6/43` (Catapult, `TypeIndex`
+265, land), stamped 9813. So both sides put `6/43` into an army on the tick from 9813, and they chose different ones.
+
+**Which side acted, and on what.** Ours' army print (`RON_DEBUG_ARMIES=9810-9815` through
+`a_recording_s_line_solved_on_a_frame`) shows all sixteen of who=6's slots valid on 9813. Armies 1, 2, 4, 5, 6, 9 and
+11 each count one unit. `Armies::init_army@006f36a0` takes the fewest `num_units` (`ArmyData +0x10`), ties to the
+later slot, so ours took 11. Theirs took 9, which it can do only if army 11 counted more than one. Army 11 counted
+four on 9812 in ours: the Phalanxes `6/158`, `6/197`, `6/224` (`TypeIndex` 133, land) and the Light Horse `6/211`.
+On the tick from 9812 the three Phalanxes leave army 11's record 419 for record 392, a non-army group with a move
+(`army` −1, `num` 3, `stamp` 9812). The dump agrees on both records on 9813, so both sides made the same push.
+`6/158` is hit on that tick (`dframe` 9812).
+
+**The term.** `Groups::push_group@0070f9e0`'s second walk takes each member out of the group its `+0x80` names
+through `Group::kill@00714110` (`docs/ARMY.md` §3.4). Neither function calls into `Army`. `kill` shifts the list,
+stamps the record and runs the speed tail. Nothing writes `ArmyData`'s `role` or its four counts until the army's
+next `Army::normalize@006f9b50`. Ours followed the kill with its own recount (`Sim::army_recount_after_kill`, item
+350), which already kept the group record's `role` (item 4551) and the list (item 5026). It still rewrote the counts,
+so army 11 read one. `docs/GROUPS.md` §3.4 had named the counts as not established.
+
+**The build.** `army_recount_after_kill` (`crate::groups::group::pool`) now keeps the army's `role` and its four
+counts (`num_units`, `num_captains`, `num_standard`, `num_decoys`) as well. With it, `print_ranges … 9810 12000`
+prints no range, and the score test reads row 53 as above.
+
+**The killer.** `a_push_s_kill_leaves_the_army_s_count_for_init_army` (`crate::ai::army::tests`) fills the sixteen
+slots with one unit each and gives the last a second unit. A push takes that unit out. The army must still count two,
+and `init_army` must take the slot before. Under `tools/mutate.py`, restoring the recount's counts failed it:
+`mutation: held — zsh exited 101`, the killer the only red of `ai::army::`'s 73.
+
+**What is not established.** The counts' other readers between a kill and the army's next normalize. The AI's
+attack and retreat tests read `num_units` and `num_standard`, and `ArmyData::get_unit` walks `num_units` against a
+list that is now shorter. No capture has parted on one, and none is compared by a dump, because no capture writes an
+`ARMYDATA` record. **The next parting**: units on 21605, with ammo 21616 and guys and world 21607 after it. Whether
+run2434's ranges reach it is in item 5235's journal.
 
 ## 115. Reserved for the next item on the parity track
 

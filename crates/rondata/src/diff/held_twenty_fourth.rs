@@ -1416,29 +1416,29 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        // Item 5229: groups 9689 -> 9814 (`agreed` 9689 -> 9814), the other
-        // eleven lines unchanged. On 9688 who=6's idle units each find no
-        // local army and `init_army` re-inits army 13 four times (units 67,
-        // 141, 186, 200); `Army::init@006f9000` writes no group's `army`,
-        // so records 411, 420 and 423 keep 13 (RECGAME §109). Next:
-        // record 414's join on 9813 into army 9 theirs, 11 ours.
+        // Item 5229: groups 9689 -> 9814 (RECGAME §109; `Army::init` writes
+        // no group's `army`). Item 5235: every line 9814 -> 21605 or past,
+        // the units first, items whole (`agreed` 23674 -> 24001). On 9812 a
+        // push takes who=6's Phalanxes 158, 197, 224 out of army 11's
+        // record 419, and `Group::kill` recounts no army: army 11 still
+        // counts four on 9813, so `6/43`'s `init_army` takes army 9, not
+        // 11 (RECGAME §114). Next: the units line on 21605.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                9815, 9829, 24001, 9989, 10890, 9814, 9815, 9816, 9850, 23674, 10036, 9815,
+                21605, 21635, 24001, 22087, 21901, 21630, 21607, 21626, 21711, 24001, 22852, 21607,
             ],
             first: &[
-                ("units", (9815, Some(1004784526), 3272714403)),
-                ("builds", (9829, Some(4114140272), 1771752895)),
-                ("ammo", (9816, Some(1174079832), 820643973)),
-                ("deaths", (9824, Some(4081033932), 3860374219)),
-                ("groups", (9814, Some(3336554060), 1904985674)),
-                ("guys", (9815, Some(1085728202), 521923150)),
-                ("leaders", (9816, Some(1349607840), 2947834144)),
-                ("cities", (9846, Some(2160427869), 1454408574)),
-                ("items", (11254, Some(35064294), 4282911190)),
-                ("goods", (9927, Some(2183025337), 1032802937)),
-                ("world", (9815, Some(1470497638), 1448477542)),
+                ("units", (21605, Some(1371760133), 105466808)),
+                ("builds", (21628, Some(2333535828), 2734288473)),
+                ("ammo", (21616, Some(270735232), 1971656162)),
+                ("deaths", (21884, Some(597520), 4988433)),
+                ("groups", (21620, Some(1817988496), 2832813457)),
+                ("guys", (21607, Some(3016165152), 104662925)),
+                ("leaders", (21626, Some(1376881170), 3881536017)),
+                ("cities", (21711, Some(3513754627), 2969871360)),
+                ("goods", (22852, Some(1813141595), 1807374423)),
+                ("world", (21607, Some(4170780862), 4184543422)),
             ],
             over: None,
         }),

@@ -725,6 +725,42 @@ fn a_record_army_init_takes_over_still_names_the_army() {
     assert_eq!(sim.army_of(old), None, "while the unit is in no army");
 }
 
+/// **A push's kill leaves the army's counts** (item 5235, `docs/RECGAME.md`
+/// §114): `Groups::push_group@0070f9e0` takes a squad out of the army's
+/// group through `Group::kill@00714110`, and neither calls into `Army`, so
+/// `num_units` (`+0x10`) is the army's last `Army::normalize`'s until its
+/// next. `Armies::init_army@006f36a0` reads it for the fewest: run2434's
+/// who=6 army 11 loses three Phalanxes to a push on 9812 and still counts
+/// four, so `6/43`'s join on 9813 takes over army 9, not 11.
+#[test]
+fn a_push_s_kill_leaves_the_army_s_count_for_init_army() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    for i in 0..SLOTS as i32 {
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x2000 + i * 0x200, 0x3000));
+        sim.army_add_unit(1, slot, u);
+    }
+    let last = SLOTS - 1;
+    let second = put(&mut sim, 1, t, Pos::new(0x2000, 0x3400));
+    sim.army_add_unit(1, last, second);
+    sim.army_normalize(1, last);
+    assert_eq!(sim.ai.armies[1].list[last].num_units, 2, "the fixture");
+    let mut g = crate::groups::group::Group::stack(1);
+    sim.group_add(&mut g, second);
+    assert!(sim.push_group(&mut g, true));
+    assert_eq!(sim.army_of(second), None, "the push takes it out");
+    assert_eq!(
+        sim.ai.armies[1].list[last].num_units, 2,
+        "and the army still counts it"
+    );
+    assert_eq!(
+        sim.init_army(1, Some(c)),
+        last - 1,
+        "so the fewest is the slot before"
+    );
+}
+
 /// **`Army::normalize` puts the group's cap back to its leader's
 /// speed** (`docs/AI.md` §161): it calls `Group::normalize@00711540`
 /// on each of the army's groups, and that ends with `speed =
