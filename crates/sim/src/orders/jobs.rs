@@ -784,6 +784,13 @@ impl Sim {
         let Some((_, found)) = best else {
             return false;
         };
+        if std::env::var("RON_PROBE_5228").is_ok() {
+            let fb = &self.buildings[found];
+            eprintln!(
+                "PROBE5228 find_repair_spot u {} who {} o {} at ({}, {}) range {} found slot {} who {} o {} ty {:?} damage {} at ({}, {})",
+                u, who, self.units[u].index, here.x, here.y, range, found, fb.owner, fb.index, fb.ty, fb.damage, fb.pos.x, fb.pos.y
+            );
+        }
         // **The find is read as my own number** (item 5199, `docs/RECGAME.md`
         // §77): `find_any_building` keeps an ally's building and records
         // its owner in `find_who`, but `find_repair_spot@00604320` never
