@@ -558,6 +558,23 @@ impl Sim {
         // (`Leader::process_event_frame@006ec180`, `docs/LEADERS.md` §3.2).
         self.fold_rates(frame);
         self.frame += 1;
+        if std::env::var_os("RON_PROBE_5224").is_some() {
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let mut line = String::new();
+            for (i, u) in self.units.iter().enumerate() {
+                if u.owner == 5 && u.index == 84 {
+                    line += &format!(
+                        " [slot {i} ty {:?} hp {} pos {:?} body {:?} coll_at {:?} on_map {}]",
+                        u.ty, u.health, u.pos, u.movement.body.pos, u.coll_at, u.on_map
+                    );
+                }
+            }
+            let mut last = LAST.lock().unwrap();
+            if *last != line {
+                eprintln!("P5224 f{} 5/84:{line}", self.frame);
+                *last = line;
+            }
+        }
         // `Game::do_frame`, after the increment: the stray-road sweep
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
         self.scan_and_kill_stray_roads();
