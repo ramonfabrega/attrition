@@ -11400,7 +11400,7 @@ missile in the window (6312, 6457, 6459, 6561, 6581): `come_out` puts unit and f
 `work` → `do_air_attack_ground` → `plane_air_physics` moves the unit (+75, +34) and the missile fires and dies in the
 same call. The unit ends on (62691, 28858) and the figure stays on the silo, (62592, 28800).
 
-**Theirs' term.** `Building::do_missile_launch@00622670` ends `Unit::come_out(m, 0)` and then vslot `+0x9c` on the
+**Theirs' term.** `Build::do_missile_launch@00622670` ends `Unit::come_out(m, 0)` and then vslot `+0x9c` on the
 missile. By `vtables.txt` that is `Unit::process`, not `Unit::work` (`+0x188`). `Unit::process@00610bc0` runs the
 `+0x188` think and then `Guy::process` over the guy array, with no test between them (the dead arm item 1191 read,
 `crate::units::process`). `do_air_physics` sets the point with `set_new_location(x, y, 0, 1)`, which writes guy 0's
