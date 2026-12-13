@@ -1607,3 +1607,37 @@ fn a_silo_changing_hands_kills_its_missile_first() {
     assert!(!s.units[v2].alive(), "the missile died with the transfer");
     assert!(s.buildings[silo].garrison.is_empty());
 }
+
+/// **A re-typed aircraft's figure copies its height into `last_z`** (item
+/// 5233, `docs/RECGAME.md` §112): `Unit::set_type@00612fa0`'s
+/// `SET_TYPE_NORMAL` tail seats each squad figure with
+/// `Guy::set_new_location(guy, x, y, 1)`, whose domain-2 arm writes `z`
+/// only for a helicopter's climb (`005d86f0:40`–`:54`) and whose `param_3`
+/// writes `last_z = z` (`:69`). Row 133's who=2 Fighters (TI 295 → 301) on
+/// 9803 stepped down 25 and 17 before the upgrade and read `last_z` 1857
+/// and 2285, their `z`; ours kept 1882 and 2302. Made to fail with the
+/// copy dropped (the plane) and with the climb dropped (the helicopter).
+#[test]
+fn a_re_typed_aircraft_s_figure_copies_its_height_into_last_z() {
+    let (mut s, b, [_, _, f6, _]) = hangar([0, 0, 0, 0]);
+    s.units[f6].airframe.z = 1857;
+    s.units[f6].airframe.last_z = 1882;
+    let t = s.units[f6].ty.unwrap();
+    s.unit_set_type(f6, t);
+    let af = &s.units[f6].airframe;
+    assert_eq!((af.z, af.last_z), (1857, 1857), "a plane keeps its z");
+
+    let at = Pos::new(8351, 14690);
+    let h = heli_at(&mut s, b, at);
+    let ground = s.ground_z(at);
+    s.units[h].airframe.z = ground + 158;
+    s.units[h].airframe.last_z = ground + 100;
+    let t = s.units[h].ty.unwrap();
+    s.unit_set_type(h, t);
+    let af = &s.units[h].airframe;
+    assert_eq!(
+        (af.z, af.last_z),
+        (ground + 188, ground + 188),
+        "a helicopter climbs once"
+    );
+}
