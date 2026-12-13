@@ -1520,25 +1520,36 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // (`mask_me@006312a0`), so the three tiles above it (56..58, 219),
         // Dock 2023's water apron, keep `BAD_PATH` and cell 4874's `bad` 15,
         // where ours unblocked the open row and read 12 (RECGAME §96).
+        // Item 5226 (RECGAME §105): world 6583 -> 12136 (builds and
+        // leaders), and ours plays to the take's end (`over` 16367 -> none).
+        // A missile's launch runs its whole `Unit::process`, so the dead
+        // Nuclear Missile's figure walks to its unit's point: the old 5/84's
+        // guy 0 at the Battleship's rebirth into the slot on 6583 is
+        // (62691, 28858) both sides, where ours stood (62592, 28800), and
+        // the clear reaches column 1313 of block (82, 37) as theirs does.
+        // Item 5227 (RECGAME §106): builds and leaders 12136 -> 15424
+        // (units and world). Wu Di's assimilation of Major City 1/2036
+        // (founder 5) sets it a Town whatever its level: `type` 415 both
+        // sides on 12136, where ours kept 416, `gpiece` 56629, and the
+        // leader's per-type counts one Town more and one Major City less.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                6584, 6624, 21684, 6596, 6635, 6595, 6584, 6600, 6661, 7164, 6819, 6583,
+                15424, 15448, 21684, 15442, 15445, 15439, 15433, 15437, 15443, 21684, 16504, 15424,
             ],
             first: &[
-                ("units", (6584, Some(363782520), 1021699074)),
-                ("builds", (6603, Some(3365641392), 2798165178)),
-                ("ammo", (6595, Some(1686028651), 4257988563)),
-                ("deaths", (6599, Some(2210505926), 2093065413)),
-                ("groups", (6595, Some(25787019), 1472297902)),
-                ("guys", (6584, Some(608706369), 2231967487)),
-                ("leaders", (6596, Some(131725113), 992278330)),
-                ("cities", (6628, Some(3113743281), 2963796912)),
-                ("items", (7164, Some(1316295084), 1322062254)),
-                ("goods", (6627, Some(3777118354), 2116173938)),
-                ("world", (6583, Some(3920855742), 1945731535)),
+                ("units", (15424, Some(1118326915), 17911799)),
+                ("builds", (15443, Some(2486747756), 3536372456)),
+                ("ammo", (15433, Some(3945838885), 2464987511)),
+                ("deaths", (15444, Some(2156817780), 2161208693)),
+                ("groups", (15438, Some(3819259321), 878724538)),
+                ("guys", (15433, Some(92109665), 2571467468)),
+                ("leaders", (15437, Some(2269544568), 2035449974)),
+                ("cities", (15443, Some(257433393), 374480708)),
+                ("goods", (16504, Some(1442865864), 935355076)),
+                ("world", (15424, Some(2599952715), 3933564186)),
             ],
-            over: Some(16367),
+            over: None,
         }),
     }),
     // run2411: row 123

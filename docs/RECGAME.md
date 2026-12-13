@@ -11535,7 +11535,7 @@ missile. By `vtables.txt` that is `Unit::process`, not `Unit::work` (`+0x188`). 
 `des` (`+0x5c`, `+0x60`) and not its point. So the figure walks onto `des` in the `Guy::process` after the missile's
 death. Ours calls `self.work(u, frame)` (`crate::air::Sim::do_missile_launch`).
 
-**The build, for the next item.** Make the launch's tail the missile's `process_unit`, or the narrow form: the dead
+**The build, for the next item** (built by item 5226, the narrow form: §105). Make the launch's tail the missile's `process_unit`, or the narrow form: the dead
 arm's figure step after `work`. The full form also runs the head's countdowns (`recharging`, `full`, `waiting`,
 `healing`) and the phase checks before the think, as theirs does. Check `recharging` first: `do_air_attack_ground`
 returns on it. Measure row 103 on both forms.
@@ -11606,19 +11606,69 @@ pass, and every one of the five rows still agrees on all twelve lines to its las
 muster already equals the city's cell + 1 there, or a later write covers it. The world's last-row arm is tested but
 has no capture.
 
-## 105. Reserved for the next item on the parity track
+## 105. Parity held out, twenty-third: row 103 from 6583, the missile's process (item 5226)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`. **No take**: §103's packet (run2423) named the term and both
+sides' values, so this item built it first. **Score: row 103 6583 → 12136**, builds and leaders parting first there
+(world 12141, units 12171). Ours' game no longer ends early on 16367: it is over on the original's own tick, 21684
+after theirs' close on 21683, won by seats 4 and 6 (`won` 0x50, `defeated` 0xaf, victory type 1, defeat type 5).
+`GAME_END` (91, 92) → (92, 92). The winners are ours' alone: no dump confirms them, because leaders part on 12136.
 
-## 106. Reserved for the next item on the parity track
+**The build.** `Sim::figures_after_work` (`crate::units::process`) is `Unit::process@00610bc0`'s tail after the
+`+0x188` think, the guy loops with their dead, inside and on-map arms, moved out of `process_unit` unchanged.
+`Sim::do_missile_launch` (`crate::air`) now calls it after `work`, because `Build::do_missile_launch@00622670` ends on
+vslot `+0x9c`, which is `Unit::process`. So the missile that fires and dies in its think still takes `Guy::process`
+on the dead arm. Its figure, which `come_out` stood on the silo, walks to the `des` its flight wrote.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff, on 6583.** Battleship `5/84` is born into the old Nuclear Missile's slot. The reused guy 0's point
+at the rebirth is (62691, 28858) on both sides. Ours stood at (62592, 28800) before this item. The rebirth's clear,
+size 7 from unit cell (1306, 601), now reaches column 1313 of block (82, 37) as theirs does, and the world line agrees
+on 6583.
+
+**The killer.** `the_launched_missile_s_figure_walks_to_its_unit_after_it_dies` (`crate::air::airbase` tests) puts
+the dead missile's `movement.body.pos` on its unit's point. `tools/mutate.py` dropped the launch's call to
+`figures_after_work`, and the killer failed with the figure on the silo's point, (9984, 12288) against the unit's
+(10049, 12326).
+
+**What is not established.** This item built the head-less form: the guy loop after the think, but not
+`Unit::process`'s head before it. The head covers the countdowns (`recharging`, `full`, `waiting`, `healing`), the
+spells, attrition, the `NOT_FIRING` clear and the cloak. Theirs runs it at the launch, ahead of the think, so a
+missile with `recharging` 1 at its launch would fire on that frame in theirs and not in ours. No capture shows such a
+missile, and the head would need `process_unit`'s attrition events routed out of a building's process (5226a).
+~~Row 103's new parting on 12136 is unread. run2420's ranges reach 12863.~~ Read and built by item 5227: a Chinese
+assimilation sets a Major City to a Town (§106).
+
+## 106. Parity held out, twenty-third: row 103 from 12136, a Chinese assimilation's Town (item 5227)
+
+East Indies, run2410, `item5212-row103-24000.rcx`. **No take**: run2420's ranges reach 12863 and named the leaf.
+**Score: row 103 12136 → 15424**, units and world parting first there (guys and ammo 15433, leaders 15437, builds
+and cities 15443, goods 16504; items whole). Ours' game still ends on 21684.
+
+**The leaf.** `print_ranges … run2420/map-18 12132 12136 --all`: 12132 to 12135 agree. On 12136 two records part.
+Builds record 2036 is who 1's (Wu Di, Chinese, tribe 14) city building at (58464, 29280), founder 5, `up_who` 5: a
+Major City (`METROPOLIS`, 416) on 12135 on both sides. On 12136 its `type` reads 415 (`TOWN`) in theirs and 416 in
+ours, and `gpiece` 56629 against ours' 50825. Leaders record 1 (who 1) parts at bytes 6884/6886 (theirs 1, 0; ours
+0, 1) and 21848/21850 (theirs 1, 2; ours 0, 3): the per-type counts hold one Town more and one Major City less in
+theirs. So theirs set the captured Major City down to a Town, and ours left it.
+
+**The writer.** `City::assimilate@00738e90`, for an owner with tribe bonus `0xe` and `CHINESE_LARGE_CITIES`, hands
+the city building's slot `+0x84` `(0x19f, 0)`. That is `Wall::set_type@00640da0`, which decrements the stats, calls
+`SubObject::set_type@00662450` and increments them. Neither tests the current type: the type pointer is written and
+the piece updated (`Wall::update_gpiece`). Ours' `town_up` (`crate::cities::city_views`) took the call only on a
+Village, so a Major City assimilated by the Chinese kept its level.
+
+**The build.** `town_up` now sets the Town on every city but a Town, whose own call changes nothing in theirs
+(stats out and back, the same piece). With it, `print_ranges … 12134 12863` prints 0 ranges differing: every line
+agrees to run2420's end, and the row's sums agree to 15423.
+
+**The killer.** `a_chinese_assimilation_makes_a_major_city_a_town` (`crate::cities_tests`): a captured city set to
+the Major City and assimilated reads the Town for a Chinese taker and stays the Major City for any other.
+`tools/mutate.py` put the Village-only guard back, and it failed (`mutation: held — zsh exited 101`).
+
+**What is not established.** The Forbidden City (`0x213`) takes the same call and becomes a Town in ours now, as
+the listing says it does in theirs; no capture shows a Chinese assimilation of one. `Build::activate`'s Chinese arm
+(`crate::cities::activate`) keeps its own `!is(0x213)` test, which is that function's, not this one's. Row 103's
+new parting on 15424 is unread, past run2420's ranges (12863): run2410 holds the row's sums alone there.
 
 ## 107. Reserved for the next item on the parity track
 

@@ -2049,8 +2049,8 @@ impl Sim {
             self.alert(-1, at, EVERYONE, Tint::White, -1);
         }
         self.come_out(u);
-        let frame = self.frame;
-        self.work(u, frame);
+        self.work(u, self.frame);
+        self.figures_after_work(u); // vslot `+0x9c`, `Unit::process` (item 5226, RECGAME §105)
     }
 
     /// **`Unit::do_air_attack_ground@005ea420`** (items 1050, 3911):

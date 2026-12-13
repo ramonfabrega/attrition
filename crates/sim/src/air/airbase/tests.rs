@@ -1482,6 +1482,41 @@ fn the_silo_counts_its_missile_out_and_it_fires_on_the_thirtieth() {
     assert_eq!(s.units[v2].hold_frames, 151, "held for its round");
 }
 
+/// **The launch is the missile's whole `Unit::process`: its figure walks
+/// after the missile dies** (item 5226, `docs/RECGAME.md` §105):
+/// `Build::do_missile_launch@00622670` ends on vslot `+0x9c`, so
+/// `Guy::process` runs after the think that fired and killed the missile,
+/// and the figure `come_out` stood on the silo walks to the `des` the
+/// flight wrote. Row 103's old `5/84` (run2423): unit and figure both on
+/// (62691, 28858) theirs, where ours left the figure on the silo's
+/// (62592, 28800). Made to fail with the launch's figure step dropped (the
+/// figure on the silo's point).
+#[test]
+fn the_launched_missile_s_figure_walks_to_its_unit_after_it_dies() {
+    let (mut s, silo, v2, enemy) = silo_with_a_v2();
+    s.group_action_launch_flight(
+        0,
+        &[silo],
+        Obj::Building(enemy),
+        Flight::Strike,
+        Keys::default(),
+    );
+    s.frame = 2671;
+    s.buildings[silo].launch_frames = crate::air::FRAMES_BETWEEN_LAUNCHES;
+    s.do_launch(silo);
+    for _ in 1..=30 {
+        s.frame += 1;
+        s.do_launch(silo);
+    }
+    assert!(!s.units[v2].alive(), "the missile ends with its shot");
+    let at = s.units[v2].pos;
+    assert_ne!(at, s.buildings[silo].pos, "the unit flew one step");
+    assert_eq!(
+        s.units[v2].movement.body.pos, at,
+        "the figure walks onto the unit's point on the frame it dies"
+    );
+}
+
 /// **A missile's round, on run371's own numbers** (item 1050,
 /// `Ammo::init`'s missile arm): from (10083, 12346) at the point
 /// (13824, 14976), accuracy `300 − 3 · (4662 / 192)` = 228, the land
