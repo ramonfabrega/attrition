@@ -129,6 +129,10 @@
 /// the human defeated (`defeated` 0x01, defeat type 0), though units,
 /// groups and guys part on 9455, 8691 and 9485 (`ENDS`: run2408 (0, 0, -1,
 /// -1) -> (0, 1, -1, 0)).
+/// Item 5226 (`docs/RECGAME.md` §105): the count unmoved. Row 103 parts on
+/// 12136 now (6583 before) and is not over in ours by the original's close
+/// on 21683, where it was over on 16367 (`ENDS`: run2410 (160, 95, 1, 5) ->
+/// (0, 0, -1, -1)).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (91, 92);
 
@@ -235,7 +239,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2407, 0, 1, -1, 0),
     (2408, 0, 1, -1, 0),
     (2409, 0, 1, -1, 0),
-    (2410, 160, 95, 1, 5),
+    (2410, 0, 0, -1, -1),
     (2412, 0, 1, -1, 0),
 ];
 
