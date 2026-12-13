@@ -410,6 +410,18 @@ impl Sim {
     /// The add's **air refusal** (`+0x218 == 2`, AIR, not the sea) is
     /// [`Sim::nearby_add_refuses_air`] (item 4723).
     pub(crate) fn do_attack_to_tail(&mut self, u: usize, frame: i64, dest: Pos) {
+        if std::env::var_os("RON_PROBE_5221").is_some()
+            && (21905..=21913).contains(&self.frame)
+            && self.units[u].owner == 5
+            && self.units[u].index == 48
+        {
+            let head = self.current_order(u).map(|o| o.body);
+            eprintln!(
+                "P5221 {} tail 5/48 frame {frame} phase {} dest {dest:?} head {head:?}",
+                self.frame,
+                (frame + i64::from(self.units[u].index)).rem_euclid(15)
+            );
+        }
         if (frame + i64::from(self.units[u].index)).rem_euclid(15) != 0 {
             return;
         }
@@ -451,6 +463,23 @@ impl Sim {
     /// search, whose find [`Self::attack_move_add`] adds.
     pub(super) fn attack_move_look(&mut self, u: usize, hurry_gate: bool) {
         let me = Obj::Unit(u);
+        if std::env::var_os("RON_PROBE_5221").is_some()
+            && (21905..=21913).contains(&self.frame)
+            && self.units[u].owner == 5
+            && self.units[u].index == 48
+        {
+            let who = self.units[u].owner;
+            let army = self.army_of(u);
+            let hurry = army.and_then(|s| self.ai.armies[who as usize].list.get(s)).map(|a| (a.hurry, a.muster));
+            eprintln!(
+                "P5221 {} look 5/48 hurry_gate {hurry_gate} attack {} ai {} army {army:?} hurry {hurry:?} cell {:?} head {:?}",
+                self.frame,
+                self.profile(me).attack,
+                self.ai_driven(who),
+                self.units[u].pos.cell(),
+                self.melee_squad_head(u)
+            );
+        }
         let supply = self.units[u].ty.is_some_and(|t| {
             self.tables.unit_types[t]
                 .cols
