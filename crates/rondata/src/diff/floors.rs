@@ -554,13 +554,16 @@ pub const MAPGEN: Mapgen = Mapgen {
 // `chain_from` walks the whole chain, where `wreck_from` walked the death list after the units.
 // Item 5133: `largest` 3,739 -> 3,736 (-3), `ai/army.rs`: `Army::add_unit`'s seated arm is
 // `groups/group/pool.rs`' `army_join_record`, beside the `pool_army` it reads.
+// Item 5260: `largest` 3,736 -> 3,742 (+6), a named rise, `ai/army.rs`: `Army::normalize` runs
+// `Group::normalize` on the record another seat keeps (`record_seat`'s arm); `army_members`, which
+// `count` and the `use_*` walks read, sits in `groups/group/pool.rs` beside `army_counted`.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_736),
+    ("largest", 3_742),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
