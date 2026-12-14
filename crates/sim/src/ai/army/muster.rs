@@ -527,7 +527,7 @@ impl MusterView for SimMuster<'_> {
             for (j, e) in self.elems.iter().enumerate() {
                 let b = e.b.map(|b| (self.sim.buildings[b].owner, self.sim.buildings[b].index, self.sim.buildings[b].hits, self.sim.buildings[b].health, self.sim.buildings[b].active));
                 let n = self.sim.nearest_enemy_attacker_in(self.who, e.pos, 0x900, land).map(|u| (self.sim.units[u].owner, self.sim.units[u].index, self.sim.units[u].pos.cell()));
-                eprintln!("  E5253 {j} b {b:?} pos {:?} cell {:?} damaged {} ua {} nearest {n:?}", e.pos, e.pos.cell(), e.damaged, e.under_attack);
+                eprintln!("  E5253 {j} b {b:?} pos {:?} cell {:?} region {:?} damaged {} ua {} nearest {n:?}", e.pos, e.pos.cell(), self.sim.world.region_of(e.pos.cell()), e.damaged, e.under_attack);
             }
             for k in 0..self.sim.units.len() {
                 let u = &self.sim.units[k];
@@ -537,10 +537,10 @@ impl MusterView for SimMuster<'_> {
                 let d = crate::world::vector_dist((u.pos.x - p.x).abs(), (u.pos.y - p.y).abs());
                 if d <= 0x1400 {
                     eprintln!(
-                        "  C5253 {}/{} ti {} d {d} pos {:?} cell {:?} dom {:?} attack {} combat {} cellchain {}",
+                        "  C5253 {}/{} ti {} d {d} pos {:?} cell {:?} region {:?} dom {:?} attack {} combat {} cellchain {}",
                         u.owner, u.index,
                         u.ty.map_or(-1, |t| self.sim.tables.unit_types[t].type_index as i64),
-                        u.pos, u.pos.cell(), u.kind.domain,
+                        u.pos, u.pos.cell(), self.sim.world.region_of(u.pos.cell()), u.kind.domain,
                         self.sim.attack_of(Obj::Unit(k)), self.sim.profile(Obj::Unit(k)).combat_role,
                         self.sim.cell_chain(u.pos.cell()).contains(&k)
                     );
