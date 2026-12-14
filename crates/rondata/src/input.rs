@@ -1515,6 +1515,7 @@ impl Stream {
             // A frame that was never offered: count it rather than lose it.
             let it = &self.input[self.next];
             let cmd = it.cmd.clone();
+            if std::env::var("RON_PROBE_5248").is_ok() { eprintln!("P5248 stepped past frame {} cmd {:?}", it.frame, cmd); }
             done.skip(&cmd, "frame stepped past");
             self.next += 1;
         }
@@ -1527,6 +1528,11 @@ impl Stream {
     }
 
     fn one(&mut self, it: &Input, built: &mut Built, done: &mut Applied) {
+        if std::env::var("RON_PROBE_5248").is_ok()
+            && (matches!(it.cmd, Command::CheatAiToggle) || (15880..=15902).contains(&it.frame))
+        {
+            eprintln!("P5248 input frame {} play {} who {} cmd {:?}", it.frame, it.play, it.who, it.cmd);
+        }
         if self.pump && self.pumped(it, built, done) {
             return;
         }
