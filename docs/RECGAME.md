@@ -12735,8 +12735,8 @@ draw parts it on the same frame, so it is not downstream of this word. The value
 **129.4 The next word, 16116.** `print_ranges … run2443/map-18 16115 16116`: one range parts. It is leaders record 5,
 `who..ally_mask` byte 2540, so `+0x8 + 2540 = +0x9f4`, `retargets`: ours 0, theirs 1. Who 5 has been defeated since
 15897 (`leader_flags` 65). Read on the way, not built: `Leaders::process_all@006ed2a0:18`–`:23` zeroes `+0x9f4`
-only inside its `leader_flags & 2` gate, as does `Leader::process@006b88b0:19`, which the gate calls. So theirs never
-zeroes a defeated leader's count. Ours zeroes every leader's at the frame's head (`core/frame.rs`, the income loop).
+only inside its `leader_flags & 2` gate, inline (the standalone `Leader::process` that repeats the head has no reference
+in the executable). So theirs never zeroes a defeated leader's count. Ours zeroes every leader's at the frame's head (`core/frame.rs`, the income loop).
 That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
 0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.
 **The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
