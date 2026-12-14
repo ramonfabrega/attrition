@@ -118,7 +118,7 @@ class Split(unittest.TestCase):
         # goes cold by `freeze.py --logs`.
         log = self.path.with_name('rontrace.log')
         os.replace(self.path, log)
-        with self.assertRaisesRegex(split.Refused, 'neither a ranges record nor a text dump'):
+        with self.assertRaisesRegex(split.Refused, 'is a trace log by its name'):
             split.split(log, piece=500, compress=None)
         self.assertEqual(self.names(), ['rontrace.log'])
         self.assertEqual(log.read_bytes(), self.bytes)
@@ -130,6 +130,13 @@ class Split(unittest.TestCase):
             sys.stderr = real
         self.assertIn('freeze.py --logs', err.getvalue())
         self.assertEqual(self.names(), ['rontrace.log'])
+        filed = log.with_name('rontrace-run2436.log')
+        os.replace(log, filed)
+        with self.assertRaisesRegex(split.Refused, 'is a trace log by its name'):
+            split.split(filed, piece=500, compress=None)
+        os.replace(filed, log)
+        # A slice is kept in pieces as its record is (`tools/trace/slice.py`).
+        self.assertFalse(split.trace_log(log.with_name('rontrace.ranges.slice')))
         # The undo is not refused: a log split before the refusal joins back.
         for k, part in ((1, self.bytes[500:]),):
             Path(f'{log}.{k}').write_bytes(part)
