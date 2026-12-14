@@ -673,11 +673,19 @@ impl Sim {
     /// army that lists none of its index's members counts the one another
     /// seat holds (items 5158, 5157: [`Self::army_counted`]).
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {
-        let own = self.ai.armies[who as usize].list[slot].units.clone();
-        self.army_counted(who, slot, own)
+        self.army_members(who, slot)
             .into_iter()
             .filter(|&u| self.units[u].alive() && f(self, u))
             .count() as i32
+    }
+
+    /// The members the army's group record lists, in its order: the
+    /// army's own list, or, when it lists no live member of its index, the
+    /// record another seat keeps there ([`Sim::army_counted`]). What
+    /// `Army::count` and the `use_*` walks read.
+    fn army_members(&self, who: Player, slot: usize) -> Vec<usize> {
+        let own = self.ai.armies[who as usize].list[slot].units.clone();
+        self.army_counted(who, slot, own)
     }
 
     /// `Army::count(COUNT_ATTACK)`: captains whose type has an attack.
@@ -1218,8 +1226,16 @@ impl Sim {
     /// in list order, that is active and a hero (`unit_flags2 & 0x20`) is
     /// offered [`Sim::think_spellcaster`]; the first that casts ends the
     /// turn.
+    ///
+    /// **The members are the record's** (item 5260, `docs/RECGAME.md`
+    /// §139): the walk reads the group record the army's slot names
+    /// (`+0x54` → `+0x8cc`), so an army that lists nobody on a shared
+    /// index walks the other seat's members, as `Army::count` does
+    /// ([`Self::army_members`]). Row 86's who=7 army 3 on run2466's 6396:
+    /// 16 captains, its own list empty, and theirs throws the hero coin
+    /// twice.
     fn use_generals(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,
@@ -1233,7 +1249,7 @@ impl Sim {
     /// member's `is(SPY)` (vslot `0xb8`) for the hero test. A Spy's
     /// [`Sim::think_spellcaster`] draws nothing (its cloak is a seam).
     fn use_spies(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,
@@ -1248,7 +1264,7 @@ impl Sim {
     /// `TypeData +0x2b8 & 0x10`) for the hero test — the Scout's turn,
     /// whose special arm throws the coin at `+0x413`.
     fn use_scouts(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,
