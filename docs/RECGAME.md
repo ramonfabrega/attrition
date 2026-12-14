@@ -12901,12 +12901,60 @@ Its issuer is not read.
 Why items' 20332 parting moved to 20402 is not read either.
 
 
-## 131. Reserved for the next item on the parity track
+## 131. Parity held out, twenty-seventh: row 46 from 5607, a second army's march takes a shared record whole (item 5252, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 46 (East Indies, the first age's start; `item5245-row046-24000.rcx`) parts first on 5607, on units, groups, guys
+and world. **No score moved**: this is the first act, landed under DECISIONS 134 §9 at 235 k with no build begun. The
+twenty-seventh joins `SPENT` with the build's leaf test (`a_battery_with_a_row_s_leaf_test_is_spent` keys on one).
+
+**The take**: run2465 (`docs/RUNS.md`), every line's ranges from 5603 to the original's close on 7434.
+
+**The draws agree through the word.** Ours' draws by phase mark (a probe, reverted whole), against
+`report.py … run2459 draws`: trace frames 5604 to 5608 agree draw for draw, every mark's starting seed equal (116
+game draws on 5606, 355 on 5607, 197 on 5608), and 5606's five `Army::find_target+0x7df` draws are among them. The
+first draw delta is frame 5609 (state 5610): theirs 444, ours 443, the extra a last `Farms::inc_time+0x1ae` at the
+farm pass's tail, downstream of the word. So 5607 is a value parting with no draw behind it.
+
+**The value diff on 5607** (`print_ranges … run2465/map-18 5604 5607 --all`; 5604 to 5606 agree), ours | theirs:
+
+- **groups record 391** (who 6, nine members `57 59 63 58 66 73 79 80 99`, list equal): `army` 0 | 1, `form` −1 | 0,
+  `ox`/`oy` 0/0 | 47278/13254, `o_angle` 0 | 165478400, `order_num` 0 | 1, `form_num` 0 | 9, and theirs' `off_x`,
+  `off_y`, `curr_x`, `curr_y` written for the nine.
+- **units 58, 66, 73, 79, 80, 99** (who 6 Slingers, `TypeIndex` 82, land): `flags` 1 | 17, `stance` 0 | 3,
+  `dest_angle` 1086586880 or 1295384576 | 165478400, `tolerance` 384 | 0, `orders_x`/`orders_y` near (26760, 5688)
+  | near (47544, 13320) (58: 26760/5688 | 47688/13368). Ours keeps the `MOVE_TO` near (26760, 5700) each held on
+  5604; theirs replaces it with the march (58: `orders.count` 0 | the march's own; 79, 80, 99: `order.node` 0 | 5).
+- **units 59 and 63** (the squad of `6/57`): `unit_masks` 0x940002 | 0x840002 and the march's `dest_x`/`dest_y`
+  (59: 26543/5895 | 26466/6017). Both sides march them to the same origin (47278, 13254), `off_x`/`off_y` equal;
+  the slot each takes in the formation differs.
+- The guys rows of the eight and two world cells follow.
+
+**Which side acted: both, on one army, with different reaches.** `RON_DEBUG_ARMIES` on ours: who 6 holds **two
+armies on pool slot 7** (record 391). Army 1 (target `build 7/2010` at (47712, 13152), status 22) took the squad
+`6/57`, `6/59`, `6/63` on 5509; on 5510 a new army 0 (status 1, at (23904, 7776)) was made on the same slot with the
+same squad, and grew the record to nine on 5527 and 5543. Record 391 agrees on both sides through 5606 with nine
+members and `army` 0, so the original holds this sharing too. On tick 5606 ours' army 1 goes status 22 → 18 and
+`num_units` 1 → 3: it marches its own list, the three. Theirs' record reads `army` 1 and `form_num` 9 on 5607.
+
+**The term.** `GroupData +0x8 army` has three writers in the export: `Army::add_group@006f8c00:56` (the army's
+number), and `Army::remove_group@006f8b50:35` and `Group::clear` (−1 each). So on tick 5606 theirs' army 1 ran
+`Army::add_group(391)`, whose one caller is `Army::add_unit@006f9f40:41`, the push arm (`Group::clear` on a local
+group, `Group::add`, `Groups::push_group`, then `add_group` on the index it returns). `add_group` adds the record's
+whole `num` to the army's count (`+0x10`) and writes the army's number into the record, so army 1 holds the record
+whole, all nine, and its march forms them (`form_num` 9). Ours' army 1 holds its own `units` list, the three, and
+its march neither reaches the other six nor writes record 391.
+
+**What is not established.** Which unit army 1's `add_unit` was called for on 5606, and from which caller; whether
+`push_group` handed back 391 because the unit's `+0x80` named it or by its equal arm (§122's); and the march's own
+arm in `Army::do_marching@006f3df0` for status 22 → 18. Ours' `pool_army` and `army_join_record` (items 5131 to
+5157) already model two armies on one index, linked and unlinked; whether army 1 is ours' unlinked one here is not
+read. Rows 26 (5611) and 106 (5529), each parting on units first within 82 states, are not read: a leaf on either
+asks `RON_DEBUG_ARMIES` for two valid armies on one pool slot at its word.
+
+**The build owed** (the next item's): on a push arm's `add_group` onto an index another army holds, the pushing army
+takes the record's whole list and writes its number into the record; its march then forms every member. Killer: two
+armies of one player on one record, the second's push and march on one tick, and every member of the record marched
+with the record's `army`, `form` and `form_num` the second's. Mutation: the march back on the army's own list.
 
 ## 132. Reserved for the next item on the parity track
 
