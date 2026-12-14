@@ -286,7 +286,7 @@ impl Sim {
     /// (`leader_flags & 4`) stay on `ai_driven`.
     ///
     /// SEAM: `Unit::set_ai_control@00605200` and the console's store are
-    /// not carried; no capture reaches either.
+    /// not carried: this crate ports no caller of either.
     pub(crate) fn unit_ai_bit(&self, u: usize) -> bool {
         self.ai_driven(self.units[u].owner) && !self.units[u].ai_bit_cleared
     }
