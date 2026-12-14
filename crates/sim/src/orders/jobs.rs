@@ -460,11 +460,17 @@ impl Sim {
         if (stance == 1 || stance == 2) && self.find_repair_spot(u) {
             return;
         }
+        // **The tail reads the order's slot, dead or alive** (`00603d14`
+        // on, item 5240, `docs/RECGAME.md` §119): `ox >= 0` and the
+        // order's player the unit's, then the object in
+        // `objects[who][ox]` by its data alone — no vslot `+0xc`. A
+        // builder whose unbuilt site died is handed a gather on the
+        // corpse: the twenty-fifth's row 28, who 0's Citizen `0/4`
+        // (uid 11, TI 50, land) on its Oil Well `0/2012` (TI 421, uid
+        // 37, dead on 5401), takes `GATHER` there on 5402 in theirs
+        // (`unit_masks` 0x40c → 0xc), where ours ended with no order.
         if let Some(b) = site
-            && self
-                .buildings
-                .get(b)
-                .is_some_and(|bd| bd.alive && bd.owner == who)
+            && self.buildings.get(b).is_some_and(|bd| bd.owner == who)
             && self.is_gather_type(b)
             && !matches!(
                 self.building_ident(b),

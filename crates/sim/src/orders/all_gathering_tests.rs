@@ -255,6 +255,56 @@ fn a_human_builder_done_with_nothing_to_gather_repairs() {
     );
 }
 
+/// **A builder whose site died is handed a gather on the corpse** (item
+/// 5240, `Unit::build_done@00603bf0`'s tail from `00603d14`, `docs/RECGAME.md`
+/// §119): the tail asks `ox >= 0`, the order's player the unit's, then the
+/// object in the slot by its data alone — gather type, not a University or an
+/// Oil Platform, room under `gather_max` — and never its vslot `+0xc`. The
+/// twenty-fifth's row 28: who 0's Citizen `0/4` (uid 11) building the Oil Well
+/// `0/2012` (uid 37), dead on 5401, takes `GATHER` there on 5402 in run2446,
+/// `unit_masks` 0x40c → 0xc; ours ended with no order and the mark kept. Made
+/// to fail by putting the alive test back: no order, `was_builder` standing.
+#[test]
+fn a_builder_whose_site_died_is_handed_a_gather_on_it() {
+    let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(60, 60), 2);
+    let citizen = sim.add_unit_type(crate::UnitType {
+        hits: 10,
+        worker: Worker::Citizen,
+        ..crate::UnitType::default()
+    });
+    let site = sim.add_building(1, Pos::new(0x1000, 0x1000), 1);
+    sim.buildings[site].ty = Some(sim.add_build_type(crate::cities::build::BuildType {
+        flags: bflags::GATHERER,
+        ..crate::cities::build::BuildType::default()
+    }));
+    sim.buildings[site].gather_max = Some(1);
+    sim.buildings[site].alive = false;
+    let mut u = crate::Unit::new(1, 0, Pos::new(0x1400, 0x1000), 10);
+    u.ty = Some(citizen);
+    u.on_map = true;
+    let u = sim.add_unit(u);
+    sim.cities.nation[1].human = true;
+    // Stance 3 asks neither the build, the gather nor the repair search, so
+    // the tail is the only arm that can lay an order.
+    sim.units[u].stance = 3;
+    sim.units[u].was_builder = true;
+    sim.build_done(u, Some(site));
+    assert!(
+        matches!(
+            sim.units[u].orders.front().map(|o| &o.body),
+            Some(Body::Gather(g)) if g.building == site && g.goto_build
+        ),
+        "a gather on the dead site, {:?}",
+        sim.units[u].orders
+    );
+    assert!(!sim.units[u].was_builder, "the gather takes 0x400 off");
+    // The order's player is the unit's: another player's slot lays nothing.
+    sim.units[u].orders.clear();
+    sim.buildings[site].owner = 0;
+    sim.build_done(u, Some(site));
+    assert!(sim.units[u].orders.is_empty(), "another player's slot");
+}
+
 /// **`Build::all_gathering` prunes the chain before it walks it**
 /// (`62f573`: `check_gatherers` first; item 1248, `docs/GOLDEN.md`
 /// §52). A dead member still on the chain, its walk still at the front
