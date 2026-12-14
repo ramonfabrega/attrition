@@ -181,8 +181,11 @@
 /// defeated in ours. Row 86 is over in ours on 9741 against the
 /// original's close on 11481 (run2461; parted on 4585), the human
 /// defeated (`defeated` 0x01, defeat type 0).
+/// Item 5258, row 46's two armies on one index: (108, 110) -> (109, 110).
+/// Row 46 is over on its tick (7435; run2459), the human defeated
+/// (`defeated` 0x01, defeat type 0), where it was not over by 7434.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (108, 110);
+pub(crate) const GAME_END: (usize, usize) = (109, 110);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -303,7 +306,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2451, 0, 1, -1, 0),
     (2453, 0, 1, -1, 0),
     (2454, 0, 1, -1, 0),
-    (2459, 0, 0, -1, -1),
+    (2459, 0, 1, -1, 0),
     (2460, 0, 1, -1, 0),
     (2461, 0, 1, -1, 0),
     (2463, 0, 1, -1, 0),

@@ -13053,7 +13053,9 @@ as `new_speed`. Units first part on 7301: `6/77` and `6/82` (`TypeIndex` 83), `o
 | groups | 5,607 → 7,427 | → 6533 |
 | builds, ammo, deaths, guys, leaders, cities, items, goods, world | → 7,435 | whole |
 
-Row 66 is unchanged (whole to 6,917).
+Row 66 is unchanged (whole to 6,917). **Row 46 is now over on its tick**, 7435, with the human defeated (`defeated`
+0x01, defeat type 0). Before, it was not over by the original's close on 7434 (§131's 5252a). `GAME_END` goes
+(108, 110) → (109, 110).
 
 **Rows 26 and 106** (items 5254 and 5255): `RON_DEBUG_ARMIES` on the built tree over 5609–5611 (row 26) and
 5527–5529 (row 106) shows **no two valid armies of one player on one pool slot**. Both words still part as pinned
