@@ -8593,8 +8593,9 @@ the army's own group gives `Aggressive` against `Defensive` (each exit 101).
 **What is not established.**
 - The other readers of an army's group still read the army's own list: `count`, `use_generals`, the forming, the
   marching and `send_here`. No word on file has had them reach a shared index.
-- The record two armies share is the first seat in slot order with a live member. Two armies that both list live
-  members on one index have no word yet.
+- The record two armies share is the first seat in slot order with a live member. ~~Two armies that both list live
+  members on one index have no word yet.~~ Row 46's is one: the unlinked army counts the linked one's record when its
+  own live members are all on it (item 5258, §137).
 - How two of who=6's armies came to name one index is not walked.
 
 ## 47. Parity held out, eighteenth: row 92 from 13756, an assimilation's fix sees the Town it makes (item 5160)
@@ -12936,7 +12937,9 @@ same squad, and grew the record to nine on 5527 and 5543. Record 391 agrees on b
 members and `army` 0, so the original holds this sharing too. On tick 5606 ours' army 1 goes status 22 → 18 and
 `num_units` 1 → 3: it marches its own list, the three. Theirs' record reads `army` 1 and `form_num` 9 on 5607.
 
-**The term.** `GroupData +0x8 army` has three writers in the export: `Army::add_group@006f8c00:56` (the army's
+**The term.** ~~`GroupData +0x8 army` has three writers in the export~~ (struck by item 5258, §137: the count missed
+`march_to_target@006f4d80:91`, `do_forming@006f43c0:39` and `send_here@006f98a0:48`, which write `+0x8` by offset
+from the record's base, and the march is the writer here; the paragraph stands as the first act wrote it): `Army::add_group@006f8c00:56` (the army's
 number), and `Army::remove_group@006f8b50:35` and `Group::clear` (−1 each). So on tick 5606 theirs' army 1 ran
 `Army::add_group(391)`, whose one caller is `Army::add_unit@006f9f40:41`, the push arm (`Group::clear` on a local
 group, `Group::add`, `Groups::push_group`, then `add_group` on the index it returns). `add_group` adds the record's
@@ -13085,19 +13088,134 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 136. Reserved for the next item on the parity track
+## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
 
-## 137. Reserved for the next item on the parity track
+**136.1 The issuer, ours.** A `#[track_caller]` probe on `Sim::add_attack_order` (one commit, reverted whole) over
+ours' frame 16936, which the dump prints as state 16937: who 5's units take attack orders through
+`nearby_add_order` (`orders/attack.rs`, `find_nearby_target`'s add), every one with `mandatory` 0 except `5/31`'s,
+on Building 589, `QUEUE_NEW`, `mandatory` 1. The 1 is `nearby_siege_city`'s, the siege-city arm of §368.1 in
+`docs/AI.md` (item 3744). Ours' arm asked `ai_driven(5)`, the leader's `leader_flags & 4`, which a defeat does not
+change.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**136.2 Theirs' arm, read off the listing.** `find_nearby_target@00648da0`'s siege-city arm writes the add's
+`mandatory` 0 at `64992a` and 1 at `649a2d`. Between them it makes four tests: the group's `member(o, who, 1)`
+(`649992`), the type's vslot `+0x10c` (`6499bd`), **`6499e6: testl $0x40000, 0x68(unit)`**, and the find's vslot
+`+0x1c` and `flags & 0x20` (`649a04`, `649a1b`). The third test reads the **unit's** `unit_masks`, which
+`Leader::defeat@006ecb00`'s unit walk clears on every unit alive at the defeat (§121, item 5242,
+`Sim::unit_ai_bit`). The leader's flags are never read there.
+
+**136.3 Both sides' values on 16937.** Units record 31 is who 5's `o` 31: slot 4481, `TypeIndex` 271 (the Howitzer;
+siege, `unit_masks & 0x80000` packed), at (61992, 20352). Who 5 has been defeated since 15897. Its `unit_masks`
+reads `0x80001` (524289) on both sides, so `0x40000` is clear. Theirs fails `6499e6`, so `mandatory` stays 0 and
+the army is not re-pointed. Ours read 1. `order.attack`: `mandatory` ours 1, theirs 0, `new_ord` 1 on both sides.
+
+**136.4 The build.** `nearby_siege_city` asks `unit_ai_bit(u)` where it asked `ai_driven(who)`. Its killer is a
+`bit cleared` case in `a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster`
+(`cities_tests.rs`): a computer's siege unit whose `ai_bit_cleared` is set adds the city with `mandatory` 0 and
+leaves its army's target and muster alone. Mutated back to `ai_driven(who)` (`tools/mutate.py`), the test exits 101
+with `bit cleared`, `left: true, right: false`.
+
+**136.5 The score.** On the built tree, `print_ranges … run2443/map-18 16933 16950 --all` agrees on 16933 to 16949.
+`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103` is re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Units 16937 → 16950**, the row's first parting. The units sum agrees to 17127.
+- **Items 20402 → whole to 21684.**
+- Leaders 16944 → 17216, groups 16961 → 17239, goods 17875 → 18478 (§130.4's regression by consequence is
+  undone), world 16941 → 17212, cities 17042 → 17216, builds, ammo and guys 16938 → 17209, deaths 16950 → 17273.
+- Row 83 stays whole.
+
+**136.6 The next word, 16950.** One range parts. It is units record 114, who 4's slot 1586, `TypeIndex` 283, at
+(62328, 23976): `targeted` ours 2, theirs 1. `targeted` has one writer that adds, `find_nearby_target`'s bump on
+its winner (`docs/COMBAT.md` §33). One more unit picked it in ours, or one decay quartered it in theirs. On 16936
+ours' who 5 `o 59` and `o 50` took attack orders on who 4's units 1586 and 4198. Which side acted is not read.
+
+**What is not established.** Three other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`), ~~its respond radius (the same file's
+`SEAM`)~~ (built by item 5261, §140: row 103 parted on it on 16950), and `guard_leash` (`combat/fight/target_valid.rs`).
+They differ from theirs only on a defeated leader's surviving units. None has parted on a capture, and none is built
+(item 5257's journal, 5257a).
+
+## 137. Parity held out, twenty-seventh: row 46 from 5607, two armies on one index count and march one record (item 5258)
+
+Row 46 (East Indies, `item5245-row046-24000.rcx`; run2459's sums, run2465's ranges from 5603 to the original's close
+on 7434). **Score: ten of twelve lines whole to 7,435, and the first parting 5607 → 6533 (groups).** The
+twenty-seventh joins `SPENT` here.
+
+**§131's term was the wrong writer.** §131 counted three writers of `GroupData +0x8 army` and named
+`Army::add_group@006f8c00:56` through `Army::add_unit`'s push arm. That arm cannot hand back record 391 with nine
+members. `Groups::push_group@0070f9e0` returns the last pushed slot only when `Group::equals_group@00708000` finds the
+stack group equal to it, list and count, and the stack group `Group::add@00714350` builds is one squad, three here.
+Otherwise `get_open_slot` and `copy_group@006fa690` write the stack group's list over the record. The export has
+three more writers of `+0x8`, each a store by offset from the record's base: `march_to_target@006f4d80:91`,
+`do_forming@006f43c0:39` and `send_here@006f98a0:48`. Each writes the army's number (`+0x2`) into every listed record
+with `num != 0`, then orders that record whole. Ours already carries that write (`Sim::army_claim_record`, item
+4395).
+
+**The gap is the count.** `Army::normalize@006f9b50:34`–`:40` counts the record at each listed index whatever its
+`army` names, and the original keeps one record per index. Ours keeps a list on each army. On 5510 army 0's push of
+the squad `6/57` is equal to slot 7's record and takes it (§122's arm), and `Sim::unlink_others_on` marks army 1
+unlinked. Army 1's list is left as it stood, `[57 59 63]`, a stale copy of part of the record. `RON_DEBUG_ARMIES`
+on the base, who 6 on 5604 to 5607:
+
+- army 0: pool 7, status 1, at (23904, 7776), units 9, `[57 59 63 58 66 73 79 80 99]`;
+- army 1: pool 7, status 22 → 18 on the tick from 5606, target `build 7/2010` (47712, 13152), units 1 → 3,
+  `[57 59 63]`.
+
+`Sim::record_group` answered army 1's own list whenever it held a live member, and `army_take_held_record` refused the
+take on the same test (§45, §46: "two armies that both list live members on one index have no word yet"). So ours'
+army 1 counted three and its march ordered three. Theirs' counted nine, and the march wrote `army` 1 into record 391
+and formed all nine.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`): `Sim::linked_record_holds_own`. It applies to an unlinked army
+whose live members on its index are all on the list of the linked army holding that index (`pool_army`, not
+buildings). Such an army counts that record (`record_group`), and its claim takes it (`army_take_held_record`), as
+the original's one record is. Outside that subset, ours keeps the own-list rule.
+
+**Killer**: `row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole` (`crate::groups::group::tests`).
+The steps follow 5509–5510: the first army takes a lone unit; the second's equal push takes the same slot and grows
+it to three; the first's normalize counts 3; its `do_forming` claims the record and orders every member. Two
+mutations, through `tools/mutate.py`, each exit 101:
+
+- `linked_record_holds_own` answering `None`: the count reads 1, not 3.
+- The take's refusal restored: the record names army 0, not 1.
+
+**The value diff** (`print_ranges … run2465/map-18 5604 7434` on the built tree): **5604 to 6532 agree.** On 5607
+record 391 reads `army` 1, `form` 0, `ox`/`oy` 47278/13254, `order_num` 1 and `form_num` 9 on both sides, and the
+six Slingers `6/58` to `6/99` take the march's orders. 24 ranges differ on 5604..=7434, the first on 6533: groups
+record 391, `speed`, ours 19 and theirs 29. The same range parts on 6661 and 6789, each 128 frames on, and on 7145
+as `new_speed`. Units first part on 7301: `6/77` and `6/82` (`TypeIndex` 83), `order.group.form_id` 16 | 15 and
+17 | 16. The same tick record 391 holds 27 members in ours and 26 in theirs.
+
+**The score** (`the_twenty_seventh_held_out_games_score_as_pinned_rows_46_and_66`, `repin_held.py --row 46`):
+
+| line | agreeing | first parting |
+|---|---|---|
+| units | 5,607 → 7,433 | → 7301 |
+| groups | 5,607 → 7,427 | → 6533 |
+| builds, ammo, deaths, guys, leaders, cities, items, goods, world | → 7,435 | whole |
+
+Row 66 is unchanged (whole to 6,917). **Row 46 is now over on its tick**, 7435, with the human defeated (`defeated`
+0x01, defeat type 0). Before, it was not over by the original's close on 7434 (§131's 5252a). `GAME_END` goes
+(108, 110) → (109, 110).
+
+**Rows 26 and 106** (items 5254 and 5255): `RON_DEBUG_ARMIES` on the built tree over 5609–5611 (row 26) and
+5527–5529 (row 106) shows **no two valid armies of one player on one pool slot**. Both words still part as pinned
+(row 26 units on 5611, ours 1311697489; row 106 units on 5529). This term is not theirs.
+
+**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
+not read. Two candidates are `Group::compute_speed`, which `Group::add` calls for a record (`id ≥ 0`), and an army
+normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).
+
+**What is not established.**
+- An unlinked army whose own live members are not all on the linked record keeps its own list. No word on file
+  reaches that case.
+- The army 0 that lists the index after army 1's take reads the record through `record_group` as before. Its
+  status-1 tick on a record it no longer holds is not walked past 6533.
+- Which unit's `Army::add_unit` §131 meant is moot: no `add_unit` writes `+0x8` here.
 
 ## 138. Reserved for the next item on the parity track
 
@@ -13177,12 +13295,55 @@ all 16 members are live. Whether either hero's coin could cast (Forced March on 
 not read here. Neither did on 6396, and the units agree. The Spy and Scout walks moved with the generals' because they
 share one shape. No capture reached a shared index on either of them.
 
-## 140. Reserved for the next item on the parity track
+## 140. Parity held out, twenty-third: row 103 from 16950, a defeated leader's unit searches at the computer's radius (item 5261)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**140.1 The parting, both sides.** `print_ranges … run2443/map-18 16944 16950 --rec units:114`: units record 114 is
+who 4's `o` 114, unit slot 1586 (`TypeIndex` 283, uid 238), at (62328, 23976). Its `targeted` reads 0 on both sides
+to 16945, 1 on both sides from 16946 to 16949, and on 16950 2 ours and 1 theirs. Nothing else parts on 16950. Its
+decay (`phase % 16`) is not due on the frame, so the difference is one bump.
+
+**140.2 The direction is ours.** A probe on `find_nearby_target`'s bump (one commit, reverted whole) printed two
+bumps on who 4's units over ours' frames 16944 to 16950. The first is on 16945, by Building 93, and both sides count
+it. The second is on 16949, which the dump prints as state 16950: who 5's `o` 59 (unit 3903) picks 1586 with
+`max_dist` 4608 (0x1200) and `flags` 1. Its chain is `process_unit → work → do_move → find_melee_target_as →
+find_nearby_target_as`. `5/59` is a Flamethrower (`TypeIndex` 131), stance 0 (aggressive), at (63039, 20280), about
+3,760 from 1586. Its `unit_masks` reads 0xe on both sides, so `0x40000` is clear. Who 5 has been defeated since
+15897 (§121).
+
+**140.3 Theirs' radius, read off the listing.** `find_melee_target@005ff9c0`'s idle tail (`range == -1`, a stance
+other than defensive) takes `(r + 1) · 0xc0` (plus 0x180 when aggressive), raises it to `unit_respond_range ·
+0xc0`, and raises it again to `unit_respond_range · 0x180` only on **`5ffd79: testl $0x40000, 0x68(%esi)`**.
+`%esi` is the unit (`movl %ecx, %esi` at `5ff9cc`; nothing writes it after). The leader's flags are not read
+there. With `unit_respond_range` 12, `5/59` searches at 0x900 (2304) in theirs, short of 1586, and nothing else
+parts, so theirs' search bumped nothing. Ours asked `ai_driven(5)`, the leader's `leader_flags & 4`, which a defeat
+does not change, and searched at 0x1200.
+
+**140.4 The build.** `find_melee_target_as` asks `unit_ai_bit(i)` where it asked `ai_driven(owner)`
+(`combat/fight/acquire.rs`); the `SEAM` there is retired. Its killer is
+`a_defeated_computer_s_unit_searches_at_the_human_s_respond_radius` (`combat/fight/tests.rs`): a computer's
+aggressive unit with a foe halfway between the two radii finds it, the same unit with `ai_bit_cleared` finds
+nothing, and a human's finds nothing. Mutated back to `ai_driven` (`tools/mutate.py`), the test exits 101 with `bit
+cleared`, `left: Some(Unit(1))`, `right: None`.
+
+**140.5 The score.** `the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Units 16950 → whole to 21684**, and with it builds, ammo, guys (17209), deaths (17273), groups (17239), leaders
+  (17216), cities (17216) and goods (18478), all whole to 21684. Items and walls stay whole.
+- **World 17212 → 18653**, the row's one parted line; its sums agree on 21,630 of 21,684 states.
+- Row 83 stays whole. The row is still open, so `Parity:` does not move.
+
+**140.6 The next word, 18653.** `print_ranges … 18650 18653 --all`: 18650 to 18652 agree. On 18653 one range parts:
+world record 7071, `block.body` byte 0, 0xe0 ours and 0x80 theirs. These are bits 5 and 6 of the cell's unit
+bitmap, set in ours alone. Which side acted is not read.
+
+**What is not established.** Two other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`) and `guard_leash`
+(`combat/fight/target_valid.rs`). Neither has parted on a capture, and neither is built (item 5257's journal, 5257a).
+`ai_driven` has other readers in both files whose word is not read here.
 
 ## 141. Reserved for the next item on the parity track
 

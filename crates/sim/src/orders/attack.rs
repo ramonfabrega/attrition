@@ -1812,7 +1812,7 @@ impl Sim {
     /// and **1** at `649a2d` for a unit that is an active member of its
     /// group (`+0x80 >= 0`, `GroupData::member(o, who, 1)@0070f8f0`), of
     /// a siege type (vslot `+0x10c`, `is_siege`), computer-driven
-    /// (`unit_masks & 0x40000`, [`Sim::ai_driven`]'s stand-in), whose find
+    /// (`unit_masks & 0x40000` **on the unit**, [`Sim::unit_ai_bit`]), whose find
     /// is a building (vslot `+0x1c`) with `flags & 0x20` — the `VILLAGE`
     /// lineage from placement, **an unbuilt city's site too** (item 4718).
     /// The same arm then points the unit's army (`Object::get_army@00649d70`)
@@ -1826,6 +1826,14 @@ impl Sim {
     /// the packed shortcut's 4608 ([`Self::take_siege_army_target`]):
     /// run1423b holds its `ATTACKORDER mandatory=1` where this crate added
     /// 0.
+    ///
+    /// **The computer's bit is the unit's** (item 5257, `docs/RECGAME.md`
+    /// §136): `6499e6` is `testl $0x40000, 0x68(unit)`, the bit
+    /// `Leader::defeat@006ecb00` clears on every unit live at the defeat,
+    /// never `leader_flags & 4`. Row 103's Howitzer `5/31` (slot 4481,
+    /// TI 271) on 16937, who 5 defeated since 15897, `unit_masks`
+    /// `0x80001` on both sides: theirs refuses the arm and adds
+    /// `mandatory` 0, where the leader's `ai_driven` added 1.
     pub(crate) fn nearby_siege_city(&mut self, u: usize, t: Obj) -> bool {
         let Obj::Building(b) = t else {
             return false;
@@ -1840,7 +1848,7 @@ impl Sim {
         // record yet (item 4718, row 93's Small City `2/2027` on 4130).
         let city = self.building_is_city(b);
         if !siege
-            || !self.ai_driven(who)
+            || !self.unit_ai_bit(u)
             || !city
             || !self.group_of(u).is_some_and(|g| g.list.contains(&u))
         {

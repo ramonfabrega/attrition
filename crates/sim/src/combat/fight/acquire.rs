@@ -894,12 +894,17 @@ impl Sim {
                         }
                 };
                 d = d.max(t.unit_respond_range * 0xc0);
-                // SEAM: the original's word is the **unit's** `0x40000`;
-                // [`Sim::ai_driven`] is this crate's one stand-in for it and
-                // for the leader's `flags & 4` alike (`crate::orders`'
-                // `think`). The golden record has it exactly — who=1's
-                // hoplites carry `unit_masks 262144` and who=0's carry 0.
-                if self.ai_driven(self.units[i].owner) {
+                // **The word is the unit's `0x40000`** (item 5261,
+                // `docs/RECGAME.md` §140): `5ffd79: testl $0x40000,
+                // 0x68(%esi)`, `%esi` the unit from `5ff9cc`, so
+                // [`Sim::unit_ai_bit`], which `Leader::defeat`'s unit walk
+                // clears. A defeated leader's surviving units search at
+                // the human's radius: row 103's who 5 Flamethrower `5/59`
+                // took 4/1586 at 0x1200 on 16949 where theirs, at 0x900,
+                // took nothing. The golden record has the bit exactly —
+                // who=1's hoplites carry `unit_masks 262144` and who=0's
+                // carry 0.
+                if self.unit_ai_bit(i) {
                     d = d.max(t.unit_respond_range * 0x180);
                 }
                 d

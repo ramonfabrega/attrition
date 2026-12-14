@@ -1566,24 +1566,24 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // inside `leader_flags & 2`, so record 5 reads 1 both sides on 16116
         // (ours 0). Items 20332 -> 20402 and cities 17002 -> 17042; groups
         // 16965 -> 16961 and goods 18478 -> 17875, both behind units 16937.
+        // Item 5257 (RECGAME §136): units 16937 -> 16950. `find_nearby_target`'s
+        // siege-city arm tests the unit's `unit_masks & 0x40000` (6499e6):
+        // who 5's Howitzer 5/31 (TI 271) holds 0x80001 both sides, so its
+        // city find is `mandatory` 0 both sides on 16937 (ours 1). Leaders
+        // 16944 -> 17216, groups 16961 -> 17239, goods 17875 -> 18478,
+        // world 16941 -> 17212; items 20402 -> whole to 21684.
+        // Item 5261 (RECGAME §140): units, builds, ammo, deaths, groups,
+        // guys, leaders, cities and goods whole to 21684; world 17212 ->
+        // 18653. `find_melee_target`'s idle computer rung tests the unit's
+        // `unit_masks & 0x40000` (5ffd79): who 5's Flamethrower 5/59 (TI
+        // 131) holds 0xe both sides, so it searches at 0x900, and 4/1586's
+        // `targeted` reads 1 both sides on 16950 (ours 2, found at 0x1200).
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                16937, 16955, 21684, 16938, 16950, 16961, 16938, 16946, 17043, 20402, 18636, 16941,
+                21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21630,
             ],
-            first: &[
-                ("units", (16937, Some(2333688149), 3708961108)),
-                ("builds", (16938, Some(349128428), 2667071213)),
-                ("ammo", (16938, Some(1964944557), 849129245)),
-                ("deaths", (16950, Some(2394293453), 1999442410)),
-                ("groups", (16961, Some(390810031), 2374388117)),
-                ("guys", (16938, Some(2266745459), 1284491392)),
-                ("leaders", (16944, Some(285769987), 2864021761)),
-                ("cities", (17042, Some(2285378789), 2653559933)),
-                ("items", (20402, Some(1), 921044035)),
-                ("goods", (17875, Some(3143525156), 3242222308)),
-                ("world", (16941, Some(2462485279), 2824374451)),
-            ],
+            first: &[("world", (18653, Some(1576236554), 2425451946))],
             over: None,
         }),
     }),
