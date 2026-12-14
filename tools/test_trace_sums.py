@@ -225,6 +225,23 @@ class Sums(unittest.TestCase):
         self.assertEqual(len(refused), 2, refused)  # the fresh one and the stray name
         self.assertTrue(any('changed in the last' in r for r in refused))
         self.assertTrue(any('names on disk' in r for r in refused))
+        # `--only`: a battery's own runs, off its booking gate's rows (the
+        # pass of 2026-12-13). A run is named by its directory or by its
+        # `Logs` name, and a log that listing calls unread is left: a scoped
+        # gate runs fewer readers than a whole one.
+        plan, refused = freeze.log_plan(listing, 24, only=('run2', 'run9'))
+        self.assertEqual([(real(p), [real(a) for a in also], c) for p, also, c, _ in plan],
+                         [(real(setup), [real(twin)], 'setup')])
+        self.assertEqual(refused, [])
+        plan, refused = freeze.log_plan(listing, 24, only=('run1', 'run4', 'run5'))
+        self.assertEqual([(real(p), c) for p, _, c, _ in plan], [(real(self.log), 'sums')])
+        self.assertEqual(len(refused), 2, refused)
+        self.assertTrue(all('unread, and `--only` takes no log a listing calls unread' in r for r in refused))
+        out = io.StringIO()
+        with redirect_stdout(out):
+            freeze.main(['--logs', str(listing), '--only', 'run2', '--dry-run'])
+        self.assertIn('setup 1 logs', out.getvalue())
+        self.assertNotIn('unread', out.getvalue())
         body = setup.read_bytes()
         with redirect_stdout(io.StringIO()):
             freeze.main(['--logs', str(listing), '--level', '3'])

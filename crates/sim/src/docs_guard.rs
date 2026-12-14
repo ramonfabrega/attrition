@@ -108,7 +108,20 @@ const ITEM_LINES: usize = 8;
 /// blank before the opener, which the tranche before had spent on a line.
 /// 36 since item 4527 (2026-11-22): the fifth battery's parsed line,
 /// `Parity held out, fifth:`, which entry 150 §3 has the driver write.
-const HANDOFF_LINES: usize = 36;
+/// 32 since the pass of 2026-12-13 (entry 186 §6), **with the held-out
+/// batteries' own lines outside the count** ([`BATTERY_LINE`]): each open
+/// battery writes one, a declaration adds one and a close removes one, so
+/// the count moved with the batteries and not with what the bound is for,
+/// which is prose. The tranche of 2026-12-13 stood at 36 of 36 with three
+/// batteries open and a fourth declared for the next. The section's bytes
+/// stay under the ceiling every section has.
+const HANDOFF_LINES: usize = 32;
+
+/// A held-out battery's scoreboard line: `Parity held out, closed: …` and
+/// one `Parity held out, <ordinal>: …` an open battery. Parsed by
+/// `rondata::diff::held_out`'s guards, and not counted by
+/// [`the_handoff_is_short`].
+const BATTERY_LINE: &str = "Parity held out, ";
 
 /// The queue's **non-item mass**, pinned by section at its size on
 /// 2026-09-07 and may only shrink.
@@ -629,7 +642,7 @@ fn the_handoff_is_short() {
             in_section = line.starts_with("## Where things stand");
             continue;
         }
-        if in_section {
+        if in_section && !line.starts_with(BATTERY_LINE) {
             counted.push(line);
         }
     }
@@ -643,7 +656,8 @@ fn the_handoff_is_short() {
     assert!(
         n <= HANDOFF_LINES,
         "the handoff is {n} lines; the bound is {HANDOFF_LINES}. Counted: every line \
-         after `## Where things stand` up to the next `## `, blanks included — \
+         after `## Where things stand` up to the next `## `, blanks included, \
+         but the batteries' own (`Parity held out, …`) — \
          from {:?} to {:?}. It is rewritten from scratch, not appended to; the \
          literal phrases `Scoreboard:`, `Long captures:`, `Golden:` and `Endpoint ` \
          are read by other guards and stay",

@@ -191,6 +191,11 @@ class Index:
 
 
 def read_log(path):
+    # A log gone cold (`tools/trace/freeze.py --logs`; a take's at its booking,
+    # DECISIONS 186 §2) keeps its sums beside it and its draws and coverage
+    # in the `.zst` alone.
+    if not os.path.exists(path) and os.path.exists(f"{path}.zst"):
+        sys.exit(f"{path} is cold: python3 tools/trace/freeze.py --thaw {path}")
     data = open(path, "rb").read()
     n = len(data) // 32
     recs = [struct.unpack_from("<8I", data, i * 32) for i in range(n)]

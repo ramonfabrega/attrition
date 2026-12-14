@@ -16,6 +16,19 @@ spec.loader.exec_module(report)
 
 
 class FrameArguments(unittest.TestCase):
+    def test_a_cold_log_names_its_thaw(self):
+        # A take's log goes cold at its booking (DECISIONS 186 §2), and this
+        # tool reads draws and coverage, which a sums file does not keep.
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'rontrace.log'
+            (Path(d) / 'rontrace.log.zst').write_bytes(b'')
+            with self.assertRaises(SystemExit) as e:
+                report.read_log(str(log))
+            self.assertIn(f'freeze.py --thaw {log}', str(e.exception))
+            with self.assertRaises(FileNotFoundError):
+                report.read_log(str(Path(d) / 'other.log'))
+
     def test_a_window_is_one_argument(self):
         self.assertEqual(report.frame_args(['setup', '5', '7-9']), {-1, 5, 7, 8, 9})
         self.assertEqual(report.frame_args(['4859-4859']), {4859})

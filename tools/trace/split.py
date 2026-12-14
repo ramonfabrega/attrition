@@ -26,7 +26,9 @@ written beside the record as `.part` files, compressed, and read back; only
 when their concatenation has the record's length and SHA-256 are they
 renamed into place, the first piece last, over the whole file. A run that
 dies before the renames leaves the record whole and `.part` files the next
-run removes. A record written in the last ten minutes is refused, because
+run removes. **A file that is neither kind by its name is refused**
+(`splits`): a trace log, `rontrace.log`, is read whole. A record written in
+the last ten minutes is refused, because
 a take may still be writing it (`--min-age 0` when the take has exited, as
 `tools/gamelog/filerun.py` knows it has). A tree older than the readers'
 change reads a split record as cut short and says so; `--join` puts it back.
@@ -132,6 +134,17 @@ def relink(path, names):
             extra.unlink()
 
 
+def splits(path):
+    """Whether `path` is one of the two kinds kept in pieces, by its name: a
+    step R record (`rontrace.ranges`) or a text dump (`gamelog….txt`). Every
+    reader of those two opens the pieces as one file; a trace log's readers
+    do not, and seven checksum takes' `rontrace.log` split by hand on
+    2026-12-13 read as cut short in three lanes' gates until they were
+    joined back (DECISIONS 185, 186)."""
+    name = Path(path).name
+    return name == 'rontrace.ranges' or (name.startswith('gamelog') and name.endswith('.txt'))
+
+
 def split(path, piece=None, compress=afsctool, min_age=600, now=None, whole=None, names=()):
     """Split a record past `whole` bytes into pieces of `piece`. Returns what
     it did: `None` for a record that is already in pieces or stays whole.
@@ -141,6 +154,10 @@ def split(path, piece=None, compress=afsctool, min_age=600, now=None, whole=None
     whole = max(piece, WHOLE if whole is None else whole)
     if not path.is_file():
         raise Refused(f'no {path}')
+    if not splits(path):
+        raise Refused(f'{path} is neither a ranges record nor a text dump by its name: a trace log '
+                      '(`rontrace.log`) is read whole by the score tests and goes cold by '
+                      '`tools/trace/freeze.py --logs`, never in pieces')
     if len(pieces(path)) > 1:
         return None
     st = path.stat()

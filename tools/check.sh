@@ -14,8 +14,8 @@ shift
 # A probe compiles nothing, and behind four lane gates the eight waited 2,536 s
 # for a 46 s print (item 5148; DECISIONS 181 §3); item 5147 measured the binary
 # at 1.8 GiB. The ceiling is enforced: a probe that outgrows it is killed, and
-# `RON_PROBE_MIB` raises it. A binary older than a source is another tree's
-# answer and is refused; `zsh tools/check.sh build --release -p rondata
+# `RON_PROBE_MIB` raises it. A binary older than a source of its own is another
+# tree's answer and is refused; `zsh tools/check.sh build --release -p rondata
 # --examples` builds it.
 if [[ "$CHECK_COMMAND" == probe ]]; then
   name="${1:?usage: zsh tools/check.sh probe <example> [arguments]}"
@@ -23,7 +23,20 @@ if [[ "$CHECK_COMMAND" == probe ]]; then
   binary="target/release/examples/$name"
   build='zsh tools/check.sh build --release -p rondata --examples'
   [[ -x "$binary" ]] || { print -u2 "check.sh probe: no $binary; build it once: $build"; exit 2; }
-  newer="$(find crates -name '*.rs' -newer "$binary" -print -quit 2>/dev/null || true)"
+  # What the binary was built from is Cargo's dep-info beside it, one line,
+  # `<binary>: <source> …`. A source it does not name is not the binary's: a
+  # test-only file newer than the example refused every probe, and the build
+  # the refusal names had nothing to relink (items 5222 and 5232). With no
+  # dep-info, any source under `crates` newer than the binary refuses.
+  newer=""
+  if [[ -f "$binary.d" ]]; then
+    for dep in ${(z)"$(sed -e '1s/^[^:]*: //' "$binary.d")"}; do
+      dep="${(Q)dep}"
+      [[ "$dep" -nt "$binary" ]] && { newer="${dep#$PWD/}"; break; }
+    done
+  else
+    newer="$(find crates -name '*.rs' -newer "$binary" -print -quit 2>/dev/null || true)"
+  fi
   [[ -z "$newer" ]] || { print -u2 "check.sh probe: $binary is older than $newer; rebuild: $build"; exit 2; }
   # A Huge-map row's score holds its take whole: items 5173 and 5180 were
   # killed at the 4 GiB (exit 137), and the pass of 2026-12-11 read 3.7 GiB

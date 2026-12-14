@@ -342,6 +342,32 @@ class CheckTimeout(unittest.TestCase):
             stale = run('probe', 'print_ranges')
             self.assertEqual(stale.returncode, 2)
             self.assertIn('older than crates/sim/src/lib.rs', stale.stderr)
+            # Cargo's dep-info beside the binary names what it was built
+            # from, and a source it does not name is not the binary's: a
+            # test-only file newer than the example refused every probe, and
+            # the rebuild the refusal asked for had nothing to relink (items
+            # 5222 and 5232; the pass of 2026-12-13).
+            used = d / 'crates/sim/src/used.rs'
+            used.write_text('')
+            os.utime(used, (1, 1))
+            spaced = d / 'crates/with space/src/x.rs'
+            spaced.parent.mkdir(parents=True)
+            spaced.write_text('')
+            os.utime(spaced, (1, 1))
+            deps = d / 'target/release/examples/print_ranges.d'
+            deps.write_text(f'{binary}: {used} ' + str(spaced).replace(' ', '\\ ') + '\n')
+            fresh = run('probe', 'print_ranges', 'a')
+            self.assertEqual(fresh.returncode, 0, fresh.stderr)
+            self.assertEqual(eval(fresh.stdout)[-2:], ['target/release/examples/print_ranges', 'a'])
+            os.utime(spaced, (later, later))
+            stale = run('probe', 'print_ranges')
+            self.assertEqual(stale.returncode, 2)
+            self.assertIn('older than crates/with space/src/x.rs', stale.stderr)
+            os.utime(spaced, (1, 1))
+            os.utime(used, (later, later))
+            stale = run('probe', 'print_ranges')
+            self.assertEqual(stale.returncode, 2)
+            self.assertIn('older than crates/sim/src/used.rs', stale.stderr)
 
     def test_the_budget_takes_the_scaled_timeout_and_an_explicit_one_wins(self):
         import resource_budget as budget

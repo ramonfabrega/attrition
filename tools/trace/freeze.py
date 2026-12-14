@@ -51,6 +51,19 @@ is written: a log with a name the listing does not hold (`st_nlink`), a
 served class whose sums file does not stand beside every name, and a log
 any name of which changed in the last `--min-age` hours (24 by default: a
 capture writing it, or a lane's own take its branch may read).
+
+**A battery's takes go cold at its booking, not at the next pass**
+(DECISIONS 186 §2):
+
+    python3 tools/trace/freeze.py --logs <listing.json> --only run2447 run2448 … --min-age 2
+
+`--only` keeps the plan to the named runs and takes none of them the
+listing calls `unread`: the listing behind it is a booking gate's, which
+runs fewer readers than a whole gate, so only a log some test was seen to
+read through its sums file goes. A Huge-map checksum take's log is 3 to 6
+GiB raw, past what `afsctool` takes, and on 2026-12-13 two batteries' and
+eight rows' logs, 74.2 GiB, stood raw from their filing to the pass while
+the disk fell under its floor twice.
 """
 import argparse
 import hashlib
@@ -246,9 +259,19 @@ def status(dirs):
     print("; ".join(f"{k} {v / 2**30:.2f} GiB" for k, v in sorted(total.items())))
 
 
-def log_plan(listing, min_age_hours, now=None):
+def names_a_run(name, only):
+    """Whether a log's `name` is one of the runs `only` names: its take's
+    directory (`…/run2447/map-7/rontrace.log`) or the archive's `Logs` name
+    (`…/Logs/rontrace-run2447.log`)."""
+    path = Path(name)
+    return any(run in path.parts or path.name == f"rontrace-{run}.log" for run in only)
+
+
+def log_plan(listing, min_age_hours, now=None, only=()):
     """`([(primary, [other names], class, allocated)], [refusal])` from a
-    `sums.py --json` listing: every log file once, `whole` never."""
+    `sums.py --json` listing: every log file once, `whole` never. With
+    `only`, the logs of those runs and no other, and none the listing calls
+    `unread`."""
     rows = json.loads(Path(listing).read_text())
     now = now or time.time()
     files = {}
@@ -266,6 +289,11 @@ def log_plan(listing, min_age_hours, now=None):
         if cls not in ("unread", "sums", "setup"):
             continue
         head = names[0]
+        if only and not any(names_a_run(n, only) for n in names):
+            continue
+        if only and cls == "unread":
+            refused.append(f"{head}: unread, and `--only` takes no log a listing calls unread")
+            continue
         if st.st_nlink != len(names):
             refused.append(f"{head}: {st.st_nlink} names on disk, {len(names)} in the listing")
             continue
@@ -295,10 +323,12 @@ def main(argv=None):
     ap.add_argument("--unsliced", action="store_true", help="freeze a record that has no slice (no test reads it)")
     ap.add_argument("--logs", metavar="LISTING", help="freeze the trace logs a sums.py --json listing serves or calls unread")
     ap.add_argument("--min-age", type=float, default=24, help="hours since any name of a log last changed (--logs)")
+    ap.add_argument("--only", nargs="+", default=(), metavar="RUN",
+                    help="the logs of these runs alone, and none the listing calls unread (--logs)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.logs:
-        plan, refused = log_plan(a.logs, a.min_age)
+        plan, refused = log_plan(a.logs, a.min_age, only=tuple(a.only))
         for why in refused:
             print(f"skipped: {why}")
         by = {}

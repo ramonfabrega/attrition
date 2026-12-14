@@ -111,6 +111,32 @@ class Split(unittest.TestCase):
         split.split(self.path, piece=500, compress=None)
         self.assertEqual(self.names(), ['rontrace.ranges', 'rontrace.ranges.1', 'rontrace.ranges.2'])
 
+    def test_a_trace_log_is_refused_by_its_name(self):
+        # The driver of 2026-12-13 split seven checksum takes' `rontrace.log`
+        # for ranges records while freeing disk; three lanes' gates read them
+        # cut short ("missing trace detach"). A trace log is read whole and
+        # goes cold by `freeze.py --logs`.
+        log = self.path.with_name('rontrace.log')
+        os.replace(self.path, log)
+        with self.assertRaisesRegex(split.Refused, 'neither a ranges record nor a text dump'):
+            split.split(log, piece=500, compress=None)
+        self.assertEqual(self.names(), ['rontrace.log'])
+        self.assertEqual(log.read_bytes(), self.bytes)
+        err = io.StringIO()
+        real, sys.stderr = sys.stderr, err
+        try:
+            self.assertEqual(split.main([str(log)]), 2)
+        finally:
+            sys.stderr = real
+        self.assertIn('freeze.py --logs', err.getvalue())
+        self.assertEqual(self.names(), ['rontrace.log'])
+        # The undo is not refused: a log split before the refusal joins back.
+        for k, part in ((1, self.bytes[500:]),):
+            Path(f'{log}.{k}').write_bytes(part)
+        log.write_bytes(self.bytes[:500])
+        self.assertEqual(split.join(log), (len(self.bytes), hashlib.sha256(self.bytes).hexdigest()))
+        self.assertEqual(self.names(), ['rontrace.log'])
+
     def test_join_is_the_undo(self):
         self.assertIsNone(split.join(self.path))
         split.split(self.path, piece=500, compress=None)

@@ -13,6 +13,7 @@
 # a red gate runs neither: a just-merged builder may still be sent its
 # failing test to fix in its own tree. Their lines go to the log above its
 # last line, which stays `gate exit <code>`; a failed step never changes it.
+# A scoped gate's `Freeze:` line follows them the same way.
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH
 if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2; exit 64; fi
 # **One gate at a time on the gate tree** (the tranche of 2026-12-11): a
@@ -44,6 +45,7 @@ case "$log" in /*) ;; *) log="$PWD/$log" ;; esac
 # 91, whoever named it: the gate read such a base as "not a ref here, so
 # nothing widened" and left every timed test.
 typeset -a flags; flags=("$@")
+base=""
 for ((i = 1; i < ${#flags}; i++)); do
   [ "${flags[$i]}" = "--scope" ] || continue
   base="${flags[$((i + 1))]}"
@@ -101,6 +103,12 @@ echo "$rows" >> "$log"
 if [ $code -eq 0 ]; then
   python3 tools/disk.py --sha "$sha" >> "$log" 2>&1 || echo "Disk: step failed: the builders step exited $?" >> "$log"
   python3 tools/disk.py --gc "$install" >> "$log" 2>&1 || echo "Disk: step failed: the oracle step exited $?" >> "$log"
+  # The takes this gate's landings filed go cold here (DECISIONS 186 §2;
+  # `tools/freeze_booked.py`): a scoped gate alone, since a whole one is a
+  # drain's or a pass's and the pass freezes from it (`tools/pass_freeze.sh`).
+  if [ -n "$base" ]; then
+    python3 tools/freeze_booked.py "$base" "$sha" "$log" >> "$log" 2>&1 || echo "Freeze: step failed: exited $?" >> "$log"
+  fi
 fi
 echo "gate exit $code" >> "$log"
 exit $code
