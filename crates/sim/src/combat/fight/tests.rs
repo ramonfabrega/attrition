@@ -739,7 +739,9 @@ fn infantry_on_a_rock_cell_takes_the_rocky_cut() {
 /// `2/66`'s point kills it (deaths record 25, `cur_anim` 18).
 ///
 /// Made to fail with `check_hit` back on `alive()` (the round flies on
-/// and the copy stands), and with the copy's open bit not set.
+/// and the copy stands), with `units_inc_time` back on `alive()` (the
+/// copy's clock stands, and row 98's 9154 is one draw short), and with the
+/// copy's open bit not set.
 #[test]
 fn a_bribed_copy_past_its_hits_dies_to_the_round_landing_on_its_point() {
     let (mut sim, ty) = at_war();
@@ -757,8 +759,18 @@ fn a_bribed_copy_past_its_hits_dies_to_the_round_landing_on_its_point() {
     assert_eq!(c.health, -24, "born past its hits");
     assert!(c.open() && c.on_map, "and open on the map");
     assert!(!sim.units[old].open(), "the old figure is closed");
+    // `Objects::inc_time@0065db70` asks `flags & 1` alone: the copy's
+    // figure runs its clock (row 98's `set_anim` draw on 9154).
+    assert!(!sim.units[copy].guys.is_empty(), "a figure");
+    let before = sim.units[copy].guys[0].cur_time;
+    sim.guys_inc_time();
+    assert_ne!(
+        sim.units[copy].guys[0].cur_time, before,
+        "the copy's clock runs"
+    );
     let deaths = sim.combat.deaths.len();
-    let landing = Pos::new(c.pos.x + 28, c.pos.y + 24);
+    let at = sim.units[copy].pos;
+    let landing = Pos::new(at.x + 28, at.y + 24);
     let p = round(&sim, shooter, Some(Obj::Unit(old)), landing, 0);
     assert!(!sim.hit_target(&p), "the closed target is not hit");
     assert_eq!(
