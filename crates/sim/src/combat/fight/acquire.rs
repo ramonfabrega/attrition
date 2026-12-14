@@ -1445,6 +1445,23 @@ impl Sim {
         // three-figure squad three times and never let the count fall.
         // `docs/COMBAT.md` §33.
         if let Some((_, o)) = best {
+            if std::env::var("RON_PROBE_5261").is_ok()
+                && (16944..=16950).contains(&self.frame)
+                && let Obj::Unit(t) = o
+                && self.units[t].owner == 4
+                && self.units[t].index == 1586
+            {
+                let (aw, ai) = match attacker {
+                    Obj::Unit(a) => (self.units[a].owner as i32, self.units[a].index as i32),
+                    Obj::Building(b) => (-1, b as i32),
+                };
+                eprintln!(
+                    "PROBE5261 f{} attacker {:?} who {} o {} max_dist {} flags {:#x} cavarch {} targeted {}\n{}",
+                    self.frame, attacker, aw, ai, max_dist, flags, cavarch,
+                    self.units[t].combat.targeted,
+                    std::backtrace::Backtrace::force_capture()
+                );
+            }
             self.bump_targeted(o, 1);
         }
         // `006498de`: the pair survives only if the nearest candidate the
