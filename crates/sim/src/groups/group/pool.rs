@@ -256,14 +256,30 @@ impl Sim {
             g.pushed = Some(i);
             return pool;
         }
-        // **Parked, twenty-fourth pass, group 15 row 9 (A9 row 9).** The
-        // listing has the equal arm skip `get_open_slot` and `copy_group`
-        // whoever holds `last_group`'s slot, so an equal push onto an army's
-        // group would be that one record. Built, it parted golden chapter 41
-        // at 732 from its 1100 (frame 732: ours 6 draws against 5, index 0
-        // `Guy::set_anim+0x97a < Unit::move_step+0x823` against
-        // `Farms::inc_time+0x1ae`), so it is not built: the capture's push
-        // is one an army-backed record does not take.
+        // **The equal arm reuses an army's record too** (item 5243,
+        // `docs/RECGAME.md` §122): `equals_group` asks the record
+        // `last_group` names (who, `get_num`, `buildings`, the list) and
+        // never who holds it, so a push equal to an army's group is that
+        // one record, uncopied and unstamped. Row 28's who=5 Scout `5/54`
+        // (unit 3745), pushed alone onto army 10's emptied slot 13 on
+        // 11805 (the army arm below), is pushed again by
+        // `Unit::target_opportunity`'s move-to arm on 11889: run2456's
+        // record 333 keeps `stamp` 11805 on 11890, where a second copy in
+        // a `Pushed` entry read 11889. The twenty-fourth pass's group 15
+        // row 9 built this arm for any holder and parted golden chapter 41
+        // at 732 (before items 4746 and 4906 made an army's slot one
+        // record); here the army's own list must be the push's, as the
+        // `Pushed` arm above asks of its entry.
+        if pool == last
+            && let Some(i) = self.ai.armies[g.who as usize]
+                .list
+                .iter()
+                .position(|a| a.valid && a.group.pool == Some(pool) && a.units == g.list)
+        {
+            g.army = Some(i);
+            g.pushed = None;
+            return pool;
+        }
         self.unseat_group(g, pool);
         // `Groups::copy_group@006fa690` writes the stack group **into the
         // slot's own record** (§28): `who`, `num`, `ox`/`oy`, `o_dist`,
