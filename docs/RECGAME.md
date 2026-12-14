@@ -12320,12 +12320,65 @@ death is the dead object until `objects` reuses it, and no capture shows a build
 between its death and the builder's next think. What the gather on a corpse does on the frames after is diffed only
 as far as run2446's ranges reach (11626), where both sides agree.
 
-## 120. Reserved for the next item on the parity track
+## 120. Parity held out, twenty-sixth: residue 18 on the Huge map with eight seats, declared, taken and pinned as found (item 5241)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 179 §4, 182 §3, 184 §6): the row rule's next at the Huge size, residue 18's eight rows, the
+eighth battery's (rows 18, 38, …, 158: three Great Lakes, two Great Sahara, two East Indies and one Australian Outback
+by `MAP_STYLE`), again on `MAP_SIZE` 5 with §73's recipe: eight seats, the lobby's own and item 5100's Huge additions,
+four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000 with the fifteenth's human. The eighth battery played
+these lobbies on the small map with three seats; the original had not played any of them at the Huge size with eight.
+Residue 18 has no ninth while `Start:` counts no row 178.
+
+**The declaration is item 5241's first commit** (`ec7329762`, pushed and named to the driver before any file; no word
+changed the booked shape): `held_twenty_sixth.rs`, the twenty-fifth's declared file copied, so its line is
+`held_out::line_of` (DECISIONS 184 §4); `TWENTY_SIXTH_EIGHTS` (the eighteenth's), `HELD_OUT_TWENTY_SIXTH` and
+`TWENTY_SIXTH_HUMANS`, printed by `RON_HELD_OUT_PRINT=26` and held by
+`the_twenty_sixth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats` (seen red under `tools/mutate.py` with the teams
+`0, 1, 0, 1, 2, 2, 3, 3`: `mutation: held — zsh exited 101`, `row 18: the lobby the rule named, seated`). Every row's
+lobby holds two seats of its own and takes all six additions; every row builds at 90 by 90 (no New World) and gives the
+rule a human; none refuses. The lobbies' own computers are tribes 11, 16, 3, 17, 7, 11, 8 and 18; one row seats a tribe
+twice: row 98 two Egyptians (Ramesses II, the lobby's, and Cleopatra, the sixth addition). The battery `TWENTY_SIXTH` is
+`run2447 + k`, on `BATTERIES`, off `SPENT`, with its seam walk and an empty `FALLBACK` row;
+`a_battery_s_rows_are_the_row_rule_s` holds it to residue 18 at the Huge size, and the Huge map's next is residue 6.
+`repin_held.py` finds its rows by run (`REPLAYED`, 2447 to 2454), and `NEWEST` is the twenty-sixth's table. `ORDINALS`
+names the twenty-seventh.
+
+**As found, 7 of 8 whole** (`TWENTY_SIXTH_LINE` (0, 0) → (7, 8); runs 2447 to 2454, `docs/RUNS.md`; scored on the
+trunk of the hour, `f962d84b6`). Each row's first parting, ours then theirs:
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 18 | Australian Outback, 0 | 2447 | 24,001 | 12 | none |
+| 38 | East Indies, 0 | 2448 | 9,173 (closed on 9172) | 12 | none |
+| 58 | Great Sahara, 2 | 2449 | 13,503 (closed on 13502) | 12 | none |
+| 78 | Great Lakes, 4 | 2450 | 6,830 (closed on 6829) | 12 | none |
+| 98 | Great Lakes, 6 | 2451 | 10,976 (closed on 10975) | 1 (walls) | units 9155 (2096928038, 292853469); ammo, deaths, guys, leaders and world 9155, builds 9158 |
+| 118 | East Indies, 0 | 2452 | 24,001 | 12 | none |
+| 138 | Great Lakes, 0 | 2453 | 7,957 (closed on 7956) | 12 | none |
+| 158 | Great Sahara, 0 | 2454 | 20,103 (closed on 20102) | 12 | none |
+
+- **Seven rows whole as found**: two to 24,000 (rows 18 and 118) and five to the original's close (38, 58, 78, 138,
+  158). Lines 85 of 96; reach 98 % of states, 100 % of the first 6,001. The Huge map's nine batteries read 1, 1, 4, 4, 6, 4, 6, 7 and 7 of 8 as found, the
+  eighteenth to the twenty-sixth.
+- **Row 98 parts alone**, six lines on one state, 9155 (units, ammo, deaths, guys, leaders and world), in a Great Lakes
+  game from the seventh age (`STARTING_TECHNOLOGY` 6), as the twenty-fifth's row 28 did in an East Indies game from
+  the same age. Builds part on 9158, cities 9170, groups 9174, items 9821 and goods 10041; walls agree to the close.
+  The solve (`tools/adler_solve.py` on 9155, item 5241's journal): `da 439 db 37993`, no one-byte fit, 517 two-byte
+  fits; against the state before, three units records are new, one gone and 1,394 change.
+- **The game's end** (`GAME_END` (97, 99) → (102, 105); `ENDS` with run2448 to run2451, run2453 and run2454): rows 38,
+  58, 78, 138 and 158 end on the original's tick, the human defeated (`defeated` 0x01, defeat type 0) on each. Row 98
+  is not over in ours by the original's close on 10975: it parted on 9155, and no slot is won or defeated in ours.
+- **The strata** (`AS_FOUND_BY_START_AGE`): first-age (43, 66) → (48, 71), rows 18, 38, 118, 138 and 158 whole;
+  later-age (29, 78) → (31, 81), rows 58 (age 2) and 78 (age 4) whole and 98 (age 6) parted.
+- **The takes' length and size.** Run2447 to run2454 ran 18:50 to 21:10 −05:00 on 2026-12-13, one at a time, every
+  one on lane 1 at its first launch with a 600 s stall limit, every one `success`. The two that ran to 24,000 took
+  1,675 and 1,707 s; the six that closed early, 491 to 1,428 s. The disk read 90 GB free before the first launch, under
+  the driver's 100 GB floor; the captures held until Ramon lowered it to 60 GB through the driver, and the chain read
+  98 GB at the first launch and 90 GB at the last, each tree compressed in place after it was filed
+  (`archive_compress.py`, one named tree).
+
+**What is not established.** Why row 98 parts on 9155: no leaf is read before the last pin (DECISIONS 170 §4); the
+solve names candidates, not the parting. The seam walk (`held_seams`) was not run over the takes, on 5126a's ground.
 
 ## 121. Reserved for the next item on the parity track
 
