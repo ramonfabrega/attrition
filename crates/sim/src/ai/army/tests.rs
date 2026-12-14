@@ -1137,6 +1137,44 @@ fn engagement_yields_nothing_when_the_last_qualifier_s_target_is_gone() {
     );
 }
 
+/// **The seed's slot is ordered though its unit is dead** (item 5259,
+/// `docs/RECGAME.md` §138): `Army::engagement@006f5160`'s tail asks only
+/// `ox >= 0 && whom >= 0`, and `Group::action_attack@00712490` reads the
+/// slot with no liveness test. Row 26's army 1 of who 5 on tick 5610: six
+/// attackers still hold `ATTACK 1/92` (uid 130, dead), and theirs
+/// re-issues it to the whole group (`order_num` 9 → 10, the movers halted).
+#[test]
+fn engagement_orders_a_dead_unit_s_slot_the_attackers_still_name() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let p = Pos::new(0x5000, 0x5000);
+    sim.ai.armies[1].list[slot].pos = p;
+    let mine: Vec<usize> = (0..3)
+        .map(|k| put(&mut sim, 1, t, Pos::new(p.x + k * 0x40, p.y)))
+        .collect();
+    for &u in &mine {
+        sim.army_add_unit(1, slot, u);
+    }
+    let foe = put(&mut sim, 0, t, Pos::new(p.x + 0x100, p.y));
+    sim.add_attack_order(mine[0], Obj::Unit(foe), QueuePos::New, true, true);
+    sim.units[foe].health = 0;
+    assert!(!sim.units[foe].alive(), "the fixture: the target is dead");
+    let g = sim.army_group(1, slot);
+    let before = sim.gstate(&g).expect("the army's record").order_num;
+    sim.engagement(1, slot);
+    assert_eq!(
+        sim.order_type(mine[2]),
+        crate::orders::index::ATTACK,
+        "the idle member takes the dead slot's attack, as theirs' group 356 does"
+    );
+    assert_eq!(
+        sim.gstate(&g).expect("the army's record").order_num,
+        before + 1,
+        "the group's order count steps once"
+    );
+}
+
 #[test]
 fn close_halts_the_units_it_held() {
     let (mut sim, c) = sim_with_city();
