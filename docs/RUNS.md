@@ -51241,6 +51241,25 @@ The take: item 5218's line with `~/ron-golden/run2461` and `--stall-seconds 600`
 
 **What it holds**: scored by `held_twenty_seventh::`, pinned as found by item 5245.
 
+## run2466 — parity held out, twenty-seventh, row 86's file from 4581 with every line's ranges, to the tracer's cap (2026-12-14, item 5253, `att-5253`)
+
+`docs/journal/2026-12-14-item-5253.md`, `docs/RECGAME.md` §132. **What the disk could not answer**: run2461 holds row
+86's sums alone, and item 5245's solve left units on 4585 with three one-byte fits and 329 two-byte fits. The take:
+`~/Library/Caches/attrition/gates/item-5253/take.sh`, item 5240's line on `item5245-row086-24000.rcx`:
+`--end-frame 11481 --allow-early-end`, `RNG_FROM=4581`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=3600`. `away.sh` waited
+on a touched console from 13:30 and let the launch through at 13:45:34 (−05:00); pool lane 2, `waitrun.sh` exit 0
+at 14:07:18, `success` true, no relaunch, page faults 0. Disk 163 GB free before, 112 after the game, 128 after the
+compression. Map 18.
+
+- `rontrace.ranges` 21,472,826,540 bytes, SHA-256 `f7c58df3a4d26f38a7a8c3fd0d36ca7ea3e79a5a83e2ee46a3daa8f1dd8cefae`,
+  from trace frame 4581 to the tracer's 20 GiB cap (its last state not read; 6397 is inside it); in 20 pieces and
+  compressed (20.00 GiB on disk before, 2.74 GiB after). `rontrace.log` 2,875,690,624 bytes, and its sums file
+  21,368,448.
+- **Printed** (`print_ranges … item5245-row086-24000.rcx run2466/map-18 4581 4585`): 4582 to 4584 agree. On 4585
+  12 ranges part, on who 6's unit `6/74` (TI 216, uid 109; `order.move`, its path, `dest_angle`, `orders_y`) and
+  group 385's `ox`, `oy`, `o_angle`: ours (30299, 5572), −130482176; theirs (30289, 6342), −165478400. Item 5253's.
+- Filed with `filerun.py run2466 heldout27-row086-ranges4581` (linked).
+
 ## run2462 — parity held out, twenty-seventh, row 106 on the Huge map with eight seats: the human building, training and researching, to 24,000 (2026-12-14, item 5245, `att-5245`)
 
 DECISIONS 179 §4, 184 §6; item 5245 declared residue 6's eight rows again at the Huge size, before any file (`ad4cdc152`). The file:
