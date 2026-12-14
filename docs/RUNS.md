@@ -51300,3 +51300,22 @@ The take: item 5218's line with `~/ron-golden/run2464` and `--stall-seconds 600`
 - **The leaf** (item 5243, `docs/RECGAME.md` §122): `Groups::push_group`'s equal arm on army 10's record. A
   Flamethrower `5/54` is pushed again onto its slot 13 by `Unit::target_opportunity`'s move-to arm on 11889, and ours
   copied a second record. Built: `print_ranges … 11886 18906` prints 0 ranges differ, and row 28 is whole to 24,001.
+
+## run2467 — parity held out, twenty-seventh, row 26's file from 5607 with every line's ranges, to the tracer's cap (2026-12-14, item 5254, `att-5254`)
+
+`docs/journal/2026-12-14-item-5254.md`, `docs/RECGAME.md` §133. **What the disk could not answer**: run2458 holds row
+26's sums alone, and the driver's solve at 5611 fits no one or two bytes (1,401 units records changed). The take:
+`~/Library/Caches/attrition/gates/item-5254/take.sh`, item 5252's line on `item5245-row026-24000.rcx`:
+`--end-frame 24000 --allow-early-end`, `RNG_FROM=5607`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=7200` (two lanes' takes
+stood ahead of it), under `nohup`. Pool lane 3, 13:46:15 to 14:15:35 (−05:00), `waitrun.sh` exit 0, receipt
+`last_frame` 24000, no relaunch, page faults 0. `away.sh` exited 0 before the launch. Disk 163 GB free before, 123
+after the game, 136 after the compression. Map 18.
+
+- `rontrace.ranges` 21,471,381,960 bytes, SHA-256 `e082488e5651ed87c3cccc2aad4dac84adf5830983bad69834f657617bc3d31d`,
+  4,613 sets on trace frames 5607 to 10195, where the tracer's 20 GiB cap ends it; in 20 pieces and compressed
+  (20.00 GiB on disk before, 3.01 GiB after). `rontrace.log` 8,076,367,872 bytes, and its sums file 23,342,880.
+- **Against the file's other take**: run2458, 24,001 frames shared, equal on every one to 23999.
+- **Printed** (`print_ranges … item5245-row026-24000.rcx run2467/map-18 5607 5612`): 5607 to 5610 agree. On 5611
+  player 5's group 356 takes an attack order on `1/92` in theirs alone (`order_num` 9 → 10, `retargets` 0 → 9).
+  Item 5254's (§133).
+- Filed with `filerun.py run2467 heldout27-row026-ranges5607` (linked).
