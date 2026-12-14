@@ -51319,3 +51319,25 @@ The take: item 5218's line with `~/ron-golden/run2464` and `--stall-seconds 600`
 - **The leaf** (item 5243, `docs/RECGAME.md` §122): `Groups::push_group`'s equal arm on army 10's record. A
   Flamethrower `5/54` is pushed again onto its slot 13 by `Unit::target_opportunity`'s move-to arm on 11889, and ours
   copied a second record. Built: `print_ranges … 11886 18906` prints 0 ranges differ, and row 28 is whole to 24,001.
+
+## run2465 — parity held out, twenty-seventh, row 46's file to the original's close with every line's ranges from 5603 (2026-12-14, item 5252, `att-5252`)
+
+`docs/journal/2026-12-14-item-5252.md`, `docs/RECGAME.md` §131. **What the disk could not answer**: run2459 holds row
+46's sums alone, and it parts on units, groups, guys and world on 5607, where the driver's solve fits no one or two
+bytes (`da 32251 db 43155`, 1,111 records changed). The take: item 5237's line
+(`~/Library/Caches/attrition/gates/item-5252/take.sh`) on `item5245-row046-24000.rcx` with `RNG_FROM=5603`,
+`RNG_MASK=0xfff`, `--end-frame 24000 --allow-early-end --stall-seconds 600`, `RON_LANE_WAIT=3600`, under `nohup`;
+`away.sh` held it 13:30 to 13:45 (the console touched), then exit 0.
+- **The run**: pool lane 1, launched 13:45:42 −05:00, exited 13:59:54 (852 s), exit 0, `success` true, relaunched:
+  none, page faults 0. 7,435 frames, closing on 7,434 (the original's close, as run2459). Map 18 (East Indies), seed
+  12345. Disk 164 GB free before, 119 after the wait.
+- Filed with `filerun.py run2465 heldout27-row046-ranges5603` (linked). `rontrace.log` 1,518,593,920 bytes, and its
+  sums file 20,666,528. `rontrace.ranges` 6,861,616,596 bytes in 7 pieces, SHA-256
+  `290a3aed2783e6df36845117f5352213bb6f0d92c70ce7437e95e309464a7533`, compressed from 6.39 GiB to 0.86 GiB on disk
+  (`archive_compress.py`, this tree alone).
+- **Printed** (`print_ranges … item5245-row046-24000.rcx run2465/map-18 5604 5607 --all`): 5604 to 5606 agree. On
+  5607 who 6's group record 391 parts (`army` 0 ours, 1 theirs; `form` −1, 0; `ox`/`oy` 0/0, 47278/13254;
+  `order_num` 0, 1; `form_num` 0, 9), and so do the units, guys and world rows of its nine Slingers (`TypeIndex` 82).
+
+**What it holds**: row 46's first leaf, item 5252's (`docs/RECGAME.md` §131), and every line's ranges from 5603 to
+the close.

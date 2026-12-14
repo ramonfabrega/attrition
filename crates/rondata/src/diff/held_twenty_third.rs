@@ -1560,22 +1560,28 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // on 15901 (ours 587, the defeated team {5, 7}'s). Items stay on
         // 20332. On 16116 leaders record 5 (defeated who 5) parts on
         // `retargets` (+0x9f4): ours 0, theirs 1.
+        // Item 5251 (RECGAME §130): leaders 16116 -> 16944, the row's first
+        // parting 16116 -> units 16937. Both sides count one who-5 retarget
+        // on 16115 (1 and 1); `Leaders::process_all` zeroes `+0x9f4` only
+        // inside `leader_flags & 2`, so record 5 reads 1 both sides on 16116
+        // (ours 0). Items 20332 -> 20402 and cities 17002 -> 17042; groups
+        // 16965 -> 16961 and goods 18478 -> 17875, both behind units 16937.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                16937, 16953, 21684, 16938, 16950, 16965, 16938, 16116, 17056, 20332, 18869, 16941,
+                16937, 16955, 21684, 16938, 16950, 16961, 16938, 16946, 17043, 20402, 18636, 16941,
             ],
             first: &[
                 ("units", (16937, Some(2333688149), 3708961108)),
                 ("builds", (16938, Some(349128428), 2667071213)),
                 ("ammo", (16938, Some(1964944557), 849129245)),
                 ("deaths", (16950, Some(2394293453), 1999442410)),
-                ("groups", (16965, Some(271860136), 2767274320)),
+                ("groups", (16961, Some(390810031), 2374388117)),
                 ("guys", (16938, Some(2266745459), 1284491392)),
-                ("leaders", (16116, Some(2458220796), 3764615421)),
-                ("cities", (17002, Some(369040439), 2490047657)),
-                ("items", (20332, Some(1), 921044035)),
-                ("goods", (18478, Some(971858740), 1462068025)),
+                ("leaders", (16944, Some(285769987), 2864021761)),
+                ("cities", (17042, Some(2285378789), 2653559933)),
+                ("items", (20402, Some(1), 921044035)),
+                ("goods", (17875, Some(3143525156), 3242222308)),
                 ("world", (16941, Some(2462485279), 2824374451)),
             ],
             over: None,
