@@ -137,10 +137,16 @@ impl Sim {
         // `flags = new & 0x40 | old & 0xbf`: the detector bit is the type's,
         // the rest the old figure's (item 4735).
         let (idle_latch, cant_reach, attacking) = (old.idle_latch, old.cant_reach, old.attacking);
-        let (on_map, at, active, body) = (old.on_map, old.pos, old.alive(), old.movement.body.pos);
+        let (on_map, at, active, body) = (old.on_map, old.pos, old.open(), old.movement.body.pos);
         let guys: Vec<_> = old.guys.iter().map(|g| (g.stopped, g.turret)).collect();
         let n = &mut self.units[m];
         n.health = n.max_health - damage;
+        // **A copy past its hits is open all the same** (item 5247,
+        // `docs/RECGAME.md` §126): `flags` is the old figure's (`:59`,
+        // `:63`), whatever `damage` (`:54`) reads against the new owner's
+        // hits, so an active figure's copy at or under zero health is an
+        // open slot ([`crate::Unit::open_past_hits`]).
+        n.open_past_hits = active && n.health <= 0;
         n.damage_frac = frac;
         n.movement.facing = facing;
         // The copy is no `Guy::do_turn`: `guy_flags` (`+0x9a`) is outside

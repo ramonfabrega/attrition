@@ -160,16 +160,21 @@
 /// the human defeated (`defeated` 0x01, defeat type 0) on each. Row 98
 /// (run2451) is not over in ours by the original's close on 10975: it
 /// parts on 9155, and no slot is won or defeated in ours.
-/// Item 5249 (`docs/RECGAME.md` §128): (102, 105) -> (104, 105). Row 93
+/// Item 5247 (`docs/RECGAME.md` §126): (102, 105) -> (103, 105). Row 98 is
+/// whole on all twelve lines to the original's close on 10975 and over on
+/// its tick, 10976 (run2451), the human defeated (`defeated` 0x01, defeat
+/// type 0; `ENDS`: run2451 (0, 0, -1, -1) -> (0, 1, -1, 0)).
+/// Item 5249 (`docs/RECGAME.md` §128): (103, 105) -> (105, 105). Row 93
 /// (run2428) is over on its tick, 7475, by the world's end: Armageddon's
 /// count 60 of 60 on state 7474, `Game::defeat_all` at `process_victory`'s
 /// head, every seat defeated by type 8 and none won (`ENDS`: run2428 (0,
 /// 0, -1, -1) -> (0, 255, -1, 8)). Row 88 (run2439) is over on its tick,
 /// 6158 (6159 before): the human's capital `0/2000` falls on 6157 to the
 /// dead captor `1/106`, whose round theirs' `check_capture` takes with no
-/// liveness asked (`ENDS` unchanged, (0, 1, -1, 0)).
+/// liveness asked (`ENDS` unchanged, (0, 1, -1, 0)). Every game the
+/// original closes ends on its tick in ours.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (104, 105);
+pub(crate) const GAME_END: (usize, usize) = (105, 105);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -287,7 +292,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2448, 0, 1, -1, 0),
     (2449, 0, 1, -1, 0),
     (2450, 0, 1, -1, 0),
-    (2451, 0, 0, -1, -1),
+    (2451, 0, 1, -1, 0),
     (2453, 0, 1, -1, 0),
     (2454, 0, 1, -1, 0),
 ];

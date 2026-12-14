@@ -12536,7 +12536,9 @@ death. `Sim::slot_live`, `active` and `struck` (`combat/fight/stats.rs`) also re
 (`health ≤ 0`) while the old figure was active stays open, threaded and on the map. `check_hit`, `hit_target` and
 `struck` find it, and a blow kills it through the ordinary kill arm, with its deaths record, roll and counts. Killer:
 a bribed unit whose new owner's hits are under its damage is struck by a round landing on its point, and dies on
-that tick with a `dtype` 2 deaths record. The twenty-sixth joins `SPENT` at that landing.
+that tick with a `dtype` 2 deaths record. The twenty-sixth joins `SPENT` at that landing. **Built by item 5247 (§126)**, with one reader more than this
+paragraph names: `Objects::inc_time`'s own `flags & 1` gate, where the copy's figure spends one `set_anim` draw
+ahead of the round.
 
 **What is not established.** What theirs does with such a copy when no round meets it: whether `Unit::process` or
 anything else kills it, and whether the units line prints it with `damage` past `myhits`. The leaders words at
@@ -12601,12 +12603,50 @@ holds `Game+0x6e0`. The flags `0x42` test (bit 1 live, `0x40` defeated) is ours'
 writes. Whether `1/106` is the shooter of theirs' capturing round, and not another attacker that tick, rests on
 ours' call. The draws place theirs' capture in the round's arm but do not name the shooter.
 
-## 126. Reserved for the next item on the parity track
+## 126. Parity held out, twenty-sixth: row 98 from 9155, a swap's copy born past its hits is an open slot, built (item 5247)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Great Lakes, run2451, `item5241-row098-24000.rcx`, scored off run2455's ranges (9151 to the close). Built off §123's
+term, which item 5244 read at the address. **Score: row 98 is whole on all twelve lines to 10,976, the game's own
+close**, so the twenty-sixth comes 8 of 8 and joins `SPENT`. Held out goes 199 → 200 of 200 and `Parity:` 207 → 208
+of 208.
+
+**The rule.** This crate reads `SubObjectData::flags & 1` as `health > 0` (`Unit::alive`). The two part on one
+object: a `Unit::swap_team@006118d0` copy of an active figure, whose copied `damage` (`:54`) is at or past its new
+owner's hits. The copy takes the old record's `flags` but `0x40` (`:59`, `:63`) and is set down (`:77`), so it is
+open, threaded and on the map at `health ≤ 0`. `Unit::open_past_hits` carries that bit. `copy_figure` sets it
+(`active && health <= 0`), and `close_count` (`Unit::close`'s head) clears it. `Unit::open()` is `health > 0 ||
+open_past_hits`, and every reader that asks the slot's bit and never hit points reads it:
+
+| reader | the original's test | ours |
+|---|---|---|
+| `Ammo::check_hit`'s `find_unit@0065ca80` | vslots `+8` (`is_active`) and `+0xbc` (`is_on_map`) | `check_hit`'s filter |
+| `Sim::slot_live`, `active`, `struck` | `flags & 1` (`take_damage`'s head, `hit_target`, the splash walk) | the unit arm of each |
+| `Objects::inc_time@0065db70` | `(*(byte *)(obj + 8) & 1) != 0`, before vslots `+0xa0` and `+0x154` | `units_inc_time`'s gate |
+| `swap_team`'s own branch at `:72` | the copy's `flags & 1` | `copy_figure`'s `active` |
+
+The 304 other readers of `alive()` are unchanged. None of them is on this row's path.
+
+**The value diff, 9155.** Before the build, `print_ranges … run2455/map-14 9154 9155` printed 45 ranges (§123's
+table). With `check_hit`, `slot_live`, `active` and `struck` built, 12 ranges were left. Theirs' deaths record 25 was
+now made in ours, but its `cur_anim` read 17 against 18. Ammo slot 17's `land_x`/`land_y` read 3517/39917 against
+3460/40008, and five guys' `end_time`/`cur_anim` parted. So ours was one draw short. A probe (`RON_PROBE_5247`,
+committed and reverted whole) printed ours' sites on tick 9154. Ours spent 187 game-stream draws and theirs 188
+(`report.py … draws 9154`, the `game` rows). The one missing was a `Guy::set_anim+0x97a < Guy::inc_time+0x271`
+ahead of `Ammo::init`. Ours' `units_inc_time` marked `5/39` and skipped it on `!alive()`. With the inc_time gate on
+`open()`, ours spends 188 draws, `Unit::close+0xcb6` reads 46395 on both sides (odd, `cur_anim` 18), and
+`print_ranges … 9154 9160` prints **0 ranges differ**. The score test then read `agreed [10976; 12]`, `first []`.
+
+**Killer.** `a_bribed_copy_past_its_hits_dies_to_the_round_landing_on_its_point` (`combat/fight/tests.rs`): a
+bribe makes a copy at −24, its clock runs under `guys_inc_time`, `hit_target` refuses the closed target,
+`check_hit` finds the copy, and `land` kills it with one `dtype` 2 deaths record. It was mutated three times through
+`tools/mutate.py`, and each failed: `check_hit` back on `alive()` (at the `find_unit` assertion),
+`units_inc_time` back on `alive()` (at the clock assertion), and the open bit never set (at "open on the map").
+
+**What is not established.** Item 5244's parked 5244a stands: what theirs does with such a copy when no round meets
+it. In particular, whether `Unit::process` (whose gates this build leaves on `alive()`) runs for it, and whether the
+units line prints it. No capture on disk holds a copy that lived past its birth tick. The converse also stands: a
+copy of an *inactive* figure whose new hits exceed its damage is born with `health > 0`, and so reads as open here,
+where theirs' `flags & 1` is clear. That path is unchanged by this item and untested.
 
 ## 127. Reserved for the next item on the parity track
 
