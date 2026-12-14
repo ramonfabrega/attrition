@@ -1412,13 +1412,15 @@ pub(crate) const TWENTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // handed a gather on it. Who 0's Citizen `0/4` takes `GATHER` on its
         // dead Oil Well `0/2012` on 5402, so units 5402, guys 5403, world
         // 5410 and the rest -> whole; groups 5404 -> 11890, past run2446's
-        // ranges (to 11626).
+        // ranges (to 11626). Item 5243 (`docs/RECGAME.md` §122): an equal
+        // push onto an army's record is that record, uncopied. Who 5's
+        // Flamethrower `5/54`, pushed again onto army 10's slot 13 on 11889,
+        // keeps record 333's `stamp` 11805 (ours read 11889), so groups
+        // 11890 (agreeing 13481) -> whole: all twelve lines to 24,001.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 13481, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("groups", (11890, Some(3139386640), 4291378364))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

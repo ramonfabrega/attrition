@@ -12387,12 +12387,59 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 122. Reserved for the next item on the parity track
+## 122. Parity held out, twenty-fifth: row 28 from 11890, an equal push onto an army's record is that record (item 5243)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, the seventh age's start, run2436 (24,001 states), `item5230-row028-24000.rcx`, scored on run2456's
+ranges (11886 to 18906, the tracer's cap). No take: run2456 held the word.
+
+**The word, 11890, read whole.** `print_ranges … run2456/map-18 11886 11890 --all`: 11886 to 11889 agree, and on
+11890 one range parts: groups record 333 (who 5's pool slot 13), `stamp` ours 11889, theirs 11805. `--rec
+groups:333` over the block: the record lists `[54]` on every frame on both sides, and on 11890 both sides moved it
+alike, with `order_num` 1 → 2, `(ox, oy)` (59352, 29160) → (60504, 28104) and `o_angle` 307691520 → 562954240. So
+both sides issued the group a move on the tick from 11889, and only ours restamped it. Its member is `5/54`, a
+Flamethrower (TI 131, land, uid 578, 52 damage of 125), whose `orders_x/y` read (60504, 28104) on 11890 on both
+sides.
+
+**Who acted: ours.** A `#[track_caller]` probe on every stamp write (`RON_PROBE_5243`, committed and reverted whole)
+printed one on 11889: `GroupState::copied`, from `push_group_slot` under `push_group`, from
+`target_opportunity_in` under `do_damage_round`, `splash_strike` and `land`. That is `Unit::target_opportunity@005fffc0`'s
+move-to arm (`:442`–`:451`): a stack group of the unit alone, `Groups::push_group(who, g, 1)`, and `action_move_to`
+on the slot it answers. A second probe read the push's inputs. The list was `[3745]` (ours' index of `5/54`),
+`last_group[5]` 13, slot 13's live members `[3745]`, so `pool_slot_for` answered 13. The slot's record, though, is
+held by **army 10** (valid, `group.pool` 13), and no `Pushed` entry names it. On 11805 the Flamethrower was pushed
+alone onto army 10's emptied slot (§9.5's army arm, item 4906), so the army's list is `[3745]` and the record's
+`army` reads −1 (unlinked) on both sides.
+
+**The leaf.** `Groups::push_group@0070f9e0` calls `Group::equals_group@00708000` against
+`groups[last_group[who]]`, and when it answers yes it skips `get_open_slot` and `copy_group` (`copy_group` is the
+stamp's writer, `006fa690:19`). `equals_group` compares `who`, `get_num` (each side normalized when its `id` is not
+−1), `buildings` (`+0x49`) and the list, and never asks who holds the record. Ours' equal arm asked for a `Pushed`
+entry on the slot with the same list. With none (the record is the army's), the army arm below it also refused
+(`a.units.is_empty()` is false), and the push fell through to a new `Pushed` entry on slot 13, copied and stamped
+11889. That makes two records on one index where the original keeps one.
+
+**The build** (`Sim::push_group_slot`, `crate::groups::group::pool`). On the equal arm (`pool == last`), an army
+whose group holds the slot with the push's own list is the record reused: `g.army` is that army, nothing is copied or
+stamped. The `Pushed` arm's test is the same, by list. This is GROUPS' parked 4746a, and the twenty-fourth pass's
+group 15 row 9. That pass built the arm in 2026-10 for any holder and it parted golden chapter 41 at 732, before items 4746 and
+4906 made an army's slot one record. On this tree `chapter_forty_one_holds_to_the_golden_word` holds at its pinned
+word 1770. Killer: `an_equal_push_onto_an_army_s_record_keeps_it_unstamped` (`crate::groups::group::tests`): an army's
+emptied slot takes a lone unit's push on 11805, and the same unit is pushed again on 11889. Expected: one record on
+the slot, `stamp` 11805, the army's seat. `tools/mutate.py --edit` striking the army lookup (`false && a.valid`):
+exit 101, the test red with stamps `[11805, 11889]`, two records. Held.
+
+**The value diff.** `print_ranges … run2456/map-18 11886 18906` on the built tree: **0 ranges differ on
+11886..=18906**, where the base parted on 11890 (record 333 `stamp` ours 11889, theirs 11805).
+
+**The score** (`the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28`, 854 s, re-pinned with `repin_held.py --row 28`): row 28's groups, the one line not whole, go
+from 11890 (agreeing 13481; ours 3139386640, theirs 4291378364) to whole. **All twelve lines are whole to 24,001**, and the
+row has no first parting. The other seven rows are unchanged and green, so the twenty-fifth reads 8 of 8 by its pins.
+
+**What is not established.** The arm takes an army whose own list is the push's. `equals_group`'s `buildings`
+byte and the `get_num` after its normalize are read here only through `pool_members` (the live members). A push
+equal by live members to an army's record whose raw list still holds a dead unit takes neither of ours' equal arms,
+and no capture is shown to reach it. Golden chapter 41's October parting is not re-read. It holds here, and the
+arm that parted it was the broader one.
 
 ## 123. Reserved for the next item on the parity track
 
