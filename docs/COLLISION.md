@@ -3406,7 +3406,10 @@ int[8]`, and gaia's reverse word is zero, item 4711; item 5087 built it as
 Anything else falls through to step 4.
 
 **`LeaderData +0x9f4` is `retargets`** in the type record.
-`Leader::process@006b88b0` zeroes it at the head of each leader's frame.
+~~`Leader::process@006b88b0` zeroes it at the head of each leader's frame.~~
+`Leaders::process_all` zeroes it inline at the head of each **live**
+leader's slot, inside the `leader_flags & 2` gate, so a defeated leader's
+count is never zeroed again (item 5251, `docs/RECGAME.md` §130).
 `Leaders::process_all` runs before the objects (`Game::do_frame:199`
 against `:275`). The only other writer is `Unit::fight@005fd4d0`'s
 invalid-target tail, `LAB_005fdb9e`, which adds one after its search.

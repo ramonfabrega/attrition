@@ -12836,21 +12836,70 @@ draw parts it on the same frame, so it is not downstream of this word. The value
 15897 (`leader_flags` 65). Read on the way, not built: `Leaders::process_all@006ed2a0:18`–`:23` zeroes `+0x9f4`
 only inside its `leader_flags & 2` gate, inline (the standalone `Leader::process` that repeats the head has no reference
 in the executable). So theirs never zeroes a defeated leader's count. Ours zeroes every leader's at the frame's head (`core/frame.rs`, the income loop).
-That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
-0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.
-**The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
-defeated leader's unit that ours did not.** The reset's gate is owed too, and it shows from the frame after.
+~~That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
+0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.~~ It can,
+and it does: theirs' count first reads 1 on 16115, as ours' does (§130.1).
+~~**The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
+defeated leader's unit that ours did not.**~~ Measured false in §130.1: both sides count it on 16115. ~~The reset's gate is owed too, and it shows from the frame after.~~ The reset's gate
+is the whole parting, built in §130.2.
 
-**What is not established.** Which of who 5's units retargets on 16116 in theirs, and why ours' does not, is not read.
-That building the reset's `leader_flags & 2` gate moves nothing by itself on 16116 is argued from the order of the
-frame, not run.
+**What is not established.** ~~Which of who 5's units retargets on 16116 in theirs, and why ours' does not, is not read.~~
+Neither side retargets on 16116. Both count one on 16115, and the reset's gate alone parts the count (§130.1).
+~~That building the reset's `leader_flags & 2` gate moves nothing by itself on 16116 is argued from the order of the
+frame, not run.~~ Run: it moves the leaders line 16116 → 16944 (§130.4).
 
-## 130. Reserved for the next item on the parity track
+## 130. Parity held out, twenty-third: row 103 from 16116, a defeated leader's retarget count is never zeroed (item 5251)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**130.1 The direction, measured: both sides retarget on 16115.** `print_ranges … run2443/map-18 16110 16117 --rec
+leaders:5`, byte 2540 of `who..ally_mask` (`+0x9f4`, `retargets`), on the base:
+
+| state | 16110–16114 | 16115 | 16116 | 16117 |
+|---|---|---|---|---|
+| ours | 0 | 1 | 0 | 0 |
+| theirs | 0 | 1 | 1 | 1 |
+
+§129.4 read the 16116 parting as a retarget theirs made and ours did not. **That hypothesis is dead.** Both sides
+count one who-5 retarget on 16115, and both print 1 there. On 16116 ours zeroes the count at the frame's head and
+theirs does not. No unit acts differently, so §129.4's first question has no answer to find: the 16115 retarget is
+the same on both sides, and the units line agrees to 16937.
+
+**130.2 The build: the reset's gate.** The export has exactly two writers of `LeaderData +0x9f4`.
+`Unit::fight@005fd4d0:227` adds one. `Leaders::process_all@006ed2a0:23` writes 0 inline, inside the slot's
+`(*(byte *)list & 2) != 0` gate (`:18`). (`Leader::init` and the `HotKeyGroup` constructor write the offset of
+other types.) `Sim::tick`'s leader loop (`core/frame.rs`) now zeroes `retargets[who]` only when
+`!self.leaders.defeated[who]`. That is ours' `leader_flags & 2`, the same gate `pop_issues`, the jam-threat
+refresh and `gather` already sit behind. A defeated leader's count now only grows, so its surviving units meet
+`fight`'s search budget (`retargets > 10`) and the collision ladder's `< 10` once enough retargets have
+accumulated, as theirs do. `docs/COLLISION.md` §14's "zeroes it at the head of each leader's frame" is struck
+through and points here.
+
+**130.3 The killer.** `a_defeated_leader_s_retarget_count_outlives_the_frame_head` (`leaders/flag_bits_tests.rs`):
+leader 1 defeated, counts 3 and 1, one tick, `(0, 1)`. Mutated back to an unconditional reset (`tools/mutate.py`,
+`if !defeated` → `if true`), it exits 101: `left: (0, 0), right: (0, 1)`.
+
+**130.4 The score.** On the built tree record 5 reads 1 on both sides on 16115, 16116 and 16117, and 0 ranges
+differ over the window. `the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Leaders 16116 → 16944**, and the row's first parting 16116 → **units 16937**.
+- **Items 20332 → 20402.** §121.5's draw on 20332 no longer parts there, but 20332 lies behind 16937 now. Which
+  term moved it is not read.
+- Cities 17002 → 17042, builds agreeing 16953 → 16955.
+- **Groups 16965 → 16961 and goods 18478 → 17875 part earlier.** Both lie behind the row's first parting on
+  16937, and are named here as regressions by consequence.
+- Units 16937, ammo 16938, guys 16938, deaths 16950 and world 16941 do not move. Row 83 stays whole.
+
+**130.5 The next word, 16937.** `print_ranges … 16933 16937 --all`: one range parts. It is units record 31, who 5's
+slot 4481, `TypeIndex` 271, at (61992, 20352). Its `order.attack` `mandatory` reads ours 1, theirs 0, with
+`new_ord` 1 on both sides. Another defeated leader's unit takes a new attack order, and ours marks it mandatory.
+Its issuer is not read.
+
+**What is not established.** Which of who 5's units retargets on 16115 is not named, because both sides agree on it.
+Why items' 20332 parting moved to 20402 is not read either.
+
 
 ## 131. Reserved for the next item on the parity track
 

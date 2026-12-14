@@ -93,14 +93,21 @@ impl Sim {
         // a citizen that dies this frame was already paid for it.
         for who in 0..self.territory.players.len() {
             let player = u8::try_from(who).expect("too many players");
-            // `Leader::process@006b88b0`'s head: the frame's retarget
-            // count starts again at zero (`docs/COLLISION.md` §14).
-            self.combat.retargets[who] = 0;
+            // The frame's retarget count starts again at zero
+            // (`docs/COLLISION.md` §14), **for a live leader only**
+            // (item 5251, `docs/RECGAME.md` §130): `Leaders::process_all
+            // @006ed2a0:23` writes `+0x9f4` inside the slot's `leader_flags
+            // & 2` gate, so a defeated leader's count is never zeroed again
+            // and every retarget its surviving units make adds to it. Row
+            // 103's who 5 (defeated on 15897) counts one on 16115 both
+            // sides and reads 1 in theirs from 16116 on.
+            let defeated = self.leaders.defeated.get(who).copied().unwrap_or(false);
+            if !defeated {
+                self.combat.retargets[who] = 0;
+            }
             // And `pop_issues`, for a live leader only (`leader_flags & 2`,
             // `docs/LEADERS.md` §12.2): the frame's count of capped trains.
-            if !self.leaders.defeated.get(who).copied().unwrap_or(false)
-                && let Some(n) = self.leaders.pop_issues.get_mut(who)
-            {
+            if !defeated && let Some(n) = self.leaders.pop_issues.get_mut(who) {
                 *n = 0;
             }
             // And `leader_flags & 0x40000`, in the same gate
@@ -120,7 +127,7 @@ impl Sim {
             // defeated leader is paid nothing and its stale stats bits stay
             // raised (item 4521, run1771: computer 1, defeated on 5256,
             // holds `0x8000000` and its encrypted stock on 5257).
-            let live = !self.leaders.defeated.get(who).copied().unwrap_or(false);
+            let live = !defeated;
             if live {
                 if self.holdings_due(player, frame) {
                     self.assemble_holdings(player);

@@ -128,6 +128,25 @@ fn a_defeated_leader_s_stats_bits_stay_raised() {
     assert_eq!(word(&s, 1, 0x800_0000), 0x800_0000, "and rides the word");
 }
 
+/// **A defeated leader's retarget count is never zeroed again** (item 5251,
+/// `docs/RECGAME.md` §130): `Leaders::process_all@006ed2a0:23` writes
+/// `+0x9f4` 0 inside the slot's `leader_flags & 2` gate. Row 103's who 5,
+/// defeated on 15897, counts one retarget on 16115 both sides; theirs
+/// still reads 1 on 16116, where a reset at every head read 0.
+#[test]
+fn a_defeated_leader_s_retarget_count_outlives_the_frame_head() {
+    let mut s = sim();
+    s.defeat(1, crate::leaders::endgame::DEFEAT_CONQUEST, Some(0));
+    s.combat.retargets[0] = 3;
+    s.combat.retargets[1] = 1;
+    s.tick();
+    assert_eq!(
+        (s.combat.retargets[0], s.combat.retargets[1]),
+        (0, 1),
+        "the live leader's count starts again, the defeated one's stands"
+    );
+}
+
 /// A Forced March's bit (`leader_flags & 0x8000`) on the word.
 #[test]
 fn a_forced_march_rides_the_flags_word() {
