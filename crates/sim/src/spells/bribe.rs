@@ -52,14 +52,6 @@ impl Sim {
         if self.units[target].owner == a {
             return None;
         }
-        if std::env::var("RON_PROBE_5244").is_ok() {
-            let c = &self.units[caster];
-            eprintln!(
-                "PROBE5244 f{} bribe by {}/{} ti {} of {}/{}",
-                self.frame, c.owner, c.index, c.type_index, self.units[target].owner,
-                self.units[target].index
-            );
-        }
         self.tech[a as usize].bribes += 1;
         self.unit_swap_team(target, a)
     }
@@ -77,14 +69,6 @@ impl Sim {
             .or(self.units[head].ty)?;
         let pos = self.units[head].pos;
         let n = self.init_unit(a, rec, pos);
-        if std::env::var("RON_PROBE_5244").is_ok() {
-            let o = &self.units[head];
-            eprintln!(
-                "PROBE5244 f{} swap {}/{} -> {}/{} old hp {}/{} on_map {} new hp {}/{} rec {}",
-                self.frame, o.owner, o.index, a, self.units[n].index, o.health, o.max_health,
-                o.on_map, self.units[n].health, self.units[n].max_health, rec
-            );
-        }
         // The squads walked together, figure by figure.
         let (mut old, mut new) = (Some(head), Some(n));
         let mut olds = Vec::new();
@@ -121,13 +105,6 @@ impl Sim {
             cur = c;
         }
         debug_assert!(!olds.is_empty());
-        if std::env::var("RON_PROBE_5244").is_ok() {
-            let m = &self.units[n];
-            eprintln!(
-                "PROBE5244 f{} copy {}/{} hp {}/{} on_map {} pos {:?}",
-                self.frame, m.owner, m.index, m.health, m.max_health, m.on_map, m.pos
-            );
-        }
         Some(n)
     } // twin of Unit::swap_team
 
