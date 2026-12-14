@@ -12416,7 +12416,8 @@ with the build reverted (`tools/mutate.py --patch`, both arms) and one with it.
 fails on its own mutation and on no other: the walk's plane arm turned off (line 72), and the bit derived off
 the leader again (line 46).
 
-**121.4 The next word, 15901: the captor's `effective_pop`.** Leaders record 4, byte 2528 (`+0x9e0`,
+**121.4 The next word, 15901: ~~the captor's `effective_pop`~~ — the captor's `min_other_team_terr` (`+0x9e8`); the byte
+below counts from the range's `who`, `+0x8` (§127.1).** Leaders record 4, byte 2528 (`+0x9e0`,
 `effective_pop`): ours `0x4b` (75), theirs `0xc9` (201). It was hidden behind 15898: with both builds reverted
 the same byte parts on 15901. `production_ai@006c1960:17`–`:18` writes it as
 `queued_units + control (+0x940) + 1`. `control` agrees, so the 126 is in `Leader::queued_units@006ce000`. That
@@ -12428,7 +12429,8 @@ hypothesis is that a captured building's queue reaches theirs' count and not our
 first call site `0x9377eb`. That is 4,400 ticks after the new first parting, with every line but walls already
 parted by 18,869. It is downstream of 121.4, not a mechanism of this build.
 
-**What is not established.** That the 126 comes from captured queues (121.4). The `+0x8 & 1` gate is read as
+**What is not established.** ~~That the 126 comes from captured queues (121.4).~~ Answered by §127: the word is
+`min_other_team_terr`, and a captured building's queue is cleaned (§127.4). The `+0x8 & 1` gate is read as
 ours' `alive()`, and a carried or garrisoned unit's record is not separately checked (no unit of the capture's
 parts on it). The bit's other setters, `set_ai_control` and the console, are not carried, and no capture reaches
 either.
@@ -12648,12 +12650,53 @@ units line prints it. No capture on disk holds a copy that lived past its birth 
 copy of an *inactive* figure whose new hits exceed its damage is born with `health > 0`, and so reads as open here,
 where theirs' `flags & 1` is clear. That path is unchanged by this item and untested.
 
-## 127. Reserved for the next item on the parity track
+## 127. Parity held out, twenty-third: row 103 from 15901, the census's territory loop admits a defeated leader (item 5248, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, read off run2443's ranges. **No build: the first act ended past
+the context cap (DECISIONS 134 §9).** It names the leaf at the address with both sides' values, and the build is the
+next item's.
+
+**127.1 The word is `min_other_team_terr`, not `effective_pop`.** `print_ranges … run2443/map-18 15901 15901`: one
+range parts, leaders record 4, `who..ally_mask` byte 2528, ours `0x4b`, theirs `0xc9`. The range opens on `who`
+(`+0x8`; record 4's first word reads 4), so byte 2528 is `+0x9e8`, `min_other_team_terr`, a 4-byte word: ours 587,
+theirs 713. §121.4 read the byte as `+0x9e0` (`effective_pop`), and its premise and hypothesis fall with that.
+`effective_pop` agrees on every record. Neither side has written it since 10202, because ours' only toggle is the file's `toggled`
+package on 10202 (a stream probe printed one) and `production_ai@006c1960:15` bails on `ai_off` before its write.
+
+| record | `territory` (`+0x9d8`) | `my_team_terr` (`+0x9ec`) | `min_other_team_terr` on 15901, ours / theirs | `leader_flags` |
+|---|---|---|---|---|
+| who 0, 2 | 268, 445 | 713 | 587 / 587 | 7, 3 |
+| who 1, 3 | 264, 708 | 972 | 587 / 587 | 3 |
+| **who 4**, 6 | 558, 819 | 1377 | **587 / 713**, 587 / 587 | 3 |
+| who 5 (`defeated_by` 4), 7 (`defeated_by` 6) | 525, 62 | 587 | 713 / 713 | 65 |
+
+Both sides agree on every field above on 15900. Who 5 fell to who 4 on 15897. Who 4's sweep runs on 15900 in ours,
+and its step machine is armed on 15901.
+
+**127.2 The leaf: `plan_strategy`'s territory loop reads `leader_flags & 2`.** `Leader::plan_strategy@006b9620:159`–`:181`
+zeroes `+0x9e4` and `+0x9e8`, then walks all eight leaders. It admits leader `i` when `i != who`, `leader_flags & 2`
+is set, its `who` differs, and the two are not allied both ways (`+0x74[who] != 2 || +0x74[i] != 2`). Then it folds
+`get_team_terr` into the max (`other_team_terr`) and the min (`min_other_team_terr`, where 0 means unset).
+`Leader::defeat@006ecb00` writes `leader_flags = (f & ~2) | 0x40`, so a defeated leader leaves the loop. Who 5 and who 7
+print 65. Ours' `Sim::census_territory` (`ai/ai_census.rs`) keeps item 368's reading: every leader the roster holds,
+with no flags test. That reading held until a defeat. Ours folds team {5, 7}'s 587 into who 4's minimum; theirs stops
+at {0, 2}'s 713. `other_team_terr` is the max, and {4, 6} is who 4's own team, so who 4's max (972) is not touched here.
+
+**127.3 The build owed.** In `census_territory`, skip `i` when `self.leaders.defeated[i]`. That is ours' `leader_flags
+& 2` (`checksum/leaders.rs`, `leader_flag_words`: bit 2 is `!defeated`, and an unseated slot holds `0x2000000` alone). The
+skip covers both folds. Killer: two computer teams and a third team, one of whose leaders is defeated. The sweep
+after the defeat reads `min_other_team_terr` as the live team's, not the defeated team's smaller one. `get_team_terr@006d62e0`'s
+ally test reads `leader_flags & 1`, which a defeat keeps, so `team_terr` is unchanged.
+
+**127.4 Read on the way, no score.** A captured building's queue is not carried. `Build::swap_team@00628210` calls
+`clean_queue(this, 1)` on any building that is not a library (`is(0x1b3)`), and the captor's copy is a fresh
+`Objects::init_build` (`Wall::swap_team@00640c00`), whose `BuildData` writes `queued` 0. `Leader::queued_units@006ce000` loops over
+`BuildData::queued` (`+0x82`, a byte) and reads entries bounded by `build_queue.queue_size` (`+0x88`), with
+`TYPE_NONE` past it. It sums `UnitTypeData::control_cost` (`+0x2f0`), which ours reads as `price.pop`.
+
+**What is not established.** Items' parting on 20332 (§121.5) is not re-read against this word. That the build moves
+the row's first parting past 15901 is a supposition: no build was run. `team_style == 7`'s neutral arm and frame 0's
+team arm of `get_team_terr` stay the seam `team_terr` names.
 
 ## 128. Reserved for the next item on the parity track
 
