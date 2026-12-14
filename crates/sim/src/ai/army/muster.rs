@@ -524,11 +524,6 @@ impl MusterView for SimMuster<'_> {
                 self.sim.frame, self.slot, e.b.map(|b| (self.sim.buildings[b].owner, self.sim.buildings[b].index)), p, p.cell(), e.damaged, e.under_attack,
                 self.sim.nearest_enemy_attacker_in(self.who, p, 0x900, land).map(|u| (self.sim.units[u].owner, self.sim.units[u].index, self.sim.units[u].pos, self.sim.units[u].pos.cell()))
             );
-            for (j, e) in self.elems.iter().enumerate() {
-                let b = e.b.map(|b| (self.sim.buildings[b].owner, self.sim.buildings[b].index, self.sim.buildings[b].hits, self.sim.buildings[b].health, self.sim.buildings[b].active));
-                let n = self.sim.nearest_enemy_attacker_in(self.who, e.pos, 0x900, land).map(|u| (self.sim.units[u].owner, self.sim.units[u].index, self.sim.units[u].pos.cell()));
-                eprintln!("  E5253 {j} b {b:?} pos {:?} cell {:?} damaged {} ua {} nearest {n:?}", e.pos, e.pos.cell(), e.damaged, e.under_attack);
-            }
             for k in 0..self.sim.units.len() {
                 let u = &self.sim.units[k];
                 if !u.alive() || !u.on_map || u.is_gaia() || u.owner >= crate::world::PLAYER_SLOTS || !self.sim.is_enemy(self.who, u.owner) {
