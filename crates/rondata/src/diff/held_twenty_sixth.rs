@@ -1439,7 +1439,21 @@ pub(crate) const TWENTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5247 (`docs/RECGAME.md` §126): a swap's copy born past its
+        // hits is an open slot. On the tick from 9154, who 5's bribe of who
+        // 2's AA Battery `2/66` (6 of 180) makes the copy `5/39` at -24 of
+        // 150. Its figure runs its clock (`Objects::inc_time`'s `flags & 1`,
+        // one `set_anim` draw), and slot 10's round on `2/66`'s point finds
+        // it (`check_hit`'s `find_unit`) and kills it: deaths record 25,
+        // `cur_anim` 18. Units, ammo, deaths, guys, leaders and world 9155,
+        // builds 9158, cities 9170, groups 9174, goods 10041 and items 9821
+        // -> whole: all twelve lines to 10,976, the game's own close.
+        moved: Some(super::held_out::Score {
+            states: 10976,
+            agreed: [10976; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2452: row 118
     Some(super::held_out::FirstScore {
