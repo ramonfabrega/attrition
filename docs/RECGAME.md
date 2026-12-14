@@ -13085,12 +13085,55 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 136. Reserved for the next item on the parity track
+## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**136.1 The issuer, ours.** A `#[track_caller]` probe on `Sim::add_attack_order` (one commit, reverted whole) over
+ours' frame 16936, which the dump prints as state 16937: who 5's units take attack orders through
+`nearby_add_order` (`orders/attack.rs`, `find_nearby_target`'s add), every one with `mandatory` 0 except `5/31`'s,
+on Building 589, `QUEUE_NEW`, `mandatory` 1. The 1 is `nearby_siege_city`'s, the siege-city arm of §368.1 in
+`docs/AI.md` (item 3744). Ours' arm asked `ai_driven(5)`, the leader's `leader_flags & 4`, which a defeat does not
+change.
+
+**136.2 Theirs' arm, read off the listing.** `find_nearby_target@00648da0`'s siege-city arm writes the add's
+`mandatory` 0 at `64992a` and 1 at `649a2d`. Between them it makes four tests: the group's `member(o, who, 1)`
+(`649992`), the type's vslot `+0x10c` (`6499bd`), **`6499e6: testl $0x40000, 0x68(unit)`**, and the find's vslot
+`+0x1c` and `flags & 0x20` (`649a04`, `649a1b`). The third test reads the **unit's** `unit_masks`, which
+`Leader::defeat@006ecb00`'s unit walk clears on every unit alive at the defeat (§121, item 5242,
+`Sim::unit_ai_bit`). The leader's flags are never read there.
+
+**136.3 Both sides' values on 16937.** Units record 31 is who 5's `o` 31: slot 4481, `TypeIndex` 271 (the Howitzer;
+siege, `unit_masks & 0x80000` packed), at (61992, 20352). Who 5 has been defeated since 15897. Its `unit_masks`
+reads `0x80001` (524289) on both sides, so `0x40000` is clear. Theirs fails `6499e6`, so `mandatory` stays 0 and
+the army is not re-pointed. Ours read 1. `order.attack`: `mandatory` ours 1, theirs 0, `new_ord` 1 on both sides.
+
+**136.4 The build.** `nearby_siege_city` asks `unit_ai_bit(u)` where it asked `ai_driven(who)`. Its killer is a
+`bit cleared` case in `a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster`
+(`cities_tests.rs`): a computer's siege unit whose `ai_bit_cleared` is set adds the city with `mandatory` 0 and
+leaves its army's target and muster alone. Mutated back to `ai_driven(who)` (`tools/mutate.py`), the test exits 101
+with `bit cleared`, `left: true, right: false`.
+
+**136.5 The score.** On the built tree, `print_ranges … run2443/map-18 16933 16950 --all` agrees on 16933 to 16949.
+`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103` is re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Units 16937 → 16950**, the row's first parting. The units sum agrees to 17127.
+- **Items 20402 → whole to 21684.**
+- Leaders 16944 → 17216, groups 16961 → 17239, goods 17875 → 18478 (§130.4's regression by consequence is
+  undone), world 16941 → 17212, cities 17042 → 17216, builds, ammo and guys 16938 → 17209, deaths 16950 → 17273.
+- Row 83 stays whole.
+
+**136.6 The next word, 16950.** One range parts. It is units record 114, who 4's slot 1586, `TypeIndex` 283, at
+(62328, 23976): `targeted` ours 2, theirs 1. `targeted` has one writer that adds, `find_nearby_target`'s bump on
+its winner (`docs/COMBAT.md` §33). One more unit picked it in ours, or one decay quartered it in theirs. On 16936
+ours' who 5 `o 59` and `o 50` took attack orders on who 4's units 1586 and 4198. Which side acted is not read.
+
+**What is not established.** Three other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`), its respond radius (the same file's
+`SEAM`), and `guard_leash` (`combat/fight/target_valid.rs`). They differ from theirs only on a defeated leader's
+surviving units. None has parted on a capture, and none is built (item 5257's journal, 5257a).
 
 ## 137. Reserved for the next item on the parity track
 
