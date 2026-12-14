@@ -1507,12 +1507,16 @@ pub(crate) const TWENTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         // Item 5234 (RECGAME §113): world 12523 -> whole. Who 6's Space
         // Program 6/2029 (TI 542) is handed to who 1 as 1/2114 on 12523,
         // and its close resyncs the fog, as row 103's 7/2003 does.
+        // Item 5239 (RECGAME §118): leaders 16772 -> whole, the row whole,
+        // 20236 of 20236 on every line. Who 5 takes a capital on 16771 under
+        // `TEAM_STYLE 1`; `capture_city@00733380:834`-`:880` pays the first
+        // capital `CAPITAL_PLUNDER_ASSASSIN x max(1, defeated seats)`, 500
+        // of each good but Knowledge, where ours floored a base of 650 at
+        // 500 (bucket[0] 13251 theirs, 13401 ours on 16772).
         moved: Some(super::held_out::Score {
             states: 20236,
-            agreed: [
-                20236, 20236, 20236, 20236, 20236, 20236, 20236, 16772, 20236, 20236, 20236, 20236,
-            ],
-            first: &[("leaders", (16772, Some(3796884927), 1292099277))],
+            agreed: [20236; 12],
+            first: &[],
             over: None,
         }),
     }),

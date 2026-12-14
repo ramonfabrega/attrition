@@ -12145,26 +12145,180 @@ human-with-the-cheat-off assert (`mutation: held — zsh exited 101`), the only 
 carrying `0x40000`, and they take the tail. No lobby this crate mints seats one, so `unit_ai_bit` answers false for
 every human's unit (the `SEAM` at the gate).
 
-## 117. Reserved for the next item on the parity track
+## 117. Parity held out, twenty-third: row 103 from 15898, a conquered player's planes die and its later units keep the AI bit (item 5238, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, read off run2443's ranges (§107). **No build: the first act
+ended at the context cap (DECISIONS 134 §9).** It names two leaves on one tick, both read at the address with both
+sides' values, and the build is the next item's.
 
-## 118. Reserved for the next item on the parity track
+**The word, 15898.** `print_ranges … run2443/map-18 15894 15898`: 15894 to 15897 agree, and 39 ranges part on
+15898. On tick 15897 who 4 captures who 5's last city: every who 5 building leaves and 33 come up as who 4's
+(`--rec builds:-1` over 15897 and 15898, both sides equal). Theirs' trace dates it: `Cities::capture_city`,
+`Leader::lost_a_city`, `Player::lose` and `process_victory` are the frame's first draws (`report.py … draws 15897`,
+138 draws). Who 5 is defeated, type 0, by the capture.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+| record | field | ours | theirs |
+|---|---|---|---|
+| units, who 5 `o` 69 (Fighter, TI 289, air; uid 319, `myhits` 138, `damage` 80, orders STRAFE then AIR_PATROL on 15897) | the record | stands, `z` 1656 | gone, no deaths record |
+| units, who 4 `o` 148 (TI 109, the Fighter's cell neighbour) | `down`, `down_who` | 69, 5 | −1, 0 |
+| units, who 5 `o` 7 (Transport Freighter, TI 322, carrying `5/11`; born on tick 15897) | `unit_masks` | `0x0` | `0x40000` |
+| leaders, who 5 | `move_orders_issued` (`+0x934`), `column_orders_issued` (`+0x938`) | 0x48, 0x52 | 0x47, 0x51 |
+| the same | `combat_units` (`+0xa04`), `num_units[235]` (`+0x5938`) | 1, 1 | 0, 0 |
+| guys | who 5's figure 69 and the records after it | the Fighter's figure | shifted by one |
+| ammo record 6 (owner 4 `o` 98 at who 2 `ox` 32, launched on tick 15897) | `land_x`, `land_y` | 3916, 42505 | 3911, 42508 |
 
-## 119. Reserved for the next item on the parity track
+**Leaf one: a conquered player's planes die.** `Leader::defeat@006ecb00:104`–`:125` (the listing `6ecc30`–`6eccad`)
+walks `o` from 0 to `unit_mark[who]`. A record whose `+0x8 & 1` is set asks vslot `+0xc0`, `UnitData::is_plane`. A
+plane takes vslot `+0x158`, `Unit::die@0060eda0` → `Object::die(0, −1, 0)`: `dtype` 0, no draw and no deaths
+record. Any other unit takes `Unit::clear_orders`. Every visited unit then loses `unit_masks & 0x40000`
+(`6ecc9b`). The walk reads `objects.lists[who][o]` (`objects` at `0xc0ab70`) for the gate and
+`units.lists[who][o]` (`units` at `0xc0aeb0`, the PDB's `S_GDATA32`) for the unit. `Units::make_valid@0061a960`
+sizes the second list by `o`, so both name the same unit. Ours: `Sim::resign` already carries this walk
+(`leaders/resign.rs`: `is_plane` → `die_quietly`), but `Sim::defeat` (`cities/city.rs`), the captor's path, clears
+every unit's orders and kills no plane. So `5/69` flies on in ours.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Leaf two: the AI bit is `init`'s, not the leader's.** `unit_masks & 0x40000` has three setters in the executable:
+`Unit::init@00612100` (`612dc1`, when `leader_flags & 0xc` is not 4), `Unit::set_ai_control` (`605209`), and the
+console. Its clears are `set_ai_control` and the defeat walk above. `Unit::swap_team@006118d0` keeps the new record's
+own bit (`611a19`) and copies the rest from the old record (`611a31`). Nothing clears the bit on a unit born after
+its leader's defeat. Who 5's `5/7` is born on tick 15897, after the capture's defeat: who 5's `5/11` boards a
+Transport Freighter, and `5/7` was absent on 15897. Theirs prints it with `0x40000`. Ours derives the bit as
+`ai_driven && !defeated` (`Sim::unit_ai_bit`, `units/think/scout.rs`), so it reads 0 there.
+
+**The rest follows from these two, unproven.** `4/148`'s `down` is the Fighter in the same cell. The leader's
+`combat_units` and `num_units[235]` count the Fighter. Ammo record 6 is aimed with theirs' draws 113 and 114 on the
+tick, and its landing parts by a few units. Ours' draws on the tick were not counted (no probe ran). The hypothesis is
+that the surviving Fighter's flight draws ahead of the aim in ours. The two order counters and the guys' `cur_anim`
+and `end_time` on `1/37` and `5/60` are not traced to either leaf.
+
+**The build owed.** Share `resign`'s unit walk with `defeat` (live units only: plane → `die_quietly`, else
+`clear_orders`). Store the AI bit on the unit: set at birth off `ai_driven(owner)`, cleared by the defeat walk on the
+units it visits, and taken from the new owner at a swap. Then `unit_ai_bit` reads the unit, and its 24 sites move
+with it. A killer for each: a captured last city kills an airborne plane of the loser's, and a unit the loser makes
+after the capture keeps the bit.
+
+**What is not established.** Ours' draw count on tick 15897. Whether `+0x8 & 1` leaves out a garrisoned or carried
+unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). `Unit::set_type`'s call into
+`init` would set the bit again on an upgrade after a defeat, and no capture shows one. Ours' `resign` derives the
+bit too, so a resign's later births carry the same gap.
+
+## 118. Parity held out, twenty-fourth: row 133 from 16772, a locked-teams capital pays its plunder per defeated seat (item 5239)
+
+**Row 133 is whole: leaders 16772 → 20,236 of 20,236, and every one of the twelve lines agrees to the original's
+close.** Its whole lines go 11 → 12. Re-pinned with `repin_held.py --row 133 --write`. Read off run2445, §118's own
+take (`RNG_FROM=16768`, every line to the original's close on 20235; `docs/RUNS.md`).
+
+**The value diff, 16772** (`print_ranges … item5218-row133-24000.rcx run2445/map-7 16768 16773 --all`, then
+`--rec leaders:5` over 16771 and 16772): 16769 to 16771 agree on every line. On 16772 leaders record 5 parts on five
+of its 62 `LeaderDataEncrypt` words, `bucket[g]` for Food, Timber, Wealth, Metal and Oil (goods 0, 1, 2, 4, 5), and
+on nothing else:
+
+| good | 16771, both | 16772 ours | 16772 theirs |
+|---|---|---|---|
+| Food | 12749 | 13401 | 13251 |
+| Timber | 16304 | 16956 | 16806 |
+| Wealth | 13252 | 13904 | 13754 |
+| Knowledge | 2449 | 2449 | 2449 |
+| Metal | 10693 | 11344 | 11194 |
+| Oil | 25623 | 26275 | 26125 |
+
+Every `leftover`, `income` and `rate` agrees. A gain the same size in every good but Knowledge is no income. It is
+`capture_city`'s first-capital plunder, which pays exactly those goods (§8.3 of `docs/CITIES.md`). Ours paid 650, and
+theirs 500.
+
+**What the trace says happened.** The take's coverage (`report.py … coverage 16770 16771 16772`) has
+`Leader::lost_capital` entered for the first time in the game on 16771 and `Game::retake_capital` on 16772. Who 5
+took a capital on the tick from 16771. The loser's `lost_capital_*` leaves, the cities line and the builds line agree
+on both sides, so the captured city, its level and its members are one city on both sides. The difference is in how
+the base was turned into a payment.
+
+**Which side acted: both, on different arms.** `capture_city@00733380:653`–`:654` sends a capital whose loser is not
+yet marked `0x400000` to the first-capital arm, unless `local_88` (the Persians) or `team_style == 3`. That arm
+(`:833`–`:880`) marks the loser and then branches on the game's team style:
+
+- styles 1, 2 and 9: `local_28 = CAPITAL_PLUNDER_ASSASSIN × max(1, n)`, where `n` counts the eight slots whose
+  `leader_flags & 3 == 1` (a seated slot with the live bit cleared, which only `Leader::defeat` does);
+- every other style: `local_28 = max(local_28, CAPITAL_PLUNDER)`.
+
+`Constants::init@00569a90` loads `capital_plunder_assassin` from `CAPITAL_PLUNDER`'s own key (`+0x9b14`, read twice),
+so both are 500. The take's `gamelog_p.txt` reads `TEAM_STYLE 1`. Ours had only the floor:
+`max(650, 500) = 650` against theirs' `500 × 1`. The base of 650 is the head's (`capture_view`: 100 per level above
+one plus 25 per swapped member), and it agrees with the original's, because the cities line does.
+
+`docs/CITIES.md` §12 had the arm as `max(1, live nations)`. The walk subtracts each `& 3 == 1` slot from
+`num_nations` and then takes `num_nations` less that, so the count is the defeated seats. A count of live nations
+here would have paid 3,500.
+
+**Built.** `Sim::plunder_on_capture` (`crates/sim/src/cities/capture.rs`): the first-capital arm needs
+`team_style != 3`, and on styles 1, 2 and 9 its base is `capital_plunder × max(1, Sim::defeated_seats())`.
+**Test**: `a_locked_teams_capital_pays_its_plunder_per_defeated_seat` (sim, `cities_tests.rs`). **Mutations**
+(`tools/mutate.py`), each `held — zsh exited 101`:
+
+- styles 1, 2 and 9 never matched: red at (650, 500), "nobody defeated";
+- the count replaced by 1: red at (500, 1000), "two defeated";
+- the floor of one dropped: red at (0, 500);
+- the style-3 gate dropped: red at the loser's mark, (650, true) against (650, false).
+
+**The value diff on the built tree**: `print_ranges … run2445/map-7 16768 16800`, 0 ranges. The score test,
+`the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153`, prints `agreed [20236; 12] first []`.
+
+**How confident.** For style 1 with none or one seat defeated, the value diff and the listing say the same thing. The
+listing alone gives the count's sign and the floor of one. Style 3 rests on the reading.
+
+**What is not established.**
+- A style-1 capital taken with two or more seats defeated: no capture on disk.
+- Team style 3's plain arm for a capital: no capture on disk.
+- The Persians' `local_88` conjunct, still not built (`docs/CITIES.md` §12).
+
+**The next word**: none on row 133. The row is whole to the original's close.
+
+## 119. Parity held out, twenty-fifth: row 28 from 5402, a builder whose site died is handed a gather on it (item 5240)
+
+East Indies, the seventh age's start, run2436 (24,001 states), `item5230-row028-24000.rcx`, scored on run2446's
+ranges (5398 to 11626, the tracer's cap). The twenty-fifth's first leaf: it joins `SPENT` here.
+
+**The word, 5402, read whole.** `print_ranges … run2446/map-18 5398 5402`: 5399 to 5401 agree, and on 5402 eight
+ranges part, all on one record: who 0's Citizen `0/4` (uid 11, TI 50, land, human-owned). On 5401 both sides hold
+one order, `BUILD_AT` (6) on `0/2012` (uid 37), flags 4, and `unit_masks` `0x40c`. On 5402 theirs holds `GATHER` (7)
+on the same `0/2012`, flags 0, its body tile (−1, −1), type 421, wait 0, `goto_build` 1, `non_flat` 0, `dist_mod` 0,
+and `unit_masks` `0xc`. Ours holds no order and keeps `0x40c`. The solve's sums (§110: `da 2475`, 933 records
+changed, no fit) were the walk's, not this frame's parting.
+
+**The direction.** `0/2012` is an Oil Well (TI 421), unbuilt (`job_counter` 16025 of 42000), damaged 281 of 800,
+at (23424, 59520) on 5400. It is gone from the builds line on 5401 on both sides: who 0's buildings 13 → 12, uid 37
+printed nowhere. So the site died on 5401 alike, and on 5402 the builder's `Unit::do_build@005eebf0` takes its
+dead-site arm on both sides: the object's vslot `+0xc` answers 0, `kill_current_order`, and, with no order behind
+it, `build_done(ox, who, unit_gather_respond_range · 0xc0)`. Theirs acted in that call, and ours did not.
+
+**The leaf.** `Unit::build_done@00603bf0`'s tail (`00603d14` on, past the human's build, gather and repair
+searches, none of which a stance-0 Citizen's empty search took) asks `ox >= 0` and that the order's player is the
+unit's. It then reads the object in `objects[who][ox]` by its data alone: vslot `+0xac`'s type `+0x90` (a
+gatherer), `+0x144(0x1a4, 1)` and `+0x144(0x1a6, 1)` (not a University or an Oil Platform), and
+`BuildData::num_gatherers` under `gather_max` (`+0x80`). That gives `add_gather_order(ox, QUEUE_NEW, 0)`. **No
+test of the object's life is on the path.** `add_gather_order@0061a5c0` reads the dead slot as well: its uid (`+0x30`)
+and type (`+0x18 → +4`) into the order, and its type's `+0x94` (flat) for `dist_mod`. Its `61a5f7` takes `0x400` off.
+Ours' tail (`Sim::build_done`, `crate::orders::jobs`) asked `bd.alive && bd.owner == who`; the `alive` was ours alone.
+
+**The build.** `bd.alive` is struck from the tail; `bd.owner == who` stands for the order's player test, since a
+dead building keeps its owner. Killer: `a_builder_whose_site_died_is_handed_a_gather_on_it`
+(`crate::orders::all_gathering_tests`). A stance-3 human builder, whose only arm is the tail, is handed `GATHER` with
+`goto_build` on a dead gather-type site, and loses `was_builder`; another player's slot lays nothing.
+`tools/mutate.py --edit` putting `bd.alive` back: exit 101, the test red on its first assertion. Held.
+
+**The value diff.** `print_ranges … run2446/map-18 5398 12000` on the built tree: **0 ranges differ on
+5398..=11626**, where the base parted on 5402 (`unit_masks` ours 1036 theirs 12, `orders.count` ours 0 theirs 1,
+and theirs' order's five ranges alone).
+
+**The score** (`the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28`, re-pinned with `repin_held.py
+--row 28`): row 28's units 5402, guys 5403, world 5410, ammo and deaths 5427, leaders 5431, builds 5436, cities
+5437, goods 5509 and items 6206 all go whole to 24,001. Groups 5404 → 11890 (agreeing 5427 → 13481; ours
+3139386640, theirs 4291378364 there). Eleven of twelve lines whole; the row's first parting is groups on 11890,
+past run2446's ranges, so its next leaf needs a ranges take from 11886.
+
+**What is not established.** The dead slot is read as the building record ours keeps; the original's slot after a
+death is the dead object until `objects` reuses it, and no capture shows a builder's site reused within the frames
+between its death and the builder's next think. What the gather on a corpse does on the frames after is diffed only
+as far as run2446's ranges reach (11626), where both sides agree.
 
 ## 120. Reserved for the next item on the parity track
 

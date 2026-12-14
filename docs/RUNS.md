@@ -50687,6 +50687,25 @@ golden_capture.sh` and waited on with `waitrun.sh` in the background; `away.sh` 
   `order.type` 1 then 13 (`MOVE_TO`, `REPAIR` on `3/2057`) ours, 7 (`GATHER` on `3/2030`) theirs; `gather_down` −1
   ours, 194 theirs; and builds record 2030's `gather_down` 194 ours, 2 theirs. Item 5228's.
 
+## run2445 — parity held out, twenty-fourth, row 133's file from 16768 to the original's close with every line's ranges (2026-12-13, item 5239, `att-5239`)
+
+`docs/journal/2026-12-13-item-5239.md`, `docs/RECGAME.md` §118. **What the disk could not answer**: run2433's ranges
+end at 12748, and item 5234 moved row 133 to leaders on 16772, where run2430 holds sums only. The take:
+`tools/pass_takes.sh` with one row (`run2445 item5218-row133-24000.rcx 20235 16772`): `--end-frame 20235
+--allow-early-end`, `RNG_FROM=16768`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=3600`. Pool lane 1, 16:27:52 to 17:01:51
+(−05:00), `waitrun.sh` exit 0, receipt `last_frame` 20235, no relaunch. `away.sh` read 18,014 s idle before the launch.
+Disk 115 GB free before, 105 after, 111 after filing. Map 7 (Great Sahara), seed 12345, `TEAM_STYLE 1`.
+
+- `rontrace.ranges` 12,231,258,236 bytes in 12 pieces (1.62 GiB on disk after `filerun.py`), SHA-256
+  `242ef556590ce5461b82dfcab3b7ea87d275b8bb88cad8ab69418784905e9491`, every line on states 16768 to the close;
+  `rontrace.log` 5,144,099,264 bytes, and its sums file 21,588,384.
+- `takes_agree.py --of run2445`: against run2430 and run2433, 20,236 frames shared, agreeing on every one to 20234.
+- Filed with `filerun.py run2445 heldout24-row133-ranges-16768` (linked).
+- **Printed** (`print_ranges … item5218-row133-24000.rcx run2445/map-7 16768 16773 --all`): 16769 to 16771 agree on
+  every line. On 16772 leaders record 5 parts on `bucket[g]` for every good but Knowledge, 150 higher in ours (Food
+  13401 ours, 13251 theirs): who 5's first-capital plunder, taken on 16771 (`report.py … coverage`:
+  `Leader::lost_capital` first entered on 16771). Item 5239's.
+
 ## run2423 — parity held out, twenty-third, row 103's file to 6,590, a packet at logger frame 6582 (2026-12-13, item 5224, `att-5224`)
 
 `docs/journal/2026-12-13-item-5224.md`, `docs/RECGAME.md` §103. **What the disk could not answer**: run2420's ranges
@@ -50898,6 +50917,25 @@ Disk 156 GB free before, 141 after. Map 18, seed 12345.
   who 6's and who 7's bits. Who 7 is defeated by who 6 on the frame on both sides (leaders `flags` 3 → 65,
   `defeated_by` 6). Item 5231's.
 - Filed with `filerun.py run2443 heldout23-row103-ranges-15420` (linked).
+
+## run2446 — parity held out, twenty-fifth, row 28's file from 5398 with every line's ranges, to the tracer's cap (2026-12-13, item 5240, `att-5240`)
+
+`docs/journal/2026-12-13-item-5240.md`, `docs/RECGAME.md` §119. **What the disk could not answer**: run2436 holds row
+28's sums alone, and item 5230 left the row at 5402 on units with no one- or two-byte fit. The take:
+`~/Library/Caches/attrition/gates/item-5240/take.sh`, item 5229's line on `item5230-row028-24000.rcx`:
+`--end-frame 24000 --allow-early-end`, `RNG_FROM=5398`, `RNG_MASK=0xfff`, `RON_LANE_WAIT=3600`. Pool lane 2,
+16:27:53 to 16:59:41 (−05:00), `waitrun.sh` exit 0, receipt `last_frame` 24000, no relaunch, page faults 0.
+`away.sh` exited 0 before the launch. Disk 124 GB free before, 94 after the game, 106 after the compression. Map 18.
+
+- `rontrace.ranges` 21,472,850,732 bytes, SHA-256 `0680f74ac4b3d06fe9d7aee1727ebf078df5a2435843d906a212b3f4a9869b08`,
+  from trace frame 5398 to 11626, where the tracer's 20 GiB cap ends it; in 20 pieces and compressed (20.00 GiB on
+  disk before, 2.67 GiB after). `rontrace.log` 5,016,891,232 bytes, and its sums file 23,329,664.
+- **Against the file's other take**: run2436, 24,001 frames shared, equal on every one.
+- **Printed** (`print_ranges … item5230-row028-24000.rcx run2446/map-18 5398 5402`): 5399 to 5401 agree. On 5402
+  8 ranges part, all on who 0's Citizen `o` 4 (uid 11, TI 50): theirs holds one order, `GATHER` on the Oil Well
+  `0/2012` (uid 37, TI 421, dead on 5401 on both sides) with `goto_build` 1, and `unit_masks` `0xc`; ours holds no
+  order and `0x40c`. Item 5240's.
+- Filed with `filerun.py run2446 heldout25-row028-ranges5398` (linked).
 ## run2444 — parity held out, twenty-fourth, row 53's file to 24,000 with every line's ranges from 21601 (2026-12-13, item 5237, `att-5237`)
 
 `docs/journal/2026-12-13-item-5237.md`, `docs/RECGAME.md` §116. **What the disk could not answer**: run2434's ranges

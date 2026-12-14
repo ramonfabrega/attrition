@@ -23719,7 +23719,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// finds none and gathers, on 7725), all eight pinned as found by item 5218;
 /// item 5229, landing beside it, read row 53's (a record `Army::init` takes
 /// over still names its army: who=6's army 13, re-initialised four times on
-/// 9688, leaves records 411, 420 and 423 reading 13).
+/// 9688, leaves records 411, 420 and 423 reading 13). The twenty-fifth
+/// joined when item 5240 read row 28's leaf (a builder whose site died is
+/// handed a gather on it: who=0's Citizen `0/4` takes `GATHER` on its dead
+/// Oil Well `0/2012`, on 5402), all eight pinned as found by item 5230.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23745,6 +23748,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_second::TWENTY_SECOND,
     &super::held_twenty_third::TWENTY_THIRD,
     &super::held_twenty_fourth::TWENTY_FOURTH,
+    &super::held_twenty_fifth::TWENTY_FIFTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
