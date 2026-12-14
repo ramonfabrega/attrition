@@ -1572,23 +1572,18 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // city find is `mandatory` 0 both sides on 16937 (ours 1). Leaders
         // 16944 -> 17216, groups 16961 -> 17239, goods 17875 -> 18478,
         // world 16941 -> 17212; items 20402 -> whole to 21684.
+        // Item 5261 (RECGAME §140): units, builds, ammo, deaths, groups,
+        // guys, leaders, cities and goods whole to 21684; world 17212 ->
+        // 18653. `find_melee_target`'s idle computer rung tests the unit's
+        // `unit_masks & 0x40000` (5ffd79): who 5's Flamethrower 5/59 (TI
+        // 131) holds 0xe both sides, so it searches at 0x900, and 4/1586's
+        // `targeted` reads 1 both sides on 16950 (ours 2, found at 0x1200).
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                17127, 17209, 21684, 17209, 17273, 17239, 17209, 17216, 17245, 21684, 18478, 17212,
+                21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21630,
             ],
-            first: &[
-                ("units", (16950, Some(3300919053), 3305047820)),
-                ("builds", (17209, Some(899529714), 2174401521)),
-                ("ammo", (17209, Some(1375087416), 3594464217)),
-                ("deaths", (17273, Some(186990316), 1094208734)),
-                ("groups", (17239, Some(1949078703), 247895214)),
-                ("guys", (17209, Some(248027007), 227710165)),
-                ("leaders", (17216, Some(3941304772), 3709176258)),
-                ("cities", (17216, Some(1649876108), 2659196009)),
-                ("goods", (18478, Some(971858740), 1462068025)),
-                ("world", (17212, Some(2180460770), 1764307338)),
-            ],
+            first: &[("world", (18653, Some(1576236554), 2425451946))],
             over: None,
         }),
     }),

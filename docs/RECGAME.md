@@ -13134,9 +13134,10 @@ its winner (`docs/COMBAT.md` §33). One more unit picked it in ours, or one deca
 ours' who 5 `o 59` and `o 50` took attack orders on who 4's units 1586 and 4198. Which side acted is not read.
 
 **What is not established.** Three other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
-`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`), its respond radius (the same file's
-`SEAM`), and `guard_leash` (`combat/fight/target_valid.rs`). They differ from theirs only on a defeated leader's
-surviving units. None has parted on a capture, and none is built (item 5257's journal, 5257a).
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`), ~~its respond radius (the same file's
+`SEAM`)~~ (built by item 5261, §140: row 103 parted on it on 16950), and `guard_leash` (`combat/fight/target_valid.rs`).
+They differ from theirs only on a defeated leader's surviving units. None has parted on a capture, and none is built
+(item 5257's journal, 5257a).
 
 ## 137. Parity held out, twenty-seventh: row 46 from 5607, two armies on one index count and march one record (item 5258)
 
@@ -13230,12 +13231,55 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 140. Reserved for the next item on the parity track
+## 140. Parity held out, twenty-third: row 103 from 16950, a defeated leader's unit searches at the computer's radius (item 5261)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**140.1 The parting, both sides.** `print_ranges … run2443/map-18 16944 16950 --rec units:114`: units record 114 is
+who 4's `o` 114, unit slot 1586 (`TypeIndex` 283, uid 238), at (62328, 23976). Its `targeted` reads 0 on both sides
+to 16945, 1 on both sides from 16946 to 16949, and on 16950 2 ours and 1 theirs. Nothing else parts on 16950. Its
+decay (`phase % 16`) is not due on the frame, so the difference is one bump.
+
+**140.2 The direction is ours.** A probe on `find_nearby_target`'s bump (one commit, reverted whole) printed two
+bumps on who 4's units over ours' frames 16944 to 16950. The first is on 16945, by Building 93, and both sides count
+it. The second is on 16949, which the dump prints as state 16950: who 5's `o` 59 (unit 3903) picks 1586 with
+`max_dist` 4608 (0x1200) and `flags` 1. Its chain is `process_unit → work → do_move → find_melee_target_as →
+find_nearby_target_as`. `5/59` is a Flamethrower (`TypeIndex` 131), stance 0 (aggressive), at (63039, 20280), about
+3,760 from 1586. Its `unit_masks` reads 0xe on both sides, so `0x40000` is clear. Who 5 has been defeated since
+15897 (§121).
+
+**140.3 Theirs' radius, read off the listing.** `find_melee_target@005ff9c0`'s idle tail (`range == -1`, a stance
+other than defensive) takes `(r + 1) · 0xc0` (plus 0x180 when aggressive), raises it to `unit_respond_range ·
+0xc0`, and raises it again to `unit_respond_range · 0x180` only on **`5ffd79: testl $0x40000, 0x68(%esi)`**.
+`%esi` is the unit (`movl %ecx, %esi` at `5ff9cc`; nothing writes it after). The leader's flags are not read
+there. With `unit_respond_range` 12, `5/59` searches at 0x900 (2304) in theirs, short of 1586, and nothing else
+parts, so theirs' search bumped nothing. Ours asked `ai_driven(5)`, the leader's `leader_flags & 4`, which a defeat
+does not change, and searched at 0x1200.
+
+**140.4 The build.** `find_melee_target_as` asks `unit_ai_bit(i)` where it asked `ai_driven(owner)`
+(`combat/fight/acquire.rs`); the `SEAM` there is retired. Its killer is
+`a_defeated_computer_s_unit_searches_at_the_human_s_respond_radius` (`combat/fight/tests.rs`): a computer's
+aggressive unit with a foe halfway between the two radii finds it, the same unit with `ai_bit_cleared` finds
+nothing, and a human's finds nothing. Mutated back to `ai_driven` (`tools/mutate.py`), the test exits 101 with `bit
+cleared`, `left: Some(Unit(1))`, `right: None`.
+
+**140.5 The score.** `the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Units 16950 → whole to 21684**, and with it builds, ammo, guys (17209), deaths (17273), groups (17239), leaders
+  (17216), cities (17216) and goods (18478), all whole to 21684. Items and walls stay whole.
+- **World 17212 → 18653**, the row's one parted line; its sums agree on 21,630 of 21,684 states.
+- Row 83 stays whole. The row is still open, so `Parity:` does not move.
+
+**140.6 The next word, 18653.** `print_ranges … 18650 18653 --all`: 18650 to 18652 agree. On 18653 one range parts:
+world record 7071, `block.body` byte 0, 0xe0 ours and 0x80 theirs. These are bits 5 and 6 of the cell's unit
+bitmap, set in ours alone. Which side acted is not read.
+
+**What is not established.** Two other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`) and `guard_leash`
+(`combat/fight/target_valid.rs`). Neither has parted on a capture, and neither is built (item 5257's journal, 5257a).
+`ai_driven` has other readers in both files whose word is not read here.
 
 ## 141. Reserved for the next item on the parity track
 
