@@ -3076,3 +3076,64 @@ fn the_engagement_seed_is_the_action_s_target_not_the_queued_one() {
         Some((mine[0], Obj::Unit(foe)))
     );
 }
+
+/// **The muster's enemy search keeps its element's region** (item 5253,
+/// `docs/RECGAME.md` §132): `ObjectsData::find_unit@0065ca80` with
+/// `0x200` in its flags keeps a candidate only when its cell's `WData`
+/// region is the search point's (`uVar6 = param_6 & 0x200`). Row 86's 4584
+/// tick (run2466): who=6's army searched round its dock `6/2021`, a sea
+/// cell, and took nothing on the land beside it; ours took who=7's `7/39`
+/// one cell off. Here the point is a sea cell: the nearer enemy stands on
+/// the land and is no find, the farther one on a cell of the point's
+/// region is. `cast_entrench`'s search (`0x2000`, no region flag) still
+/// takes the nearer. Made to fail by dropping the gate: the gated search
+/// answers the land unit.
+#[test]
+fn the_muster_s_enemy_search_keeps_the_element_s_region() {
+    use crate::combat::Profile;
+    use crate::world::{Cell, Pos, Terrain};
+    let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(60, 60), 2);
+    sim.leaders.at_war[0][1] = true;
+    sim.leaders.at_war[1][0] = true;
+    let land = sim.world.add_region(Terrain::Land);
+    let sea = sim.world.add_region(Terrain::Sea);
+    for x in 0..60 {
+        for y in 0..60 {
+            sim.world
+                .set_region(Cell::new(x, y), if x < 30 { land } else { sea });
+        }
+    }
+    let ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 15,
+            max_range: 4,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |sim: &mut crate::Sim, cx: i32| {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(1, index, Pos::new(cx * 768 + 384, 30 * 768 + 384), 100);
+        u.ty = Some(ty);
+        u.on_map = true;
+        u.kind = sim.tables.unit_types[ty].kind;
+        sim.add_unit(u)
+    };
+    let ashore = put(&mut sim, 29);
+    let afloat = put(&mut sim, 32);
+    let at = Pos::new(30 * 768 + 384, 30 * 768 + 384);
+    let land_domain = Some(crate::territory::attrition::Domain::Land);
+    assert_eq!(
+        sim.nearest_enemy_attacker_in(0, at, 0x900, land_domain, true),
+        Some(afloat),
+        "0x200: the point's region only"
+    );
+    assert_eq!(
+        sim.nearest_enemy_attacker_in(0, at, 0x900, land_domain, false),
+        Some(ashore),
+        "no region flag: the nearer"
+    );
+    assert_eq!(sim.nearest_enemy_attacker(0, at, 0x900), Some(ashore));
+}

@@ -15297,12 +15297,20 @@ fn a_script_s_ask_for_a_tech_past_one_in_research_pushes_no_group() {
 /// Row 93's who=1 Howitzer `1/41` finds who=2's unbuilt Small City
 /// `2/2027` on 4130 (run1799): theirs' `mandatory` 1, where this crate
 /// asked for the city record and added 0.
+///
+/// **The computer's bit is the unit's** (item 5257, `docs/RECGAME.md`
+/// §136): `6499e6` tests `unit_masks & 0x40000`, which `Leader::defeat`
+/// clears on the units live at the defeat. Row 103's Howitzer `5/31` on
+/// 16937, who 5 defeated since 15897: theirs adds the city with
+/// `mandatory` 0 and leaves the army, where the leader's `ai_driven`
+/// added 1 ("bit cleared").
 #[test]
 fn a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster() {
     for case in [
         "city",
         "unbuilt site",
         "human",
+        "bit cleared",
         "not siege",
         "no army",
         "a unit",
@@ -15343,6 +15351,7 @@ fn a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster() {
         });
         let at = Pos::new(tile_pos(32, 32).x + 1097, tile_pos(32, 32).y + 5527);
         let me = spawn(&mut sim, 1, ty, at);
+        sim.units[me].ai_bit_cleared = case == "bit cleared";
         let foe = spawn(&mut sim, 0, ty, tile_pos(36, 36));
         let army = (case != "no army").then(|| {
             let a = sim.init_army(1, None);

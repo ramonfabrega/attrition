@@ -6817,8 +6817,8 @@ combat role, `0x900`). `find_target` beside it already does (item 4794). Its kil
 holding groups 320 and 328's `ox`, `oy` at (61939, 38170), with a mutation that keeps the first of a tie.
 
 **What is not established.** That the walk order alone closes 5611: the probe shows `find_unit_walk` naming theirs'
-cell, but the twelve lines past 5611 were not walked on it. `find_unit`'s `0x200` region test (`param_6 & 0x200`: the
-candidate's cell region equal to the element's, on both walks) is read, not built; whether the two tied units stand in
+cell, but the twelve lines past 5611 were not walked on it. ~~`find_unit`'s `0x200` region test (`param_6 & 0x200`: the
+candidate's cell region equal to the element's, on both walks) is read, not built;~~ built by item 5253 (§132); whether the two tied units stand in
 the element's region was not printed.
 
 ### 32.2 Row 72 closes whole: the muster's enemy search on `find_unit_walk` (item 5121)
@@ -6849,7 +6849,7 @@ tree.
 groups 320 and 328 at theirs' `ox`, `oy` and 328's `o_dist`. `tools/mutate.py` putting back the storage-order scan with
 its strict compare turns it red (exit 101), reading ours' old (61961, 38920). The pin is `EIGHTEENTH_SCORES[3].moved`.
 
-**What is not established.** `find_unit`'s `0x200` region test is still unbuilt. Row 72's whole score says the two tied
+**What is not established.** ~~`find_unit`'s `0x200` region test is still unbuilt.~~ Built by item 5253 (§132). Row 72's whole score says the two tied
 units' regions did not decide 5611, but no walk is known to need the test. That the walk order changed none of the
 muster's four earlier calls in this game (4832, 4879, 5038, 5309) rests on the score, which agrees through them.
 
@@ -12956,12 +12956,68 @@ takes the record's whole list and writes its number into the record; its march t
 armies of one player on one record, the second's push and march on one tick, and every member of the record marched
 with the record's `army`, `form` and `form_num` the second's. Mutation: the march back on the army's own list.
 
-## 132. Reserved for the next item on the parity track
+## 132. Parity held out, twenty-seventh: row 86 from 4585, the muster search's region gate (item 5253)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 86 (East Indies, the fifth age's start, run2461's file) parted first on units and groups on 4585 (§124). Its
+ranges take is run2466 (`RNG_FROM=4581`, `docs/RUNS.md`). **Score: units and groups 4585 → 6397**; every other line
+holds, and ours is still over on 9741 against the original's close on 11481 (`GAME_END` unmoved).
+
+### 132.1 The value diff, 4585
+
+`print_ranges … run2466/map-18 4581 4585`: 4582 to 4584 agree; on 4585, 12 ranges part, on two records.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| group 385 (who 6, army 0, `order_num` 10 → 11 on both) | `ox`, `oy` | (30299, 5572) | (30289, 6342) |
+| the same | `o_angle` | −130482176 | −165478400 |
+| unit `6/74` (TI 216, uid 109, land), its `MOVE` after the popped `ATTACK` | `orig_x`, `orig_y` | (30299, 5572) | (30289, 6342) |
+| the same | `y` (first waypoint), `angle` | 5592, −130482176 | 6360, −165478400 |
+| the same | `dest_angle`, `orders_y`, path `to_y` | follow the order | follow the order |
+
+The group's other five members (`43`–`45` TI 117, `39` TI 216, `25` TI 239) hold no order on either side. On 4585
+the original draws nothing from an `Army::` or `Group::` site (`report.py … sites 4583-4586`), and ours' move is
+`Army::do_forming`'s (`do_forming_steps`, a probe's backtrace of `record_move`): the point is
+`project(cell_centre(muster), muster_angle, 0xc0)`. Theirs' point and angle solve to muster (39, 8); ours' is (39, 7).
+
+### 132.2 The leaf: `find_unit`'s `0x200` region gate
+
+Ours' army 0 of who=6 took `Army::find_muster_spot@006f5cc0`'s friend arm on the 4584 tick: the target's city chain is
+walked, and each element damaged (`+0x24`) and under attack (`+0x60 & 0x20`) asks
+`find_unit(point, SEARCH_ENEMY, who, 0x900, 0x200, FILTER_COMBAT, 0, 0, FILTER_DOMAIN, 0, 0)`, then the `0x1200`
+`FILTER_TARGET` search; a find sets the muster to the found unit's cell and the angle to
+`find_angle(muster − cell of param_1)` (the listing at `6f5ffa`–`6f602d`; the decompile prints `unaff_EDI`,
+`unaff_ESI`). The chain, as ours holds it: `6/2027` (damaged, not under attack), **`6/2021` (damaged, under attack,
+cell (38, 6), region 0, the sea)**, `6/2024` (damaged, under attack, cell (38, 7), region 4), then two whole ones.
+
+`ObjectsData::find_unit@0065ca80` reads `uVar6 = param_6 & 0x200` and, when set, the `WData` region (`+4`) of the
+search point's cell (lines 41–44), and both walks keep only a candidate whose cell holds that region (`:83`–`:85` and
+the ring walk's cell test). Round the dock every land candidate stands in region 4 and the region-0 units are ships,
+which `FILTER_DOMAIN, 0` refuses: no find, the dock's cell is kept as the fallback, and the walk goes on to `6/2024`,
+whose nearest is who=7's `7/65` (TI 216) at (39, 8), 1305 off. Ours had no gate and took `7/39` (TI 243) at (39, 7),
+1047 off the dock. **Who acted**: both armies re-mustered on the tick; ours chose the wrong cell.
+
+**Built** (`crates/sim/src/ai/army/muster.rs`): `nearest_enemy_attacker_in` takes `same_region`, and the muster's
+`find_combat` passes it; `find_target` gates its candidates the same way. `cast_entrench`'s search passes `0x2000`
+and keeps none. The `0x1200` building search (`find_enemy_combat_building`) already walked the point's region.
+
+- **Killer**: `the_muster_s_enemy_search_keeps_the_element_s_region` (`crates/sim/src/ai/army/tests.rs`). `tools/mutate.py`
+  dropping the gate (`(!same_region || true)`) exits 101, `left: Some(0)`, `right: Some(1)`; the tree restored clean.
+- **The row's leaf test**: `row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges` (`held_out.rs`), every
+  units and groups range on 4585 byte for byte. The twenty-seventh is on `SPENT`.
+- **Re-pinned**: `TWENTY_SEVENTH_SCORES[4].moved`, units and groups 4585 → 6397.
+
+### 132.3 The next word, 6397
+
+`print_ranges … 4581 6397`: 4581 to 6396 agree on every range; on 6397 units, ammo, groups and guys part together.
+Two of who=2's air units (TI 287) part on `order.air`'s `cruising_alt` (1500 against 1900, 1300 against 1600), who=6's
+Citizen (TI 50) on a move's `pause` (4 against 8), the gaia animal `8/13` (TI 413) holds an order in theirs alone, and
+three rounds' landings part. Each is a random draw's consumer, so the hypothesis is a game-stream draw parting on
+6397 or the tick before; its draw delta is the next item's first act.
+
+**What is not established.** Whether rows 26, 46 and 106 (parting at 5611, 5607 and 5529) share this leaf: none was
+walked on this build, and a muster round an element in another region is the shape to look for. That the gate
+changed no earlier muster in this game rests on the score agreeing through 6396. The region a building's own cell
+holds is read through ours' `region_of` and was not compared against a packet.
 
 ## 133. Parity held out, twenty-seventh: row 26 from 5611, group 356's attack order theirs alone (item 5254, the first act)
 
@@ -13031,12 +13087,55 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 136. Reserved for the next item on the parity track
+## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**136.1 The issuer, ours.** A `#[track_caller]` probe on `Sim::add_attack_order` (one commit, reverted whole) over
+ours' frame 16936, which the dump prints as state 16937: who 5's units take attack orders through
+`nearby_add_order` (`orders/attack.rs`, `find_nearby_target`'s add), every one with `mandatory` 0 except `5/31`'s,
+on Building 589, `QUEUE_NEW`, `mandatory` 1. The 1 is `nearby_siege_city`'s, the siege-city arm of §368.1 in
+`docs/AI.md` (item 3744). Ours' arm asked `ai_driven(5)`, the leader's `leader_flags & 4`, which a defeat does not
+change.
+
+**136.2 Theirs' arm, read off the listing.** `find_nearby_target@00648da0`'s siege-city arm writes the add's
+`mandatory` 0 at `64992a` and 1 at `649a2d`. Between them it makes four tests: the group's `member(o, who, 1)`
+(`649992`), the type's vslot `+0x10c` (`6499bd`), **`6499e6: testl $0x40000, 0x68(unit)`**, and the find's vslot
+`+0x1c` and `flags & 0x20` (`649a04`, `649a1b`). The third test reads the **unit's** `unit_masks`, which
+`Leader::defeat@006ecb00`'s unit walk clears on every unit alive at the defeat (§121, item 5242,
+`Sim::unit_ai_bit`). The leader's flags are never read there.
+
+**136.3 Both sides' values on 16937.** Units record 31 is who 5's `o` 31: slot 4481, `TypeIndex` 271 (the Howitzer;
+siege, `unit_masks & 0x80000` packed), at (61992, 20352). Who 5 has been defeated since 15897. Its `unit_masks`
+reads `0x80001` (524289) on both sides, so `0x40000` is clear. Theirs fails `6499e6`, so `mandatory` stays 0 and
+the army is not re-pointed. Ours read 1. `order.attack`: `mandatory` ours 1, theirs 0, `new_ord` 1 on both sides.
+
+**136.4 The build.** `nearby_siege_city` asks `unit_ai_bit(u)` where it asked `ai_driven(who)`. Its killer is a
+`bit cleared` case in `a_computer_siege_unit_s_find_of_a_city_is_mandatory_and_moves_its_muster`
+(`cities_tests.rs`): a computer's siege unit whose `ai_bit_cleared` is set adds the city with `mandatory` 0 and
+leaves its army's target and muster alone. Mutated back to `ai_driven(who)` (`tools/mutate.py`), the test exits 101
+with `bit cleared`, `left: true, right: false`.
+
+**136.5 The score.** On the built tree, `print_ranges … run2443/map-18 16933 16950 --all` agrees on 16933 to 16949.
+`the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103` is re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Units 16937 → 16950**, the row's first parting. The units sum agrees to 17127.
+- **Items 20402 → whole to 21684.**
+- Leaders 16944 → 17216, groups 16961 → 17239, goods 17875 → 18478 (§130.4's regression by consequence is
+  undone), world 16941 → 17212, cities 17042 → 17216, builds, ammo and guys 16938 → 17209, deaths 16950 → 17273.
+- Row 83 stays whole.
+
+**136.6 The next word, 16950.** One range parts. It is units record 114, who 4's slot 1586, `TypeIndex` 283, at
+(62328, 23976): `targeted` ours 2, theirs 1. `targeted` has one writer that adds, `find_nearby_target`'s bump on
+its winner (`docs/COMBAT.md` §33). One more unit picked it in ours, or one decay quartered it in theirs. On 16936
+ours' who 5 `o 59` and `o 50` took attack orders on who 4's units 1586 and 4198. Which side acted is not read.
+
+**What is not established.** Three other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
+`fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`), its respond radius (the same file's
+`SEAM`), and `guard_leash` (`combat/fight/target_valid.rs`). They differ from theirs only on a defeated leader's
+surviving units. None has parted on a capture, and none is built (item 5257's journal, 5257a).
 
 ## 137. Reserved for the next item on the parity track
 

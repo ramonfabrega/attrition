@@ -517,7 +517,10 @@ impl MusterView for SimMuster<'_> {
         // ship `0/20` beside a damaged building of who=1's capital hurried
         // army 0 on its 2300 tick in this crate alone.
         let land = Some(crate::territory::attrition::Domain::Land);
-        match self.sim.nearest_enemy_attacker_in(self.who, p, 0x900, land) {
+        match self
+            .sim
+            .nearest_enemy_attacker_in(self.who, p, 0x900, land, true)
+        {
             Some(u) => {
                 let c = self.sim.units[u].pos.cell();
                 self.found_at(c)
@@ -533,6 +536,10 @@ impl MusterView for SimMuster<'_> {
     /// four armies chasing the attackers of building 147 mustered at `1/79`'s
     /// cell (22, 9), 3399 off, where the original's took `1/80`'s (23, 11),
     /// 3025 off. `FILTER_TARGET` is [`Sim::action_targets_building`].
+    ///
+    /// **The `0x200` region gate is the search's too** (item 5253,
+    /// `docs/RECGAME.md` §132): a candidate whose cell region is not the
+    /// element's is no find, as on [`Sim::nearest_enemy_attacker_in`].
     fn find_target(&mut self, i: i32) -> i32 {
         let e = &self.elems[i as usize];
         let (who, p) = (self.who, e.pos);
@@ -540,6 +547,7 @@ impl MusterView for SimMuster<'_> {
             return -1;
         };
         let sim = &*self.sim;
+        let region = sim.world.region_of(p.cell());
         let found = sim.find_unit_walk(p, 0x1200, |k| {
             let u = &sim.units[k];
             u.alive()
@@ -547,6 +555,7 @@ impl MusterView for SimMuster<'_> {
                 && sim.valid_search(3, who, u.owner)
                 && sim.action_targets_building(k, b)
                 && u.kind.domain == crate::territory::attrition::Domain::Land
+                && sim.world.region_of(u.pos.cell()) == region
         });
         match found {
             Some((_, u)) => {
@@ -732,7 +741,7 @@ impl Sim {
     /// gaia's animals are not in its space at all — and asking the diplomacy
     /// question about them is what panicked the first fuzzed seed.
     pub(crate) fn nearest_enemy_attacker(&self, who: Player, p: Pos, range: i32) -> Option<usize> {
-        self.nearest_enemy_attacker_in(who, p, range, None)
+        self.nearest_enemy_attacker_in(who, p, range, None, false)
     }
 
     /// [`Self::nearest_enemy_attacker`] with `find_unit`'s second filter
@@ -748,16 +757,31 @@ impl Sim {
     /// `2/151` both at `vector_dist` 1932; ours took `2/19`, cell (80, 50),
     /// and the original `2/151`, cell (80, 49), so armies 2 and 4 formed
     /// 192 off a different cell's centre.
+    ///
+    /// **`same_region` is `find_unit`'s `0x200` flag** (item 5253,
+    /// `docs/RECGAME.md` §132): `uVar6 = param_6 & 0x200` (`0065ca80`, the
+    /// decompile's lines 41–44) reads the `WData` region (`+4`) of the
+    /// search point's cell, and both walks keep only a candidate whose cell
+    /// has that region (`:83`–`:85`, and the ring walk's cell test). The
+    /// muster search passes it; `cast_entrench`'s passes `0x2000` and does
+    /// not. Row 86's 4584 tick (run2466): who=6's army 0 searched round its
+    /// dock `6/2021`, whose cell (38, 6) is the sea's region 0, and ours took
+    /// who=7's `7/39` at (39, 7) in region 4. The original found no land unit
+    /// there, kept the dock's cell, and went on to `6/2024`, whose nearest is
+    /// `7/65` at (39, 8): group 385's `oy` 6342 against ours' 5572.
     pub(crate) fn nearest_enemy_attacker_in(
         &self,
         who: Player,
         p: Pos,
         range: i32,
         domain: Option<crate::territory::attrition::Domain>,
+        same_region: bool,
     ) -> Option<usize> {
+        let region = self.world.region_of(p.cell());
         self.find_unit_walk(p, range, |i| {
             let u = &self.units[i];
-            u.alive()
+            (!same_region || self.world.region_of(u.pos.cell()) == region)
+                && u.alive()
                 && u.on_map
                 && !u.is_gaia()
                 && self.is_enemy(who, u.owner)
