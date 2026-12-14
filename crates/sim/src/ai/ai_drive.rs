@@ -198,6 +198,17 @@ impl Sim {
         }
         let unlimited = self.ai.lobby.resources_unlimited();
         self.ai.ai[w].effective_pop = self.queued_units(who) + self.roster.muster[w].control + 1;
+        if std::env::var("RON_PROBE_5248").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| (f - 3..=f).contains(&self.frame)) {
+            eprintln!("P5248 frame {} who {} eff {} control {}", self.frame, who, self.ai.ai[w].effective_pop, self.roster.muster[w].control);
+            for (b, bd) in self.buildings.iter().enumerate() {
+                if bd.owner != who || bd.queue.items.is_empty() { continue; }
+                for (k, item) in bd.queue.items.iter().enumerate() {
+                    let u = &self.tables.unit_types[item.ty];
+                    let avail = u.tree.map(|t| self.type_avail(who, t));
+                    eprintln!("P5248  b {} ty {:?} alive {} active {} k {} item.ty {} tech {:?} disband {} tree {:?} avail {:?} pop {}", b, bd.ty, bd.alive, bd.active, k, item.ty, item.tech, item.disband, u.tree, avail, u.price.pop);
+                }
+            }
+        }
         self.ai.ai[w].enter(unlimited);
         match self.ai.ai[w].step {
             Step::Idle => {}
