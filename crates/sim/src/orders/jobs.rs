@@ -736,7 +736,7 @@ impl Sim {
     /// computer, which is what `swarm_around`'s SEAM is held for.
     pub(crate) fn find_repair_spot(&mut self, u: usize) -> bool {
         let who = self.units[u].owner;
-        let human = !self.unit_ai_bit(who) && !self.ai_driven(who);
+        let human = !self.unit_ai_bit(u) && !self.ai_driven(who);
         let mut range = self.tables.tuning.unit_build_respond_range * TILE;
         if human {
             let stance = self.units[u].stance;
@@ -3010,7 +3010,7 @@ impl DoGatherView for SimDoGather<'_> {
         self.s.boat_dies_into(self.u, self.b);
     }
     fn ai_driven(&mut self) -> bool {
-        self.s.unit_ai_bit(self.s.units[self.u].owner)
+        self.s.unit_ai_bit(self.u)
     }
     fn leader_diff(&mut self) -> i32 {
         self.s.ai_difficulty()

@@ -51297,3 +51297,6 @@ The take: item 5218's line with `~/ron-golden/run2464` and `--stall-seconds 600`
   345,745,920 bytes, SHA-256 `d060a5242969c93755b8986d9564b7c8c1f40d7ca0d0c214d83c034f4dd8042d`.
 
 **What it holds**: scored by `held_twenty_seventh::`, pinned as found by item 5245.
+- **The leaf** (item 5243, `docs/RECGAME.md` §122): `Groups::push_group`'s equal arm on army 10's record. A
+  Flamethrower `5/54` is pushed again onto its slot 13 by `Unit::target_opportunity`'s move-to arm on 11889, and ours
+  copied a second record. Built: `print_ranges … 11886 18906` prints 0 ranges differ, and row 28 is whole to 24,001.

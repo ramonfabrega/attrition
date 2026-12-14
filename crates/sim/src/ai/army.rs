@@ -697,7 +697,7 @@ impl Sim {
             s.units[u]
                 .ty
                 .is_some_and(|t| s.tables.unit_types[t].combat.siege)
-                && !(s.units[u].decoy && s.unit_ai_bit(s.units[u].owner))
+                && !(s.units[u].decoy && s.unit_ai_bit(u))
         })
     }
 

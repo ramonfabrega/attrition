@@ -1268,11 +1268,7 @@ impl Sim {
     ) -> Option<crate::combat::Obj> {
         let range = self.tables.tuning.bomber_respond_range;
         let me = self.units[u].pos;
-        let at = if self.unit_ai_bit(self.units[u].owner) {
-            me
-        } else {
-            at
-        };
+        let at = if self.unit_ai_bit(u) { me } else { at };
         if vector_dist(at.x - me.x, at.y - me.y) > range * 0x3c0 {
             return None;
         }

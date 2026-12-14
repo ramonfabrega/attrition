@@ -656,11 +656,9 @@ impl Sim {
         self.note_defeat_type(who, ty);
         self.armies_leader_defeated(who);
         self.defeat_clean_queues(who);
-        for u in 0..self.units.len() {
-            if self.units[u].owner == who {
-                self.clear_orders(u);
-            }
-        }
+        // The unit walk: planes die, the rest lose their orders, and every
+        // live unit its AI bit (item 5242, `docs/RECGAME.md` §121).
+        self.defeat_unit_walk(who);
         // `Leader::defeat@006ecb00`'s tail: `Game::check_victory` while
         // `semaphore[0] & 0x40` is clear (`docs/LEADERS.md` §10.2).
         self.check_victory();

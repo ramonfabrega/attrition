@@ -97,7 +97,7 @@ impl Sim {
         if let Obj::Unit(u) = attacker
             && self.ai_driven(who)
             && self.is_siege_unit(u)
-            && self.unit_ai_bit(who)
+            && self.unit_ai_bit(u)
             && let Some(slot) = self.army_of(u)
         {
             self.army_charge(who, slot, Obj::Building(b));
