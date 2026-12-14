@@ -366,6 +366,17 @@ pub struct Unit {
     pub cant_reach: bool,
     /// `unit_masks & 1`: a decoy; not counted as a gatherer.
     pub decoy: bool,
+    /// **The slot's `flags & 1` held apart from hit points** (item 5247,
+    /// `docs/RECGAME.md` §126). This crate reads `SubObjectData::flags & 1`
+    /// as `health > 0` ([`Unit::alive`]), and the two part on one object
+    /// alone: a `Unit::swap_team@006118d0` copy of an active figure whose
+    /// copied `damage` (`:54`) is at or past its new owner's hits. The copy
+    /// takes the old figure's `flags` but `0x40` (`:59`, `:63`) and is set
+    /// down (`:77`), so it is open, threaded and on the map at `health <= 0`.
+    /// Set there alone, cleared by `Unit::close` ([`Sim::close_count`]).
+    /// Row 98's 9154: who=5 bribes who=2's AA Battery `2/66` (6 of 180), and
+    /// the copy `5/39` is born 24 past who=5's 150.
+    pub open_past_hits: bool,
     /// `unit_masks & 0x100`: exploring on its own, the AUTO EXPLORE
     /// button's bit (`Group::action_unitmask@006fcb90`, item 4291,
     /// `docs/SCOUT.md` §13 item 8). `Unit::think`'s head skips the
@@ -1135,6 +1146,7 @@ impl Unit {
             carry: 0,
             cant_reach: false,
             decoy: false,
+            open_past_hits: false,
             auto_explore: false,
             explore_queued: false,
             jam_shown: false,
@@ -1191,6 +1203,15 @@ impl Unit {
 
     pub fn alive(&self) -> bool {
         self.health > 0
+    }
+
+    /// `SubObjectData::is_active@0046cda0`, `flags & 1`: [`Unit::alive`], or
+    /// a swap's copy born open at or past its hits
+    /// ([`Unit::open_past_hits`]). The readers that ask the slot's bit and
+    /// never hit points read this: `Ammo::check_hit`'s `find_unit`, and
+    /// [`Sim::slot_live`], [`Sim::active`] and [`Sim::struck`].
+    pub fn open(&self) -> bool {
+        self.health > 0 || self.open_past_hits
     }
 
     /// The frame counter this unit's periodic work is phased against.

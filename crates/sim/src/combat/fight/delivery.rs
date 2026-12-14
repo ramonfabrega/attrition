@@ -1645,6 +1645,9 @@ impl Sim {
     /// SEAM: the `is(0x134)` half of that arm is not read here, and answers
     /// no.
     pub(crate) fn close_count(&mut self, i: usize) {
+        // `Unit::close` clears the slot's `flags & 1`: a swap's copy born
+        // open past its hits (item 5247) is closed with the rest.
+        self.units[i].open_past_hits = false;
         // `Unit::close@0060ee50:79` (`60eedb`), for an owner below 8:
         // `leader_flags |= 0x800000`, the score's units bit
         // (`docs/LEADERS.md` §18.2).
