@@ -1554,6 +1554,12 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // theirs makes on 20332 (call site 0x9377eb) behind the captor's
         // `effective_pop` parting on 15901 (ours 75, theirs 201), which
         // stood hidden behind 15898 before the build.
+        // Item 5250 (RECGAME §129): leaders 15901 -> 16116. A defeated
+        // leader leaves `plan_strategy`'s territory folds (`leader_flags &
+        // 2`): who 4's `min_other_team_terr` reads {0, 2}'s 713 both sides
+        // on 15901 (ours 587, the defeated team {5, 7}'s). Items stay on
+        // 20332. On 16116 leaders record 5 (defeated who 5) parts on
+        // `retargets` (+0x9f4): ours 0, theirs 1.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
