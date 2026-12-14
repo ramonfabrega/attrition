@@ -1208,35 +1208,6 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
-        // PROBE 5260: every army's 128-frame check on the listed frames.
-        if let Ok(v) = std::env::var("RON_PROBE_5260A") {
-            let fs: Vec<i64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
-            if fs.contains(&self.frame) {
-                let a = &self.ai.armies[who as usize].list[slot];
-                let ph = a.phase() as i64;
-                let fires = (self.frame - 30 + ph).rem_euclid(128) == 0;
-                let members = a.units.clone();
-                let (nc, ns) = (a.num_captains, a.num_standard);
-                let mut ms = String::new();
-                for &u in &members {
-                    let un = &self.units[u];
-                    ms += &format!(
-                        " {}/{}:ti{:?}:alive{}:hero{}:gen{}:decoy{}",
-                        un.owner,
-                        u,
-                        un.ty,
-                        un.alive(),
-                        self.is_hero_unit(u),
-                        self.unit_line_is(u, GENERAL),
-                        un.decoy
-                    );
-                }
-                eprintln!(
-                    "PROBE5260A f{} army {who}/{slot} phase {ph} fires {fires} bypass {bypass} captains {nc} standard {ns} defeated {} members{ms}",
-                    self.frame, self.leaders.defeated[who as usize]
-                );
-            }
-        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
