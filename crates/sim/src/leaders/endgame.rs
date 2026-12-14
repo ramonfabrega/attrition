@@ -32,6 +32,9 @@ pub const DEFEAT_CASCADE: i32 = 5;
 pub const DEFEAT_ELIMINATION: i32 = 1;
 /// `defeat_type` of `Leader::lost_a_city`'s last-city arm (§10.2).
 pub const DEFEAT_CONQUEST: i32 = 0;
+/// `defeat_type` of the world's end, `Game::defeat_all@00592aa0`'s
+/// `Leader::defeat(8, -1, 0)` (item 5249, `docs/RECGAME.md` §128).
+pub const DEFEAT_ARMAGEDDON: i32 = 8;
 
 /// `victory_type` of `Game::check_victory@005926b0`'s conquest (§10.2).
 pub const VICTORY_CONQUEST: i32 = 0;
@@ -252,13 +255,15 @@ impl Sim {
     /// territory arm from winning later that frame (run667's 17379:
     /// `victory_type` 0, the winner's queues cleaned; item 4189).
     ///
-    /// SEAM: the armageddon gate (`game.armageddon < A`, `A` from
-    /// `ARMAGEDDON`, `_PER_NATION` and `_PER_TEAM` and the starting
-    /// resources) is read as passing: the count is
-    /// carried (`Nukes::armageddon`, item 5129) but its world's end is not
-    /// built, and the silos stop two short of `A`. Balance mode
-    /// (`semaphore[1] & 2`), the `0x80` mark, the drop window and the
-    /// GameSpy tail are not carried.
+    /// **Past the latch the winner walk runs only while `game.armageddon <
+    /// A`** (`A` is [`Sim::get_armageddon`] inlined): after the world's end
+    /// nobody wins, and the store at `0x59299a` (`semaphore[2] |= 0x40`,
+    /// byte `+0x822`) still ends the game (item 5249, `docs/RECGAME.md`
+    /// §128; run2428's 7474).
+    ///
+    /// SEAM: balance mode (`semaphore[1] & 2`), the `0x80` mark, the
+    /// latch's `recalc_borders`, the drop window and the GameSpy tail are
+    /// not carried.
     pub(crate) fn check_victory(&mut self) {
         if self.leaders.victory_checked {
             return;
@@ -277,6 +282,10 @@ impl Sim {
             }
         }
         self.leaders.victory_checked = true;
+        if self.armageddon_reached() {
+            self.leaders.game_over = true;
+            return;
+        }
         if let Some(&c) = live.first() {
             for &j in &live[1..] {
                 if !self.leaders.endgame[j].won && !self.is_ally(j as Player, c as Player) {
@@ -287,6 +296,45 @@ impl Sim {
             self.victory(c as Player, VICTORY_CONQUEST);
         }
         self.leaders.game_over = true;
+    }
+
+    /// `Game::get_armageddon() <= game.armageddon`: the world's count has
+    /// reached its end (`GameDaemon::process_victory@00730ef0`'s head,
+    /// `Leader::compute_score@006ec560`, `check_victory`'s gate).
+    pub(crate) fn armageddon_reached(&self) -> bool {
+        self.get_armageddon() <= self.combat.nukes.armageddon
+    }
+
+    /// **The head of `GameDaemon::process_victory@00730ef0`**: when the
+    /// world's count has reached [`Sim::get_armageddon`], `Game::defeat_all`
+    /// runs, every frame from then on (item 5249, `docs/RECGAME.md` §128).
+    /// Ahead of the wonder and territory arms.
+    pub(crate) fn process_victory_armageddon(&mut self) {
+        if self.armageddon_reached() {
+            self.defeat_all();
+        }
+    }
+
+    /// **`Game::defeat_all@00592aa0`**, the world's end: over the eight
+    /// slots in order, every seated one (`flags & 1`) that is live and not
+    /// yet defeated (`flags & 0x42 == 2`) is marked `0x80` and given
+    /// `Leader::defeat(8, -1, 0)`, and every seated one then takes
+    /// `compute_score(1)`, which after Armageddon zeroes the record (§18.2).
+    /// The first defeat's tail reaches [`Sim::check_victory`], whose latch
+    /// declares no winner past the gate and ends the game; the later slots
+    /// are defeated all the same. So run2428 (row 93) closes on 7474 with
+    /// every seat defeated by type 8 and none won.
+    ///
+    /// SEAM: `recalc_borders` and the `0x80` mark are not carried; a defeated
+    /// leader's borders are read by nothing ours steps past the end.
+    pub(crate) fn defeat_all(&mut self) {
+        let n = self.leaders.endgame.len().min(8);
+        for j in 0..n {
+            if !self.leaders.defeated[j] {
+                self.defeat(j as Player, DEFEAT_ARMAGEDDON, None);
+            }
+            self.compute_score(j as Player, true);
+        }
     }
 
     /// `Game::semaphore[2] & 0x40`: the game is over, decided by

@@ -295,7 +295,8 @@ pub const SIMULATION_BACKED: usize = 1457;
 /// 747 → 748 at item 5129's booking: the Armageddon count spells a backed function (`sim::combat::nuke`), measured (1457, 748, 3611) by `tools/census.py --layers`.
 /// 748 → 749 at item 5170's booking: a double-placed tile's sites in the chain's order spell a backed function (`Wall::kill_at_tile`), measured (1457, 749, 3611) on the merged tree.
 /// 749 → 750 at item 5226's booking: a launched missile's post-think process spells a backed function (`Sim::figures_after_work`), measured (1457, 750, 3611) by `tools/census.py --layers`.
-pub const SIMULATION_PORT_BACKED: usize = 750;
+/// 750 → 751 at item 5249's booking: the world's end spells a backed function (`Game::defeat_all`, `sim::leaders::endgame`), measured (1457, 751, 3611) on the merged tree.
+pub const SIMULATION_PORT_BACKED: usize = 751;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;
