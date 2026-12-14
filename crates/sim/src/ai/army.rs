@@ -1208,10 +1208,36 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
+        // PROBE 5259: player 5's armies on ticks 5610 and 5611.
+        let probe = std::env::var("RON_PROBE_5259").is_ok()
+            && who == 5
+            && (5609..=5612).contains(&self.frame);
+        if probe {
+            let a = &self.ai.armies[5].list[slot];
+            let rec = self.record_group(5, slot).map(|g| g.list);
+            let counted = self.army_counted(5, slot, a.units.clone());
+            let on = |v: &[usize]| v.iter().map(|&u| self.units[u].index).collect::<Vec<_>>();
+            let units = on(&a.units);
+            let rec = rec.map(|l| on(&l));
+            let counted = on(&counted);
+            eprintln!(
+                "PROBE5259 f{} army {slot} valid {} status {:#x} pool {:?} num_units {} units {:?} record {:?} counted {:?}",
+                self.frame, a.valid, a.status, a.group.pool, a.num_units, units, rec, counted
+            );
+            let mut c = self.clone();
+            let engaged = c.army_is_engaged(5, slot);
+            let seed = c.army_engagement_seed(5, slot);
+            let seed = seed.map(|(u, t)| (self.units[u].index, t));
+            eprintln!("PROBE5259 f{} army {slot} engaged {engaged} seed {seed:?}", self.frame);
+        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
         );
+        if probe {
+            let a = &self.ai.armies[5].list[slot];
+            eprintln!("PROBE5259 f{} army {slot} after status {:#x} order_num {}", self.frame, a.status, a.group.order_num);
+        }
     } // twin of Army::process
 
     /// `Army::use_generals@006f4c30`: every member of the army's groups,
@@ -3679,7 +3705,22 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     }
     fn is_engaged(&mut self) -> bool {
         // A closed slot (`valid` cleared by a callee) has no units to engage.
-        self.a().valid && self.s.army_is_engaged(self.who, self.slot)
+        let r = self.a().valid && self.s.army_is_engaged(self.who, self.slot);
+        if std::env::var("RON_PROBE_5259").is_ok() && self.who == 5 && self.slot == 1 {
+            let a = self.a();
+            eprintln!("PROBE5259 f{} is_engaged {r} status {:#x} pos {:?}", self.s.frame, a.status, a.pos);
+            let (units, pos) = (a.units.clone(), a.pos);
+            let cog = cell_centre(self.s.army_centre_of_gravity(5, 1));
+            for u in units {
+                let act = self.s.action_of(u).and_then(|i| self.s.units[u].orders.get(i)).map(|o| format!("{:?}", o.body));
+                let act = act.map(|t| t.chars().take(90).collect::<String>());
+                eprintln!("PROBE5259    5/{} alive {} on_map {} d_pos {} d_cog {} act {:?} pair {:?}",
+                    self.s.units[u].index, self.s.units[u].alive(), self.s.units[u].on_map,
+                    dist(self.s.units[u].pos, pos), dist(self.s.units[u].pos, cog), act, self.s.action_attack_pair(u));
+            }
+            eprintln!("PROBE5259    cog {cog:?}");
+        }
+        r
     }
     fn is_enemy(&mut self, owner: i32) -> bool {
         self.s.is_enemy(self.who, owner as Player)
@@ -3712,6 +3753,17 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
         self.s.do_forming(self.who, self.slot);
     }
     fn engagement(&mut self) {
+        if std::env::var("RON_PROBE_5259").is_ok() && self.who == 5 && self.slot == 1 {
+            let mut c = self.s.clone();
+            let seed = c.army_engagement_seed(5, 1).map(|(u, t)| (c.units[u].index, t));
+            eprintln!("PROBE5259 f{} engagement seed {seed:?}", self.s.frame);
+            for (k, x) in self.s.units.iter().enumerate().filter(|(_, x)| x.owner == 1 && x.index == 92) {
+                eprintln!("PROBE5259    unit slot {k} uid {} alive {} on_map {} ty {:?}", x.uid, x.alive(), x.on_map, x.ty);
+            }
+            for (k, b) in self.s.buildings.iter().enumerate().filter(|(_, b)| b.owner == 1 && b.index == 92) {
+                eprintln!("PROBE5259    building slot {k} uid {} ty {:?}", b.uid, b.ty);
+            }
+        }
         self.s.engagement(self.who, self.slot);
     }
     fn do_transporting(&mut self) {
