@@ -110,6 +110,16 @@ minutes a landing on 13.5 of work, 103.6 of them on its own gate, every row lane
 a brief carries the tranche's own `For the Loop` lines; `step4.py` seats the TEB from the packet; the readings' ledger reads 2 open;
 eighteen booking gates took twenty-one landings, 1,027.0 minutes.
 
+**At the pass of 2026-12-13** (entry 186): **checksum** — parity 206 of 208, held out 198 of 200: twenty-two landings closed the
+twenty-fourth, declared 6 of 8 (rows 53 and 133 in six), took the twenty-third from 5 to 7 (rows 63 and 123 in four; row 103 took eight
+and stands on 15898, the defeat's walk), and declared the twenty-fifth and the twenty-sixth, 7 of 8 each (items 5218 to 5241); the pass
+took rows 98 and 28 (runs 2455, 2456): row 28 is one group's `stamp`, row 98 a shot ours fires beside a death theirs holds; two games
+the headline counts whole do not end on their ticks (item 5246, `GAME_END` 102 of 105, the first seat that frees); the twenty-seventh
+is seated, its shape Ramon's (item 5245); **renderer** — nothing drawn and no seat, a fourteenth pass; **the loop** — a take's trace log goes cold at its
+booking and a pass off a drain freezes at two hours (82.2 GiB freed, 109 → 191 GB), the unread ranges records stand in quarantine
+(50.0 GiB, the deletion Ramon's), the splitter refuses a trace log, a probe asks the binary's own sources, and the handoff's closed
+chapters moved to the section below.
+
 **At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
 1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two
 batteries; twenty landings closed the twenty-first (rows 45, 65, 85 and 105 in nine) and the twenty-second, declared 6 of 8 (rows 95

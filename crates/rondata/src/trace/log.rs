@@ -68,15 +68,21 @@ impl Log {
         let mut sums = path.as_os_str().to_owned();
         sums.push(".sums");
         let sums = PathBuf::from(sums);
-        let path = if !path.exists() && sums.is_file() {
-            sums.as_path()
-        } else {
-            path
-        };
-        Ok(Log {
-            bytes: std::fs::read(path)?,
-            path: Some(path.to_path_buf()),
-        })
+        // The log first, and its sums file only when the log is not there:
+        // one open decides, so a log that goes cold between a look and a
+        // read is still served. A booking gate freezes its landings' takes
+        // beside the lanes that are out (`docs/DECISIONS.md` entry 186 §2).
+        match std::fs::read(path) {
+            Ok(bytes) => Ok(Log {
+                bytes,
+                path: Some(path.to_path_buf()),
+            }),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound && sums.is_file() => Ok(Log {
+                bytes: std::fs::read(&sums)?,
+                path: Some(sums),
+            }),
+            Err(e) => Err(e),
+        }
     }
 
     /// Bytes no file holds: a test's own log, or a cut of one. Writes no

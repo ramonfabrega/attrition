@@ -208,7 +208,8 @@ is append-only and amended in place, as it always was.
 - 182 extended by 183 — The pass of 2026-12-10, second: twenty-three landings closed the nineteenth and took the eighteenth to 7 of 8, the twentieth 4 of 8 as found and 5 now, `Parity:` 164 of 168; a landing is an item's journal added since the pass's record, read off the trees (two fast-forwarded lanes hid six from a count of first-parent merges and the backstop was passed by three); row 110's rule was item 5168's, bisected, and item 5145 pinned on a base three bookings old; the scoped lane gate held; the batteries' guards run with the merge pins; four rows' takes and leaves (runs 2358 to 2361); a ranges take on the Huge map writes four times the runner's price
 - 183 standing — The pass of 2026-12-11: twenty landings closed the eighteenth and the twentieth and declared the twenty-first, 4 of 8 as found, `Parity:` 172 of 176; a take is a witness of the original and a third decides where two part (one take of 280 on disk parted, `tools/takes_agree.py`, asked of every take a pass files); booking gates ran nine tenths of the tranche and half a held-out walk is our own checksum, so the walk's cost takes a seat for one landing (item 5204); a test run is allowed its timed seconds, a score's probe slot is 8 GiB, and the tranche before a pass rides the briefs; four rows, four leaves, each row's ranges on disk; the archives 175 GiB against a row of 140, Ramon's to rule
 - 184 standing — The pass of 2026-12-12: twenty landings closed the twenty-first and the twenty-second (declared 6 of 8 as found) and took the twenty-third, declared 4 of 8, to 5, `Parity:` 189 of 192; item 5204 took a held-out score's user seconds down a third and a green booking gate from 63.3 minutes to 52.3; a row's brief runs the diplomacy walks after one red booking gate and the scoped mark stands; an open battery's line is computed from its rows (`held_out::line_of`), where two rows landing together wrote one literal; `docs/RECGAME.md` holds a stub pool, twelve deep, after three merges conflicted at its tail; the pass took rows 123 and 103 (runs 2419, 2420) and three rows and the twenty-fourth's declaration take the four seats
-- 185 standing — Ramon, 2026-12-13: the disk floor is 60 GB until the next steer; the archive's dead weight is a whole gate's fixture audit, quarantined and proved by a second whole gate before his word on deletion; a checksum take's `rontrace.log` is never split
+- 185 extended by 186 — Ramon, 2026-12-13: the disk floor is 60 GB until the next steer; the archive's dead weight is a whole gate's fixture audit, quarantined and proved by a second whole gate before his word on deletion; a checksum take's `rontrace.log` is never split
+- 186 standing — The pass of 2026-12-13: a booking gate freezes its own landings' trace logs (`freeze_booked.py`) and a pass off a drain freezes at two hours, the floor 100 GB again; the unread ranges records stand in quarantine, 50.0 GiB, the deletion Ramon's; `split.py` refuses a trace log and a probe asks the binary's dep-info; two games the headline counts whole do not end on their ticks (item 5246); the handoff's closed chapters live in `docs/TRACKS.md` and the batteries' lines are outside its line count
 
 ## 1. Fidelity before divergence
 
@@ -22271,3 +22272,189 @@ each to its recorded SHA-256; three lanes' gates read them cut short).
    (run2415, run2419, run2433, run2434, run2444, run2445; about 40 GB) are
    the likeliest, and some older tests read a ranges run by number.
 
+## 186. A take's log goes cold at its booking, the unread ranges records stand in quarantine, two whole games do not end on their ticks, and the handoff keeps where the work stands (2026-12-13, second)
+
+**What happened.** `commander` (Opus 5.5) booked twenty-two landings off the
+pass of 2026-12-12 (`c5f66e732`), between 02:48 and 22:41 −05:00 on
+2026-12-13 (items 5218, 5219, 5221 to 5235 and 5237 to 5241; 5236 ledgered
+under 5234), and drained whole past the backstop (`gate-drain-1213.log`,
+exit 0 on `7d8e57b38`, 68.6 minutes), no lane out. `Parity:` 189 of 192 →
+206 of 208 and held out 181 of 184 → 198 of 200: the twenty-third 5 → 7 of
+8, the twenty-fourth declared, 6 of 8 as found, and closed, the twenty-fifth
+declared, 7 of 8 as found, and the twenty-sixth declared, 7 of 8 as found.
+The pass ran from 23:45 with the console idle 44,794 s. The tables are in
+`docs/audit/2026-12-13-fable-pass-twenty-fourth.md`; `pass-1213/` is
+`~/Library/Caches/attrition/pass-1213/`.
+
+**§1. What the seats bought.**
+
+| line | landings | what moved | USD at list |
+|---|---|---|---|
+| the twenty-third's row 123 (5221, 5223) | 2 | 21913 → 21914 → whole | 9.58 |
+| its row 63 (5222, 5225) | 2 | 8691 → 9455 → whole | 10.71 |
+| its row 103 (5219, 5224, 5226, 5227, 5231, 5232, 5238) | 7 | 6583 → 12136 → 15424 → 15898; four first acts | 46.14 |
+| a Space Program's fog, rows 103 and 133 (5234) | 1 | row 103's world 15424 → 15901, row 133's fog leaf | 6.67 |
+| the twenty-fourth (5218) | 1 | declared, played and pinned, 6 of 8 as found | 11.30 |
+| its row 133 (5228, 5233, 5239) | 3 | 7725 → 9803 → 12523 → whole | 22.02 |
+| its row 53 (5229, 5235, 5237) | 3 | 9689 → 9814 → 21605 → whole | 19.49 |
+| the twenty-fifth and its row 28 (5230, 5240) | 2 | declared, 7 of 8 as found; 5402 → 11890 | 15.30 |
+| the twenty-sixth (5241) | 1 | declared, 7 of 8 as found | 6.34 |
+
+- **Twenty-two sessions, 147.55 USD at list, 6.71 a landing**, from 7.42.
+  Four games came whole in thirteen row landings, and three batteries'
+  twenty-four games were declared and taken.
+- **Row 103 took eight of the twenty-two landings and stands open** on
+  15898 of 21,684. Each word was a different rule of a leader's fall: a
+  city's close, an assimilation, a defeated leader's ground, the fog. Four
+  of its landings ended at a first act under entry 134 §9, each followed by
+  its build, so the stop rule of entry 157 §3 did not trip. Item 5242
+  builds the defeat walk item 5238 read.
+- **The Huge map's nine batteries read 1, 1, 4, 4, 6, 4, 6, 7 and 7 of 8 as
+  found**, the eighteenth to the twenty-sixth, and the last one's games run
+  98 % of their states before a first parting.
+
+**§2. A take's log goes cold at its booking.** The tranche met the 100 GB
+floor twice and Ramon lowered it to 60 until this steer (entry 185). The
+pass counted the archives by inode, each file once whatever its names:
+244.1 GiB, of which trace logs 91.0, and 74.2 of those written inside the
+day. A Huge-map checksum take's `rontrace.log` is 3 to 6 GiB, past the
+2^31 bytes `afsctool` takes, so it stands raw from its filing until a
+pass's freeze, and the freeze left any log under 24 hours old. Three
+batteries and eight rows' takes in one day were the fall. The same log is
+read whole by every score of its row while it is warm
+(`rondata::trace::Log::read`), and as a 20 MB sums file once cold.
+
+- **Built, seen red** (`tools/freeze_booked.py`, four tests;
+  `freeze.py --logs … --only`, `pass_freeze.sh --only --min-age`):
+  `tools/gate_run.sh` runs it after a green scoped gate, before the log's
+  last line. The runs are the `## run…` headings the gated range added to
+  `docs/RUNS.md`; their logs are frozen off that gate's own lister rows,
+  two hours the minimum age, and none the listing calls unread: a scoped
+  gate runs fewer readers than a whole one, so a log goes only when a test
+  was seen to read it through its sums file. Its `Freeze:` line never
+  changes the gate's exit.
+- **Why beside lanes, where act 12 runs alone**: no row of a battery is
+  seated before its last pin, so no lane reads a battery's takes at its
+  booking, and a row's own take is booked with the landing that read it.
+  `Log::read` now opens the log and falls back to its sums file on the
+  open itself, so a log that goes cold between a look and a read is still
+  served. A tool that wants draws or coverage off a cold log is told the
+  thaw (`tools/trace/report.py`, seen red).
+- **A pass off a drain freezes at two hours** (`pass_freeze.sh --min-age
+  2`): every branch is merged, so the 24 hours protect nothing.
+- **A pass's take splits its own record** (`tools/pass_takes.sh`, seen
+  red in its dry run): runs 2455 and 2456 stood 26.7 GiB raw past their
+  takes, the disk at 87 GB, because the capture files a pass's take with
+  no `filerun.py` after it.
+- **The pass's own freeze**: 60 logs, 82.19 GiB freed, 02:51 to 03:49
+  −05:00, 109 → 191 GB free, the two takes' logs among them.
+- **The floor is 100 GB again** (entry 185 §1 left it to this steer): the
+  cause is built out and 191 stand free. `disk_inventory.FREE_FLOOR` never
+  moved.
+- **Not established**: the booking freeze has run on no gate. Its first
+  run is the next battery's booking, and its `Freeze:` line is the check.
+
+**§3. The archive's dead weight, measured and quarantined.** Entry 185 §2
+read the drain's fixture audit as 1,511 unread trees and 284.5 GiB. Counted
+by inode the unread trees hold 168.0 GiB: `~/ron-data/AppData` is 94.1 GiB
+of second names of the filed takes' own files and 11.1 GiB of its own.
+
+- **A filed take has two names**, the take's and the archive's `Logs`
+  name, so removing a run's tree alone frees nothing of its log. The
+  freeze takes a log under both names; a deletion must name both.
+- **What the freeze cannot take is the ranges records**: 57.3 GiB in the
+  unread trees. The pass moved 409 files of 87 trees, 50.0 GiB, to
+  `~/ron-quarantine/2026-12-13/` (`manifest.tsv` beside them;
+  `pass-1213/quarantine.py --undo` moves them back): every
+  `rontrace.ranges` piece and frozen record of an unread tree, the slices
+  left in place, and none of an open row's own takes (runs 2420, 2443,
+  2446, 2455, 2456). The pass's whole gate with `--require-fixtures` is
+  the proof that no test reads them.
+- **The deletion is Ramon's word.** Each is a row now whole, and each
+  comes back by one take of its recording, which stays.
+- **The inventory exits 0, the first pass in six**: the archives 122.9
+  GiB of 140 and the project 198.9 of 220, from 255.2 and 331.0 at the
+  pass's start. The quarantine stands outside the count; with it they read
+  172.9 and 248.9. The rows stay 140 and 220, and the deletion holds them.
+
+**§4. Two tools that refused the wrong thing.**
+
+- **`tools/trace/split.py` refuses a trace log by its name** (seen red):
+  the driver split seven checksum takes' `rontrace.log` at 10:30 for
+  ranges records and three lanes' gates read them cut short. The first
+  form of the refusal named the two kinds that are split and broke
+  `slice.py`, which keeps a large slice in pieces; the tools' suite caught
+  it, and the refusal names the trace log alone.
+- **`tools/check.sh probe` asks the binary's own dep-info** (seen red): a
+  test-only source newer than the example refused every probe, and the
+  rebuild the refusal named had nothing to relink (items 5222 and 5232).
+  Cargo's `<example>.d` lists what the binary was built from; with none,
+  any source under `crates` still refuses.
+
+**§5. The rows and the seats.** Three open, each as pinned
+(`pass-1213/score-*.txt`, 131 to 343 s). Rows 28 and 98 held no ranges at
+their words, so the pass took each (runs 2455 and 2456, 23:57 to 00:40
+−05:00, each exit 0 and equal to its file's other takes on every frame).
+
+- **Row 103 on 15898** (run2443): as item 5238 read it, the defeat's
+  walk. Item 5242, the client's seat.
+- **Row 28 on 11890** (run2456, 11886 to 18906, the cap): one range,
+  groups record 333, `stamp` 11889 ours and 11805 theirs, the one byte the
+  solve fit. Item 5243, the chain's seat.
+- **Row 98 on 9155** (run2455, 9151 to the close): 45 ranges. Who 5's
+  unit slot 2200 reads `launch_frames`' `up` 39 ours and −1 theirs, ours'
+  ammo holds a shot theirs lacks, and theirs' deaths hold a record more.
+  Item 5244, parity's seat.
+- **Two games the headline counts whole do not end on their ticks.**
+  `GAME_END` reads 102 of 105. The twenty-fourth's row 93 is not over in
+  ours by the original's close on 7474 and the twenty-fifth's row 88 is
+  over a frame late, all twelve lines agreeing to the close on each
+  (parked 5218a, 5230a). The third miss is row 98's own parting. A game
+  that ends on another tick is not the original's game, and no line of the
+  twelve sees it. Item 5246 is booked for it and takes the first seat a
+  landing frees, ahead of a row's next word: zero states short of whole
+  is first in the order of entry 163 §2.
+- **The twenty-seventh's declaration takes the fourth seat** (item 5245;
+  entry 172 §2). The pass first wrote the game ends into that seat and
+  the declaration unseated, and `a_free_seat_takes_the_successor` refused
+  it: three open rows for four seats, and a seat that finds no row takes
+  the next battery's item. The guard stands. Its shape is Ramon's until
+  the declaration's commit.
+
+**§6. The handoff keeps where the work stands.** The driver left it at 36
+of 36 lines and 15,973 of 16,000 bytes.
+
+- **The closed chapters moved, whole, to `docs/TRACKS.md`, "What stands
+  closed, as the code pins it"**: the milestone, steps 3 to 5, steps P and
+  S and the renderer's rows, 6,954 bytes no landing has moved since
+  2026-11-20. The handoff reads 9,092 bytes. Every guard that parses the
+  handoff passed on the move.
+- **The batteries' own lines are outside the line count** (`docs_guard`,
+  `BATTERY_LINE`; seen red at 31): each open battery writes one, so the
+  count moved with the batteries and not with prose. The bound is 32 for
+  the rest, and the section's bytes stay under the ceiling.
+
+**§7. What rests.**
+
+- **Parked, each naming no score** (5219a, 5226a, 5227a, 5228a, 5229a,
+  5235a, 5237a): they rest in their journals. 5218b, the twenty-fourth's
+  fallback pin unwalked, closed with this pass's walk; 5241a is item
+  5244's own.
+- **A battery's lane writes its chain afresh**: `drafts.sh`, `take.sh`,
+  `chain.sh`, `runs.py`, `pin.py` and `score.sh`, five times in two days
+  (items 5198, 5212, 5218, 5230, 5241; `gates/item-5241/` holds the
+  last). The pass graduated none of it: item 5245's lane is the one that
+  runs it live, and its brief's note names the directory.
+- **The seam walk**: 208 walks, 3 open, 26 tests green in 2,938 s, and no
+  hook an open row enters that no whole row does.
+- **The drift**: 51 score tests green in 2,653 s; `repin_held.py` reads
+  nothing moved. The draws battery reads nine lobbies as pinned.
+- **The territory reads 750 · 331 · 559**, from 749 and 560, re-pinned
+  from the record. The readings' ledger reads 0 open, the tranche's
+  documents carry no `FABLE:` marker, and the blind list stands at 6 open,
+  so act 8 was not run (entry 175 §6).
+- **The suite**: 3,093 tests and 22,843 test-seconds, from 3,066 and
+  19,574: three batteries' tests. A green booking gate ran 57.5 minutes
+  in the mean, from 52.3, and its release step 51.0, from 41.7. The gate
+  grows about ten minutes a tranche of batteries, and parked 5204a to
+  5204c still rest.
