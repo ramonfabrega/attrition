@@ -1719,17 +1719,8 @@ impl Sim {
     /// `Army::engagement` (§11): the seed's target becomes the army's
     /// target of the moment, and every group with a valid member is
     /// pointed at it.
-    ///
-    /// **The seed's slot is ordered whether or not it lives** (item 5259,
-    /// `docs/RECGAME.md` §138): the tail at `6f5383` asks only `ox >= 0 &&
-    /// whom >= 0`, and `Group::action_attack@00712490` reads
-    /// `objects[whom][ox]` with no liveness test (item 5200's
-    /// [`Sim::group_action_attack_slot`]). A seed whose every attacker
-    /// still names a dead unit's number breaks the walk nowhere
-    /// (`is_map_unit` answers no) and hands that number on. Row 26's army
-    /// 1 of who 5 on tick 5610: its six attackers hold `ATTACK 1/92` (uid
-    /// 130, TI 223, dead), theirs re-issues it to group 356 (`order_num` 9
-    /// → 10, the movers halted) where this crate dropped it.
+    /// **A dead unit's slot is ordered too** (item 5259, `docs/RECGAME.md`
+    /// §138): `6f5383` asks `ox >= 0 && whom >= 0` alone.
     pub fn engagement(&mut self, who: Player, slot: usize) {
         let Some((_, t)) = self.army_engagement_seed(who, slot) else {
             return;
