@@ -395,6 +395,11 @@ pub struct Unit {
     /// block of `Unit::think@005f6e40:233`, on an idle special unit with no
     /// group (or a group of one), and `Unit::init`.
     pub explore_queued: bool,
+    /// **`unit_masks & 0x40000` cleared by its leader's defeat** (item
+    /// 5242, `docs/RECGAME.md` §121): `Leader::defeat@006ecb00`'s unit walk
+    /// (`6ecc9b`) clears the bit on each live unit it visits, and nothing
+    /// sets it again on that record. [`crate::Sim::unit_ai_bit`] reads it.
+    pub ai_bit_cleared: bool,
     /// **`unit_masks & 0x80000000`: the jam shown** (item 4541,
     /// `docs/COMBAT.md` §8.6). `Unit::process@00610bc0`'s caster arm is its
     /// one writer: on the unit's 32-frame phase, a `SPECIALFORCES` unit
@@ -1149,6 +1154,7 @@ impl Unit {
             open_past_hits: false,
             auto_explore: false,
             explore_queued: false,
+            ai_bit_cleared: false,
             jam_shown: false,
             slay_marked: false,
             mylos: 0,

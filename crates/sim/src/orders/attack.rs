@@ -306,7 +306,7 @@ impl Sim {
     /// Napata `0/2000` reduced on 4341, is 3107 from the city on 4342 and
     /// walks to (6360, 8568), the spot round (6372, 8556).
     pub(crate) fn capture_approach(&mut self, u: usize, target: Obj, mandatory: bool) -> bool {
-        let ai = self.unit_ai_bit(self.units[u].owner);
+        let ai = self.unit_ai_bit(u);
         if !mandatory && !ai {
             return false;
         }
@@ -1351,7 +1351,7 @@ impl Sim {
             return false;
         }
         self.store_attack(u, a);
-        if self.unit_ai_bit(self.units[u].owner)
+        if self.unit_ai_bit(u)
             && self.profile(Obj::Unit(u)).siege
             && let Obj::Building(_) = target
             && self.profile(target).attack != 0

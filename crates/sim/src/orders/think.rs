@@ -1618,8 +1618,7 @@ impl Sim {
             self.units[u].explore_queued = false;
         }
         let owner = self.units[u].owner;
-        if (self.cities.nation[owner as usize].human || self.ai.ai_off) && !self.unit_ai_bit(owner)
-        {
+        if (self.cities.nation[owner as usize].human || self.ai.ai_off) && !self.unit_ai_bit(u) {
             return;
         }
         // **The tail's own cadence gate** (§2.4 step 5), the second of the
