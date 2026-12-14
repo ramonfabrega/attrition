@@ -159,6 +159,48 @@ fn a_defeated_ally_s_territory_stays_in_the_team() {
     assert_eq!(sim.team_terr(3), 7, "a one-way ally is no team");
 }
 
+/// **A defeated leader leaves the census's territory folds** (item 5250,
+/// `docs/RECGAME.md` §129): `plan_strategy@006b9620:159`–`:181` admits
+/// leader `i` only while `leader_flags & 2`, which `Leader::defeat`
+/// clears. Row 103 (run2410) on 15901: who 4's `min_other_team_terr` is
+/// {0, 2}'s 713 in the original; a fold over the defeated team {5, 7}
+/// read its 587. The defeated team's own sum is unchanged (a defeat keeps
+/// `leader_flags & 1`, the bit `get_team_terr` reads).
+#[test]
+fn a_defeated_leader_leaves_the_census_territory_folds() {
+    let mut sim = Sim::new(Tuning::RON, World::new(16, 16), 6);
+    // Teams {0, 1}, {2, 3} and {4, 5}: 713, 1377 and 587.
+    for (w, t) in [(0, 268), (1, 445), (2, 558), (3, 819), (4, 525), (5, 62)] {
+        sim.economy.holdings[w].territory = t;
+    }
+    sim.make_allies(0, 1);
+    sim.make_allies(2, 3);
+    sim.make_allies(4, 5);
+    sim.census_territory(2);
+    let cs = &sim.ai.ai[2].census;
+    assert_eq!(
+        (cs.my_team_terr, cs.other_team_terr, cs.min_other_team_terr),
+        (1377, 713, 587),
+        "before the defeat every other team folds"
+    );
+    sim.defeat(4, crate::leaders::endgame::DEFEAT_CONQUEST, Some(2));
+    sim.census_territory(2);
+    let cs = &sim.ai.ai[2].census;
+    assert_eq!(
+        cs.min_other_team_terr, 587,
+        "the live ally 5 still brings its team's sum, defeated 4 included"
+    );
+    sim.defeat(5, crate::leaders::endgame::DEFEAT_CONQUEST, Some(3));
+    sim.census_territory(2);
+    let cs = &sim.ai.ai[2].census;
+    assert_eq!(
+        (cs.other_team_terr, cs.min_other_team_terr),
+        (713, 713),
+        "with both defeated the live team's sum is the minimum"
+    );
+    assert_eq!(sim.team_terr(4), 587, "the defeated team's own sum stands");
+}
+
 #[test]
 fn step_9_counts_the_seen_rares_a_merchant_may_reach() {
     let mut f = fix();
