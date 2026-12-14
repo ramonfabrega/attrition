@@ -20,6 +20,9 @@ impl Sim {
     /// `process_cheat_ai_toggle@00944d20`: the AI's global flag, flipped.
     pub fn process_cheat_ai_toggle(&mut self) {
         self.ai.ai_off = !self.ai.ai_off;
+        if std::env::var("RON_PROBE_5248").is_ok() {
+            eprintln!("P5248 toggle frame {} ai_off now {}", self.frame, self.ai.ai_off);
+        }
     }
 }
 

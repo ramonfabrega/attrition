@@ -87,7 +87,7 @@ impl Sim {
             }
             let who = w as Player;
             if std::env::var("RON_PROBE_5248").is_ok() && w == 4 && self.frame > 15890 && self.frame < 15905 {
-                eprintln!("P5248 sweep frame {} who {} human {} step {:?}", self.frame, w, self.cities.nation[w].human, self.ai.ai[w].step);
+                eprintln!("P5248 sweep frame {} who {} human {} step {:?} ai_off {}", self.frame, w, self.cities.nation[w].human, self.ai.ai[w].step, self.ai.ai_off);
             }
             if cadence::explore_due(w, self.frame, self.ai.ai_speed) {
                 self.check_explore(who);
