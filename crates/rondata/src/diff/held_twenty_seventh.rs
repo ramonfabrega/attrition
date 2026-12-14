@@ -1442,14 +1442,19 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // Builds, ammo, deaths, guys, leaders, cities, items, goods and world
         // -> whole to 7,435, the original's close; units 5607 -> 7301 and
         // groups 5607 -> 6533 (record 391's `speed` 19 against 29).
+        // Item 5262 (`docs/RECGAME.md` §141): army 1, listing nobody on
+        // index 7, normalizes on 6533 and resets record 391's speed pair to
+        // its leader's 29 before the leader's step. Groups 6533 -> 7301
+        // (7,427 -> 7,431 agreeing), where record 391 holds 27 members
+        // against 26 and units part on `6/77`'s and `6/82`'s `form_id`.
         moved: Some(super::held_out::Score {
             states: 7435,
             agreed: [
-                7433, 7435, 7435, 7435, 7435, 7427, 7435, 7435, 7435, 7435, 7435, 7435,
+                7433, 7435, 7435, 7435, 7435, 7431, 7435, 7435, 7435, 7435, 7435, 7435,
             ],
             first: &[
                 ("units", (7301, Some(4011255000), 480961750)),
-                ("groups", (6533, Some(1110329345), 193349643)),
+                ("groups", (7301, Some(1275159936), 1542545605)),
             ],
             over: None,
         }),

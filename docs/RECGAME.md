@@ -13205,9 +13205,10 @@ Row 66 is unchanged (whole to 6,917). **Row 46 is now over on its tick**, 7435, 
 5527–5529 (row 106) shows **no two valid armies of one player on one pool slot**. Both words still part as pinned
 (row 26 units on 5611, ours 1311697489; row 106 units on 5529). This term is not theirs.
 
-**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
+~~**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
 not read. Two candidates are `Group::compute_speed`, which `Group::add` calls for a record (`id ≥ 0`), and an army
-normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).
+normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).~~ The army normalize,
+the other way round: army 0 holds the record by 6533 and army 1 lists it empty (§141).
 
 **What is not established.**
 - An unlinked army whose own live members are not all on the linked record keeps its own list. No word on file
