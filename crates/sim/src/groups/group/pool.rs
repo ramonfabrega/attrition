@@ -1257,6 +1257,7 @@ impl Sim {
     /// `get_num` unless `konst` — so a figure whose `+0x80` does not name
     /// this group is dropped by the very recursion that adds the next one.
     /// It writes no back-pointer.
+    #[track_caller]
     pub(crate) fn seat_add(&mut self, seat: Seat, o: usize, keep_captain: bool, konst: bool) {
         if !konst {
             self.seat_get_num(seat);
@@ -1315,6 +1316,7 @@ impl Sim {
             st.angles.push(0);
         }
         list.push(o);
+        super::state::probe5243(frame, "seat stamp");
         st.stamp = frame;
         if active
             && let Some(d) = self.units[o].o_down
@@ -1329,6 +1331,7 @@ impl Sim {
     /// (§4.2): a non-captain kills its captain instead and returns; a
     /// captain's subordinate goes first; then `o` leaves the list, and its
     /// `+0x80` is cleared **only if it names this group**.
+    #[track_caller]
     pub(crate) fn seat_kill(&mut self, seat: Seat, o: usize, keep_captain: bool, konst: bool) {
         if !keep_captain && !self.units[o].captain {
             if let Some(up) = self.units[o].o_up {
@@ -1348,6 +1351,7 @@ impl Sim {
         };
         let pool = st.pool;
         Self::seat_remove_at(list, st, i);
+        super::state::probe5243(frame, "seat stamp");
         st.stamp = frame;
         if list.is_empty() {
             st.emptied(frame);

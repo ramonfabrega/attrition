@@ -2,6 +2,18 @@
 
 use super::*;
 
+/// Item 5243 probe (reverted whole): every group stamp write on 11889.
+#[track_caller]
+pub(crate) fn probe5243(frame: i64, what: &str) {
+    if std::env::var_os("RON_PROBE_5243").is_some() && frame == 11889 {
+        eprintln!("PROBE5243 {what} frame {frame} at {}", std::panic::Location::caller());
+        let bt = std::backtrace::Backtrace::force_capture().to_string();
+        for l in bt.lines().filter(|l| l.contains("sim::")).take(16) {
+            eprintln!("PROBE5243   {}", l.trim());
+        }
+    }
+}
+
 /// The flight command's `orders` (`docs/ORDERS.md` §32): `MOVE_TO` (1),
 /// home to one's own base, or `ATTACK` (10), at an enemy.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -397,7 +409,9 @@ impl GroupState {
     /// `Group::add` (`00714350:71–75`) and copied whole (`copy_group`'s
     /// `memcpy`s): run1555's pushes 66 and 67 on 642 print three zero
     /// slots each (item 4000).
+    #[track_caller]
     pub fn copied(prev: GroupState, pool: u8, frame: i64, n: usize) -> GroupState {
+        probe5243(frame, "copied");
         GroupState {
             pool: Some(pool),
             stamp: frame,
@@ -430,7 +444,9 @@ impl GroupState {
     /// `Group::kill@00714110` runs when its list empties (`docs/GROUPS.md`
     /// §30), so the next `copy_group` into the slot inherits zeros, not the
     /// last occupant's counts.
+    #[track_caller]
     pub fn clear(&mut self, frame: i64) {
+        probe5243(frame, "clear");
         *self = GroupState {
             o: Pos::new(0, 0),
             stamp: frame,
@@ -451,7 +467,9 @@ impl GroupState {
     /// `Group::sort` kills a follower-first squad whole, so the mirror the
     /// move's layout reads a line later is 0 (run1555's slot 64 on 765:
     /// `form` −1, `facing` 0).
+    #[track_caller]
     pub fn emptied(&mut self, frame: i64) {
+        probe5243(frame, "emptied");
         self.form = -1;
         self.form_num = 0;
         self.o = Pos::new(0, 0);
