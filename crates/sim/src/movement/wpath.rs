@@ -376,7 +376,7 @@ impl WpathView for SimWpath<'_> {
             .sim
             .current_order(self.u)
             .is_some_and(|o| o.flags & 4 != 0);
-        !action || un.auto_explore || self.sim.unit_ai_bit(un.owner)
+        !action || un.auto_explore || self.sim.unit_ai_bit(self.u)
     }
     fn explore_kind_is_explore(&mut self) -> bool {
         // The order's own kind is the one the `order_type` test just read.

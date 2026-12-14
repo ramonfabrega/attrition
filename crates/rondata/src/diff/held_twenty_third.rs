@@ -1543,22 +1543,34 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // activates, and the close resyncs the fog: `seen` byte 1009 reads
         // 0xc0 both sides (ours 0x40), byte 1003 0x00 (ours 0x40), 3 ranges
         // -> 0 on 15424.
+        // Item 5242 (RECGAME §121): the first parting 15898 -> 15901
+        // (leaders alone); units, ammo and guys 15898 -> 16937/16938. Who 5
+        // is defeated on 15897, and the captor's defeat now runs the
+        // resign's unit walk: Fighter 5/69 dies quietly (gone both sides,
+        // no deaths record), and the walk's clear of `0x40000` is the
+        // unit's, so Transport Freighter 5/7, born after it, prints
+        // `unit_masks` 0x40000 both sides (ours 0x0). 39 ranges -> 0 on
+        // 15898. Items whole -> 20332, a regression by consequence: a draw
+        // theirs makes on 20332 (call site 0x9377eb) behind the captor's
+        // `effective_pop` parting on 15901 (ours 75, theirs 201), which
+        // stood hidden behind 15898 before the build.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                15898, 15922, 21684, 15898, 15945, 15921, 15898, 15898, 15911, 21684, 18185, 15901,
+                16937, 16953, 21684, 16938, 16950, 16965, 16938, 15901, 17056, 20332, 18869, 16941,
             ],
             first: &[
-                ("units", (15898, Some(3497070543), 2771439251)),
-                ("builds", (15903, Some(2863820590), 3266277171)),
-                ("ammo", (15898, Some(802121406), 2830657357)),
-                ("deaths", (15945, Some(531293804), 963377254)),
-                ("groups", (15907, Some(3096909381), 2099713624)),
-                ("guys", (15898, Some(111749509), 2120751599)),
-                ("leaders", (15898, Some(329803493), 708404961)),
-                ("cities", (15907, Some(2755794578), 2567050868)),
-                ("goods", (17123, Some(935355076), 2619368148)),
-                ("world", (15901, Some(818273392), 4280802852)),
+                ("units", (16937, Some(2333688149), 3708961108)),
+                ("builds", (16938, Some(349128428), 2667071213)),
+                ("ammo", (16938, Some(1964944557), 849129245)),
+                ("deaths", (16950, Some(2394293453), 1999442410)),
+                ("groups", (16965, Some(271860136), 2767274320)),
+                ("guys", (16938, Some(2266745459), 1284491392)),
+                ("leaders", (15901, Some(1311402823), 867527621)),
+                ("cities", (17002, Some(369040439), 2490047657)),
+                ("items", (20332, Some(1), 921044035)),
+                ("goods", (18478, Some(971858740), 1462068025)),
+                ("world", (16941, Some(2462485279), 2824374451)),
             ],
             over: None,
         }),

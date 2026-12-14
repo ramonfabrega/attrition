@@ -12198,9 +12198,10 @@ with it. A killer for each: a captured last city kills an airborne plane of the 
 after the capture keeps the bit.
 
 **What is not established.** Ours' draw count on tick 15897. Whether `+0x8 & 1` leaves out a garrisoned or carried
-unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). `Unit::set_type`'s call into
-`init` would set the bit again on an upgrade after a defeat, and no capture shows one. Ours' `resign` derives the
-bit too, so a resign's later births carry the same gap.
+unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). ~~`Unit::set_type`'s call into
+`init` would set the bit again on an upgrade after a defeat, and no capture shows one.~~ `set_type` does not call
+`init` (§121.2). ~~Ours' `resign` derives the bit too, so a resign's later births carry the same gap.~~ Both
+defeats share the walk and the unit holds the clear (§121.1, §121.2).
 
 ## 118. Parity held out, twenty-fourth: row 133 from 16772, a locked-teams capital pays its plunder per defeated seat (item 5239)
 
@@ -12380,12 +12381,57 @@ trunk of the hour, `f962d84b6`). Each row's first parting, ours then theirs:
 **What is not established.** Why row 98 parts on 9155: no leaf is read before the last pin (DECISIONS 170 §4); the
 solve names candidates, not the parting. The seam walk (`held_seams`) was not run over the takes, on 5126a's ground.
 
-## 121. Reserved for the next item on the parity track
+## 121. Parity held out, twenty-third: row 103 from 15898, the defeat's walk, built (item 5242)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored against run2443's ranges. §117 named the two leaves,
+and this section builds both. **The first parting moves from 15898 to 15901**, where only the leaders line
+parts; units, ammo and guys move from 15898 to 16937 and 16938. **Items, whole before, now parts on 20332**: a
+regression by consequence, named below.
+
+**121.1 The captor's defeat runs the resign's walk.** `Leader::defeat@006ecb00:104`–`:125` is one walk whatever
+the defeat's type. A live plane (`UnitData::is_plane`, vslot `+0xc0`) dies through `+0x158`
+(`Unit::die(0, −1, 0)`: no draw, no deaths record). Every other live unit takes `Unit::clear_orders`. Every
+visited unit then loses `unit_masks & 0x40000` (`6ecc9b`). Ours carried that walk in `Sim::resign` alone.
+`Sim::defeat`, the captor's path, cleared orders on every unit, dead ones included, and killed no plane. Both now
+call `Sim::defeat_unit_walk` (`leaders/resign.rs`). On 15898 Fighter `5/69` (TI 289, air) is gone on both sides,
+with no deaths record. Who 4's `4/148` reads `down` −1 and `down_who` 0 on both sides (ours was 69 and 5). Who 5's
+`combat_units` and `num_units[235]` read 0 on both sides (ours was 1).
+
+**121.2 The AI bit is the unit's.** `Unit::init@00612100:585`–`:586` sets `0x40000` when the owner's
+`leader_flags & 0xc` is not 4. The defeat walk clears it on the units live at the defeat, and so does
+`set_ai_control` when called with 0 (the setter of `605209`). No other code clears it. `Unit::set_type@00612fa0` does not
+call `init` (its body calls only `Guy::init_real`), so an upgrade does not set the bit again. That settles §117's
+open question. Ours now keeps the clear on the unit as `Unit::ai_bit_cleared`, written by the walk and carried
+across a regrow by `copy_unit_masks` (the word is copied whole). `Sim::unit_ai_bit(u)` reads
+`ai_driven(owner) && !ai_bit_cleared`. No state of this crate changes `ai_driven` in play, so reading it at the
+read gives the same answer as reading it at the birth. Its 19 sites now pass the unit. On 15898 Transport
+Freighter `5/7` (TI 322), born on 15897 after the defeat, prints `unit_masks` `0x40000` on both sides (ours was
+`0x0`).
+
+The value diff, on 15898: 39 ranges part before the build and none after. Over 15899 to 15901, 168 ranges part
+with the build reverted (`tools/mutate.py --patch`, both arms) and one with it.
+
+**121.3 The killers.** `a_captor_s_defeat_kills_the_loser_s_planes_and_spares_the_rest` and
+`a_defeat_clears_the_live_units_bit_and_a_later_birth_keeps_it` (`units/think/scout/unit_bit_tests.rs`). Each
+fails on its own mutation and on no other: the walk's plane arm turned off (line 72), and the bit derived off
+the leader again (line 46).
+
+**121.4 The next word, 15901: the captor's `effective_pop`.** Leaders record 4, byte 2528 (`+0x9e0`,
+`effective_pop`): ours `0x4b` (75), theirs `0xc9` (201). It was hidden behind 15898: with both builds reverted
+the same byte parts on 15901. `production_ai@006c1960:17`–`:18` writes it as
+`queued_units + control (+0x940) + 1`. `control` agrees, so the 126 is in `Leader::queued_units@006ce000`. That
+function walks `objects[who][2000..]` for live, active buildings (vslots `+0xc` and `+0x4c`) and sums `+0x2f0` over
+each queue entry whose type `type_avail(…, 1) > 3` answers yes. Who 4 took 33 of who 5's buildings on 15897. The
+hypothesis is that a captured building's queue reaches theirs' count and not ours'; it is not read.
+
+**121.5 The regression: items, whole, now parts on 20332.** Theirs prints an item range ours does not hold,
+first call site `0x9377eb`. That is 4,400 ticks after the new first parting, with every line but walls already
+parted by 18,869. It is downstream of 121.4, not a mechanism of this build.
+
+**What is not established.** That the 126 comes from captured queues (121.4). The `+0x8 & 1` gate is read as
+ours' `alive()`, and a carried or garrisoned unit's record is not separately checked (no unit of the capture's
+parts on it). The bit's other setters, `set_ai_control` and the console, are not carried, and no capture reaches
+either.
 
 ## 122. Parity held out, twenty-fifth: row 28 from 11890, an equal push onto an army's record is that record (item 5243)
 

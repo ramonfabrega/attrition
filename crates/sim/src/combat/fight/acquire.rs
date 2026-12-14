@@ -1535,7 +1535,7 @@ impl Sim {
                 }
                 if let Obj::Unit(i) = attacker
                     && self.units[i].combat.stance == Stance::Raid
-                    && self.unit_ai_bit(self.units[i].owner)
+                    && self.unit_ai_bit(i)
                     && matches!(self.profile(attacker).domain, Domain::Sea)
                     && self.profile(attacker).has(mask::SIEGE)
                     && ty.is_some_and(|t| crate::cities::build::is_dock(types, t))
@@ -1652,7 +1652,7 @@ impl Sim {
         if let Obj::Unit(i) = attacker
             && let Obj::Building(b) = target
             && self.units[i].combat.stance == Stance::Raid
-            && self.unit_ai_bit(self.units[i].owner)
+            && self.unit_ai_bit(i)
             && matches!(ap.domain, Domain::Sea)
             && self.buildings[b].index < crate::WALL_BASE
             && self.buildings[b].active

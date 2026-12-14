@@ -13,8 +13,9 @@
 //! over `objects[who]` after the building loop): every live unit asks its
 //! vslot `+0xc0`, **`UnitData::is_plane`** — a plane `die`s through `+0x158`
 //! with `(0, −1, 0)`, `dtype` 0, and every other unit has its orders
-//! cleared (`Unit::clear_orders`). Both then lose `unit_masks & 0x40000`,
-//! which this crate reads off the leader ([`Sim::unit_ai_bit`]).
+//! cleared (`Unit::clear_orders`). Both then lose `unit_masks & 0x40000`
+//! ([`Sim::defeat_unit_walk`], shared with the captor's defeat since item
+//! 5242).
 //!
 //! `defeat_by(−1, 6)` takes neither of its arms here: the captor arm wants
 //! `param_1 >= 0`, and the blow-up arm a second human alive (`local_1c`), so
@@ -78,6 +79,21 @@ impl Sim {
         self.armies_leader_defeated(who);
         // The building walk: every queue cleaned with no refund (item 4875).
         self.defeat_clean_queues(who);
+        self.defeat_unit_walk(who);
+        // `Leader::defeat@006ecb00`'s tail (item 4189): with the human gone
+        // and one computer left, the game is decided for it at once.
+        self.check_victory();
+    }
+
+    /// **`Leader::defeat@006ecb00:104`–`:125`'s unit walk**, the resign's
+    /// and the captor's alike (item 5242, `docs/RECGAME.md` §121): over
+    /// `who`'s live units (`objects[who][o]`, `+0x8 & 1`), a plane
+    /// (`UnitData::is_plane`, vslot `+0xc0`) dies through `+0x158` with
+    /// `(0, −1, 0)` — no draw, no deaths record — and every other unit's
+    /// orders go (`Unit::clear_orders@005e3860`, item 4204). Each visited
+    /// unit then loses `unit_masks & 0x40000` (`6ecc9b`,
+    /// [`crate::Unit::ai_bit_cleared`]).
+    pub(crate) fn defeat_unit_walk(&mut self, who: Player) {
         for u in 0..self.units.len() {
             if self.units[u].owner != who || !self.units[u].alive() {
                 continue;
@@ -85,14 +101,10 @@ impl Sim {
             if self.is_plane(u) {
                 self.die_quietly(u);
             } else {
-                // Item 4204: every other unit's orders go
-                // (`Unit::clear_orders@005e3860`).
                 self.clear_orders(u);
             }
+            self.units[u].ai_bit_cleared = true;
         }
-        // `Leader::defeat@006ecb00`'s tail (item 4189): with the human gone
-        // and one computer left, the game is decided for it at once.
-        self.check_victory();
     }
 
     /// `Unit::die(0, −1, 0)` → `Object::die`: the close through vslot
