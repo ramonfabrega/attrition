@@ -81,34 +81,6 @@ impl Sim {
         // `&mut` borrow as a write, and this line is the field's one read.
         #[allow(clippy::drain_collect)]
         let staged: Vec<(String, u32)> = self.trace.staged_marks.drain(..).collect();
-        // PROBE 5252: a tick's draws, by phase mark, printed at the next tick's head.
-        if let Ok(v) = std::env::var("RON_PROBE_5252") {
-            let fs: Vec<i64> = v.split(',').filter_map(|x| x.parse().ok()).collect();
-            if fs.contains(&(frame - 1)) {
-                let f = frame - 1;
-                let marks = self.trace.phase_marks.clone();
-                let mut k = 0;
-                for (i, (label, from)) in marks.iter().enumerate() {
-                    let to = marks.get(i + 1).map_or(self.rng.seed, |m| m.1);
-                    let mut r = crate::combat::Rng::new(*from);
-                    let mut n = 0;
-                    while r.seed != to && n < 100_000 {
-                        r.roll();
-                        n += 1;
-                    }
-                    if n > 0 {
-                        eprintln!("PROBE5252 f{f} {k:>4} +{n} seed {from:08x} {label}");
-                        k += n;
-                    } else if label.starts_with("unit ") {
-                        eprintln!("PROBE5252 f{f}      {label}");
-                    }
-                }
-                eprintln!("PROBE5252 f{f} total {k} end {:08x}", self.rng.seed);
-            }
-            if fs.contains(&frame) {
-                self.trace.trace_phases = true;
-            }
-        }
         if self.trace.trace_phases {
             self.trace.phase_marks.clear();
             self.trace.phase_marks.extend(staged);
