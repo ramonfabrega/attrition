@@ -12657,7 +12657,7 @@ writes the section in the stub's place.
 
 ## 128. Game end, built: row 93's world's end and row 88's dead captor
 
-Item 5249, the build of §125. **`GAME_END` 102 → 104 of 105** (`diff/game_end.rs`). Both rows are whole on all twelve
+Item 5249, the build of §125. **`GAME_END` 102 → 104 of 105** on its own base, **103 → 105 of 105** merged with item 5247's row 98 (`diff/game_end.rs`): every game the original closes ends on its tick in ours. Both rows are whole on all twelve
 lines to the original's close (§125), so no held-out line moves and the score is the end alone.
 
 | row | run | theirs' close | ours before | ours now | `ENDS` |
