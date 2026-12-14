@@ -1409,7 +1409,31 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5259 (`docs/RECGAME.md` §138: `Army::engagement`
+        // re-issues its seed's slot though the unit is dead; who 5's group
+        // 356 takes `ATTACK 1/92` on tick 5610): units, ammo, groups, guys,
+        // leaders and world 5611, builds 5619, deaths 5628, cities 5630,
+        // items 6311 and goods 6180 -> world 5744, the rest 7773 or later.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                7773, 7776, 24001, 7829, 7780, 7787, 7773, 7781, 7789, 12393, 8416, 7586,
+            ],
+            first: &[
+                ("units", (7773, Some(4075246412), 1492276957)),
+                ("builds", (7773, Some(3086062550), 2704577494)),
+                ("ammo", (7773, Some(3524348776), 2848477765)),
+                ("deaths", (7780, Some(2718249736), 2958570249)),
+                ("groups", (7782, Some(2326959386), 264082715)),
+                ("guys", (7773, Some(2983031098), 2388685837)),
+                ("leaders", (7775, Some(3365569238), 3127608019)),
+                ("cities", (7775, Some(1839565230), 3032648098)),
+                ("items", (12393, Some(1181811919), 1180370126)),
+                ("goods", (8369, Some(4016790920), 3486211456)),
+                ("world", (5744, Some(1176748929), 584631269)),
+            ],
+            over: None,
+        }),
     }),
     // run2459: row 46
     Some(super::held_out::FirstScore {

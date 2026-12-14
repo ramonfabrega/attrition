@@ -51301,6 +51301,28 @@ The take: item 5218's line with `~/ron-golden/run2464` and `--stall-seconds 600`
   Flamethrower `5/54` is pushed again onto its slot 13 by `Unit::target_opportunity`'s move-to arm on 11889, and ours
   copied a second record. Built: `print_ranges … 11886 18906` prints 0 ranges differ, and row 28 is whole to 24,001.
 
+## run2468 — parity held out, twenty-seventh, row 26's file to 5,618, a packet at logger frame 5610 (2026-12-14, item 5259, `att-5259`)
+
+`docs/journal/2026-12-14-item-5259.md`, `docs/RECGAME.md` §138. **What the disk could not answer**: run2467's ranges and
+draws show group 356 taking an attack order theirs alone on 5611, and its trace names no caller (no hook on
+`Group::action_attack`, no coverage window). The state parts on 5611, so the packet is logger frame 5610. The take:
+run2423's line (`~/Library/Caches/attrition/gates/item-5259/take.sh`) with `--recording item5245-row026-24000.rcx
+--end-frame 5618 --log-window 5606 5614 --tracer-def RON_STATE_FRAME=5610`, `RON_LANE_WAIT=3600`, waited on with
+`waitrun.sh` in the background. `away.sh` exited 0 before the launch. Disk 149 GB free before.
+
+- **The run**: pool lane 1, launched 17:11:45 −05:00, exited 17:18:50, `waitrun.sh` exit 0, `success` true,
+  `last_frame` 5618. One relaunch, 5 s in, on a wine page fault (`wine-fault-1.log`). Map 18.
+- **The packet**: `frame-snapshot.bin`, 1,018,971,564 bytes, SHA-256
+  `827e4484b639ccae2ce1ccdb9ed2eb3835096f6476054e19de2a2887e6e23fc6`.
+- **Read off it**: `step4.py --entry 6ed2a0 --then 6ed430 --then 732700 --then 6f3b00 --then 65dce0 --then 65db70
+  --poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke 63c580=31C0C21800 --hook 712490 --hook 60dcd0 --hook 616f40`:
+  the tick's one `Group::action_attack` is in `Armies::process_all`, `ret` `Army::engagement+0x2e9`, arguments
+  `(92, 1, 0, QUEUE_NEW, 0)` on group 356. `--hook 6f56d0 --hook 6f5160`: the army at `16581c2c` (who 5, `num_units`
+  22, one group, 356) asks `is_engaged` twice and runs `engagement`.
+- Filed with `filerun.py run2468 heldout27-row026-packet-5610` (linked).
+
+**What it holds**: theirs' state before tick 5610's armies on row 26, and `Army::engagement`'s re-issue to a dead
+unit's slot. Item 5259's.
 ## run2467 — parity held out, twenty-seventh, row 26's file from 5607 with every line's ranges, to the tracer's cap (2026-12-14, item 5254, `att-5254`)
 
 `docs/journal/2026-12-14-item-5254.md`, `docs/RECGAME.md` §133. **What the disk could not answer**: run2458 holds row
