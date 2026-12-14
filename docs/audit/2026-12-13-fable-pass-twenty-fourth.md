@@ -130,6 +130,13 @@ before it is `2026-12-12-fable-pass-twenty-third.md`.*
 
 ## The gate
 
-`gate-pass-1213.log`, whole with `--require-fixtures`, on the pass's commit. Its verdict is the log's last line,
-which `handover.py push` reads before anything is pushed. Before the commit the pass ran `tools/guard.sh` and the
-tools' own tests green on the tree.
+`gate-pass-1213.log`, whole with `--require-fixtures`, on `174e8939c`: **red, exit 1, on one test, the pass's own.**
+`capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason` counted three raw opens
+in `trace/log.rs` where two are listed: the reader's fallback had been written as a second `std::fs::read`. Every
+other test passed (3,092 of 3,093 in the library) with the freeze and the quarantine in place, 269,371 fixture
+requests and 0 missing, which is the quarantine's proof. The fix is the second commit: one open site, tried on the
+log and then on its sums file.
+
+`gate-pass-1213b.log`, whole with `--require-fixtures`, on that commit. Its verdict is the log's last line, which
+`handover.py push` reads before anything is pushed. Before each commit the pass ran `tools/guard.sh` and the tools'
+own tests green on the tree, and before the second the lister, the log's tests and clippy.

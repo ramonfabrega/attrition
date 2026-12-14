@@ -72,17 +72,24 @@ impl Log {
         // one open decides, so a log that goes cold between a look and a
         // read is still served. A booking gate freezes its landings' takes
         // beside the lanes that are out (`docs/DECISIONS.md` entry 186 §2).
-        match std::fs::read(path) {
-            Ok(bytes) => Ok(Log {
-                bytes,
-                path: Some(path.to_path_buf()),
-            }),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound && sums.is_file() => Ok(Log {
-                bytes: std::fs::read(&sums)?,
-                path: Some(sums),
-            }),
-            Err(e) => Err(e),
+        // One open site for both, so the lister of raw opens counts it once
+        // (`capture::readers`). The error a caller sees is the log's own.
+        let mut missing = None;
+        for from in [path, sums.as_path()] {
+            match std::fs::read(from) {
+                Ok(bytes) => {
+                    return Ok(Log {
+                        bytes,
+                        path: Some(from.to_path_buf()),
+                    });
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound && missing.is_none() => {
+                    missing = Some(e);
+                }
+                Err(e) => return Err(missing.unwrap_or(e)),
+            }
         }
+        Err(missing.expect("the log's own error, kept when its sums file is missing too"))
     }
 
     /// Bytes no file holds: a test's own log, or a cut of one. Writes no
