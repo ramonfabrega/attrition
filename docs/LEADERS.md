@@ -3074,7 +3074,9 @@ landed:
   clock, 701).
 - **Item 4189**: `Sim::check_victory` at the tail of `Sim::defeat` and
   `Sim::resign` (latches `victory_checked`, `game_over`); `Sim::victory`
-  cleans the winner's queues. SEAM: the armageddon gate passes; the
+  cleans the winner's queues. SEAM: ~~the armageddon gate passes~~
+  (built by item 5249, `docs/RECGAME.md` §128: past the latch nobody wins
+  after Armageddon, and `Game::defeat_all` ends the world); the
   winner's armies stay (4189b). `rondata`'s `widen_walk` resigns at the
   trace's quit (`quit_in_trace`), before or after the frame's tick.
 - **Not built:** the `w44c` reader (4185b); `Wall::process`'s reader;
@@ -5055,8 +5057,8 @@ and the unit's `research_premium_cost`; the factors are each type's own
 `note_unit_death`, before `close_count`), `do_damage`'s raze (the type read
 before the take, the owner's count after it), `cast_sniper_unit`,
 `cast_sabotage_building` and `cast_counterintel`; the unit arm prices
-`Sim::score_victim`. SEAMs: the Armageddon arm and the `Game+0x820 &
-0x40` latch (not carried), and a gaia owner's `is_ally` (not allied). The
+`Sim::score_victim`. SEAMs: ~~the Armageddon arm~~ (built by item 5249,
+`docs/RECGAME.md` §128) and the `Game+0x820 & 0x40` latch (not carried), and a gaia owner's `is_ally` (not allied). The
 readers (`diplomacy`, `find_target`) stay on their seams: wiring them is an
 AI change, not this leaf's. The reading's map, which the port followed:
 

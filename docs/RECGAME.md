@@ -12416,7 +12416,8 @@ with the build reverted (`tools/mutate.py --patch`, both arms) and one with it.
 fails on its own mutation and on no other: the walk's plane arm turned off (line 72), and the bit derived off
 the leader again (line 46).
 
-**121.4 The next word, 15901: the captor's `effective_pop`.** Leaders record 4, byte 2528 (`+0x9e0`,
+**121.4 The next word, 15901: ~~the captor's `effective_pop`~~ — the captor's `min_other_team_terr` (`+0x9e8`); the byte
+below counts from the range's `who`, `+0x8` (§127.1).** Leaders record 4, byte 2528 (`+0x9e0`,
 `effective_pop`): ours `0x4b` (75), theirs `0xc9` (201). It was hidden behind 15898: with both builds reverted
 the same byte parts on 15901. `production_ai@006c1960:17`–`:18` writes it as
 `queued_units + control (+0x940) + 1`. `control` agrees, so the 126 is in `Leader::queued_units@006ce000`. That
@@ -12428,7 +12429,8 @@ hypothesis is that a captured building's queue reaches theirs' count and not our
 first call site `0x9377eb`. That is 4,400 ticks after the new first parting, with every line but walls already
 parted by 18,869. It is downstream of 121.4, not a mechanism of this build.
 
-**What is not established.** That the 126 comes from captured queues (121.4). The `+0x8 & 1` gate is read as
+**What is not established.** ~~That the 126 comes from captured queues (121.4).~~ Answered by §127: the word is
+`min_other_team_terr`, and a captured building's queue is cleaned (§127.4). The `+0x8 & 1` gate is read as
 ours' `alive()`, and a carried or garrisoned unit's record is not separately checked (no unit of the capture's
 parts on it). The bit's other setters, `set_ai_control` and the console, are not carried, and no capture reaches
 either.
@@ -12595,7 +12597,7 @@ trunk of the hour, `a44c078f8`). Each row's first parting, ours then theirs:
   one-byte fits (range 8513 record 110 `guy[5]` 170 → 142; range 19259 record 90 `guy[146]` 32 → 4; range 26485
   record 80 `who..y_internal[3]` 55 → 27), 329 two-adjacent-byte fits, no drop or revert fit; the line's bytes go
   544,032 → 543,186. A fit is a candidate, not the parting.
-- **The game's end** (`GAME_END` (103, 105) → (106, 110); `ENDS` with run2459 to run2461, run2463 and run2464): rows
+- **The game's end** (`GAME_END` (105, 105) → (108, 110); `ENDS` with run2459 to run2461, run2463 and run2464): rows
   66, 126 and 146 end on the original's tick, the human defeated (`defeated` 0x01, defeat type 0) on each. Row 46 is
   not over in ours by the original's close on 7434: it parted on 5607, and no slot is won or defeated in ours. Row 86
   is over in ours on 9741 against the original's close on 11481, the human defeated: it parted on 4585.
@@ -12627,7 +12629,7 @@ against `Sim::get_armageddon`), the count is 0 until 2845. It is 56 on 7454, 59 
 on no checksum line, and theirs' value is the coverage's predicate, not a dump. Ours lacks the world's end, which
 `Sim::check_victory`'s SEAM names: the count is carried and its end is not built.
 
-**The build owed, row 93.** It goes at the head of ours' `process_victory` (`Sim::tick`, ahead of
+**The build owed, row 93** (built by item 5249, §128). It goes at the head of ours' `process_victory` (`Sim::tick`, ahead of
 `process_victory_wonder`). When `get_armageddon() <= armageddon`, `defeat_all` runs: borders recalculated, and
 every slot with `flags & 1` and `flags & 0x42 == 2` is marked `0x80` and given `Leader::defeat(8, -1, 0)`, then
 `compute_score(1)`. The defeat's tail asks `check_victory`. Past its latch, `check_victory`'s winner walk runs
@@ -12651,7 +12653,7 @@ domain 0, vslot `+0x18`, `units[who][o] + 0x68 & 1` clear, vslot `+0x120`, and t
 clear. It asks no vslot `+0xc` and no liveness, so a round landing after its shooter died still captures in theirs.
 Ours' `SimCapture` already keeps a dead captor out of the cell chain, as theirs' removed object is.
 
-**The build owed, row 88.** `Sim::check_capture` stops refusing a dead captor. Only a record with no city still
+**The build owed, row 88** (built by item 5249, §128). `Sim::check_capture` stops refusing a dead captor. Only a record with no city still
 refuses. The rest of the steps read the captor's type, mark and attack, as theirs do. Killer: a city at zero whose
 last attacker's round lands after the shooter died is captured on that tick. Row 88 is then over on 6158. Whether
 the slot `1/106` was reused by 6157 is not read. If it was, theirs' captor is the newborn's data, and ours' shooter
@@ -12707,19 +12709,100 @@ units line prints it. No capture on disk holds a copy that lived past its birth 
 copy of an *inactive* figure whose new hits exceed its damage is born with `health > 0`, and so reads as open here,
 where theirs' `flags & 1` is clear. That path is unchanged by this item and untested.
 
-## 127. Reserved for the next item on the parity track
+## 127. Parity held out, twenty-third: row 103 from 15901, the census's territory loop admits a defeated leader (item 5248, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, read off run2443's ranges. **No build: the first act ended past
+the context cap (DECISIONS 134 §9).** It names the leaf at the address with both sides' values, and the build is the
+next item's.
 
-## 128. Reserved for the next item on the parity track
+**127.1 The word is `min_other_team_terr`, not `effective_pop`.** `print_ranges … run2443/map-18 15901 15901`: one
+range parts, leaders record 4, `who..ally_mask` byte 2528, ours `0x4b`, theirs `0xc9`. The range opens on `who`
+(`+0x8`; record 4's first word reads 4), so byte 2528 is `+0x9e8`, `min_other_team_terr`, a 4-byte word: ours 587,
+theirs 713. §121.4 read the byte as `+0x9e0` (`effective_pop`), and its premise and hypothesis fall with that.
+`effective_pop` agrees on every record. Neither side has written it since 10202, because ours' only toggle is the file's `toggled`
+package on 10202 (a stream probe printed one) and `production_ai@006c1960:15` bails on `ai_off` before its write.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+| record | `territory` (`+0x9d8`) | `my_team_terr` (`+0x9ec`) | `min_other_team_terr` on 15901, ours / theirs | `leader_flags` |
+|---|---|---|---|---|
+| who 0, 2 | 268, 445 | 713 | 587 / 587 | 7, 3 |
+| who 1, 3 | 264, 708 | 972 | 587 / 587 | 3 |
+| **who 4**, 6 | 558, 819 | 1377 | **587 / 713**, 587 / 587 | 3 |
+| who 5 (`defeated_by` 4), 7 (`defeated_by` 6) | 525, 62 | 587 | 713 / 713 | 65 |
+
+Both sides agree on every field above on 15900. Who 5 fell to who 4 on 15897. Who 4's sweep runs on 15900 in ours,
+and its step machine is armed on 15901.
+
+**127.2 The leaf: `plan_strategy`'s territory loop reads `leader_flags & 2`.** `Leader::plan_strategy@006b9620:159`–`:181`
+zeroes `+0x9e4` and `+0x9e8`, then walks all eight leaders. It admits leader `i` when `i != who`, `leader_flags & 2`
+is set, its `who` differs, and the two are not allied both ways (`+0x74[who] != 2 || +0x74[i] != 2`). Then it folds
+`get_team_terr` into the max (`other_team_terr`) and the min (`min_other_team_terr`, where 0 means unset).
+`Leader::defeat@006ecb00` writes `leader_flags = (f & ~2) | 0x40`, so a defeated leader leaves the loop. Who 5 and who 7
+print 65. Ours' `Sim::census_territory` (`ai/ai_census.rs`) keeps item 368's reading: every leader the roster holds,
+with no flags test. That reading held until a defeat. Ours folds team {5, 7}'s 587 into who 4's minimum; theirs stops
+at {0, 2}'s 713. `other_team_terr` is the max, and {4, 6} is who 4's own team, so who 4's max (972) is not touched here.
+
+**127.3 The build owed.** In `census_territory`, skip `i` when `self.leaders.defeated[i]`. That is ours' `leader_flags
+& 2` (`checksum/leaders.rs`, `leader_flag_words`: bit 2 is `!defeated`, and an unseated slot holds `0x2000000` alone). The
+skip covers both folds. Killer: two computer teams and a third team, one of whose leaders is defeated. The sweep
+after the defeat reads `min_other_team_terr` as the live team's, not the defeated team's smaller one. `get_team_terr@006d62e0`'s
+ally test reads `leader_flags & 1`, which a defeat keeps, so `team_terr` is unchanged.
+
+**127.4 Read on the way, no score.** A captured building's queue is not carried. `Build::swap_team@00628210` calls
+`clean_queue(this, 1)` on any building that is not a library (`is(0x1b3)`), and the captor's copy is a fresh
+`Objects::init_build` (`Wall::swap_team@00640c00`), whose `BuildData` writes `queued` 0. `Leader::queued_units@006ce000` loops over
+`BuildData::queued` (`+0x82`, a byte) and reads entries bounded by `build_queue.queue_size` (`+0x88`), with
+`TYPE_NONE` past it. It sums `UnitTypeData::control_cost` (`+0x2f0`), which ours reads as `price.pop`.
+
+**What is not established.** Items' parting on 20332 (§121.5) is not re-read against this word. That the build moves
+the row's first parting past 15901 is a supposition: no build was run. `team_style == 7`'s neutral arm and frame 0's
+team arm of `get_team_terr` stay the seam `team_terr` names.
+
+## 128. Game end, built: row 93's world's end and row 88's dead captor
+
+Item 5249, the build of §125. **`GAME_END` 102 → 104 of 105** on its own base, **103 → 105 of 105** merged with item 5247's row 98 (`diff/game_end.rs`): every game the original closes ends on its tick in ours. Both rows are whole on all twelve
+lines to the original's close (§125), so no held-out line moves and the score is the end alone.
+
+| row | run | theirs' close | ours before | ours now | `ENDS` |
+|---|---|---|---|---|---|
+| 93 | 2428 | 7474 | not over through 7474 + 64 | over on 7475; `defeated` 0xff, `defeat_type` 8, none won | (0, 0, −1, −1) → (0, 255, −1, 8) |
+| 88 | 2439 | 6157 | over on 6159 (`3/27` captures on 6158) | over on 6158; `defeated` 0x01, `defeat_type` 0 | (0, 1, −1, 0), unchanged |
+
+**Row 93, the world's end.** `GameDaemon::process_victory@00730ef0` opens with `get_armageddon() <=
+game->armageddon` → `Game::defeat_all@00592aa0`. Ours does the same in `Sim::process_victory_armageddon`
+(`crates/sim/src/leaders/endgame.rs`), called from `Sim::tick` ahead of the wonder and territory arms.
+`defeat_all` walks the eight slots in order. Every seated, live and undefeated slot (`flags & 1`, `flags & 0x42 ==
+2`) is marked `0x80` and given `Leader::defeat(8, -1, 0)`. Every seated slot then takes `compute_score(1)`. The
+first defeat's tail reaches `Game::check_victory@005926b0`. With the human gone, it latches, and past the latch its
+winner walk runs only while `game->armageddon < A` (`A` is `get_armageddon` inlined). The gate's false arm jumps to
+`0x59299a`, `or byte [ebx+0x822], 0x40`: semaphore[2], the game over. The listing settles this where the
+decompiler's reused `puVar1` reads semaphore[0]. So nobody wins and the game ends. The later slots are still
+defeated, because the latch returns `check_victory` and not `defeat`. **`compute_score`'s Armageddon arm** (§18.2)
+rides with it. Each part zeroes its own words at entry and recounts nothing. `compute_unit_score@006bc500` zeroes
+`score_units` and `score_units_2` ahead of its gate and runs only on a dirty bit. `compute_score` then zeroes every
+leaf but `score_units_2` (`+0x28`). So `score_units_2` keeps its value unless a dirty recount ran.
+
+**Row 88, the dead captor.** `Sim::check_capture` (`crates/sim/src/cities/capture.rs`) no longer refuses a dead
+captor. Only a city building with no record still refuses. `Object::do_damage@0064a480:1319`–`:1322` hands the
+attacker's own slot. `Build::check_capture@006276a0`'s captor gate reads the slot's data (type domain, vslot `+0x18`,
+the decoy bit, vslot `+0x120`, the type's `+0x1e4 & 0x8000000`) and asks no liveness. Ours reads the same
+words off the dead record. `SimCapture` keeps the dead captor out of the cell chain, as theirs' removed object is,
+so it weighs nothing. On 6157 who 0's capital `0/2000` falls to `1/106`'s round, and the human's last city with
+it: over on 6158.
+
+**Killers.** `leaders::endgame::tests::armageddon_defeats_every_seat_by_type_eight_and_nobody_wins`: one short of the
+count nothing happens; at the count both seats are defeated (type 8, stamp 7474, no captor), none won, the game
+over, and the score zeroed but `score_units_2`. `tools/mutate.py` dropping the gate in `check_victory` (the human
+falls first, the last computer takes the conquest): held, exit 101.
+`cities_tests::a_round_whose_shooter_died_captures_a_city_at_zero`: three live hoplites and a dead shooter's round
+take a city at zero. The mutation restoring the liveness refusal: held, exit 101. On the walk, `GAME_END` is
+the killer of the frame call: without it row 93 is not over by 7474 + 64 (the base's 102).
+
+**What is not established.** Whether slot `1/106` was reused by 6157 in theirs is not read (§125). Ours' dead
+record's data agrees with what the original's gate reads, which is enough for the row to end on its tick, but a
+reused slot would make theirs' captor the newborn's data (5249a). `recalc_borders` (in `defeat_all` and
+`check_victory`'s latch) and the `0x80` mark are not carried. Nothing ours steps past the end reads them. Theirs'
+Armageddon count is still the coverage's predicate alone; no packet holds `Game+0x6e0`. The flags `0x42` test is
+read as ours' `defeated`, the same walk `Sim::victory`'s cascade uses.
 
 ## 129. Reserved for the next item on the parity track
 
