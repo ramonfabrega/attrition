@@ -40,7 +40,8 @@ twenty-third's, residue 3 on the Huge map, in `held_twenty_third.rs` (item
 5212); the twenty-fourth's, residue 13 on the Huge map, in
 `held_twenty_fourth.rs` (item 5218); the twenty-fifth's, residue 8 on the
 Huge map, in `held_twenty_fifth.rs` (item 5230); the twenty-sixth's, residue
-18 on the Huge map, in `held_twenty_sixth.rs` (item 5241). Their rows are the first, second, third, fourth, fifth, sixth, seventh and eighth batteries' numbers, so the print's run says which table a row is
+18 on the Huge map, in `held_twenty_sixth.rs` (item 5241); the twenty-seventh's,
+residue 6 on the Huge map, in `held_twenty_seventh.rs` (item 5245). Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth and ninth batteries' numbers, so the print's run says which table a row is
 ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
 holds both.
 """
@@ -69,7 +70,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'TWENTY_THIRD_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_third.rs',
          'TWENTY_FOURTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_fourth.rs',
          'TWENTY_FIFTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_fifth.rs',
-         'TWENTY_SIXTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_sixth.rs'}
+         'TWENTY_SIXTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_sixth.rs',
+         'TWENTY_SEVENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_seventh.rs'}
 # A battery that plays a residue again at another map size, by its const:
 # the residue and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
@@ -79,7 +81,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # twenty-third (item 5212): residue 3 on the Huge map, run2405 + k; the
 # twenty-fourth (item 5218): residue 13 on the Huge map, run2424 + k; the
 # twenty-fifth (item 5230): residue 8 on the Huge map, run2435 + k; the
-# twenty-sixth (item 5241): residue 18 on the Huge map, run2447 + k.
+# twenty-sixth (item 5241): residue 18 on the Huge map, run2447 + k; the
+# twenty-seventh (item 5245): residue 6 on the Huge map, run2457 + k.
 REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
             'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377]),
             'TWENTY_FIRST_SCORES': (5, range(2366, 2374)),
@@ -87,9 +90,10 @@ REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
             'TWENTY_THIRD_SCORES': (3, range(2405, 2413)),
             'TWENTY_FOURTH_SCORES': (13, range(2424, 2432)),
             'TWENTY_FIFTH_SCORES': (8, range(2435, 2443)),
-            'TWENTY_SIXTH_SCORES': (18, range(2447, 2455))}
+            'TWENTY_SIXTH_SCORES': (18, range(2447, 2455)),
+            'TWENTY_SEVENTH_SCORES': (6, range(2457, 2465))}
 # The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'TWENTY_SIXTH_SCORES'
+NEWEST = 'TWENTY_SEVENTH_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
