@@ -75,7 +75,7 @@ impl Sim {
     /// `Ammo::init@0067bbf0:181`'s test of its target (item 4595).
     pub(crate) fn slot_live(&self, o: Obj) -> bool {
         match o {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.open()),
             Obj::Building(b) => self.buildings.get(b).is_some_and(|b| b.alive),
         }
     }
@@ -83,7 +83,7 @@ impl Sim {
     /// `flags & 1` and, for a unit, `is_on_map`.
     pub(crate) fn active(&self, o: Obj) -> bool {
         match o {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive() && u.on_map),
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.open() && u.on_map),
             Obj::Building(b) => self
                 .buildings
                 .get(b)

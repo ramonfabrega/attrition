@@ -12538,7 +12538,9 @@ death. `Sim::slot_live`, `active` and `struck` (`combat/fight/stats.rs`) also re
 (`health ≤ 0`) while the old figure was active stays open, threaded and on the map. `check_hit`, `hit_target` and
 `struck` find it, and a blow kills it through the ordinary kill arm, with its deaths record, roll and counts. Killer:
 a bribed unit whose new owner's hits are under its damage is struck by a round landing on its point, and dies on
-that tick with a `dtype` 2 deaths record. The twenty-sixth joins `SPENT` at that landing.
+that tick with a `dtype` 2 deaths record. The twenty-sixth joins `SPENT` at that landing. **Built by item 5247 (§126)**, with one reader more than this
+paragraph names: `Objects::inc_time`'s own `flags & 1` gate, where the copy's figure spends one `set_anim` draw
+ahead of the round.
 
 **What is not established.** What theirs does with such a copy when no round meets it: whether `Unit::process` or
 anything else kills it, and whether the units line prints it with `damage` past `myhits`. The leaders words at
@@ -12552,19 +12554,101 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 125. Reserved for the next item on the parity track
+## 125. Game end: row 93 is Armageddon, row 88 a capture by a dead shooter's round
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5246's first act. `GAME_END` stands at 102 of 105; no score moved (DECISIONS 134 §9). Both rows are whole on
+all twelve lines to the original's close. The end is decided on the tick `l` that no set dumps, so the
+instruments are each take's `cover=1` first-entry coverage on `l` and an env-guarded probe of ours (reverted whole).
 
-## 126. Reserved for the next item on the parity track
+**Row 93** (run2428, the twenty-fourth, Great Lakes, start age 6; theirs closes on 7474). Theirs' coverage on 7474
+enters `Game::defeat_all@00592aa0`, `Leader::defeat_by`, `Leader::defeat`, `Armies::leader_defeated` and
+`Game::check_victory` for the first time in the game. It enters no `City::capture` and no `lost_a_city`.
+`GameDaemon::process_victory@00730ef0` calls `defeat_all` at its head only when `get_armageddon() <=
+game->armageddon`, so theirs' count reaches the limit on the state that tick reads. On ours (`Nukes::armageddon`
+against `Sim::get_armageddon`), the count is 0 until 2845. It is 56 on 7454, 59 on 7472 and **60 of 60 on state
+7474**, with no slot defeated and the game not over through 7478. Both sides hold 60 of 60 on 7474. The count is
+on no checksum line, and theirs' value is the coverage's predicate, not a dump. Ours lacks the world's end, which
+`Sim::check_victory`'s SEAM names: the count is carried and its end is not built.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The build owed, row 93.** It goes at the head of ours' `process_victory` (`Sim::tick`, ahead of
+`process_victory_wonder`). When `get_armageddon() <= armageddon`, `defeat_all` runs: borders recalculated, and
+every slot with `flags & 1` and `flags & 0x42 == 2` is marked `0x80` and given `Leader::defeat(8, -1, 0)`, then
+`compute_score(1)`. The defeat's tail asks `check_victory`. Past its latch, `check_victory`'s winner walk runs
+only while `game->armageddon < A`, so it declares no winner and the game is over (`docs/LEADERS.md` §10.2).
+`compute_score`'s zeroing after Armageddon (§18.2) rides with it. Killer: row 93 over on 7475 with every seat
+defeated by type 8 and none won. A mutation that leaves the gate unread is not over by 7474 + 64.
+
+**Row 88** (run2439, the twenty-fifth, East Indies, start age 2; theirs closes on 6157). Theirs' 6157 enters
+`Cities::capture_city`, `City::capture`, `Leader::lost_a_city`, `Leader::lost_capital`, `Leader::defeat_by`,
+`UnitData::get_capture_value` and `Build::swap_team` for the first time. Its draws put the capture inside
+`Objects::inc_time`, after the units' `Guy::inc_time` and an `Ammo::init` from
+`GraphicEvents::execute_game_events`, and before the farms' `Farms::inc_time` (draws 1275 to 1297: the five
+`Farms::add_animals` triples under `Build::activate < capture_city`, then `capture_city+0x1941 <
+Build::check_capture+0x729`). Ours on 6157 asks `Sim::check_capture` on who 0's capital `0/2000` (city 6, at
+zero) with the captor who 1's `1/106`. That captor is **dead in ours**, and the wrapper's first line refuses a dead
+captor. On 6158 a live `3/27` takes the city, and ours is over on 6159 with the human defeated.
+
+`Object::do_damage@0064a480:1319`–`:1322` passes the attacker's own `+0xa`/`+0x9` to
+`Build::check_capture@006276a0`. Its captor gate reads `objects[who][o]` by its data alone: the type's `+0x218`
+domain 0, vslot `+0x18`, `units[who][o] + 0x68 & 1` clear, vslot `+0x120`, and the type's `+0x1e4 & 0x8000000`
+clear. It asks no vslot `+0xc` and no liveness, so a round landing after its shooter died still captures in theirs.
+Ours' `SimCapture` already keeps a dead captor out of the cell chain, as theirs' removed object is.
+
+**The build owed, row 88.** `Sim::check_capture` stops refusing a dead captor. Only a record with no city still
+refuses. The rest of the steps read the captor's type, mark and attack, as theirs do. Killer: a city at zero whose
+last attacker's round lands after the shooter died is captured on that tick. Row 88 is then over on 6158. Whether
+the slot `1/106` was reused by 6157 is not read. If it was, theirs' captor is the newborn's data, and ours' shooter
+`Obj` names the dead record (item 5244's open slot).
+
+**What is not established.** Theirs' Armageddon count is read off the coverage's predicate only, and no packet
+holds `Game+0x6e0`. The flags `0x42` test (bit 1 live, `0x40` defeated) is ours' reading of `Leader::defeat`'s
+writes. Whether `1/106` is the shooter of theirs' capturing round, and not another attacker that tick, rests on
+ours' call. The draws place theirs' capture in the round's arm but do not name the shooter.
+
+## 126. Parity held out, twenty-sixth: row 98 from 9155, a swap's copy born past its hits is an open slot, built (item 5247)
+
+Great Lakes, run2451, `item5241-row098-24000.rcx`, scored off run2455's ranges (9151 to the close). Built off §123's
+term, which item 5244 read at the address. **Score: row 98 is whole on all twelve lines to 10,976, the game's own
+close**, so the twenty-sixth comes 8 of 8 and joins `SPENT`. Held out goes 199 → 200 of 200 and `Parity:` 207 → 208
+of 208.
+
+**The rule.** This crate reads `SubObjectData::flags & 1` as `health > 0` (`Unit::alive`). The two part on one
+object: a `Unit::swap_team@006118d0` copy of an active figure, whose copied `damage` (`:54`) is at or past its new
+owner's hits. The copy takes the old record's `flags` but `0x40` (`:59`, `:63`) and is set down (`:77`), so it is
+open, threaded and on the map at `health ≤ 0`. `Unit::open_past_hits` carries that bit. `copy_figure` sets it
+(`active && health <= 0`), and `close_count` (`Unit::close`'s head) clears it. `Unit::open()` is `health > 0 ||
+open_past_hits`, and every reader that asks the slot's bit and never hit points reads it:
+
+| reader | the original's test | ours |
+|---|---|---|
+| `Ammo::check_hit`'s `find_unit@0065ca80` | vslots `+8` (`is_active`) and `+0xbc` (`is_on_map`) | `check_hit`'s filter |
+| `Sim::slot_live`, `active`, `struck` | `flags & 1` (`take_damage`'s head, `hit_target`, the splash walk) | the unit arm of each |
+| `Objects::inc_time@0065db70` | `(*(byte *)(obj + 8) & 1) != 0`, before vslots `+0xa0` and `+0x154` | `units_inc_time`'s gate |
+| `swap_team`'s own branch at `:72` | the copy's `flags & 1` | `copy_figure`'s `active` |
+
+The 304 other readers of `alive()` are unchanged. None of them is on this row's path.
+
+**The value diff, 9155.** Before the build, `print_ranges … run2455/map-14 9154 9155` printed 45 ranges (§123's
+table). With `check_hit`, `slot_live`, `active` and `struck` built, 12 ranges were left. Theirs' deaths record 25 was
+now made in ours, but its `cur_anim` read 17 against 18. Ammo slot 17's `land_x`/`land_y` read 3517/39917 against
+3460/40008, and five guys' `end_time`/`cur_anim` parted. So ours was one draw short. A probe (`RON_PROBE_5247`,
+committed and reverted whole) printed ours' sites on tick 9154. Ours spent 187 game-stream draws and theirs 188
+(`report.py … draws 9154`, the `game` rows). The one missing was a `Guy::set_anim+0x97a < Guy::inc_time+0x271`
+ahead of `Ammo::init`. Ours' `units_inc_time` marked `5/39` and skipped it on `!alive()`. With the inc_time gate on
+`open()`, ours spends 188 draws, `Unit::close+0xcb6` reads 46395 on both sides (odd, `cur_anim` 18), and
+`print_ranges … 9154 9160` prints **0 ranges differ**. The score test then read `agreed [10976; 12]`, `first []`.
+
+**Killer.** `a_bribed_copy_past_its_hits_dies_to_the_round_landing_on_its_point` (`combat/fight/tests.rs`): a
+bribe makes a copy at −24, its clock runs under `guys_inc_time`, `hit_target` refuses the closed target,
+`check_hit` finds the copy, and `land` kills it with one `dtype` 2 deaths record. It was mutated three times through
+`tools/mutate.py`, and each failed: `check_hit` back on `alive()` (at the `find_unit` assertion),
+`units_inc_time` back on `alive()` (at the clock assertion), and the open bit never set (at "open on the map").
+
+**What is not established.** Item 5244's parked 5244a stands: what theirs does with such a copy when no round meets
+it. In particular, whether `Unit::process` (whose gates this build leaves on `alive()`) runs for it, and whether the
+units line prints it. No capture on disk holds a copy that lived past its birth tick. The converse also stands: a
+copy of an *inactive* figure whose new hits exceed its damage is born with `health > 0`, and so reads as open here,
+where theirs' `flags & 1` is clear. That path is unchanged by this item and untested.
 
 ## 127. Parity held out, twenty-third: row 103 from 15901, the census's territory loop admits a defeated leader (item 5248, the first act)
 
