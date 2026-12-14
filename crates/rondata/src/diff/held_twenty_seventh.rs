@@ -1434,7 +1434,25 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Item 5258 (`docs/RECGAME.md` §137): two armies listing live
+        // members on one index count and march the linked one's record.
+        // who=6's army 1 lists the squad `6/57` on pool slot 7 (record 391)
+        // beside army 0's nine; on the tick from 5606 it marches all nine,
+        // and record 391 reads `army` 1, `form_num` 9 on 5607 as theirs.
+        // Builds, ammo, deaths, guys, leaders, cities, items, goods and world
+        // -> whole to 7,435, the original's close; units 5607 -> 7301 and
+        // groups 5607 -> 6533 (record 391's `speed` 19 against 29).
+        moved: Some(super::held_out::Score {
+            states: 7435,
+            agreed: [
+                7433, 7435, 7435, 7435, 7435, 7427, 7435, 7435, 7435, 7435, 7435, 7435,
+            ],
+            first: &[
+                ("units", (7301, Some(4011255000), 480961750)),
+                ("groups", (6533, Some(1110329345), 193349643)),
+            ],
+            over: None,
+        }),
     }),
     // run2460: row 66
     Some(super::held_out::FirstScore {

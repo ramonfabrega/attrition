@@ -6639,12 +6639,19 @@ fn row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole() {
         Some(p),
         "the equal push takes the same slot"
     );
-    assert!(s.ai.armies[1].list[first].group.unlinked, "and unlinks the first");
+    assert!(
+        s.ai.armies[1].list[first].group.unlinked,
+        "and unlinks the first"
+    );
     for &u in &more {
         s.army_add_unit(1, second, u);
     }
     assert_eq!(s.pool_army(1, p), Some(second));
-    assert_eq!(s.ai.armies[1].list[first].units, vec![a], "the first's own list");
+    assert_eq!(
+        s.ai.armies[1].list[first].units,
+        vec![a],
+        "the first's own list"
+    );
     // Both lists hold `a` live on `p`: the first counts the record.
     s.army_normalize_as(1, first, true);
     assert_eq!(
@@ -6658,7 +6665,10 @@ fn row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole() {
     s.do_forming(1, first);
     for (k, &u) in more.iter().enumerate() {
         assert_eq!(s.army_of(u), Some(first), "the record names the first");
-        assert!(s.units[u].orders.len() > before[k], "every member is ordered");
+        assert!(
+            s.units[u].orders.len() > before[k],
+            "every member is ordered"
+        );
     }
     let mut taken = s.ai.armies[1].list[first].units.clone();
     taken.sort_unstable();
