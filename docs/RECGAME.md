@@ -12836,28 +12836,125 @@ draw parts it on the same frame, so it is not downstream of this word. The value
 15897 (`leader_flags` 65). Read on the way, not built: `Leaders::process_all@006ed2a0:18`–`:23` zeroes `+0x9f4`
 only inside its `leader_flags & 2` gate, inline (the standalone `Leader::process` that repeats the head has no reference
 in the executable). So theirs never zeroes a defeated leader's count. Ours zeroes every leader's at the frame's head (`core/frame.rs`, the income loop).
-That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
-0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.
-**The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
-defeated leader's unit that ours did not.** The reset's gate is owed too, and it shows from the frame after.
+~~That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
+0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.~~ It can,
+and it does: theirs' count first reads 1 on 16115, as ours' does (§130.1).
+~~**The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
+defeated leader's unit that ours did not.**~~ Measured false in §130.1: both sides count it on 16115. ~~The reset's gate is owed too, and it shows from the frame after.~~ The reset's gate
+is the whole parting, built in §130.2.
 
-**What is not established.** Which of who 5's units retargets on 16116 in theirs, and why ours' does not, is not read.
-That building the reset's `leader_flags & 2` gate moves nothing by itself on 16116 is argued from the order of the
-frame, not run.
+**What is not established.** ~~Which of who 5's units retargets on 16116 in theirs, and why ours' does not, is not read.~~
+Neither side retargets on 16116. Both count one on 16115, and the reset's gate alone parts the count (§130.1).
+~~That building the reset's `leader_flags & 2` gate moves nothing by itself on 16116 is argued from the order of the
+frame, not run.~~ Run: it moves the leaders line 16116 → 16944 (§130.4).
 
-## 130. Reserved for the next item on the parity track
+## 130. Parity held out, twenty-third: row 103 from 16116, a defeated leader's retarget count is never zeroed (item 5251)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
 
-## 131. Reserved for the next item on the parity track
+**130.1 The direction, measured: both sides retarget on 16115.** `print_ranges … run2443/map-18 16110 16117 --rec
+leaders:5`, byte 2540 of `who..ally_mask` (`+0x9f4`, `retargets`), on the base:
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+| state | 16110–16114 | 16115 | 16116 | 16117 |
+|---|---|---|---|---|
+| ours | 0 | 1 | 0 | 0 |
+| theirs | 0 | 1 | 1 | 1 |
+
+§129.4 read the 16116 parting as a retarget theirs made and ours did not. **That hypothesis is dead.** Both sides
+count one who-5 retarget on 16115, and both print 1 there. On 16116 ours zeroes the count at the frame's head and
+theirs does not. No unit acts differently, so §129.4's first question has no answer to find: the 16115 retarget is
+the same on both sides, and the units line agrees to 16937.
+
+**130.2 The build: the reset's gate.** The export has exactly two writers of `LeaderData +0x9f4`.
+`Unit::fight@005fd4d0:227` adds one. `Leaders::process_all@006ed2a0:23` writes 0 inline, inside the slot's
+`(*(byte *)list & 2) != 0` gate (`:18`). (`Leader::init` and the `HotKeyGroup` constructor write the offset of
+other types.) `Sim::tick`'s leader loop (`core/frame.rs`) now zeroes `retargets[who]` only when
+`!self.leaders.defeated[who]`. That is ours' `leader_flags & 2`, the same gate `pop_issues`, the jam-threat
+refresh and `gather` already sit behind. A defeated leader's count now only grows, so its surviving units meet
+`fight`'s search budget (`retargets > 10`) and the collision ladder's `< 10` once enough retargets have
+accumulated, as theirs do. `docs/COLLISION.md` §14's "zeroes it at the head of each leader's frame" is struck
+through and points here.
+
+**130.3 The killer.** `a_defeated_leader_s_retarget_count_outlives_the_frame_head` (`leaders/flag_bits_tests.rs`):
+leader 1 defeated, counts 3 and 1, one tick, `(0, 1)`. Mutated back to an unconditional reset (`tools/mutate.py`,
+`if !defeated` → `if true`), it exits 101: `left: (0, 0), right: (0, 1)`.
+
+**130.4 The score.** On the built tree record 5 reads 1 on both sides on 16115, 16116 and 16117, and 0 ranges
+differ over the window. `the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`, re-pinned with
+`tools/repin_held.py --row 103 --write`:
+
+- **Leaders 16116 → 16944**, and the row's first parting 16116 → **units 16937**.
+- **Items 20332 → 20402.** §121.5's draw on 20332 no longer parts there, but 20332 lies behind 16937 now. Which
+  term moved it is not read.
+- Cities 17002 → 17042, builds agreeing 16953 → 16955.
+- **Groups 16965 → 16961 and goods 18478 → 17875 part earlier.** Both lie behind the row's first parting on
+  16937, and are named here as regressions by consequence.
+- Units 16937, ammo 16938, guys 16938, deaths 16950 and world 16941 do not move. Row 83 stays whole.
+
+**130.5 The next word, 16937.** `print_ranges … 16933 16937 --all`: one range parts. It is units record 31, who 5's
+slot 4481, `TypeIndex` 271, at (61992, 20352). Its `order.attack` `mandatory` reads ours 1, theirs 0, with
+`new_ord` 1 on both sides. Another defeated leader's unit takes a new attack order, and ours marks it mandatory.
+Its issuer is not read.
+
+**What is not established.** Which of who 5's units retargets on 16115 is not named, because both sides agree on it.
+Why items' 20332 parting moved to 20402 is not read either.
+
+
+## 131. Parity held out, twenty-seventh: row 46 from 5607, a second army's march takes a shared record whole (item 5252, the first act)
+
+Row 46 (East Indies, the first age's start; `item5245-row046-24000.rcx`) parts first on 5607, on units, groups, guys
+and world. **No score moved**: this is the first act, landed under DECISIONS 134 §9 at 235 k with no build begun. The
+twenty-seventh joins `SPENT` with the build's leaf test (`a_battery_with_a_row_s_leaf_test_is_spent` keys on one).
+
+**The take**: run2465 (`docs/RUNS.md`), every line's ranges from 5603 to the original's close on 7434.
+
+**The draws agree through the word.** Ours' draws by phase mark (a probe, reverted whole), against
+`report.py … run2459 draws`: trace frames 5604 to 5608 agree draw for draw, every mark's starting seed equal (116
+game draws on 5606, 355 on 5607, 197 on 5608), and 5606's five `Army::find_target+0x7df` draws are among them. The
+first draw delta is frame 5609 (state 5610): theirs 444, ours 443, the extra a last `Farms::inc_time+0x1ae` at the
+farm pass's tail, downstream of the word. So 5607 is a value parting with no draw behind it.
+
+**The value diff on 5607** (`print_ranges … run2465/map-18 5604 5607 --all`; 5604 to 5606 agree), ours | theirs:
+
+- **groups record 391** (who 6, nine members `57 59 63 58 66 73 79 80 99`, list equal): `army` 0 | 1, `form` −1 | 0,
+  `ox`/`oy` 0/0 | 47278/13254, `o_angle` 0 | 165478400, `order_num` 0 | 1, `form_num` 0 | 9, and theirs' `off_x`,
+  `off_y`, `curr_x`, `curr_y` written for the nine.
+- **units 58, 66, 73, 79, 80, 99** (who 6 Slingers, `TypeIndex` 82, land): `flags` 1 | 17, `stance` 0 | 3,
+  `dest_angle` 1086586880 or 1295384576 | 165478400, `tolerance` 384 | 0, `orders_x`/`orders_y` near (26760, 5688)
+  | near (47544, 13320) (58: 26760/5688 | 47688/13368). Ours keeps the `MOVE_TO` near (26760, 5700) each held on
+  5604; theirs replaces it with the march (58: `orders.count` 0 | the march's own; 79, 80, 99: `order.node` 0 | 5).
+- **units 59 and 63** (the squad of `6/57`): `unit_masks` 0x940002 | 0x840002 and the march's `dest_x`/`dest_y`
+  (59: 26543/5895 | 26466/6017). Both sides march them to the same origin (47278, 13254), `off_x`/`off_y` equal;
+  the slot each takes in the formation differs.
+- The guys rows of the eight and two world cells follow.
+
+**Which side acted: both, on one army, with different reaches.** `RON_DEBUG_ARMIES` on ours: who 6 holds **two
+armies on pool slot 7** (record 391). Army 1 (target `build 7/2010` at (47712, 13152), status 22) took the squad
+`6/57`, `6/59`, `6/63` on 5509; on 5510 a new army 0 (status 1, at (23904, 7776)) was made on the same slot with the
+same squad, and grew the record to nine on 5527 and 5543. Record 391 agrees on both sides through 5606 with nine
+members and `army` 0, so the original holds this sharing too. On tick 5606 ours' army 1 goes status 22 → 18 and
+`num_units` 1 → 3: it marches its own list, the three. Theirs' record reads `army` 1 and `form_num` 9 on 5607.
+
+**The term.** `GroupData +0x8 army` has three writers in the export: `Army::add_group@006f8c00:56` (the army's
+number), and `Army::remove_group@006f8b50:35` and `Group::clear` (−1 each). So on tick 5606 theirs' army 1 ran
+`Army::add_group(391)`, whose one caller is `Army::add_unit@006f9f40:41`, the push arm (`Group::clear` on a local
+group, `Group::add`, `Groups::push_group`, then `add_group` on the index it returns). `add_group` adds the record's
+whole `num` to the army's count (`+0x10`) and writes the army's number into the record, so army 1 holds the record
+whole, all nine, and its march forms them (`form_num` 9). Ours' army 1 holds its own `units` list, the three, and
+its march neither reaches the other six nor writes record 391.
+
+**What is not established.** Which unit army 1's `add_unit` was called for on 5606, and from which caller; whether
+`push_group` handed back 391 because the unit's `+0x80` named it or by its equal arm (§122's); and the march's own
+arm in `Army::do_marching@006f3df0` for status 22 → 18. Ours' `pool_army` and `army_join_record` (items 5131 to
+5157) already model two armies on one index, linked and unlinked; whether army 1 is ours' unlinked one here is not
+read. Rows 26 (5611) and 106 (5529), each parting on units first within 82 states, are not read: a leaf on either
+asks `RON_DEBUG_ARMIES` for two valid armies on one pool slot at its word.
+
+**The build owed** (the next item's): on a push arm's `add_group` onto an index another army holds, the pushing army
+takes the record's whole list and writes its number into the record; its march then forms every member. Killer: two
+armies of one player on one record, the second's push and march on one tick, and every member of the record marched
+with the record's `army`, `form` and `form_num` the second's. Mutation: the march back on the army's own list.
 
 ## 132. Reserved for the next item on the parity track
 
