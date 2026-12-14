@@ -1557,7 +1557,7 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                16937, 16953, 21684, 16938, 16950, 16965, 16938, 15901, 17056, 20332, 18869, 16941,
+                16937, 16953, 21684, 16938, 16950, 16965, 16938, 16116, 17056, 20332, 18869, 16941,
             ],
             first: &[
                 ("units", (16937, Some(2333688149), 3708961108)),
@@ -1566,7 +1566,7 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("deaths", (16950, Some(2394293453), 1999442410)),
                 ("groups", (16965, Some(271860136), 2767274320)),
                 ("guys", (16938, Some(2266745459), 1284491392)),
-                ("leaders", (15901, Some(1311402823), 867527621)),
+                ("leaders", (16116, Some(2458220796), 3764615421)),
                 ("cities", (17002, Some(369040439), 2490047657)),
                 ("items", (20332, Some(1), 921044035)),
                 ("goods", (18478, Some(971858740), 1462068025)),
