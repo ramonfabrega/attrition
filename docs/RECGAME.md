@@ -8593,8 +8593,9 @@ the army's own group gives `Aggressive` against `Defensive` (each exit 101).
 **What is not established.**
 - The other readers of an army's group still read the army's own list: `count`, `use_generals`, the forming, the
   marching and `send_here`. No word on file has had them reach a shared index.
-- The record two armies share is the first seat in slot order with a live member. Two armies that both list live
-  members on one index have no word yet.
+- The record two armies share is the first seat in slot order with a live member. ~~Two armies that both list live
+  members on one index have no word yet.~~ Row 46's is one: the unlinked army counts the linked one's record when its
+  own live members are all on it (item 5258, §137).
 - How two of who=6's armies came to name one index is not walked.
 
 ## 47. Parity held out, eighteenth: row 92 from 13756, an assimilation's fix sees the Town it makes (item 5160)
@@ -12936,7 +12937,9 @@ same squad, and grew the record to nine on 5527 and 5543. Record 391 agrees on b
 members and `army` 0, so the original holds this sharing too. On tick 5606 ours' army 1 goes status 22 → 18 and
 `num_units` 1 → 3: it marches its own list, the three. Theirs' record reads `army` 1 and `form_num` 9 on 5607.
 
-**The term.** `GroupData +0x8 army` has three writers in the export: `Army::add_group@006f8c00:56` (the army's
+**The term.** ~~`GroupData +0x8 army` has three writers in the export~~ (struck by item 5258, §137: the count missed
+`march_to_target@006f4d80:91`, `do_forming@006f43c0:39` and `send_here@006f98a0:48`, which write `+0x8` by offset
+from the record's base, and the march is the writer here; the paragraph stands as the first act wrote it): `Army::add_group@006f8c00:56` (the army's
 number), and `Army::remove_group@006f8b50:35` and `Group::clear` (−1 each). So on tick 5606 theirs' army 1 ran
 `Army::add_group(391)`, whose one caller is `Army::add_unit@006f9f40:41`, the push arm (`Group::clear` on a local
 group, `Group::add`, `Groups::push_group`, then `add_group` on the index it returns). `add_group` adds the record's
@@ -12991,12 +12994,81 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 137. Reserved for the next item on the parity track
+## 137. Parity held out, twenty-seventh: row 46 from 5607, two armies on one index count and march one record (item 5258)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 46 (East Indies, `item5245-row046-24000.rcx`; run2459's sums, run2465's ranges from 5603 to the original's close
+on 7434). **Score: ten of twelve lines whole to 7,435, and the first parting 5607 → 6533 (groups).** The
+twenty-seventh joins `SPENT` here.
+
+**§131's term was the wrong writer.** §131 counted three writers of `GroupData +0x8 army` and named
+`Army::add_group@006f8c00:56` through `Army::add_unit`'s push arm. That arm cannot hand back record 391 with nine
+members. `Groups::push_group@0070f9e0` returns the last pushed slot only when `Group::equals_group@00708000` finds the
+stack group equal to it, list and count, and the stack group `Group::add@00714350` builds is one squad, three here.
+Otherwise `get_open_slot` and `copy_group@006fa690` write the stack group's list over the record. The export has
+three more writers of `+0x8`, each a store by offset from the record's base: `march_to_target@006f4d80:91`,
+`do_forming@006f43c0:39` and `send_here@006f98a0:48`. Each writes the army's number (`+0x2`) into every listed record
+with `num != 0`, then orders that record whole. Ours already carries that write (`Sim::army_claim_record`, item
+4395).
+
+**The gap is the count.** `Army::normalize@006f9b50:34`–`:40` counts the record at each listed index whatever its
+`army` names, and the original keeps one record per index. Ours keeps a list on each army. On 5510 army 0's push of
+the squad `6/57` is equal to slot 7's record and takes it (§122's arm), and `Sim::unlink_others_on` marks army 1
+unlinked. Army 1's list is left as it stood, `[57 59 63]`, a stale copy of part of the record. `RON_DEBUG_ARMIES`
+on the base, who 6 on 5604 to 5607:
+
+- army 0: pool 7, status 1, at (23904, 7776), units 9, `[57 59 63 58 66 73 79 80 99]`;
+- army 1: pool 7, status 22 → 18 on the tick from 5606, target `build 7/2010` (47712, 13152), units 1 → 3,
+  `[57 59 63]`.
+
+`Sim::record_group` answered army 1's own list whenever it held a live member, and `army_take_held_record` refused the
+take on the same test (§45, §46: "two armies that both list live members on one index have no word yet"). So ours'
+army 1 counted three and its march ordered three. Theirs' counted nine, and the march wrote `army` 1 into record 391
+and formed all nine.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`): `Sim::linked_record_holds_own`. It applies to an unlinked army
+whose live members on its index are all on the list of the linked army holding that index (`pool_army`, not
+buildings). Such an army counts that record (`record_group`), and its claim takes it (`army_take_held_record`), as
+the original's one record is. Outside that subset, ours keeps the own-list rule.
+
+**Killer**: `row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole` (`crate::groups::group::tests`).
+The steps follow 5509–5510: the first army takes a lone unit; the second's equal push takes the same slot and grows
+it to three; the first's normalize counts 3; its `do_forming` claims the record and orders every member. Two
+mutations, through `tools/mutate.py`, each exit 101:
+
+- `linked_record_holds_own` answering `None`: the count reads 1, not 3.
+- The take's refusal restored: the record names army 0, not 1.
+
+**The value diff** (`print_ranges … run2465/map-18 5604 7434` on the built tree): **5604 to 6532 agree.** On 5607
+record 391 reads `army` 1, `form` 0, `ox`/`oy` 47278/13254, `order_num` 1 and `form_num` 9 on both sides, and the
+six Slingers `6/58` to `6/99` take the march's orders. 24 ranges differ on 5604..=7434, the first on 6533: groups
+record 391, `speed`, ours 19 and theirs 29. The same range parts on 6661 and 6789, each 128 frames on, and on 7145
+as `new_speed`. Units first part on 7301: `6/77` and `6/82` (`TypeIndex` 83), `order.group.form_id` 16 | 15 and
+17 | 16. The same tick record 391 holds 27 members in ours and 26 in theirs.
+
+**The score** (`the_twenty_seventh_held_out_games_score_as_pinned_rows_46_and_66`, `repin_held.py --row 46`):
+
+| line | agreeing | first parting |
+|---|---|---|
+| units | 5,607 → 7,433 | → 7301 |
+| groups | 5,607 → 7,427 | → 6533 |
+| builds, ammo, deaths, guys, leaders, cities, items, goods, world | → 7,435 | whole |
+
+Row 66 is unchanged (whole to 6,917).
+
+**Rows 26 and 106** (items 5254 and 5255): `RON_DEBUG_ARMIES` on the built tree over 5609–5611 (row 26) and
+5527–5529 (row 106) shows **no two valid armies of one player on one pool slot**. Both words still part as pinned
+(row 26 units on 5611, ours 1311697489; row 106 units on 5529). This term is not theirs.
+
+**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
+not read. Two candidates are `Group::compute_speed`, which `Group::add` calls for a record (`id ≥ 0`), and an army
+normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).
+
+**What is not established.**
+- An unlinked army whose own live members are not all on the linked record keeps its own list. No word on file
+  reaches that case.
+- The army 0 that lists the index after army 1's take reads the record through `record_group` as before. Its
+  status-1 tick on a record it no longer holds is not walked past 6533.
+- Which unit's `Army::add_unit` §131 meant is moot: no `add_unit` writes `+0x8` here.
 
 ## 138. Reserved for the next item on the parity track
 
