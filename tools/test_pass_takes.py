@@ -51,6 +51,9 @@ class ThePassTakes(unittest.TestCase):
         self.assertIn('/golden/run9001 --recording /golden/recordings/item-row034.rcx --end-frame 4208 --allow-early-end', log)
         self.assertIn('RNG_FROM=3440', log)
         self.assertIn('RNG_FROM=4179', log)
+        # The record is split and compressed as it is filed (the pass of
+        # 2026-12-13: two takes stood 26.7 GiB raw, the disk at 87 GB).
+        self.assertIn('tools/trace/split.py --min-age 0 /golden/run9001/map-*/rontrace.ranges', log)
         self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
 
     def test_nothing_is_launched_while_a_person_is_at_the_machine(self):

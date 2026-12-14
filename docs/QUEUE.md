@@ -64,13 +64,14 @@ a unit's 0x40000 mask is set at its init and cleared by the defeat walk, where o
 Freighter 5/7, born after the defeat, reads 0 ours and 0x40000 theirs. **It builds both first**, each with a killer,
 then the score. It writes `docs/RECGAME.md` §121. Its count is the line.
 
-5243. **Parity held out, twenty-fifth: row 28 from 11890, groups** (a rules item, scoped; the chain's seat, for the
-pass to seat; DECISIONS 167 §6, 170 §2, 173 §4, 181 §2). East Indies, the seventh age's start, run2436 (24,001 states,
-to 24,000), `item5230-row028-24000.rcx`; 12,111 states short of its end, eleven lines whole to 24,001. Item 5240
-(RECGAME §119: a builder whose site died takes no GATHER on it) moved it 5402 → 11890, past run2446's ranges (to
-11626). The driver's solve on groups at 11890 is owed at its seating. **Its ranges take starts at 11890**
-(`RNG_FROM=11886`) and ends at the tracer's cap. First act: the solve and the take, then the leaf, then the build.
-It writes `docs/RECGAME.md` §122. Its count is the line.
+5243. **Parity held out, twenty-fifth: row 28 from 11890, a group's stamp** (a rules item, scoped; the chain's seat;
+DECISIONS 167 §6, 181 §2, 186 §5). East Indies, the seventh age's start, run2436 (24,001 states, to 24,000),
+`item5230-row028-24000.rcx`; 12,111 states short of its end, eleven lines whole to 24,001. **run2456 holds every
+line's ranges from 11886 to 18906**, the tracer's cap, equal to run2436 on every frame. On 11890 one range parts:
+groups record 333, `stamp` 11889 ours and 11805 theirs, the byte the solve fit alone. Ours stamps the group on the
+tick from 11889 and theirs does not. First act: what writes the stamp in ours on that tick (a `#[track_caller]` probe
+on the group's writer names the action) and theirs' gate on it, then the build. It writes `docs/RECGAME.md` §122.
+Its count is the line.
 
 5244. **Parity held out, twenty-sixth: row 98 from 9155, a shot ours fires and a death theirs holds** (a rules item,
 scoped; parity's seat; DECISIONS 170 §3, 181 §2, 186 §5). Great Lakes, the seventh age's start, run2451 (10,976 states,

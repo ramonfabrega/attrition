@@ -51108,3 +51108,40 @@ The take: item 5218's line with `~/ron-golden/run2454` and `--stall-seconds 600`
   476,368,256 bytes, SHA-256 `dcd0daa365bb82acd05830b24697132215f3df4c292a51c8f2790eacd200ec3e`.
 
 **What it holds**: scored by `held_twenty_sixth::`, pinned as found by item 5241.
+
+## run2455 — parity held out, twenty-sixth, row 98's file from 9151 to its close with every line's ranges (2026-12-13, the pass of 2026-12-13)
+
+`docs/audit/2026-12-13-fable-pass-twenty-fourth.md`. **What the disk could not answer**: run2451 holds row 98's sums
+alone (Great Lakes, age 7, the Huge map with eight seats), and item 5241 pinned the row as found on 9155, six lines at
+once. The take: `tools/pass_takes.sh` (`--end-frame 10976 --allow-early-end`, `RNG_FROM=9151`, `RNG_MASK=0xfff`). Pool
+lane 1, 23:57:46 to 00:10:58 (−05:00), exit 0, receipt `last_frame` 10975, the original's own close, no relaunch. The
+console was idle 45,009 s before the launch. Disk 124 GB free before, 111 after, before compression. Map 14, seed 12345.
+
+- `rontrace.ranges` 7,207,875,136 bytes, SHA-256 `0e86900503083954b3c7c1ebf6cb5ee470f744ebc7c91d3516746059accfb004`,
+  1,838 sets on trace frames 9151 to 10974, every set agreeing with its sums; `rontrace.log` 3,105,218,688 bytes,
+  SHA-256 `9d49cfc39846adc2bdb31f8a1f6ec630d1c7604e882e0d11ea3d9cec69efcdf0`, and its sums file 20,737,760.
+- **Against the file's other take**: run2451 (10,976 frames shared), equal on every one.
+- **Printed** (`print_ranges … item5241-row098-24000.rcx run2455/map-14 9153 9155`): 9153 and 9154 agree on every
+  line. On 9155, 45 ranges part. Units record 38 (who 5, slot 2200, type 102): `launch_frames`' `up` 39 ours and −1
+  theirs. Ammo: 57 ranges in ours and 54 in theirs, record 10 ours alone. Deaths: 96 ranges in ours and 98 in theirs,
+  the records shifted by one from record 25. Guys of who 5's slots 2092 and 2382 (type 102): `cur_anim` 1 ours and 0
+  theirs, `end_time` 75 and 31. Item 5244.
+
+## run2456 — parity held out, twenty-fifth, row 28's file from 11886 to 18906 with every line's ranges (2026-12-14, the pass of 2026-12-13)
+
+`docs/audit/2026-12-13-fable-pass-twenty-fourth.md`. **What the disk could not answer**: run2436 holds row 28's sums
+and run2446's ranges end on 11626 (East Indies, age 7, the Huge map with eight seats); item 5240's rule moved the row
+from 5402 to groups on 11890. The take: the same chain (`--end-frame 24000 --allow-early-end`, `RNG_FROM=11886`,
+`RNG_MASK=0xfff`). Pool lane 1, 00:11:28 to 00:40:15 (−05:00), exit 0, receipt `last_frame` 24000, no relaunch; the
+record ends at the tracer's 20 GiB cap on frame 18906, 3.1 GB a thousand. The console was idle 45,831 s before the
+launch. Disk 111 GB free before, 87 after, before compression. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,471,960,568 bytes, SHA-256 `22afc02e70c11622ec900a499a2ac207c3372ceaf68e2edc96991c8f4e81ab93`,
+  7,075 sets on trace frames 11886 to 18906, every set agreeing with its sums; `rontrace.log` 5,022,219,456 bytes,
+  SHA-256 `1c0ac22712e1d2bc81ae7c16c08fe635c93d620c6e50a8d86f20f8509bfe3511`, and its sums file 23,328,768.
+- **Against the file's other takes**: run2436 and run2446 (24,001 frames shared each), equal on every one.
+- **Solved before it** (`adler_solve.py … run2436/map-18 groups 11890`): one one-byte fit, record 333 `id..march`
+  byte 16, 113 ours and 29 theirs.
+- **Printed** (`print_ranges … item5230-row028-24000.rcx run2456/map-18 11888 11890`): 11888 and 11889 agree on
+  every line. On 11890 one range parts, groups record 333: `stamp` 11889 ours and 11805 theirs, the solve's byte.
+  Item 5243.

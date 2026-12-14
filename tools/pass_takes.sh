@@ -94,8 +94,14 @@ while IFS=$'\t' read -r run rcx end word; do
         --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
         --tracer-def "RNG_FROM=$(( word - 4 ))" --timeout 3600 --stall-seconds 120)
   print "== $run $rcx end $end from $(( word - 4 )) $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
+  # The capture files its own take here, with no `filerun.py` after it, so
+  # the record is split and compressed by this script: runs 2455 and 2456
+  # stood 26.7 GiB raw past their takes, the disk at 87 GB, until the pass
+  # of 2026-12-13 split them by hand.
+  split=(python3 tools/trace/split.py --min-age 0)
   if [[ -n "${RON_PASS_TAKES_DRY:-}" ]]; then
     print -r -- "${line[*]}" >> "$log"
+    print -r -- "${split[*]} $golden/$run/map-*/rontrace.ranges" >> "$log"
     continue
   fi
   out=$(TMPDIR=$(mktemp -d /tmp/pass-take.XXXXXX) RON_LANE_WAIT=3600 "${line[@]}" 2>&1)
@@ -118,6 +124,8 @@ while IFS=$'\t' read -r run rcx end word; do
   if (( code == 0 )); then
     python3 tools/takes_agree.py --of "$golden/$run" >> "$log" 2>&1
     print "$run takes_agree exit $?" >> "$log"
+    "${split[@]}" "$golden/$run"/map-*/rontrace.ranges >> "$log" 2>&1
+    print "$run split exit $? $(free) GB" >> "$log"
   fi
 done < "$takes"
 
