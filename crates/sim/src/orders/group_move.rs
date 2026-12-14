@@ -281,10 +281,6 @@ impl GroupMoveView for SimGroupMove<'_> {
         self.sim.get_speed(self.u, 1)
     }
     fn leader_report(&mut self, speed: i32) {
-        if std::env::var("RON_PROBE_5260B").is_ok() && (6394..=6398).contains(&self.frame) {
-            let un = &self.sim.units[self.u];
-            eprintln!("PROBE5260B f{} leader {}/{} ti {:?} at {:?} gm {}", self.frame, un.owner, self.u, un.ty, un.pos, self.gm.id);
-        }
         self.sim
             .group_leader_report_speed(self.g.as_ref().expect("a seated group"), speed);
     }
