@@ -12394,12 +12394,61 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 123. Reserved for the next item on the parity track
+## 123. Parity held out, twenty-sixth: row 98 from 9155, a bribed copy born past its hits is struck by a round theirs lands on it (item 5244, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Great Lakes, the seventh age's start, run2451, `item5241-row098-24000.rcx`, read off run2455's ranges. **No build:
+the first act ended at the context cap (DECISIONS 134 §9).** It names the leaf at the address with both sides'
+values, and the build is the next item's.
+
+**The word, 9155.** `print_ranges … run2455/map-14 9152 9155` (exit 1): 9152 to 9154 agree, and 45 ranges part on
+9155. On tick 9154 who 5's Spy `5/75` (TI 58) bribes who 2's Anti-Aircraft Battery `2/66` (TI 282, land; `myhits`
+180, `damage` 174 on 9154, at (61848, 39144)). **Both sides take the bribe.** `2/66` leaves the units line on 9155 on
+both sides, with no deaths record on either. On both sides `5/38`'s `up_who` turns from 2 to 5, so both threaded a
+copy numbered 39 on that cell. `Unit::swap_team@006118d0` copies `damage` (`+0x24`, `:54`), and who 5's hits for the
+type are 150 where who 2's are 180. So the copy `5/39` is born 24 past its hits. Ours' probe (`RON_PROBE_5244`,
+committed and reverted whole) printed `swap 2/66 -> 5/39 old hp 6/180 … copy 5/39 hp -24/150 on_map true`.
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| deaths, theirs' record 25 | the record | none | `first_frame` 9154, `cur_anim` 18, (61848, 39144) `z` 35, who 5 `o` 39, piece 232, ammo −1, age 1, skeleton −1, guy 0 |
+| deaths, every record after it | the records | ours' 25 on | shifted by one (96 ranges against 98) |
+| units, who 5 `o` 38 (Infantry, TI 102, the copy's cell neighbour) | `up` (`up_who` 5 both) | 39 | −1 |
+| ammo slot 10 (5/72's round at `2/66`; t2/3, flags 6 on 9154, equal) | the record | t3/3, `whom`/`ox` −1 | closed |
+| ammo slot 17 (launched on tick 9154) | `land_x`, `land_y` | 3517, 39917 | 3460, 40008 |
+| leaders, who 5 | eleven bytes, among them the words at `+0xa50`, `+0xa52`, `+0xa54`, `+0xa56` | one lower | one higher |
+
+The guys' `end_time`/`cur_anim` on four units and one world cell byte also part.
+
+**Who acted: theirs, with a kill ours never makes.** Theirs' trace (`report.py … run2455 rontrace.log draws 9154`,
+201 draws) holds draw 170, `Unit::close+0xcb6 < Object::die+0x29 < Unit::die+0x19`, which reads 46395. That roll is
+odd, which is `cur_anim` 18 for `dtype` 2, a round's kill (`combat::death_anim`). It follows draws 167 to 169,
+`AmmoOut::dirt_splash` under `Ammo::inc_time+0x6dc`. `Ammo::inc_time@0067d380:259`–`:261` runs `graphic_finish` and
+then `do_damage`. Slot 10 reaches its `total_time` on this tick, and it is the round that lands. Ours makes no draw
+there, and ammo slot 17's landing parts by that one draw.
+
+**The leaf: `check_hit` finds an open slot, whatever its hit points.** `Ammo::do_damage@00678060:76`–`:81` drops the
+round's gone target (`2/66`, `+8 & 1` clear). `hit_target` then fails, and `check_hit@00678d90:38` calls
+`ObjectsData::find_unit@0065ca80(landing, SEARCH_ALL, …, 0x180, …)`. Each object that walk visits is asked vslot `+8`
+and vslot `+0xbc`. Off `vtables.txt`'s `Unit::vftable`, those are `SubObjectData::is_active` (`flags & 1`) and
+`UnitData::is_on_map`. **The walk never reads hit points.** The copy is open: `swap_team` copies the old record's
+`flags` byte but `0x40` (`:59`, `:63`), and `set_new_location` (`:77`) puts it on the map. So theirs' round on `2/66`
+finds `5/39`, 28 by 24 from its landing (61876, 39168). `Object::do_damage` then kills it: a deaths record, the
+`Unit::close` roll, who 5's leader counts and `5/38`'s `up` cleared. Ours'
+`check_hit` (`combat/fight/projectiles.rs`) asks `u.alive() && u.on_map`, and `alive` is `health > 0`. The copy at
+−24 is passed over, so the round flies on missed. The copy stays threaded, absent from the units line, with no
+death. `Sim::slot_live`, `active` and `struck` (`combat/fight/stats.rs`) also read `alive()`. This crate carries no
+`flags & 1` apart from hit points.
+
+**The build owed.** Carry the slot's open bit apart from `health` for a swap's copy. A copy born at or past its hits
+(`health ≤ 0`) while the old figure was active stays open, threaded and on the map. `check_hit`, `hit_target` and
+`struck` find it, and a blow kills it through the ordinary kill arm, with its deaths record, roll and counts. Killer:
+a bribed unit whose new owner's hits are under its damage is struck by a round landing on its point, and dies on
+that tick with a `dtype` 2 deaths record. The twenty-sixth joins `SPENT` at that landing.
+
+**What is not established.** What theirs does with such a copy when no round meets it: whether `Unit::process` or
+anything else kills it, and whether the units line prints it with `damage` past `myhits`. The leaders words at
+`+0xa50`..`+0xa56` and the other byte offsets are not named off `types.txt`. That they are the kill's counts is a
+supposition, as are the guys' and the world cell's partings as the one draw's.
 
 ## 124. Reserved for the next item on the parity track
 
