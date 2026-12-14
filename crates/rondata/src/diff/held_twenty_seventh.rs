@@ -1470,7 +1470,28 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: Some(9741),
         },
-        moved: None,
+        // Item 5253 (RECGAME §132): `find_unit`'s `0x200` region gate on the
+        // muster's two unit searches moves units and groups 4585 -> 6397.
+        moved: Some(super::held_out::Score {
+            states: 11482,
+            agreed: [
+                6397, 6412, 11482, 6397, 6411, 6403, 6397, 6401, 6479, 8086, 6582, 6400,
+            ],
+            first: &[
+                ("units", (6397, Some(1238452460), 3660801112)),
+                ("builds", (6409, Some(3875397583), 3957186511)),
+                ("ammo", (6397, Some(4019344275), 3856422942)),
+                ("deaths", (6411, Some(3892866784), 2940432093)),
+                ("groups", (6397, Some(3634782658), 2676515263)),
+                ("guys", (6397, Some(1246200521), 68584208)),
+                ("leaders", (6401, Some(102542482), 286960888)),
+                ("cities", (6479, Some(1643253509), 1534136068)),
+                ("items", (7112, Some(3936880974), 4033547682)),
+                ("goods", (6582, Some(129254660), 273433870)),
+                ("world", (6400, Some(2324695447), 643958855)),
+            ],
+            over: Some(9741),
+        }),
     }),
     // run2462: row 106
     Some(super::held_out::FirstScore {
