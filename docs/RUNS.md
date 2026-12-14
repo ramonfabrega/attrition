@@ -51145,3 +51145,6 @@ launch. Disk 111 GB free before, 87 after, before compression. Map 18, seed 1234
 - **Printed** (`print_ranges … item5230-row028-24000.rcx run2456/map-18 11888 11890`): 11888 and 11889 agree on
   every line. On 11890 one range parts, groups record 333: `stamp` 11889 ours and 11805 theirs, the solve's byte.
   Item 5243.
+- **The leaf** (item 5243, `docs/RECGAME.md` §122): `Groups::push_group`'s equal arm on army 10's record. A
+  Flamethrower `5/54` is pushed again onto its slot 13 by `Unit::target_opportunity`'s move-to arm on 11889, and ours
+  copied a second record. Built: `print_ranges … 11886 18906` prints 0 ranges differ, and row 28 is whole to 24,001.

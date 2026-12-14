@@ -6132,6 +6132,64 @@ fn an_army_s_slot_is_one_record_through_a_kill_a_push_and_a_claim() {
     assert_eq!(s.army_of(more[0]), Some(slot));
 }
 
+/// **An equal push onto an army's record is that record, uncopied**
+/// (item 5243, `docs/RECGAME.md` §122). `Groups::push_group@0070f9e0`
+/// asks `Group::equals_group@00708000` of `last_group`'s record and skips
+/// `get_open_slot` and `copy_group` when it answers yes, whoever holds the
+/// record. Row 28's who=5 Scout `5/54` is pushed alone onto army 10's
+/// emptied slot 13 on 11805 and again by `Unit::target_opportunity`'s
+/// move-to arm on 11889; run2456's record 333 reads `stamp` 11805 on
+/// 11890. Red with the equal arm's army lookup struck: a second record
+/// (a `Pushed` entry) takes the slot, stamped 11889.
+#[test]
+fn an_equal_push_onto_an_army_s_record_keeps_it_unstamped() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let bow: Vec<usize> = (0..2)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x1000 + 0x100 * k, 0x1000)))
+        .collect();
+    let slot = s.init_army(1, None);
+    s.frame = 6079;
+    let mut g = group_of(1, &bow);
+    assert!(s.push_group(&mut g, true));
+    for &u in &bow {
+        s.army_add_unit(1, slot, u);
+    }
+    let pool = s.ai.armies[1].list[slot].group.pool.expect("seated");
+    // Another push takes the army's two elsewhere and empties its record.
+    s.frame = 6920;
+    s.orders.last_group[1] = 5;
+    let mut g = group_of(1, &bow);
+    assert!(s.push_group(&mut g, true));
+    assert_ne!(s.units[bow[0]].group_ptr, Some(pool));
+    // A lone scout is pushed onto the emptied slot: the army's record.
+    let scout = spawn(&mut s, 1, t, Pos::new(0x3000, 0x1000));
+    s.frame = 11805;
+    let mut g = group_of(1, &[scout]);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(s.units[scout].group_ptr, Some(pool), "the emptied slot");
+    assert_eq!(s.orders.last_group[1], pool);
+    let stamps = |s: &Sim| {
+        s.pool_records(1, pool)
+            .iter()
+            .map(|(st, _)| st.stamp)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(stamps(&s), vec![11805]);
+    // The same scout pushed again: `equals_group` answers yes.
+    s.frame = 11889;
+    let mut g = group_of(1, &[scout]);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(s.units[scout].group_ptr, Some(pool));
+    assert_eq!(
+        stamps(&s),
+        vec![11805],
+        "one record on the slot, its stamp the first push's"
+    );
+    assert_eq!(g.army, Some(slot), "the handle is the army's seat");
+    assert_eq!(g.pushed, None);
+}
+
 #[test]
 fn a_player_s_attack_on_a_garrisoned_unit_is_issued() {
     // Item 4949 (`docs/RECGAME.md` §18.3): `Group::action_attack@00712490`

@@ -2445,10 +2445,13 @@ Closed by the second reading, struck here and answered where they belong:
   and `Army::normalize@006f9b50` OR each group's `role` into it, and the
   crate's `army_normalize` writes 0 and nothing ORs it. Nothing in the
   simulation reads it (parked 4242a). §3.4.
-- **An equal re-push onto an army's emptied slot** (parked 4746a): since
+- ~~**An equal re-push onto an army's emptied slot** (parked 4746a): since
   item 4746 that slot is the army's record alone, so `push_group_slot`'s
   equal arm finds no `Pushed` entry and copies again, where the listing
-  keeps the record. No capture has been shown to reach it.
+  keeps the record. No capture has been shown to reach it.~~ Row 28 of
+  the twenty-fifth reached it on 11889 and it is built: the equal arm
+  reuses the army's record when the army's list is the push's (item 5243,
+  `docs/RECGAME.md` §122).
 - **An unlinked army still listing a slot another army's push took**
   (item 5131, `docs/RECGAME.md` §37.2): `Sim::pool_army` makes the linked
   army the record, but the original's unlinked army still lists the index
