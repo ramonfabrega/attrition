@@ -12399,7 +12399,7 @@ with no deaths record. Who 4's `4/148` reads `down` −1 and `down_who` 0 on bot
 
 **121.2 The AI bit is the unit's.** `Unit::init@00612100:585`–`:586` sets `0x40000` when the owner's
 `leader_flags & 0xc` is not 4. The defeat walk clears it on the units live at the defeat, and so does
-`Unit::set_ai_control@00605200` when called with 0. No other code clears it. `Unit::set_type@00612fa0` does not
+`set_ai_control` when called with 0 (the setter of `605209`). No other code clears it. `Unit::set_type@00612fa0` does not
 call `init` (its body calls only `Guy::init_real`), so an upgrade does not set the bit again. That settles §117's
 open question. Ours now keeps the clear on the unit as `Unit::ai_bit_cleared`, written by the walk and carried
 across a regrow by `copy_unit_masks` (the word is copied whole). `Sim::unit_ai_bit(u)` reads
