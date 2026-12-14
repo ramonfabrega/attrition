@@ -12566,7 +12566,7 @@ against `Sim::get_armageddon`), the count is 0 until 2845. It is 56 on 7454, 59 
 on no checksum line, and theirs' value is the coverage's predicate, not a dump. Ours lacks the world's end, which
 `Sim::check_victory`'s SEAM names: the count is carried and its end is not built.
 
-**The build owed, row 93.** It goes at the head of ours' `process_victory` (`Sim::tick`, ahead of
+**The build owed, row 93** (built by item 5249, §128). It goes at the head of ours' `process_victory` (`Sim::tick`, ahead of
 `process_victory_wonder`). When `get_armageddon() <= armageddon`, `defeat_all` runs: borders recalculated, and
 every slot with `flags & 1` and `flags & 0x42 == 2` is marked `0x80` and given `Leader::defeat(8, -1, 0)`, then
 `compute_score(1)`. The defeat's tail asks `check_victory`. Past its latch, `check_victory`'s winner walk runs
@@ -12590,7 +12590,7 @@ domain 0, vslot `+0x18`, `units[who][o] + 0x68 & 1` clear, vslot `+0x120`, and t
 clear. It asks no vslot `+0xc` and no liveness, so a round landing after its shooter died still captures in theirs.
 Ours' `SimCapture` already keeps a dead captor out of the cell chain, as theirs' removed object is.
 
-**The build owed, row 88.** `Sim::check_capture` stops refusing a dead captor. Only a record with no city still
+**The build owed, row 88** (built by item 5249, §128). `Sim::check_capture` stops refusing a dead captor. Only a record with no city still
 refuses. The rest of the steps read the captor's type, mark and attack, as theirs do. Killer: a city at zero whose
 last attacker's round lands after the shooter died is captured on that tick. Row 88 is then over on 6158. Whether
 the slot `1/106` was reused by 6157 is not read. If it was, theirs' captor is the newborn's data, and ours' shooter
@@ -12615,12 +12615,52 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 128. Reserved for the next item on the parity track
+## 128. Game end, built: row 93's world's end and row 88's dead captor
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5249, the build of §125. **`GAME_END` 102 → 104 of 105** (`diff/game_end.rs`). Both rows are whole on all twelve
+lines to the original's close (§125), so no held-out line moves and the score is the end alone.
+
+| row | run | theirs' close | ours before | ours now | `ENDS` |
+|---|---|---|---|---|---|
+| 93 | 2428 | 7474 | not over through 7474 + 64 | over on 7475; `defeated` 0xff, `defeat_type` 8, none won | (0, 0, −1, −1) → (0, 255, −1, 8) |
+| 88 | 2439 | 6157 | over on 6159 (`3/27` captures on 6158) | over on 6158; `defeated` 0x01, `defeat_type` 0 | (0, 1, −1, 0), unchanged |
+
+**Row 93, the world's end.** `GameDaemon::process_victory@00730ef0` opens with `get_armageddon() <=
+game->armageddon` → `Game::defeat_all@00592aa0`. Ours does the same in `Sim::process_victory_armageddon`
+(`crates/sim/src/leaders/endgame.rs`), called from `Sim::tick` ahead of the wonder and territory arms.
+`defeat_all` walks the eight slots in order. Every seated, live and undefeated slot (`flags & 1`, `flags & 0x42 ==
+2`) is marked `0x80` and given `Leader::defeat(8, -1, 0)`. Every seated slot then takes `compute_score(1)`. The
+first defeat's tail reaches `Game::check_victory@005926b0`. With the human gone, it latches, and past the latch its
+winner walk runs only while `game->armageddon < A` (`A` is `get_armageddon` inlined). The gate's false arm jumps to
+`0x59299a`, `or byte [ebx+0x822], 0x40`: semaphore[2], the game over. The listing settles this where the
+decompiler's reused `puVar1` reads semaphore[0]. So nobody wins and the game ends. The later slots are still
+defeated, because the latch returns `check_victory` and not `defeat`. **`compute_score`'s Armageddon arm** (§18.2)
+rides with it. Each part zeroes its own words at entry and recounts nothing. `compute_unit_score@006bc500` zeroes
+`score_units` and `score_units_2` ahead of its gate and runs only on a dirty bit. `compute_score` then zeroes every
+leaf but `score_units_2` (`+0x28`). So `score_units_2` keeps its value unless a dirty recount ran.
+
+**Row 88, the dead captor.** `Sim::check_capture` (`crates/sim/src/cities/capture.rs`) no longer refuses a dead
+captor. Only a city building with no record still refuses. `Object::do_damage@0064a480:1319`–`:1322` hands the
+attacker's own slot. `Build::check_capture@006276a0`'s captor gate reads the slot's data (type domain, vslot `+0x18`,
+the decoy bit, vslot `+0x120`, the type's `+0x1e4 & 0x8000000`) and asks no liveness. Ours reads the same
+words off the dead record. `SimCapture` keeps the dead captor out of the cell chain, as theirs' removed object is,
+so it weighs nothing. On 6157 who 0's capital `0/2000` falls to `1/106`'s round, and the human's last city with
+it: over on 6158.
+
+**Killers.** `leaders::endgame::tests::armageddon_defeats_every_seat_by_type_eight_and_nobody_wins`: one short of the
+count nothing happens; at the count both seats are defeated (type 8, stamp 7474, no captor), none won, the game
+over, and the score zeroed but `score_units_2`. `tools/mutate.py` dropping the gate in `check_victory` (the human
+falls first, the last computer takes the conquest): held, exit 101.
+`cities_tests::a_round_whose_shooter_died_captures_a_city_at_zero`: three live hoplites and a dead shooter's round
+take a city at zero. The mutation restoring the liveness refusal: held, exit 101. On the walk, `GAME_END` is
+the killer of the frame call: without it row 93 is not over by 7474 + 64 (the base's 102).
+
+**What is not established.** Whether slot `1/106` was reused by 6157 in theirs is not read (§125). Ours' dead
+record's data agrees with what the original's gate reads, which is enough for the row to end on its tick, but a
+reused slot would make theirs' captor the newborn's data (5249a). `recalc_borders` (in `defeat_all` and
+`check_victory`'s latch) and the `0x80` mark are not carried. Nothing ours steps past the end reads them. Theirs'
+Armageddon count is still the coverage's predicate alone; no packet holds `Game+0x6e0`. The flags `0x42` test is
+read as ours' `defeated`, the same walk `Sim::victory`'s cascade uses.
 
 ## 129. Reserved for the next item on the parity track
 

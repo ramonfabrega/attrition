@@ -16787,6 +16787,9 @@ fn a_round_whose_shooter_died_captures_a_city_at_zero() {
     let dead = spawn(&mut sim, 0, hoplite, tile_pos(36, 35));
     sim.units[dead].health = 0;
     assert!(!sim.units[dead].alive());
-    assert!(sim.check_capture(b, dead), "three live against two, the dead shooter's round");
+    assert!(
+        sim.check_capture(b, dead),
+        "three live against two, the dead shooter's round"
+    );
     assert!(!sim.cities.cities[c].alive);
 }
