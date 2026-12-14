@@ -410,51 +410,6 @@ mod tests {
         Some((rows.len(), v))
     }
 
-    /// Item 5246's probe: ours' Armageddon count and the end, per closing frame.
-    #[test]
-    fn probe_5246() {
-        let Ok(runs) = std::env::var("RON_PROBE_5246") else {
-            return;
-        };
-        let runs: Vec<usize> = runs.split(',').filter_map(|r| r.parse().ok()).collect();
-        let inst = crate::testenv::install().expect("install");
-        let loaded = crate::load::load(&inst).expect("load");
-        for b in BATTERIES {
-            for k in 0..8 {
-                let Some(last) = b.scores[k].as_ref().and_then(|p| p.last) else {
-                    continue;
-                };
-                if !runs.contains(&b.run_of(k)) {
-                    continue;
-                }
-                let (Some(rcx), _) = paths(b, k) else {
-                    continue;
-                };
-                let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("rcx");
-                let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-                let mut stream = crate::input::Stream::pump(&rec);
-                let mut prev = -1;
-                for frame in 0..=last + 4 {
-                    let s = &built.sim;
-                    let a = s.combat.nukes.armageddon;
-                    if a != prev || frame >= last - 4 {
-                        eprintln!(
-                            "PROBE run{} state {frame} armageddon {a} of {} blasts {} defeated {:?} over {}",
-                            b.run_of(k),
-                            s.get_armageddon(),
-                            s.combat.nukes.blasts.len(),
-                            s.leaders.defeated,
-                            s.game_over()
-                        );
-                        prev = a;
-                    }
-                    stream.apply(frame, &mut built);
-                    built.sim.command().tick();
-                }
-            }
-        }
-    }
-
     /// **Every game the original closes ends on the same tick in ours**
     /// (item 5035): for each row with `last: Some(l)`, the receipt says the
     /// original ended the game (`ended_early`) on frame `l`, and our walk on
