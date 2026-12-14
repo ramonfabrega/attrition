@@ -1364,7 +1364,8 @@ pub(crate) const TWENTY_SIXTH_HUMANS: [Builds; 8] = [
 ];
 
 /// **The twenty-sixth's pins**, row for row with [`TWENTY_SIXTH_ROWS`]: `None`
-/// while a row is untaken (item 5241's declaration; runs 2447 to 2454).
+/// while a row is untaken (item 5241's declaration); all eight pinned as
+/// found by item 5241 (runs 2447 to 2454).
 /// The `// runNNNN: row R` line over each entry is what `repin_held.py`
 /// keys on, by its run (`REPLAYED`): the eighth battery's table holds the
 /// same row numbers.
@@ -1372,14 +1373,107 @@ pub(crate) const TWENTY_SIXTH_HUMANS: [Builds; 8] = [
 /// journal, "For the Loop").
 pub(crate) const TWENTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2447: row 18
-    None, // run2448: row 38
-    None, // run2449: row 58
-    None, // run2450: row 78
-    None, // run2451: row 98
-    None, // run2452: row 118
-    None, // run2453: row 138
-    None, // run2454: row 158
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2448: row 38
+    Some(super::held_out::FirstScore {
+        last: Some(9172),
+        found: super::held_out::Score {
+            states: 9173,
+            agreed: [9173; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2449: row 58
+    Some(super::held_out::FirstScore {
+        last: Some(13502),
+        found: super::held_out::Score {
+            states: 13503,
+            agreed: [13503; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2450: row 78
+    Some(super::held_out::FirstScore {
+        last: Some(6829),
+        found: super::held_out::Score {
+            states: 6830,
+            agreed: [6830; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2451: row 98
+    Some(super::held_out::FirstScore {
+        last: Some(10975),
+        found: super::held_out::Score {
+            states: 10976,
+            agreed: [
+                9155, 9158, 10976, 9155, 9155, 9181, 9155, 9155, 9170, 9821, 10104, 9155,
+            ],
+            first: &[
+                ("units", (9155, Some(2096928038), 292853469)),
+                ("builds", (9158, Some(1187914612), 1376592775)),
+                ("ammo", (9155, Some(1250886714), 596307533)),
+                ("deaths", (9155, Some(1642258199), 3290427580)),
+                ("groups", (9174, Some(2809802425), 212089529)),
+                ("guys", (9155, Some(2987806867), 4250488947)),
+                ("leaders", (9155, Some(216106190), 2043118728)),
+                ("cities", (9170, Some(1088587715), 939755456)),
+                ("items", (9821, Some(3473282532), 3458864610)),
+                ("goods", (10041, Some(4293551688), 553215576)),
+                ("world", (9155, Some(3308255941), 3017407172)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2452: row 118
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2453: row 138
+    Some(super::held_out::FirstScore {
+        last: Some(7956),
+        found: super::held_out::Score {
+            states: 7957,
+            agreed: [7957; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2454: row 158
+    Some(super::held_out::FirstScore {
+        last: Some(20102),
+        found: super::held_out::Score {
+            states: 20103,
+            agreed: [20103; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The twenty-sixth's line**: the games whole of those taken, and the

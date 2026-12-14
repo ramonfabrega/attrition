@@ -20789,8 +20789,13 @@ pub(crate) mod tests {
     /// map: first-age (40, 63) -> (43, 66) with rows 8, 128 and 148 (ended
     /// on 6480), whole; later-age (25, 73) -> (29, 78) with rows 48 (age
     /// 1), 68 (age 1), 88 (age 2, ended on 6157) and 108 (age 1), whole,
-    /// and 28 (age 6, parted on 5402).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(43, 66), (29, 78)];
+    /// and 28 (age 6, parted on 5402). Item 5241, the twenty-sixth, on the
+    /// Huge map: first-age (43, 66) -> (48, 71) with rows 18, 38 (ended on
+    /// 9172), 118, 138 (ended on 7956) and 158 (ended on 20102), whole;
+    /// later-age (29, 78) -> (31, 81) with rows 58 (age 2, ended on 13502)
+    /// and 78 (age 4, ended on 6829), whole, and 98 (age 6, ended on 10975,
+    /// parted on 9155).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(48, 71), (31, 81)];
 
     #[test]
     fn as_found_reads_by_start_age() {

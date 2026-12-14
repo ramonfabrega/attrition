@@ -154,8 +154,14 @@
 /// is over in ours on 6159 against the original's close on 6157 (run2439),
 /// a frame past the tick, though all twelve lines agree to it; the human
 /// defeated (`defeated` 0x01, defeat type 0).
+/// Item 5241, the twenty-sixth's six closed rows: (97, 99) -> (102, 105).
+/// Rows 38, 58, 78, 138 and 158 are over on their ticks (9173, 13503,
+/// 6830, 7957 and 20103; run2448, run2449, run2450, run2453 and run2454),
+/// the human defeated (`defeated` 0x01, defeat type 0) on each. Row 98
+/// (run2451) is not over in ours by the original's close on 10975: it
+/// parts on 9155, and no slot is won or defeated in ours.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (97, 99);
+pub(crate) const GAME_END: (usize, usize) = (102, 105);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -269,6 +275,12 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2430, 10, 245, 1, 5),
     (2439, 0, 1, -1, 0),
     (2442, 0, 1, -1, 0),
+    (2448, 0, 1, -1, 0),
+    (2449, 0, 1, -1, 0),
+    (2450, 0, 1, -1, 0),
+    (2451, 0, 0, -1, -1),
+    (2453, 0, 1, -1, 0),
+    (2454, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
