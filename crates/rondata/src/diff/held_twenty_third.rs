@@ -1566,23 +1566,28 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // inside `leader_flags & 2`, so record 5 reads 1 both sides on 16116
         // (ours 0). Items 20332 -> 20402 and cities 17002 -> 17042; groups
         // 16965 -> 16961 and goods 18478 -> 17875, both behind units 16937.
+        // Item 5257 (RECGAME §136): units 16937 -> 16950. `find_nearby_target`'s
+        // siege-city arm tests the unit's `unit_masks & 0x40000` (6499e6):
+        // who 5's Howitzer 5/31 (TI 271) holds 0x80001 both sides, so its
+        // city find is `mandatory` 0 both sides on 16937 (ours 1). Leaders
+        // 16944 -> 17216, groups 16961 -> 17239, goods 17875 -> 18478,
+        // world 16941 -> 17212; items 20402 -> whole to 21684.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                16937, 16955, 21684, 16938, 16950, 16961, 16938, 16946, 17043, 20402, 18636, 16941,
+                17127, 17209, 21684, 17209, 17273, 17239, 17209, 17216, 17245, 21684, 18478, 17212,
             ],
             first: &[
-                ("units", (16937, Some(2333688149), 3708961108)),
-                ("builds", (16938, Some(349128428), 2667071213)),
-                ("ammo", (16938, Some(1964944557), 849129245)),
-                ("deaths", (16950, Some(2394293453), 1999442410)),
-                ("groups", (16961, Some(390810031), 2374388117)),
-                ("guys", (16938, Some(2266745459), 1284491392)),
-                ("leaders", (16944, Some(285769987), 2864021761)),
-                ("cities", (17042, Some(2285378789), 2653559933)),
-                ("items", (20402, Some(1), 921044035)),
-                ("goods", (17875, Some(3143525156), 3242222308)),
-                ("world", (16941, Some(2462485279), 2824374451)),
+                ("units", (16950, Some(3300919053), 3305047820)),
+                ("builds", (17209, Some(899529714), 2174401521)),
+                ("ammo", (17209, Some(1375087416), 3594464217)),
+                ("deaths", (17273, Some(186990316), 1094208734)),
+                ("groups", (17239, Some(1949078703), 247895214)),
+                ("guys", (17209, Some(248027007), 227710165)),
+                ("leaders", (17216, Some(3941304772), 3709176258)),
+                ("cities", (17216, Some(1649876108), 2659196009)),
+                ("goods", (18478, Some(971858740), 1462068025)),
+                ("world", (17212, Some(2180460770), 1764307338)),
             ],
             over: None,
         }),
