@@ -20795,8 +20795,13 @@ pub(crate) mod tests {
     /// 9172), 118, 138 (ended on 7956) and 158 (ended on 20102), whole;
     /// later-age (29, 78) -> (31, 81) with rows 58 (age 2, ended on 13502)
     /// and 78 (age 4, ended on 6829), whole, and 98 (age 6, ended on 10975,
-    /// parted on 9155).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(48, 71), (31, 81)];
+    /// parted on 9155). Item 5245, the twenty-seventh, on the Huge map:
+    /// first-age (48, 71) -> (51, 75) with rows 6, 126 (ended on 11933) and
+    /// 146 (ended on 10958), whole, and 46 (ended on 7434, parted on 5607);
+    /// later-age (31, 81) -> (32, 85) with row 66 (age 4, ended on 6916),
+    /// whole, and 26 (age 8, parted on 5611), 86 (age 5, ended on 11481,
+    /// parted on 4585) and 106 (age 7, parted on 5529).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(51, 75), (32, 85)];
 
     #[test]
     fn as_found_reads_by_start_age() {
