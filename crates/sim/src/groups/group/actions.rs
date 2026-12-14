@@ -1172,7 +1172,7 @@ impl Sim {
     ) -> Option<(Pos, bool)> {
         let unit = &self.units[u];
         let enter = carried
-            || (!self.unit_ai_bit(unit.owner)
+            || (!self.unit_ai_bit(u)
                 && self.invalid_loc(u, slot.tile(), false, false, false, false, false) != 0
                 && self.invalid_loc(u, s0.tile(), false, false, false, false, false) == 0);
         if !enter {

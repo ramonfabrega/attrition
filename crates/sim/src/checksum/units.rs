@@ -463,7 +463,7 @@ impl Sim {
     /// `docs/CHECKSUM.md` §18.3). `0x200000` is `Unit::init@00612100:572`'s
     /// `can_carry(AIR)`, [`Sim::unit_can_carry_air`] (item 4907, the sea
     /// melee's carriers `1/18` and `2/18`; §23.16).
-    fn unit_masks_word(&self, u: usize) -> u32 {
+    pub(crate) fn unit_masks_word(&self, u: usize) -> u32 {
         let un = &self.units[u];
         let bits = [
             (0x1, un.decoy),
@@ -484,7 +484,7 @@ impl Sim {
             (0x8000, un.marching.is_some()),
             (0x10000, un.fought),
             (0x20000, un.casting),
-            (0x40000, self.unit_ai_bit(un.owner)),
+            (0x40000, self.unit_ai_bit(u)),
             (0x80000, un.combat.packed),
             (0x100000, un.half_step),
             (0x200000, self.unit_can_carry_air(u)),
