@@ -275,19 +275,20 @@ impl Sim {
             .is_some_and(|n| !n.human)
     }
 
-    /// `unit_masks & 0x40000` as a **unit** carries it: [`Sim::ai_driven`]
-    /// until the leader is defeated, when `Leader::defeat@006ecb00:104-124`
-    /// clears the bit on every live unit it has (twenty-fourth pass, group
-    /// 6; A4 row 19). The leader-level reads (`leader_flags & 4`) stay on
-    /// `ai_driven`.
-    pub(crate) fn unit_ai_bit(&self, who: Player) -> bool {
-        self.ai_driven(who)
-            && !self
-                .leaders
-                .defeated
-                .get(who as usize)
-                .copied()
-                .unwrap_or(false)
+    /// `unit_masks & 0x40000` as the **unit** `u` carries it (item 5242,
+    /// `docs/RECGAME.md` §121): `Unit::init@00612100:585`–`:586` sets it
+    /// when the owner's `leader_flags & 0xc` is not 4 — [`Sim::ai_driven`],
+    /// which no state of this crate changes in play, so asking it at the
+    /// read is asking it at the birth — and `Leader::defeat@006ecb00`'s
+    /// unit walk clears it on the units live then
+    /// ([`crate::Unit::ai_bit_cleared`]). A unit born after the defeat
+    /// keeps it: nothing clears it there. The leader-level reads
+    /// (`leader_flags & 4`) stay on `ai_driven`.
+    ///
+    /// SEAM: `Unit::set_ai_control@00605200` and the console's store are
+    /// not carried: this crate ports no caller of either.
+    pub(crate) fn unit_ai_bit(&self, u: usize) -> bool {
+        self.ai_driven(self.units[u].owner) && !self.units[u].ai_bit_cleared
     }
 
     /// `Object::find_nearby_target@00648e6e`'s `local_40` — the flag
@@ -522,7 +523,7 @@ impl Sim {
             .is_some_and(|r| self.tables.unit_types[r].kind.domain == Domain::Land);
         // `unit_masks & 0x40000` clear: a plain human's unit, which only the
         // human block's auto-explore call brings here (item 4291).
-        let plain = !self.unit_ai_bit(who);
+        let plain = !self.unit_ai_bit(u);
 
         for i in 0..8u8 {
             let leader = (who + i) & 7;

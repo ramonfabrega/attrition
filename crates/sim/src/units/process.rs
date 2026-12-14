@@ -149,7 +149,7 @@ impl Sim {
             // 2/2022 on tick 10206 and still finishes the indoor arm.
             let who = self.units[i].owner;
             if (frame + i64::from(who)) % 32 == 0
-                && self.unit_ai_bit(who)
+                && self.unit_ai_bit(i)
                 && let Some(host) = self.units[i].inside
                 && self.building_is_city(host)
                 && let Some(c) = self.buildings[host].city

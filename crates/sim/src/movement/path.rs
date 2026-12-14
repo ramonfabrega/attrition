@@ -1729,7 +1729,7 @@ impl AstarView for SimAstar<'_> {
         })
     }
     fn ai_bit(&mut self) -> bool {
-        self.sim.unit_ai_bit(self.sim.units[self.u].owner)
+        self.sim.unit_ai_bit(self.u)
     }
     fn list_present(&mut self) -> bool {
         !self.sim.units[self.u].orders.is_empty()

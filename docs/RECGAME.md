@@ -12198,9 +12198,10 @@ with it. A killer for each: a captured last city kills an airborne plane of the 
 after the capture keeps the bit.
 
 **What is not established.** Ours' draw count on tick 15897. Whether `+0x8 & 1` leaves out a garrisoned or carried
-unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). `Unit::set_type`'s call into
-`init` would set the bit again on an upgrade after a defeat, and no capture shows one. Ours' `resign` derives the
-bit too, so a resign's later births carry the same gap.
+unit from the walk (here every who 5 unit but the newborn agrees, so none was missed). ~~`Unit::set_type`'s call into
+`init` would set the bit again on an upgrade after a defeat, and no capture shows one.~~ `set_type` does not call
+`init` (§121.2). ~~Ours' `resign` derives the bit too, so a resign's later births carry the same gap.~~ Both
+defeats share the walk and the unit holds the clear (§121.1, §121.2).
 
 ## 118. Parity held out, twenty-fourth: row 133 from 16772, a locked-teams capital pays its plunder per defeated seat (item 5239)
 
@@ -12380,19 +12381,111 @@ trunk of the hour, `f962d84b6`). Each row's first parting, ours then theirs:
 **What is not established.** Why row 98 parts on 9155: no leaf is read before the last pin (DECISIONS 170 §4); the
 solve names candidates, not the parting. The seam walk (`held_seams`) was not run over the takes, on 5126a's ground.
 
-## 121. Reserved for the next item on the parity track
+## 121. Parity held out, twenty-third: row 103 from 15898, the defeat's walk, built (item 5242)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored against run2443's ranges. §117 named the two leaves,
+and this section builds both. **The first parting moves from 15898 to 15901**, where only the leaders line
+parts; units, ammo and guys move from 15898 to 16937 and 16938. **Items, whole before, now parts on 20332**: a
+regression by consequence, named below.
 
-## 122. Reserved for the next item on the parity track
+**121.1 The captor's defeat runs the resign's walk.** `Leader::defeat@006ecb00:104`–`:125` is one walk whatever
+the defeat's type. A live plane (`UnitData::is_plane`, vslot `+0xc0`) dies through `+0x158`
+(`Unit::die(0, −1, 0)`: no draw, no deaths record). Every other live unit takes `Unit::clear_orders`. Every
+visited unit then loses `unit_masks & 0x40000` (`6ecc9b`). Ours carried that walk in `Sim::resign` alone.
+`Sim::defeat`, the captor's path, cleared orders on every unit, dead ones included, and killed no plane. Both now
+call `Sim::defeat_unit_walk` (`leaders/resign.rs`). On 15898 Fighter `5/69` (TI 289, air) is gone on both sides,
+with no deaths record. Who 4's `4/148` reads `down` −1 and `down_who` 0 on both sides (ours was 69 and 5). Who 5's
+`combat_units` and `num_units[235]` read 0 on both sides (ours was 1).
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**121.2 The AI bit is the unit's.** `Unit::init@00612100:585`–`:586` sets `0x40000` when the owner's
+`leader_flags & 0xc` is not 4. The defeat walk clears it on the units live at the defeat, and so does
+`set_ai_control` when called with 0 (the setter of `605209`). No other code clears it. `Unit::set_type@00612fa0` does not
+call `init` (its body calls only `Guy::init_real`), so an upgrade does not set the bit again. That settles §117's
+open question. Ours now keeps the clear on the unit as `Unit::ai_bit_cleared`, written by the walk and carried
+across a regrow by `copy_unit_masks` (the word is copied whole). `Sim::unit_ai_bit(u)` reads
+`ai_driven(owner) && !ai_bit_cleared`. No state of this crate changes `ai_driven` in play, so reading it at the
+read gives the same answer as reading it at the birth. Its 19 sites now pass the unit. On 15898 Transport
+Freighter `5/7` (TI 322), born on 15897 after the defeat, prints `unit_masks` `0x40000` on both sides (ours was
+`0x0`).
+
+The value diff, on 15898: 39 ranges part before the build and none after. Over 15899 to 15901, 168 ranges part
+with the build reverted (`tools/mutate.py --patch`, both arms) and one with it.
+
+**121.3 The killers.** `a_captor_s_defeat_kills_the_loser_s_planes_and_spares_the_rest` and
+`a_defeat_clears_the_live_units_bit_and_a_later_birth_keeps_it` (`units/think/scout/unit_bit_tests.rs`). Each
+fails on its own mutation and on no other: the walk's plane arm turned off (line 72), and the bit derived off
+the leader again (line 46).
+
+**121.4 The next word, 15901: the captor's `effective_pop`.** Leaders record 4, byte 2528 (`+0x9e0`,
+`effective_pop`): ours `0x4b` (75), theirs `0xc9` (201). It was hidden behind 15898: with both builds reverted
+the same byte parts on 15901. `production_ai@006c1960:17`–`:18` writes it as
+`queued_units + control (+0x940) + 1`. `control` agrees, so the 126 is in `Leader::queued_units@006ce000`. That
+function walks `objects[who][2000..]` for live, active buildings (vslots `+0xc` and `+0x4c`) and sums `+0x2f0` over
+each queue entry whose type `type_avail(…, 1) > 3` answers yes. Who 4 took 33 of who 5's buildings on 15897. The
+hypothesis is that a captured building's queue reaches theirs' count and not ours'; it is not read.
+
+**121.5 The regression: items, whole, now parts on 20332.** Theirs prints an item range ours does not hold,
+first call site `0x9377eb`. That is 4,400 ticks after the new first parting, with every line but walls already
+parted by 18,869. It is downstream of 121.4, not a mechanism of this build.
+
+**What is not established.** That the 126 comes from captured queues (121.4). The `+0x8 & 1` gate is read as
+ours' `alive()`, and a carried or garrisoned unit's record is not separately checked (no unit of the capture's
+parts on it). The bit's other setters, `set_ai_control` and the console, are not carried, and no capture reaches
+either.
+
+## 122. Parity held out, twenty-fifth: row 28 from 11890, an equal push onto an army's record is that record (item 5243)
+
+East Indies, the seventh age's start, run2436 (24,001 states), `item5230-row028-24000.rcx`, scored on run2456's
+ranges (11886 to 18906, the tracer's cap). No take: run2456 held the word.
+
+**The word, 11890, read whole.** `print_ranges … run2456/map-18 11886 11890 --all`: 11886 to 11889 agree, and on
+11890 one range parts: groups record 333 (who 5's pool slot 13), `stamp` ours 11889, theirs 11805. `--rec
+groups:333` over the block: the record lists `[54]` on every frame on both sides, and on 11890 both sides moved it
+alike, with `order_num` 1 → 2, `(ox, oy)` (59352, 29160) → (60504, 28104) and `o_angle` 307691520 → 562954240. So
+both sides issued the group a move on the tick from 11889, and only ours restamped it. Its member is `5/54`, a
+Flamethrower (TI 131, land, uid 578, 52 damage of 125), whose `orders_x/y` read (60504, 28104) on 11890 on both
+sides.
+
+**Who acted: ours.** A `#[track_caller]` probe on every stamp write (`RON_PROBE_5243`, committed and reverted whole)
+printed one on 11889: `GroupState::copied`, from `push_group_slot` under `push_group`, from
+`target_opportunity_in` under `do_damage_round`, `splash_strike` and `land`. That is `Unit::target_opportunity@005fffc0`'s
+move-to arm (`:442`–`:451`): a stack group of the unit alone, `Groups::push_group(who, g, 1)`, and `action_move_to`
+on the slot it answers. A second probe read the push's inputs. The list was `[3745]` (ours' index of `5/54`),
+`last_group[5]` 13, slot 13's live members `[3745]`, so `pool_slot_for` answered 13. The slot's record, though, is
+held by **army 10** (valid, `group.pool` 13), and no `Pushed` entry names it. On 11805 the Flamethrower was pushed
+alone onto army 10's emptied slot (§9.5's army arm, item 4906), so the army's list is `[3745]` and the record's
+`army` reads −1 (unlinked) on both sides.
+
+**The leaf.** `Groups::push_group@0070f9e0` calls `Group::equals_group@00708000` against
+`groups[last_group[who]]`, and when it answers yes it skips `get_open_slot` and `copy_group` (`copy_group` is the
+stamp's writer, `006fa690:19`). `equals_group` compares `who`, `get_num` (each side normalized when its `id` is not
+−1), `buildings` (`+0x49`) and the list, and never asks who holds the record. Ours' equal arm asked for a `Pushed`
+entry on the slot with the same list. With none (the record is the army's), the army arm below it also refused
+(`a.units.is_empty()` is false), and the push fell through to a new `Pushed` entry on slot 13, copied and stamped
+11889. That makes two records on one index where the original keeps one.
+
+**The build** (`Sim::push_group_slot`, `crate::groups::group::pool`). On the equal arm (`pool == last`), an army
+whose group holds the slot with the push's own list is the record reused: `g.army` is that army, nothing is copied or
+stamped. The `Pushed` arm's test is the same, by list. This is GROUPS' parked 4746a, and the twenty-fourth pass's
+group 15 row 9. That pass built the arm in 2026-10 for any holder and it parted golden chapter 41 at 732, before items 4746 and
+4906 made an army's slot one record. On this tree `chapter_forty_one_holds_to_the_golden_word` holds at its pinned
+word 1770. Killer: `an_equal_push_onto_an_army_s_record_keeps_it_unstamped` (`crate::groups::group::tests`): an army's
+emptied slot takes a lone unit's push on 11805, and the same unit is pushed again on 11889. Expected: one record on
+the slot, `stamp` 11805, the army's seat. `tools/mutate.py --edit` striking the army lookup (`false && a.valid`):
+exit 101, the test red with stamps `[11805, 11889]`, two records. Held.
+
+**The value diff.** `print_ranges … run2456/map-18 11886 18906` on the built tree: **0 ranges differ on
+11886..=18906**, where the base parted on 11890 (record 333 `stamp` ours 11889, theirs 11805).
+
+**The score** (`the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28`, 854 s, re-pinned with `repin_held.py --row 28`): row 28's groups, the one line not whole, go
+from 11890 (agreeing 13481; ours 3139386640, theirs 4291378364) to whole. **All twelve lines are whole to 24,001**, and the
+row has no first parting. The other seven rows are unchanged and green, so the twenty-fifth reads 8 of 8 by its pins.
+
+**What is not established.** The arm takes an army whose own list is the push's. `equals_group`'s `buildings`
+byte and the `get_num` after its normalize are read here only through `pool_members` (the live members). A push
+equal by live members to an army's record whose raw list still holds a dead unit takes neither of ours' equal arms,
+and no capture is shown to reach it. Golden chapter 41's October parting is not re-read. It holds here, and the
+arm that parted it was the broader one.
 
 ## 123. Parity held out, twenty-sixth: row 98 from 9155, a bribed copy born past its hits is struck by a round theirs lands on it (item 5244, the first act)
 

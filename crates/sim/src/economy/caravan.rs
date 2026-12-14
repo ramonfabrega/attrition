@@ -337,7 +337,7 @@ impl Sim {
     /// (`+0x408`) and alive (`flags & 1`): `go_to_city(idx + 1, owner,
     /// MOVE_TO)`. Row 96's Caravan `1/87` (TI 59, land) on tick 5343.
     fn trade_no_partner_tail(&mut self, u: usize, home: usize) {
-        if !self.unit_ai_bit(self.units[u].owner) {
+        if !self.unit_ai_bit(u) {
             return;
         }
         let owner = self.cities.cities[home].owner;

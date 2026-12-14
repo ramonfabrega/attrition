@@ -290,8 +290,7 @@ impl crate::Sim {
         // computer's siege engine asking for a spot against a building.
         // It skips the first return below (already in range) and puts the
         // stand-off on the maximum-range arm.
-        let bombard =
-            p.siege && self.unit_ai_bit(self.units[u].owner) && matches!(target, Obj::Building(_));
+        let bombard = p.siege && self.unit_ai_bit(u) && matches!(target, Obj::Building(_));
         // `local_38`: the head order's `mandatory` byte when the current
         // order is an ATTACK (`60142c`). It gates the `find_nearby_spot`
         // fallback at the very end, carried for land units below.
@@ -734,7 +733,7 @@ impl crate::Sim {
         let me = Obj::Unit(u);
         let p = self.profile(me);
         let tp = self.profile(target);
-        if self.unit_ai_bit(self.units[u].owner)
+        if self.unit_ai_bit(u)
             || !(matches!(p.domain, Domain::Air) || p.domain == tp.domain)
             || !self.is_moving(tu)
             || p.max_range == 0

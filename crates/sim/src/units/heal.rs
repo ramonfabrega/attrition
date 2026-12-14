@@ -586,7 +586,7 @@ impl Sim {
     /// The two Option-backed hero bits, `0x2000` (Ambush) and `0x8000`
     /// (Forced March), are not copied: their state is the craft's end
     /// frame on the hero record, and a hero (`uber_size` 1) never regrows.
-    /// `0x40000` is the owner's AI bit, derived and never stored.
+    /// `0x40000` rides the word too ([`crate::Unit::ai_bit_cleared`]).
     fn copy_unit_masks(&mut self, from: usize, to: usize) {
         let f = self.units[from].clone();
         let t = &mut self.units[to];
@@ -613,6 +613,7 @@ impl Sim {
         t.ignores_supply = f.ignores_supply;
         t.combat.entrenched = f.combat.entrenched;
         t.explore_queued = f.explore_queued;
+        t.ai_bit_cleared = f.ai_bit_cleared;
         t.jam_shown = f.jam_shown;
     }
 
