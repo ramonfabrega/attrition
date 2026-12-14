@@ -1053,8 +1053,14 @@ impl Sim {
         // ground in theirs, where ours struck its Marine Riflemen `2/88`,
         // 90 off, for 10 in its own player's name.
         let found = self.find_unit_walk(p.landing, 0x180, |i| {
+            // **`find_unit` asks the slot's bit, never hit points** (item
+            // 5247, `docs/RECGAME.md` §126): vslots `+8`
+            // (`SubObjectData::is_active`) and `+0xbc`
+            // (`UnitData::is_on_map`). Row 98's 9154: who=5's bribe copy
+            // `5/39`, born 24 past its hits, is found by the round slot 10
+            // lands on `2/66`'s point and dies (deaths record 25).
             let u = &self.units[i];
-            if !(u.alive() && u.on_map) {
+            if !(u.open() && u.on_map) {
                 return false;
             }
             if own_passed && u.owner == p.owner {

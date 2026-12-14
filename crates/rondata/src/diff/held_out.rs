@@ -23734,6 +23734,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// joined when item 5240 read row 28's leaf (a builder whose site died is
 /// handed a gather on it: who=0's Citizen `0/4` takes `GATHER` on its dead
 /// Oil Well `0/2012`, on 5402), all eight pinned as found by item 5230.
+/// The twenty-sixth joined when item 5247 built row 98's leaf, read by item
+/// 5244 (a bribed copy born past its hits is an open slot: who=5's
+/// `5/39`, at −24 of 150, is struck by the round slot 10 lands on its
+/// point and dies on 9154), all eight pinned as found by item 5241.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23760,6 +23764,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_third::TWENTY_THIRD,
     &super::held_twenty_fourth::TWENTY_FOURTH,
     &super::held_twenty_fifth::TWENTY_FIFTH,
+    &super::held_twenty_sixth::TWENTY_SIXTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

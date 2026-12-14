@@ -2287,7 +2287,13 @@ impl Sim {
             // passenger's clock stops the same way a garrison's does.
             let inside_and_not_scholar = (unit.inside.is_some() || unit.inside_unit.is_some())
                 && self.worker_of(u) != crate::orders::Worker::Scholar;
-            if !unit.alive() || inside_and_not_scholar || unit.guys.is_empty() {
+            // **The walk asks the slot's bit** (item 5247, `docs/RECGAME.md`
+            // §126): `Objects::inc_time@0065db70` tests `flags & 1` (`+8`)
+            // and nothing about hit points, so a swap's copy born open past
+            // its hits ([`crate::Unit::open`]) runs its clocks. Row 98's
+            // 9154: the copy `5/39`'s figure spends its `set_anim` draw
+            // there, ahead of the round that kills it.
+            if !unit.open() || inside_and_not_scholar || unit.guys.is_empty() {
                 continue;
             }
             for g in 0..self.units[u].guys.len() {
