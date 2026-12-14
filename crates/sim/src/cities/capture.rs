@@ -676,20 +676,6 @@ impl Sim {
         // is a live object by construction), and a city building with no
         // record behind it has nothing to capture; both still empty the
         // garrison first, as the test's own first two lines do.
-        if std::env::var("RON_PROBE_5246_CAP").is_ok() && self.frame >= 6100 {
-            eprintln!(
-                "PROBECAP0 frame {} b {} owner {} o {} hits {} alive {} city {:?} unit {}/{}",
-                self.frame,
-                b,
-                self.buildings[b].owner,
-                self.buildings[b].index,
-                self.buildings[b].hits,
-                self.units[unit].alive(),
-                self.buildings[b].city,
-                self.units[unit].owner,
-                self.units[unit].index
-            );
-        }
         if !self.units[unit].alive() || self.buildings[b].city.is_none() {
             if self.capture_eligible(b) && !self.buildings[b].garrison.is_empty() {
                 self.buildings[b].eject_pending = true;
@@ -697,32 +683,8 @@ impl Sim {
             return false;
         }
         let who = i32::from(self.units[unit].owner);
-        let probe = std::env::var("RON_PROBE_5246_CAP")
-            .ok()
-            .and_then(|f| f.parse::<i64>().ok())
-            .is_some_and(|f| (self.frame as i64) >= f && (self.frame as i64) <= f + 3);
-        let pre = probe.then(|| {
-            let c = self.buildings[b].city.map(|c| self.cities.cities[c].capture_stamp);
-            format!(
-                "b {} owner {} o {} hp {} eligible {} garrison {} stamp {:?} unit {}/{} type {:?}",
-                b,
-                self.buildings[b].owner,
-                self.buildings[b].index,
-                self.buildings[b].hits,
-                self.capture_eligible(b),
-                self.buildings[b].garrison.len(),
-                c,
-                self.units[unit].owner,
-                self.units[unit].index,
-                self.units[unit].type_index
-            )
-        });
         let mut v = SimCapture::new(self, b, unit);
-        let r = check_capture_steps(&mut v, unit as i32, who) != 0;
-        if let Some(pre) = pre {
-            eprintln!("PROBECAP frame {} {pre} -> {r}", self.frame);
-        }
-        r
+        check_capture_steps(&mut v, unit as i32, who) != 0
     }
 
     /// `UnitData::get_capture_value` for one figure.
