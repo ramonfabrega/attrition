@@ -517,6 +517,31 @@ impl MusterView for SimMuster<'_> {
         // ship `0/20` beside a damaged building of who=1's capital hurried
         // army 0 on its 2300 tick in this crate alone.
         let land = Some(crate::territory::attrition::Domain::Land);
+        if std::env::var("RON_PROBE_5253").is_ok() && self.who == 6 && (4580..=4586).contains(&self.sim.frame) {
+            let e = &self.elems[i as usize];
+            eprintln!(
+                "M5253 frame {} slot {} elem {i} b {:?} pos {:?} cell {:?} damaged {} ua {} found {:?}",
+                self.sim.frame, self.slot, e.b.map(|b| (self.sim.buildings[b].owner, self.sim.buildings[b].index)), p, p.cell(), e.damaged, e.under_attack,
+                self.sim.nearest_enemy_attacker_in(self.who, p, 0x900, land).map(|u| (self.sim.units[u].owner, self.sim.units[u].index, self.sim.units[u].pos, self.sim.units[u].pos.cell()))
+            );
+            for k in 0..self.sim.units.len() {
+                let u = &self.sim.units[k];
+                if !u.alive() || !u.on_map || u.is_gaia() || u.owner >= crate::world::PLAYER_SLOTS || !self.sim.is_enemy(self.who, u.owner) {
+                    continue;
+                }
+                let d = crate::world::vector_dist((u.pos.x - p.x).abs(), (u.pos.y - p.y).abs());
+                if d <= 0x1400 {
+                    eprintln!(
+                        "  C5253 {}/{} ti {} d {d} pos {:?} cell {:?} dom {:?} attack {} combat {} cellchain {}",
+                        u.owner, u.index,
+                        u.ty.map_or(-1, |t| self.sim.tables.unit_types[t].type_index as i64),
+                        u.pos, u.pos.cell(), u.kind.domain,
+                        self.sim.attack_of(Obj::Unit(k)), self.sim.profile(Obj::Unit(k)).combat_role,
+                        self.sim.cell_chain(u.pos.cell()).contains(&k)
+                    );
+                }
+            }
+        }
         match self.sim.nearest_enemy_attacker_in(self.who, p, 0x900, land) {
             Some(u) => {
                 let c = self.sim.units[u].pos.cell();
