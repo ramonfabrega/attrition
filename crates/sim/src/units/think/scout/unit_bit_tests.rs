@@ -10,8 +10,10 @@ fn sim() -> Sim {
 }
 
 fn unit_type(s: &mut Sim, domain: Domain) -> usize {
-    let mut t = UnitType::default();
-    t.hits = 100;
+    let mut t = UnitType {
+        hits: 100,
+        ..UnitType::default()
+    };
     t.combat.domain = domain;
     s.add_unit_type(t)
 }
