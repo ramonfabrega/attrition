@@ -798,7 +798,6 @@ impl Sim {
     }
 
     /// `Unit::add_attack_order(o, who, pos, mandatory, action)` (§7.1).
-    #[track_caller]
     pub fn add_attack_order(
         &mut self,
         u: usize,
@@ -807,14 +806,6 @@ impl Sim {
         mandatory: bool,
         action: bool,
     ) {
-        if std::env::var("RON_PROBE_5257").is_ok() && (16925..=16945).contains(&self.frame) {
-            let un = &self.units[u];
-            eprintln!(
-                "PROBE5257 f{} who {} o {} target {:?} pos {:?} mandatory {} action {} at {}",
-                self.frame, un.owner, un.index, target, pos, mandatory, action,
-                std::panic::Location::caller()
-            );
-        }
         if pos == QueuePos::New {
             self.units[u].path.clear();
             self.close_orders(u);
