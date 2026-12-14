@@ -1472,25 +1472,20 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         },
         // Item 5253 (RECGAME §132): `find_unit`'s `0x200` region gate on the
         // muster's two unit searches moves units and groups 4585 -> 6397.
+        // Item 5260 (RECGAME §139): an army that lists nobody on a shared
+        // index walks (`use_generals`) and normalizes the record its index
+        // names; ten lines whole, groups 6397 -> 7391, world 6400 -> 7294,
+        // and ours is no longer over on 9741.
         moved: Some(super::held_out::Score {
             states: 11482,
             agreed: [
-                6397, 6412, 11482, 6397, 6411, 6403, 6397, 6401, 6479, 8086, 6582, 6400,
+                11482, 11482, 11482, 11482, 11482, 11478, 11482, 11482, 11482, 11482, 11482, 10820,
             ],
             first: &[
-                ("units", (6397, Some(1238452460), 3660801112)),
-                ("builds", (6409, Some(3875397583), 3957186511)),
-                ("ammo", (6397, Some(4019344275), 3856422942)),
-                ("deaths", (6411, Some(3892866784), 2940432093)),
-                ("groups", (6397, Some(3634782658), 2676515263)),
-                ("guys", (6397, Some(1246200521), 68584208)),
-                ("leaders", (6401, Some(102542482), 286960888)),
-                ("cities", (6479, Some(1643253509), 1534136068)),
-                ("items", (7112, Some(3936880974), 4033547682)),
-                ("goods", (6582, Some(129254660), 273433870)),
-                ("world", (6400, Some(2324695447), 643958855)),
+                ("groups", (7391, Some(3246403003), 3202953654)),
+                ("world", (7294, Some(2414798139), 874570936)),
             ],
-            over: Some(9741),
+            over: None,
         }),
     }),
     // run2462: row 106
