@@ -173,6 +173,14 @@ impl Sim {
     /// membership is maintained elsewhere in this crate and dropping a
     /// dead member from a pool slot mid-frame is a different change.
     pub(crate) fn group_set_speed(&mut self, g: &Group) {
+        if std::env::var("RON_PROBE_5260B").is_ok() && (6394..=6398).contains(&self.frame) {
+            if let Some(st) = self.gstate_mut(g) {
+                if st.stamp == 6364 && st.form_num == 16 {
+                    let (a, b) = (st.speed, st.new_speed);
+                    eprintln!("PROBE5260B f{} set_speed speed {a} new {b} arg {} list0 {:?}", self.frame, 0, g.list.first());
+                }
+            }
+        }
         let role = self.group_find_role(&g.list);
         let s = self.group_compute_speed(g);
         if let Some(st) = self.gstate_mut(g) {
@@ -233,6 +241,14 @@ impl Sim {
     /// order it carries do not enter the cap the rest of the group walks
     /// at.
     pub(crate) fn group_report_speed(&mut self, g: &Group, speed: i32) {
+        if std::env::var("RON_PROBE_5260B").is_ok() && (6394..=6398).contains(&self.frame) {
+            if let Some(st) = self.gstate_mut(g) {
+                if st.stamp == 6364 && st.form_num == 16 {
+                    let (a, b) = (st.speed, st.new_speed);
+                    eprintln!("PROBE5260B f{} report speed {a} new {b} arg {} list0 {:?}", self.frame, speed, g.list.first());
+                }
+            }
+        }
         let Some(st) = self.gstate_mut(g) else { return };
         if speed < st.speed {
             st.speed = speed;
@@ -255,6 +271,14 @@ impl Sim {
     /// inlined at their one call site, which is why a grep for callers
     /// finds nothing and reads like dead code.
     pub(crate) fn group_leader_report_speed(&mut self, g: &Group, speed: i32) {
+        if std::env::var("RON_PROBE_5260B").is_ok() && (6394..=6398).contains(&self.frame) {
+            if let Some(st) = self.gstate_mut(g) {
+                if st.stamp == 6364 && st.form_num == 16 {
+                    let (a, b) = (st.speed, st.new_speed);
+                    eprintln!("PROBE5260B f{} leader_report speed {a} new {b} arg {} list0 {:?}", self.frame, speed, g.list.first());
+                }
+            }
+        }
         let Some(st) = self.gstate_mut(g) else { return };
         st.speed = st.new_speed;
         st.new_speed = speed;
