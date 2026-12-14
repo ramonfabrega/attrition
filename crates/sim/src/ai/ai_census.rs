@@ -368,14 +368,20 @@ impl Sim {
         let mut other = 0;
         let mut min_other = 0;
         for i in 0..self.territory.players.len() {
-            // **Every other leader the roster holds, the human included**
-            // (item 368). `plan_strategy@006b9620:159-166`'s gate is
-            // `leader_flags & 2`, `i != who` and `i >= 0` — and bit 1 is
-            // set for *every* leader every capture prints, the human's
+            // **Every other live leader the roster holds, the human
+            // included** (item 368). `plan_strategy@006b9620:159-166`'s
+            // gate is `leader_flags & 2`, `i != who` and `i >= 0` — and
+            // bit 1 is set for every seated leader, the human's
             // `leader_flags 7` among them. Skipping humans here read
             // `other_team_terr` as nought on a one-human-one-AI game,
             // which is every capture this crate is diffed against.
-            if i == w {
+            //
+            // **A defeated leader leaves both folds** (item 5250,
+            // `docs/RECGAME.md` §129): `Leader::defeat@006ecb00` clears
+            // bit 1, which is this crate's `defeated`. Row 103's who 4
+            // read the defeated team {5, 7}'s 587 as its minimum on
+            // 15901, where the original's stops at {0, 2}'s 713.
+            if i == w || self.leaders.defeated[i] {
                 continue;
             }
             if self.diplo_ally(i, w) && self.diplo_ally(w, i) {

@@ -1554,10 +1554,16 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // theirs makes on 20332 (call site 0x9377eb) behind the captor's
         // `effective_pop` parting on 15901 (ours 75, theirs 201), which
         // stood hidden behind 15898 before the build.
+        // Item 5250 (RECGAME §129): leaders 15901 -> 16116. A defeated
+        // leader leaves `plan_strategy`'s territory folds (`leader_flags &
+        // 2`): who 4's `min_other_team_terr` reads {0, 2}'s 713 both sides
+        // on 15901 (ours 587, the defeated team {5, 7}'s). Items stay on
+        // 20332. On 16116 leaders record 5 (defeated who 5) parts on
+        // `retargets` (+0x9f4): ours 0, theirs 1.
         moved: Some(super::held_out::Score {
             states: 21684,
             agreed: [
-                16937, 16953, 21684, 16938, 16950, 16965, 16938, 15901, 17056, 20332, 18869, 16941,
+                16937, 16953, 21684, 16938, 16950, 16965, 16938, 16116, 17056, 20332, 18869, 16941,
             ],
             first: &[
                 ("units", (16937, Some(2333688149), 3708961108)),
@@ -1566,7 +1572,7 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("deaths", (16950, Some(2394293453), 1999442410)),
                 ("groups", (16965, Some(271860136), 2767274320)),
                 ("guys", (16938, Some(2266745459), 1284491392)),
-                ("leaders", (15901, Some(1311402823), 867527621)),
+                ("leaders", (16116, Some(2458220796), 3764615421)),
                 ("cities", (17002, Some(369040439), 2490047657)),
                 ("items", (20332, Some(1), 921044035)),
                 ("goods", (18478, Some(971858740), 1462068025)),
