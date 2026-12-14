@@ -12963,12 +12963,57 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 133. Reserved for the next item on the parity track
+## 133. Parity held out, twenty-seventh: row 26 from 5611, group 356's attack order theirs alone (item 5254, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The take** (`docs/RUNS.md`, run2467): `item5245-row026-24000.rcx`, every line's ranges from trace frame 5607 to
+10195, where the tracer's 20 GiB cap ends them; the game ran whole to 24,000 and agrees with run2458 on every frame.
+**No build**: the item's context passed 200 k before the leaf was named (DECISIONS 134 §9), so this section is the
+value diff, the direction and the next word.
+
+**The value diff on 5611** (`print_ranges … run2467/map-18 5607 5612`; 5607 to 5610 agree). Ours then theirs, every
+record on the frame; every differing unit is player 5's:
+
+| record | field | ours | theirs |
+|---|---|---|---|
+| groups 356 (player 5, army 1, 22 members) | `order_num` | 9 | 10 (`think_frame` 5541 on both) |
+| leaders 5 | `retargets` (`+0x9f4`, the range's byte 2540) | 0 | 9 |
+| units 5/84, 5/91, 5/137, 5/140, 5/166, 5/167 (TI 104, group 356) | the head `ATTACK` on `1/92` (uid 130, a building of player 1) | flags 0, `new_ord` 0, `in_range` 1 | flags 4, `new_ord` 1, `in_range` and `ever_in_range` 0, `def_x/def_y` −1, `defensive` 0 |
+| units 5/5 (TI 131), 5/61 (54), 5/100 (141), 5/127 (131), group 356 | position and orders | moving on: `orders_x/y` the move's point | halted: `orders_x/y` its own point, guy `stopped` 1, no orders |
+| units 5/61, 5/71, 5/73, 5/74, 5/85, 5/90, 5/100, 5/124, 5/127, 5/150, 5/155, group 356 | `unit_masks & 4` (`in_danger`), guy `guy_flags & 0x20`, `idle` | clear, `idle` up to 50 | set, `idle` 0 |
+| units 5/72, 5/123, 5/143, 5/145, 5/149, 5/154 (groups −1, 329, 333, 345) | record `flags` | 9 | 17 (`idle_latch` dropped, `cant_reach` set) |
+| units 5/73, 5/89 | record `flags` | 9 | 1 (`idle_latch` dropped) |
+| unit 5/134 (TI 296) | `cruising_alt` | 1600 | 1400 |
+| ammo 6, 49, 65, 87, 102 | the landing (`land_x/land_y`, the spline) | | differ by a few to 150 |
+
+**Who acted: theirs.** `1/92` stands on both sides (builds agree to 5618), and theirs re-issued group 356 the same
+target: `Group::action_attack@00712490` steps `order_num` once, and its `QUEUE_FIRST` arm halts the movers;
+`Unit::work@0060d180:301`–`:311` sets `in_danger` on a unit that works an attack order. `retargets` has one writer
+that adds, `Unit::fight@005fd4d0`'s `LAB_005fdb9e` arm (grep of `field_0x9f4` over the export: `fight`,
+`resolve_unit_collision`'s read, `Leaders::process_all`'s reset, `Leader::init`, the `HotKeyGroup` constructor), so
+nine of theirs' fights took that arm on 5611. The units off group 356 that dropped their latch worked an order on
+5611 in theirs (`Unit::work:270`–`:276`) and keep none at its end.
+
+**The draw delta on 5611** (theirs' `report.py … draws 5611` on a cut of `rontrace.log`; ours by a probe of phase
+marks, reverted whole): ours 525 game-stream draws, theirs 527. The first 302 agree site for site. Ours' 302nd is
+unit `5/34`'s idle roll (`Guy::set_anim+0x97a < Unit::set_anim+0x56 < Unit::do_idle+0x7d`), and theirs takes a
+second roll at the same site before `5/46`'s `Guy::move` draw. `+0x56` is `Unit::set_anim`'s first-figures loop,
+so it is a second unit's `do_idle`, one of `5/35` to `5/45`. Ours draws nothing for those units. The idle
+candidates with no order on 5610 are `5/37` (TI 50), `5/40` (220) and `5/43` (58), and their guys agree on 5610 and
+5611. The ammo landings part after this draw.
+
+**What is not established.**
+
+- Which unit takes theirs' 303rd draw, and whether the halt it implies comes before or after group 356's order.
+- The caller of theirs' `Group::action_attack` on group 356. `Unit::do_group_move@005e79a0`'s two hand-off arms need
+  a collider or the 32-frame tick, and `5/5` has neither on 5611 (`collide` 0, `(5611 + 5) & 31` = 16). Other callers
+  in the export: `Army::find_target`, `Army::engagement`, `Object::find_nearby_target`, `Unit::check_target_path`.
+- Whether rows 46 (5607) and 106 (5529) part on the same mechanism. Their takes are their lanes'; this item read
+  neither.
+
+**The next word**: row 26 stays at 5611, units (and ammo, groups, guys, leaders, world) — 527 draws theirs against
+525 ours, the first extra the 303rd. Its first act needs no capture: run2467 holds every line from 5607. A packet at
+`RON_STATE_FRAME=5610`, with `Group::action_attack@00712490` and `Unit::fight`'s `LAB_005fdb9e` hooked over
+`Objects::process_all`, names the caller and the unit.
 
 ## 134. Reserved for the next item on the parity track
 
