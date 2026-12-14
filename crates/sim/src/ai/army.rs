@@ -1255,7 +1255,13 @@ impl Sim {
             members,
             |s, u| s.units[u].alive(),
             |s, u| s.is_hero_unit(u),
-            |s, u| s.think_spellcaster(u),
+            |s, u| {
+                let r = s.think_spellcaster(u);
+                if std::env::var("RON_PROBE_5260B").is_ok() && (6394..=6398).contains(&s.frame) {
+                    eprintln!("PROBE5260B f{} hero {}/{} cast {r} orders {:?}", s.frame, s.units[u].owner, u, s.units[u].orders.front().map(|o| format!("{o:?}").chars().take(200).collect::<String>()));
+                }
+                r
+            },
         );
     }
 
