@@ -456,7 +456,19 @@ impl Sim {
         // army `1/0` takes its periodic normalize on 1434, `1434 − 30 + 4 ≡
         // 0 (mod 128)`, and its leader `1/28` lifts the cap from the slow
         // squad's 25 to its own 47 (`docs/AI.md` §161).
-        self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot));
+        //
+        // **On the record the army's index names** (item 5260,
+        // `docs/RECGAME.md` §139): an army that lists none of its index's
+        // members normalizes the record another seat keeps there, as it
+        // counts it ([`Self::record_group`]), so that record's speed pair
+        // goes back to its leader's own. Row 86's who=7 army 3 shares group
+        // 455 with army 1 and takes its turn on run2466's 6396: theirs
+        // reads `speed` 24 under `new_speed` 27 after the leader's report,
+        // where an own-seat normalize left the record's 24/27 to the report.
+        match self.record_seat(who, slot) {
+            Some(seat) => self.seat_normalize(seat),
+            None => self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot)),
+        }
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
         a.num_units = counted.len() as i32;

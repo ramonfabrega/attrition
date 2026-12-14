@@ -976,6 +976,17 @@ impl Sim {
         })
     }
 
+    /// The seat [`Self::record_group`] names, when it names another's
+    /// (item 5260, `docs/RECGAME.md` §139).
+    pub(crate) fn record_seat(&self, who: Player, slot: usize) -> Option<Seat> {
+        let g = self.record_group(who, slot)?;
+        match (g.army, g.pushed) {
+            (Some(k), _) => Some(Seat::Army(who, k)),
+            (None, Some(i)) => Some(Seat::Pushed(i)),
+            (None, None) => None,
+        }
+    }
+
     /// The group army `slot`'s `Army::set_stance` acts on (item 5158):
     /// [`Sim::record_group`], else the army's own.
     pub(crate) fn army_record(&self, who: Player, slot: usize) -> Group {
