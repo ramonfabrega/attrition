@@ -235,30 +235,7 @@ impl Sim {
         // `1/39..1/41` since its move on 8171: run1597's record reads slot
         // 67's `ox`/`oy` 30552/21144 on 8205 and 0/0 on 8206 (item 4255).
         self.push_equals_last(g.who, last);
-        if std::env::var_os("RON_PROBE_5243").is_some() && self.frame == 11889 {
-            eprintln!(
-                "PROBE5243 push who {} list {:?} last {} last_members {:?} armies {:?} pushed {:?}",
-                g.who,
-                g.list,
-                last,
-                self.pool_members(g.who, last),
-                self.ai.armies[g.who as usize]
-                    .list
-                    .iter()
-                    .map(|a| (a.valid, a.group.pool))
-                    .collect::<Vec<_>>(),
-                self.orders
-                    .pushed
-                    .iter()
-                    .filter(|x| x.who == g.who)
-                    .map(|x| (x.state.pool, x.list.clone(), x.state.stamp))
-                    .collect::<Vec<_>>()
-            );
-        }
         let pool = self.pool_slot_for(g.who, &g.list);
-        if std::env::var_os("RON_PROBE_5243").is_some() && self.frame == 11889 {
-            eprintln!("PROBE5243 push pool {pool}");
-        }
         // `70fa3b`: `equals_group` against the player's **last pushed**
         // slot — the same owner and the same members in the same order —
         // and an equal group is **not copied**: `copy_group` runs only on
