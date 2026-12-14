@@ -725,6 +725,63 @@ fn infantry_on_a_rock_cell_takes_the_rocky_cut() {
     assert_eq!(blow(crate::ids::cell::FOREST), plain);
 }
 
+/// **A bribed copy born past its hits is open, and the round that lands on
+/// its point kills it** (item 5247, `docs/RECGAME.md` §126).
+/// `Unit::swap_team@006118d0` copies the old figure's `damage` (`:54`) and
+/// its `flags` but `0x40` (`:59`, `:63`), and sets the copy down (`:77`),
+/// so a copy whose new owner's hits are under that damage is an open slot
+/// at `health <= 0`. `Ammo::do_damage@00678060:76`–`:81` drops the round's
+/// closed target, and `check_hit@00678d90:38`'s `find_unit@0065ca80` asks
+/// vslots `+8` and `+0xbc`, never hit points, so it finds the copy, and
+/// `Object::do_damage` kills it with a `dtype` 2 deaths record. Row 98's
+/// 9154 (run2451): who=5's Spy bribes who=2's AA Battery `2/66` at 6 of
+/// 180, the copy `5/39` is born at −24 of 150, and who=5's own round on
+/// `2/66`'s point kills it (deaths record 25, `cur_anim` 18).
+///
+/// Made to fail with `check_hit` back on `alive()` (the round flies on
+/// and the copy stands), and with the copy's open bit not set.
+#[test]
+fn a_bribed_copy_past_its_hits_dies_to_the_round_landing_on_its_point() {
+    let (mut sim, ty) = at_war();
+    sim.tables.unit_types[ty].combat.target_size = 200;
+    let spy = put(&mut sim, 1, ty, Pos::new(1000, 1000));
+    let shooter = put(&mut sim, 1, ty, Pos::new(1000, 4000));
+    let at = Pos::new(61848 % 4608, 39144 % 4608);
+    let old = put(&mut sim, 0, ty, at);
+    // The old owner's hits are 180 where the type's are 100: 124 taken,
+    // so the copy is born at 100 − 124 = −24.
+    sim.units[old].max_health = 180;
+    sim.units[old].health = 56;
+    let copy = sim.cast_bribe_unit(spy, old).expect("a copy is born");
+    let c = &sim.units[copy];
+    assert_eq!(c.health, -24, "born past its hits");
+    assert!(c.open() && c.on_map, "and open on the map");
+    assert!(!sim.units[old].open(), "the old figure is closed");
+    let deaths = sim.combat.deaths.len();
+    let landing = Pos::new(c.pos.x + 28, c.pos.y + 24);
+    let p = round(&sim, shooter, Some(Obj::Unit(old)), landing, 0);
+    assert!(!sim.hit_target(&p), "the closed target is not hit");
+    assert_eq!(
+        sim.check_hit(&p),
+        Some(Obj::Unit(copy)),
+        "find_unit finds the copy"
+    );
+    sim.land(p, 9154);
+    assert!(!sim.units[copy].open(), "the copy is closed");
+    assert_eq!(
+        sim.combat.deaths.len(),
+        deaths + 1,
+        "with its deaths record"
+    );
+    let d = sim.combat.deaths.last().expect("a record");
+    assert_eq!((d.who, d.o), (1, i32::from(sim.units[copy].index)));
+    assert!(
+        [combat::death_anim(2, 0), combat::death_anim(2, 1)].contains(&d.cur_anim),
+        "a round's kill, dtype 2: {}",
+        d.cur_anim
+    );
+}
+
 /// **A burning round kills with `dtype` 4** (item 3580, `docs/AI.md`
 /// §313): `Object::do_damage@0064a480`'s `verify_ammo_flags(…, 0x10)`
 /// on the round's ammo piece — `effects_graphics.xml`'s `flame="1"`,
