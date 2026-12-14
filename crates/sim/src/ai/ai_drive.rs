@@ -198,7 +198,7 @@ impl Sim {
         }
         let unlimited = self.ai.lobby.resources_unlimited();
         self.ai.ai[w].effective_pop = self.queued_units(who) + self.roster.muster[w].control + 1;
-        if std::env::var("RON_PROBE_5248").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| (f - 3..=f).contains(&self.frame)) {
+        if std::env::var("RON_PROBE_5248").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| (f - 400..=f + 5).contains(&self.frame) && who == 4) {
             eprintln!("P5248 frame {} who {} eff {} control {}", self.frame, who, self.ai.ai[w].effective_pop, self.roster.muster[w].control);
             for (b, bd) in self.buildings.iter().enumerate() {
                 if bd.owner != who || bd.queue.items.is_empty() { continue; }
