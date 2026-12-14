@@ -181,8 +181,13 @@
 /// defeated in ours. Row 86 is over in ours on 9741 against the
 /// original's close on 11481 (run2461; parted on 4585), the human
 /// defeated (`defeated` 0x01, defeat type 0).
+/// Item 5260 (`docs/RECGAME.md` §139): (108, 110) -> (109, 110). Row 86
+/// (run2461) is over on its tick, 11482 (9741 before): who=7's army 3,
+/// listing nobody on group 455's index, walks and normalizes the record,
+/// and ten lines agree to the close; the human defeated (`ENDS`
+/// unchanged, (0, 1, -1, 0)).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (108, 110);
+pub(crate) const GAME_END: (usize, usize) = (109, 110);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
