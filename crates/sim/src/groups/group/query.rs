@@ -831,6 +831,18 @@ impl Sim {
     /// so `charge`'s `QUEUE_FIRST` leaves them. `form` (`70535a`) is written
     /// before the layout, in [`Self::group_action_move_to`].
     pub(super) fn record_move(&mut self, g: &Group, to: Pos, angle: Angle, queue: QueuePos) {
+        if std::env::var("RON_PROBE_5253").is_ok() && (4583..=4586).contains(&self.frame) {
+            eprintln!(
+                "P5253 frame {} who {} list {:?} to {:?} angle {} queue {:?}\n{}",
+                self.frame,
+                g.who,
+                g.list.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                to,
+                angle.0,
+                queue,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let Some(st) = self.gstate_mut(g) else { return };
         if queue != QueuePos::First {
             st.o = to;
