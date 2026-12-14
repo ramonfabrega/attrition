@@ -12427,7 +12427,8 @@ hypothesis is that a captured building's queue reaches theirs' count and not our
 
 **121.5 The regression: items, whole, now parts on 20332.** Theirs prints an item range ours does not hold,
 first call site `0x9377eb`. That is 4,400 ticks after the new first parting, with every line but walls already
-parted by 18,869. It is downstream of 121.4, not a mechanism of this build.
+parted by 18,869. ~~It is downstream of 121.4, not a mechanism of this build.~~ Not downstream of 15901's word:
+§129.3 built it, and items still parts on 20332.
 
 **What is not established.** ~~That the 126 comes from captured queues (121.4).~~ Answered by §127: the word is
 `min_other_team_terr`, and a captured building's queue is cleaned (§127.4). The `+0x8 & 1` gate is read as
@@ -12694,8 +12695,9 @@ ally test reads `leader_flags & 1`, which a defeat keeps, so `team_terr` is unch
 `BuildData::queued` (`+0x82`, a byte) and reads entries bounded by `build_queue.queue_size` (`+0x88`), with
 `TYPE_NONE` past it. It sums `UnitTypeData::control_cost` (`+0x2f0`), which ours reads as `price.pop`.
 
-**What is not established.** Items' parting on 20332 (§121.5) is not re-read against this word. That the build moves
-the row's first parting past 15901 is a supposition: no build was run. `team_style == 7`'s neutral arm and frame 0's
+**What is not established.** ~~Items' parting on 20332 (§121.5) is not re-read against this word. That the build moves
+the row's first parting past 15901 is a supposition: no build was run.~~ Answered by §129: built, the row's first
+parting moves to 16116, and items' 20332 stands. `team_style == 7`'s neutral arm and frame 0's
 team arm of `get_team_terr` stay the seam `team_terr` names.
 
 ## 128. Game end, built: row 93's world's end and row 88's dead captor
@@ -12745,12 +12747,44 @@ reused slot would make theirs' captor the newborn's data (5249a). `recalc_border
 Armageddon count is still the coverage's predicate alone; no packet holds `Game+0x6e0`. The flags `0x42` test is
 read as ours' `defeated`, the same walk `Sim::victory`'s cascade uses.
 
-## 129. Reserved for the next item on the parity track
+## 129. Parity held out, twenty-third: row 103 from 15901, a defeated team's territory, built (item 5250)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**129.1 The build.** `Leader::plan_strategy@006b9620:159`–`:181` admits leader `i` into the `other_team_terr` and
+`min_other_team_terr` folds only while `leader_flags & 2` (read again at the address: `(*(byte *)pLVar27->list & 2) !=
+0`, the loop's first conjunct after `i != who`). `Leader::defeat@006ecb00` clears that bit. `Sim::census_territory`
+(`ai/ai_census.rs`) now skips `i` when `self.leaders.defeated[i]`. That is ours' `leader_flags & 2` (`checksum/leaders.rs`,
+`leader_flag_words`). The skip covers both folds. `get_team_terr`'s ally test reads `leader_flags & 1`, which a defeat
+keeps, so `team_terr` and `my_team_terr` are unchanged.
+
+**129.2 The killer.** `a_defeated_leader_leaves_the_census_territory_folds` (`ai/ai_census/tests.rs`) uses three
+two-leader teams: 713, 1377 and 587. Before any defeat, team 1377's census reads (1377, 713, 587). With one of the
+587 team's leaders defeated, the live ally still brings the team's sum, and the minimum stays 587. With both defeated it is
+713. Mutated off (`tools/mutate.py`, the skip in `census_territory` alone) it fails `left: (713, 587), right: (713,
+713)`.
+
+**129.3 The score.** `the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103`: row 103's leaders line
+moves 15901 → 16116 (`tools/repin_held.py --row 103 --write`). Every other line's first parting is unchanged: units 16937,
+builds 16938, ammo 16938, deaths 16950, groups 16965, guys 16938, cities 17002, items 20332, goods 18478, world 16941.
+The row's first parting is now leaders on 16116. Row 83 stays whole. **Items' 20332 (§121.5) does not mend**: the same
+draw parts it on the same frame, so it is not downstream of this word. The value diff on 15901 is §127.1's: who 4's
+`min_other_team_terr` now reads 713 on both sides (ours read 587).
+
+**129.4 The next word, 16116.** `print_ranges … run2443/map-18 16115 16116`: one range parts. It is leaders record 5,
+`who..ally_mask` byte 2540, so `+0x8 + 2540 = +0x9f4`, `retargets`: ours 0, theirs 1. Who 5 has been defeated since
+15897 (`leader_flags` 65). Read on the way, not built: `Leaders::process_all@006ed2a0:18`–`:23` zeroes `+0x9f4`
+only inside its `leader_flags & 2` gate, inline (the standalone `Leader::process` that repeats the head has no reference
+in the executable). So theirs never zeroes a defeated leader's count. Ours zeroes every leader's at the frame's head (`core/frame.rs`, the income loop).
+That gate alone cannot produce this parting, though. Ours zeroes at the head and the dump prints at the end, so ours'
+0 means no who-5 retarget on 16116 in ours. Theirs' count first reads 1 on 16116, so theirs made one there.
+**The direction: theirs counted a retarget** (`cavarch.rs`'s `retargets[who] += 1`, the `LAB_005fdb9e` arm) **for a
+defeated leader's unit that ours did not.** The reset's gate is owed too, and it shows from the frame after.
+
+**What is not established.** Which of who 5's units retargets on 16116 in theirs, and why ours' does not, is not read.
+That building the reset's `leader_flags & 2` gate moves nothing by itself on 16116 is argued from the order of the
+frame, not run.
 
 ## 130. Reserved for the next item on the parity track
 
