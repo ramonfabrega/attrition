@@ -274,8 +274,10 @@ impl Sim {
         }
 
         // `GameDaemon::process_all` → `process_victory`, its second act:
-        // the wonder clock (`crate::leaders::endgame`), then the territory
-        // timers (`crate::territory::victory`). It draws nothing.
+        // the world's end at its head (item 5249), the wonder clock
+        // (`crate::leaders::endgame`), then the territory timers
+        // (`crate::territory::victory`). It draws nothing.
+        self.process_victory_armageddon();
         self.process_victory_wonder();
         self.process_victory_territory();
 

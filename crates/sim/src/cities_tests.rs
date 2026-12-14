@@ -16764,3 +16764,29 @@ fn a_started_site_at_the_head_spares_the_sites_below_it() {
     );
     assert!(sim.buildings[head].alive);
 }
+
+/// **A dead captor still captures** (item 5249, `docs/RECGAME.md` §128;
+/// run2439's 6157, row 88): `Build::check_capture@006276a0`'s captor gate
+/// reads the attacker's slot by its data and asks no liveness, so a round
+/// landing after its shooter died takes a city at zero that its live
+/// fellows outweigh. The dead shooter is out of the cell chain, so it
+/// counts for nothing in the weighing.
+#[test]
+fn a_round_whose_shooter_died_captures_a_city_at_zero() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let _h1 = spawn(&mut sim, 0, hoplite, tile_pos(36, 32));
+    let _h2 = spawn(&mut sim, 0, hoplite, tile_pos(36, 33));
+    let _h3 = spawn(&mut sim, 0, hoplite, tile_pos(36, 34));
+    let dead = spawn(&mut sim, 0, hoplite, tile_pos(36, 35));
+    sim.units[dead].health = 0;
+    assert!(!sim.units[dead].alive());
+    assert!(sim.check_capture(b, dead), "three live against two, the dead shooter's round");
+    assert!(!sim.cities.cities[c].alive);
+}

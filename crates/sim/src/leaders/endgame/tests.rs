@@ -211,3 +211,39 @@ fn a_live_human_defers_the_check_and_unallied_survivors_end_it_unwon() {
     assert!(t.leaders.victory_checked && t.game_over());
     assert!(!t.leader_endgame(1).won && !t.leader_endgame(2).won);
 }
+
+/// **The world's end** (item 5249, `docs/RECGAME.md` §128; run2428's 7474,
+/// row 93): once `Nukes::armageddon` reaches `get_armageddon()`,
+/// `GameDaemon::process_victory`'s head runs `Game::defeat_all`. Every seat
+/// is defeated by type 8, and the first defeat's `check_victory`, past its
+/// latch, declares no winner: with the human gone first, the last computer
+/// would otherwise take the conquest. Every seat's score is zeroed but
+/// `score_units_2`. One short of the count, nothing happens.
+#[test]
+fn armageddon_defeats_every_seat_by_type_eight_and_nobody_wins() {
+    let mut s = sim();
+    one_human(&mut s);
+    let a = s.get_armageddon();
+    s.combat.nukes.armageddon = a - 1;
+    s.frame = 7473;
+    s.process_victory_armageddon();
+    assert!(!s.game_over() && !s.leaders.defeated[0] && !s.leaders.defeated[1]);
+    s.combat.nukes.armageddon = a;
+    s.leaders.score[1].score = 900;
+    s.leaders.score[1].combat = 40;
+    s.leaders.score[1].units_2 = 77;
+    s.frame = 7474;
+    s.process_victory_armageddon();
+    assert!(s.game_over() && s.leaders.victory_checked);
+    for j in 0..2u8 {
+        let e = s.leader_endgame(j);
+        assert!(s.leaders.defeated[usize::from(j)], "seat {j} defeated");
+        assert_eq!(
+            (e.won, e.defeat_type, e.defeat_stamp, e.defeated_by),
+            (false, DEFEAT_ARMAGEDDON, 7474, -1),
+            "seat {j}"
+        );
+    }
+    let sc = s.leader_score(1);
+    assert_eq!((sc.score, sc.combat, sc.units_2), (0, 0, 77));
+}

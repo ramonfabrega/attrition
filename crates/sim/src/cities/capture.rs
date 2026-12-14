@@ -672,11 +672,18 @@ impl Sim {
     /// captor. Returns whether ownership changed. `docs/CITIES.md` §7.2;
     /// [`check_capture_steps`] over [`SimCapture`].
     pub fn check_capture(&mut self, b: usize, unit: usize) -> bool {
-        // A dead captor is the callers' to refuse (the original's captor
-        // is a live object by construction), and a city building with no
-        // record behind it has nothing to capture; both still empty the
+        // **A dead captor is no refusal** (item 5249, `docs/RECGAME.md`
+        // §128): `Object::do_damage@0064a480:1319`–`:1322` hands the
+        // attacker's own `+0xa`/`+0x9`, and the captor gate reads
+        // `objects[who][o]` by its data alone (type domain, vslot `+0x18`,
+        // the decoy bit, vslot `+0x120`, the type's `+0x1e4 & 0x8000000`)
+        // and asks no vslot `+0xc`. So a round landing after its shooter
+        // died still captures (run2439, row 88: who 0's capital `0/2000`
+        // to `1/106` on 6157). The dead captor stays out of the cell chain
+        // below, as theirs' removed object is. A city building with no
+        // record behind it has nothing to capture; it still empties the
         // garrison first, as the test's own first two lines do.
-        if !self.units[unit].alive() || self.buildings[b].city.is_none() {
+        if self.buildings[b].city.is_none() {
             if self.capture_eligible(b) && !self.buildings[b].garrison.is_empty() {
                 self.buildings[b].eject_pending = true;
             }
