@@ -8607,6 +8607,64 @@ pub(crate) mod tests {
         }
     }
 
+    /// **Row 86's army 0 of who=6 musters off its own region** (item 5253,
+    /// `docs/RECGAME.md` §132). run2466's ranges from 4581: on the 4584 tick
+    /// `Army::find_muster_spot` walks who=6's city chain from its target and
+    /// asks `find_unit(…, 0x900, 0x200, FILTER_COMBAT, …, FILTER_DOMAIN, 0)`
+    /// round each damaged element under attack. The first such is the dock
+    /// `6/2021`, whose cell (38, 6) is the sea's region 0, and the `0x200`
+    /// flag keeps only a candidate in that region: no land unit there. The
+    /// next, `6/2024` at (38, 7), finds who=7's `7/65` at (39, 8), and the
+    /// army forms group 385 at (30289, 6342), `o_angle` −165478400. Ours
+    /// took `7/39` at (39, 7) round the dock: (30299, 5572), −130482176.
+    /// Every units and groups range on 4585, ours against theirs, byte for
+    /// byte; red without the gate on group 385's `ox..`, unit `6/74`'s
+    /// `order.move` and its path.
+    #[test]
+    fn row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_twenty_seventh::TWENTY_SEVENTH, 4) else {
+            eprintln!("skipping: row 86's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2466/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2466's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 86's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 4585 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let set = record.first_of(4584).expect("state 4585's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        for (line, name) in [(0, "units"), (5, "groups")] {
+            let ours = lines[line].as_ref().expect("the line");
+            let theirs: Vec<_> = all.iter().filter(|r| r.line as usize == line).collect();
+            assert_eq!(ours.ranges.len(), theirs.len(), "{name}' ranges on 4585");
+            for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+                assert_eq!(
+                    a.bytes, b.bytes,
+                    "{name} range {k} on 4585, record {} {}",
+                    a.record, a.field
+                );
+            }
+        }
+    }
+
     /// **Row 38's first parting, 3181** (item 4918, `docs/RECGAME.md` §17):
     /// slot 0's Citizen `0/19` (TI 50) is born on 3181 on both sides; the
     /// original sets it down at `(10920, 11304)` and ours at `(11016,
@@ -23765,6 +23823,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_fourth::TWENTY_FOURTH,
     &super::held_twenty_fifth::TWENTY_FIFTH,
     &super::held_twenty_sixth::TWENTY_SIXTH,
+    &super::held_twenty_seventh::TWENTY_SEVENTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
