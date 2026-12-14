@@ -13106,12 +13106,76 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 139. Reserved for the next item on the parity track
+## 139. Parity held out, twenty-seventh: row 86 from 6397, an army on a shared index walks and normalizes the record (item 5260)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 86 (run2461, East Indies, `item5245-row086-24000.rcx`), from item 5253's word (§132.3). Every figure here is from
+run2466's ranges (trace frames 4581 to 10159, no capture taken) and from `score_recording`'s pass over run2461.
+
+### 139.1 The draw delta, 6396
+
+State 6397 is the set tagged with trace frame 6396. Trace frame 6395 makes 134 game draws on both sides. On 6396 theirs
+makes 131 (`report.py … draws 6396`, on a cut of run2466's `rontrace.log`) and ours 129 (a probe, reverted whole).
+Aligned by site, theirs' first two are `Unit::think_spellcaster+0x589 < Army::use_generals+0xfc < Army::process+0x8d`
+(the hero arm's coin, seeds `954bd82f` and `2602a7c2`, values 42945 and 50232), and every later site matches with an
+offset of two. Ours makes neither. The consumers §132.3 named (the air units' `cruising_alt`, the Citizen's `pause`,
+gaia `8/13`'s order, three rounds' landings) are every later draw two early. **Theirs acted.**
+
+### 139.2 The leaf: the army's turn reads the record its index names
+
+On 6396 who=7's army 3 takes its 128-frame turn (phase 34: `(6396 − 30 + 34) % 128 == 0`). Its own list is empty, and
+its index holds group 455, the record army 1 lists (16 members, `stamp` 6364). `Army::count` already reads that record
+(item 5158, §46), so the army counts 16 captains and 5 standard and reaches `use_generals`. Ours' `use_generals`,
+`use_spies` and `use_scouts` walked the army's own list, which is empty. Theirs walks the record (`+0x54` → `+0x8cc`)
+and offers the hero turn to its two heroes, `7/2373` (TI 4) and `7/2374` (TI 306), both moving. Each throws a coin and
+neither casts.
+
+With the walk built, 6397 parts on one range: group 455's `speed` is 27 in ours and 24 in theirs, with `new_speed` 27
+on both. A probe of the record's writers showed that the leader `7/2380` (TI 231) reports on every frame from 6394 to
+6397. Theirs keeps 24 under the report. `Army::normalize@006f9b50` runs `Group::normalize` on the record its slot names,
+and that call's tail writes `speed = new_speed = UnitData::speed(find_leader)`, 24 here. The leader's report then
+moves 24 into `speed` and its uncapped 27 into `new_speed`. Ours ran the tail on army 3's own empty seat (0), left the
+record at 24/27, and the report made it 27/27. The follower's inlined `report_speed` (`5e8356`–`5e837a`) compares
+against `+0x40` and writes `+0x40` and `+0x3c`, as ours does. That rules out the other reading, a follower compare
+against the accumulator.
+
+**Built** (`crates/sim/src/ai/army.rs`, `crates/sim/src/groups/group/pool.rs`): `Sim::army_members` is the record's
+members (`army_counted` over the own list). `army_count`, `use_generals`, `use_spies` and `use_scouts` read it.
+`army_normalize_as` runs `seat_normalize` on `Sim::record_seat` when another seat keeps the record, and otherwise runs the
+own seat's tail as before. With both, `print_ranges … 6397 6400` reads 0 ranges differ.
+
+- **Killers** (`crates/sim/src/ai/army/tests.rs`): `an_army_on_a_shared_index_offers_the_record_s_members_the_spellcaster_turn`
+  (the Scout's coin stands for the hero's, one helper); `tools/mutate.py` with `use_scouts` back on the own list exits
+  101 (`left: 0, right: 0`, no coin). `an_army_on_a_shared_index_resets_the_record_s_speed_pair_on_its_normalize`; the
+  tail back on the own seat exits 101 (`left: (3, 7)`, `right: (25, 25)`). Both trees restored clean.
+- **The row's leaf test**: `row_86_s_army_on_a_shared_index_walks_and_normalizes_the_record_on_run2466_s_ranges`
+  (`held_out.rs`): every range of every line the record keeps on 6397, byte for byte. With `use_generals` back on the
+  own list it fails on units' range count (exit 101).
+
+### 139.3 The value diff, 6397
+
+| record | field | ours before | theirs |
+|---|---|---|---|
+| game stream, trace frame 6396 | draws | 129 | 131 (two at `think_spellcaster+0x589`) |
+| group 455 (who 7, army 1) | `speed` / `new_speed` | 27 / 27 | 24 / 27 |
+
+### 139.4 The score
+
+`score_recording` on run2461 (the score test's print): ten lines agree on every one of 11,482 states (units, builds,
+walls, ammo, deaths, guys, leaders, cities, items, goods). Groups agree on 11,478 and first part on 7391. World agrees on
+10,820 and first parts on 7294. **Ours is no longer over on 9741**: the game runs to the original's close on 11481.
+Re-pinned: `TWENTY_SEVENTH_SCORES[4].moved`. Row 106 holds as pinned in the same test.
+
+### 139.5 The next word, 7294
+
+`print_ranges … 7292 7294`: 7292 and 7293 agree. On 7294 two world ranges part, both in a block's body: record 851,
+byte 29, `0xc7` ours against `0x47` theirs (one bit, `0x80`), and record 941, byte 28, `0x0f` against `0x0c`. Groups
+follow on 7391. Run2466's ranges cover both frames, so no capture is owed.
+
+**What is not established.** The original's prune of a record another army lists is now run by the army that lists
+nobody (`seat_normalize` on the other seat). That matches the one-record reading, but nothing in this game prunes there:
+all 16 members are live. Whether either hero's coin could cast (Forced March on an odd coin, Ambush on an even one) was
+not read here. Neither did on 6396, and the units agree. The Spy and Scout walks moved with the generals' because they
+share one shape. No capture reached a shared index on either of them.
 
 ## 140. Reserved for the next item on the parity track
 
