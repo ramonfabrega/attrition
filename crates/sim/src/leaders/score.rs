@@ -18,10 +18,10 @@
 //! `LeaderData::log_data` prints `score` alone; the eleven parts have the
 //! checksum's leaders line as their only oracle.
 //!
-//! SEAM: the Armageddon arm (every part but `score_units_2` zeroed once
-//! `Game::armageddon`, carried as `Nukes::armageddon` since item 5129,
-//! reaches the world's limit) is not built: no game on file reaches the
-//! count, which shuts the silos two short of it. The
+//! **The Armageddon arm** (item 5249, `docs/RECGAME.md` §128): once
+//! `Game::armageddon` reaches [`Sim::get_armageddon`], every part's own
+//! function zeroes its words and returns, and `compute_score` zeroes every
+//! leaf but `score_units_2`, which only a dirty recount zeroes. The
 //! `Game+0x820 & 0x40` latch (game over, pause, a playback's `read_package`) that forces a
 //! recompute every frame is not carried either.
 
@@ -324,6 +324,22 @@ impl Sim {
         let mut s = self.leaders.score[w].clone();
         s.explored = 0;
         let tech_dirty = self.tech[w].score_dirty;
+        if self.armageddon_reached() {
+            // `compute_unit_score@006bc500` zeroes both of its words ahead
+            // of its gate, so a dirty recount takes `score_units_2` too; the
+            // zero at the tail leaves it otherwise.
+            if s.dirty_units || tech_dirty {
+                s.units_2 = 0;
+                s.dirty_units = false;
+            }
+            self.tech[w].score_dirty = false;
+            self.leaders.score[w] = Score {
+                units_2: s.units_2,
+                dirty_units: s.dirty_units,
+                ..Score::default()
+            };
+            return;
+        }
         if s.dirty_units || tech_dirty {
             let (u, u2) = self.score_units_of(who);
             s.units = u;
