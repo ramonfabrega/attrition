@@ -208,6 +208,7 @@ is append-only and amended in place, as it always was.
 - 182 extended by 183 — The pass of 2026-12-10, second: twenty-three landings closed the nineteenth and took the eighteenth to 7 of 8, the twentieth 4 of 8 as found and 5 now, `Parity:` 164 of 168; a landing is an item's journal added since the pass's record, read off the trees (two fast-forwarded lanes hid six from a count of first-parent merges and the backstop was passed by three); row 110's rule was item 5168's, bisected, and item 5145 pinned on a base three bookings old; the scoped lane gate held; the batteries' guards run with the merge pins; four rows' takes and leaves (runs 2358 to 2361); a ranges take on the Huge map writes four times the runner's price
 - 183 standing — The pass of 2026-12-11: twenty landings closed the eighteenth and the twentieth and declared the twenty-first, 4 of 8 as found, `Parity:` 172 of 176; a take is a witness of the original and a third decides where two part (one take of 280 on disk parted, `tools/takes_agree.py`, asked of every take a pass files); booking gates ran nine tenths of the tranche and half a held-out walk is our own checksum, so the walk's cost takes a seat for one landing (item 5204); a test run is allowed its timed seconds, a score's probe slot is 8 GiB, and the tranche before a pass rides the briefs; four rows, four leaves, each row's ranges on disk; the archives 175 GiB against a row of 140, Ramon's to rule
 - 184 standing — The pass of 2026-12-12: twenty landings closed the twenty-first and the twenty-second (declared 6 of 8 as found) and took the twenty-third, declared 4 of 8, to 5, `Parity:` 189 of 192; item 5204 took a held-out score's user seconds down a third and a green booking gate from 63.3 minutes to 52.3; a row's brief runs the diplomacy walks after one red booking gate and the scoped mark stands; an open battery's line is computed from its rows (`held_out::line_of`), where two rows landing together wrote one literal; `docs/RECGAME.md` holds a stub pool, twelve deep, after three merges conflicted at its tail; the pass took rows 123 and 103 (runs 2419, 2420) and three rows and the twenty-fourth's declaration take the four seats
+- 185 standing — Ramon, 2026-12-13: the disk floor is 60 GB until the next steer; the archive's dead weight is a whole gate's fixture audit, quarantined and proved by a second whole gate before his word on deletion; a checksum take's `rontrace.log` is never split
 
 ## 1. Fidelity before divergence
 
@@ -22243,3 +22244,30 @@ other two on every shared frame (`pass-1212/takes.log`).
   the freeze took as much out. The row is
   the pass's figure and the deletion Ramon's word: the record puts both
   to him again.
+
+## 185. The disk floor is 60 GB until the next steer, and the archive's dead weight is found by a whole gate's fixture audit (2026-12-13)
+
+**Ramon, in session, 2026-12-13 ("60gb fine til next steer").** The
+tranche of 2026-12-13 reached the 100 GB floor twice while two Huge
+batteries and four ranges takes came in: the twenty-fifth's lane stopped
+at 98 GB at 11:46, and the twenty-sixth's held its first capture at 90 GB.
+Every reclaim that needs no word was taken: the integration tree's
+incremental build caches (9.8 GiB), and the finished run trees compressed
+in place (the ranges pieces were compressed already). A checksum take's
+`rontrace.log` is read whole by the score tests and is not split
+(the driver split seven by mistake at 10:30 and joined them back by 11:01,
+each to its recorded SHA-256; three lanes' gates read them cut short).
+
+1. **The floor is 60 GB** for every capture and every lane's between-games
+   check, **until the next steer**, which states it again or restores 100.
+2. **What is dead weight is measured, not guessed.** The last scoped gate's
+   fixture audit read 385 of 1,868 trees under `~/ron-golden` (55.7 GiB of
+   234.5) and none of `~/ron-data` but one; a scoped gate skips the timed
+   tests that read the batteries' takes, so its unread list overstates. The
+   next whole gate's audit is the candidate list; the candidates are
+   quarantined (moved aside, not deleted) and a second whole gate with
+   `--require-fixtures` proves nothing reads them; the deletion is Ramon's
+   word (the procedure of 2026-12-04). The ranges takes of rows now whole
+   (run2415, run2419, run2433, run2434, run2444, run2445; about 40 GB) are
+   the likeliest, and some older tests read a ranges run by number.
+
