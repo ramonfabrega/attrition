@@ -1208,24 +1208,10 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
-        let probe = std::env::var("RON_PROBE_5253").is_ok() && who == 6 && self.frame >= 3000 && self.frame <= 4585;
-        let show = |s: &Sim, tag: &str| {
-            let a = &s.ai.armies[who as usize].list[slot];
-            eprintln!(
-                "A5253 {tag} frame {} slot {slot} status {} target {:?} pos {:?} angle {} muster {:?} mangle {} hurry {} units {} groups {} city {:?}",
-                s.frame, a.status, a.target, a.pos, a.angle.0, a.muster, a.muster_angle.0, a.hurry, a.units.len(), s.army_record_groups(who, slot), a.city
-            );
-        };
-        if probe {
-            show(self, "in ");
-        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
         );
-        if probe {
-            show(self, "out");
-        }
     } // twin of Army::process
 
     /// `Army::use_generals@006f4c30`: every member of the army's groups,
