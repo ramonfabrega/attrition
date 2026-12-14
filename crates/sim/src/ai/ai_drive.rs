@@ -86,6 +86,9 @@ impl Sim {
                 continue;
             }
             let who = w as Player;
+            if std::env::var("RON_PROBE_5248").is_ok() && w == 4 && self.frame > 15890 && self.frame < 15905 {
+                eprintln!("P5248 sweep frame {} who {} human {} step {:?}", self.frame, w, self.cities.nation[w].human, self.ai.ai[w].step);
+            }
             if cadence::explore_due(w, self.frame, self.ai.ai_speed) {
                 self.check_explore(who);
             }
@@ -198,7 +201,7 @@ impl Sim {
         }
         let unlimited = self.ai.lobby.resources_unlimited();
         self.ai.ai[w].effective_pop = self.queued_units(who) + self.roster.muster[w].control + 1;
-        if std::env::var("RON_PROBE_5248").is_ok() && who == 4 && self.frame > 14000 {
+        if std::env::var("RON_PROBE_5248").is_ok() && (self.frame % 500 == 0 || (who == 4 && self.frame > 14000)) {
             eprintln!("P5248 call frame {} who {} eff {}", self.frame, who, self.ai.ai[w].effective_pop);
         }
         if std::env::var("RON_PROBE_5248").ok().and_then(|v| v.parse::<i64>().ok()).is_some_and(|f| (f - 400..=f + 5).contains(&self.frame) && who == 4) {
