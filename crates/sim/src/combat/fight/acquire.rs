@@ -1812,6 +1812,25 @@ impl Sim {
         // **`0064ef4b`, both arms.** A human multiplies; a computer
         // leader on the lobby's own difficulty divides, and a candidate it
         // cannot hurt at all scores zero rather than dividing by nothing.
+        if std::env::var_os("RON_PROBE_5264").is_some()
+            && matches!(attacker, Obj::Unit(a) if self.units[a].owner == 3 && self.units[a].index == 209)
+        {
+            let extra = match target {
+                Obj::Building(b) => format!(
+                    "health={} hits_now={} damage={} active={} build_hits={}",
+                    self.buildings[b].health,
+                    self.buildings[b].hits_now(),
+                    self.buildings[b].damage,
+                    self.buildings[b].active,
+                    self.buildings[b].construct_hits
+                ),
+                Obj::Unit(_) => String::new(),
+            };
+            eprintln!(
+                "PROBE5264 f{} cmp {target:?} cost={} t_attack={t_attack} left={left} aa={aa} v_before_dmg={v} dmg={dmg} ai={ai} {extra}",
+                self.frame, tp.cost
+            );
+        }
         if ai {
             if dmg == 0 {
                 return 0;
