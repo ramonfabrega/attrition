@@ -1565,24 +1565,15 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // `5/129` (TI 58), alone on record 323, is pushed onto 322; ours'
         // kill asked army 1's empty seat on index 3 and kept 323 `num` 1.
         // Groups 10219 -> 10410.
+        // Item 5270 (`docs/RECGAME.md` §149): a taken capital disbands its
+        // loser's unfinished Senates (`City::capture`'s `is(0x1b6)` walk).
+        // On 10408 who=2 takes who=4's capital `4/2000`; theirs disbands
+        // `4/2019` (TI 438, 33,900 of 45,000 built) and its builder `4/47`
+        // pops its head. Every line 10409 -> whole (24,001).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                10409, 10409, 24001, 10753, 10945, 10410, 10409, 10409, 10439, 23965, 10667, 10409,
-            ],
-            first: &[
-                ("units", (10409, Some(2180352583), 3221260501)),
-                ("builds", (10409, Some(2962459978), 3671877968)),
-                ("ammo", (10409, Some(2347113757), 2934842783)),
-                ("deaths", (10416, Some(1338746096), 1064019183)),
-                ("groups", (10410, Some(1969380226), 2317638421)),
-                ("guys", (10409, Some(3800876335), 3997877500)),
-                ("leaders", (10409, Some(1455206867), 2805183030)),
-                ("cities", (10433, Some(3689089324), 2178484514)),
-                ("items", (12479, Some(1165952196), 1177486540)),
-                ("goods", (10454, Some(712726701), 2699843677)),
-                ("world", (10409, Some(2351721228), 1317756621)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

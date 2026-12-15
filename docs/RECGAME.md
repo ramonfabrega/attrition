@@ -13849,12 +13849,53 @@ test fails: the chase re-aims from the stale point to (20424, 23448).
 puts a `GUARD` under a group move on a non-leader, so no diff backs it. The diff backs the `update_action` call and
 its position before the range test.
 
-## 149. Reserved for the next item on the parity track
+## 149. Row 106 from 10409: a taken capital disbands its loser's unfinished Senates (item 5270)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 106 (run2462, East Indies, the seventh age's start, `item5245-row106-24000.rcx`), from §147's word. Every figure is
+from run2469's ranges and its frozen `rontrace.log.zst` (cut to frames 10406 to 10410 by `tools/trace/cut.py`), and
+from `score_recording`. No capture.
+
+### 149.1 The parting, both sides
+
+`print_ranges … 10408 10409`: 10408 agrees. The booking's unit is who=4's `4/47` (TI 50, `uid` 277). On 10408 both
+sides hold three orders: `BUILD_AT` (type 6) on `4/2019` (`uid` 264), a move to (16440, 23736), and `BUILD_AT` on
+`4/2017` (`uid` 280). On 10409 theirs has popped the head (2 orders, head type 3, `orders` (16440, 23736)). Ours keeps
+all three (`orders` (12360, 27624)). The head is not the cause. Theirs' `4/2019` is gone on 10409: TI 438 (`SENATE`,
+`0x1b6`), at (11904, 27744), unfinished (`job_counter` 33,900 of `constr_time` 45,000), a member of who=4's city 1.
+
+| who=4 on 10409 | `4/2019` | `4/2015` `city_down` | city 1's `build_masks` (2005, 2007, 2009, 2012, 2014, 2015, 2020) | leader 4, byte 23942 |
+|---|---|---|---|---|
+| ours (base) | standing | 2019 | without `0x100` | `0x01` |
+| theirs | gone | 2020 | `\| 0x100` (`regen_roads`) | `0x00` |
+
+On the same tick both sides give who=4's capital `4/2000` (TI 416, at (7008, 22368)) to who=2: who=2's `2047` to `2051`
+are that city's centre and the four members it swapped. Theirs' coverage on frame 10408 enters `Cities::capture_city`,
+`City::capture`, `Leader::lost_capital` and `Game::retake_capital`, and its one draw under the capture is a sound
+(`SoundGlobal::play < Build::activate < Cities::capture_city`, `rng@0xe85f0c`). **Ours acted less.**
+
+### 149.2 The leaf: `City::capture`'s Senate walk
+
+`City::capture@00736c40:96`–`:140`: in the new record's `flags & 0x10` arm (the old capital bit, which `& 0xf13f`
+keeps), unless the loser `has_tribe_bonus(0x17)` (the Persians) and the old record was its founding capital (`flags &
+0x4000`), the loser's objects from 2000 up are walked. One with `+8 & 1` that is not active (`Build`'s `flags & 4`, else
+vslot `+0x4c`) and `is(0x1b6, 0)` is `Object::disband(o, 1)`. `docs/CITIES.md` §7.4 already wrote this line, and this crate's
+`Sim::city_capture_record` did not carry it. The disband's `remove_from_city` is what relinks `4/2015` and flags city
+1's roads. The builder pops its order on its own turn.
+
+**Built** (`crates/sim/src/cities/city.rs`): `capital_lost_disbands_senate_sites`, called at the end of
+`city_capture_record` when the old record was a capital. The rest of `City::capture` writes the new record only.
+`print_ranges … 10408 10420`: 0 ranges differ.
+
+- **Killer** (`crates/sim/src/cities_tests.rs`):
+  `a_taken_capital_disbands_its_loser_s_unfinished_senate_in_another_city`. `tools/mutate.py --edit` removing the call
+  exits 101 with the killer as the one failure (`mutation: held`).
+
+### 149.3 Score, and what is not established
+
+Row 106 is whole: every line goes from 10409 (deaths 10416, groups 10410, cities 10433, goods 10454, items 12479) to
+24,001 of 24,001. *Diff-backed*: the 10409 state and the row's whole length. **Not established**: the Persian
+founding-capital exemption and the `!active` predicate (no capture has a finished Senate or a Persian loser on the
+tick). A Senate site inside the captured city itself is disbanded before ours' member list (cloned at the head) is walked.
 
 ## 150. Row 26 from 22,747: a Stealth Bomber is no ground searcher's target (item 5271)
 
