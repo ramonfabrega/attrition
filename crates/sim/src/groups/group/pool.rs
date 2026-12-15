@@ -1227,6 +1227,26 @@ impl Sim {
         self.seat_list(seat).len() + b
     }
 
+    /// `Group::normalize@00711540`'s tail for army `slot`'s
+    /// `Army::normalize`: on the army's own seat, and **on the record
+    /// another seat holds when the army counts that one** (item 5262,
+    /// `docs/RECGAME.md` §141). `Army::normalize@006f9b50:34` calls
+    /// `Group::normalize` on the record at the listed index whatever that
+    /// record's `army` names, so its tail writes the record's role and
+    /// speed pair. Row 46's who=6 army 1, unlinked and listing nobody on
+    /// index 7, ticks on 6533 and resets record 391 (army 0's) to
+    /// `UnitData::speed(6/57)` = 29 before the leader's step; run2465 reads
+    /// `speed` 29, `new_speed` 19 there, where ours kept 19.
+    ///
+    /// SEAM: `Group::normalize`'s prune of the held record is not run from
+    /// here, only its tail; the holder's own normalize prunes it.
+    pub(crate) fn army_normalize_tails(&mut self, who: Player, slot: usize) {
+        self.seat_normalize_tail(Seat::Army(who, slot));
+        if let Some(g) = self.record_group(who, slot) {
+            self.group_set_speed(&g);
+        }
+    }
+
     /// `Group::normalize@00711540`'s tail on a seated group, after its
     /// prune: `Group::find_role@007081f0` ([`GroupState::role`]), then the
     /// speed pair ([`Sim::seat_set_speed`]).

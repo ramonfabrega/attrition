@@ -13267,10 +13267,10 @@ run2465's log, prints who 6's armies 0 and 1, both on pool slot 7:
 Its tail writes the record's speed pair. Ours' `army_normalize_as` counted the record through `army_counted` but ran
 `seat_normalize_tail` on army 1's own empty seat. Record 391 kept 19.
 
-**Built** (`crates/sim/src/ai/army.rs`, `Sim::army_normalize_as`): when `record_group` answers another seat, the
-normalize also runs `Group::normalize`'s tail (`find_role`, then the speed pair) on that seat
-(`Sim::group_set_speed`). The record's prune is not run from here (a `SEAM` at the site): the holder's own normalize
-prunes it.
+**Built** (`crates/sim/src/groups/group/pool.rs`, `Sim::army_normalize_tails`, which `Sim::army_normalize_as`
+calls): when `record_group` answers another seat, the normalize also runs `Group::normalize`'s tail (`find_role`,
+then the speed pair) on that seat (`Sim::group_set_speed`). The record's prune is not run from here (a `SEAM` at the
+site): the holder's own normalize prunes it.
 
 **Killer**: `an_army_counting_another_seat_s_record_resets_its_speed` (`crate::groups::group::tests`). An unlinked
 army lists nobody on an index whose record another army holds with a stale pair. Its normalize counts 2 and resets

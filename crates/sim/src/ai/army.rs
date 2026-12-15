@@ -421,15 +421,6 @@ impl Sim {
         // (`COUNT_NON_DECOY_TYPE 0x119`). run346's army 4 holds six decoy
         // squads from 11637 (item 1302).
         let counted = self.army_counted(who, slot, units.clone());
-        // **The record another seat holds is the one `Group::normalize`
-        // runs on** (item 5262, `docs/RECGAME.md` §141):
-        // `Army::normalize@006f9b50:34` calls it on the record at the
-        // listed index whatever that record's `army` names, so its tail
-        // writes the record's speed pair and role. Row 46's who=6 army 1,
-        // unlinked and listing nobody on index 7, ticks on 6533 and resets
-        // record 391 (army 0's) to `UnitData::speed(6/57)` = 29 before the
-        // leader's step; run2465 reads `speed` 29, `new_speed` 19 there.
-        let record = self.record_group(who, slot);
         let mut captains = 0;
         let mut casters = 0;
         let mut supply = 0;
@@ -465,12 +456,7 @@ impl Sim {
         // army `1/0` takes its periodic normalize on 1434, `1434 − 30 + 4 ≡
         // 0 (mod 128)`, and its leader `1/28` lifts the cap from the slow
         // squad's 25 to its own 47 (`docs/AI.md` §161).
-        self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot));
-        // SEAM: `Group::normalize`'s prune of the held record is not run
-        // from here; only its tail. The holder's own normalize prunes it.
-        if let Some(g) = &record {
-            self.group_set_speed(g);
-        }
+        self.army_normalize_tails(who, slot);
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
         a.num_units = counted.len() as i32;
