@@ -26,6 +26,9 @@ impl Sim {
     }
 }
 
+/// PROBE 5267: set while unit 2/7's visit runs.
+pub(crate) static IN_5267: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl crate::Sim {
     /// PROBE 5267: unit 2/7's orders at every mark of one tick, printed on change.
     pub(crate) fn probe5267(&self, tag: &str) {
@@ -44,6 +47,7 @@ impl crate::Sim {
             .find(|u| u.owner == 2 && u.index == 7 && u.alive())
             .map(|u| format!("{:?} pos {:?}", u.orders, u.pos))
             .unwrap_or_default();
+        IN_5267.store(tag == "unit 2/7", std::sync::atomic::Ordering::Relaxed);
         let mut last = LAST.lock().unwrap();
         if *last != s {
             eprintln!("PROBE5267 f{f} at {tag}: {s}");
