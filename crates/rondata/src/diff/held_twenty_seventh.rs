@@ -1525,12 +1525,14 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // Items 5259 and 5260 together, re-pinned by item 5262 on the merged
         // tree (`docs/RECGAME.md` §141): world 7294 -> whole (10,820 ->
         // 11,482); eleven lines whole, the first parting groups on 7391.
+        // Item 5265 (RECGAME §144): `Army::send_here` claims the record its
+        // index holds when the army's own list is empty, and the close of
+        // who=7's army 3 then writes record 455's `army` -1; groups 7391 ->
+        // whole (11,478 -> 11,482), every line whole to the original's close.
         moved: Some(super::held_out::Score {
             states: 11482,
-            agreed: [
-                11482, 11482, 11482, 11482, 11482, 11478, 11482, 11482, 11482, 11482, 11482, 11482,
-            ],
-            first: &[("groups", (7391, Some(3246403003), 3202953654))],
+            agreed: [11482; 12],
+            first: &[],
             over: None,
         }),
     }),
