@@ -17,37 +17,10 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
-        self.probe5267(phase);
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
                 .push((phase.to_string(), self.rng.seed));
-        }
-    }
-}
-
-impl crate::Sim {
-    /// PROBE 5267: unit 2/7's orders at every mark of one tick, printed on change.
-    pub(crate) fn probe5267(&self, tag: &str) {
-        use std::sync::Mutex;
-        static LAST: Mutex<String> = Mutex::new(String::new());
-        let Ok(v) = std::env::var("RON_PROBE_5267") else {
-            return;
-        };
-        let f: i64 = v.parse().unwrap_or(8025);
-        if self.frame != f {
-            return;
-        }
-        let s = self
-            .units
-            .iter()
-            .find(|u| u.owner == 2 && u.index == 7)
-            .map(|u| format!("{:?} pos {:?}", u.orders, u.pos))
-            .unwrap_or_default();
-        let mut last = LAST.lock().unwrap();
-        if *last != s {
-            eprintln!("PROBE5267 f{f} at {tag}: {s}");
-            *last = s;
         }
     }
 }
