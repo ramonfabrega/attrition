@@ -522,7 +522,22 @@ impl Sim {
             if !self.units[m].alive() || s == pool {
                 continue;
             }
-            let Some(seat) = self.pool_seat(who, s) else {
+            // **The index's record is the seat that lists the member**
+            // (item 5268, `docs/RECGAME.md` §147): `push_group@0070f9e0`'s
+            // second walk kills the member off `groups[+0x80]`, the one
+            // record of the index. This crate keeps a seat per army and per
+            // push, and an unlinked army on the index with an empty list
+            // answers [`Self::pool_seat`] first; the kill then finds nobody
+            // and the record that lists the member keeps it. Row 106's who=5
+            // `5/129` (TI 58), alone on record 323 (pushed, its army 5 gone
+            // on the same tick), is pushed onto record 322 on 10218: theirs
+            // empties and clears 323 (`stamp` 10218, `num` 0), ours kept it
+            // `num` 1 behind armies 1 and 5's empty seats on index 3.
+            let Some(seat) = self.pool_seats(who, s).into_iter().find(|&seat| {
+                let mut l = self.seat_list(seat).clone();
+                l.sort_unstable();
+                self.seat_kill_reaches(&l, m)
+            }) else {
                 continue;
             };
             let before = self.seat_list(seat).len();
@@ -896,6 +911,60 @@ impl Sim {
             .iter()
             .position(|x| x.who == who && x.state.pool == Some(s))
             .map(Seat::Pushed)
+    }
+
+    /// Every seat of `who` on pool slot `s`, [`Self::pool_seat`]'s first:
+    /// then each valid army on the index and each pushed entry naming it,
+    /// in their order (item 5268).
+    pub(crate) fn pool_seats(&self, who: Player, s: u8) -> Vec<Seat> {
+        let mut seats: Vec<Seat> = self.pool_seat(who, s).into_iter().collect();
+        let armies = self.ai.armies[who as usize]
+            .list
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| a.valid && a.group.pool == Some(s))
+            .map(|(k, _)| Seat::Army(who, k));
+        let pushed = self
+            .orders
+            .pushed
+            .iter()
+            .enumerate()
+            .filter(|(_, x)| x.who == who && x.state.pool == Some(s))
+            .map(|(i, _)| Seat::Pushed(i));
+        for seat in armies.chain(pushed) {
+            if !seats.contains(&seat) {
+                seats.push(seat);
+            }
+        }
+        seats
+    }
+
+    /// Whether [`Self::seat_kill`] of `o` takes anything off a list whose
+    /// members are `sorted`: the squad's root captain, up `o_up`, or any
+    /// member below it (`seat_kill` walks a follower up and then the
+    /// captain's `o_down` chain while each is alive).
+    pub(crate) fn seat_kill_reaches(&self, sorted: &[usize], o: usize) -> bool {
+        let mut top = o;
+        let mut n = 0;
+        while !self.units[top].captain
+            && let Some(up) = self.units[top].o_up
+            && n < 256
+        {
+            top = up;
+            n += 1;
+        }
+        let mut k = Some(top);
+        let mut n = 0;
+        while let Some(u) = k
+            && n < 256
+        {
+            if sorted.binary_search(&u).is_ok() {
+                return true;
+            }
+            k = self.units[u].o_down.filter(|&d| self.units[d].alive());
+            n += 1;
+        }
+        false
     }
 
     /// The live members of whichever seat of `who` holds pool slot `s` —

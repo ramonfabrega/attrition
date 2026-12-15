@@ -1564,17 +1564,22 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // who=3's `3/56`, out of fuel with no base, draws (theirs' 40th game
         // draw) and then dies; ours killed it first and ran one draw early.
         // Groups 5533 -> 10219 (record 323 kept in ours); units 5529 -> 10409.
+        // Item 5268 (`docs/RECGAME.md` §147): `push_group`'s kill takes the
+        // member off the seat on its index that lists it. On 10218 who=5's
+        // `5/129` (TI 58), alone on record 323, is pushed onto 322; ours'
+        // kill asked army 1's empty seat on index 3 and kept 323 `num` 1.
+        // Groups 10219 -> 10410.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                10409, 10409, 24001, 10753, 10945, 10219, 10409, 10409, 10439, 23965, 10667, 10409,
+                10409, 10409, 24001, 10753, 10945, 10410, 10409, 10409, 10439, 23965, 10667, 10409,
             ],
             first: &[
                 ("units", (10409, Some(2180352583), 3221260501)),
                 ("builds", (10409, Some(2962459978), 3671877968)),
                 ("ammo", (10409, Some(2347113757), 2934842783)),
                 ("deaths", (10416, Some(1338746096), 1064019183)),
-                ("groups", (10219, Some(2590098925), 573620759)),
+                ("groups", (10410, Some(1969380226), 2317638421)),
                 ("guys", (10409, Some(3800876335), 3997877500)),
                 ("leaders", (10409, Some(1455206867), 2805183030)),
                 ("cities", (10433, Some(3689089324), 2178484514)),
