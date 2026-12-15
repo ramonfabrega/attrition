@@ -39,6 +39,7 @@ impl Sim {
     pub fn setup(&mut self) -> Setup<'_> {
         self.roster.object_slots.ready = false;
         self.roster.hero_index.ready = false;
+        self.roster.piece_cache.ready = false;
         self.cities.wonder_index.ready = false;
         Setup { sim: self }
     }

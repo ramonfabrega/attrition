@@ -77,10 +77,10 @@ The release log also prints which lane finished last and the five largest
 rondata processes by CPU seconds. Group members share a process, so the
 ranking sums their attributed CPU. A test's wall time can overlap several
 others. The offline step prints its slowest cases on Python 3.12 and later.
-The gate runs `python3 tools/offline_tests.py --jobs 2` within its existing
-two-slot reservation. One worker runs the four process-supervision suites.
-The other runs the remaining modules. Each prints its complete results,
-and either worker's failure fails the step. Omit `--jobs 2` to run serially.
+The gate runs `python3 tools/offline_tests.py --jobs 6` within a four-slot
+reservation (`--jobs 1..8`). Heavy process-supervision suites launch solo
+first while light modules run in batches of four. Each prints its complete
+results, and any worker's failure fails the step. Omit `--jobs` to run serially.
 
 The isolated library uses eight CPU slots by default. For a quiet host,
 `--library-slots 12` books twelve for field coverage, then uses the same
@@ -1131,7 +1131,7 @@ the probe race fixed at `a8883529`.
 
 ## Streaming checksums, tick caches, and fast-test batching (2026-12-15, `neon/gate-performance`)
 
-Two passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
+Three passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
 [journal](journal/2026-12-15-neon-gate-performance.md)):
 
 - **Pass 1 (`d318bdc24`, `f1c07a480`, settled at `f90441198`):** zero-allocation
@@ -1176,3 +1176,19 @@ Two passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   `free::ages` in **33.58 s** (`4,394 MiB` peak) and the unreached `clock` step
   under `--drain` (`p99 17.669 ms`, `314 MiB` peak) with all guards green
   (combined validation; quiet-host whole gate owed at `steer` settlement).
+- **Pass 3 (whole gate pending):** refreshed `2026-10-16-isolated-profile.json`
+  with all 111 unprofiled solo tests from Pass 2b (`total = 989`, freeing ~60 GiB
+  of 8 GiB fallback reservations across all 27 `diff::held_*` batteries);
+  generalized `tools/offline_tests.py` to dynamic `--jobs 1..8` and wired
+  `--jobs 6` into `release_gate.py` (**86–120 → 50.86 s**, 1,315 tests);
+  added `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3`
+  cutting debug `sim --lib` (`guard.sh --built`) **108.37 → 70.17 s** (−35%);
+  and optimized `Sim::tick` + checksum hot loops (dense per-leader tick slot
+  tables, batched `WorldOutput` cells/blocks Adler hashing, flat-triangle
+  `World::data_z` fast path, open-addressed `PieceCache` + gaia type bounds,
+  stack collision scratch, persistent `SearchHeap`/`MetricTable` in
+  `path::Search`, cached `"Aircraft Carrier"` `TypeId`, owner-bucketed
+  territory bounding-box checks, single-pass `scholar_militia`, and dense
+  per-player `build_pieces_vec`). Row 45+65 standalone (38,512 states, all 12
+  lines, `RON_REQUIRE_FIXTURES=1`) dropped **122.90 → 76.26 s** (−38.0% / 1.61×,
+  exact `24001/24001` & `14511/14511`). Whole required-fixture gate pending.

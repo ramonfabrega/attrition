@@ -59,4 +59,6 @@ pub struct UnitsState {
     pub(crate) hero_index: crate::units::slots::UnitIndex,
     /// O(1) `(owner, index) -> Obj` table accelerating `Sim::object_holding`.
     pub(crate) object_slots: crate::units::slots::ObjectSlots,
+    /// Flat cache accelerating `Art::piece_lengths` and `knows_gaia`.
+    pub(crate) piece_cache: crate::units::slots::PieceCache,
 }

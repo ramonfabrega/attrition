@@ -1247,16 +1247,33 @@ impl Sim {
     /// unobserved length and gets [`UNKNOWN`].
     pub(crate) fn slot_length(&self, u: usize, gpiece: i32, anim: i8) -> Option<u32> {
         let ty = self.units[u].type_index;
-        let v = self.gaia_variant(u);
-        if self.roster.art.knows_gaia(ty, v) {
-            return Some(
-                self.roster
-                    .art
-                    .gaia_lengths
-                    .get(&(ty, v, anim))
-                    .copied()
-                    .unwrap_or(MISSING),
-            );
+        let cache = &self.roster.piece_cache;
+        let synced = cache.ready
+            && cache.piece_len == self.roster.art.piece_lengths.len()
+            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        if !synced || cache.maybe_gaia(ty) {
+            let v = self.gaia_variant(u);
+            if self.roster.art.knows_gaia(ty, v) {
+                return Some(
+                    self.roster
+                        .art
+                        .gaia_lengths
+                        .get(&(ty, v, anim))
+                        .copied()
+                        .unwrap_or(MISSING),
+                );
+            }
+        }
+        if synced {
+            match cache.lookup(gpiece, anim) {
+                crate::units::slots::PieceLookup::Hit(len) => {
+                    return Some(len.unwrap_or(MISSING));
+                }
+                crate::units::slots::PieceLookup::NotInMap => {
+                    return self.roster.art.length(gpiece, anim);
+                }
+                crate::units::slots::PieceLookup::Fallback => {}
+            }
         }
         if let Some(slots) = self.roster.art.piece_lengths.get(&gpiece) {
             return Some(slots.get(&anim).copied().unwrap_or(MISSING));
@@ -1277,9 +1294,24 @@ impl Sim {
     /// what this crate did everywhere before the install was read.
     pub(crate) fn packet_has(&self, u: usize, gpiece: i32, anim: i8) -> bool {
         let ty = self.units[u].type_index;
-        let v = self.gaia_variant(u);
-        if self.roster.art.knows_gaia(ty, v) {
-            return self.roster.art.gaia_lengths.contains_key(&(ty, v, anim));
+        let cache = &self.roster.piece_cache;
+        let synced = cache.ready
+            && cache.piece_len == self.roster.art.piece_lengths.len()
+            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        if !synced || cache.maybe_gaia(ty) {
+            let v = self.gaia_variant(u);
+            if self.roster.art.knows_gaia(ty, v) {
+                return self.roster.art.gaia_lengths.contains_key(&(ty, v, anim));
+            }
+        }
+        if synced {
+            match cache.lookup(gpiece, anim) {
+                crate::units::slots::PieceLookup::Hit(len) => return len.is_some(),
+                crate::units::slots::PieceLookup::NotInMap => {
+                    return self.roster.art.length(gpiece, anim).is_some();
+                }
+                crate::units::slots::PieceLookup::Fallback => {}
+            }
         }
         match self.roster.art.piece_lengths.get(&gpiece) {
             Some(slots) => slots.contains_key(&anim),

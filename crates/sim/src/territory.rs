@@ -465,6 +465,16 @@ fn compute_region_territory_won(
     // `compute_reg_territory:114–123`: the region's triple, the style's
     // player limits on a player region and its colonized ones elsewhere.
     let limits = world.region_territory_limits(region);
+    type OwnerSource<'a> = (usize, i32, i32, i32, &'a Source);
+    let mut by_owner: [Vec<OwnerSource<'_>>; 8] = Default::default();
+    for (si, s) in sources.iter().enumerate() {
+        let p = s.owner as usize;
+        if p < usize::from(players) && p < 8 {
+            let st = s.pos.tile();
+            let lim = limits.map_or(s.limit, |l| s.limit_in(l));
+            by_owner[p].push((si, st.x, st.y, lim, s));
+        }
+    }
     let cells: Vec<Cell> = world.cells_in(region).collect();
     for cell in cells {
         let here = cell.centre_tile();
@@ -488,12 +498,17 @@ fn compute_region_territory_won(
             if p >= players {
                 continue;
             }
-            for (si, s) in sources.iter().enumerate().filter(|(_, s)| s.owner == p) {
-                let d = vector_dist(here.x - s.pos.tile().x, here.y - s.pos.tile().y);
+            for &(si, sx, sy, lim, s) in &by_owner[p as usize] {
+                let dx = here.x - sx;
+                let dy = here.y - sy;
+                if dx.abs() > lim || dy.abs() > lim {
+                    continue;
+                }
+                let d = vector_dist(dx, dy);
                 // The limit is tested against the raw distance, before the
                 // contraction. Testing the contracted one would let a source
                 // reach measurably further.
-                if d > limits.map_or(s.limit, |l| s.limit_in(l)) {
+                if d > lim {
                     continue;
                 }
                 let Some(c) = cost(t, s.kind, contract(d), s.bonuses) else {

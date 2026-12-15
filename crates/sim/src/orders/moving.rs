@@ -3004,12 +3004,16 @@ impl Sim {
         let Some(t) = self.tables.unit_types.get(ty).and_then(|u| u.tree) else {
             return false;
         };
-        self.tables
-            .tech_tree
-            .types
-            .iter()
-            .position(|d| d.kind.is_unit() && d.name.eq_ignore_ascii_case("Aircraft Carrier"))
-            .is_some_and(|root| self.tables.tech_tree.is(t, root, true))
+        let tree = &self.tables.tech_tree;
+        let root = if tree.roles.aircraft_carrier_len == tree.types.len() && !tree.types.is_empty()
+        {
+            tree.roles.aircraft_carrier
+        } else {
+            tree.types
+                .iter()
+                .position(|d| d.kind.is_unit() && d.name.eq_ignore_ascii_case("Aircraft Carrier"))
+        };
+        root.is_some_and(|root| tree.is(t, root, true))
     }
 
     #[allow(clippy::too_many_arguments)] // as `find_nearby_spot_coll`

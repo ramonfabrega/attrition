@@ -30,25 +30,61 @@ pub(crate) fn build_pieces_vec(
     // order under its `(owner, index)`, as the scene's `find` did. Item
     // 5204: the whole scene was a sixth of a held-out walk.
     let base = crate::load::BASE_BUILDTYPES;
-    let mut first = std::collections::HashMap::with_capacity(sim.buildings.len());
+    let mut out = vec![i32::MIN; sim.buildings.len()];
+    // Dense per-player index map for non-negative building indices (typically
+    // 2000..2300 / 3000..3300), avoiding per-tick HashMap/SipHash overhead.
+    let mut slots: [Vec<i32>; 10] = Default::default();
+    let mut fallback: Option<std::collections::HashMap<(u8, i16), i32>> = None;
+    let mut untyped_alive = false;
     for (i, b) in sim.buildings.iter().enumerate() {
-        let Some(ty) = b.ty.filter(|_| b.alive) else {
+        if !b.alive {
+            continue;
+        }
+        let Some(ty) = b.ty else {
+            untyped_alive = true;
             continue;
         };
-        first.entry((b.owner, b.index)).or_insert_with(|| {
+        let compute = || {
             let (tribe, age) = sim.building_look(i);
             let (style, backup) = tribes
                 .get(tribe)
                 .map_or((0, 0), |t| (t.build_continent, t.backup_build_continent));
             look.piece(base + ty as i32, style, backup, age)
-        });
+        };
+        let piece = if (b.owner as usize) < slots.len() && b.index >= 0 && b.index < 8192 {
+            let row = &mut slots[b.owner as usize];
+            let oi = b.index as usize;
+            if row.len() <= oi {
+                row.resize(oi + 1, i32::MIN);
+            }
+            if row[oi] == i32::MIN {
+                row[oi] = compute();
+            }
+            row[oi]
+        } else {
+            *fallback
+                .get_or_insert_with(std::collections::HashMap::new)
+                .entry((b.owner, b.index))
+                .or_insert_with(compute)
+        };
+        out[i] = piece;
     }
-    let mut out = vec![i32::MIN; sim.buildings.len()];
-    for (i, b) in sim.buildings.iter().enumerate() {
-        if b.alive
-            && let Some(&piece) = first.get(&(b.owner, b.index))
-        {
-            out[i] = piece;
+    if untyped_alive {
+        for (i, b) in sim.buildings.iter().enumerate() {
+            if b.alive && b.ty.is_none() {
+                let piece = if (b.owner as usize) < slots.len() && b.index >= 0 && b.index < 8192 {
+                    slots[b.owner as usize]
+                        .get(b.index as usize)
+                        .copied()
+                        .unwrap_or(i32::MIN)
+                } else {
+                    fallback
+                        .as_ref()
+                        .and_then(|m| m.get(&(b.owner, b.index)).copied())
+                        .unwrap_or(i32::MIN)
+                };
+                out[i] = piece;
+            }
         }
     }
     out
