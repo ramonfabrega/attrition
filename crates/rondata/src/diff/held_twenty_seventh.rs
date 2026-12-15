@@ -1421,22 +1421,27 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // is the slot's, never the health's; the Cruiser `3/209` keeps its
         // site `2/2076` on tick 7772): units and guys 7773 -> 8026, world
         // 8027, builds 8033, the rest 8101 or later; items whole.
+        // Item 5269 (`docs/RECGAME.md` §148: the chase review takes its
+        // action by `update_action` on the phase, before the leader test;
+        // `2/7` keeps its leg to (9336, 22248) on tick 8025): units and
+        // guys 8026 -> 22775 and 22776, builds 8033 -> 22747 (the first
+        // parting), the rest 22776 or later; the two whole lines stand.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                8026, 8116, 24001, 8129, 8145, 8107, 8026, 8141, 8176, 24001, 8562, 8027,
+                22775, 22747, 24001, 22776, 22793, 22781, 22776, 22781, 22849, 24001, 23397, 22776,
             ],
             first: &[
-                ("units", (8026, Some(1196721857), 515155362)),
-                ("builds", (8033, Some(392409495), 3944066976)),
-                ("ammo", (8129, Some(1763731059), 384329800)),
-                ("deaths", (8145, Some(3634984947), 3384834034)),
-                ("groups", (8101, Some(3896625627), 1285736922)),
-                ("guys", (8026, Some(3717336107), 1201605477)),
-                ("leaders", (8141, Some(3426714353), 1667531504)),
-                ("cities", (8176, Some(823826046), 1131386495)),
-                ("goods", (8451, Some(4149435786), 3486211456)),
-                ("world", (8027, Some(3970642280), 3973394792)),
+                ("units", (22775, Some(2100508731), 2341943352)),
+                ("builds", (22747, Some(282035883), 2156431868)),
+                ("ammo", (22776, Some(3002906192), 3833250823)),
+                ("deaths", (22793, Some(1929789130), 371666607)),
+                ("groups", (22781, Some(38355936), 8798962)),
+                ("guys", (22776, Some(2419295004), 2630778612)),
+                ("leaders", (22781, Some(1372749180), 3059121034)),
+                ("cities", (22849, Some(685491916), 2748237571)),
+                ("goods", (23258, Some(577660254), 2373805534)),
+                ("world", (22776, Some(704070934), 2656189462)),
             ],
             over: None,
         }),
