@@ -17,10 +17,55 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
+        self.probe_5268(phase);
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
                 .push((phase.to_string(), self.rng.seed));
+        }
+    }
+}
+
+impl crate::Sim {
+    /// PROBE 5268: records 322 and 323 and who 5's armies at a phase.
+    pub(crate) fn probe_5268(&self, phase: &str) {
+        let Some((lo, hi)) = std::env::var("RON_PROBE_5268").ok().and_then(|v| {
+            let (a, b) = v.split_once('-')?;
+            Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
+        }) else {
+            return;
+        };
+        let f = self.frame as i64;
+        if !(lo..=hi).contains(&f) {
+            return;
+        }
+        for r in [322usize, 323] {
+            let (img, members) = self.group_slot_image(r);
+            eprintln!("P5268 f{f} {phase} rec{r} {:?} m {:?}", &img[..], members);
+        }
+        for (i, u) in self.units.iter().enumerate() {
+            if u.owner == 5 && (u.index == 129 || u.index == 56) {
+                eprintln!("P5268 f{f} {phase}   unit 5/{} slot {i} alive {} group {:?}", u.index, u.alive(), u.group_ptr);
+            }
+        }
+        for (s, a) in self.ai.armies[5].list.iter().enumerate() {
+            if !a.valid && a.group.pool.is_none() {
+                continue;
+            }
+            let us: Vec<String> = a
+                .units
+                .iter()
+                .map(|&u| format!("{}/{}", self.units[u].owner, self.units[u].index))
+                .collect();
+            eprintln!(
+                "P5268 f{f} {phase}   army 5/{s} valid {} no {} status {:#x} pool {:?} unlinked {} names {:?} units {:?} on {} ox {:?}",
+                a.valid, a.army, a.status, a.group.pool, a.group.unlinked, a.group.names, us, a.group.order_num, a.group.o
+            );
+        }
+        for (k, p) in self.orders.pushed.iter().enumerate() {
+            if p.who == 5 && matches!(p.state.pool, Some(2) | Some(3)) {
+                eprintln!("P5268 f{f} {phase}   pushed {k} pool {:?} list {:?} on {} stamp {}", p.state.pool, p.list, p.state.order_num, p.state.stamp);
+            }
         }
     }
 }
