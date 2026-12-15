@@ -1765,6 +1765,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          setting column 1313 and the Battleship 5/84's birth clearing it from the reused \
          figure's point (1306, 601), size 7; no word walks it",
     ),
+    (
+        "run2468",
+        5610,
+        "the twenty-seventh battery's row 26 with a packet at 5610, group 356's attack order \
+         (item 5259): step4.py with a hook on Group::action_attack names Army::engagement+0x2e9 \
+         re-issuing who 5's army 1 the dead unit 1/92 (uid 130); no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1849,7 +1856,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5203: run2386's packet at 11123 named, not held, (186, …, 76).
 // Item 5208: run2393's packet at 9706 named, not held, (187, …, 77).
 // Item 5224: run2423's packet at 6582 named, not held, (188, …, 78).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (188, 87, 7, 12, 1, 3, 78);
+// Item 5259: run2468's packet at 5610 named, not held, (189, …, 79).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (189, 87, 7, 12, 1, 3, 79);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
