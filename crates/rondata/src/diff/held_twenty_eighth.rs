@@ -1379,9 +1379,27 @@ pub(crate) const TWENTY_EIGHTH_HUMANS: [Builds; 8] = [
 /// [`TWENTY_EIGHTH_ROWS`]: the packages the file holds beyond its building
 /// human's, as `(count, war_digest)`
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
-/// mint's walk (`RON_TWENTY_EIGHTH_OUT`) and held against each file. `None`
-/// while a row's file is unminted.
-pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+/// mint's walk (`RON_TWENTY_EIGHTH_OUT`, item 5256's drafts of 2026-12-15)
+/// and held against each file. Four rows carry none: no round of theirs
+/// levied, mustered or marched.
+pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
+    // row 16: marches idle on 12,020 to 13,820 and 21,020 to 23,420
+    Some((67, 0x6bf535dd750bc780)),
+    // row 36: marches idle on 12,020 to 13,220
+    Some((81, 0x548fa496524d676a)),
+    // row 56: no war; every round sent nothing
+    Some((0, 0xcbf29ce484222325)),
+    // row 76: no war
+    Some((0, 0xcbf29ce484222325)),
+    // row 96: no war
+    Some((0, 0xcbf29ce484222325)),
+    // row 116: one march, on 23,420
+    Some((25, 0xdbdb017ae5382450)),
+    // row 136: marches from 21,620
+    Some((34, 0x21a7efc285b038d0)),
+    // row 156: no war
+    Some((0, 0xcbf29ce484222325)),
+];
 
 /// **The twenty-eighth's pins**, row for row with [`TWENTY_EIGHTH_ROWS`]:
 /// `None` while a row is untaken (item 5256's declaration).
