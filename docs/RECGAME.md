@@ -13560,12 +13560,19 @@ computers' AI off (§124's human, unchanged).
 **Seen red**: `tools/mutate.py` turning `ATTACK_TO` 2 into 1 (a plain move): `mutation: held`, with
 `the_fought_human_s_war_on_row_6_is_the_walk_s` red on "the war our walk reads".
 
-**The count.** `Orders parity:` counts the fought game as its twenty-eighth file (`orders_counts`), whole of taken
-as its pin (`FOUGHT_SCORE`) reads.
+**The take, scored as found** (run2470, 1,736 s, lane 1, no relaunch): **whole**, all twelve lines on all 24,001
+states, the game not over (`FOUGHT_SCORE`). The original researched, built, levied and marched as our walk did, and
+every soldier the marches lost died on the same state on both sides. **The control**: the same take against row 6's
+war-less file (`item5245-row006-24000.rcx`, `score_recording`) parts builds and leaders on 12,013 (the research sent
+on 12,012), units, guys and world on 12,064, groups on 12,150, cities on 12,201, goods on 13,335, ammo on 13,258,
+items on 14,730 and deaths on 14,933; walls hold. The agreement is the war's, not a blind line's.
+
+**The count.** `Orders parity:` counts the fought game as its twenty-eighth file (`orders_counts`): 27 of 27 → **28
+of 28 taken whole, of 28** (`ORDERS_LINE`).
 
 **What is not established.**
 
-- Whether the original refuses any of the 65 packages: a refused `build` or `queue_up` is the take's to show.
+- What a fighting human finds on another lobby: one game is whole, and none of its marches took a city.
 - Whether the levy should mass before it marches; the rule marches what stands each round, as a trickle.
 - Whether `queue_up` with `num` above 1 walks as the original does: the levy uses 1, the batteries' proven arm.
 

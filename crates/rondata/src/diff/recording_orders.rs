@@ -615,7 +615,8 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (27, 27);
+/// Item 5266: (27, 27) → (28, 28), the fought game (run2470) whole.
+pub(crate) const ORDERS_LINE: (usize, usize) = (28, 28);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};

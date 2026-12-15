@@ -439,9 +439,23 @@ pub(crate) fn fought_orders(
 /// war, to the original's 24,000th frame.
 pub(crate) const FOUGHT_RUN: u32 = 2470;
 
-/// **The fought game's score**, pinned as found on [`FOUGHT_RUN`]; `None`
-/// while untaken.
-pub(crate) const FOUGHT_SCORE: Option<super::held_out::FirstScore> = None;
+/// **The fought game's score**, pinned as found on [`FOUGHT_RUN`] (item
+/// 5266, 2026-12-15): **whole**, all twelve lines on all 24,001 states, the
+/// game not over. Scored against row 6's twenty-seventh file (no war) the
+/// same take parts builds and leaders on 12,013, units, guys and world on
+/// 12,064, groups on 12,150, cities on 12,201, ammo on 13,258 and deaths on
+/// 14,933: the agreement is the war's.
+pub(crate) const FOUGHT_SCORE: Option<super::held_out::FirstScore> =
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    });
 
 /// The file's name under `~/ron-golden/recordings`.
 pub(crate) const FOUGHT_FILE: &str = "item5266-row006-24000.rcx";
