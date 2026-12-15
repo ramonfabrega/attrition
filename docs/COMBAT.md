@@ -11755,10 +11755,12 @@ names the Bomber at eight tiles.
   `is(0x130, 0)`. This crate keeps "ranged and not a missile" for it.~~
   Built for a unit searcher by item 3800 (`docs/GOLDEN.md` §152.1): the
   slots are `is_siege` and `is_tank`. A building searcher's arm is not.
-- **`is(0x132, 0)`**: a non-air searcher that cannot carry aircraft is
+- ~~**`is(0x132, 0)`**: a non-air searcher that cannot carry aircraft is
   refused such a target. The id is 306 by the dump's type numbering
   (Fighter 289 and Bomber 304 are XML rows 239 and 254), which would be
-  the Stealth Bomber. Not built.
+  the Stealth Bomber. Not built.~~ Built by item 5271
+  (`docs/RECGAME.md` §150), diff-backed on run2480's 22747: the SAM
+  Installation `1/2054` passes over the Stealth Bomber `5/165` (TI 306).
 - ~~**An aircraft under an air order** is low, and the ladder's
   `is_flying_low` arms then matter. This crate has no player air orders.~~
   Built by item 4007 (`docs/GOLDEN.md` §194), diff-backed on run1549's 969.
