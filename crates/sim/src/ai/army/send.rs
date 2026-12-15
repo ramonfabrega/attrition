@@ -26,8 +26,15 @@ impl Sim {
             a.muster = p.cell();
         }
         // `send_here@006f98a0:48`: each populated group's record takes the
-        // army's id before the move ([`Army::adopted`]).
-        if !self.ai.armies[w].list[slot].units.is_empty() {
+        // army's id before the move ([`Army::adopted`]). **Populated is the
+        // record's `num`** (`:47`, `+0xc`), as `do_forming` and
+        // `march_to_target` ask it (item 5265, `docs/RECGAME.md` §144): an
+        // army whose own list is empty on an index another army holds
+        // claims that record. Row 86's who=7 army 3 disbands on 7390 and
+        // sends record 455 home under its number, and its close then finds
+        // the record naming it and writes `army` -1: run2466 reads -1 on
+        // 7391, where a claim gated on the army's own list left army 1's.
+        if self.army_record_groups(who, slot) != 0 {
             self.army_claim_record(who, slot);
         }
         let ang = self.ai.armies[w].list[slot].muster_angle;

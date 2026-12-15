@@ -1241,6 +1241,42 @@ fn a_plane_whose_home_is_razed_flies_to_the_nearest_base_or_dies() {
     assert!(!s.obj_alive(Obj::Unit(u)), "no base: it dies");
 }
 
+/// **A plane that dies for want of a base draws its altitude first**
+/// (item 5255, `docs/RECGAME.md` §134): `Unit::do_air_physics@005e86d0`'s
+/// redraw (`(o + frame) & 7 == 0`, the draw returning to `+0xba`) is its
+/// first act, and `check_fuel` (called at `+0x11f`) is what kills the
+/// plane. Row 106 of the twenty-seventh (run2462): who=3's plane `3/56`
+/// on its redraw tick 5528 (`(56 + 5528) & 7 == 0`), its home gone and no
+/// base to take it, spends theirs' 40th game draw at `+0xba` under
+/// `do_strafe` and closes on the 41st; ours closed it with no draw, and
+/// every draw after it in the tick ran one early. Made to fail with the
+/// redraw put back behind the fuel arms (no redraw is marked).
+#[test]
+fn a_plane_that_dies_for_want_of_a_base_draws_its_altitude_first() {
+    let mut s = sim();
+    let (base, _) = base_and_target(&mut s);
+    let u = returning_from(&mut s, base, Pos::new(11616, 17000));
+    s.buildings[base].alive = false;
+    let o = i64::from(s.units[u].index);
+    let frame = 1208 + (8 - (o + 1208).rem_euclid(8)) % 8;
+    assert_eq!((o + frame) & 7, 0, "the plane's redraw tick");
+    s.trace.trace_phases = true;
+    s.trace.phase_marks.clear();
+    let entry = s.rng.seed;
+    s.plane_air_physics(u, None, frame);
+    assert!(!s.obj_alive(Obj::Unit(u)), "no base: it dies");
+    // The redraw is marked on the seed the call came in with: it is the
+    // call's first draw, and the death's draws follow it.
+    let redraws: Vec<u32> = s
+        .trace
+        .phase_marks
+        .iter()
+        .filter(|(l, _)| l == crate::air::SITE_AIR_ALT)
+        .map(|&(_, seed)| seed)
+        .collect();
+    assert_eq!(redraws, [entry], "the redraw, first, ahead of the death");
+}
+
 /// **A re-homing plane passes over an unfinished base** (item 5091,
 /// `docs/AI.md` §236): `Unit::check_fuel@005e9be0`'s loop over the owner's
 /// buildings (`5e9d0e`) and its test of the order's own home (`:146`) each

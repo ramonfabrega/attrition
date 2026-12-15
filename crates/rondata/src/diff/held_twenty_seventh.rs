@@ -1417,23 +1417,26 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // Items 5259 and 5260 together, re-pinned by item 5262 on the merged
         // tree (`docs/RECGAME.md` §141): world 5744 -> 7776 (7,586 -> 7,776
         // agreeing); the first parting 7773 (units, builds, ammo, guys).
+        // Item 5264 (`docs/RECGAME.md` §143: `compare_target`'s range test
+        // is the slot's, never the health's; the Cruiser `3/209` keeps its
+        // site `2/2076` on tick 7772): units and guys 7773 -> 8026, world
+        // 8027, builds 8033, the rest 8101 or later; items whole.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7773, 7776, 24001, 7829, 7780, 7787, 7773, 7781, 7789, 12393, 8416, 7776,
+                8026, 8116, 24001, 8129, 8145, 8107, 8026, 8141, 8176, 24001, 8562, 8027,
             ],
             first: &[
-                ("units", (7773, Some(4075246412), 1492276957)),
-                ("builds", (7773, Some(3086062550), 2704577494)),
-                ("ammo", (7773, Some(3524348776), 2848477765)),
-                ("deaths", (7780, Some(2718249736), 2958570249)),
-                ("groups", (7782, Some(2326959386), 264082715)),
-                ("guys", (7773, Some(2983031098), 2388685837)),
-                ("leaders", (7775, Some(3365569238), 3127608019)),
-                ("cities", (7775, Some(1839565230), 3032648098)),
-                ("items", (12393, Some(1181811919), 1180370126)),
-                ("goods", (8369, Some(4016790920), 3486211456)),
-                ("world", (7776, Some(3221632618), 2963355298)),
+                ("units", (8026, Some(1196721857), 515155362)),
+                ("builds", (8033, Some(392409495), 3944066976)),
+                ("ammo", (8129, Some(1763731059), 384329800)),
+                ("deaths", (8145, Some(3634984947), 3384834034)),
+                ("groups", (8101, Some(3896625627), 1285736922)),
+                ("guys", (8026, Some(3717336107), 1201605477)),
+                ("leaders", (8141, Some(3426714353), 1667531504)),
+                ("cities", (8176, Some(823826046), 1131386495)),
+                ("goods", (8451, Some(4149435786), 3486211456)),
+                ("world", (8027, Some(3970642280), 3973394792)),
             ],
             over: None,
         }),
@@ -1522,12 +1525,14 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // Items 5259 and 5260 together, re-pinned by item 5262 on the merged
         // tree (`docs/RECGAME.md` §141): world 7294 -> whole (10,820 ->
         // 11,482); eleven lines whole, the first parting groups on 7391.
+        // Item 5265 (RECGAME §144): `Army::send_here` claims the record its
+        // index holds when the army's own list is empty, and the close of
+        // who=7's army 3 then writes record 455's `army` -1; groups 7391 ->
+        // whole (11,478 -> 11,482), every line whole to the original's close.
         moved: Some(super::held_out::Score {
             states: 11482,
-            agreed: [
-                11482, 11482, 11482, 11482, 11482, 11478, 11482, 11482, 11482, 11482, 11482, 11482,
-            ],
-            first: &[("groups", (7391, Some(3246403003), 3202953654))],
+            agreed: [11482; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1554,7 +1559,31 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Item 5255 (`docs/RECGAME.md` §134): a plane's altitude redraw is
+        // `do_air_physics`'s first act, ahead of `check_fuel`. On tick 5528
+        // who=3's `3/56`, out of fuel with no base, draws (theirs' 40th game
+        // draw) and then dies; ours killed it first and ran one draw early.
+        // Groups 5533 -> 10219 (record 323 kept in ours); units 5529 -> 10409.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                10409, 10409, 24001, 10753, 10945, 10219, 10409, 10409, 10439, 23965, 10667, 10409,
+            ],
+            first: &[
+                ("units", (10409, Some(2180352583), 3221260501)),
+                ("builds", (10409, Some(2962459978), 3671877968)),
+                ("ammo", (10409, Some(2347113757), 2934842783)),
+                ("deaths", (10416, Some(1338746096), 1064019183)),
+                ("groups", (10219, Some(2590098925), 573620759)),
+                ("guys", (10409, Some(3800876335), 3997877500)),
+                ("leaders", (10409, Some(1455206867), 2805183030)),
+                ("cities", (10433, Some(3689089324), 2178484514)),
+                ("items", (12479, Some(1165952196), 1177486540)),
+                ("goods", (10454, Some(712726701), 2699843677)),
+                ("world", (10409, Some(2351721228), 1317756621)),
+            ],
+            over: None,
+        }),
     }),
     // run2463: row 126
     Some(super::held_out::FirstScore {

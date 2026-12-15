@@ -880,12 +880,29 @@ impl Sim {
         if heli && !air.returning {
             return Flew::Done;
         }
+        // **The redraw**, `+0x3b`–`+0xc4`: `(o + frame) & 7` with the
+        // signed-modulo fix-up, which a non-negative sum never takes. A
+        // Bomber holds `0x640` flat. **It is the function's first act**,
+        // ahead of `check_fuel` (its call at `+0x11f`): a plane whose empty tank finds
+        // no base draws its altitude and only then dies (item 5255,
+        // `docs/RECGAME.md` §134; run2462's `3/56` on 5528).
+        if (i64::from(self.units[u].index) + frame) & 7 == 0 {
+            // `+0x5e`: a Bomber, and a helicopter, hold `0x640` and draw
+            // nothing.
+            let alt = if self.is_bomber(u) || heli {
+                CRUISING_ALT
+            } else {
+                self.mark(SITE_AIR_ALT);
+                (self.rng.roll() % 7 + 13) * 100
+            };
+            self.set_cruising_alt(u, alt);
+        }
         // **`check_fuel`'s first arm, the empty tank** (`docs/ORDERS.md`
         // §38.1): a type with a tank (`MANA` ≠ 0), not a missile, whose
         // `mana_left` is 0 turns for home — `returning` set on the order
-        // it flies. The redraw below does not read it, so it is taken
-        // here, ahead of the aim. run223's pair on 1212 and 1214, run265's
-        // Fighter on 1178.
+        // it flies. The redraw above does not read it, so it is taken
+        // here, ahead of the aim and behind the redraw. run223's pair on
+        // 1212 and 1214, run265's Fighter on 1178.
         if !air.returning
             && self.unit_mana(u) != 0
             && self.mana_left(u) == 0
@@ -931,20 +948,6 @@ impl Sim {
             (None, Some(g)) => (g, 0),
             (None, None) => return Flew::Done,
         };
-        // **The redraw**, `+0x3b`–`+0xc4`: `(o + frame) & 7` with the
-        // signed-modulo fix-up, which a non-negative sum never takes. A
-        // Bomber holds `0x640` flat.
-        if (i64::from(self.units[u].index) + frame) & 7 == 0 {
-            // `+0x5e`: a Bomber, and a helicopter, hold `0x640` and draw
-            // nothing.
-            let alt = if self.is_bomber(u) || heli {
-                CRUISING_ALT
-            } else {
-                self.mark(SITE_AIR_ALT);
-                (self.rng.roll() % 7 + 13) * 100
-            };
-            self.set_cruising_alt(u, alt);
-        }
         // `field_0xc0 = 0`: the path stack is emptied before anything
         // can return, and gets this frame's one point below.
         self.units[u].path.clear();

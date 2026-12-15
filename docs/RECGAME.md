@@ -13076,12 +13076,56 @@ candidates with no order on 5610 are `5/37` (TI 50), `5/40` (220) and `5/43` (58
 `RON_STATE_FRAME=5610`, with `Group::action_attack@00712490` and `Unit::fight`'s `LAB_005fdb9e` hooked over
 `Objects::process_all`, names the caller and the unit.
 
-## 134. Reserved for the next item on the parity track
+## 134. Row 106 from 5529: a plane's altitude redraw comes before `check_fuel`
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5255, run2462's file (`item5245-row106-24000.rcx`) against run2469's ranges and its frozen `rontrace.log`
+(cut to frames 5526 to 5530 from the `.zst`, never thawed). Opus 5.5. No capture.*
+
+**The first act: the score on item 5264's tree.** Row 106 still parted on 5529, as pinned: units, ammo and guys. The
+ranges are the shape of a draw shift. Three aircraft's `cruising_alt` part (records 16 and 56, who 6's TI 299, and
+record 48, who 7's TI 300). Four figures' `end_time`/`cur_anim` part, and eleven rounds' landing points.
+
+**The draw delta, tick 5528** (state 5529 is tick 5528's). Theirs makes 1,425 game-stream draws and ours 1,432.
+Aligned by site (§139's rule), the first parting is theirs' 40th game draw. It is
+`Unit::do_air_physics+0xba < … < Unit::do_strafe+0x5ba`, the altitude redraw, and ours has no such draw. Ours' unit
+marks put it between `3/43` (the trader's `do_trade` draw) and `3/56`'s `Unit::close+0xcb6` and `Ammo::init_crash`. Ours'
+eight extra `PathFinder::calc_road_cost` draws later in the tick are downstream of the shift. They are gone with the build.
+
+**The plane and the direction.** `3/56` (ours' slot 1571, `TY` 245) is a plane on a `STRAFE` of building 214, home
+170, `cruising_alt` 1800, health 140 at the tick's head. 5528 is its redraw tick: `(56 + 5528) & 7 == 0`. Theirs'
+proxied calls show it entering `do_air_physics` (goal (55200, 26208)), then the `+0xba` draw, then `Unit::close` and
+the crash, with no `set_new_location`. So in theirs the plane drew its altitude and then died inside the physics.
+Ours closed it with no draw. **The direction is ours.** Ours' `Sim::plane_air_physics` took `check_fuel`'s arms
+(the empty tank's `returning`, the re-home, and `out_of_fuel` when no base will carry it) ahead of the redraw.
+
+**The original's order.** `Unit::do_air_physics@005e86d0` makes the redraw its first act (`+0x3b`..`+0xc4`, the draw
+at `0x5e8785`). Then it zeroes the path stack and calls `check_fuel` at `0x5e87ef` (`+0x11f`). `check_fuel`'s
+no-base arm (`:120`–`:136`) is where a plane dies. `docs/ORDERS.md` §33.1 already lists the steps in this order.
+**The build**: the redraw moves ahead of the fuel arms, behind only the helicopter's early return (a helicopter
+draws nothing). The killer is `a_plane_that_dies_for_want_of_a_base_draws_its_altitude_first`
+(`air/launch_tests.rs`). Its mutation, the redraw put back behind the fuel arms, holds (`tools/mutate.py`, exit
+101, the killer the one failure).
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 5529 | game stream, tick 5528 | draws | 1,432 | 1,425 | 1,425 |
+| 5529 | units 16 (who 6, TI 299) | `cruising_alt` | 1800 | 1900 | 1900 |
+| 5529 | units 56 (who 6, TI 299) | `cruising_alt` | 1800 | 1400 | 1400 |
+| 5529 | units 48 (who 7, TI 300) | `cruising_alt` | 1300 | 1600 | 1600 |
+| 5529 | ammo 7 | `land_x`, `land_y` | 55283, 26585 | 55338, 26468 | 55338, 26468 |
+
+With the build, `print_ranges … 5527 5531` reads 0 ranges.
+
+**The score.** Row 106's first parting moves 5529 → 10219 (groups). Units, guys, builds, leaders and world move to
+10409, ammo to 10409, deaths to 10416, cities to 10433, goods to 10454, and items to 12479. Row 86 scores as pinned.
+
+**The next word, 10219, groups.** Record 323 is a one-member group that ours keeps and theirs cleared. Ours reads
+`num` 1, `stamp` 10217, `order_num` 13, `ox`/`oy` (62304, 24672), `think_frame` 9170, `speed` 26. Theirs reads `num` 0
+and every one of those 0, `stamp` 10218. Neither side's writer is read. run2469's ranges reach 13228, so no take is owed.
+
+**What is not established.** Ours empties the plane's path stack after the fuel arms, and the original empties it
+before `check_fuel`. A plane that dies there loses its path either way, and no dump has parted on it. A helicopter's
+flight with a point still returns before the redraw (§33's SEAM). The original would write it `0x640` with no draw.
 
 ## 135. Reserved for the next item on the parity track
 
@@ -13506,19 +13550,116 @@ lines agree on all 21,684 states.
 rather than earlier, are not read: both sides agree on them. A squad's `o_down` figures leaving a platform this way
 are §35.6's open question still; `add_to_world` paints every figure up to `guy_mark`, and this crate paints the one.
 
-## 143. Reserved for the next item on the parity track
+## 143. Row 26 from 7773: `compare_target`'s range test is the slot's, never the health's
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5264, run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges. Opus 5.5.*
 
-## 144. Reserved for the next item on the parity track
+**The first act: the target is first, and the four heights are its draw shift.** State 7773 is tick 7772's. On that
+tick theirs makes 202 game-stream draws and ours 195. Aligned by site, the first parting is theirs' 17th,
+`GameAccess::rnd+0x20 < Unit::do_attack+0x6ba`, made by a unit walked between `3/186` and `3/217`: the Cruiser
+`3/209` (TI 330, sea) firing. Every later draw lands one place on in ours. The four aircraft (`5/36`, `5/164`,
+`5/180`, `7/124`, all `o ≡ 4 (mod 8)`, so frame 7772's altitude redraws) take the value one draw off. 1400, 1500,
+1300 and 1400 are ours' draws 27, 32, 35 and 52, and theirs' are one later.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The direction is ours.** `3/209` held `ATTACK 2/2076` (uid 659) from tick 7696 and fired on it every 25 frames
+(7722, 7747, 7772), `in_range` 1 and `new_ord` 0 on both sides. On tick 7772, ours' captain re-search on a building
+(§62, every recharged frame) returned `2/2054` (uid 351) and wrote it over the head (`new_ord` 1, `in_range` 0,
+`unit_masks2 |= 0x10`, `recharging` 0), so ours did not fire. Theirs re-found `2/2076` and fired (`recharging` 25).
+
+**The term** (a probe in ours' ring scan, reverted whole). Ours' site `2/2076` scored value 20 on 7722 and 7747,
+which tied `2/2054`'s 16 at score 2, and the scan's first kept it. On 7772 it scored 15, the floor. Every input
+before the range test was equal (`v` 320, `dmg` 6, human branch). The site's `damage` 15 now stood over its
+`construct_hits` 11, so ours' `health` was −4. `compare_target`'s range test (`0064f1ed`) asked ours' `is_in_range`,
+which carries a health term, and divided by five: 1920 → 384 → 4 → the floor 15.
+
+**The original's test has no health term.** `Object::compare_target@0064e5c0:519`–`:524` calls the eight-argument
+`ObjectData::is_in_range@006486b0` itself, from its own point (`+0x10`/`+0x14`), margin 0. Its head tests the
+slot's `flags & 1` and, for a unit, `is_on_map`, and nothing of a building's health (§25.1, §79). The build: the
+test is `Sim::is_in_range_struck`. The killer is `a_site_with_no_health_in_range_keeps_its_whole_value`
+(`combat/fight/tests.rs`), and its mutation back to `is_in_range` holds.
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 7773 | units 209 (`3/209`) | `order.target` (ox, uid) | 2054, 351 | 2076, 659 | 2076, 659 |
+| 7773 | units 209 (`3/209`) | `in_range`, `new_ord` | 0, 1 | 1, 0 | 1, 0 |
+| 7773 | units 36 (`5/36`) | `cruising_alt` | 1400 | 1600 | 1600 |
+
+**The score.** Row 26's units and guys 7773 → 8026, world 8027, builds 8033, groups 8101, leaders 8141, deaths 8145,
+ammo 8129, cities 8176 and goods 8451. Items are whole. Row 106 (item 5255) scores as pinned and does not move.
+
+**The next word, 8026, units.** who 2's `2/7` (TI 131) holds another move. `orders_x`/`orders_y` read (7512, 22632)
+in ours and (9336, 22248) in theirs, with a path of 31 against 35, and its point parts by 23 (13224 against 13201).
+Neither side's mechanism is read.
+
+**What is not established.** Whether any other reader of `is_in_range` reaches the original's eight-argument call
+with no health term is not read. `stats.rs`'s SEAM on `is_in_range_at_margin` (parked 2051) stands for every caller
+but this one.
+
+## 144. Parity held out, twenty-seventh: row 86 from 7391, an army on a shared index claims the record it sends home (item 5265)
+
+Row 86 (run2461, East Indies, `item5245-row086-24000.rcx`), from §139.5's word, which item 5262's merge moved to groups
+on 7391 (§141). Every figure here is from run2466's ranges and `rontrace.log` (thawed from its `.zst` into the job's
+scratch, never into the archive) and from `score_recording` over run2461. No capture.
+
+### 144.1 The parting, both sides
+
+`print_ranges … 7385 7392 --rec groups:455`: record 455 (who 7, pool slot 7, one member `7/80`, TI 269 ARTILLERY,
+land) agrees field for field through 7390. On 7391 both sides move `speed` and `new_speed` 28 → 42, and theirs alone
+writes `army` −1; ours keeps 1. Every other field (`stamp` 6364, `order_num` 10, `form` −1, the list and its offsets)
+agrees. So both sides ran a normalize on the record on the tick from 7390, and only theirs unlinked it.
+
+**The draw delta, trace frame 7390**: theirs' sites (`report.py … sites 7390`) hold no `Army::` or `Group::` site; the
+frame's novel sites are `Unit::think_scout` (31 draws, another unit's idle think). Every line but groups agrees on 7391,
+so the record's `army` is the whole of the parting and no draw tells the sides apart. Ours' draw count on the frame
+was not measured.
+
+### 144.2 The leaf: `send_here` claims the record by its `num`
+
+Who=7 keeps two armies on pool slot 7 on 7390 (a probe, reverted whole): army 1, linked, listing `7/80`, and army 3,
+unlinked, its own list empty, counting the record (item 5260's `army_members`, §139.2). Army 3's 256-frame turn falls
+on 7390: `(7390 + (3 + 7·2)·2) % 256 == 0`. `Army::process@006f93d0` normalizes (the record's speed pair, 42 on both
+sides) and then closes the army; ours' backtrace is `close_army` ← `armies_process_all`.
+
+The two writers of `GroupData +0x8 = -1` outside `Group::clear` are `Army::remove_group@006f8b50` (on a record whose
+`num` is 0 or whose `buildings` is set, neither true here) and `Army::close@006f8ea0`, which writes −1 and halts **only
+when the record names the closing army** (§98). Record 455 names army 1, so army 3's close alone cannot write it.
+What writes 3 first is `Army::send_here@006f98a0`: its loop over `+0x54[..+0x96]` writes the army's number into each
+record whose `num` (`+0xc`) is set (`:47`–`:48`) before `Group::action_move_to`. Ours gated that claim on the army's
+own `units`, empty for army 3, so the record kept army 1's number through the close. `do_forming` and
+`march_to_target` already ask the record (`army_record_groups`, items 5157, 5158); `send_here` was the one claim left
+on the own list.
+
+**Built** (`crates/sim/src/ai/army/send.rs`): `send_here`'s claim reads `army_record_groups`. Army 3 then takes the
+record from army 1 (`army_take_held_at_claim`, item 5157), moves it, and its close halts it and writes −1; army 1 is
+left unlinked on the index, as theirs leaves it listing a record that names nobody. `print_ranges … 7389 7400`: 0
+ranges differ.
+
+- **Killer** (`crates/sim/src/ai/army/tests.rs`):
+  `an_army_on_a_shared_index_claims_the_record_it_sends_home_and_its_close_unlinks_it`. `tools/mutate.py` with the gate
+  back on the army's own list exits 101 at "the send writes bare's number" (`left: 1, right: 0`); tree restored clean.
+- **The row's leaf test** (`held_out.rs`):
+  `row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges`: record 455's `army` is −1 on
+  both sides on 7391, and every groups range agrees byte for byte.
+
+### 144.3 The value diff, 7391
+
+| record | field | ours before | theirs |
+|---|---|---|---|
+| group 455 (who 7, slot 7) | `army` | 1 | −1 |
+| group 455 | `speed` / `new_speed` | 42 / 42 | 42 / 42 |
+
+### 144.4 The score
+
+`score_recording` on run2461: **all twelve lines agree on all 11,482 states**, 0 to the original's close on 11481; groups
+11,478 → 11,482. Row 86 is whole. Re-pinned: `TWENTY_SEVENTH_SCORES[4].moved` (`repin_held.py --row 86 --write`). Row
+106 holds as pinned in the same test.
+
+**What is not established.** Which of `Army::process`'s closes ran: the disband arm (`+0x18 < 1`) is the one that calls
+`send_here` before `close`, and the build changes the outcome only through `send_here`, but this item did not print
+army 3's `num_standard` for a lone ARTILLERY, so whether the original counts it out of the standard there was not read.
+The halt `close` now runs on the record (`form` −1, the members' orders) agrees on every line here, but the record's
+`form` was already −1. Army 1, left listing a record that names nobody, agrees on every line to 11481, but which of
+its later turns read the record was not traced.
 
 ## 145. The batteries' human, who fights: a war rule, walked, on the twenty-seventh's row 6 (item 5266)
 

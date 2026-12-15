@@ -8732,6 +8732,71 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Row 86's army on a shared index claims the record it sends home**
+    /// (item 5265, `docs/RECGAME.md` §144). run2466's ranges from 4581: on
+    /// the 7390 tick who=7's army 3, unlinked on group 455 beside army 1,
+    /// takes its 256-frame turn and disbands. `Army::send_here` writes its
+    /// number into the record, whose `num` is 1 (`7/80`), and `Army::close`
+    /// then finds the record naming it and writes `army` −1. Ours gated the
+    /// claim on army 3's own empty list and kept army 1's. Groups record
+    /// 455 on 7391, field for field, then every range of the groups line.
+    #[test]
+    fn row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
+        let (Some(rcx), _) = paths(&super::super::held_twenty_seventh::TWENTY_SEVENTH, 4) else {
+            eprintln!("skipping: row 86's recording is missing");
+            return;
+        };
+        let Some(ranges) =
+            crate::testenv::experiment(&home.join("ron-golden/run2466/map-18"), "rontrace.ranges")
+        else {
+            eprintln!("skipping: run2466's ranges record is missing");
+            return;
+        };
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 86's file");
+        let loaded = crate::load::load(&inst).expect("the install loads");
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().expect("rules");
+        let tribes = inst.tribe_defs(&rules).expect("tribes");
+        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
+        let mut stream = crate::input::Stream::pump(&rec);
+        let mut record = crate::trace::ranges::Record::open(&ranges).expect("the record opens");
+        while built.sim.frame < 7391 {
+            stream.apply(built.sim.frame as i32, &mut built);
+            built.sim.command().tick();
+        }
+        let set = record.first_of(7390).expect("state 7391's set").clone();
+        let all = record.ranges(&set).expect("the set's ranges");
+        let lines = crate::checksum::state::ranges(&built.sim, &look, &tribes);
+        let ours = lines[5].as_ref().expect("the groups line");
+        let theirs: Vec<_> = all.iter().filter(|r| r.line == 5).collect();
+        assert_eq!(
+            ours.ranges.len(),
+            theirs.len(),
+            "the groups line's ranges on 7391"
+        );
+        let k = (ours.ranges.iter())
+            .position(|r| r.record == 455 && r.field == "id..march")
+            .expect("record 455's head");
+        let army = |bytes: &[u8]| i32::from_le_bytes(bytes[4..8].try_into().expect("army"));
+        assert_eq!(
+            army(&theirs[k].bytes),
+            -1,
+            "theirs' record 455 names no army"
+        );
+        assert_eq!(army(&ours.ranges[k].bytes), -1, "nor does ours");
+        for (k, (a, b)) in ours.ranges.iter().zip(&theirs).enumerate() {
+            assert_eq!(
+                a.bytes, b.bytes,
+                "groups range {k} on 7391, record {} {}",
+                a.record, a.field
+            );
+        }
+    }
+
     /// **Row 38's first parting, 3181** (item 4918, `docs/RECGAME.md` §17):
     /// slot 0's Citizen `0/19` (TI 50) is born on 3181 on both sides; the
     /// original sets it down at `(10920, 11304)` and ours at `(11016,

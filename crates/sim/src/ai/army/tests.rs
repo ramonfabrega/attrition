@@ -3241,3 +3241,44 @@ fn an_army_on_a_shared_index_resets_the_record_s_speed_pair_on_its_normalize() {
         "the record's pair is its leader's own"
     );
 }
+
+/// **An army that lists nobody on a shared index claims the record when it
+/// sends it home** (item 5265, `docs/RECGAME.md` §144):
+/// `Army::send_here@006f98a0:47` writes the army's number into each group
+/// record whose `num` (`+0xc`) is set, and `Army::close@006f8ea0` then
+/// finds the record naming it and writes `army` −1. Row 86's who=7 army 3,
+/// unlinked on group 455 beside army 1, disbands on run2466's 7390, and
+/// theirs reads `army` −1 on 7391 where ours, gating the claim on army 3's
+/// own empty list, kept army 1's. Made to fail with the gate back on the
+/// army's own list.
+#[test]
+fn an_army_on_a_shared_index_claims_the_record_it_sends_home_and_its_close_unlinks_it() {
+    let (mut sim, c) = sim_with_city();
+    let soldier = soldier_type(&mut sim);
+    let (bare, lister, _) = shared_index(&mut sim, c, soldier);
+    sim.ai.armies[1].list[bare].group.unlinked = true;
+    let p = sim.ai.armies[1].list[lister]
+        .group
+        .pool
+        .expect("lister's index");
+    let id = 64 + usize::from(p);
+    let army = |sim: &Sim| sim.group_slot_image(id).0[1];
+    assert_eq!(
+        army(&sim),
+        i64::from(sim.ai.armies[1].list[lister].army),
+        "the record names lister"
+    );
+    sim.send_here(1, bare, Pos::new(0x1800, 0x1800), MoveKind::MoveTo);
+    assert_eq!(
+        army(&sim),
+        i64::from(sim.ai.armies[1].list[bare].army),
+        "the send writes bare's number"
+    );
+    sim.close_army(1, bare);
+    assert_eq!(army(&sim), -1, "bare's close writes -1 on the record");
+    assert_eq!(
+        sim.group_slot_image(id).1.len(),
+        2,
+        "the members stay listed"
+    );
+}
