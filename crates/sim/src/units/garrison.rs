@@ -683,8 +683,8 @@ impl Sim {
             // **The unit heads its old cell for a moment**:
             // `remove_from_inside@006480f0` ends in `add_to_world` on the
             // point the unit went in at, and `insert_inside` opens on
-            // `remove_from_world`. Off the map neither paints a disc, so
-            // what is left is the chain's stale words — the unit's own
+            // `remove_from_world`. What is left on the chain is its stale
+            // words — the unit's own
             // `down_who` and the head's `up_who`, as [`Sim::
             // boat_dies_into`]'s splice leaves them. run2246's 3465:
             // `6/36` (at (32254, 9080)) reads `down_who` 6, and the
