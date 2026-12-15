@@ -51404,3 +51404,21 @@ no relaunch; the record ends at the tracer's 20 GiB cap on frame 13228, 2.8 GB a
 
 **What it holds**: row 106's first leaf, item 5255's (`docs/RECGAME.md` §134), the field row 26's leaf on 7773
 names too (run2467), and every line's ranges from 5525 to 13228.
+
+## run2470 — the batteries' human, who fights: the twenty-seventh's row 6 with the war rule, to 24,000 (2026-12-15, item 5266, `att-5266`)
+
+DECISIONS 172 §4, 187 §5, §6; `docs/RECGAME.md` §145. The file: `~/ron-golden/recordings/item5266-row006-24000.rcx`,
+62,005 bytes, SHA-256 `16f86d7e2de3f94882146a5ed34c2b48028fb7357160479bd6a9b6489267c9e6`: run2457's file's header and frame-0 package with
+`fought_orders` (row 6's `building_orders` to 23,400 and the war's 65 packages from 12,012, read off our walk), closing
+on 24,000, minted by `the_fought_human_s_war_on_row_6_is_the_walk_s` under `RON_FOUGHT_OUT`.
+
+The take: run2457's line with `~/ron-golden/run2470` (`~/Library/Caches/attrition/gates/item-5266/take.sh`; `away.sh`
+read 1 from 13:11 and 0 at 13:36).
+- **The run**: pool lane 1, launched 13:36:23 −05:00, exited 14:05:19 (1,736 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 7 (Great Sahara). The seats' tribes, as declared: 4, 2, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2470 fought-row006-24000` (linked). In place, `~/ron-golden/run2470/map-7/`:
+  `gamelog_p.txt`, 5,065 bytes, SHA-256 `7526ac65a2bb422f693bbc7e05b7ac9b852295e500bfbc81d0cc6c36582bb1a4`; `rontrace.log`,
+  689,924,768 bytes, SHA-256 `135d09351fb68e3fa53a6db8eb1b2fe5191eb6adc828a56985eddd10351b03ec`.
+
+**What it holds**: scored by `held_fought::the_fought_game_scores_as_pinned` and pinned as found by item 5266:
+whole, twelve lines on 24,001 states (`FOUGHT_SCORE`). Against run2457's war-less file the same take parts on 12,013.
