@@ -4758,6 +4758,69 @@ fn a_fleeing_target_re_aims_the_chase_on_the_review_s_phase() {
     );
 }
 
+/// **The review reads the leg's end, not a stale `orders_pos`** (item
+/// 5269, `docs/RECGAME.md` §148; `Unit::work@0060d180:161`–`:168`): the
+/// review takes its action by `update_action`, on the phase and before
+/// the leader test, so `orders_x/orders_y` are the transit leg's end when
+/// `check_target_path` asks the range from them. Row 26 of the
+/// twenty-seventh's `2/7` on 8026 came out of `2/63` with `orders_pos`
+/// still at the unloading point and re-moved where theirs kept its leg.
+///
+/// The fleeing target's chase, its leg ending in reach, with `orders_pos`
+/// written back to where the chaser stands (twelve tiles, out of reach):
+/// the leg stands. Made to fail on purpose by taking the action through
+/// `action_of`, as this crate did: the chase re-aims from the stale point.
+#[test]
+fn the_review_asks_the_range_from_the_leg_s_end_not_a_stale_orders_pos() {
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let foe = put(&mut sim, 0, ty, at);
+    let me = put(&mut sim, 1, ty, Pos::new(at.x + 12 * 0xc0, at.y));
+    let near = Pos::new(at.x + 3 * 0xc0, at.y);
+    let away = crate::movement::find_angle(at.x - sim.units[me].pos.x, 0);
+    let on = 16 - i64::from(sim.units[me].index);
+    sim.add_move_order(
+        foe,
+        Pos::new(at.x - 20 * 0xc0, at.y),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+    );
+    sim.units[foe].movement.heading = away;
+    sim.add_attack_order(
+        me,
+        Obj::Unit(foe),
+        crate::orders::QueuePos::First,
+        false,
+        true,
+    );
+    sim.add_move_order(
+        me,
+        near,
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::First,
+        false,
+    );
+    assert_eq!(sim.units[me].orders_pos, near, "the enqueue's own update");
+    for (stale, frame, keeps, why) in [
+        (sim.units[me].pos, on, true, "a stale point on the phase"),
+        (near, on, true, "a fresh point on the phase"),
+    ] {
+        let mut s = sim.clone();
+        s.units[me].orders_pos = stale;
+        assert!(
+            !s.is_in_range_at(Obj::Unit(me), sim.units[me].pos, Obj::Unit(foe)),
+            "the chaser stands out of reach"
+        );
+        s.work(me, frame);
+        let leg = s.units[me].orders.iter().find_map(|o| match o.body {
+            crate::orders::Body::Move(m) => Some(m.dest),
+            _ => None,
+        });
+        assert_eq!(leg == Some(near), keeps, "{why}: the leg is {leg:?}");
+    }
+}
+
 /// **A dead target is re-aimed at** (`check_target_path@005e22d0`,
 /// `5e2429`–`5e242e`; `docs/COMBAT.md` §76). The slot's vslot `+0x8`
 /// is `SubObjectData::is_active`, and a dead target's `je 5e24e8`
