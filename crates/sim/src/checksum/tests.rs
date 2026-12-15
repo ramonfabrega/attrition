@@ -1320,4 +1320,20 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     sim.close_caster_slot(u_hero);
     assert!(!sim.has_general(u_foot, 0x162));
     assert!(!sim.has_at_least_units(3));
+
+    // In-place harness mutation of a building's slot index followed by
+    // `Sim::setup()` must invalidate derived caches so lookups match the scan.
+    let old_b_index = sim.buildings[b0].index;
+    let new_b_index = old_b_index + 5;
+    sim.buildings[b0].index = new_b_index;
+    let _ = sim.setup();
+    assert_eq!(sim.building_holding(0, old_b_index), None);
+    assert_eq!(sim.building_holding(0, new_b_index), Some(b0));
+    assert_eq!(
+        sim.object_holding(0, new_b_index),
+        Some(crate::combat::Obj::Building(b0))
+    );
+    sim.tick();
+    assert_eq!(sim.building_holding(0, old_b_index), None);
+    assert_eq!(sim.building_holding(0, new_b_index), Some(b0));
 }

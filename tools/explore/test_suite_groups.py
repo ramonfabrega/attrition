@@ -128,6 +128,32 @@ class Peaks(unittest.TestCase):
             self.assertEqual(doc['memory_mib'], {'failed': 5, 'g': 790, 'old': 11})
             self.assertEqual(doc['groups'], {'g': ['a', 'b'], 'failed': ['c', 'x'], 'old': ['y', 'z']})
 
+    def test_batch_solo_chunks_fast_ungrouped_tests_and_leaves_slow_and_wide_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            rows = [
+                {'name': 'diff::golden::a', 'elapsed': 1.5, 'rss_bytes': 100 * 2**20},
+                {'name': 'diff::golden::b', 'elapsed': 2.0, 'rss_bytes': 300 * 2**20},
+                {'name': 'diff::golden::c', 'elapsed': 1.0, 'rss_bytes': 200 * 2**20},
+                {'name': 'diff::sample::big', 'elapsed': 3.4},
+                {'name': 'diff::sample::next', 'elapsed': 3.0},
+                {'name': 'diff::golden::slow', 'elapsed': 40.0},
+                {'name': 'diff::golden::wide', 'elapsed': 2.0},
+                {'name': 'diff::golden::in_game', 'elapsed': 1.0},
+                {'name': 'lone::only_one', 'elapsed': 0.2},
+            ]
+            (d / 'measurements.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows))
+            base = {'game:run1': ['diff::golden::in_game', 'diff::other::x']}
+            out, memory = suite_groups.batch_solo(base, d, wide={'diff::golden::wide'}, target_seconds=3.5)
+            self.assertEqual(out['game:run1'], ['diff::golden::in_game', 'diff::other::x'])
+            batched = sorted(n for k, v in out.items() if k.startswith('batch:') for n in v)
+            # Two sample tests that each fill a chunk alone stay alone.
+            self.assertEqual(batched, ['diff::golden::a', 'diff::golden::b', 'diff::golden::c'])
+            self.assertEqual(memory, {'batch:diff::golden': 600})
+            for k, v in out.items():
+                self.assertEqual(v, sorted(v), k)
+                self.assertGreater(len(v), 1, k)
+
 
 if __name__ == '__main__':
     unittest.main()

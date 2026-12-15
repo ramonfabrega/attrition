@@ -56,16 +56,29 @@ impl Swept {
 /// every write, and the cache is a cache.
 #[cfg(test)]
 pub(super) fn mark(generation_dir: &Path) {
+    use std::cell::RefCell;
     use std::collections::HashSet;
     use std::sync::{Mutex, OnceLock};
+    thread_local! {
+        static LOCAL_MARKED: RefCell<HashSet<std::path::PathBuf>> = RefCell::new(HashSet::new());
+    }
+    let hit = LOCAL_MARKED.with(|m| m.borrow().contains(generation_dir));
+    if hit {
+        return;
+    }
     static MARKED: OnceLock<Mutex<HashSet<std::path::PathBuf>>> = OnceLock::new();
+    let owned = generation_dir.to_path_buf();
     let mut marked = MARKED
         .get_or_init(Default::default)
         .lock()
         .unwrap_or_else(|e| e.into_inner());
-    if marked.insert(generation_dir.to_path_buf()) {
-        let _ = touch(&generation_dir.join(MARK));
+    if marked.insert(owned.clone()) {
+        let _ = touch(&owned.join(MARK));
     }
+    drop(marked);
+    LOCAL_MARKED.with(|m| {
+        m.borrow_mut().insert(owned);
+    });
 }
 
 #[cfg(test)]

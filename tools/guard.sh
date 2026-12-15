@@ -84,7 +84,7 @@ python3 -I tools/nations_census.py --check
 # the profile the reflex already builds (2,886 tests, 108 s with the
 # install); the reflex itself stays seconds and never runs it. `docs_guard`
 # and `no_float` ran above on the release profile.
-if [ -n "$BUILT" ]; then cargo test -q -p sim --lib -- --skip docs_guard --skip no_float; fi
+if [ -n "$BUILT" ]; then cargo test -q -p sim --lib -- --test-threads="${RON_GUARD_SIM_THREADS:-2}" --skip docs_guard --skip no_float; fi
 # A lane's own cheap pins, in its gate's guard step (the pass of 2026-12-08,
 # DECISIONS 180 §3): the packets' wiring, the pins that count the shared
 # corpus and the lister of raw opens, `release_gate.py`'s `LANE_PINS` less

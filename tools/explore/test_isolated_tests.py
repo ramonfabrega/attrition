@@ -303,6 +303,23 @@ class Admission(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     budget.Lease(d, cpu, memory)
 
+    def test_ensure_nofile_raises_low_soft_limit_to_hard_cap(self):
+        calls = []
+        with patch.object(budget.resource, 'getrlimit', return_value=(256, 10240)), \
+                patch.object(budget.resource, 'setrlimit', side_effect=lambda k, v: calls.append((k, v))):
+            budget.ensure_nofile(4096)
+        self.assertEqual(calls, [(budget.resource.RLIMIT_NOFILE, (4096, 10240))])
+        calls.clear()
+        with patch.object(budget.resource, 'getrlimit', return_value=(256, 1024)), \
+                patch.object(budget.resource, 'setrlimit', side_effect=lambda k, v: calls.append((k, v))):
+            budget.ensure_nofile(4096)
+        self.assertEqual(calls, [(budget.resource.RLIMIT_NOFILE, (1024, 1024))])
+        calls.clear()
+        with patch.object(budget.resource, 'getrlimit', return_value=(8192, 10240)), \
+                patch.object(budget.resource, 'setrlimit', side_effect=lambda k, v: calls.append((k, v))):
+            budget.ensure_nofile(4096)
+        self.assertEqual(calls, [])
+
     def test_sample_failure_refuses_launch(self):
         with tempfile.TemporaryDirectory() as d, patch.object(budget.subprocess, 'check_output', side_effect=RuntimeError('denied')), patch.object(budget.subprocess, 'Popen') as spawn:
             with self.assertRaises(RuntimeError):

@@ -148,9 +148,11 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
     dispatcher = any(str(a).endswith('tools/isolated_tests.py') for a in command)
     if env.get('RON_GATE_RESOURCE_POLICY') == '1' and not dispatcher:
         env = env.copy()
+        cpu, memory = phase_budget(command, drain=drain)
         if any(str(a).endswith('guard.sh') for a in command):
             env['RON_GUARD_ADMITTED'] = '1'
-        cpu, memory = phase_budget(command, drain=drain)
+            if '--built' in command:
+                env['RON_GUARD_SIM_THREADS'] = str(cpu)
         limit = phase_limit(command)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'),
                    '--cpu', str(cpu), '--memory-mib', str(memory)] + \

@@ -1128,3 +1128,39 @@ alone ran 38.5 s at 2.42 GB maximum resident (`/usr/bin/time -l`,
 The budget sampler skips a slot whose owner record it cannot read for one
 sample instead of raising (Loop 2788); the trial's one admission failure was
 the probe race fixed at `a8883529`.
+
+## Streaming checksums, tick caches, and fast-test batching (2026-12-15, `neon/gate-performance`)
+
+Two passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
+[journal](journal/2026-12-15-neon-gate-performance.md)):
+
+- **Pass 1 (`d318bdc24`, `f1c07a480`, settled at `f90441198`):** zero-allocation
+  streaming Adler-32 checksum walkers across all twelve state lines (materializing
+  `Range` buffers only on a first mismatch), `trace_phases` disabled during
+  scoring walks, and O(1) incremental `hero_index`, `wonder_index`, and
+  `object_slots` tick caches in `Sim` alongside early exits in `process_healing`
+  and `patriot_repair`. Row 45 standalone (24,001 states, all 12 lines) dropped
+  **294.67 → 56.83 s** (5.19×, 110.8 → 101.6 MB RSS, 24,001/24,001 exact). On a
+  quiet host (`gate-neon-1215.log` vs `gate-pass-1214.log`, `tools/gate_run.sh`,
+  8 test threads, required fixtures, 271,147 fixture requests, 0 missing), the
+  whole gate fell **66.5 → 37.6 minutes**, release step **58.4 → 27.4 minutes**,
+  guard **7.3 minutes**, offline **1.4 minutes**; `Parity:` and all pins unmoved.
+- **Pass 2:** `Sim::setup()` invalidates all three tick caches and
+  `our_builds_adler` matches `state::adlers`'s `-1` unpieced-building default;
+  `Sim::astar_path` replaces per-node `BTreeMap`s with a `BinaryHeap` +
+  open-addressed `MetricTable` preserving exact LIFO tie-breaking (`min f`,
+  `max seq`); `collide::spiral_slice` caches `r <= 7`; `gamelog::Arena` pools up
+  to two chunks per slab per thread; `compared` uses `FxHasher` and `leader`
+  avoids `format!` index strings; `Loaded::install_into` installs the combat
+  table before adding types; `diff::game_end` and `free::ages` reserve their
+  `RON_TEST_CPU` widths (`cpu: 8` and `cpu: 4`) in
+  `2026-10-16-isolated-profile.json`; `tools/suite_groups.py --batch-solo`
+  chunks fast ungrouped tests into module batches (`400` groups holding `2,977`
+  tests with `2 × max(member RSS)` reservations); `tools/guard.sh --built`
+  threads follow `phase_budget`; and `tools/resource_budget.py` raises
+  `RLIMIT_NOFILE` automatically for `--drain` leases. Standalone piece timings:
+  `diff::game_end` **261.1 → 82.0 s**, `free::ages` **140.3 → 34.1 s**,
+  `lobby::tests::the_page_starts_every_lobby_on_disk` **121.8 → 88.68 s**
+  (RSS **1.86 → 0.62 GB**), `diff::coverage` under `RON_VERIFY_ORACLE=1` (cold)
+  **259.5 → 222.8 s**. Whole required-fixture gate verdict pending (recorded
+  after `gate_run.sh`).

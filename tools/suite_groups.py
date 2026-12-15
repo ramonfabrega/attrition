@@ -177,6 +177,65 @@ def wide_tests():
     return {name for name, row in profile.items() if int(row.get('cpu', 1)) > 1}
 
 
+def batch_solo(groups, measurements, wide=(), *, max_solo_seconds=15.0, target_seconds=25.0, max_size=24):
+    """Chunk fast ungrouped 1-slot tests by module into `batch:<mod>[:nn]`
+    groups so they share `load::memo` and amortize process/budget startup
+    without creating long tail stragglers. Tests slower than `max_solo_seconds`
+    stay solo for longest-first packing. Returns `(groups, memory_mib)`: each
+    batch's estimated peak, twice its largest member's measured RSS, so a
+    batch reserves from a number and not the unknown test's 8 GiB (other
+    lanes share the host budget)."""
+    import scoped_shadow
+    grouped = {name for tests in groups.values() for name in tests}
+    skip = grouped | set(wide) | {scoped_shadow.AGES}
+    report = Path(measurements)
+    path = report / 'measurements.jsonl' if report.is_dir() else report
+    by_mod = collections.defaultdict(list)
+    rss = {}
+    seen = set()
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        name = row.get('name')
+        elapsed = row.get('elapsed')
+        if not name or name in skip or name in seen or elapsed is None or elapsed > max_solo_seconds:
+            continue
+        seen.add(name)
+        rss[name] = row.get('rss_bytes') or 0
+        parts = name.split('::')
+        mod = '::'.join(parts[:2]) if len(parts) >= 2 else parts[0]
+        by_mod[mod].append((name, float(elapsed)))
+    out = dict(groups)
+    memory = {}
+    for mod, items in sorted(by_mod.items()):
+        if len(items) < 2:
+            continue
+        items.sort(key=lambda item: item[0])
+        chunks, cur, cur_s = [], [], 0.0
+        for name, elapsed in items:
+            cap = 32 if elapsed < 0.5 else max_size
+            if cur and (len(cur) >= cap or cur_s + elapsed > target_seconds):
+                chunks.append(cur)
+                cur, cur_s = [], 0.0
+            cur.append(name)
+            cur_s += elapsed
+        if cur:
+            if len(cur) == 1 and chunks and len(chunks[-1]) > 1 and cur_s <= target_seconds / 2:
+                chunks[-1].extend(cur)
+            else:
+                chunks.append(cur)
+        # A chunk of one is no batch: that test stays alone.
+        chunks = [c for c in chunks if len(c) > 1]
+        for idx, chunk in enumerate(chunks):
+            chunk = sorted(chunk)
+            key = f'batch:{mod}' if len(chunks) == 1 else f'batch:{mod}:{idx:02d}'
+            assert key not in out, key
+            out[key] = chunk
+            peak = max(rss[n] for n in chunk)
+            if peak > 0:
+                memory[key] = max(1, -(-2 * peak // 2**20))
+    return out, memory
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--from', dest='source', type=Path, help="a gate's report directory, or a saved audit")
@@ -186,6 +245,8 @@ def main(argv=None):
     ap.add_argument('--stand-ups', type=Path, metavar='REPORT', help="count an audit's games and their walkers")
     ap.add_argument('--peaks', type=Path, metavar='REPORT',
                     help="write each group's measured peak from a grouped run into --out's memory_mib")
+    ap.add_argument('--batch-solo', type=Path, metavar='REPORT',
+                    help='also chunk fast ungrouped solo tests from measurements.jsonl into module batches')
     args = ap.parse_args(argv)
     if args.audit:
         a, b = (read_audit(path) for path in args.audit)
@@ -219,12 +280,18 @@ def main(argv=None):
     if not args.source:
         ap.error('one of --from, --peaks, --audit and --stand-ups is needed')
     audit = read_audit(args.source)
-    groups = groups_of(audit, wide=wide_tests())
+    wide = wide_tests()
+    groups = groups_of(audit, wide=wide)
+    batch_memory = {}
+    if args.batch_solo:
+        groups, batch_memory = batch_solo(groups, args.batch_solo, wide=wide)
     memory = {}
     if args.out and args.out.is_file():
         before = json.loads(args.out.read_text())
         memory = {key: mib for key, mib in before.get('memory_mib', {}).items()
                   if groups.get(key) == before['groups'].get(key)}
+    for key, mib in batch_memory.items():
+        memory.setdefault(key, mib)
     if args.peaks:
         memory.update({key: mib for key, mib in peaks_of(args.peaks).items() if key in groups})
     tree = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,

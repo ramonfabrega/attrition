@@ -314,9 +314,32 @@ impl<'a> Block<'a> {
     /// Building the index does not count as reading every field.
     #[cfg(test)]
     pub(crate) fn indexed_fields(&self) -> IndexedFields<'a> {
-        let mut values = std::collections::HashMap::<_, Vec<_>>::new();
-        for (key, value) in self.fields_raw() {
-            values.entry(key).or_default().push(value);
+        self.ensure();
+        let n = self.node();
+        let arena = self.log.arena.borrow();
+        let start = n.fields_at as usize;
+        let end = (n.fields_at + n.fields_len) as usize;
+        let mut values: std::collections::HashMap<&'a str, FieldVals<'a>, FieldBuildHasher> =
+            std::collections::HashMap::with_capacity_and_hasher(
+                (end - start).min(256),
+                FieldBuildHasher::default(),
+            );
+        for i in start..end {
+            let f = arena.fields.get(i);
+            let key = self.log.slice(f.key_at, f.key_len);
+            let val = self.log.slice(f.val_at, f.val_len);
+            match values.entry(key) {
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert(FieldVals::One(val));
+                }
+                std::collections::hash_map::Entry::Occupied(mut e) => match e.get_mut() {
+                    FieldVals::One(first) => {
+                        let first = *first;
+                        *e.get_mut() = FieldVals::Many(vec![first, val]);
+                    }
+                    FieldVals::Many(vs) => vs.push(val),
+                },
+            }
         }
         IndexedFields {
             block: *self,
@@ -383,7 +406,7 @@ impl<'a> Block<'a> {
 
     /// The first value under `key`, parsed as an integer.
     pub fn int(&self, key: &str) -> Option<i64> {
-        self.get(key)?.trim().parse().ok()
+        parse_i64_fast(self.get(key)?)
     }
 
     /// Every value under `key`, in order — the array-constant shape.
@@ -427,21 +450,105 @@ impl<'a> Block<'a> {
 }
 
 #[cfg(test)]
+#[derive(Default)]
+struct FieldHasher(u64);
+
+#[cfg(test)]
+impl std::hash::Hasher for FieldHasher {
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut h = self.0;
+        let (chunks, rem) = bytes.as_chunks::<8>();
+        for &chunk in chunks {
+            let word = u64::from_ne_bytes(chunk);
+            h = (h.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+        if !rem.is_empty() {
+            let mut tail = 0u64;
+            for (i, &b) in rem.iter().enumerate() {
+                tail |= u64::from(b) << (i * 8);
+            }
+            h = (h.rotate_left(5) ^ tail).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+        self.0 = h;
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+#[cfg(test)]
+type FieldBuildHasher = std::hash::BuildHasherDefault<FieldHasher>;
+
+#[cfg(test)]
+enum FieldVals<'a> {
+    One(&'a str),
+    Many(Vec<&'a str>),
+}
+
+#[cfg(test)]
 pub(crate) struct IndexedFields<'a> {
     block: Block<'a>,
-    values: std::collections::HashMap<&'a str, Vec<&'a str>>,
+    values: std::collections::HashMap<&'a str, FieldVals<'a>, FieldBuildHasher>,
 }
 
 #[cfg(test)]
 impl<'a> IndexedFields<'a> {
     pub(crate) fn all(&self, key: &str) -> &[&'a str] {
         reads::note(self.block.log, self.block.node, key);
-        self.values.get(key).map_or(&[], Vec::as_slice)
+        match self.values.get(key) {
+            Some(FieldVals::One(v)) => std::slice::from_ref(v),
+            Some(FieldVals::Many(vs)) => vs.as_slice(),
+            None => &[],
+        }
     }
 
     pub(crate) fn get(&self, key: &str) -> Option<&'a str> {
         self.all(key).first().copied()
     }
+}
+
+/// Fast ASCII whitespace-trimming `i64` parser; falls back to `str::trim().parse()`
+/// for non-ASCII whitespace, leading `+`, or large-width edge cases.
+#[inline]
+pub(crate) fn parse_i64_fast(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    let mut i = 0;
+    let mut j = b.len();
+    while i < j && matches!(b[i], b' ' | b'\t' | b'\r' | b'\n') {
+        i += 1;
+    }
+    while j > i && matches!(b[j - 1], b' ' | b'\t' | b'\r' | b'\n') {
+        j -= 1;
+    }
+    if i == j {
+        return None;
+    }
+    if b[i] >= 0x80 || b[j - 1] >= 0x80 || b[i] == b'+' {
+        return s.trim().parse().ok();
+    }
+    let neg = b[i] == b'-';
+    if neg {
+        i += 1;
+        if i == j {
+            return None;
+        }
+    }
+    if j - i > 18 {
+        return s.trim().parse().ok();
+    }
+    let mut acc = 0i64;
+    while i < j {
+        let d = b[i].wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        acc = acc * 10 + i64::from(d);
+        i += 1;
+    }
+    Some(if neg { -acc } else { acc })
 }
 
 /// **The read recorder** — which keys of which blocks a parse actually
@@ -685,6 +792,65 @@ struct Arena {
     roots: Vec<u32>,
 }
 
+/// Bounded per-thread pool of chunk slabs for [`Arena`]. Reusing up to 2 chunks
+/// per slab avoids allocating and unmapping ~3.1 MiB of zeroed pages on every
+/// per-frame `Log::parse_eager` call under `MallocLargeCache=0`.
+struct ChunkPool {
+    nodes: Vec<Box<[Node]>>,
+    fields: Vec<Box<[Field]>>,
+    kids: Vec<Box<[u32]>>,
+}
+
+impl ChunkPool {
+    const fn new() -> Self {
+        Self {
+            nodes: Vec::new(),
+            fields: Vec::new(),
+            kids: Vec::new(),
+        }
+    }
+}
+
+thread_local! {
+    static ARENA_POOL: RefCell<ChunkPool> = const { RefCell::new(ChunkPool::new()) };
+}
+
+impl Arena {
+    fn from_pool() -> Self {
+        ARENA_POOL.with(|pool| {
+            let mut p = pool.borrow_mut();
+            let mut arena = Arena::default();
+            arena.nodes.chunks.append(&mut p.nodes);
+            arena.fields.chunks.append(&mut p.fields);
+            arena.kids.chunks.append(&mut p.kids);
+            arena
+        })
+    }
+}
+
+impl Drop for Arena {
+    fn drop(&mut self) {
+        let _ = ARENA_POOL.try_with(|pool| {
+            let mut p = pool.borrow_mut();
+            for c in self.nodes.chunks.drain(..) {
+                if p.nodes.len() < 2 {
+                    p.nodes.push(c);
+                }
+            }
+            for c in self.fields.chunks.drain(..) {
+                if p.fields.len() < 2 {
+                    p.fields.push(c);
+                }
+            }
+            for c in self.kids.chunks.drain(..) {
+                if p.kids.len() < 2 {
+                    p.kids.push(c);
+                }
+            }
+        });
+    }
+}
+
 impl<'a> Log<'a> {
     fn slice(&self, at: u32, len: u32) -> &'a str {
         &self.text[at as usize..(at + len) as usize]
@@ -769,7 +935,8 @@ impl<'a> Log<'a> {
         );
         let mut log = Log {
             text,
-            ..Log::default()
+            preamble: Vec::new(),
+            arena: RefCell::new(Arena::from_pool()),
         };
         fill(
             &mut log.arena.borrow_mut(),

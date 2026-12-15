@@ -273,29 +273,30 @@ pub const fn ucell_centre(c: Pos) -> Pos {
 /// the shipped table, verified entry for entry against the PE for `r ≤ 7`,
 /// which covers every `BLOCK_RADIUS` in `unitrules.xml`.
 pub fn spiral(r: i32) -> Vec<(i32, i32)> {
-    let mut out = vec![(0, 0)];
+    let side = (2 * r.max(0) + 1) as usize;
+    let mut out = Vec::with_capacity(side * side);
+    out.push((0, 0));
     for ring in 1..=r {
-        let mut cells = Vec::new();
-        for x in -ring..=ring {
-            cells.push((x, -ring));
-        }
-        for y in -ring + 1..=ring {
-            cells.push((ring, y));
-        }
-        for x in (-ring..ring).rev() {
-            cells.push((x, ring));
-        }
-        for y in (-ring + 1..ring).rev() {
-            cells.push((-ring, y));
-        }
+        out.extend((-ring..=ring).map(|x| (x, -ring)));
+        out.extend((-ring + 1..=ring).map(|y| (ring, y)));
+        out.extend((-ring..ring).rev().map(|x| (x, ring)));
+        out.extend((-ring + 1..ring).rev().map(|y| (-ring, y)));
         if ring == 2 {
             let corners = [(-2, -2), (2, -2), (2, 2), (-2, 2)];
-            cells.retain(|c| !corners.contains(c));
-            cells.extend_from_slice(&corners);
+            out.retain(|c| !corners.contains(c));
+            out.extend_from_slice(&corners);
         }
-        out.extend(cells);
     }
     out
+}
+
+fn spiral_slice(r: i32) -> std::borrow::Cow<'static, [(i32, i32)]> {
+    if r <= 7 {
+        static TABLE: std::sync::OnceLock<Vec<(i32, i32)>> = std::sync::OnceLock::new();
+        let side = (2 * r.max(0) + 1) as usize;
+        return std::borrow::Cow::Borrowed(&TABLE.get_or_init(|| spiral(7))[..side * side]);
+    }
+    std::borrow::Cow::Owned(spiral(r))
 }
 
 /// `CollCheck::collide_here@00682540`'s body over what it reads, so a sweep
@@ -337,7 +338,7 @@ pub fn collide_here_steps(
             }
         }
     }
-    for (dx, dy) in spiral(size) {
+    for &(dx, dy) in &*spiral_slice(size) {
         if (dx + size) % 2 != 0 || (dy + size) % 2 != 0 {
             continue;
         }
@@ -525,7 +526,7 @@ pub(crate) fn chain_hit_steps<O: Copy>(
     mut next: impl FnMut(O) -> Option<O>,
     mut other: impl FnMut(O) -> Option<(i32, (i32, i32))>,
 ) -> bool {
-    for (dx, dy) in spiral(1) {
+    for &(dx, dy) in &*spiral_slice(1) {
         let mut cur = head(dx, dy);
         while let Some(o) = cur {
             cur = next(o);
@@ -568,7 +569,7 @@ pub trait PaintView {
 /// its world cell's region is the figure's own, or the figure's has none.
 pub fn paint_walk<V: PaintView>(v: &mut V, size: i32, c: Pos, on: bool) {
     let region = v.region();
-    for (dx, dy) in spiral(size) {
+    for &(dx, dy) in &*spiral_slice(size) {
         let p = Pos::new(c.x + dx, c.y + dy);
         let ok = match region {
             None => true,
@@ -1738,7 +1739,7 @@ impl Sim {
         let here = self.units[u].coll_at.unwrap_or(self.units[u].pos);
         let (a, b) = (ucell(birth), ucell(here));
         let region = self.world.tregion_alt(birth.tile());
-        for (dx, dy) in spiral(size) {
+        for &(dx, dy) in &*spiral_slice(size) {
             let p = Pos::new(a.x + dx, a.y + dy);
             if (p.x - b.x).abs() <= size && (p.y - b.y).abs() <= size {
                 continue;
@@ -1810,7 +1811,7 @@ impl Sim {
         if a == b {
             return;
         }
-        let disc = spiral(size);
+        let disc = spiral_slice(size);
         let ra = self.world.tregion_alt(from.tile());
         // **The one-block form** (`CollCheck::move_unit@00682ad0`, its head, `docs/COLLISION.md`
         // §2.4): when both discs lie inside one world cell — `|Δ| + 2·size < 16` on both axes and
@@ -1835,13 +1836,13 @@ impl Sim {
             {
                 return;
             }
-            for (dx, dy) in &disc {
+            for &(dx, dy) in &*disc {
                 let p = Pos::new(a.x + dx, a.y + dy);
                 if (p.x - b.x).abs() > size || (p.y - b.y).abs() > size {
                     self.movement.coll.set(p.x, p.y, false);
                 }
             }
-            for (dx, dy) in &disc {
+            for &(dx, dy) in &*disc {
                 let p = Pos::new(b.x + dx, b.y + dy);
                 if (p.x - a.x).abs() > size || (p.y - a.y).abs() > size {
                     self.movement.coll.set(p.x, p.y, true);
@@ -1849,7 +1850,7 @@ impl Sim {
             }
             return;
         }
-        for (dx, dy) in &disc {
+        for &(dx, dy) in &*disc {
             let p = Pos::new(a.x + dx, a.y + dy);
             if ((p.x - b.x).abs() > size || (p.y - b.y).abs() > size) && self.coll_region_ok(ra, p)
             {
@@ -1857,7 +1858,7 @@ impl Sim {
             }
         }
         let rb = self.world.tregion_alt(to.tile());
-        for (dx, dy) in &disc {
+        for &(dx, dy) in &*disc {
             let p = Pos::new(b.x + dx, b.y + dy);
             if ((p.x - a.x).abs() > size || (p.y - a.y).abs() > size) && self.coll_region_ok(rb, p)
             {
@@ -2657,7 +2658,7 @@ impl Sim {
         let will = Self::corner_of(size, at_cell, cell);
         let extra = self.attack_overreach(u, at);
         let mut soft = false;
-        for (dx, dy) in spiral(1) {
+        for &(dx, dy) in &*spiral_slice(1) {
             let p = Pos::new(at.x + dx * UNITS_PER_CELL, at.y + dy * UNITS_PER_CELL);
             let Some(s) = self.chain_slot(p) else {
                 continue;

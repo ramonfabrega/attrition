@@ -293,18 +293,18 @@ impl Loaded {
     /// Installs the tree, the types and the table into a fresh simulation.
     ///
     /// The order matters: the tree first, because `Sim::add_unit_type` reads
-    /// each type's tree bit to seed its researched flag; then the types; then
-    /// the combat table — `add_unit_type` grows the table with 100s as it
-    /// goes, and the loaded one replaces it whole.
+    /// each type's tree bit to seed its researched flag; then the combat
+    /// table, already sized to the full type space so `add_unit_type` and
+    /// `add_build_type` never repeatedly rebuild it; then the types.
     pub fn install_into(&self, sim: &mut sim::Sim) {
         sim.setup().set_tech_tree(self.tree.clone());
+        sim.combat.table = self.table.clone();
         for ty in &self.unit_types {
             sim.setup().add_unit_type(ty.clone());
         }
         for ty in &self.build_types {
             sim.setup().add_build_type(ty.clone());
         }
-        sim.combat.table = self.table.clone();
         sim.economy.good_types.clone_from(&self.good_types);
     }
 

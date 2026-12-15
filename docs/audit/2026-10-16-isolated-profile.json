@@ -719,6 +719,11 @@
       "elapsed": 0.00429633300518617,
       "rss_bytes": 3293184
     },
+    "diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours": {
+      "elapsed": 82.0,
+      "rss_bytes": 536870912,
+      "cpu": 8
+    },
     "diff::golden::a_turning_catapult_s_crew_mirror_and_never_walk": {
       "elapsed": 0.8553979999996955,
       "rss_bytes": 12517376
@@ -2978,6 +2983,11 @@
     "dump::tests::tuning_drift_agrees_with_ron_on_a_consistent_dump": {
       "elapsed": 0.004757916001835838,
       "rss_bytes": 3817472
+    },
+    "free::ages::the_draw_list_across_the_ages_resolves": {
+      "elapsed": 34.1,
+      "rss_bytes": 2684354560,
+      "cpu": 4
     },
     "gamelog::tests::a_group_move_order_carries_both_bases_and_names_its_leader": {
       "elapsed": 0.004742249991977587,

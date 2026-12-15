@@ -395,8 +395,46 @@ mod world;
 /// pays one thread-local check per site.
 pub(crate) mod compared {
     use std::cell::RefCell;
-    use std::collections::{BTreeSet, HashSet};
-    use std::hash::{Hash, Hasher};
+    use std::collections::{BTreeSet, HashMap, HashSet};
+    use std::hash::{BuildHasherDefault, Hash, Hasher};
+
+    #[derive(Default)]
+    struct FxHasher(u64);
+    impl FxHasher {
+        #[inline]
+        fn mix(&mut self, word: u64) {
+            self.0 = (self.0.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+    impl Hasher for FxHasher {
+        #[inline]
+        fn write(&mut self, bytes: &[u8]) {
+            let (chunks, rem) = bytes.as_chunks::<8>();
+            for &chunk in chunks {
+                self.mix(u64::from_ne_bytes(chunk));
+            }
+            if !rem.is_empty() {
+                let mut tail = 0u64;
+                for (i, &b) in rem.iter().enumerate() {
+                    tail |= u64::from(b) << (i * 8);
+                }
+                self.mix(tail);
+            }
+        }
+        #[inline]
+        fn write_usize(&mut self, i: usize) {
+            self.mix(i as u64);
+        }
+        #[inline]
+        fn write_u64(&mut self, i: u64) {
+            self.mix(i);
+        }
+        #[inline]
+        fn finish(&self) -> u64 {
+            self.0
+        }
+    }
+    type FxBuildHasher = BuildHasherDefault<FxHasher>;
 
     // Addresses are only internal identities of immutable, static schema strings.
     // Different allocations with equal text may occupy separate entries; labels()
@@ -418,7 +456,7 @@ pub(crate) mod compared {
         }
     }
     struct Fields {
-        fast: HashSet<Field>,
+        fast: HashSet<Field, FxBuildHasher>,
         tree: BTreeSet<(&'static str, &'static str)>,
         legacy: bool,
         verify: bool,
@@ -426,7 +464,7 @@ pub(crate) mod compared {
     impl Default for Fields {
         fn default() -> Self {
             Self {
-                fast: HashSet::new(),
+                fast: HashSet::default(),
                 tree: BTreeSet::new(),
                 legacy: std::env::var_os("RON_DISABLE_FAST_COMPARE_NOTES").is_some(),
                 verify: std::env::var_os("RON_VERIFY_COMPARE_NOTES").is_some(),
@@ -531,9 +569,9 @@ pub(crate) mod compared {
     /// adds to the outer walk's union.
     #[derive(Default)]
     struct Masks {
-        words: std::collections::BTreeMap<(&'static str, &'static str), (u64, u64)>,
+        words: HashMap<Field, (u64, u64), FxBuildHasher>,
         #[cfg(test)]
-        skipped: std::collections::HashSet<(&'static str, String)>,
+        skipped: HashMap<&'static str, HashSet<String, FxBuildHasher>, FxBuildHasher>,
     }
     thread_local! {
         static MASKS: RefCell<Option<Masks>> = const { RefCell::new(None) };
@@ -553,7 +591,7 @@ pub(crate) mod compared {
     pub(crate) fn word(record: &'static str, field: &'static str, theirs: i64) {
         MASKS.with(|r| {
             if let Some(m) = r.borrow_mut().as_mut() {
-                m.words.entry((record, field)).or_default().0 |= u64::from(theirs as u32);
+                m.words.entry(Field(record, field)).or_default().0 |= u64::from(theirs as u32);
             }
         });
     }
@@ -562,7 +600,7 @@ pub(crate) mod compared {
     pub(crate) fn bits(record: &'static str, field: &'static str, mask: i64) {
         MASKS.with(|r| {
             if let Some(m) = r.borrow_mut().as_mut() {
-                m.words.entry((record, field)).or_default().1 |= mask as u64;
+                m.words.entry(Field(record, field)).or_default().1 |= mask as u64;
             }
         });
     }
@@ -572,10 +610,11 @@ pub(crate) mod compared {
     #[cfg(test)]
     pub(crate) fn skipped(record: &'static str, key: &str) {
         MASKS.with(|r| {
-            if let Some(m) = r.borrow_mut().as_mut()
-                && !m.skipped.contains(&(record, key.to_string()))
-            {
-                m.skipped.insert((record, key.to_string()));
+            if let Some(m) = r.borrow_mut().as_mut() {
+                let set = m.skipped.entry(record).or_default();
+                if !set.contains(key) {
+                    set.insert(key.to_string());
+                }
             }
         });
     }
@@ -589,16 +628,20 @@ pub(crate) mod compared {
         BTreeSet<(String, String)>,
     ) {
         let m = MASKS.with(|r| r.borrow_mut().take().unwrap_or_default());
-        (
-            m.words
-                .into_iter()
-                .map(|((r, f), v)| (format!("{r}.{f}"), v))
-                .collect(),
-            m.skipped
-                .into_iter()
-                .map(|(r, k)| (r.to_string(), k))
-                .collect(),
-        )
+        let mut words: std::collections::BTreeMap<String, (u64, u64)> =
+            std::collections::BTreeMap::new();
+        for (Field(r, f), (dump, read)) in m.words {
+            let entry = words.entry(format!("{r}.{f}")).or_default();
+            entry.0 |= dump;
+            entry.1 |= read;
+        }
+        let mut skipped = BTreeSet::new();
+        for (r, keys) in m.skipped {
+            for k in keys {
+                skipped.insert((r.to_string(), k));
+            }
+        }
+        (words, skipped)
     }
 
     #[cfg(test)]

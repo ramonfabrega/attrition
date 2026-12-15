@@ -110,7 +110,7 @@ pub(in crate::diff) fn our_lines(sim: &sim::Sim, pieces: &Pieces) -> Vec<Line> {
 /// The builds line's Adler-32 without materialising ranges.
 pub(in crate::diff) fn our_builds_adler(sim: &sim::Sim, pieces: &Pieces) -> u32 {
     let bp = crate::checksum::state::build_pieces_vec(sim, &pieces.look, &pieces.tribes);
-    sim.checksum_builds_adler(&|b| bp.get(b).copied().unwrap_or(0))
+    sim.checksum_builds_adler(&|b| bp.get(b).copied().filter(|&v| v != i32::MIN).unwrap_or(-1))
 }
 
 /// Keep the first pair of byte strings for field decoders used by recorded-frame tests.

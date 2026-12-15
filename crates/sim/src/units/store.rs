@@ -333,6 +333,26 @@ impl Sim {
     }
 
     pub fn unit_by_o(&self, who: Player, o: i16) -> Option<usize> {
+        let slots = &self.roster.object_slots;
+        if slots.ready
+            && slots.units_len == self.units.len()
+            && slots.buildings_len == self.buildings.len()
+        {
+            if o < 0 {
+                return None;
+            }
+            if let Some(crate::combat::Obj::Unit(u)) = slots
+                .by_player
+                .get(who as usize)
+                .and_then(|row| row.get(o as usize).copied().flatten())
+            {
+                let unit = &self.units[u];
+                if unit.owner == who && unit.index == o && unit.alive() {
+                    return Some(u);
+                }
+            }
+            return None;
+        }
         self.units
             .iter()
             .position(|u| u.owner == who && u.index == o && u.alive())

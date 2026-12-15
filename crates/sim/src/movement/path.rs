@@ -34,7 +34,7 @@
 //! frames a capture is compared on and drifts from there — see
 //! `docs/PATHFINDER.md` §12.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::Sim;
 use crate::movement::astar_view::{
@@ -179,6 +179,158 @@ impl Search {
             avoid_land: 0,
             avoid_sea: 0,
         }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct MetricSlot {
+    metric: i64,
+    seq: u64,
+    id: u32,
+    /// `0` empty, `1` open, `2` closed, `3` popped (removed from open, not yet closed).
+    state: u8,
+}
+
+impl MetricSlot {
+    const EMPTY: Self = Self {
+        metric: 0,
+        seq: 0,
+        id: 0,
+        state: 0,
+    };
+}
+
+/// Deterministic open-addressed table backing `open_by_metric` and `closed`
+/// during one [`Sim::astar_path`] search without per-node `BTreeMap` allocations.
+struct MetricTable {
+    slots: Vec<MetricSlot>,
+    mask: usize,
+    len: usize,
+}
+
+impl MetricTable {
+    fn with_capacity(min_slots: usize) -> Self {
+        let cap = min_slots.max(64).next_power_of_two();
+        Self {
+            slots: vec![MetricSlot::EMPTY; cap],
+            mask: cap - 1,
+            len: 0,
+        }
+    }
+
+    #[inline]
+    fn hash_slot(&self, metric: i64) -> usize {
+        let h = (metric as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h ^ (h >> 32)) as usize) & self.mask
+    }
+
+    #[cold]
+    fn grow(&mut self) {
+        let new_cap = self.slots.len() * 2;
+        let new_mask = new_cap - 1;
+        let mut next = vec![MetricSlot::EMPTY; new_cap];
+        for slot in &self.slots {
+            if slot.state != 0 {
+                let h = (slot.metric as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+                let mut i = ((h ^ (h >> 32)) as usize) & new_mask;
+                while next[i].state != 0 {
+                    i = (i + 1) & new_mask;
+                }
+                next[i] = *slot;
+            }
+        }
+        self.slots = next;
+        self.mask = new_mask;
+    }
+
+    #[inline]
+    fn get(&self, metric: i64) -> Option<MetricSlot> {
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = self.slots[i];
+            if s.state == 0 {
+                return None;
+            }
+            if s.metric == metric {
+                return Some(s);
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[inline]
+    fn pop_open(&mut self, metric: i64, seq: u64) -> bool {
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = &mut self.slots[i];
+            if s.state == 0 {
+                return false;
+            }
+            if s.metric == metric {
+                if s.state == 1 && s.seq == seq {
+                    s.state = 3;
+                    return true;
+                }
+                return false;
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[inline]
+    fn upsert(&mut self, metric: i64, state: u8, seq: u64, id: u32) {
+        if (self.len + 1) * 4 >= self.slots.len() * 3 {
+            self.grow();
+        }
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = &mut self.slots[i];
+            if s.state == 0 {
+                *s = MetricSlot {
+                    metric,
+                    seq,
+                    id,
+                    state,
+                };
+                self.len += 1;
+                return;
+            }
+            if s.metric == metric {
+                s.state = state;
+                s.seq = seq;
+                s.id = id;
+                return;
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn into_btrees(
+        self,
+        nodes: &[Node],
+    ) -> (
+        BTreeMap<(i32, std::cmp::Reverse<u64>), u32>,
+        BTreeMap<i64, (u64, i32, u32)>,
+        BTreeMap<i64, u32>,
+    ) {
+        let mut open = BTreeMap::new();
+        let mut open_by_metric = BTreeMap::new();
+        let mut closed = BTreeMap::new();
+        for s in self.slots {
+            match s.state {
+                1 => {
+                    let val = nodes[s.id as usize].value;
+                    open.insert((val, std::cmp::Reverse(s.seq)), s.id);
+                    open_by_metric.insert(s.metric, (s.seq, val, s.id));
+                }
+                2 => {
+                    closed.insert(s.metric, s.id);
+                }
+                _ => {}
+            }
+        }
+        (open, open_by_metric, closed)
     }
 }
 
@@ -980,14 +1132,7 @@ impl Sim {
         // scalars off the unit and jumps straight to the loop; the open
         // list is non-empty by construction, because the suspend re-inserted
         // the node it stopped on.
-        #[allow(clippy::type_complexity)]
-        let (mut nodes, mut open, mut open_by_metric, mut closed, mut seq): (
-            Vec<Node>,
-            BTreeMap<(i32, std::cmp::Reverse<u64>), u32>,
-            BTreeMap<i64, (u64, i32, u32)>,
-            BTreeMap<i64, u32>,
-            u64,
-        );
+        let (mut nodes, mut open, mut table, mut seq);
         let (tol, pref, goal, start_dist, traversed, avoid_land, avoid_sea);
         if resume {
             let Some(sus) = self.units[u].search.take() else {
@@ -995,9 +1140,15 @@ impl Sim {
             };
             let sus = *sus;
             nodes = sus.nodes;
-            open = sus.open;
-            open_by_metric = sus.open_by_metric;
-            closed = sus.closed;
+            table = MetricTable::with_capacity((sus.open_by_metric.len() + sus.closed.len()) * 2);
+            open = BinaryHeap::with_capacity(sus.open_by_metric.len());
+            for (metric, (s, val, id)) in sus.open_by_metric {
+                table.upsert(metric, 1, s, id);
+                open.push((std::cmp::Reverse(val), s, id));
+            }
+            for (metric, id) in sus.closed {
+                table.upsert(metric, 2, 0, id);
+            }
             // The resume closes the pathfinder's memo and takes the
             // unit's (`00683770:235`-`288`).
             self.movement.path_memo = sus.valid_memo;
@@ -1027,12 +1178,11 @@ impl Sim {
             goal = f.goal;
             tol = f.tol;
             (avoid_land, avoid_sea) = f.avoid;
-            nodes = Vec::new();
+            nodes = Vec::with_capacity(64);
             // Min `value` first; equal values newest-first (LIFO), as the
             // original's BST leans (§2.1).
-            open = BTreeMap::new();
-            open_by_metric = BTreeMap::new();
-            closed = BTreeMap::new();
+            open = BinaryHeap::with_capacity(64);
+            table = MetricTable::with_capacity(128);
             // **Not a fresh memo.** A fresh search starts on whatever the
             // pathfinder's holds: `astar_path@00683770`'s fresh arm resets
             // `valid_hit` (`+0x90`) and nothing else, so a goal pre-walk
@@ -1052,8 +1202,8 @@ impl Sim {
                 parent: None,
             };
             nodes.push(root);
-            open.insert((root.value, std::cmp::Reverse(seq)), 0);
-            open_by_metric.insert(root.metric, (seq, root.value, 0));
+            open.push((std::cmp::Reverse(root.value), seq, 0));
+            table.upsert(root.metric, 1, seq, 0);
             seq += 1;
             // The direction preference: the wheel starts one past this, at
             // the cardinal facing the goal.
@@ -1064,16 +1214,14 @@ impl Sim {
         let arrive = arrive(tol, stride);
         let mut probes: i32 = 0;
 
-        while let Some((&key, &cur_id)) = open.first_key_value() {
-            open.remove(&key);
+        while let Some((std::cmp::Reverse(cur_val), cur_seq, cur_id)) = open.pop() {
             let cur = nodes[cur_id as usize];
-            // Tombstone the refs entry the way `first_open_node` does.
-            if open_by_metric
-                .get(&cur.metric)
-                .is_some_and(|&(s, _, _)| s == key.1.0)
-            {
-                open_by_metric.remove(&cur.metric);
+            // Skip stale entries left in the heap by a later relaxation, and
+            // tombstone the refs entry the way `first_open_node` does.
+            if !table.pop_open(cur.metric, cur_seq) {
+                continue;
             }
+            let key = (cur_val, std::cmp::Reverse(cur_seq));
 
             let manh = (cur.x - goal.x).abs() + (cur.y - goal.y).abs();
             let top = top_of_loop(
@@ -1095,13 +1243,14 @@ impl Sim {
                 // without touching the stack, which is left holding the
                 // caller's final goal and nothing else.
                 if top == Top::Suspend {
+                    let (open_map, open_by_metric, closed_map) = table.into_btrees(&nodes);
                     let mut sv = SimSuspend {
                         sim: self,
                         u,
                         nodes,
-                        open,
+                        open: open_map,
                         open_by_metric,
-                        closed,
+                        closed: closed_map,
                         seq,
                         key,
                         cur_id,
@@ -1151,9 +1300,11 @@ impl Sim {
                             // (`astar_path@00683770:568-592`, twenty-fourth
                             // pass, group 8; A4 row 31).
                             let mut best = vector_dist(cur.x - goal.x, cur.y - goal.y);
-                            while let Some((&k2, &n2)) = open.first_key_value() {
-                                open.remove(&k2);
+                            while let Some((_, s2, n2)) = open.pop() {
                                 let cand = nodes[n2 as usize];
+                                if !table.pop_open(cand.metric, s2) {
+                                    continue;
+                                }
                                 let d = vector_dist(cand.x - goal.x, cand.y - goal.y);
                                 if d < best {
                                     best = d;
@@ -1262,19 +1413,12 @@ impl Sim {
                     cost /= 2;
                 }
                 let g = cur.length + cost;
-                if closed.contains_key(&metric) {
+                if let Some(slot) = table.get(metric)
+                    && (slot.state == 2 || (slot.state == 1 && nodes[slot.id as usize].length <= g))
+                {
                     k += dinc;
                     c += dinc;
                     continue;
-                }
-                if let Some(&(old_seq, old_value, old_id)) = open_by_metric.get(&metric) {
-                    if nodes[old_id as usize].length <= g {
-                        k += dinc;
-                        c += dinc;
-                        continue;
-                    }
-                    open.remove(&(old_value, std::cmp::Reverse(old_seq)));
-                    open_by_metric.remove(&metric);
                 }
                 let h = Self::estimate(nx - goal.x, ny - goal.y, step);
                 let timeout = cur.timeout + 1;
@@ -1298,14 +1442,14 @@ impl Sim {
                 };
                 let id = nodes.len() as u32;
                 nodes.push(node);
-                open.insert((node.value, std::cmp::Reverse(seq)), id);
-                open_by_metric.insert(metric, (seq, node.value, id));
+                open.push((std::cmp::Reverse(node.value), seq, id));
+                table.upsert(metric, 1, seq, id);
                 seq += 1;
 
                 k += dinc;
                 c += dinc;
             }
-            closed.insert(cur.metric, cur_id);
+            table.upsert(cur.metric, 2, 0, cur_id);
         }
 
         // **Open list exhausted: no path** — and, on the unit grid, the
