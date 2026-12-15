@@ -753,7 +753,8 @@ impl Sim {
         }
         if me.units.iter().any(|&u| {
             u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
-        }) {
+        }) && self.linked_record_holds_own(who, slot, s) != Some(held)
+        {
             return;
         }
         let names = if h.group.unlinked {
@@ -951,6 +952,9 @@ impl Sim {
         let live = |u: usize| {
             u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
         };
+        if let Some(h) = self.linked_record_holds_own(who, slot, s) {
+            return Some(self.army_group(who, h));
+        }
         if a.units.iter().any(|&u| live(u)) {
             return None;
         }
@@ -974,6 +978,40 @@ impl Sim {
                 })
                 .and_then(|i| self.pushed_group_at(i))
         })
+    }
+
+    /// **Two armies listing live members on one index count the linked
+    /// one's record** (item 5258, `docs/RECGAME.md` §137). The original
+    /// keeps one record per index, and `Army::normalize@006f9b50:34`–`:40`
+    /// counts it whatever its `army` (`+0x8`) names. This crate keeps a list
+    /// on each army, and a push that takes an index another army lists
+    /// unlinks that army ([`Sim::unlink_others_on`]) and leaves its list as
+    /// it stood: a stale copy of part of the record. So an unlinked army
+    /// whose live members on `s` are all on the linked army's list is that
+    /// record's, as the original's is: it counts the nine, and its march's
+    /// claim (`march_to_target@006f4d80:91`, `do_forming@006f43c0:39`)
+    /// takes them ([`Sim::army_take_held_at_claim`]). Row 46's who=6 army 1
+    /// lists the squad `[57 59 63]` on pool slot 7 from 5509; army 0's
+    /// equal push takes the slot on 5510 and grows it to nine; on the tick
+    /// from 5606 theirs' army 1 marches all nine, and run2465's record 391
+    /// reads `army` 1 and `form_num` 9 on 5607. `Some(h)`: the linked army.
+    pub(crate) fn linked_record_holds_own(&self, who: Player, slot: usize, s: u8) -> Option<usize> {
+        let list = &self.ai.armies[who as usize].list;
+        let a = &list[slot];
+        if !a.group.unlinked {
+            return None;
+        }
+        let h = self.pool_army(who, s).filter(|&h| h != slot)?;
+        let held = &list[h];
+        if held.group.unlinked || held.group.buildings {
+            return None;
+        }
+        let live = |u: usize| {
+            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+        };
+        let mut own = a.units.iter().copied().filter(|&u| live(u)).peekable();
+        own.peek()?;
+        own.all(|u| held.units.contains(&u)).then_some(h)
     }
 
     /// The group army `slot`'s `Army::set_stance` acts on (item 5158):

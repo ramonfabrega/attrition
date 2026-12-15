@@ -23796,6 +23796,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// 5244 (a bribed copy born past its hits is an open slot: who=5's
 /// `5/39`, at −24 of 150, is struck by the round slot 10 lands on its
 /// point and dies on 9154), all eight pinned as found by item 5241.
+/// The twenty-seventh joined when item 5258 built row 46's leaf, read by
+/// item 5252 (two armies listing live members on one index: who=6's army 1
+/// counts and marches the nine Slingers army 0's record holds on pool slot
+/// 7, on the tick from 5606), all eight pinned as found by item 5245.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,

@@ -10342,3 +10342,34 @@ fn a_trackless_crew_figure_s_record_lies_on_guy_zero_s_body() {
         );
     }
 }
+
+/// **The idle radius's computer rung asks the unit's `0x40000`, not the
+/// leader** (item 5261, `docs/RECGAME.md` §140): `find_melee_target@005ff9c0`
+/// widens an idle search to `unit_respond_range * 0x180` on `5ffd79: testl
+/// $0x40000, 0x68(%esi)`, the unit's own `unit_masks`, which
+/// `Leader::defeat@006ecb00`'s unit walk clears. A defeated computer's
+/// surviving unit searches at the human's `unit_respond_range * 0xc0`: row
+/// 103's who 5 Flamethrower `5/59` took 4/1586 at 0x1200 on 16949 in this
+/// crate, and theirs took nothing.
+#[test]
+fn a_defeated_computer_s_unit_searches_at_the_human_s_respond_radius() {
+    for case in ["computer", "bit cleared", "human"] {
+        let (mut sim, foe_ty) = at_war();
+        sim.cities.nation[0].human = case == "human";
+        sim.ai.lobby.difficulty = 5;
+        let t = sim.tables.tuning;
+        let (near, far) = (t.unit_respond_range * 0xc0, t.unit_respond_range * 0x180);
+        let at = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, foe_ty, at);
+        sim.units[me].combat.stance = combat::Stance::Aggressive;
+        sim.units[me].ai_bit_cleared = case == "bit cleared";
+        let distance = (near + far) / 2;
+        let foe = put(&mut sim, 1, foe_ty, Pos::new(at.x + distance + 48, at.y));
+        assert_eq!(sim.attack_dist(Obj::Unit(me), Obj::Unit(foe)), distance);
+        assert_eq!(
+            sim.find_melee_target(me, -1),
+            (case == "computer").then_some(Obj::Unit(foe)),
+            "{case}"
+        );
+    }
+}

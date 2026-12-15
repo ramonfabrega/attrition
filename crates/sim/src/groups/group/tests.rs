@@ -6609,6 +6609,74 @@ fn an_unlinked_army_s_claim_takes_the_record_another_army_holds() {
     assert_eq!(s.army_of(b), Some(old));
 }
 
+/// **Two armies listing live members on one index: the unlinked one counts
+/// and marches the linked one's record** (item 5258, `docs/RECGAME.md`
+/// §137). Row 46's who=6 army 1 takes the squad `6/57` on pool slot 7 on
+/// 5509; on 5510 army 0's push of the same squad is equal to the slot's
+/// record and takes it, and army 0 grows it to nine. The original keeps
+/// one record, so `Army::normalize@006f9b50` counts nine for army 1 as
+/// well, and its march on the tick from 5606
+/// (`march_to_target@006f4d80:91`) writes its number into the record and
+/// orders all nine: run2465's record 391 reads `army` 1, `form_num` 9 on
+/// 5607. Ours' army 1 counted and marched its own three.
+#[test]
+fn row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let more: Vec<usize> = (0..2)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x1400 + 0x100 * k, 0x1000)))
+        .collect();
+    let first = s.init_army(1, None);
+    s.frame = 5509;
+    s.army_add_unit(1, first, a);
+    let p = s.ai.armies[1].list[first].group.pool.expect("first's slot");
+    let second = s.init_army(1, None);
+    s.frame = 5510;
+    s.army_add_unit(1, second, a);
+    assert_eq!(
+        s.ai.armies[1].list[second].group.pool,
+        Some(p),
+        "the equal push takes the same slot"
+    );
+    assert!(
+        s.ai.armies[1].list[first].group.unlinked,
+        "and unlinks the first"
+    );
+    for &u in &more {
+        s.army_add_unit(1, second, u);
+    }
+    assert_eq!(s.pool_army(1, p), Some(second));
+    assert_eq!(
+        s.ai.armies[1].list[first].units,
+        vec![a],
+        "the first's own list"
+    );
+    // Both lists hold `a` live on `p`: the first counts the record.
+    s.army_normalize_as(1, first, true);
+    assert_eq!(
+        s.ai.armies[1].list[first].num_units, 3,
+        "one record per index: the first counts all three"
+    );
+    // The march's claim writes the first's number and takes them.
+    s.ai.armies[1].list[first].hurry = 1;
+    s.ai.armies[1].list[first].muster = Pos::new(0x3000, 0x3000).cell();
+    let before: Vec<usize> = more.iter().map(|&u| s.units[u].orders.len()).collect();
+    s.do_forming(1, first);
+    for (k, &u) in more.iter().enumerate() {
+        assert_eq!(s.army_of(u), Some(first), "the record names the first");
+        assert!(
+            s.units[u].orders.len() > before[k],
+            "every member is ordered"
+        );
+    }
+    let mut taken = s.ai.armies[1].list[first].units.clone();
+    taken.sort_unstable();
+    let mut all = vec![a, more[0], more[1]];
+    all.sort_unstable();
+    assert_eq!(taken, all, "the first holds the record whole");
+}
+
 /// **`do_forming` walks the record its army counts** (item 5157,
 /// `docs/RECGAME.md` §45). Row 120's who=5 army 2 lists nobody on index 0
 /// and army 5's push holds `[79, 105, 106]` there; on its 11496 tick
