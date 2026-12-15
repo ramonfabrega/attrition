@@ -980,6 +980,17 @@ impl Sim {
         })
     }
 
+    /// The seat [`Self::record_group`] names, when it names another's
+    /// (item 5260, `docs/RECGAME.md` §139).
+    pub(crate) fn record_seat(&self, who: Player, slot: usize) -> Option<Seat> {
+        let g = self.record_group(who, slot)?;
+        match (g.army, g.pushed) {
+            (Some(k), _) => Some(Seat::Army(who, k)),
+            (None, Some(i)) => Some(Seat::Pushed(i)),
+            (None, None) => None,
+        }
+    }
+
     /// **Two armies listing live members on one index count the linked
     /// one's record** (item 5258, `docs/RECGAME.md` §137). The original
     /// keeps one record per index, and `Army::normalize@006f9b50:34`–`:40`
@@ -1026,6 +1037,20 @@ impl Sim {
     /// seat holds on its index, lists anyone (items 5158, 5157).
     pub(crate) fn army_record_groups(&self, who: Player, slot: usize) -> i32 {
         i32::from(!self.army_record(who, slot).list.is_empty())
+    }
+
+    /// **The members the army's group record lists** (item 5260,
+    /// `docs/RECGAME.md` §139): the army's own list, or, when it lists no
+    /// live member of its index, the record another seat keeps there
+    /// ([`Sim::army_counted`]). `Army::count`, `Army::normalize`'s record
+    /// and `use_generals`, `use_spies` and `use_scouts` all read it: the
+    /// original walks the record its slot names (`+0x54` -> `+0x8cc`). Row
+    /// 86's who=7 army 3, its own list empty, takes its turn on group 455
+    /// on run2466's 6396, and theirs offers the record's two heroes the
+    /// hero coin and resets the record's speed pair to its leader's 24.
+    pub(crate) fn army_members(&self, who: Player, slot: usize) -> Vec<usize> {
+        let own = self.ai.armies[who as usize].list[slot].units.clone();
+        self.army_counted(who, slot, own)
     }
 
     /// The members army `slot`'s `Army::normalize` counts (item 5158): the

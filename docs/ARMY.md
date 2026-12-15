@@ -1965,6 +1965,7 @@ Checks, cheapest first (`rondata::diff`, `army_tests`):
 
 ## 18. What is not established
 
+- **The other seat's prune, run by the army that lists nobody** (5260a, item 5260's journal; `docs/RECGAME.md` §139): its `Army::normalize` now runs `Group::normalize` whole on the record's seat (`Sim::record_seat`), prune included; row 86's 6396 exercises only the speed tail, all 16 members live.
 - **An army that lists none of its pool index's members** (item 5158, `docs/RECGAME.md` §46): its recount and its stance read the record another seat holds ([`Sim::record_group`]); `count`, the forming, the marching and `send_here` still read the army's own list.
 - **The pushers on an army's emptied record** (4906a, item 4906's journal; `docs/RECGAME.md` §9.5): a push onto
   the slot of an army's group `Group::kill` emptied writes that record, and the army's list becomes the pushers. No

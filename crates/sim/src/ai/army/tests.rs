@@ -3137,3 +3137,107 @@ fn the_muster_s_enemy_search_keeps_the_element_s_region() {
     );
     assert_eq!(sim.nearest_enemy_attacker(0, at, 0x900), Some(ashore));
 }
+
+/// Two armies of who=1 on one pool index: `lister` holds the members (a
+/// soldier and `extra`), and `bare`, its own list empty, names the same
+/// index — row 86's who=7 armies 1 and 3 on group 455 (item 5260).
+fn shared_index(sim: &mut Sim, c: usize, extra: usize) -> (usize, usize, usize) {
+    let soldier = soldier_type(sim);
+    let bare = sim.init_army(1, Some(c));
+    let lister = sim.init_army(1, Some(c));
+    let f = put(sim, 1, soldier, Pos::new(0x1000, 0x1000));
+    let x = put(sim, 1, extra, Pos::new(0x1000, 0x1000));
+    sim.army_add_unit(1, lister, f);
+    sim.army_add_unit(1, lister, x);
+    let p = sim.ai.armies[1].list[lister]
+        .group
+        .pool
+        .expect("lister's index");
+    sim.ai.armies[1].list[bare].group.pool = Some(p);
+    sim.ai.armies[1].list[bare].units.clear();
+    assert!(
+        sim.record_seat(1, bare).is_some(),
+        "bare's record is lister's"
+    );
+    (bare, lister, x)
+}
+
+/// **An army that lists nobody on a shared index walks the record's
+/// members on its spellcaster turn** (item 5260, `docs/RECGAME.md`
+/// §139): `Army::use_generals@006f4c30` (and `use_spies`, `use_scouts`,
+/// one shape) reads the group record its slot names, as `Army::count`
+/// does. Row 86's who=7 army 3 lists nobody on group 455, counts 16
+/// captains there, and theirs throws the hero coin twice on run2466's
+/// 6396 where ours, walking army 3's own empty list, threw none. Here
+/// the Scout's coin stands for it. Made to fail with the walk back on
+/// the army's own list.
+#[test]
+fn an_army_on_a_shared_index_offers_the_record_s_members_the_spellcaster_turn() {
+    use crate::units::think::spellcaster::SITE_SPECIAL_COIN;
+    let (mut sim, c) = sim_with_city();
+    sim.ai.lobby.difficulty = 3;
+    let mut tree = crate::tech::TechTree::new();
+    for _ in 0..=SCOUT {
+        tree.add(crate::tech::TypeDef::unit(
+            "Scout",
+            crate::tech::UnitTraits::default(),
+        ));
+    }
+    sim.set_tech_tree(tree);
+    let scout = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        tree: Some(SCOUT),
+        type_index: 0x45,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: uflags2::FLAG2_SCOUT,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let (bare, _, _) = shared_index(&mut sim, c, scout);
+    let phase = sim.ai.armies[1].list[bare].phase();
+    let frame = (30 - phase).rem_euclid(128) + 128;
+    assert_ne!((frame + phase) % 256, 0);
+    sim.frame = frame;
+    sim.trace.trace_phases = true;
+    let seed = sim.rng.seed;
+    sim.army_process(1, bare, false);
+    assert_ne!(
+        sim.ai.armies[1].list[bare].num_captains, 0,
+        "the record's members are counted"
+    );
+    assert_ne!(sim.rng.seed, seed, "the record's Scout throws the coin");
+    assert!(
+        sim.trace
+            .phase_marks
+            .iter()
+            .any(|(m, _)| m == SITE_SPECIAL_COIN),
+        "at the special arm's site"
+    );
+}
+
+/// **An army that lists nobody on a shared index normalizes the record**
+/// (item 5260, `docs/RECGAME.md` §139): `Army::normalize@006f9b50` runs
+/// `Group::normalize` on the record its slot names, whose tail writes
+/// `speed = new_speed = UnitData::speed(find_leader)`. Row 86's who=7
+/// army 3 takes its turn on run2466's 6396 and group 455 reads `speed` 24
+/// after the leader's report, where ours left the record's pair to the
+/// report and read 27. Made to fail with the tail on the army's own seat.
+#[test]
+fn an_army_on_a_shared_index_resets_the_record_s_speed_pair_on_its_normalize() {
+    let (mut sim, c) = sim_with_city();
+    let soldier = soldier_type(&mut sim);
+    let (bare, lister, _) = shared_index(&mut sim, c, soldier);
+    let leader = sim.group_compute_speed(&sim.army_group(1, lister));
+    assert_ne!(leader, 0, "the record has a leader with a speed");
+    let st = &mut sim.ai.armies[1].list[lister].group;
+    st.speed = 3;
+    st.new_speed = 7;
+    sim.army_normalize_as(1, bare, true);
+    let st = &sim.ai.armies[1].list[lister].group;
+    assert_eq!(
+        (st.speed, st.new_speed),
+        (leader, leader),
+        "the record's pair is its leader's own"
+    );
+}
