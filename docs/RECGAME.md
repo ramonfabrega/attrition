@@ -13155,6 +13155,32 @@ and an empty `FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to r
 residue 1. `repin_held.py` finds its rows by run (`REPLAYED`, 2472 to 2479), and `NEWEST` is the twenty-eighth's
 table. `ORDINALS` names the twenty-ninth.
 
+**The war each file carries** (`TWENTY_EIGHTH_WARS`, minted from the drafts on 2026-12-15, held by the carry test,
+seen red under `mutate.py` with row 116's count 25 → 24): rows 16, 36, 116 and 136 carry 67, 81, 25 and 34 war
+packages. **Rows 56, 76, 96 and 156 carry none**: in our walk their human is defeated before round 20, on 9219,
+5540, 3923 and 8788, the game over, so no round levies, musters or marches (a scratch walk, not committed).
+
+**Taken so far** (runs 2472 and 2473; the chain takes 2474 to 2479 detached, and the row lane that pins them writes
+their rows here):
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 16 | African Watering Hole, 0 | 2472 | 24,001 | 12 | none: the war whole, 67 packages |
+| 36 | East Indies, 1 | 2473 | 22,820 (ended by the original's refusal on 22,819) | 1 (walls) | units 10979 (3801746373, 3037665704); groups 10979, ammo, guys and world 10980 |
+
+- **Row 16 is whole to 24,000 with its war**: the research, the Barracks, every levy and every march agree state for
+  state, as §145's row 6 did.
+- **Row 36's take cannot reach 24,000.** Both takes stopped on 22,819 on the original's modal `CommandPackage::process_group
+  --- broken replay` box (photographed; the trace's last coverage is `error_callback@00595750`, then `MessageBoxW`).
+  That is `process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose
+  `objects[who][o]` slot is null in theirs. Row 36 parts on 10,979, before the war's first round. Our walk's round 38
+  march (22,820) therefore names a soldier the original never made, and the original halts on the box until a human
+  clicks Ignore. **The rule's hazard**: §145's premise, "the original plays our order on its own state", holds for an
+  object theirs holds and not for an empty slot. Any row that parts before a war order can end the same way. Booked as
+  found on the driver's word (2026-12-15): taken to 22,819, the take ended by the refusal, scored off the partial
+  trace (`compare_until` 22,819), its pin `last` 22,819. The war rule is unchanged, and the hazard is the pass's (item
+  5256's journal, 5256b).
+
 ## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
 East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's

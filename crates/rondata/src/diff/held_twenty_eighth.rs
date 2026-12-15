@@ -1402,7 +1402,11 @@ pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
 ];
 
 /// **The twenty-eighth's pins**, row for row with [`TWENTY_EIGHTH_ROWS`]:
-/// `None` while a row is untaken (item 5256's declaration).
+/// `None` while a row is untaken (item 5256's declaration). Row 16 pinned
+/// as found by item 5256 (run2472, whole, its 67 war packages included);
+/// row 36 pinned as found to 22,819, where both its takes stopped on the
+/// original's `broken replay` box (the driver's word of 2026-12-15;
+/// `docs/RECGAME.md` §135).
 /// The `// runNNNN: row R` line over each entry is what `repin_held.py`
 /// keys on, by its run (`REPLAYED`): the tenth battery's table holds the
 /// same row numbers.
@@ -1410,13 +1414,60 @@ pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const TWENTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2472: row 16
-    None, // run2473: row 36
-    None, // run2474: row 56
-    None, // run2475: row 76
-    None, // run2476: row 96
-    None, // run2477: row 116
-    None, // run2478: row 136
-    None, // run2479: row 156
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2473: row 36
+    // As found 2026-12-15, the take ended by the original's refusal on 22,819:
+    // `CommandPackage::process_group --- broken replay` (`process_group@0094a0c0`'s
+    // playback arm, a group naming a null slot) on round 38's march. Both takes
+    // stopped there and are kept at
+    // ~/Library/Caches/attrition/gates/item-5256/ as `run2473-take1-hung22819`
+    // and `run2473-take2-broken-replay-22819`, so no run2473 stands: this pin is scored
+    // off take 2's partial trace (`score_recording`, `compare_until` 22,819), and
+    // the test skips the row.
+    Some(super::held_out::FirstScore {
+        last: Some(22819),
+        found: super::held_out::Score {
+            states: 22820,
+            agreed: [
+                10979, 10990, 22820, 10980, 11525, 10979, 10980, 10997, 10983, 22663, 11097, 10980,
+            ],
+            first: &[
+                ("units", (10979, Some(3801746373), 3037665704)),
+                ("builds", (10990, Some(2945905375), 339473566)),
+                ("ammo", (10980, Some(2708911332), 4009997345)),
+                ("deaths", (11006, Some(2648777892), 2687575205)),
+                ("groups", (10979, Some(1023885039), 1664963505)),
+                ("guys", (10980, Some(2132080954), 2165635902)),
+                ("leaders", (10997, Some(1789093893), 2500814725)),
+                ("cities", (10983, Some(3226900822), 3890583926)),
+                ("items", (13683, Some(929498144), 941032488)),
+                ("goods", (11033, Some(4240985033), 1469533161)),
+                ("world", (10980, Some(576371508), 647937069)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2474: row 56
+    None,
+    // run2475: row 76
+    None,
+    // run2476: row 96
+    None,
+    // run2477: row 116
+    None,
+    // run2478: row 136
+    None,
+    // run2479: row 156
     None,
 ];
 

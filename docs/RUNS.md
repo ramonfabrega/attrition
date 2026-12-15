@@ -51441,3 +51441,30 @@ The take: item 5245's line with `~/ron-golden/run2472` and `--stall-seconds 600`
   307,036,544 bytes, SHA-256 `7a2f72f2bbe4e455e3440427aef16a7a9afe82e42d53f7f0f158908dcbb9a880`.
 
 **What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2473 — parity held out, twenty-eighth, row 36 on the Huge map with eight seats, the human fighting: ended by the original's refusal on 22,819, taken twice (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256's declaration (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row036-24000.rcx`, 61,926 bytes, SHA-256
+`60e2d2205ee0b6e2a7c7cb13e608ca66c1bc59401ed14d4c0153e429e2fec2e5`: the client's idle draft of
+`gamelog-run1195-eastindies-greek-classical-start.txt` (§124's client line) re-minted by
+`the_twenty_eighth_s_files_are_minted` with the building human's orders and `held_fought::fought_orders`' war, 81
+packages, closing on 24,000. The row's own computer: Pericles (tribe 5).
+
+**Both takes stopped on frame 22,819** (logger frame `0x5923`, the last checksum set in each trace), in
+`take.sh`'s line on pool lane 1. **The cause is the original's own refusal**: a modal `BHG RTS run time ERROR` box,
+`CommandPackage::process_group --- broken replay` ("Safe to Ignore: UNLIKELY"), photographed through
+`poolshot_grab.sh`. The trace's last coverage records are `error_callback@00595750` and then `MessageBoxW`. It is
+`process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose `objects[who][o]` slot
+is null in theirs, here round 38's march on 22,820. The game then waits on the box at a few per cent CPU until it is
+killed. Nobody clicked Ignore (the driver's word of 2026-12-15).
+- **Take 1**: launched 16:17:32 −05:00, trace still from 16:47; killed at 17:21 (receipt: `incomplete, repeated, or
+  reordered lifecycle`). `rontrace.log` 6,875,380,480 bytes.
+- **Take 2**: launched 17:21:45, trace still from 17:49 (the stall waiter's 300 s at 17:55); killed at 17:59.
+  `rontrace.log` 6,879,343,232 bytes.
+- Neither is filed, and no `~/ron-golden/run2473` stands. Both are kept whole at
+  `~/Library/Caches/attrition/gates/item-5256/run2473-take1-hung22819/` and `run2473-take2-broken-replay-22819/`.
+
+**What it holds**: scored off take 2's partial trace to 22,819 (`score_recording` through `compare_until`, a scratch
+of the detach check, not committed): walls whole to 22,820 states, units and groups part on 10,979, before the war's
+first round. Pinned as found by item 5256 (`TWENTY_EIGHTH_SCORES[1]`, `last` 22,819); the score test skips the row.
