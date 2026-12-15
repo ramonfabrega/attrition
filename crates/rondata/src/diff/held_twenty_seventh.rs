@@ -1414,10 +1414,13 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // 356 takes `ATTACK 1/92` on tick 5610): units, ammo, groups, guys,
         // leaders and world 5611, builds 5619, deaths 5628, cities 5630,
         // items 6311 and goods 6180 -> world 5744, the rest 7773 or later.
+        // Items 5259 and 5260 together, re-pinned by item 5262 on the merged
+        // tree (`docs/RECGAME.md` §141): world 5744 -> 7776 (7,586 -> 7,776
+        // agreeing); the first parting 7773 (units, builds, ammo, guys).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                7773, 7776, 24001, 7829, 7780, 7787, 7773, 7781, 7789, 12393, 8416, 7586,
+                7773, 7776, 24001, 7829, 7780, 7787, 7773, 7781, 7789, 12393, 8416, 7776,
             ],
             first: &[
                 ("units", (7773, Some(4075246412), 1492276957)),
@@ -1430,7 +1433,7 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
                 ("cities", (7775, Some(1839565230), 3032648098)),
                 ("items", (12393, Some(1181811919), 1180370126)),
                 ("goods", (8369, Some(4016790920), 3486211456)),
-                ("world", (5744, Some(1176748929), 584631269)),
+                ("world", (7776, Some(3221632618), 2963355298)),
             ],
             over: None,
         }),
@@ -1516,15 +1519,15 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // index walks (`use_generals`) and normalizes the record its index
         // names; ten lines whole, groups 6397 -> 7391, world 6400 -> 7294,
         // and ours is no longer over on 9741.
+        // Items 5259 and 5260 together, re-pinned by item 5262 on the merged
+        // tree (`docs/RECGAME.md` §141): world 7294 -> whole (10,820 ->
+        // 11,482); eleven lines whole, the first parting groups on 7391.
         moved: Some(super::held_out::Score {
             states: 11482,
             agreed: [
-                11482, 11482, 11482, 11482, 11482, 11478, 11482, 11482, 11482, 11482, 11482, 10820,
+                11482, 11482, 11482, 11482, 11482, 11478, 11482, 11482, 11482, 11482, 11482, 11482,
             ],
-            first: &[
-                ("groups", (7391, Some(3246403003), 3202953654)),
-                ("world", (7294, Some(2414798139), 874570936)),
-            ],
+            first: &[("groups", (7391, Some(3246403003), 3202953654))],
             over: None,
         }),
     }),

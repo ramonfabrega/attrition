@@ -13208,9 +13208,10 @@ Row 66 is unchanged (whole to 6,917). **Row 46 is now over on its tick**, 7435, 
 5527–5529 (row 106) shows **no two valid armies of one player on one pool slot**. Both words still part as pinned
 (row 26 units on 5611, ours 1311697489; row 106 units on 5529). This term is not theirs.
 
-**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
+~~**The next word, 6533** (groups): record 391's `speed`, ours 19 and theirs 29, on the 128-frame beat. Its writer is
 not read. Two candidates are `Group::compute_speed`, which `Group::add` calls for a record (`id ≥ 0`), and an army
-normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).
+normalize that recounts the record's members (army 1 now holds it, army 0 lists it unlinked).~~ The army normalize,
+the other way round: army 0 holds the record by 6533 and army 1 lists it empty (§141).
 
 **What is not established.**
 - An unlinked army whose own live members are not all on the linked record keeps its own list. No word on file
@@ -13394,12 +13395,68 @@ bitmap, set in ours alone. ~~Which side acted is not read.~~ Theirs cleared them
 (`combat/fight/target_valid.rs`). Neither has parted on a capture, and neither is built (item 5257's journal, 5257a).
 `ai_driven` has other readers in both files whose word is not read here.
 
-## 141. Reserved for the next item on the parity track
+## 141. Parity held out, twenty-seventh: row 46 from 6533, an army's normalize resets the record it counts (item 5262)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 46 (East Indies, `item5245-row046-24000.rcx`; run2459's sums, run2465's ranges from 5603 to the original's close
+on 7434). **Score on this item's own tree: the first parting 6533 → 7301 (groups and units), groups agreeing 7,427
+→ 7,431. On the merged tree it has no score of its own: §139 built the same arm, and row 46 reads whole there.**
+
+**The parted field is the cap, not the accumulator.** Ours' `GroupState::speed` is `+0x40` and `new_speed` is
+`+0x3c`. The leader's report (`Group::leader_report_speed`, inlined in `Unit::do_group_move` at `5e7a9a`) moves
+`+0x3c` into `+0x40` and restarts `+0x3c` at the leader's own speed. A follower's report (`Group::report_speed`,
+inlined at `5e8336`) lowers both, and only below `+0x40`. Five writers set both to
+`UnitData::speed(find_leader)`: `Group::compute_speed@00707f80`, `Group::normalize@00711540` (its tail),
+`Group::kill@00714110`, `Groups::process@006fa210` (one pool index per player each frame), and the leader's report.
+On 6533 run2465's record 391 reads `+0x40` 29 and `+0x3c` 19. Ours reads 19 and 19. That is a recount to 29 *before*
+the leader's step: the step shifts 29 into `+0x40` and restarts `+0x3c` at 19. The slot's own `Groups::process` turn
+(frames ≡ 7 mod 64: 6535, 6663, 6791) leaves the same shape on both sides. The partings fall on 6533, 6661 and 6789,
+≡ 5 mod 128: the cadence of `Army::process@006f93d0`'s periodic turn (`frame − 30 + s ≡ 0 mod 128`), whose first act
+is `Army::normalize@006f9b50`.
+
+**Who normalizes.** `RON_DEBUG_ARMIES=6532-6533` on the base, through `a_recording_s_line_solved_on_a_frame` on
+run2465's log, prints who 6's armies 0 and 1, both on pool slot 7:
+
+- army 0: status 18, cap 19/19, leader `6/57`, list of 29 (`[57 59 63 58 66 …]`). It is the record's holder, and
+  record 391 reads `army` 0 from before 6400 on both sides;
+- army 1: status 18, cap 0/0, list empty. It counts 28 units and 10 captains on 6532, then 29 and 11 on 6533, so its
+  normalize ran on 6533 and counted army 0's record (`Sim::record_group`, item 5158).
+
+`Army::normalize@006f9b50:34` calls `Group::normalize` on the record at each listed index, whatever its `army` names.
+Its tail writes the record's speed pair. Ours' `army_normalize_as` counted the record through `army_counted` but ran
+`seat_normalize_tail` on army 1's own empty seat. Record 391 kept 19.
+
+**Built, then folded into §139.** This item first built the tail alone: `Sim::army_normalize_tails` ran
+`group_set_speed` on the seat `record_group` answers. On its own tree that moved row 46's first parting 6533 → 7301
+(groups 7,427 → 7,431 agreeing) and row 86's groups 6397 → 6404. Item 5260 landed first, with the same arm built
+whole: `Sim::record_seat` names the record's seat, and `army_normalize_as` runs `seat_normalize` (prune and tail) there,
+or the tail on its own seat when no other seat holds the record (§139). **5260's is the one kept, because it is the
+original's.** `Army::normalize@006f9b50:34` calls `Group::normalize` on the one record at the index, prune included.
+The army's own stale copy is not the record, so writing its tail as well, as this item's version did, has no
+counterpart in the original. `army_normalize_tails` is removed, and the merged tree's crates are 5260's plus this
+item's killer.
+
+**Killer**: `an_army_counting_another_seat_s_record_resets_its_speed` (`crate::groups::group::tests`). An unlinked
+army lists nobody on an index whose record another army holds with a stale pair. Its normalize counts 2 and resets
+the holder's pair to the leader's speed. It is green on 5260's build. A mutation through `tools/mutate.py`, with the
+record seat's `seat_normalize` replaced by the own seat's tail, is in the item's journal. It stands beside 5260's
+killers as the speed pair's own test.
+
+**The value diff on this item's own build** (`print_ranges … run2465/map-18 5604 7434`): 5604 to 7300 agree. The
+6533, 6661, 6789 and 7145 speed ranges were gone, and 24 ranges became 20. On 7301 record 391's `num` read 27 ours
+and 26 theirs. `6/77` and `6/82` carried `order.group.form_id` 16 | 15 and 17 | 16.
+
+**The score on the merged tree**: none of this item's own. Row 46 reads whole there, 7,435 of 7,435 on every line,
+and rows 46 and 86 are pinned as §139 pinned them. 5260's `Sim::army_members` closes the 7301 parting as well, so
+this item's next word is moot.
+
+**Two rows the merged tree re-pins** (`…rows_6_and_26`, `…rows_86_and_106`, `repin_held.py --row 26` and `--row
+86`). These are items 5259's and 5260's builds together; this item's crates add only its killer. Row 26: world
+5744 → 7776 (7,586 → 7,776 agreeing), so its first parting is 7773 (units, builds, ammo, guys). Row 86: world 7294 →
+whole (10,820 → 11,482), with eleven lines whole and groups first parting on 7391. Rows 6 and 106 are unchanged.
+
+**What is not established.**
+- The counting army's own seat takes no tail when another seat holds the record. That follows from the one-record
+  reading, and no dumped record shows the army's own copy.
 
 ## 142. Parity held out, twenty-third: row 103 from 18653, a unit out of a platform by barge clears its disc where it went in (item 5263)
 

@@ -6677,6 +6677,50 @@ fn row_46_s_second_army_on_a_shared_record_counts_and_marches_it_whole() {
     assert_eq!(taken, all, "the first holds the record whole");
 }
 
+/// **An army that counts another seat's record resets that record's speed**
+/// (item 5262, `docs/RECGAME.md` §141). `Army::normalize@006f9b50:34` runs
+/// `Group::normalize` on the record at its listed index, and its tail writes
+/// `speed = new_speed = UnitData::speed(find_leader)` there. Row 46's who=6
+/// army 1 lists nobody on index 7, which army 0 holds; its tick on 6533 resets
+/// record 391's pair to 29 before the leader's step (run2465: `speed` 29,
+/// `new_speed` 19). Ours wrote the tail on army 1's own empty seat, and the
+/// record kept 19.
+#[test]
+fn an_army_counting_another_seat_s_record_resets_its_speed() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let new = s.init_army(1, None);
+    s.army_add_unit(1, new, b);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[new].units = vec![a, b];
+    s.ai.armies[1].list[new].group.pool = Some(p);
+    s.ai.armies[1].list[new].group.unlinked = false;
+    s.units[a].group_ptr = Some(p);
+    s.units[b].group_ptr = Some(p);
+    let leader = s.group_compute_speed(&s.army_group(1, new));
+    assert!(leader > 1, "the leader has a speed");
+    // The pair as a leader's report leaves it, below the leader's own.
+    s.ai.armies[1].list[new].group.speed = leader - 1;
+    s.ai.armies[1].list[new].group.new_speed = leader - 1;
+    s.army_normalize_as(1, old, true);
+    assert_eq!(
+        s.ai.armies[1].list[old].num_units, 2,
+        "the army counts the held record"
+    );
+    let st = &s.ai.armies[1].list[new].group;
+    assert_eq!(
+        (st.speed, st.new_speed),
+        (leader, leader),
+        "and its normalize resets that record's speed pair"
+    );
+}
+
 /// **`do_forming` walks the record its army counts** (item 5157,
 /// `docs/RECGAME.md` §45). Row 120's who=5 army 2 lists nobody on index 0
 /// and army 5's push holds `[79, 105, 106]` there; on its 11496 tick
