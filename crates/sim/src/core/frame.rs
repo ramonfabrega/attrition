@@ -112,6 +112,12 @@ impl Sim {
             }
             if frame == f {
                 self.trace.trace_phases = true;
+                for (i, u) in self.units.iter().enumerate() {
+                    if u.owner == 3 && (43..=57).contains(&u.index) {
+                        let o: Vec<String> = u.orders.iter().map(|x| format!("{x:?}").chars().take(160).collect()).collect();
+                        eprintln!("PROBE5255 f{f} slot {i} 3/{} ty {:?} alive {} hp {} air {:?} orders {:?}", u.index, u.ty, u.alive(), u.health, format!("{:?}", u.airframe).chars().take(300).collect::<String>(), o);
+                    }
+                }
             }
         }
         if self.trace.trace_phases {
