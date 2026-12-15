@@ -13449,6 +13449,11 @@ and 26 theirs. `6/77` and `6/82` carried `order.group.form_id` 16 | 15 and 17 | 
 and rows 46 and 86 are pinned as §139 pinned them. 5260's `Sim::army_members` closes the 7301 parting as well, so
 this item's next word is moot.
 
+**Two rows the merged tree re-pins** (`…rows_6_and_26`, `…rows_86_and_106`, `repin_held.py --row 26` and `--row
+86`). These are items 5259's and 5260's builds together; this item's crates add only its killer. Row 26: world
+5744 → 7776 (7,586 → 7,776 agreeing), so its first parting is 7773 (units, builds, ammo, guys). Row 86: world 7294 →
+whole (10,820 → 11,482), with eleven lines whole and groups first parting on 7391. Rows 6 and 106 are unchanged.
+
 **What is not established.**
 - The counting army's own seat takes no tail when another seat holds the record. That follows from the one-record
   reading, and no dumped record shows the army's own copy.
