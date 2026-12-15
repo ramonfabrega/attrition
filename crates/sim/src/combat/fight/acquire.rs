@@ -2001,7 +2001,17 @@ impl Sim {
         // not STAND_GROUND) is the one this arm actually measures. Reading
         // it the other way round made the golden record's three candidates
         // score equal — see `docs/COMBAT.md` §18.
-        if in_range && !raiding && !self.is_in_range(attacker, target) {
+        //
+        // **And the test is the slot's, never the health's** (item 5264,
+        // `docs/RECGAME.md` §143): `compare_target@0064e5c0:519`–`:524`
+        // calls the eight-argument `ObjectData::is_in_range@006486b0` from
+        // its own point with no margin, whose head tests `flags & 1` alone
+        // ([`Self::is_in_range_struck`]). Row 26's Cruiser `3/209` (TI 330)
+        // re-searches on 7772 with its target, the site `2/2076`, at
+        // `damage` 15 over `construct_hits` 11: theirs keeps it at 20,
+        // where the health term divided it by five to the floor 15 and
+        // `2/2054` took the search.
+        if in_range && !raiding && !self.is_in_range_struck(attacker, target) {
             v /= 5;
         }
         v = v.wrapping_add(99) / 100;

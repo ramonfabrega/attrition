@@ -4120,6 +4120,54 @@ fn a_site_with_no_health_in_another_region_is_taken_in_range() {
     );
 }
 
+/// **`compare_target`'s range test is the slot's, never the health's**
+/// (item 5264, `docs/RECGAME.md` §143): `compare_target@0064e5c0:519`–`:524`
+/// calls `ObjectData::is_in_range@006486b0` itself, whose head reads
+/// `flags & 1` and nothing of a building's health. Row 26's Cruiser
+/// `3/209` (TI 330, sea) re-searches on 7772 with its site `2/2076` at
+/// `damage` 15 over `construct_hits` 11: theirs keeps it at 20, where the
+/// health term divided it by five to the floor 15 and `2/2054` won.
+///
+/// Made to fail by `compare_target` asking `is_in_range`: the site of no
+/// health scores a fifth of the one with health, floored.
+#[test]
+fn a_site_with_no_health_in_range_keeps_its_whole_value() {
+    let (mut sim, ty) = at_war();
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = true;
+    let bt = sim.add_build_type(crate::cities::build::BuildType {
+        x_size: 2,
+        y_size: 2,
+        ..crate::cities::build::BuildType::default()
+    });
+    let at = Pos::new(29 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+    let site = sim.add_building(0, at, 0);
+    sim.buildings[site].ty = Some(bt);
+    sim.buildings[site].hits = 400;
+    sim.buildings[site].combat = Some(Profile {
+        cost: 100_000,
+        ..Profile::default()
+    });
+    let ship = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    let (a, t) = (Obj::Unit(ship), Obj::Building(site));
+    sim.buildings[site].health = 10;
+    assert!(sim.is_in_range(a, t), "in range with health");
+    let whole = sim.compare_target(a, t, true, false);
+    // Struck past its built hits: the slot stands, the health is gone.
+    sim.buildings[site].health = -4;
+    assert!(sim.is_in_range_struck(a, t));
+    assert!(
+        !sim.is_in_range(a, t),
+        "the health-gated form is what this test separates"
+    );
+    assert!(whole > 15, "the value clears the floor: {whole}");
+    assert_eq!(
+        sim.compare_target(a, t, true, false),
+        whole,
+        "a site of no health in range lost a fifth of its value"
+    );
+}
+
 /// **A candidate in another region is taken only in range**
 /// (`Object::check_target@00649e00`'s head, `docs/COMBAT.md` §86, item
 /// 1214). East Indies 8907's shape: the computer's Caravel, idle on
