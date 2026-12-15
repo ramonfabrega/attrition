@@ -51422,3 +51422,22 @@ read 1 from 13:11 and 0 at 13:36).
 
 **What it holds**: scored by `held_fought::the_fought_game_scores_as_pinned` and pinned as found by item 5266:
 whole, twelve lines on 24,001 states (`FOUGHT_SCORE`). Against run2457's war-less file the same take parts on 12,013.
+
+## run2472 — parity held out, twenty-eighth, row 16 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row016-24000.rcx`, 62,029 bytes, SHA-256
+`39b8ac112c7bb2ca8bd83fa6e861351de5e2c0c5c42fcb0bc5f8e0eccc0ca6be`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1119-africanwateringhole-cover1-clickfree-diagonal.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: 67 war packages), closing on 24,000. The row's own computer: William the Conqueror (tribe 11).
+
+The take: item 5245's line with `~/ron-golden/run2472` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 15:47:28 −05:00, exited 16:17:09 (1,782 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 11 (African Watering Hole). The seats' tribes, as declared: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2472 heldout28-row016-24000` (linked). In place, `~/ron-golden/run2472/map-11/`:
+  `gamelog_p.txt`, 5,068 bytes, SHA-256 `fc9ff72c3f1703783c7b18d0b4148259f4c2ba8379a466109bad503826f6b383`; `rontrace.log`,
+  307,036,544 bytes, SHA-256 `7a2f72f2bbe4e455e3440427aef16a7a9afe82e42d53f7f0f158908dcbb9a880`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
