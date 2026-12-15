@@ -1066,12 +1066,6 @@ pub fn block_offset(p: Pos) -> (i16, i16) {
 /// `dest_x`/`dest_y` the cell's centre, and the bits `1`, `4`, `0x20`
 /// each set or cleared by its argument.
 pub(crate) fn fill_move_order(o: &mut Order, f: &MoveFields) {
-    if crate::trace::IN_5267.load(std::sync::atomic::Ordering::Relaxed) {
-        eprintln!(
-            "PROBE5267 fill {f:?}\n{}",
-            std::backtrace::Backtrace::force_capture()
-        );
-    }
     if let Body::Move(m) = &mut o.body {
         m.dest = f.at;
         m.waypoint = f.at;
