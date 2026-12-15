@@ -41,7 +41,7 @@ impl crate::Sim {
         let s = self
             .units
             .iter()
-            .find(|u| u.owner == 2 && u.index == 7)
+            .find(|u| u.owner == 2 && u.index == 7 && u.alive())
             .map(|u| format!("{:?} pos {:?}", u.orders, u.pos))
             .unwrap_or_default();
         let mut last = LAST.lock().unwrap();
