@@ -1963,6 +1963,8 @@ was_capital_flags & (1 << A): f |= 0x10; clear the bit; (f & 0x8000 and A == fou
 new.city_flags = f;  building.damage = hits(0) − 10
 ```
 
+The Senate line is built at item 5270 (`docs/RECGAME.md` §149), *diff-backed* on row 106's 10409.
+
 On run1844 the city at (21600,25440) returns from player 3 to its
 founder, player 0, on state 13910 (item 4709). Its race is already 0.
 The hostile transfer still sets city flag `0x100`. Four linked buildings
