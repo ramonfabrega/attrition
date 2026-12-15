@@ -120,6 +120,18 @@ booking and a pass off a drain freezes at two hours (82.2 GiB freed, 109 → 191
 (50.0 GiB, the deletion Ramon's), the splitter refuses a trace log, a probe asks the binary's own sources, and the handoff's closed
 chapters moved to the section below.
 
+**At the pass of 2026-12-14** (entry 187): **checksum** — parity 221 of 224, held out 213 of 216: twenty landings closed the
+twenty-third (row 103 in seven, fifteen over two tranches), the twenty-fifth and the twenty-sixth, declared the twenty-seventh, 4 of 8
+as found, and took it to 5 (items 5242 to 5263); every game the headline counts ends on its tick, `GAME_END` 110 of 110; the pass took
+row 106 (run2469) and read rows 86 and 26: one group's `army` on four states, and one unit's target beside four aircraft's height; the
+Huge map's ten batteries read 44 of 80 as found, 28 of 40 over the last five, every one with a human who builds and never fights, and
+the pass put a human who fights to Ramon for the twenty-eighth and booked its script (item 5266); **renderer** — no seat; the pass
+drew five stills of the client at the tip, the first look since 2026-12-01, and they read as the game; no person has played the client
+since 2026-11-25; **the loop** — a pass deletes the archive's dead ranges records on its own gate's proof
+and a push deletes the lanes' merged branches on origin, each Ramon's word made a tool; thirteen gates ran 886 of the tranche's 994
+minutes, a widened booking gate 82.0 in the mean from about 58, half the suite's seconds the Huge batteries, and a tiered gate is put
+to a fresh reader; a slice test's freeze held 1,107 MiB under a ceiling of 1,024 and is held to level 3.
+
 **At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
 1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two
 batteries; twenty landings closed the twenty-first (rows 45, 65, 85 and 105 in nine) and the twenty-second, declared 6 of 8 (rows 95

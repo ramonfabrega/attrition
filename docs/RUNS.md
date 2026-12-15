@@ -51381,3 +51381,26 @@ bytes (`da 32251 db 43155`, 1,111 records changed). The take: item 5237's line
 
 **What it holds**: row 46's first leaf, item 5252's (`docs/RECGAME.md` §131), and every line's ranges from 5603 to
 the close.
+
+## run2469 — parity held out, twenty-seventh, row 106's file from 5525 to 13228 with every line's ranges (2026-12-15, the pass of 2026-12-14)
+
+`docs/audit/2026-12-14-fable-pass-twenty-fifth.md`. **What the disk could not answer**: run2462 holds row 106's sums
+alone (East Indies, age 7, the Huge map with eight seats), and its solve fit five one-byte and 960 two-byte changes
+on 5529, too many to name a leaf. The take: `tools/pass_takes.sh` (`--end-frame 24000 --allow-early-end`,
+`RNG_FROM=5525`, `RNG_MASK=0xfff`). Pool lane 1, 00:00:18 to 00:29:21 (−05:00), exit 0, receipt `last_frame` 24000,
+no relaunch; the record ends at the tracer's 20 GiB cap on frame 13228, 2.8 GB a thousand. The console was idle
+6,885 s before the launch. Disk 220 GB free before, 197 after, 215 after the split. Map 18, seed 12345.
+
+- `rontrace.ranges` 21,472,541,536 bytes in 20 pieces, SHA-256
+  `16ba4114b0a9657edfe8dc9c231a4420b5a491a84d1d6852da0b3661f7742c53`, 7,732 sets on trace frames 5525 to 13228;
+  `rontrace.log` 2,911,590,912 bytes, SHA-256 `48972b90198543d2b6d151a83991e2adb7bb75b40dd8eb70201fa0b321803d5a`,
+  and its sums file 23,337,184.
+- **Against the file's other take**: run2462 (24,001 frames shared), equal on every one.
+- **Printed** (`print_ranges … item5245-row106-24000.rcx run2469/map-18 5527 5529`): 5527 and 5528 agree on every
+  line. On 5529, 94 ranges: units records 16, 56 and 48 (who 6's two of type 299 and who 7's of type 300, aircraft)
+  read `order.air`'s `cruising_alt` 1800, 1800 and 1300 ours and 1900, 1400 and 1600 theirs; records 48, 64, 33 and
+  104 part on a figure's `end_time` and `cur_anim`; ammo record 7 lands on (55283, 26585) ours and (55338, 26468)
+  theirs.
+
+**What it holds**: row 106's first leaf, item 5255's (`docs/RECGAME.md` §134), the field row 26's leaf on 7773
+names too (run2467), and every line's ranges from 5525 to 13228.

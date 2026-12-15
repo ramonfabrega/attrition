@@ -23837,3 +23837,29 @@ change until the driver merges them.
 
 **DECISIONS 181.** `docs/audit/2026-12-10-fable-pass-twentieth.md`.
 
+
+## 2026-12-14 — the pass: the gate is what the batteries cost, and nobody has played (Fable 5.2, steering)
+
+Twenty landings closed three batteries and opened a fourth. Ramon came
+back after a week away with two deletions done on his word and five
+questions, and the pass was mostly their answers.
+
+The deletions became tools. A pass now deletes the ranges records its own
+gate proved nobody reads, and a push deletes the lane branches the trunk
+already holds. Both had waited on him for weeks because a rule said they
+were his, and both times the rule had outlived its reason.
+
+The questions had one answer under them. The loop had put all four seats
+on eight-seat games for ten batteries, each battery made every later gate
+slower, and the gate had become the whole day: 886 of 994 minutes. The
+games themselves all share one human, who builds and never marches. The
+finish line is a person playing a whole game against the computer, and no
+person had played since 2026-11-25. Nothing in the loop was looking at the
+thing it is for.
+
+So the pass recommended three things and decided none of them: a human who
+fights for the next battery, a fresh reader on the gate, and a game Ramon
+plays. He asked for no commander to be spawned, so the tranche waits for
+the talk.
+
+**DECISIONS 187.** `docs/audit/2026-12-14-fable-pass-twenty-fifth.md`.

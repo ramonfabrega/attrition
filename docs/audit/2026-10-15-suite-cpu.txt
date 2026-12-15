@@ -1,10 +1,11 @@
-# Every rondata release test's CPU alone, 2026-12-14, tools/suite_timings.py (tree 0e36af1c).
+# Every rondata release test's CPU alone, 2026-12-15, tools/suite_timings.py (tree e991462d).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 24,183 CPU-seconds and 511.23e12 instructions over 3093 tests; the host's load 1.6 at the start and 1.7 at the end.
+# Sum 25,457 CPU-seconds and 537.03e12 instructions over 3104 tests; the host's load 3.0 at the start and 2.6 at the end.
 777.06	14167.75	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_45_and_65
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 672.72	11560.56	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 663.29	12800.83	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_48_and_68
+627.45	11661.44	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_6_and_26
 615.10	11501.32	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100
 609.66	11090.04	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_85_and_105
 598.10	10510.27	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30
@@ -18,6 +19,7 @@
 398.20	7756.97	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_53_and_73
 388.08	7151.80	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92
 383.63	8918.15	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140
+366.71	7635.48	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_86_and_106
 353.12	8636.97	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152
 352.44	8335.14	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 340.78	6474.38	free::ages::the_draw_list_across_the_ages_resolves
@@ -47,11 +49,13 @@
 148.65	4234.56	diff::sample::tests::the_sample_s_lines_against_the_hook
 144.32	3295.19	diff::checksum_frames::our_lines_part_from_the_hook_s_on_their_first_frame
 143.40	3854.05	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_5_and_25
+141.96	3113.62	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_46_and_66
 140.05	3621.66	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_13_and_33
 139.31	3667.69	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_128_and_148
 132.88	3441.48	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_95_and_115
 121.72	3236.30	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_138_and_158
 108.24	2466.46	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_93_and_113
+105.54	2781.20	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_126_and_146
 100.05	2424.64	diff::held_out::tests::the_fifth_held_out_games_score_as_pinned
 94.77	2294.89	diff::held_out::tests::the_second_held_out_games_score_as_pinned
 91.44	2171.43	diff::held_out::tests::the_fourth_held_out_games_score_as_pinned
@@ -97,6 +101,7 @@
 19.01	449.25	diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting
 18.93	275.64	mapgen::tests::east_indies_s_group_tail_is_the_traced_stream_and_7861_to_7870
 18.76	412.82	diff::start::by_size::tests::a_built_lobby_is_the_size_s_extent_and_seats
+18.75	323.84	diff::held_out::tests::row_86_s_army_on_a_shared_index_walks_and_normalizes_the_record_on_run2466_s_ranges
 18.71	426.62	diff::checksum_lines::candidates::word_packets_3
 18.57	271.09	mapgen::tests::east_indies_s_values_are_the_traced_stream_and_7937_and_7945
 18.33	412.63	diff::start::by_size::tests::the_census_of_the_fifteen_maps_at_the_six_sizes
@@ -264,6 +269,7 @@
 9.30	193.42	diff::second::tests::run589_s_word_frame_is_widened_whole
 9.21	195.29	diff::persian_classical_pair::persian_classical_pair_first_parting
 9.21	165.80	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
+9.13	172.77	diff::held_out::tests::row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges
 9.03	207.87	diff::held_out::tests::row_97_s_anti_air_round_leaves_from_the_stored_z_on_run2064
 9.03	192.27	diff::held_out::tests::row_93_s_flak_dies_by_a_sniper_with_the_sabotage_s_death_on_run1799_s_ranges
 9.01	192.28	diff::second::tests::run588_s_word_frame_is_widened_whole
@@ -386,6 +392,7 @@
 4.86	104.22	diff::checksum_lines::packets::lakota_pair_packets
 4.86	102.79	diff::held_out::tests::row_83_s_flamethrower_burns_citizens_out_of_a_garrisoned_city_on_run1784_s_ranges
 4.84	111.38	diff::held_out::tests::the_eleventh_held_out_eight_are_the_rows_the_rule_names_seated_and_building
+4.82	117.84	diff::held_twenty_seventh::tests::the_twenty_seventh_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.81	101.11	diff::audit::mongol_classical_pair_corrections_change_nothing
 4.80	83.78	diff::audit::egyptian_classical_pair_corrections_change_nothing
 4.79	99.73	diff::checksum_lines::packets::mongol_classical_pair_packets
@@ -2574,6 +2581,7 @@
 0.01	0.30	diff::held_twenty_fifth::tests::the_twenty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.29	diff::held_twenty_fourth::tests::the_twenty_fourth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.30	diff::held_twenty_sixth::tests::the_twenty_sixth_s_files_carry_the_declared_lobby_and_orders
+0.01	0.29	diff::held_twenty_seventh::tests::the_twenty_seventh_s_files_carry_the_declared_lobby_and_orders
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.02	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 0.00	0.03	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -3094,3 +3102,6 @@
 0.00	0.03	diff::held_twenty_sixth::tests::residue_18_s_eight_are_the_twenty_sixth_s_rows
 0.00	0.03	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_twenty_sixth::tests::the_twenty_sixth_s_files_are_minted
+0.00	0.03	diff::held_twenty_seventh::tests::residue_6_s_eight_are_the_twenty_seventh_s_rows
+0.00	0.03	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_twenty_seventh::tests::the_twenty_seventh_s_files_are_minted
