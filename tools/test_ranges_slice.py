@@ -48,6 +48,9 @@ def hexs(text):
     return text.encode().hex()
 
 
+TEST_LEVEL = 3
+
+
 class Case(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -59,6 +62,15 @@ class Case(unittest.TestCase):
         self.record.write_bytes(self.bytes)
         self.audit = self.dir / 'audit'
         self.audit.mkdir()
+        # No test here compresses at the tool's own level. `zstd -T0 -19
+        # --long=31` fed from a pipe holds 1,107 MiB whatever it is fed
+        # (4,000 bytes, measured 2026-12-15; 138 at level 3), the offline
+        # step's ceiling is 1,024, and its sampler looks every two seconds:
+        # a default-level freeze of a 40-byte record killed three of lane
+        # 5260's eight gates and no booking gate (DECISIONS 187 §4).
+        real = freeze.freeze
+        freeze.freeze = lambda record, level, also=(): real(record, min(level, TEST_LEVEL), also)
+        self.addCleanup(setattr, freeze, 'freeze', real)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -161,6 +173,8 @@ class Slice(Case):
         self.rows(('body', self.record, 1))
         self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(self.run_quiet(freeze.main, [str(self.record)])[0], 0)
+        self.assertIn(f'"-{TEST_LEVEL}"', freeze.frozen(self.record).read_text(),
+                      "a test's freeze at the tool's default level is a gibibyte of zstd under a 1,024 MiB ceiling")
         code, out = self.run_quiet(slicer.main, ['--audit', str(self.audit), '--write', '--max-share', '1'])
         self.assertEqual(code, 0, 'nothing new is asked')
         self.assertIn('nothing new', out)

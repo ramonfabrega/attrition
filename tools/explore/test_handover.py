@@ -253,6 +253,31 @@ class PushTests(unittest.TestCase):
             self.assertIn('gate-book-a gated green', lines[0])
             self.assertIn('1 commit(s) past it', lines[1])
 
+    def test_a_push_prunes_the_lanes_the_trunk_holds_and_no_other_branch(self):
+        """DECISIONS 187 §3: a merged lane's branch goes at the push; one
+        whose commits the trunk lacks, one under a worktree and Astra's stay."""
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.repo(d)
+            base = git('rev-parse', 'origin/main')
+            for name in ('worktree-att-1', 'worktree-att-3', 'codex/merged'):
+                git('push', '-q', 'origin', f'{base}:refs/heads/{name}')
+            git('worktree', 'add', '-q', '-b', 'worktree-att-3', os.path.join(d, 'lane3'), base)
+            git('checkout', '-q', '-b', 'worktree-att-2')
+            git('commit', '-q', '--allow-empty', '-m', 'a landing the trunk does not hold')
+            git('push', '-q', 'origin', 'worktree-att-2')
+            git('checkout', '-q', 'integration')
+            code, _ = handover.push_gated(self.log(d, 'gate-book-a.log', git('rev-parse', 'HEAD')), cwd=work,
+                                          integration='integration')
+            self.assertEqual(code, 0)
+            line = handover.pruned_line(cwd=work)
+            self.assertIn('1 merged lane branch(es) deleted', line)
+            self.assertIn('1 stand under a worktree', line)
+            self.assertIn('left for a person: worktree-att-2', line)
+            left = git('for-each-ref', '--format=%(refname:strip=3)', 'refs/remotes/origin').split()
+            self.assertNotIn('worktree-att-1', left)
+            for name in ('worktree-att-2', 'worktree-att-3', 'codex/merged', 'main', 'integration'):
+                self.assertIn(name, left)
+
     def test_a_red_log_a_lane_s_and_one_in_flight_push_nothing(self):
         with tempfile.TemporaryDirectory() as d:
             work, git = self.repo(d)

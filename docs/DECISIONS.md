@@ -12664,10 +12664,11 @@ move.
    beside a library lane of 1,557 s and off the gate's critical path. The
    reading found `Gpu::new` building seven modules and the naga test
    validating five; one list now serves both.
-9. **The merged branches on origin are Ramon's to delete**, or his to
-   allow: 65 stood, and the classifier refuses a session the delete. The
+9. ~~**The merged branches on origin are Ramon's to delete**, or his to
+   allow~~: 65 stood, and the classifier refuses a session the delete. The
    line is in the pass's record; he ran it during the pass and the 65 are
-   gone.
+   gone. **Allowed, 2026-12-14** (entry 187 §3): the driver's push deletes
+   a lane's merged branch on origin.
 
 **Not established:** what the host's load was made of; whether twelve
 hours is the right age (it over-keeps a few GiB at most); how many of
@@ -22267,8 +22268,9 @@ each to its recorded SHA-256; three lanes' gates read them cut short).
    tests that read the batteries' takes, so its unread list overstates. The
    next whole gate's audit is the candidate list; the candidates are
    quarantined (moved aside, not deleted) and a second whole gate with
-   `--require-fixtures` proves nothing reads them; the deletion is Ramon's
-   word (the procedure of 2026-12-04). The ranges takes of rows now whole
+   `--require-fixtures` proves nothing reads them; ~~the deletion is Ramon's
+   word~~ (the procedure of 2026-12-04; **the deletion is the proving
+   gate's since 2026-12-14**, entry 187 §2, `tools/archive_reap.py`). The ranges takes of rows now whole
    (run2415, run2419, run2433, run2434, run2444, run2445; about 40 GB) are
    the likeliest, and some older tests read a ranges run by number.
 
@@ -22370,8 +22372,10 @@ of second names of the filed takes' own files and 11.1 GiB of its own.
   left in place, and none of an open row's own takes (runs 2420, 2443,
   2446, 2455, 2456). The pass's whole gate with `--require-fixtures` is
   the proof that no test reads them.
-- **The deletion is Ramon's word.** Each is a row now whole, and each
-  comes back by one take of its recording, which stays.
+- ~~**The deletion is Ramon's word.**~~ Each is a row now whole, and each
+  comes back by one take of its recording, which stays. **Deleted on his
+  word, 2026-12-14, and the word is the rule's from then** (entry 187
+  §2): a pass deletes what its own whole gate proved unread.
 - **The inventory exits 0, the first pass in six**: the archives 122.9
   GiB of 140 and the project 198.9 of 220, from 255.2 and 331.0 at the
   pass's start. The quarantine stands outside the count; with it they read

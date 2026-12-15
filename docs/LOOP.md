@@ -481,10 +481,10 @@ went out a minute before its gate and `origin/main` stood red for seven;
 Loop 3997: a drain pushed a tip whose whole gate was red, its check keyed
 on the harness's exit line; never `ccc push`, parked 1742, 1492) —
 `ccc rm <ref>` — a worker pushes its branch and `ccc rm` deletes
-only the worktree and the local branch: **the merged branches on origin
-are Ramon's to delete or to allow** (DECISIONS 129 §9; the classifier
-refuses a session the delete, `[Git Destructive]`, Loop 3848), and the
-pass's record carries their count for him — never a
+only the worktree and the local branch: **the push deletes the lanes'
+merged branches on origin** (its `Pruned:` line, `tools/prune_origin.py
+--lanes`; DECISIONS 187 §3, Ramon's word) and no hand does: one took a
+branch the trunk did not hold yet — never a
 raw `git merge`, never a hand-rolled reap, **no
 spawn and no `ccc update` between the merge and its booking commit** (the
 tree is red in that window), and **nothing under `docs/` is edited while

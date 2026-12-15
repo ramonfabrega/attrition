@@ -44,7 +44,8 @@ act reaps the old one. No pane is typed into and no row rests.
       origin, and both are read back. It refuses a log that does not end
       `gate exit 0` on a green receipt, a lane's log, and a commit off
       HEAD's line. HEAD may be past the gated commit; what is past it
-      stays here until its own gate.
+      stays here until its own gate. Then the lanes' branches the trunk
+      now holds are deleted on origin (`Pruned:`, `tools/prune_origin.py`).
 
 The driver's two lines (`docs/DECISIONS.md` entry 135). The tranche of
 2026-11-14 and 15 booked fifty landings without a pass against a backstop
@@ -272,6 +273,30 @@ def push_gated(log, cwd=None, integration=INTEGRATION, remote='origin'):
     if ahead not in ('', '0'):
         lines.append(f'Pushed: HEAD is {ahead} commit(s) past it; they stay here until a gate of their own')
     return 0, lines
+
+
+def pruned_line(cwd=None):
+    """The `Pruned:` line of a push: the lanes' branches `origin/main` now
+    holds, deleted on origin (`tools/prune_origin.py --lanes`; DECISIONS 187
+    §3, Ramon's word of 2026-12-14). A lane pushes its branch so a landing
+    survives a reaped tree, the merge is local, and the reap takes the local
+    branch alone: 535 stood on origin, and a driver deleting by hand took
+    one whose commits the trunk did not hold yet. Here the test is the
+    tool's: an ancestor of `origin/main` as just pushed, no worktree on it,
+    the delete leased on the tip read. It never changes the push's exit."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import prune_origin
+    try:
+        code, gone, kept = prune_origin.prune(cwd, yes=True, only=prune_origin.LANES)
+    except (subprocess.CalledProcessError, OSError) as e:
+        return f'Pruned: the lanes\' branches on origin could not be read ({e}); nothing deleted'
+    unmerged = sorted(n for n, why in kept if why == 'not merged into origin/main')
+    live = sum(1 for _, why in kept if why == 'checked out in a worktree')
+    tail = (f"; {live} stand under a worktree" if live else '') + \
+           (f"; not merged and left for a person: {', '.join(unmerged)}" if unmerged else '')
+    if code:
+        return f"Pruned: the delete of {len(gone)} merged lane branch(es) exited {code}; nothing deleted{tail}"
+    return f"Pruned: {len(gone)} merged lane branch(es) deleted on origin{tail}"
 
 
 def pushed_line(tip, greens, branch):
@@ -583,6 +608,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.verb == 'push':
         code, lines = push_gated(args.log)
+        if code == 0:
+            lines.append(pruned_line())
         print('\n'.join(lines))
         return code
     if args.verb == 'check':
