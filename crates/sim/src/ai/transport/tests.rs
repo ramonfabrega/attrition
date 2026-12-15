@@ -288,6 +288,68 @@ fn a_transport_at_its_oil_platform_dies_and_hands_in_its_passenger() {
     assert!(f.sim.units[ship].alive());
 }
 
+/// **A unit leaving a platform aboard a new boat clears its disc at the
+/// point it went in at** (item 5263, `docs/RECGAME.md` §142):
+/// `remove_from_inside@006480f0` writes `inside_up` −1 and paints the disc
+/// there (`add_to_world`), and `insert_inside@00647e90`'s
+/// `remove_from_world` clears it, so a bit another unit left in that disc
+/// is gone. Row 103's 18653: Citizen `3/172` goes aboard `3/14`, and theirs
+/// clears (816, 1253) and (816, 1254).
+///
+/// Made to fail by taking the paint and the clear out of
+/// `come_out_by_barge`: the stained bit stands.
+#[test]
+fn a_unit_out_of_a_platform_by_barge_clears_its_disc_where_it_went_in() {
+    let mut f = fix();
+    let b = barge(&mut f.sim);
+    f.sim.tables.unit_types[b].cols.carry = 1;
+    let platform = f.sim.add_build_type(BuildType {
+        ident: Ident::OilPlatform,
+        x_size: 4,
+        y_size: 4,
+        flags: flags::parse("igbe"),
+        hits: 500,
+        ..BuildType::default()
+    });
+    let site = place_dock(&mut f.sim, 1, platform, tile_pos(40, 16));
+    f.sim.activate(site, false, true);
+    // `BLOCK_RADIUS 1`, a Citizen's: `coll_size` 1.
+    f.sim.tables.unit_types[f.citizen].combat.block_radius = 48;
+    let rider = unit(&mut f.sim, 1, f.citizen, tile_pos(30, 14));
+    assert_eq!(f.sim.coll_size(rider), 1, "the citizen holds a disc");
+    let boat = unit(&mut f.sim, 1, b, tile_pos(38, 16));
+    f.sim.board(rider, boat);
+    f.sim
+        .add_gather_order(boat, site, crate::orders::QueuePos::New, false);
+    f.sim.work(boat, 0);
+    assert_eq!(
+        f.sim.units[rider].inside,
+        Some(site),
+        "seated in the platform"
+    );
+    // Another unit's bit, left in the rider's disc while it sat inside.
+    let went_in = f.sim.units[rider].movement.body.pos;
+    let (ux, uy) = (
+        went_in.x.div_euclid(crate::ids::scale::UNITS_PER_UCELL),
+        went_in.y.div_euclid(crate::ids::scale::UNITS_PER_UCELL),
+    );
+    f.sim.movement.coll.set(ux, uy + 1, true);
+    let fresh = f
+        .sim
+        .transport_boat(1, b, f.sim.buildings[site].pos)
+        .expect("a free object number");
+    assert!(f.sim.come_out_by_barge(rider, site, fresh), "aboard");
+    assert_eq!(f.sim.units[rider].inside_unit, Some(fresh));
+    assert!(
+        !f.sim.movement.coll.get(ux, uy + 1),
+        "the disc at the point it went in at is cleared"
+    );
+    assert!(
+        !f.sim.movement.coll.get(ux, uy),
+        "and nothing of it is left painted"
+    );
+}
+
 /// A barge type, so `cast_transport` has something to build.
 fn barge(sim: &mut Sim) -> usize {
     let mut t = UnitType {
