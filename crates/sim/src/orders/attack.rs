@@ -831,6 +831,12 @@ impl Sim {
                         || self.poor_target(me, target)
                 }
             };
+            if std::env::var_os("RON_PROBE_5264").is_some()
+                && self.units[u].owner == 3
+                && self.units[u].index == 209
+            {
+                eprintln!("PROBE5264 f{} research={research} target={target:?} mandatory={mandatory}", self.frame);
+            }
             if research {
                 match self.find_new_target(u, false) {
                     None => return false,
