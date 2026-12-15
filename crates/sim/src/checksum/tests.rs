@@ -1322,7 +1322,8 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     assert!(!sim.has_at_least_units(3));
 
     // In-place harness mutation of a building's slot index followed by
-    // `Sim::setup()` must invalidate derived caches so lookups match the scan.
+    // `Sim::setup()` must invalidate derived caches so lookups match the scan,
+    // including while `object_slots.in_tick` is active.
     let old_b_index = sim.buildings[b0].index;
     let new_b_index = old_b_index + 5;
     sim.buildings[b0].index = new_b_index;
@@ -1334,6 +1335,14 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
         Some(crate::combat::Obj::Building(b0))
     );
     sim.tick();
+    sim.roster.object_slots.in_tick = true;
     assert_eq!(sim.building_holding(0, old_b_index), None);
     assert_eq!(sim.building_holding(0, new_b_index), Some(b0));
+    assert_eq!(sim.unit_by_o(0, 0), Some(u_foot));
+    sim.roster.object_slots.in_tick = false;
+    // Out-of-tick direct owner mutation without `Sim::setup()` still reads the
+    // live vector via the linear fallback.
+    sim.units[u_foot].owner = 1;
+    assert_eq!(sim.unit_by_o(0, 0), None);
+    assert_eq!(sim.unit_by_o(1, 0), Some(u_foot));
 }

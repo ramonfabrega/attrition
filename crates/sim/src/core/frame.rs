@@ -573,6 +573,7 @@ impl Sim {
         // `Game::do_frame`, after the increment: the stray-road sweep
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
         self.scan_and_kill_stray_roads();
+        self.roster.object_slots.in_tick = false;
         events
     }
 

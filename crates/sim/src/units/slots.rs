@@ -51,6 +51,7 @@ pub struct ObjectSlots {
     pub(crate) units_len: usize,
     pub(crate) buildings_len: usize,
     pub(crate) ready: bool,
+    pub(crate) in_tick: bool,
 }
 
 impl std::fmt::Debug for ObjectSlots {
@@ -271,6 +272,7 @@ impl Sim {
     /// Synchronize the O(1) `objects[who][o]` slot table at `Sim::tick` entry.
     pub(crate) fn sync_object_slots(&mut self) {
         let s = &mut self.roster.object_slots;
+        s.in_tick = true;
         if s.ready && s.units_len == self.units.len() && s.buildings_len == self.buildings.len() {
             return;
         }

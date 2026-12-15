@@ -334,7 +334,8 @@ impl Sim {
 
     pub fn unit_by_o(&self, who: Player, o: i16) -> Option<usize> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
@@ -365,7 +366,8 @@ impl Sim {
     /// until `Objects::find_free` hands the number on.
     pub(crate) fn object_holding(&self, who: Player, o: i16) -> Option<crate::combat::Obj> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
@@ -394,7 +396,8 @@ impl Sim {
     /// backed by `object_slots` when synchronized.
     pub(crate) fn unit_holding(&self, who: i32, o: i32) -> Option<usize> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
@@ -419,7 +422,8 @@ impl Sim {
     /// backed by `object_slots` when synchronized.
     pub(crate) fn building_holding(&self, who: Player, o: i16) -> Option<usize> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
