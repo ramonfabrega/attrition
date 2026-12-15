@@ -13661,19 +13661,108 @@ The halt `close` now runs on the record (`form` −1, the members' orders) agree
 `form` was already −1. Army 1, left listing a record that names nobody, agrees on every line to 11481, but which of
 its later turns read the record was not traced.
 
-## 145. Reserved for the next item on the parity track
+## 145. The batteries' human, who fights: a war rule, walked, on the twenty-seventh's row 6 (item 5266)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Why.** Every battery's human (`held_out::building_orders`, §124's) builds, trains and researches and never marches:
+in 224 games no person's army had marched on a computer (DECISIONS 187 §6). This section is an instrument, not a
+row: the rule, its orders on one game, that game played by the original and scored as found. Whether a battery uses
+it is Ramon's.
 
-## 146. Reserved for the next item on the parity track
+**The rule** (`crates/rondata/src/diff/held_fought.rs`). From round 20 (frame 12,000, the half of a 24,000-frame
+game) to the last, each round, beside the building human's three orders:
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+- **The muster** (`muster_order`), on `600 r + 12`, while slot 0 has no trainer. The attacked script's chain
+  (`docs/CLIENT_INPUT.md` §8): while no building type trains a soldier, The Art of War (`TypeIndex` 572, the
+  Barracks' `PREQ0`) is queued at the lowest-numbered building that queues it; once one does, the lowest such type
+  is placed by slot 0's highest-numbered Citizen in no building, on the building rule's site test (`PLACE_REACH` 24
+  tiles from the capital, `PLACE_SPACING` 5 from every building of slot 0's, our placement check clear).
+- **The levy** (`levy_orders`), on `600 r + 12, 14, 16, 18`: each finished (`active`) building that trains a soldier
+  queues one of each soldier type it trains, rotated by round, at most four packages (`queue_up`, num 1).
+- **The march** (`war_order`), on `600 r + 20`: slot 0's soldiers in no building or unit, the 50 lowest-numbered,
+  grouped and attack-moved (`move_to`, `orders` 2, `ATTACK_TO`, `queued` 2, `form`/`width` −1) on the live city of a
+  leader slot 0 is at war with (`is_enemy`) nearest the soldiers' integer mean position.
+- **A soldier** (`is_soldier`): a land type with a base attack, no worker, and none of attrition's exempt, supply or
+  trader kinds.
+
+**Walked, not read off the start.** The builds are read off the start; the war cannot be, because its soldiers are
+the ones the game has trained. `fought_orders` walks `checksum::playback`'s way (the file's start and frame-0
+package, each package pushed on its frame and applied before the tick) and reads each order off the state its frame
+lands on. The file is the same on both sides by construction; where the walks part before a round, the original
+plays our order on its own state. Every package before 12,012 is row 6's twenty-seventh file's, whose take
+(run2457) is whole to 24,001.
+
+**On row 6** (`FOUGHT_WAR`, 65 packages, digest `0x14fa4f4e7d8476d2`): The Art of War at the Library `0/2005` on
+12,012; the Barracks (427) placed by Citizen `0/30` at (48480, 9312) on 12,612; the levies from 13,212 (`TypeIndex` 82,
+132 and 170); **nine marches**, 15,020 to 19,820, of 3, 6, 9, 4, 4, 6, 6, 6 and 3 soldiers, every one on
+the city at (25440, 9312). The rounds 12,020 to 14,420 march nothing (no soldier yet), and 20,420 to 23,420 nothing
+(no soldier standing): the levy does not outrun the losses. Between rounds 17 and 36 the kinds' `toggled` has the
+computers' AI off (§124's human, unchanged).
+
+**Seen red**: `tools/mutate.py` turning `ATTACK_TO` 2 into 1 (a plain move): `mutation: held`, with
+`the_fought_human_s_war_on_row_6_is_the_walk_s` red on "the war our walk reads".
+
+**The take, scored as found** (run2470, 1,736 s, lane 1, no relaunch): **whole**, all twelve lines on all 24,001
+states, the game not over (`FOUGHT_SCORE`). The original researched, built, levied and marched as our walk did, and
+every soldier the marches lost died on the same state on both sides. **The control**: the same take against row 6's
+war-less file (`item5245-row006-24000.rcx`, `score_recording`) parts builds and leaders on 12,013 (the research sent
+on 12,012), units, guys and world on 12,064, groups on 12,150, cities on 12,201, goods on 13,335, ammo on 13,258,
+items on 14,730 and deaths on 14,933; walls hold. The agreement is the war's, not a blind line's.
+
+**The count.** `Orders parity:` counts the fought game as its twenty-eighth file (`orders_counts`): 27 of 27 → **28
+of 28 taken whole, of 28** (`ORDERS_LINE`).
+
+**What is not established.**
+
+- What a fighting human finds on another lobby: one game is whole, and none of its marches took a city.
+- Whether the levy should mass before it marches; the rule marches what stands each round, as a trickle.
+- Whether `queue_up` with `num` above 1 walks as the original does: the levy uses 1, the batteries' proven arm.
+
+## 146. Row 26 from 8026: the chase review asks its range from a stale `orders_x` (item 5267, the first act)
+
+*Item 5267, run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges and log. Opus 5.5. The first act
+only: the build is named, not landed.*
+
+**The unit.** `2/7`, TypeIndex 131, a land unit (`must_walk` 1), the one member of group 140. On state 8024 it is
+inside `2/63` (`inside_up` 63). Tick 8024 puts it ashore with two orders, equal on both sides on state 8025: a transit
+`MOVE_TO` (flags 1, `dest` 1) to (9336, 22248), and under it `ATTACK` (type 10) on `4/56` (TypeIndex 50, uid 474, a
+gatherer at (8352, 21423)), `new_ord` 1. It has a fresh 35-step path. `orders_x/orders_y` still read the unit's own
+point (13224, 47352).
+
+**The draws do not part.** On tick 8025 both sides make 3,666 game-stream draws, and aligned by site all 3,666 agree
+(theirs from run2467's log cut with `tools/trace/cut.py`, ours from item 5254's draw probe). The parting is a
+decision that draws nothing.
+
+**The direction is ours.** Ours rewrites the transit leg during `2/7`'s own visit, between the marks `unit 2/7` and
+`unit 2/8`. The chain is `Sim::work` → `check_target_path_steps` (the unit arm) → `add_move_order(7512, 22632)`, from
+`find_attack_pos`. Ours' answers on that review: the target fleeing (heading 1031929856, bearing −122159104,
+`e` 0xc4ca0000, `flanking` 2, moving), out of reach on the plain radius, on the map, and **out of reach from
+`orders_pos`, which still holds (13224, 47352)**. Theirs keeps the leg and steps the unit along it.
+
+**The term.** `(8025 + 7) & 15 == 0`, so tick 8025 is `2/7`'s sixteen-frame review. `Unit::work@0060d180:161`–`:168`
+takes the review's action by calling `update_action` inside the gate, and `update_action` writes `orders_x/orders_y`
+from the leading transit legs, here (9336, 22248). `check_target_path@005e22d0` then asks
+`ObjectData::is_in_range@006486b0` from `+0x70`/`+0x74` (`5e2553`–`5e2561`), about 1,300 from the target. Ours'
+`check_target_path_review` (`orders/think.rs`) takes the action from `action_of`, which writes nothing, and its
+`update_action` runs after the review. So its range test asks from where the unit stood when it was unloaded, 26,000
+away. The decompile prints the call's fifth argument as a stale `ecx`. `is_in_range@006486b0` never reads it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 8026 | units 7 (`2/7`) | `order.move` x, y | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `order.move` `dest`, `dest_x`, `dest_y` | 0, 7512, 22632 | 1, 12408, 46824 |
+| 8026 | units 7 (`2/7`) | `order.move` `off_x`, `off_y` | 600, 360 | 120, 744 |
+| 8026 | units 7 (`2/7`) | `orders_x`, `orders_y` | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `path.length` | 31 | 35 |
+| 8026 | units 7 (`2/7`) | `x`, `y` | 13224, 47352 | 13201, 47338 |
+
+`off` is each point's remainder in its 0x300 block, so the offsets follow the points.
+
+**The build, not landed.** `check_target_path_review` takes its action through `update_action` on the review's phase,
+before the group-leader test, as `Unit::work:158`–`:197` orders them. The killer: a unit with a transit leg ending in
+reach of a fleeing target, `orders_pos` stale, on its review frame; it keeps the leg.
+
+**What is not established.** Whether `update_action` inside the gate changes any other review is not read. The head
+test `vslot +0x10 != 0x12` beside the leader test (`:189`) has no counterpart in ours.
 
 ## 147. Parity held out, twenty-seventh: row 106 from 10219, a push kills its member off the seat on its index that lists it (item 5268)
 

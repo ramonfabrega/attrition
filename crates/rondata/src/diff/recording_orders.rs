@@ -615,7 +615,8 @@ pub(crate) const SCORES_ORDERS: [Option<FirstScore>; 27] = [
 /// **Orders parity: whole of taken** — the files whole on every line and
 /// state of their window, and the files taken with the sums hook.
 #[cfg(test)]
-pub(crate) const ORDERS_LINE: (usize, usize) = (27, 27);
+/// Item 5266: (27, 27) → (28, 28), the fought game (run2470) whole.
+pub(crate) const ORDERS_LINE: (usize, usize) = (28, 28);
 
 #[cfg(test)]
 use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
@@ -623,16 +624,25 @@ use super::held_out::{First, FirstScore, Score, held_verdict, whole_now};
 /// The line as the handoff prints it.
 #[cfg(test)]
 pub(crate) fn orders_line() -> String {
-    let taken = SCORES_ORDERS.iter().flatten().count();
-    let whole = SCORES_ORDERS
-        .iter()
-        .flatten()
-        .filter(|p| whole_now(p))
-        .count();
+    let (whole, taken) = orders_counts();
     format!(
         "Orders parity: {whole} of {taken} taken whole, of {}",
-        ORDERS.len()
+        ORDERS.len() + 1
     )
+}
+
+/// **The files whole and taken**: step 4's twenty-seven and, since item
+/// 5266, the fought game (`held_fought`, a person's army against a
+/// computer), the twenty-eighth.
+#[cfg(test)]
+pub(crate) fn orders_counts() -> (usize, usize) {
+    let pins = || {
+        SCORES_ORDERS
+            .iter()
+            .chain(std::iter::once(&super::held_fought::FOUGHT_SCORE))
+            .flatten()
+    };
+    (pins().filter(|p| whole_now(p)).count(), pins().count())
 }
 
 #[cfg(test)]
@@ -818,13 +828,7 @@ mod tests {
     /// The line, from the pins alone.
     #[test]
     fn the_orders_line_reads_as_pinned() {
-        let taken = SCORES_ORDERS.iter().flatten().count();
-        let whole = SCORES_ORDERS
-            .iter()
-            .flatten()
-            .filter(|p| whole_now(p))
-            .count();
         eprintln!("{}", orders_line());
-        assert_eq!((whole, taken), ORDERS_LINE, "ORDERS_LINE");
+        assert_eq!(orders_counts(), ORDERS_LINE, "ORDERS_LINE");
     }
 }

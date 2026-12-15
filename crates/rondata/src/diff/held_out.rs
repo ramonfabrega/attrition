@@ -990,13 +990,13 @@ pub(crate) const FIFTEENTH_ROUND_LAST: i32 = FOURTEENTH_ROUND_LAST;
 
 /// The rule's reach for a round's building site: tiles from the capital's.
 #[cfg(test)]
-const PLACE_REACH: i32 = 24;
+pub(crate) const PLACE_REACH: i32 = 24;
 
 /// The least distance, in tiles on either axis, between two of the human's
 /// own sites (§9's Farm and every round's): its buildings are named apart
 /// on the start, so one round's site does not cover another's.
 #[cfg(test)]
-const PLACE_SPACING: i32 = 5;
+pub(crate) const PLACE_SPACING: i32 = 5;
 
 /// The end of the technologies a hall researches (`0x275`, where the
 /// spells start; `BuildOut::make_options`' research loop).
