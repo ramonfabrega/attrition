@@ -2986,7 +2986,7 @@
     },
     "free::ages::the_draw_list_across_the_ages_resolves": {
       "elapsed": 34.1,
-      "rss_bytes": 2684354560,
+      "rss_bytes": 5368709120,
       "cpu": 4
     },
     "gamelog::tests::a_group_move_order_carries_both_bases_and_names_its_leader": {

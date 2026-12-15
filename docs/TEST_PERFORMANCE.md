@@ -1162,5 +1162,17 @@ Two passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   `diff::game_end` **261.1 → 82.0 s**, `free::ages` **140.3 → 34.1 s**,
   `lobby::tests::the_page_starts_every_lobby_on_disk` **121.8 → 88.68 s**
   (RSS **1.86 → 0.62 GB**), `diff::coverage` under `RON_VERIFY_ORACLE=1` (cold)
-  **259.5 → 222.8 s**. Whole required-fixture gate verdict pending (recorded
-  after `gate_run.sh`).
+  **259.5 → 222.8 s**. On the whole required-fixture gate
+  (`gate-neon-pass2b-1215.log` on `0bd3a3614`, 8 threads, shared host under
+  heavy load `20.6 → 11.0` with 3 commander lanes and 2 Wine traces): **7,940 of
+  7,941 tests passed** (269,265 fixture requests, 0 missing; all 224 parity
+  games held under the `BinaryHeap` A\* pathfinder), leases dropped **2,012 →
+  564**, unique `rondata` processes **~1,975 → 528**, `sum proc elapsed`
+  **10,241.8 → 5,412.9 s** (`sum cpu` **7,370.8 s**), `guard` **7.3 → 4.5 min**,
+  `release` **27.0 min** under contention (`diff::coverage` **2,082.7 → 1,919.1
+  CPU s**, `diff::game_end` **858.7 → 801.2 CPU s**). The sole failure was a
+  memcap kill on `free::ages` (`3871 / 3840 MiB`) from underestimating its new
+  profile `rss_bytes`; raising that row to 5.0 GiB (`5120 / 7680 MiB`) passed
+  `free::ages` in **33.58 s** (`4,394 MiB` peak) and the unreached `clock` step
+  under `--drain` (`p99 17.669 ms`, `314 MiB` peak) with all guards green
+  (combined validation; quiet-host whole gate owed at `steer` settlement).
