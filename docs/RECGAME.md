@@ -13856,12 +13856,58 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 150. Reserved for the next item on the parity track
+## 150. Row 26 from 22,747: a Stealth Bomber is no ground searcher's target (item 5271)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5271, the take §148 owed and the build it named. Run2458's file (`item5245-row026-24000.rcx`) against run2480's
+ranges. Opus 5.5.*
+
+**The take.** run2480: item 5254's line with `RNG_FROM=22743` and `RNG_MASK=0xdfb`, every line the score parted on
+(the scorer's `one take for every parted line`), `--end-frame 24000 --allow-early-end`. Its ranges reach 24,000.
+
+**The first parting, state 22747** (`print_ranges … run2480/map-18 22745 22748`). Builds record 2054 is the SAM
+Installation `1/2054` (type 525, `buildingrules.xml` row 111) at (56448, 39744). In ours it takes a near target and
+starts its recharge. Theirs takes none:
+
+| record | field | ours before | theirs |
+|---|---|---|---|
+| builds 2054 (`1/2054`) | `near_o`, `near_who` | 165, 5 | −1, −1 |
+| builds 2054 (`1/2054`) | `recharging` | 1 | 0 |
+
+The target is `5/165`, TypeIndex 306 (`unitrules.xml` row 256), the **Stealth Bomber**, domain Air. It flies at
+(60054, 38714), `z` 1581, under an air attack order on `1/2027`. **The direction is ours.** Ours acquired the target,
+and theirs refused it.
+
+**The build.** `ObjectData::valid_target_const@006472c0`, the decompile's lines 111–120 (the listing's `0064756b`). On
+a domain-2 (air) target that is not a helicopter, the target's `is(0x132, 0)` is read, and 0x132 is 306. When it
+answers, a searcher whose own type's `domain` (`+0x218`) is not 2 and for which `ObjectData::can_carry@00646c40(this,
+AIR)` does not answer is refused. That arm sat as a `SEAM` in `Sim::valid_target_const`'s air ladder
+(`crates/sim/src/combat/fight/target_valid.rs`), and `docs/COMBAT.md` §61.5 listed it as not established. It is built
+there now, ahead of the plane ladder. `is(0x132, 0)` is the non-strict line test (`Sim::air_line_is`), as `is(0x130)`
+is the Bomber's. `can_carry(AIR)` is `Sim::object_can_carry_air`: a unit answers through `unit_can_carry_air`
+(`is(AIRBASE, 1) || is(AIRCRAFTCARRIER, 1) || is(MISSILESILO, 1)` on its type), and a building answers by its line's
+Airbase or Missile Silo.
+
+**The value diff, state 22747** (`print_ranges … run2480/map-18 22745 24000` with the arm built). `1/2054`'s
+`near_o`, `near_who` and `recharging` read −1, −1 and 0 on both sides. **0 ranges differ on states 22745 to 24000.** By
+its sums (`score_recording … run2458/map-18`), **row 26 is whole**: all twelve lines agree on 24,001 of 24,001 states.
+`repin_held.py --row 26 --write` re-pinned it.
+
+**The killer.** `combat::fight::tests::a_stealth_bomber_is_no_ground_searcher_s_target`. A SAM (a building, Land,
+`ANTI_AIR`), a flak unit and a Fighter each ask about a Stealth Bomber and a Bomber. The SAM and the flak take the
+Bomber alone, and the Fighter takes both. `tools/mutate.py` turned the line test off (`&& false`) and got
+`mutation: held — zsh exited 101`, with the killer failing on "the SAM" (`[true, true]` against `[false, true]`).
+
+**What is not established.**
+
+- **A building's `can_carry(AIR)`** is answered by the Airbase and Missile Silo lines through `build::is`, which
+  walks the type's `from` chain. The original asks the strict `is(…, 1)`. No capture puts an Airbase or a Missile
+  Silo against a Stealth Bomber, so that half rests on the reading.
+- **The arm's order against the helicopter arm.** Theirs returns from the helicopter arm whatever it answers, so a
+  helicopter never reaches the `is(0x132)` test. Ours gates the new arm on `!is_helicopter`, which keeps that order,
+  but ours' helicopter arm still falls through to the plane ladder and the missile test when it does not refuse
+  (§61.5, unchanged).
+- The diff backs the refusal of a building searcher (the SAM). The unit searcher's half (the flak) is held by the
+  killer alone.
 
 ## 151. Reserved for the next item on the parity track
 
