@@ -13757,7 +13757,7 @@ away. The decompile prints the call's fifth argument as a stale `ecx`. `is_in_ra
 
 `off` is each point's remainder in its 0x300 block, so the offsets follow the points.
 
-**The build, not landed.** `check_target_path_review` takes its action through `update_action` on the review's phase,
+**The build, ~~not landed~~ landed by item 5269 (§148).** `check_target_path_review` takes its action through `update_action` on the review's phase,
 before the group-leader test, as `Unit::work:158`–`:197` orders them. The killer: a unit with a transit leg ending in
 reach of a fleeing target, `orders_pos` stale, on its review frame; it keeps the leg.
 
@@ -13771,12 +13771,42 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 148. Reserved for the next item on the parity track
+## 148. Row 26 from 8026: the review takes its action by `update_action`, on the phase and before the leader test (item 5269)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5269, the build §146 named. Run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges. Opus 5.5.*
+
+**The build.** `check_target_path_review` (`crates/sim/src/orders/think.rs`) follows `Unit::work@0060d180:158`–`:197`
+in order. First the sixteen-frame phase. Then `update_action`, which writes `orders_x/orders_y` to the end of the
+leading transit legs and returns the action. Then the guard's arm, a `repath` on its own sixty-four-frame phase, which
+sits **outside** the leader test (`:172`–`:182`). Last, the group-leader test and `check_target_path`. Before this
+item, ours tested the leader and the phase first, took the action through `action_of` (which writes nothing), and put
+the guard's arm under the leader test too. The head stays a move. The original's head test `vslot +0x10 != 0x12` is
+`CHANGE_FORM`, which this crate never makes.
+
+**The value diff, state 8026** (`print_ranges … run2467/map-18 8025 8026 --rec units:7`). `2/7` is TypeIndex 131,
+land. Every field agrees with theirs:
+
+| record | field | ours before (§146) | ours now | theirs |
+|---|---|---|---|---|
+| units 7 (`2/7`) | `order.move` x, y | 7512, 22632 | 9336, 22248 | 9336, 22248 |
+| units 7 (`2/7`) | `order.move` `dest`, `dest_x`, `dest_y` | 0, 7512, 22632 | 1, 12408, 46824 | 1, 12408, 46824 |
+| units 7 (`2/7`) | `orders_x`, `orders_y` | 7512, 22632 | 9336, 22248 | 9336, 22248 |
+| units 7 (`2/7`) | `path.length` | 31 | 35 | 35 |
+| units 7 (`2/7`) | `x`, `y` | 13224, 47352 | 13201, 47338 | 13201, 47338 |
+
+**The score.** `print_ranges … run2467/map-18 8024 10195`: **0 ranges differ**, to the end of run2467's ranges. By
+its sums, row 26 runs from 8026 to **22,747**. Builds part first. Units part on 22,775. Ammo, guys and world part on
+22,776, groups and leaders on 22,781, deaths on 22,793, cities on 22,849 and goods on 23,258. The two lines that were
+whole stay whole. No take covers 22,747 with ranges, so the next word needs one.
+
+**The killer.** `combat::fight::tests::the_review_asks_the_range_from_the_leg_s_end_not_a_stale_orders_pos`. A
+chaser twelve tiles from a fleeing target has a transit leg that ends in reach. On its review frame, `orders_pos` is
+written back to where it stands. The test asserts the leg stands. With `action_of` restored (`tools/mutate.py`), the
+test fails: the chase re-aims from the stale point to (20424, 23448).
+
+**What is not established.** The guard arm outside the leader test is read from the listing only. No capture on file
+puts a `GUARD` under a group move on a non-leader, so no diff backs it. The diff backs the `update_action` call and
+its position before the range test.
 
 ## 149. Reserved for the next item on the parity track
 
