@@ -3392,6 +3392,54 @@ impl Sim {
             }
             nc.race = Some(a);
         }
+        if oldc.capital {
+            self.capital_lost_disbands_senate_sites(o, oldc.founding_capital);
+        }
+    }
+
+    /// **A taken capital disbands its loser's unfinished Senates** (item
+    /// 5270, `docs/RECGAME.md` §149): `City::capture@00736c40:96`–`:140`.
+    /// Inside the new record's `flags & 0x10` arm (the old record's
+    /// capital bit, which `& 0xf13f` keeps), unless the loser
+    /// `has_tribe_bonus(0x17)` (the Persians) **and** the old record was
+    /// its founding capital (`flags & 0x4000`), the loser's objects from
+    /// 2000 up are walked: one with `+8 & 1` that is not active (`Build`'s
+    /// `flags & 4`, else vslot `+0x4c`) and `is(0x1b6, 0)` — a Senate by
+    /// lineage — is `Object::disband(o, 1)`, a full refund. Row 106's who=4
+    /// loses its capital `4/2000` to who=2 on the tick from 10408, and
+    /// theirs' state 10409 has no `4/2019` (TI 438, 33,900 of 45,000 built,
+    /// a member of who=4's other city); its builder `4/47` pops the order.
+    ///
+    /// The rest of `City::capture` reads and writes the new record only, so
+    /// the walk runs at the end of [`Sim::city_capture_record`].
+    fn capital_lost_disbands_senate_sites(&mut self, o: Player, founding: bool) {
+        let w = o as usize;
+        let persian = w < self.tech.len()
+            && self.tables.tech_tree.has_tribe_bonus(
+                &self.tables.setup,
+                &self.tech[w],
+                crate::ids::tribe::PERSIANS,
+            );
+        if persian && founding {
+            return;
+        }
+        let mut sites: Vec<(i16, usize)> = self
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(|&(_, b)| {
+                b.alive
+                    && !b.active
+                    && b.owner == o
+                    && b.ty
+                        .is_some_and(|t| build::is(&self.tables.build_types, t, Ident::Senate))
+            })
+            .map(|(x, b)| (b.index, x))
+            .collect();
+        sites.sort_unstable();
+        for (_, x) in sites {
+            self.disband_building(x, true);
+        }
     }
 
     /// `Build::swap_team(B, A)` → `Wall::swap_team`: the garrison out, the

@@ -4991,6 +4991,42 @@ fn a_capture_cleans_the_captured_library_s_queue_and_marks_the_capital_plundered
     );
 }
 
+/// **A taken capital disbands its loser's unfinished Senates** (item 5270,
+/// `docs/RECGAME.md` §149; `City::capture@00736c40:96`–`:140`). Row 106's
+/// who=4 loses its capital `4/2000` to who=2 on the tick from 10408, and
+/// theirs disbands `4/2019`, an unfinished Senate (TI 438) of who=4's other
+/// city. The walk asks `is(0x1b6)` of an inactive building: an unfinished
+/// Library of the same city stays.
+#[test]
+fn a_taken_capital_disbands_its_loser_s_unfinished_senate_in_another_city() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (b, c) = city_at(&mut sim, &t, 1, 32, 32);
+    sim.tech[1].epoch[crate::tech::Line::Civic as usize] = 1;
+    let _ = city_at(&mut sim, &t, 1, 8, 8);
+    let site = sim.init_build(1, t.senate, tile_pos(12, 8), false);
+    let lib = sim.init_build(1, t.library, tile_pos(8, 12), false);
+    assert!(!sim.buildings[site].active && !sim.buildings[lib].active);
+    assert!(
+        sim.cities.cities[c].capital,
+        "the city taken is the capital"
+    );
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let bd = &mut sim.buildings[b];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    sim.frame = 1000;
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 0, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    assert!(sim.check_capture(b, hs[2]));
+    assert!(
+        !sim.buildings[site].alive,
+        "the unfinished Senate is disbanded"
+    );
+    assert!(sim.buildings[lib].alive, "an unfinished Library stays");
+}
+
 /// **A capture remasks the buildings it swaps** (item 4808,
 /// `docs/RECGAME.md` §7.1; `Cities::capture_city@00733380:1117`–`:1131`,
 /// `Wall::mask_me(1, REGEN_SIMPLE)` over `local_98`). The swap closes the

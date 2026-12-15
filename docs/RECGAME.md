@@ -13661,40 +13661,241 @@ The halt `close` now runs on the record (`form` −1, the members' orders) agree
 `form` was already −1. Army 1, left listing a record that names nobody, agrees on every line to 11481, but which of
 its later turns read the record was not traced.
 
-## 145. Reserved for the next item on the parity track
+## 145. The batteries' human, who fights: a war rule, walked, on the twenty-seventh's row 6 (item 5266)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Why.** Every battery's human (`held_out::building_orders`, §124's) builds, trains and researches and never marches:
+in 224 games no person's army had marched on a computer (DECISIONS 187 §6). This section is an instrument, not a
+row: the rule, its orders on one game, that game played by the original and scored as found. Whether a battery uses
+it is Ramon's.
 
-## 146. Reserved for the next item on the parity track
+**The rule** (`crates/rondata/src/diff/held_fought.rs`). From round 20 (frame 12,000, the half of a 24,000-frame
+game) to the last, each round, beside the building human's three orders:
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+- **The muster** (`muster_order`), on `600 r + 12`, while slot 0 has no trainer. The attacked script's chain
+  (`docs/CLIENT_INPUT.md` §8): while no building type trains a soldier, The Art of War (`TypeIndex` 572, the
+  Barracks' `PREQ0`) is queued at the lowest-numbered building that queues it; once one does, the lowest such type
+  is placed by slot 0's highest-numbered Citizen in no building, on the building rule's site test (`PLACE_REACH` 24
+  tiles from the capital, `PLACE_SPACING` 5 from every building of slot 0's, our placement check clear).
+- **The levy** (`levy_orders`), on `600 r + 12, 14, 16, 18`: each finished (`active`) building that trains a soldier
+  queues one of each soldier type it trains, rotated by round, at most four packages (`queue_up`, num 1).
+- **The march** (`war_order`), on `600 r + 20`: slot 0's soldiers in no building or unit, the 50 lowest-numbered,
+  grouped and attack-moved (`move_to`, `orders` 2, `ATTACK_TO`, `queued` 2, `form`/`width` −1) on the live city of a
+  leader slot 0 is at war with (`is_enemy`) nearest the soldiers' integer mean position.
+- **A soldier** (`is_soldier`): a land type with a base attack, no worker, and none of attrition's exempt, supply or
+  trader kinds.
 
-## 147. Reserved for the next item on the parity track
+**Walked, not read off the start.** The builds are read off the start; the war cannot be, because its soldiers are
+the ones the game has trained. `fought_orders` walks `checksum::playback`'s way (the file's start and frame-0
+package, each package pushed on its frame and applied before the tick) and reads each order off the state its frame
+lands on. The file is the same on both sides by construction; where the walks part before a round, the original
+plays our order on its own state. Every package before 12,012 is row 6's twenty-seventh file's, whose take
+(run2457) is whole to 24,001.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**On row 6** (`FOUGHT_WAR`, 65 packages, digest `0x14fa4f4e7d8476d2`): The Art of War at the Library `0/2005` on
+12,012; the Barracks (427) placed by Citizen `0/30` at (48480, 9312) on 12,612; the levies from 13,212 (`TypeIndex` 82,
+132 and 170); **nine marches**, 15,020 to 19,820, of 3, 6, 9, 4, 4, 6, 6, 6 and 3 soldiers, every one on
+the city at (25440, 9312). The rounds 12,020 to 14,420 march nothing (no soldier yet), and 20,420 to 23,420 nothing
+(no soldier standing): the levy does not outrun the losses. Between rounds 17 and 36 the kinds' `toggled` has the
+computers' AI off (§124's human, unchanged).
 
-## 148. Reserved for the next item on the parity track
+**Seen red**: `tools/mutate.py` turning `ATTACK_TO` 2 into 1 (a plain move): `mutation: held`, with
+`the_fought_human_s_war_on_row_6_is_the_walk_s` red on "the war our walk reads".
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The take, scored as found** (run2470, 1,736 s, lane 1, no relaunch): **whole**, all twelve lines on all 24,001
+states, the game not over (`FOUGHT_SCORE`). The original researched, built, levied and marched as our walk did, and
+every soldier the marches lost died on the same state on both sides. **The control**: the same take against row 6's
+war-less file (`item5245-row006-24000.rcx`, `score_recording`) parts builds and leaders on 12,013 (the research sent
+on 12,012), units, guys and world on 12,064, groups on 12,150, cities on 12,201, goods on 13,335, ammo on 13,258,
+items on 14,730 and deaths on 14,933; walls hold. The agreement is the war's, not a blind line's.
 
-## 149. Reserved for the next item on the parity track
+**The count.** `Orders parity:` counts the fought game as its twenty-eighth file (`orders_counts`): 27 of 27 → **28
+of 28 taken whole, of 28** (`ORDERS_LINE`).
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**What is not established.**
+
+- What a fighting human finds on another lobby: one game is whole, and none of its marches took a city.
+- Whether the levy should mass before it marches; the rule marches what stands each round, as a trickle.
+- Whether `queue_up` with `num` above 1 walks as the original does: the levy uses 1, the batteries' proven arm.
+
+## 146. Row 26 from 8026: the chase review asks its range from a stale `orders_x` (item 5267, the first act)
+
+*Item 5267, run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges and log. Opus 5.5. The first act
+only: the build is named, not landed.*
+
+**The unit.** `2/7`, TypeIndex 131, a land unit (`must_walk` 1), the one member of group 140. On state 8024 it is
+inside `2/63` (`inside_up` 63). Tick 8024 puts it ashore with two orders, equal on both sides on state 8025: a transit
+`MOVE_TO` (flags 1, `dest` 1) to (9336, 22248), and under it `ATTACK` (type 10) on `4/56` (TypeIndex 50, uid 474, a
+gatherer at (8352, 21423)), `new_ord` 1. It has a fresh 35-step path. `orders_x/orders_y` still read the unit's own
+point (13224, 47352).
+
+**The draws do not part.** On tick 8025 both sides make 3,666 game-stream draws, and aligned by site all 3,666 agree
+(theirs from run2467's log cut with `tools/trace/cut.py`, ours from item 5254's draw probe). The parting is a
+decision that draws nothing.
+
+**The direction is ours.** Ours rewrites the transit leg during `2/7`'s own visit, between the marks `unit 2/7` and
+`unit 2/8`. The chain is `Sim::work` → `check_target_path_steps` (the unit arm) → `add_move_order(7512, 22632)`, from
+`find_attack_pos`. Ours' answers on that review: the target fleeing (heading 1031929856, bearing −122159104,
+`e` 0xc4ca0000, `flanking` 2, moving), out of reach on the plain radius, on the map, and **out of reach from
+`orders_pos`, which still holds (13224, 47352)**. Theirs keeps the leg and steps the unit along it.
+
+**The term.** `(8025 + 7) & 15 == 0`, so tick 8025 is `2/7`'s sixteen-frame review. `Unit::work@0060d180:161`–`:168`
+takes the review's action by calling `update_action` inside the gate, and `update_action` writes `orders_x/orders_y`
+from the leading transit legs, here (9336, 22248). `check_target_path@005e22d0` then asks
+`ObjectData::is_in_range@006486b0` from `+0x70`/`+0x74` (`5e2553`–`5e2561`), about 1,300 from the target. Ours'
+`check_target_path_review` (`orders/think.rs`) takes the action from `action_of`, which writes nothing, and its
+`update_action` runs after the review. So its range test asks from where the unit stood when it was unloaded, 26,000
+away. The decompile prints the call's fifth argument as a stale `ecx`. `is_in_range@006486b0` never reads it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 8026 | units 7 (`2/7`) | `order.move` x, y | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `order.move` `dest`, `dest_x`, `dest_y` | 0, 7512, 22632 | 1, 12408, 46824 |
+| 8026 | units 7 (`2/7`) | `order.move` `off_x`, `off_y` | 600, 360 | 120, 744 |
+| 8026 | units 7 (`2/7`) | `orders_x`, `orders_y` | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `path.length` | 31 | 35 |
+| 8026 | units 7 (`2/7`) | `x`, `y` | 13224, 47352 | 13201, 47338 |
+
+`off` is each point's remainder in its 0x300 block, so the offsets follow the points.
+
+**The build, ~~not landed~~ landed by item 5269 (§148).** `check_target_path_review` takes its action through `update_action` on the review's phase,
+before the group-leader test, as `Unit::work:158`–`:197` orders them. The killer: a unit with a transit leg ending in
+reach of a fleeing target, `orders_pos` stale, on its review frame; it keeps the leg.
+
+**What is not established.** Whether `update_action` inside the gate changes any other review is not read. The head
+test `vslot +0x10 != 0x12` beside the leader test (`:189`) has no counterpart in ours.
+
+## 147. Parity held out, twenty-seventh: row 106 from 10219, a push kills its member off the seat on its index that lists it (item 5268)
+
+Row 106 (run2462, East Indies, the seventh age's start, `item5245-row106-24000.rcx`), from §134's word. Every figure is
+from run2469's ranges and its frozen `rontrace.log.zst` (cut to frames 10214 to 10220 through a pipe, never thawed),
+and from `score_recording`. No capture.
+
+### 147.1 The parting, both sides
+
+`print_ranges … 10216 10220 --rec groups:323`: record 323 (who 5, pool index 3, one member) agrees through 10218. On
+the tick from 10218 both sides write `army` −1 and `form` −1 (army 5 closes), and both move who=5's `5/129` (TI 58,
+`uid` 656) from record 323 to record 322. Its units record agrees on 10219: `group` 323 → 322, `orders` (64248, 19896)
+→ (61848, 41880). Record 322, whose one member `5/56` was dead, is re-copied with `5/129` on both sides (`stamp` 10218,
+`order_num` 6, `(ox, oy)` (61824, 41856)). Then the sides part on 323:
+
+| record 323 on 10219 | `num` | `stamp` | `order_num` | `(ox, oy)` | `form_num` | `role` | `who` | list |
+|---|---|---|---|---|---|---|---|---|
+| ours (base) | 1 | 10217 | 13 | (62304, 24672) | 1 | 262400 | 5 | `[129]` |
+| theirs | 0 | 10218 | 0 | (0, 0) | 0 | 0 | 0 | `[]` |
+
+Theirs is `Group::clear(-1)@00713e80`'s image, stamped on the tick, so its last member's kill emptied it. **Ours acted
+less.** Theirs' trace holds no group site on frame 10218 (75 draws, pathing proxies only), and every other line
+agrees on 10219.
+
+### 147.2 The leaf: the kill asks the wrong seat
+
+`Groups::push_group@0070f9e0`'s second walk calls vslot `+0x10` (`Group::kill`) on `groups[+0x80]` for each member
+whose `+0x80` is set and not the new index: the index's **one** record. Ours (a probe at every phase mark, reverted
+whole): army 5/5's send and close move record 323 into a `Pushed` entry still listing `5/129`, and two valid,
+unlinked armies with empty lists (5/1 and 5/5) still name index 3. On `5/129`'s own turn its push onto index 2 runs
+`kill_from_named`, whose `pool_seat(5, 3)` answers army 1's empty seat. `seat_kill` found nobody, and the entry that
+lists the member kept it.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`): `kill_from_named` kills off the first seat on the index whose list
+the kill reaches: `pool_seat`'s answer first, then each valid army on the index, then each pushed entry naming it
+(`pool_seats`, `seat_kill_reaches`). Where `pool_seat`'s seat lists the member nothing changes. `print_ranges … 10217
+10230`: 0 ranges differ.
+
+- **Killer** (`crates/sim/src/groups/group/tests.rs`):
+  `a_push_kills_its_member_off_the_orphan_behind_an_empty_army_on_its_index`. `tools/mutate.py --edit` narrowing the
+  seats back to `pool_seat` exits 101 with the killer as the one failure (`mutation: held`).
+
+### 147.3 Score, and what is not established
+
+Row 106: groups 10219 → 10410; units, builds, ammo, guys, leaders and world stand at 10409, deaths 10416, cities
+10433, goods 10454, items 12479. Row 86 stays whole. *Diff-backed*: record 323 on 10219 and the window to 10230.
+**Not established**: `open_slot`'s and `pool_members`' own use of `pool_seat` on an index with an empty army ahead of
+a listing entry. Neither parts here.
+
+## 148. Row 26 from 8026: the review takes its action by `update_action`, on the phase and before the leader test (item 5269)
+
+*Item 5269, the build §146 named. Run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges. Opus 5.5.*
+
+**The build.** `check_target_path_review` (`crates/sim/src/orders/think.rs`) follows `Unit::work@0060d180:158`–`:197`
+in order. First the sixteen-frame phase. Then `update_action`, which writes `orders_x/orders_y` to the end of the
+leading transit legs and returns the action. Then the guard's arm, a `repath` on its own sixty-four-frame phase, which
+sits **outside** the leader test (`:172`–`:182`). Last, the group-leader test and `check_target_path`. Before this
+item, ours tested the leader and the phase first, took the action through `action_of` (which writes nothing), and put
+the guard's arm under the leader test too. The head stays a move. The original's head test `vslot +0x10 != 0x12` is
+`CHANGE_FORM`, which this crate never makes.
+
+**The value diff, state 8026** (`print_ranges … run2467/map-18 8025 8026 --rec units:7`). `2/7` is TypeIndex 131,
+land. Every field agrees with theirs:
+
+| record | field | ours before (§146) | ours now | theirs |
+|---|---|---|---|---|
+| units 7 (`2/7`) | `order.move` x, y | 7512, 22632 | 9336, 22248 | 9336, 22248 |
+| units 7 (`2/7`) | `order.move` `dest`, `dest_x`, `dest_y` | 0, 7512, 22632 | 1, 12408, 46824 | 1, 12408, 46824 |
+| units 7 (`2/7`) | `orders_x`, `orders_y` | 7512, 22632 | 9336, 22248 | 9336, 22248 |
+| units 7 (`2/7`) | `path.length` | 31 | 35 | 35 |
+| units 7 (`2/7`) | `x`, `y` | 13224, 47352 | 13201, 47338 | 13201, 47338 |
+
+**The score.** `print_ranges … run2467/map-18 8024 10195`: **0 ranges differ**, to the end of run2467's ranges. By
+its sums, row 26 runs from 8026 to **22,747**. Builds part first. Units part on 22,775. Ammo, guys and world part on
+22,776, groups and leaders on 22,781, deaths on 22,793, cities on 22,849 and goods on 23,258. The two lines that were
+whole stay whole. No take covers 22,747 with ranges, so the next word needs one.
+
+**The killer.** `combat::fight::tests::the_review_asks_the_range_from_the_leg_s_end_not_a_stale_orders_pos`. A
+chaser twelve tiles from a fleeing target has a transit leg that ends in reach. On its review frame, `orders_pos` is
+written back to where it stands. The test asserts the leg stands. With `action_of` restored (`tools/mutate.py`), the
+test fails: the chase re-aims from the stale point to (20424, 23448).
+
+**What is not established.** The guard arm outside the leader test is read from the listing only. No capture on file
+puts a `GUARD` under a group move on a non-leader, so no diff backs it. The diff backs the `update_action` call and
+its position before the range test.
+
+## 149. Row 106 from 10409: a taken capital disbands its loser's unfinished Senates (item 5270)
+
+Row 106 (run2462, East Indies, the seventh age's start, `item5245-row106-24000.rcx`), from §147's word. Every figure is
+from run2469's ranges and its frozen `rontrace.log.zst` (cut to frames 10406 to 10410 by `tools/trace/cut.py`), and
+from `score_recording`. No capture.
+
+### 149.1 The parting, both sides
+
+`print_ranges … 10408 10409`: 10408 agrees. The booking's unit is who=4's `4/47` (TI 50, `uid` 277). On 10408 both
+sides hold three orders: `BUILD_AT` (type 6) on `4/2019` (`uid` 264), a move to (16440, 23736), and `BUILD_AT` on
+`4/2017` (`uid` 280). On 10409 theirs has popped the head (2 orders, head type 3, `orders` (16440, 23736)). Ours keeps
+all three (`orders` (12360, 27624)). The head is not the cause. Theirs' `4/2019` is gone on 10409: TI 438 (`SENATE`,
+`0x1b6`), at (11904, 27744), unfinished (`job_counter` 33,900 of `constr_time` 45,000), a member of who=4's city 1.
+
+| who=4 on 10409 | `4/2019` | `4/2015` `city_down` | city 1's `build_masks` (2005, 2007, 2009, 2012, 2014, 2015, 2020) | leader 4, byte 23942 |
+|---|---|---|---|---|
+| ours (base) | standing | 2019 | without `0x100` | `0x01` |
+| theirs | gone | 2020 | `\| 0x100` (`regen_roads`) | `0x00` |
+
+On the same tick both sides give who=4's capital `4/2000` (TI 416, at (7008, 22368)) to who=2: who=2's `2047` to `2051`
+are that city's centre and the four members it swapped. Theirs' coverage on frame 10408 enters `Cities::capture_city`,
+`City::capture`, `Leader::lost_capital` and `Game::retake_capital`, and its one draw under the capture is a sound
+(`SoundGlobal::play < Build::activate < Cities::capture_city`, `rng@0xe85f0c`). **Ours acted less.**
+
+### 149.2 The leaf: `City::capture`'s Senate walk
+
+`City::capture@00736c40:96`–`:140`: in the new record's `flags & 0x10` arm (the old capital bit, which `& 0xf13f`
+keeps), unless the loser `has_tribe_bonus(0x17)` (the Persians) and the old record was its founding capital (`flags &
+0x4000`), the loser's objects from 2000 up are walked. One with `+8 & 1` that is not active (`Build`'s `flags & 4`, else
+vslot `+0x4c`) and `is(0x1b6, 0)` is `Object::disband(o, 1)`. `docs/CITIES.md` §7.4 already wrote this line, and this crate's
+`Sim::city_capture_record` did not carry it. The disband's `remove_from_city` is what relinks `4/2015` and flags city
+1's roads. The builder pops its order on its own turn.
+
+**Built** (`crates/sim/src/cities/city.rs`): `capital_lost_disbands_senate_sites`, called at the end of
+`city_capture_record` when the old record was a capital. The rest of `City::capture` writes the new record only.
+`print_ranges … 10408 10420`: 0 ranges differ.
+
+- **Killer** (`crates/sim/src/cities_tests.rs`):
+  `a_taken_capital_disbands_its_loser_s_unfinished_senate_in_another_city`. `tools/mutate.py --edit` removing the call
+  exits 101 with the killer as the one failure (`mutation: held`).
+
+### 149.3 Score, and what is not established
+
+Row 106 is whole: every line goes from 10409 (deaths 10416, groups 10410, cities 10433, goods 10454, items 12479) to
+24,001 of 24,001. *Diff-backed*: the 10409 state and the row's whole length. **Not established**: the Persian
+founding-capital exemption and the `!active` predicate (no capture has a finished Senate or a Persian loser on the
+tick). A Senate site inside the captured city itself is disbanded before ours' member list (cloned at the head) is walked.
 
 ## 150. Reserved for the next item on the parity track
 
