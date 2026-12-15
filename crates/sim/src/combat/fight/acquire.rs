@@ -1259,12 +1259,6 @@ impl Sim {
                         })
                         .collect();
                     for o in here {
-                        let probe = std::env::var_os("RON_PROBE_5264").is_some()
-                            && matches!(attacker, Obj::Unit(a) if self.units[a].owner == 3 && self.units[a].index == 209);
-                        if probe {
-                            let (fr, va, ad, po) = (self.frame, self.valid_target(attacker, o), self.search_admits(o, flags), self.poor_target(attacker, o));
-                            eprintln!("PROBE5264 f{fr} ring {r} cand {o:?} valid={va} admits={ad} poor={po}");
-                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
@@ -1435,9 +1429,6 @@ impl Sim {
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
                         // winner, even the first (item 2001).
-                        if probe {
-                            eprintln!("PROBE5264 f{} scored {o:?} dist={dist} value={value} score={score} in_range={in_range} targeted={targeted} best={best:?}", self.frame);
-                        }
                         if score > best.map_or(0, |(b, _)| b) {
                             best = Some((score, o));
                         }
