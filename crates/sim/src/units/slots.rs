@@ -25,7 +25,7 @@ use crate::Sim;
 /// to a full scan when `ready` is false or `tracked_len` differs from the
 /// backing vector length (e.g. synthetic unit tests mutating `sim.units` or
 /// `sim.buildings` directly).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct UnitIndex {
     pub(crate) indices: Vec<usize>,
     pub(crate) tracked_len: usize,
@@ -33,16 +33,30 @@ pub struct UnitIndex {
     pub(crate) fouche_present: bool,
 }
 
+// Derived acceleration cache, not simulation state: keep Debug opaque so
+// `Sim` debug-diff checks (e.g. `minted::parted_places`) measure only real state.
+impl std::fmt::Debug for UnitIndex {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("UnitIndex(..)")
+    }
+}
+
 /// O(1) lookup table mirroring the original's `objects[who][o]` — maps each
 /// `(owner, index)` slot to the newest unit or building assigned to it.
 /// Lazily initialized on `Sim::tick` and updated on spawns; falls back to
 /// reverse scans whenever `ready` is false or lengths diverge.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq, Eq)]
 pub struct ObjectSlots {
     pub(crate) by_player: Vec<Vec<Option<crate::combat::Obj>>>,
     pub(crate) units_len: usize,
     pub(crate) buildings_len: usize,
     pub(crate) ready: bool,
+}
+
+impl std::fmt::Debug for ObjectSlots {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("ObjectSlots(..)")
+    }
 }
 
 /// One leader's specials or heroes list: the in-use bits, and the mark.
