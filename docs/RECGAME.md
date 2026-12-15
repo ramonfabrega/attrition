@@ -13076,12 +13076,56 @@ candidates with no order on 5610 are `5/37` (TI 50), `5/40` (220) and `5/43` (58
 `RON_STATE_FRAME=5610`, with `Group::action_attack@00712490` and `Unit::fight`'s `LAB_005fdb9e` hooked over
 `Objects::process_all`, names the caller and the unit.
 
-## 134. Reserved for the next item on the parity track
+## 134. Row 106 from 5529: a plane's altitude redraw comes before `check_fuel`
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5255, run2462's file (`item5245-row106-24000.rcx`) against run2469's ranges and its frozen `rontrace.log`
+(cut to frames 5526 to 5530 from the `.zst`, never thawed). Opus 5.5. No capture.*
+
+**The first act: the score on item 5264's tree.** Row 106 still parted on 5529, as pinned: units, ammo and guys. The
+ranges are the shape of a draw shift. Three aircraft's `cruising_alt` part (records 16 and 56, who 6's TI 299, and
+record 48, who 7's TI 300). Four figures' `end_time`/`cur_anim` part, and eleven rounds' landing points.
+
+**The draw delta, tick 5528** (state 5529 is tick 5528's). Theirs makes 1,425 game-stream draws and ours 1,432.
+Aligned by site (§139's rule), the first parting is theirs' 40th game draw. It is
+`Unit::do_air_physics+0xba < … < Unit::do_strafe+0x5ba`, the altitude redraw, and ours has no such draw. Ours' unit
+marks put it between `3/43` (the trader's `do_trade` draw) and `3/56`'s `Unit::close+0xcb6` and `Ammo::init_crash`. Ours'
+eight extra `PathFinder::calc_road_cost` draws later in the tick are downstream of the shift. They are gone with the build.
+
+**The plane and the direction.** `3/56` (ours' slot 1571, `TY` 245) is a plane on a `STRAFE` of building 214, home
+170, `cruising_alt` 1800, health 140 at the tick's head. 5528 is its redraw tick: `(56 + 5528) & 7 == 0`. Theirs'
+proxied calls show it entering `do_air_physics` (goal (55200, 26208)), then the `+0xba` draw, then `Unit::close` and
+the crash, with no `set_new_location`. So in theirs the plane drew its altitude and then died inside the physics.
+Ours closed it with no draw. **The direction is ours.** Ours' `Sim::plane_air_physics` took `check_fuel`'s arms
+(the empty tank's `returning`, the re-home, and `out_of_fuel` when no base will carry it) ahead of the redraw.
+
+**The original's order.** `Unit::do_air_physics@005e86d0` makes the redraw its first act (`+0x3b`..`+0xc4`, the draw
+at `0x5e8785`). Then it zeroes the path stack and calls `check_fuel` at `0x5e87ef` (`+0x11f`). `check_fuel`'s
+no-base arm (`:120`–`:136`) is where a plane dies. `docs/ORDERS.md` §33.1 already lists the steps in this order.
+**The build**: the redraw moves ahead of the fuel arms, behind only the helicopter's early return (a helicopter
+draws nothing). The killer is `a_plane_that_dies_for_want_of_a_base_draws_its_altitude_first`
+(`air/launch_tests.rs`). Its mutation, the redraw put back behind the fuel arms, holds (`tools/mutate.py`, exit
+101, the killer the one failure).
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 5529 | game stream, tick 5528 | draws | 1,432 | 1,425 | 1,425 |
+| 5529 | units 16 (who 6, TI 299) | `cruising_alt` | 1800 | 1900 | 1900 |
+| 5529 | units 56 (who 6, TI 299) | `cruising_alt` | 1800 | 1400 | 1400 |
+| 5529 | units 48 (who 7, TI 300) | `cruising_alt` | 1300 | 1600 | 1600 |
+| 5529 | ammo 7 | `land_x`, `land_y` | 55283, 26585 | 55338, 26468 | 55338, 26468 |
+
+With the build, `print_ranges … 5527 5531` reads 0 ranges.
+
+**The score.** Row 106's first parting moves 5529 → 10219 (groups). Units, guys, builds, leaders and world move to
+10409, ammo to 10409, deaths to 10416, cities to 10433, goods to 10454, and items to 12479. Row 86 scores as pinned.
+
+**The next word, 10219, groups.** Record 323 is a one-member group that ours keeps and theirs cleared. Ours reads
+`num` 1, `stamp` 10217, `order_num` 13, `ox`/`oy` (62304, 24672), `think_frame` 9170, `speed` 26. Theirs reads `num` 0
+and every one of those 0, `stamp` 10218. Neither side's writer is read. run2469's ranges reach 13228, so no take is owed.
+
+**What is not established.** Ours empties the plane's path stack after the fuel arms, and the original empties it
+before `check_fuel`. A plane that dies there loses its path either way, and no dump has parted on it. A helicopter's
+flight with a point still returns before the redraw (§33's SEAM). The original would write it `0x640` with no draw.
 
 ## 135. Reserved for the next item on the parity track
 

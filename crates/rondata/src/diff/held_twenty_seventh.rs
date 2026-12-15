@@ -1559,7 +1559,31 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
             ],
             over: None,
         },
-        moved: None,
+        // Item 5255 (`docs/RECGAME.md` §134): a plane's altitude redraw is
+        // `do_air_physics`'s first act, ahead of `check_fuel`. On tick 5528
+        // who=3's `3/56`, out of fuel with no base, draws (theirs' 40th game
+        // draw) and then dies; ours killed it first and ran one draw early.
+        // Groups 5533 -> 10219 (record 323 kept in ours); units 5529 -> 10409.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                10409, 10409, 24001, 10753, 10945, 10219, 10409, 10409, 10439, 23965, 10667, 10409,
+            ],
+            first: &[
+                ("units", (10409, Some(2180352583), 3221260501)),
+                ("builds", (10409, Some(2962459978), 3671877968)),
+                ("ammo", (10409, Some(2347113757), 2934842783)),
+                ("deaths", (10416, Some(1338746096), 1064019183)),
+                ("groups", (10219, Some(2590098925), 573620759)),
+                ("guys", (10409, Some(3800876335), 3997877500)),
+                ("leaders", (10409, Some(1455206867), 2805183030)),
+                ("cities", (10433, Some(3689089324), 2178484514)),
+                ("items", (12479, Some(1165952196), 1177486540)),
+                ("goods", (10454, Some(712726701), 2699843677)),
+                ("world", (10409, Some(2351721228), 1317756621)),
+            ],
+            over: None,
+        }),
     }),
     // run2463: row 126
     Some(super::held_out::FirstScore {
