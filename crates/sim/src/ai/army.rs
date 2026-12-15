@@ -320,12 +320,6 @@ impl Sim {
     /// its record 196 emptied and unlinked: theirs keeps `form` 0, ours
     /// wrote −1.
     pub fn close_army(&mut self, who: Player, slot: usize) {
-        if who == 7 {
-            self.probe_5265(&format!("close_army {slot}"));
-            if std::env::var("RON_PROBE_5265").is_ok() && (7388..=7392).contains(&self.frame) {
-                eprintln!("P5265BT {}", std::backtrace::Backtrace::force_capture());
-            }
-        }
         if !self.ai.armies[who as usize].list[slot].valid {
             return;
         }
@@ -1210,9 +1204,6 @@ impl Sim {
                 }
                 let bypass = a.status & status::HURRY != 0;
                 a.status &= !status::HURRY;
-                if w == 7 {
-                    self.probe_5265(&format!("process {s} bypass {bypass}"));
-                }
                 self.army_process(who, s, bypass);
             }
         }

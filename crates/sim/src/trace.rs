@@ -17,51 +17,10 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
-        self.probe_5265(phase);
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
                 .push((phase.to_string(), self.rng.seed));
-        }
-    }
-}
-
-impl crate::Sim {
-    /// PROBE 5265: record 455 and who 7's armies at a phase.
-    pub(crate) fn probe_5265(&self, phase: &str) {
-        let Some((lo, hi)) = std::env::var("RON_PROBE_5265").ok().and_then(|v| {
-            let (a, b) = v.split_once('-')?;
-            Some((a.parse::<i64>().ok()?, b.parse::<i64>().ok()?))
-        }) else {
-            return;
-        };
-        let f = self.frame as i64;
-        if !(lo..=hi).contains(&f) {
-            return;
-        }
-        let (img, members) = self.group_slot_image(455);
-        eprintln!("P5265 f{f} {phase} rec455 {:?} m {:?}", &img[..], members);
-        for (s, a) in self.ai.armies[7].list.iter().enumerate() {
-            if !a.valid {
-                continue;
-            }
-            let us: Vec<String> = a
-                .units
-                .iter()
-                .map(|&u| format!("{}/{}", self.units[u].owner, self.units[u].index))
-                .collect();
-            eprintln!(
-                "P5265 f{f} {phase}   army 7/{s} no {} status {:#x} pool {:?} unlinked {} names {:?} num {} capt {} units {:?} target {:?}",
-                a.army,
-                a.status,
-                a.group.pool,
-                a.group.unlinked,
-                a.group.names,
-                a.num_units,
-                a.num_captains,
-                us,
-                a.target
-            );
         }
     }
 }
