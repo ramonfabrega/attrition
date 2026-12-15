@@ -8,7 +8,7 @@ Three performance passes targeting the whole required-fixture release gate (`too
 
 - **Pass 1 (`d318bdc24`, `f1c07a480`; settled on trunk at `f90441198`):** zero-allocation streaming Adler-32 checksum walkers across all twelve state lines and O(1) incremental tick caches in `Sim`. On a quiet host (`gate-neon-1215.log` vs `gate-pass-1214.log`), the whole required-fixture gate dropped **66.5 → 37.6 minutes**, release step **58.4 → 27.4 minutes**, guard **7.3 minutes**, offline **1.4 minutes**; 271,147 fixture requests, 0 missing; `Parity:` unmoved and no pin moved.
 - **Pass 2 (`9400359e1` → `0bd3a3614` → `213a533c6`):** `steer`'s two Pass 1 review fixes, pathfinder open-list / collision-spiral / `Log` arena-pool / `compared` / `leader` / `load` optimizations, parallel `diff::game_end` and `free::ages` profile widths, `guard.sh` thread wiring, `resource_budget.py` `RLIMIT_NOFILE` floor, and `--batch-solo` module batching in `tools/suite_groups.py` (400 groups holding 2,977 tests).
-- **Pass 3 (this commit):** isolated-profile refresh for 111 unprofiled solo tests (eliminating ~60 GiB of 8 GiB fallback reservations across all 27 `diff::held_*` batteries), 6-worker dynamic `offline_tests.py` scheduling, `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3` for debug sweep decompression, and two waves of `Sim::tick` + checksum hot-loop optimizations cutting Row 45+65 from **122.90 → 76.26 s** (−38.0% / 1.61×, bit-exact `24001/24001` & `14511/14511`).
+- **Pass 3 (`4af2a4eb7` → merged `origin/worktree-replan-pdb` at `37ad99dd4`):** isolated-profile refresh for 111 unprofiled solo tests (eliminating ~60 GiB of 8 GiB fallback reservations across all 27 `diff::held_*` batteries), 6-worker dynamic `offline_tests.py` scheduling, `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3` for debug sweep decompression, and two waves of `Sim::tick` + checksum hot-loop optimizations cutting Row 45+65 from **122.90 → 76.26 s** (−38.0% / 1.61×). On the whole required-fixture gate (`gate-neon-pass3-1215.log` on `37ad99dd4`, shared host load `8.2 → 13.3` with a live Wine trace), all 9 of 9 steps exited 0 in **28.7 minutes** (`offline 0.5`, `guard 4.0`, `release 22.8`, `clock 0.2` green beside load; **7,952 / 7,952 tests passed**, **269,545 fixture requests, 0 missing**, `rondata` `sum cpu` **7,370.8 → 5,741.1 s** / −22.1%).
 
 ## Pass 1 (`d318bdc24`, `f1c07a480`)
 
@@ -78,12 +78,13 @@ Three performance passes targeting the whole required-fixture release gate (`too
 - **`sim --lib` debug (`guard.sh --built` target):** **108.37 → 70.17 s** (−35.2%).
 - **`tools/offline_tests.py --jobs 6`:** **86–120 s → 50.86 s** (1,315 tests, 0 failures).
 
-### Pre-gate checks (whole required-fixture gate pending)
-- `cargo fmt --check`: exit 0.
-- `python3 tools/shape.py`: exit 0 (`largest 3744`).
-- `python3 tools/queueledger.py`: exit 0.
-- `cargo clippy --all-targets -- -D warnings`: exit 0.
-- `cargo test --release -p sim --lib -- --test-threads=4`: 3,055 passed (the 2 `memcap_guard` tests require `ps` outside sandbox and run in the whole gate), including 34/34 `docs_guard` and new `PieceCache` + `World::data_z` unit tests.
-- Python harness tests (`test_suite_groups`, `test_guard_reflex`, `test_offline_tests`, `test_release_gate`, `test_isolated_tests.Groups`): 134 passed, 0 failed.
-- Whole required-fixture gate (`zsh tools/gate_run.sh ... --require-fixtures`): pending; verdict will be recorded in a follow-up commit after the gate finishes.
+### Validation (`gate-neon-pass3-1215.log` on `37ad99dd4`)
+- **Pre-gate checks (`4af2a4eb7` → merged `origin/worktree-replan-pdb` `d4136ddeb` cleanly at `37ad99dd4`):** `cargo fmt --check`, `python3 tools/shape.py` (`largest 3744`), `python3 tools/queueledger.py`, `cargo clippy --all-targets -- -D warnings`, Python harness suite (`134/134`), and `docs_guard` (`34/34`) all exit 0.
+- **Whole required-fixture gate (`zsh tools/gate_run.sh 37ad99dd4 .../gate-neon-pass3-1215.log --require-fixtures`, 8 threads, shared host with a live Wine trace; waited ~18 min on `gate-run.lock` before `Gate start` while commander's booking gate drained):** **`gate exit 0`** — **9 of 9 steps green** (`pins`, `offline`, `clippy`, `fmt`, `survey`, `guard`, `merge pins`, `release`, `clock`), **7,952 / 7,952 tests passed** (`3,108 rondata`, `4 clock`, `1,349 sweep_*`, `3,060 sim`, `2 camera_*`, `69 render`, `13 fixed`, `344 client`, `3 doctests`, `1 clock-bench`), **269,545 fixture requests, 0 missing**.
+  - **Timings (`Host load: 8.2 at start, 13.3 at end` on 16 cores; Wine trace `run2475` active):**
+    - `Gate minutes: pins 0.0, offline 0.5, clippy 0.4, fmt 0.1, survey 0.2, guard 4.0, merge pins 0.5, release 22.8, clock 0.2` (**28.7 min total**, down from **66.5 min** pre-Pass 1 and **37.6 min** Pass 1 on quiet hosts).
+    - `Clock: green beside load` (`10.59 s`, `376 MiB` peak RSS).
+    - `Admission wait: 17.6 s over 568 leases, longest 3.8 s`.
+    - `Release lanes: library 1305.3 s; beside it 729.1 s over 12 binaries, the first 0.8 s after it; both done at 1305.3 s`.
+    - `rondata` isolated totals across 531 unique processes (3,108 tests): `sum proc elapsed` **10,241.8 s** (Pass 1) → **5,412.9 s** (Pass 2b) → **4,088.8 s** (Pass 3, −24.5% vs Pass 2b / −60.1% vs Pass 1); `sum cpu` **7,370.8 s** (Pass 2b) → **5,741.1 s** (Pass 3, **−22.1%**); `diff::coverage` **2,082.7 → 1,919.1 → 1,685.5 CPU s** (`232.5 s` wall); `diff::game_end` **858.7 → 801.2 → 548.2 CPU s** (`80.0 s` wall, −36.2% vs Pass 1); `free::ages` **28.6 s** wall (`105.4 CPU s`, `4,078 MiB` RSS).
 

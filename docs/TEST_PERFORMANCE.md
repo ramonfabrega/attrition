@@ -1176,19 +1176,29 @@ Three passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   `free::ages` in **33.58 s** (`4,394 MiB` peak) and the unreached `clock` step
   under `--drain` (`p99 17.669 ms`, `314 MiB` peak) with all guards green
   (combined validation; quiet-host whole gate owed at `steer` settlement).
-- **Pass 3 (whole gate pending):** refreshed `2026-10-16-isolated-profile.json`
-  with all 111 unprofiled solo tests from Pass 2b (`total = 989`, freeing ~60 GiB
-  of 8 GiB fallback reservations across all 27 `diff::held_*` batteries);
-  generalized `tools/offline_tests.py` to dynamic `--jobs 1..8` and wired
-  `--jobs 6` into `release_gate.py` (**86–120 → 50.86 s**, 1,315 tests);
-  added `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3`
-  cutting debug `sim --lib` (`guard.sh --built`) **108.37 → 70.17 s** (−35%);
-  and optimized `Sim::tick` + checksum hot loops (dense per-leader tick slot
-  tables, batched `WorldOutput` cells/blocks Adler hashing, flat-triangle
-  `World::data_z` fast path, open-addressed `PieceCache` + gaia type bounds,
-  stack collision scratch, persistent `SearchHeap`/`MetricTable` in
-  `path::Search`, cached `"Aircraft Carrier"` `TypeId`, owner-bucketed
-  territory bounding-box checks, single-pass `scholar_militia`, and dense
-  per-player `build_pieces_vec`). Row 45+65 standalone (38,512 states, all 12
-  lines, `RON_REQUIRE_FIXTURES=1`) dropped **122.90 → 76.26 s** (−38.0% / 1.61×,
-  exact `24001/24001` & `14511/14511`). Whole required-fixture gate pending.
+- **Pass 3 (`4af2a4eb7` → merged `origin/worktree-replan-pdb` at `37ad99dd4`):**
+  refreshed `2026-10-16-isolated-profile.json` with all 111 unprofiled solo
+  tests from Pass 2b (`total = 989`, freeing ~60 GiB of 8 GiB fallback
+  reservations across all 27 `diff::held_*` batteries); generalized
+  `tools/offline_tests.py` to dynamic `--jobs 1..8` and wired `--jobs 6` into
+  `release_gate.py` (**86–120 → 50.86 s**, 1,315 tests); added
+  `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3` cutting
+  debug `sim --lib` (`guard.sh --built`) **108.37 → 70.17 s** (−35%); and
+  optimized `Sim::tick` + checksum hot loops (dense per-leader tick slot tables,
+  batched `WorldOutput` cells/blocks Adler hashing, flat-triangle `World::data_z`
+  fast path, open-addressed `PieceCache` + gaia type bounds, stack collision
+  scratch, persistent `SearchHeap`/`MetricTable` in `path::Search`, cached
+  `"Aircraft Carrier"` `TypeId`, owner-bucketed territory bounding-box checks,
+  single-pass `scholar_militia`, and dense per-player `build_pieces_vec`). Row
+  45+65 standalone (38,512 states, all 12 lines, `RON_REQUIRE_FIXTURES=1`)
+  dropped **122.90 → 76.26 s** (−38.0% / 1.61×, exact `24001/24001` &
+  `14511/14511`). Whole required-fixture gate (`gate-neon-pass3-1215.log` on
+  `37ad99dd4`, 8 threads, shared host load `8.2 → 13.3` with a live Wine trace,
+  after ~18 min initial `gate-run.lock` wait): **`gate exit 0`**, **9 of 9
+  steps green** in **28.7 minutes** (`pins 0.0`, `offline 0.5`, `clippy 0.4`,
+  `fmt 0.1`, `survey 0.2`, `guard 4.0`, `merge pins 0.5`, `release 22.8`,
+  `clock 0.2` green beside load in `10.59 s`; **7,952 / 7,952 tests passed**,
+  **269,545 fixture requests, 0 missing**; `Admission wait: 17.6 s over 568
+  leases, longest 3.8 s`; `rondata` `sum proc elapsed` **4,088.8 s**, `sum cpu`
+  **7,370.8 → 5,741.1 s** / −22.1%, `diff::coverage` **1,685.5 CPU s**,
+  `diff::game_end` **548.2 CPU s**, `free::ages` **28.6 s** wall / `4,078 MiB`).
