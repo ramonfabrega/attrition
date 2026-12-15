@@ -435,6 +435,22 @@ pub(crate) fn fought_orders(
     (out, idle)
 }
 
+/// **FNV-1a over the war orders' wire bytes**, frame by frame: the pin a
+/// rule's output is held to without pasting its packages (item 5266; the
+/// twenty-eighth's files, item 5256).
+pub(crate) fn war_digest(orders: &[crate::recgame::Order]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for (f, p, cmds) in orders {
+        let mut bytes = f.to_le_bytes().to_vec();
+        bytes.extend(p.to_le_bytes());
+        bytes.extend(crate::commands::encode(cmds));
+        for b in bytes {
+            h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3);
+        }
+    }
+    h
+}
+
 /// **The fought game's take** (item 5266): run2470, row 6's file with the
 /// war, to the original's 24,000th frame.
 pub(crate) const FOUGHT_RUN: u32 = 2470;
@@ -482,20 +498,7 @@ mod tests {
         Some(crate::recgame::read(&p.to_string_lossy()).expect("row 6's file"))
     }
 
-    /// FNV-1a over the war orders' wire bytes, frame by frame: the pin
-    /// the rule's output is held to without pasting twenty packages.
-    fn digest(orders: &[crate::recgame::Order]) -> u64 {
-        let mut h: u64 = 0xcbf29ce484222325;
-        for (f, p, cmds) in orders {
-            let mut bytes = f.to_le_bytes().to_vec();
-            bytes.extend(p.to_le_bytes());
-            bytes.extend(crate::commands::encode(cmds));
-            for b in bytes {
-                h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3);
-            }
-        }
-        h
-    }
+    use super::war_digest as digest;
 
     /// **The rule's war on row 6, as our walk reads it** (item 5266):
     /// twenty rounds, [`war_rounds`] from the twentieth (12,000) to the
