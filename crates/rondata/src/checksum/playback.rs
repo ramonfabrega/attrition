@@ -155,6 +155,7 @@ fn score(
     let rules = inst.rules().map_err(|e| e.to_string())?;
     let tribes = inst.tribe_defs(&rules).map_err(|e| e.to_string())?;
     let mut built = recording_start(&loaded, &rec);
+    built.sim.trace.trace_phases = false;
     let mut stream = crate::input::Stream::pump(&rec);
     let mut agreed = [0u32; 12];
     let mut mismatch = [None; 12];
@@ -174,14 +175,14 @@ fn score(
         // produce. Nothing without the test's `seam-count` feature.
         #[cfg(feature = "seam-count")]
         sim::core::seam::at(frame);
-        let lines = state::ranges(&built.sim, &look, &tribes);
-        for (i, line) in lines.iter().enumerate() {
-            let value = line.as_ref().map(|l| l.adler());
+        let values = state::adlers(&built.sim, &look, &tribes);
+        for (i, &value) in values.iter().enumerate() {
             if value == Some(set.lines[i]) {
                 agreed[i] += 1;
             } else if mismatch[i].is_none() {
                 mismatch[i] = Some((frame, value, set.lines[i]));
                 if matches!(end, Endpoint::Capture(_)) {
+                    let line = state::line_at(&built.sim, &look, &tribes, i);
                     details[i] = Some(diagnostic::explain(i, line.as_ref(), set, ranges.as_mut())?);
                 }
             }

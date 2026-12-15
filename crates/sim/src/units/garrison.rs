@@ -212,7 +212,24 @@ impl Sim {
     }
 
     pub(crate) fn captain_of(&self, unit: usize) -> usize {
-        let (c, who) = (self.units[unit].combat.captain, self.units[unit].owner);
+        let u = &self.units[unit];
+        let (c, who) = (u.combat.captain, u.owner);
+        if u.alive() && u.index == c as i16 {
+            return unit;
+        }
+        let mut cur = u.o_up;
+        let mut steps = 0;
+        while let Some(up) = cur {
+            let x = &self.units[up];
+            if x.owner == who && x.index == c as i16 && x.alive() {
+                return up;
+            }
+            cur = x.o_up;
+            steps += 1;
+            if steps > 16 {
+                break;
+            }
+        }
         self.units
             .iter()
             .position(|u| u.owner == who && u.index == c as i16 && u.alive())

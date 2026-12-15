@@ -219,6 +219,7 @@ impl Sim {
                 wonders_built: 0,
                 enhancers: Vec::new(),
                 names: std::collections::BTreeMap::new(),
+                wonder_index: crate::units::slots::UnitIndex::default(),
             },
             territory: crate::territory::TerritoryState {
                 players: vec![crate::territory::attrition::PlayerState::default(); players],
@@ -253,6 +254,8 @@ impl Sim {
                 specials: vec![crate::units::slots::SlotList::default(); players],
                 heroes: vec![crate::units::slots::SlotList::default(); players],
                 hold_doobers: crate::units::slots::HoldDoobers::default(),
+                hero_index: crate::units::slots::UnitIndex::default(),
+                object_slots: crate::units::slots::ObjectSlots::default(),
             },
             ai: crate::ai::AiState {
                 transport: vec![crate::ai::transport::LeaderTransport::default(); players],

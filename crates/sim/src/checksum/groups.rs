@@ -12,7 +12,7 @@
 //! a slot neither holds is `Groups::clear@00713f20`'s image. A `GroupData`
 //! `Coord` is stored **plain**.
 
-use super::{Line, Range};
+use super::{Adler, ChecksumSink, Line};
 use crate::Player;
 use crate::Sim;
 use crate::groups::group::GroupState;
@@ -59,60 +59,67 @@ impl Sim {
     /// **The groups line** (`docs/CHECKSUM.md` §19).
     pub fn checksum_groups(&self) -> Line {
         let mut ranges = Vec::new();
-        for id in 0..GROUP_SLOTS {
-            let (f, members) = self.group_slot_image(id);
-            let record = id as i16;
-            let mut b = Vec::with_capacity(0x48);
-            for (&(_, _, w), &v) in GROUP_RECORD_FIELDS.iter().zip(&f) {
-                b.extend_from_slice(&(v as i32).to_le_bytes()[..w]);
-            }
-            ranges.push(Range {
-                record,
-                field: "id..march",
-                bytes: b,
-            });
-            if members.is_empty() {
-                continue;
-            }
-            let mut put = |field, bytes: Vec<u8>| {
-                ranges.push(Range {
-                    record,
-                    field,
-                    bytes,
-                })
-            };
-            put(
-                "list",
-                members.iter().flat_map(|m| m.0.to_le_bytes()).collect(),
-            );
-            put(
-                "off_x",
-                members.iter().flat_map(|m| m.1.to_le_bytes()).collect(),
-            );
-            put(
-                "off_y",
-                members.iter().flat_map(|m| m.2.to_le_bytes()).collect(),
-            );
-            put(
-                "curr_x",
-                members.iter().flat_map(|m| m.3.to_le_bytes()).collect(),
-            );
-            put(
-                "curr_y",
-                members.iter().flat_map(|m| m.4.to_le_bytes()).collect(),
-            );
-            put("angles", members.iter().map(|m| m.5 as u8).collect());
-        }
-        for who in 0..8 {
-            ranges.push(Range {
-                record: -1,
-                field: "last_group",
-                bytes: self.group_last_group(who).to_le_bytes().to_vec(),
-            });
-        }
+        self.walk_groups(&mut ranges);
         Line {
             name: "groups",
             ranges,
+        }
+    }
+
+    pub fn checksum_groups_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_groups(&mut h);
+        h.finish()
+    }
+
+    fn walk_groups(&self, sink: &mut impl ChecksumSink) {
+        let mut scratch = Vec::new();
+        for id in 0..GROUP_SLOTS {
+            let (f, members) = self.group_slot_image(id);
+            let record = id as i16;
+            let mut b = [0u8; 0x48];
+            let mut off = 0;
+            for (&(_, _, w), &v) in GROUP_RECORD_FIELDS.iter().zip(&f) {
+                b[off..off + w].copy_from_slice(&(v as i32).to_le_bytes()[..w]);
+                off += w;
+            }
+            sink.range(record, "id..march", &b);
+            if members.is_empty() {
+                continue;
+            }
+            scratch.clear();
+            for m in &members {
+                scratch.extend_from_slice(&m.0.to_le_bytes());
+            }
+            sink.range(record, "list", &scratch);
+            scratch.clear();
+            for m in &members {
+                scratch.extend_from_slice(&m.1.to_le_bytes());
+            }
+            sink.range(record, "off_x", &scratch);
+            scratch.clear();
+            for m in &members {
+                scratch.extend_from_slice(&m.2.to_le_bytes());
+            }
+            sink.range(record, "off_y", &scratch);
+            scratch.clear();
+            for m in &members {
+                scratch.extend_from_slice(&m.3.to_le_bytes());
+            }
+            sink.range(record, "curr_x", &scratch);
+            scratch.clear();
+            for m in &members {
+                scratch.extend_from_slice(&m.4.to_le_bytes());
+            }
+            sink.range(record, "curr_y", &scratch);
+            scratch.clear();
+            for m in &members {
+                scratch.push(m.5 as u8);
+            }
+            sink.range(record, "angles", &scratch);
+        }
+        for who in 0..8 {
+            sink.i32_le(-1, "last_group", self.group_last_group(who));
         }
     }
 

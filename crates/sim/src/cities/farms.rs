@@ -682,11 +682,7 @@ impl Sim {
     /// one carries no flags.
     pub(crate) fn farm_record_slot_complete(&self, b: usize) -> bool {
         let (who, o) = (self.buildings[b].owner, self.buildings[b].index);
-        let at = self
-            .buildings
-            .iter()
-            .rposition(|x| x.owner == who && x.index == o)
-            .unwrap_or(b);
+        let at = self.building_holding(who, o).unwrap_or(b);
         let occupant = &self.buildings[at];
         occupant.alive && occupant.active
     }

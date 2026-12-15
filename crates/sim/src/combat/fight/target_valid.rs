@@ -757,23 +757,24 @@ impl Sim {
         if who > 7 || self.ai.lobby.reveal_map == 3 {
             return true;
         }
-        if self.sees_every_unit(who) {
-            return true;
-        }
-        if self.holds_bonus(who, self.tables.tech_tree.roles.territory_reveal_preq)
-            && let crate::world::Owner::Player(o) =
-                self.world.owner(crate::Cell::new(fx >> 1, fy >> 1))
-            && self.is_ally(who, o)
-        {
-            return true;
-        }
         let Some(bits) = self.world.seen(fx, fy) else {
             return true;
         };
         // `this_00->ally_mask`, `LeaderData +0x6929` as stored (`types.txt`),
         // which the census rewrites without a defeated leader: item 4526,
-        // as in [`Sim::build_is_seen`].
-        bits & self.stored_ally_mask(who) != 0
+        // as in [`Sim::build_is_seen`]. Checked first because all arms are
+        // pure reads joined by `||` and a lit fog cell avoids scanning leaders.
+        if bits & self.stored_ally_mask(who) != 0 {
+            return true;
+        }
+        if self.sees_every_unit(who) {
+            return true;
+        }
+        self.holds_bonus(who, self.tables.tech_tree.roles.territory_reveal_preq)
+            && matches!(
+                self.world.owner(crate::Cell::new(fx >> 1, fy >> 1)),
+                crate::world::Owner::Player(o) if self.is_ally(who, o)
+            )
     }
 
     /// `1 << (who & 0x1f)`, **truncated to the byte `ObjectData::visible`

@@ -53,4 +53,10 @@ pub struct UnitsState {
     pub heroes: Vec<crate::units::slots::SlotList>,
     /// The global hold-doober table's fades (`docs/ORDERS.md` §6.12).
     pub hold_doobers: crate::units::slots::HoldDoobers,
+    /// Incremental live hero slot index accelerating `has_general`,
+    /// `find_marching_hero`, `in_ambush_aura`, `hero_near`, and
+    /// `hero_near_building`.
+    pub(crate) hero_index: crate::units::slots::UnitIndex,
+    /// O(1) `(owner, index) -> Obj` table accelerating `Sim::object_holding`.
+    pub(crate) object_slots: crate::units::slots::ObjectSlots,
 }

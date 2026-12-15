@@ -12,10 +12,12 @@ impl Sim {
         // `who/o` — the unit's own [`Unit::index`], not its slot in this
         // vector. Every other `who/o` in the project is the game's `o`,
         // and a label that quietly meant the slot cost a probe run once.
-        self.mark(&format!(
-            "unit {}/{}",
-            self.units[i].owner, self.units[i].index
-        ));
+        if self.trace.trace_phases {
+            self.mark(&format!(
+                "unit {}/{}",
+                self.units[i].owner, self.units[i].index
+            ));
+        }
         if !self.units[i].alive() {
             return;
         }

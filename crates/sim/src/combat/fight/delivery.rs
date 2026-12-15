@@ -1164,7 +1164,7 @@ impl Sim {
     /// ([`Sim::plunder_kill`], `docs/AI.md` §261).
     pub(crate) fn hero_near(&self, who: Player, ti: i32, at: Pos, slack: i32) -> bool {
         self.hero_counted(who, ti)
-            && (0..self.units.len()).any(|h| {
+            && self.any_hero_unit(|h| {
                 let x = &self.units[h];
                 x.owner == who
                     && x.type_index == ti
@@ -1977,9 +1977,7 @@ impl Sim {
     /// `DeathObjData::blocking@008d4a90`: the type of the object holding
     /// the record's number answers vslot `+0x120`, `blocks_while_dead`.
     pub(super) fn death_slot_blocks(&self, r: &combat::DeathSlot) -> bool {
-        self.units
-            .iter()
-            .rposition(|u| i32::from(u.owner) == r.who && i32::from(u.index) == r.o)
+        self.unit_holding(r.who, r.o)
             .and_then(|u| self.units[u].ty)
             .is_some_and(|t| {
                 self.tables.unit_types[t].cols.unit_flags
@@ -2478,11 +2476,7 @@ impl Sim {
                 .live(self.frame - self.combat.deaths[k].first_frame);
             // The object in the slot, dead or not: `unit_by_o` finds only
             // the living, and this bump is on the dead (§59).
-            if let Some(u) = self
-                .units
-                .iter()
-                .rposition(|u| i32::from(u.owner) == who && i32::from(u.index) == o)
-            {
+            if let Some(u) = self.unit_holding(who, o) {
                 self.units[u].hold_frames = self.units[u].hold_frames.saturating_add(bumps);
             }
         }
@@ -2506,11 +2500,7 @@ impl Sim {
                 continue;
             }
             self.combat.deaths.remove(k);
-            if let Some(u) = self
-                .units
-                .iter()
-                .rposition(|u| i32::from(u.owner) == d.who && i32::from(u.index) == d.o)
-            {
+            if let Some(u) = self.unit_holding(d.who, d.o) {
                 let blocks = !self.units[u].alive()
                     && self.units[u].ty.is_some_and(|t| {
                         self.tables.unit_types[t].cols.unit_flags

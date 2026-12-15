@@ -2197,6 +2197,46 @@ impl World {
         self.tile_index(t).map_or(0, |i| self.tiles[i])
     }
 
+    pub(crate) fn tiles_slice(&self) -> &[u16] {
+        &self.tiles
+    }
+
+    pub(crate) fn fog_now_slice(&self) -> &[u8] {
+        &self.fog_now
+    }
+
+    pub(crate) fn fog_slice(&self) -> &[u8] {
+        &self.fog
+    }
+
+    pub(crate) fn fog_detect_slice(&self) -> &[u8] {
+        &self.fog_detect
+    }
+
+    pub(crate) fn wcoord_seen_slice(&self) -> &[u8] {
+        &self.wcoord_seen
+    }
+
+    pub(crate) fn was_seen_slice(&self) -> &[u8] {
+        &self.was_seen
+    }
+
+    pub(crate) fn cells_slice(&self) -> &[CellData] {
+        &self.cells
+    }
+
+    pub(crate) fn who_slice(&self) -> &[Owner] {
+        &self.who
+    }
+
+    pub(crate) fn who2_slice(&self) -> &[Owner] {
+        &self.who2
+    }
+
+    pub(crate) fn region_slice(&self) -> &[Option<u16>] {
+        &self.region
+    }
+
     /// `WorldData::has_blocked_neighbors@006b2990` — whether any of the
     /// eight neighbouring tiles carries [`tile::BLOCKED`]. Off-map
     /// neighbours count as clear.

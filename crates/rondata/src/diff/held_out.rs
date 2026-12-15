@@ -5320,9 +5320,8 @@ pub(crate) mod tests {
         h: &Kinded,
         frames: i32,
     ) -> Vec<(&'static str, KindEffect)> {
-        let sums = |s: &sim::Sim| -> [Option<u32>; 12] {
-            crate::checksum::state::ranges(s, look, tribes).map(|l| l.as_ref().map(|l| l.adler()))
-        };
+        let sums =
+            |s: &sim::Sim| -> [Option<u32>; 12] { crate::checksum::state::adlers(s, look, tribes) };
         let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("the file");
         let closing = rec.packages.last().expect("a closing package").frame;
         let last = last.map_or(closing, |l| l.min(closing));

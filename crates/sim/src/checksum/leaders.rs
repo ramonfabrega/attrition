@@ -25,7 +25,7 @@
 //! value for is `None` ([`Sim::leader_image`]): the census of item 4121,
 //! and the list a held-out line names.
 
-use super::{Line, Range};
+use super::{Adler, Line, Range};
 use crate::Player;
 use crate::Sim;
 use crate::ai::simple_array_size;
@@ -419,36 +419,358 @@ pub struct LeaderRange {
     pub leaves: Vec<Leaf>,
 }
 
-/// A walked `BitMask<N>`'s two ranges: the header (`bits`, `size`) and the
-/// inline array.
-fn mask(
-    out: &mut Vec<LeaderRange>,
+/// Output sink for [`Sim::walk_leader`]: collects named [`LeaderRange`]s for
+/// [`Sim::leader_image`] or streams straight into [`Adler`] without allocating
+/// per-leaf `String`s or `Vec`s.
+trait LeaderSink {
+    fn begin_range(&mut self, record: i16, field: &'static str);
+    fn end_range(&mut self);
+    fn leaf_scalar(&mut self, name: &'static str, width: usize, v: Option<i64>);
+    fn leaf_slice_i32(&mut self, name: &'static str, width: usize, count: usize, vals: &[i32]);
+    fn leaf_slice_i64(&mut self, name: &'static str, width: usize, count: usize, vals: &[i64]);
+    fn leaf_u16s(&mut self, name: &'static str, count: usize, vals: &[u16]);
+    fn leaf_zeros(&mut self, name: &'static str, width: usize, count: usize, held: bool);
+    fn leaf_opt_vec(&mut self, name: &'static str, width: usize, count: usize, v: Option<Vec<i64>>);
+    fn leaf_pad(&mut self, at: usize, pw: usize);
+    fn leaf_mask(&mut self, record: i16, field: [&'static str; 2], bits: usize, bytes: &[u8]);
+    fn leaf_array_head(
+        &mut self,
+        record: i16,
+        name: &'static str,
+        n: usize,
+        size: usize,
+        flags: u8,
+    );
+    fn leaf_encrypt_word(
+        &mut self,
+        record: i16,
+        f: &'static str,
+        idx: Option<usize>,
+        v: Option<i64>,
+    );
+    fn leaf_sparse_u16(&mut self, name: &'static str, count: usize, entries: &[(usize, u16)]);
+}
+
+struct ImageSink {
+    out: Vec<LeaderRange>,
     record: i16,
-    field: [&'static str; 2],
-    bits: usize,
-    set: Option<Vec<usize>>,
-) {
-    let size = bits.div_ceil(8);
-    out.push(LeaderRange {
-        record,
-        field: field[0],
-        leaves: vec![
-            Leaf::new("bits", 4, 1, Some(vec![bits as i64])),
-            Leaf::new("size", 4, 1, Some(vec![size as i64])),
-        ],
-    });
-    let bytes = set.map(|set| {
-        let mut b = vec![0i64; size];
-        for i in set.into_iter().filter(|&i| i < bits) {
-            b[i / 8] |= 1 << (i % 8);
+    field: &'static str,
+    leaves: Vec<Leaf>,
+}
+
+impl ImageSink {
+    fn new() -> Self {
+        Self {
+            out: Vec::new(),
+            record: 0,
+            field: "",
+            leaves: Vec::new(),
         }
-        b
-    });
-    out.push(LeaderRange {
-        record,
-        field: field[1],
-        leaves: vec![Leaf::new("ptr", 1, size, bytes)],
-    });
+    }
+}
+
+impl LeaderSink for ImageSink {
+    fn begin_range(&mut self, record: i16, field: &'static str) {
+        self.record = record;
+        self.field = field;
+        self.leaves.clear();
+    }
+
+    fn end_range(&mut self) {
+        let leaves = std::mem::take(&mut self.leaves);
+        self.out.push(LeaderRange {
+            record: self.record,
+            field: self.field,
+            leaves,
+        });
+    }
+
+    fn leaf_scalar(&mut self, name: &'static str, width: usize, v: Option<i64>) {
+        self.leaves
+            .push(Leaf::new(name, width, 1, v.map(|x| vec![x])));
+    }
+
+    fn leaf_slice_i32(&mut self, name: &'static str, width: usize, count: usize, vals: &[i32]) {
+        self.leaves.push(Leaf::new(
+            name,
+            width,
+            count,
+            Some(vals.iter().map(|&x| i64::from(x)).collect()),
+        ));
+    }
+
+    fn leaf_slice_i64(&mut self, name: &'static str, width: usize, count: usize, vals: &[i64]) {
+        self.leaves
+            .push(Leaf::new(name, width, count, Some(vals.to_vec())));
+    }
+
+    fn leaf_u16s(&mut self, name: &'static str, count: usize, vals: &[u16]) {
+        self.leaves.push(Leaf::new(
+            name,
+            2,
+            count,
+            Some(vals.iter().map(|&x| i64::from(x)).collect()),
+        ));
+    }
+
+    fn leaf_zeros(&mut self, name: &'static str, width: usize, count: usize, held: bool) {
+        self.leaves
+            .push(Leaf::new(name, width, count, held.then(|| vec![0; count])));
+    }
+
+    fn leaf_opt_vec(
+        &mut self,
+        name: &'static str,
+        width: usize,
+        count: usize,
+        v: Option<Vec<i64>>,
+    ) {
+        self.leaves.push(Leaf::new(name, width, count, v));
+    }
+
+    fn leaf_pad(&mut self, at: usize, pw: usize) {
+        self.leaves
+            .push(Leaf::new(format!("pad@{at:#x}"), 1, pw, Some(vec![0; pw])));
+    }
+
+    fn leaf_mask(&mut self, record: i16, field: [&'static str; 2], bits: usize, bytes: &[u8]) {
+        let size = bits.div_ceil(8);
+        self.out.push(LeaderRange {
+            record,
+            field: field[0],
+            leaves: vec![
+                Leaf::new("bits", 4, 1, Some(vec![bits as i64])),
+                Leaf::new("size", 4, 1, Some(vec![size as i64])),
+            ],
+        });
+        self.out.push(LeaderRange {
+            record,
+            field: field[1],
+            leaves: vec![Leaf::new(
+                "ptr",
+                1,
+                size,
+                Some(bytes.iter().map(|&b| i64::from(b)).collect()),
+            )],
+        });
+    }
+
+    fn leaf_array_head(
+        &mut self,
+        record: i16,
+        name: &'static str,
+        n: usize,
+        size: usize,
+        flags: u8,
+    ) {
+        array_head(&mut self.out, record, name, n, size, flags);
+    }
+
+    fn leaf_encrypt_word(
+        &mut self,
+        record: i16,
+        f: &'static str,
+        idx: Option<usize>,
+        v: Option<i64>,
+    ) {
+        let name = match idx {
+            Some(i) => format!("{f}[{i}]"),
+            None => f.to_owned(),
+        };
+        self.out.push(LeaderRange {
+            record,
+            field: "encrypt",
+            leaves: vec![Leaf::new(name, 4, 1, v.map(|x| vec![x]))],
+        });
+    }
+
+    fn leaf_sparse_u16(&mut self, name: &'static str, count: usize, entries: &[(usize, u16)]) {
+        let mut v = vec![0i64; count];
+        for &(idx, val) in entries {
+            if idx < count {
+                v[idx] = i64::from(val);
+            }
+        }
+        self.leaves.push(Leaf::new(name, 2, count, Some(v)));
+    }
+}
+
+impl LeaderSink for Adler {
+    #[inline]
+    fn begin_range(&mut self, _record: i16, _field: &'static str) {}
+
+    #[inline]
+    fn end_range(&mut self) {}
+
+    #[inline]
+    fn leaf_scalar(&mut self, _name: &'static str, width: usize, v: Option<i64>) {
+        self.eat(&v.unwrap_or(0).to_le_bytes()[..width]);
+    }
+
+    #[inline]
+    fn leaf_slice_i32(&mut self, _name: &'static str, width: usize, count: usize, vals: &[i32]) {
+        let take = vals.len().min(count);
+        match width {
+            4 => self.eat_i32_slice_le(&vals[..take]),
+            2 => {
+                let mut buf = [0u8; 512];
+                for chunk in vals[..take].chunks(256) {
+                    for (i, &v) in chunk.iter().enumerate() {
+                        let b = (v as i16).to_le_bytes();
+                        buf[i * 2] = b[0];
+                        buf[i * 2 + 1] = b[1];
+                    }
+                    self.eat(&buf[..chunk.len() * 2]);
+                }
+            }
+            1 => {
+                let mut buf = [0u8; 256];
+                for chunk in vals[..take].chunks(256) {
+                    for (i, &v) in chunk.iter().enumerate() {
+                        buf[i] = v as u8;
+                    }
+                    self.eat(&buf[..chunk.len()]);
+                }
+            }
+            _ => {
+                for &v in &vals[..take] {
+                    self.eat(&i64::from(v).to_le_bytes()[..width]);
+                }
+            }
+        }
+        if count > take {
+            self.eat_zeros((count - take) * width);
+        }
+    }
+
+    #[inline]
+    fn leaf_slice_i64(&mut self, _name: &'static str, width: usize, count: usize, vals: &[i64]) {
+        let take = vals.len().min(count);
+        for &v in &vals[..take] {
+            self.eat(&v.to_le_bytes()[..width]);
+        }
+        if count > take {
+            self.eat_zeros((count - take) * width);
+        }
+    }
+
+    #[inline]
+    fn leaf_u16s(&mut self, _name: &'static str, count: usize, vals: &[u16]) {
+        let take = vals.len().min(count);
+        self.eat_u16_slice_le(&vals[..take]);
+        if count > take {
+            self.eat_zeros((count - take) * 2);
+        }
+    }
+
+    #[inline]
+    fn leaf_zeros(&mut self, _name: &'static str, width: usize, count: usize, _held: bool) {
+        self.eat_zeros(width * count);
+    }
+
+    #[inline]
+    fn leaf_opt_vec(
+        &mut self,
+        _name: &'static str,
+        width: usize,
+        count: usize,
+        v: Option<Vec<i64>>,
+    ) {
+        match v {
+            Some(vals) => {
+                let take = vals.len().min(count);
+                for &x in &vals[..take] {
+                    self.eat(&x.to_le_bytes()[..width]);
+                }
+                if count > take {
+                    self.eat_zeros((count - take) * width);
+                }
+            }
+            None => self.eat_zeros(width * count),
+        }
+    }
+
+    #[inline]
+    fn leaf_pad(&mut self, _at: usize, pw: usize) {
+        self.eat_zeros(pw);
+    }
+
+    #[inline]
+    fn leaf_mask(&mut self, _record: i16, _field: [&'static str; 2], bits: usize, bytes: &[u8]) {
+        let size = bits.div_ceil(8);
+        let mut head = [0u8; 8];
+        head[0..4].copy_from_slice(&(bits as i32).to_le_bytes());
+        head[4..8].copy_from_slice(&(size as i32).to_le_bytes());
+        self.eat(&head);
+        self.eat(&bytes[..size]);
+    }
+
+    #[inline]
+    fn leaf_array_head(
+        &mut self,
+        _record: i16,
+        _name: &'static str,
+        n: usize,
+        size: usize,
+        flags: u8,
+    ) {
+        self.eat(&(n as i32).to_le_bytes());
+        if n > 0 {
+            let mut rest = [0u8; 7];
+            rest[0..4].copy_from_slice(&(size as i32).to_le_bytes());
+            rest[4..6].copy_from_slice(&(-1i16).to_le_bytes());
+            rest[6] = flags;
+            self.eat(&rest);
+        }
+    }
+
+    #[inline]
+    fn leaf_encrypt_word(
+        &mut self,
+        _record: i16,
+        _f: &'static str,
+        _idx: Option<usize>,
+        v: Option<i64>,
+    ) {
+        self.eat(&(v.unwrap_or(0) as i32).to_le_bytes());
+    }
+
+    #[inline]
+    fn leaf_sparse_u16(&mut self, _name: &'static str, count: usize, entries: &[(usize, u16)]) {
+        let mut pos = 0usize;
+        for &(idx, val) in entries {
+            if idx >= count {
+                break;
+            }
+            if idx > pos {
+                self.eat_zeros((idx - pos) * 2);
+            }
+            self.eat(&val.to_le_bytes());
+            pos = idx + 1;
+        }
+        if count > pos {
+            self.eat_zeros((count - pos) * 2);
+        }
+    }
+}
+
+/// Per-frame precomputed leader tables shared across all 8 leader slots so
+/// `self.buildings`, `self.cities`, and `self.tables.unit_types` are scanned
+/// once instead of up to 24 times per frame.
+struct LeadersPrecomp {
+    bases: TypeIndexBases,
+    teams: bool,
+    coop: bool,
+    city_num: [i64; LEADER_SLOTS],
+    city_mark: [i64; LEADER_SLOTS],
+    /// Placed unactivated building sites per `(leader, build_type_rec)`.
+    sites_by_rec: [Vec<u16>; LEADER_SLOTS],
+    /// Counted buildings per `(leader, build_type_rec < 129)`.
+    num_buildings: [[u16; 129]; LEADER_SLOTS],
+    /// Sorted sparse `(d * 129 + rec, count)` entries for `reg_buildings`.
+    reg_buildings: [Vec<(usize, u16)>; LEADER_SLOTS],
+    /// `[barracks, stable, combat, factory, dock, air]` armed unit counts.
+    trained: [[i64; 6]; LEADER_SLOTS],
 }
 
 /// An `Array<T>`'s or a `SimpleArray<int>`'s walk: the length, and with
@@ -566,8 +888,13 @@ impl TypeIndexBases {
 impl Sim {
     /// **The leaders line** (`docs/CHECKSUM.md` §20).
     pub fn checksum_leaders(&self) -> Line {
+        let pre = self.leaders_precomp();
         let ranges = (0..LEADER_SLOTS)
-            .flat_map(|slot| self.leader_image(slot as Player))
+            .flat_map(|slot| {
+                let mut sink = ImageSink::new();
+                self.walk_leader(slot as Player, &pre, &mut sink);
+                sink.out
+            })
             .map(|r| Range {
                 record: r.record,
                 field: r.field,
@@ -577,6 +904,144 @@ impl Sim {
         Line {
             name: "leaders",
             ranges,
+        }
+    }
+
+    /// **The leaders line's Adler-32**, streamed without allocating ranges or leaves.
+    pub fn checksum_leaders_adler(&self) -> u32 {
+        let pre = self.leaders_precomp();
+        let mut h = Adler::new();
+        for slot in 0..LEADER_SLOTS {
+            self.walk_leader(slot as Player, &pre, &mut h);
+        }
+        h.finish()
+    }
+
+    fn leaders_precomp(&self) -> LeadersPrecomp {
+        let bases = self.type_index_bases();
+        let players = self.leader_seats();
+        let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
+        let is_team =
+            |a: usize, b: usize| a == b || ((0..4).contains(&team(a)) && team(a) == team(b));
+        let teams = (0..players).any(|i| (0..players).filter(|&j| is_team(i, j)).count() > 1);
+        let coop = matches!(self.ai.lobby.team_style, 8..=10);
+
+        // Cities: `city_num` and `city_mark` for all leaders in one pass.
+        let mut city_num = [0i64; LEADER_SLOTS];
+        let mut city_mark = [0i64; LEADER_SLOTS];
+        let mut city_seen = [0i64; LEADER_SLOTS];
+        for c in &self.cities.cities {
+            let w = usize::from(c.owner);
+            if w < LEADER_SLOTS {
+                let k = city_seen[w];
+                city_seen[w] = k + 1;
+                if c.alive {
+                    city_num[w] += 1;
+                    city_mark[w] = k + 1;
+                }
+            }
+        }
+
+        // Buildings: `sites_by_rec`, `num_buildings`, and `reg_buildings` for all
+        // leaders in one pass over `self.buildings`.
+        let n_btypes = self.tables.build_types.len();
+        let mut sites_by_rec: [Vec<u16>; LEADER_SLOTS] = std::array::from_fn(|w| {
+            if w < players {
+                vec![0u16; n_btypes]
+            } else {
+                Vec::new()
+            }
+        });
+        let mut num_buildings = [[0u16; 129]; LEADER_SLOTS];
+        let mut reg_buildings: [Vec<(usize, u16)>; LEADER_SLOTS] =
+            std::array::from_fn(|_| Vec::new());
+        for (i, bd) in self.buildings.iter().enumerate() {
+            let w = usize::from(bd.owner);
+            if w >= players {
+                continue;
+            }
+            let Some(rec) = bd.ty else {
+                continue;
+            };
+            if bd.alive && !bd.active && rec < n_btypes {
+                sites_by_rec[w][rec] = sites_by_rec[w][rec].saturating_add(1);
+            }
+            if self.leader_counts_building(i) && rec < 129 {
+                num_buildings[w][rec] = num_buildings[w][rec].saturating_add(1);
+                if let Some(r) = self.world.region_of(bd.pos.cell()) {
+                    let d = self.world.region_number(r) as usize;
+                    if d < 64 {
+                        reg_buildings[w].push((d * 129 + rec, 1));
+                    }
+                }
+            }
+        }
+        // Coalesce duplicate `(d * 129 + rec)` keys into sorted `(idx, count)`.
+        for list in &mut reg_buildings[..players] {
+            list.sort_unstable_by_key(|&(idx, _)| idx);
+            let mut write = 0usize;
+            for read in 0..list.len() {
+                let (idx, c) = list[read];
+                if write > 0 && list[write - 1].0 == idx {
+                    list[write - 1].1 = list[write - 1].1.saturating_add(c);
+                } else {
+                    list[write] = (idx, c);
+                    write += 1;
+                }
+            }
+            list.truncate(write);
+        }
+
+        // Armed unit counts (`barracks`, `stable`, `combat`, `factory`, `dock`, `air`)
+        // in one pass over `self.tables.unit_types` for all seated leaders.
+        let mut trained = [[0i64; 6]; LEADER_SLOTS];
+        let types = &self.tables.unit_types;
+        let tree = &self.tables.tech_tree.types;
+        for (t, ut) in types.iter().enumerate() {
+            if ut.combat.attack == 0 {
+                continue;
+            }
+            let trainer = ut
+                .tree
+                .and_then(|x| tree.get(x))
+                .and_then(|d| d.where_)
+                .map(|wh| bases.index(wh));
+            let air = ut.combat.domain == crate::territory::attrition::Domain::Air;
+            let mut mask = 0u8;
+            match trainer {
+                Some(0x1ab) => mask |= (1 << 0) | (1 << 2),
+                Some(0x1ac) => mask |= (1 << 1) | (1 << 2),
+                Some(0x1ae) => mask |= 1 << 3,
+                Some(0x1b0) => mask |= 1 << 4,
+                _ if air => mask |= 1 << 5,
+                _ => {}
+            }
+            if mask == 0 {
+                continue;
+            }
+            for (w, row) in trained.iter_mut().enumerate().take(players) {
+                let n = self.roster.muster[w].by_type.get(t).copied().unwrap_or(0);
+                if n != 0 {
+                    let n = i64::from(n);
+                    for (k, slot) in row.iter_mut().enumerate() {
+                        if mask & (1 << k) != 0 {
+                            *slot += n;
+                        }
+                    }
+                }
+            }
+        }
+
+        LeadersPrecomp {
+            bases,
+            teams,
+            coop,
+            city_num,
+            city_mark,
+            sites_by_rec,
+            num_buildings,
+            reg_buildings,
+            trained,
         }
     }
 
@@ -606,34 +1071,6 @@ impl Sim {
             buildings,
             techs,
         }
-    }
-
-    /// `Leader::track_unit_type`'s six armed-unit counters as sums of
-    /// `num_units` by the type's trainer `TypeIndex` (`docs/CHECKSUM.md` §20).
-    fn leader_trained(&self, who: Player, name: &str, bases: TypeIndexBases) -> i64 {
-        let types = &self.tables.unit_types;
-        let tree = &self.tables.tech_tree.types;
-        let m = &self.roster.muster[who as usize];
-        (0..types.len().min(m.by_type.len()))
-            .filter(|&t| types[t].combat.attack != 0)
-            .filter(|&t| {
-                let trainer = types[t]
-                    .tree
-                    .and_then(|x| tree.get(x))
-                    .and_then(|d| d.where_)
-                    .map(|wh| bases.index(wh));
-                let air = types[t].combat.domain == crate::territory::attrition::Domain::Air;
-                match (name, trainer) {
-                    ("barracks_units", Some(0x1ab)) | ("stable_units", Some(0x1ac)) => true,
-                    ("combat_units", Some(0x1ab | 0x1ac)) => true,
-                    ("factory_units", Some(0x1ae)) | ("dock_units", Some(0x1b0)) => true,
-                    ("air_units", Some(0x1ab | 0x1ac | 0x1ae | 0x1b0)) => false,
-                    ("air_units", _) => air,
-                    _ => false,
-                }
-            })
-            .map(|t| i64::from(m.by_type[t]))
-            .sum()
     }
 
     /// A per-region census array as the original indexes it: by its own
@@ -808,43 +1245,37 @@ impl Sim {
 
     /// One slot's ranges as leaves, in walk order.
     pub fn leader_image(&self, who: Player) -> Vec<LeaderRange> {
+        let pre = self.leaders_precomp();
+        let mut sink = ImageSink::new();
+        self.walk_leader(who, &pre, &mut sink);
+        sink.out
+    }
+
+    fn walk_leader(&self, who: Player, pre: &LeadersPrecomp, sink: &mut impl LeaderSink) {
         let record = i16::from(who);
         let (f1, f2) = self.leader_flag_words(who);
-        let mut out = vec![LeaderRange {
-            record,
-            field: "flags",
-            leaves: vec![
-                Leaf::new("leader_flags", 4, 1, f1.map(|v| vec![v])),
-                Leaf::new("leader_flags2", 4, 1, f2.map(|v| vec![v])),
-            ],
-        }];
+        sink.begin_range(record, "flags");
+        sink.leaf_scalar("leader_flags", 4, f1);
+        sink.leaf_scalar("leader_flags2", 4, f2);
+        sink.end_range();
         let w = who as usize;
         if w >= self.leader_seats() {
-            return out;
+            return;
         }
-        let bases = self.type_index_bases();
+        let bases = pre.bases;
         // The long range.
-        let mut leaves = Vec::new();
+        sink.begin_range(record, "who..ally_mask");
         let mut at = 0x8;
         for &(name, off, width, count) in LEADER_FIELDS {
             for &(p, pw) in &LEADER_PADDING {
                 if at == p && off == p + pw {
-                    leaves.push(Leaf::new(format!("pad@{p:#x}"), 1, pw, Some(vec![0; pw])));
+                    sink.leaf_pad(p, pw);
                 }
             }
-            leaves.push(Leaf::new(
-                name,
-                width,
-                count,
-                self.leader_long(who, name, count, bases),
-            ));
+            self.walk_leader_long(who, name, width, count, pre, sink);
             at = off + width * count;
         }
-        out.push(LeaderRange {
-            record,
-            field: "who..ally_mask",
-            leaves,
-        });
+        sink.end_range();
         for d in 0..8 {
             // The deal records (`crate::leaders::tribute`, item 4159's step
             // VII-b2); a slot outside the table reads `Diplomacy::clear_all`'s
@@ -855,25 +1286,14 @@ impl Sim {
                 .get(w)
                 .map(|t| t.dip[d])
                 .unwrap_or_default();
-            let wide = |a: &[i32]| a.iter().map(|&x| i64::from(x)).collect::<Vec<_>>();
-            out.push(LeaderRange {
-                record,
-                field: "dip",
-                leaves: DIPLOMACY_FIELDS
-                    .iter()
-                    .map(|&(n, c)| {
-                        let v = match n {
-                            "agree" => vec![i64::from(dip.agree)],
-                            "any_offer" => vec![i64::from(dip.any_offer)],
-                            "treaty" => vec![i64::from(dip.treaty)],
-                            "offers" => wide(&dip.offers),
-                            "dows" => wide(&dip.dows),
-                            _ => wide(&dip.attacks),
-                        };
-                        Leaf::new(n, 4, c, Some(v))
-                    })
-                    .collect(),
-            });
+            sink.begin_range(record, "dip");
+            sink.leaf_scalar("agree", 4, Some(i64::from(dip.agree)));
+            sink.leaf_scalar("any_offer", 4, Some(i64::from(dip.any_offer)));
+            sink.leaf_scalar("treaty", 4, Some(i64::from(dip.treaty)));
+            sink.leaf_slice_i32("offers", 4, 6, &dip.offers);
+            sink.leaf_slice_i32("dows", 4, 6, &dip.dows);
+            sink.leaf_slice_i32("attacks", 4, 8, &dip.attacks);
+            sink.end_range();
         }
         let a = &self.ai.ai[w];
         let p = &a.pers;
@@ -903,77 +1323,67 @@ impl Sim {
             p.friendly_ai,
             p.alliance_ai,
         ];
-        out.push(LeaderRange {
-            record,
-            field: "pers",
-            leaves: PERSONALITY_FIELDS
-                .iter()
-                .zip(pers)
-                .map(|(&n, v)| Leaf::new(n, 4, 1, Some(vec![i64::from(v)])))
-                .collect(),
-        });
+        sink.begin_range(record, "pers");
+        for (&n, v) in PERSONALITY_FIELDS.iter().zip(pers) {
+            sink.leaf_scalar(n, 4, Some(i64::from(v)));
+        }
+        sink.end_range();
         let t = &self.tech[w];
-        let bits_of = |v: &[bool]| -> Vec<usize> {
-            v.iter()
-                .enumerate()
-                .filter(|(_, on)| **on)
-                .map(|(i, _)| bases.index(i) as usize)
-                .collect()
+        let pack_bool_mask = |v: &[bool], out: &mut [u8; 101]| {
+            out.fill(0);
+            for (i, &on) in v.iter().enumerate() {
+                if on {
+                    let b = bases.index(i) as usize;
+                    if b < 806 {
+                        out[b / 8] |= 1 << (b % 8);
+                    }
+                }
+            }
         };
-        mask(
-            &mut out,
-            record,
-            ["tech.head", "tech.ptr"],
-            806,
-            Some(self.leader_tech_bits_with(who, bases)),
-        );
-        mask(
-            &mut out,
+        let mut mask_buf = [0u8; 101];
+        pack_bool_mask(&t.tech, &mut mask_buf);
+        for i in 0..64 {
+            if t.spells >> i & 1 == 1 {
+                let b = crate::tech::SPELL_BASE + i;
+                if b < 806 {
+                    mask_buf[b / 8] |= 1 << (b % 8);
+                }
+            }
+        }
+        sink.leaf_mask(record, ["tech.head", "tech.ptr"], 806, &mask_buf);
+        pack_bool_mask(&t.tech_at_start, &mut mask_buf);
+        sink.leaf_mask(
             record,
             ["tech_at_start.head", "tech_at_start.ptr"],
             806,
-            Some(bits_of(&t.tech_at_start)),
+            &mask_buf,
         );
-        mask(
-            &mut out,
-            record,
-            ["obs_flags.head", "obs_flags.ptr"],
-            806,
-            Some(bits_of(&t.obs)),
-        );
-        mask(
-            &mut out,
+        pack_bool_mask(&t.obs, &mut mask_buf);
+        sink.leaf_mask(record, ["obs_flags.head", "obs_flags.ptr"], 806, &mask_buf);
+        const EMPTY_MASK: [u8; 6] = [0u8; 6];
+        sink.leaf_mask(
             record,
             ["conquest_wonders.head", "conquest_wonders.ptr"],
             17,
-            Some(Vec::new()),
+            &EMPTY_MASK[..3],
         );
-        mask(
-            &mut out,
+        sink.leaf_mask(
             record,
             [
                 "conquest_wonders_in_game.head",
                 "conquest_wonders_in_game.ptr",
             ],
             17,
-            Some(Vec::new()),
+            &EMPTY_MASK[..3],
         );
-        mask(
-            &mut out,
+        sink.leaf_mask(
             record,
             ["conquest_racial_powers.head", "conquest_racial_powers.ptr"],
             24,
-            Some(Vec::new()),
+            &EMPTY_MASK[..3],
         );
         // `sites`: ten slots, an `Array<Site>`.
-        array_head(
-            &mut out,
-            record,
-            "sites",
-            a.sites.len(),
-            a.sites.len(),
-            0x80,
-        );
+        sink.leaf_array_head(record, "sites", a.sites.len(), a.sites.len(), 0x80);
         for s in &a.sites {
             // A cleared site (`compute_sites`' `Site::default()`) holds the
             // clear's 0, not a region; a kept one holds ours, renumbered.
@@ -985,25 +1395,18 @@ impl Sim {
             } else {
                 i64::from(s.reg)
             };
-            out.push(LeaderRange {
-                record,
-                field: "sites[k]",
-                leaves: [
-                    ("wx", i64::from(s.wx)),
-                    ("wy", i64::from(s.wy)),
-                    ("val", i64::from(s.val)),
-                    ("reg", reg),
-                    ("dist", i64::from(s.dist)),
-                    ("rank", i64::from(s.rank)),
-                ]
-                .into_iter()
-                .map(|(n, v)| Leaf::new(n, 4, 1, Some(vec![v])))
-                .collect(),
-            });
+            sink.begin_range(record, "sites[k]");
+            sink.leaf_scalar("wx", 4, Some(i64::from(s.wx)));
+            sink.leaf_scalar("wy", 4, Some(i64::from(s.wy)));
+            sink.leaf_scalar("val", 4, Some(i64::from(s.val)));
+            sink.leaf_scalar("reg", 4, Some(reg));
+            sink.leaf_scalar("dist", 4, Some(i64::from(s.dist)));
+            sink.leaf_scalar("rank", 4, Some(i64::from(s.rank)));
+            sink.end_range();
         }
         // `make_list`: an `Array<MakeObject>`.
         let ml = &a.make_list.list;
-        array_head(&mut out, record, "make_list", ml.len(), ml.len(), 0x80);
+        sink.leaf_array_head(record, "make_list", ml.len(), ml.len(), 0x80);
         for m in ml {
             let ti = if m.t < 0 {
                 i64::from(m.t)
@@ -1019,112 +1422,118 @@ impl Sim {
                 .ok()
                 .filter(|&c| c < self.cities.cities.len())
                 .map_or(i64::from(m.city), |c| self.city_index_in_owner(c) as i64);
-            out.push(LeaderRange {
-                record,
-                field: "make_list[k]",
-                leaves: [
-                    ("t", ti),
-                    ("val", i64::from(m.val)),
-                    ("escrow", i64::from(m.escrow)),
-                    ("city", city),
-                    ("up", i64::from(m.up)),
-                    ("o", i64::from(m.o)),
-                    ("num", i64::from(m.num)),
-                    ("cat", i64::from(m.cat)),
-                    ("wx", i64::from(m.wx)),
-                    ("wy", i64::from(m.wy)),
-                ]
-                .into_iter()
-                .map(|(n, v)| Leaf::new(n, 4, 1, Some(vec![v])))
-                .collect(),
-            });
+            sink.begin_range(record, "make_list[k]");
+            sink.leaf_scalar("t", 4, Some(ti));
+            sink.leaf_scalar("val", 4, Some(i64::from(m.val)));
+            sink.leaf_scalar("escrow", 4, Some(i64::from(m.escrow)));
+            sink.leaf_scalar("city", 4, Some(city));
+            sink.leaf_scalar("up", 4, Some(i64::from(m.up)));
+            sink.leaf_scalar("o", 4, Some(i64::from(m.o)));
+            sink.leaf_scalar("num", 4, Some(i64::from(m.num)));
+            sink.leaf_scalar("cat", 4, Some(i64::from(m.cat)));
+            sink.leaf_scalar("wx", 4, Some(i64::from(m.wx)));
+            sink.leaf_scalar("wy", 4, Some(i64::from(m.wy)));
+            sink.end_range();
         }
         // `mil_trainers` holds each trainer's object number, the building's
         // `o` (item 4188: run1359's who 1, 2018 where our handle read 25).
-        let trainers: Vec<usize> = a
-            .mil_trainers
-            .iter()
-            .map(|&b| self.buildings[b].index as usize)
-            .collect();
+        let mut i32_buf = [0i32; 64];
+        {
+            let n = a.mil_trainers.len();
+            sink.leaf_array_head(
+                record,
+                "mil_trainers",
+                n,
+                simple_array_size(n).max(a.mil_trainers_size),
+                0,
+            );
+            if n > 0 {
+                sink.begin_range(record, "mil_trainers");
+                if n <= i32_buf.len() {
+                    for (i, &b) in a.mil_trainers.iter().enumerate() {
+                        i32_buf[i] = i32::from(self.buildings[b].index);
+                    }
+                    sink.leaf_slice_i32("elements", 4, n, &i32_buf[..n]);
+                } else {
+                    let v: Vec<i32> = a
+                        .mil_trainers
+                        .iter()
+                        .map(|&b| i32::from(self.buildings[b].index))
+                        .collect();
+                    sink.leaf_slice_i32("elements", 4, n, &v);
+                }
+                sink.end_range();
+            }
+        }
         // `new_rares` loses no element (`Leader::new_rare@006d9e70` is its
         // only writer), so its length's step is its capacity.
         for (name, v, kept) in [
-            ("mil_trainers", &trainers, a.mil_trainers_size),
-            ("new_rares", &a.new_rares, 0),
+            ("new_rares", &a.new_rares, 0usize),
             ("oil_patches", &a.oil_patches, a.oil_patches_size),
         ] {
-            array_head(
-                &mut out,
-                record,
-                name,
-                v.len(),
-                simple_array_size(v.len()).max(kept),
-                0,
-            );
-            if !v.is_empty() {
-                out.push(LeaderRange {
-                    record,
-                    field: name,
-                    leaves: vec![Leaf::new(
-                        "elements",
-                        4,
-                        v.len(),
-                        Some(v.iter().map(|&x| x as i64).collect()),
-                    )],
-                });
+            let n = v.len();
+            sink.leaf_array_head(record, name, n, simple_array_size(n).max(kept), 0);
+            if n > 0 {
+                sink.begin_range(record, name);
+                if n <= i32_buf.len() {
+                    for (i, &x) in v.iter().enumerate() {
+                        i32_buf[i] = x as i32;
+                    }
+                    sink.leaf_slice_i32("elements", 4, n, &i32_buf[..n]);
+                } else {
+                    let tmp: Vec<i32> = v.iter().map(|&x| x as i32).collect();
+                    sink.leaf_slice_i32("elements", 4, n, &tmp);
+                }
+                sink.end_range();
             }
         }
         // `prod_script`: the length, then UTF-16 characters.
-        let script: Vec<u16> = a.script.as_deref().unwrap_or("").encode_utf16().collect();
-        out.push(LeaderRange {
-            record,
-            field: "prod_script",
-            leaves: vec![Leaf::new("length", 4, 1, Some(vec![script.len() as i64]))],
-        });
-        if !script.is_empty() {
-            out.push(LeaderRange {
-                record,
-                field: "prod_script",
-                leaves: vec![Leaf::new(
-                    "chars",
-                    2,
-                    script.len(),
-                    Some(script.iter().map(|&c| i64::from(c)).collect()),
-                )],
-            });
+        let mut script_buf = [0u16; 64];
+        let s_str = a.script.as_deref().unwrap_or("");
+        let mut slen = 0usize;
+        let mut overflow = false;
+        for c in s_str.encode_utf16() {
+            if slen < script_buf.len() {
+                script_buf[slen] = c;
+            } else {
+                overflow = true;
+            }
+            slen += 1;
+        }
+        sink.begin_range(record, "prod_script");
+        sink.leaf_scalar("length", 4, Some(slen as i64));
+        sink.end_range();
+        if slen > 0 {
+            sink.begin_range(record, "prod_script");
+            if !overflow {
+                sink.leaf_u16s("chars", slen, &script_buf[..slen]);
+            } else {
+                let script: Vec<u16> = s_str.encode_utf16().collect();
+                sink.leaf_u16s("chars", script.len(), &script);
+            }
+            sink.end_range();
         }
         let l = &self.economy.ledgers[w];
         let h = &self.economy.holdings[w];
-        let set44 = |m: u64| (0..44).filter(|i| m >> i & 1 == 1).collect::<Vec<usize>>();
-        mask(
-            &mut out,
-            record,
-            ["rare.head", "rare.ptr"],
-            44,
-            Some(set44(l.rare)),
-        );
-        mask(
-            &mut out,
+        let pack44 = |m: u64| -> [u8; 6] {
+            let masked = m & ((1u64 << 44) - 1);
+            let b = masked.to_le_bytes();
+            [b[0], b[1], b[2], b[3], b[4], b[5]]
+        };
+        sink.leaf_mask(record, ["rare.head", "rare.ptr"], 44, &pack44(l.rare));
+        sink.leaf_mask(
             record,
             ["rare_owned.head", "rare_owned.ptr"],
             44,
-            Some(set44(h.rare_owned)),
+            &pack44(h.rare_owned),
         );
-        mask(
-            &mut out,
+        sink.leaf_mask(
             record,
             ["rare_conquest.head", "rare_conquest.ptr"],
             44,
-            Some(Vec::new()),
+            &EMPTY_MASK,
         );
         // The 62 decrypted words.
-        let mut word = |name: String, v: Option<i64>| {
-            out.push(LeaderRange {
-                record,
-                field: "encrypt",
-                leaves: vec![Leaf::new(name, 4, 1, v.map(|v| vec![v]))],
-            })
-        };
         for g in 0..6 {
             for f in ENCRYPT_SIX {
                 let v = match f {
@@ -1145,23 +1554,24 @@ impl Sim {
                     "support" | "bonus" => Some(0),
                     _ => None,
                 };
-                word(format!("{f}[{g}]"), v.map(i64::from));
+                sink.leaf_encrypt_word(record, f, Some(g), v.map(i64::from));
             }
         }
-        word(
-            "resource_cap[6]".into(),
+        sink.leaf_encrypt_word(
+            record,
+            "resource_cap[6]",
+            None,
             Some(i64::from(crate::economy::commerce_cap_seventh(
                 &self.tables.tuning,
                 h,
             ))),
         );
         for e in 0..4 {
-            word(format!("epoch[{e}]"), Some(i64::from(t.epoch[e])));
+            sink.leaf_encrypt_word(record, "epoch", Some(e), Some(i64::from(t.epoch[e])));
         }
-        word("ages".into(), Some(i64::from(t.ages)));
-        word("epochs".into(), Some(i64::from(t.epochs)));
-        word("discovered".into(), Some(i64::from(t.discovered)));
-        out
+        sink.leaf_encrypt_word(record, "ages", None, Some(i64::from(t.ages)));
+        sink.leaf_encrypt_word(record, "epochs", None, Some(i64::from(t.epochs)));
+        sink.leaf_encrypt_word(record, "discovered", None, Some(i64::from(t.discovered)));
     }
 
     /// **`tech`'s set bits by `TypeIndex`** (`BitMask<806>`): the tree's
@@ -1188,14 +1598,16 @@ impl Sim {
         bits
     }
 
-    /// One leaf of the long range as this crate holds it, or `None`.
-    fn leader_long(
+    /// One leaf of the long range emitted into `sink`.
+    fn walk_leader_long(
         &self,
         who: Player,
-        name: &str,
+        name: &'static str,
+        width: usize,
         count: usize,
-        bases: TypeIndexBases,
-    ) -> Option<Vec<i64>> {
+        pre: &LeadersPrecomp,
+        sink: &mut impl LeaderSink,
+    ) {
         let w = who as usize;
         let l = &self.economy.ledgers[w];
         let h = &self.economy.holdings[w];
@@ -1203,402 +1615,401 @@ impl Sim {
         let c = &a.census;
         let t = &self.tech[w];
         let m = &self.roster.muster[w];
-        let one = |v: i64| Some(vec![v]);
-        let six = |v: &[i32]| Some(v.iter().map(|&x| i64::from(x)).collect::<Vec<_>>());
+        let bases = pre.bases;
         let players = self.leader_seats();
-        let per_player = |f: &dyn Fn(usize) -> i64| {
-            Some(
-                (0..count)
-                    .map(|i| if i < players { f(i) } else { 0 })
-                    .collect::<Vec<_>>(),
-            )
+        let emit_reg = |sink: &mut dyn FnMut(&[i32]), v: &[i32], base: usize, mask_u16: bool| {
+            let mut buf = [0i32; 128];
+            let cap = count.min(buf.len());
+            for r in 0..self.world.region_count().min(v.len()) {
+                let d = self.world.region_number(r as u16) as usize;
+                if d >= base && d - base < cap {
+                    let mut x = crate::ai::Census::reg(v, r as u16);
+                    if mask_u16 {
+                        x &= 0xffff;
+                    }
+                    buf[d - base] = x;
+                }
+            }
+            sink(&buf[..cap]);
         };
-        let reg = |v: &[i32]| Some(self.leader_region_array(v, count, 0));
+        let mut push_reg = |v: &[i32], base: usize, mask_u16: bool| {
+            if count <= 128 {
+                emit_reg(
+                    &mut |buf| sink.leaf_slice_i32(name, width, count, buf),
+                    v,
+                    base,
+                    mask_u16,
+                );
+            } else {
+                let mut vec = self.leader_region_array(v, count, base);
+                if mask_u16 {
+                    for x in &mut vec {
+                        *x &= 0xffff;
+                    }
+                }
+                sink.leaf_opt_vec(name, width, count, Some(vec));
+            }
+        };
         match name {
-            "who" => one(w as i64),
-            "tribe" => one(t.tribe as i64),
-            "gov" => one(t.gov.map_or(-1, |g| bases.index(g))),
+            "who" => sink.leaf_scalar(name, width, Some(w as i64)),
+            "tribe" => sink.leaf_scalar(name, width, Some(t.tribe as i64)),
+            "gov" => sink.leaf_scalar(name, width, Some(t.gov.map_or(-1, |g| bases.index(g)))),
             // A slot no player takes holds `Leader::init`'s row (item 4388).
-            "diplos" => Some(
-                (0..count)
-                    .map(|i| {
-                        if i >= players {
-                            return i64::from(a.unseated_diplos.get(i).copied().unwrap_or(0));
-                        }
-                        if i == w {
-                            2
-                        } else if self.leaders.at_war[w][i] {
-                            0
-                        } else if self.leaders.allied[w][i] {
-                            2
-                        } else {
-                            1
-                        }
-                    })
-                    .collect(),
-            ),
-            "treaties" => Some(
-                (0..count)
-                    .map(|i| {
-                        if i >= players {
-                            i64::from(a.unseated_treaties.get(i).copied().unwrap_or(0))
-                        } else if i == w {
-                            1
-                        } else {
-                            i64::from(self.leaders.treaties[w][i])
-                        }
-                    })
-                    .collect(),
-            ),
-            "agendas" => per_player(&|i| {
-                self.leaders
-                    .agendas
-                    .get(w)
-                    .and_then(|r| r.get(i))
-                    .copied()
-                    .map_or(0, i64::from)
-            }),
-            "capital_stamp" => Some(a.capital_stamp.to_vec()),
-            "aggression" => six(&a.aggression),
-            "strong" => six(&a.strong),
-            "weak" => six(&a.weak),
-            "invaders" => six(&c.invaders),
-            "got_diplo_message" => one(a.got_diplo_message),
+            "diplos" => {
+                let mut buf = [0i32; 8];
+                for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
+                    *slot = if i >= players {
+                        a.unseated_diplos.get(i).copied().unwrap_or(0)
+                    } else if i == w {
+                        2
+                    } else if self.leaders.at_war[w][i] {
+                        0
+                    } else if self.leaders.allied[w][i] {
+                        2
+                    } else {
+                        1
+                    };
+                }
+                sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
+            }
+            "treaties" => {
+                let mut buf = [0i32; 8];
+                for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
+                    *slot = if i >= players {
+                        a.unseated_treaties.get(i).copied().unwrap_or(0)
+                    } else if i == w {
+                        1
+                    } else {
+                        self.leaders.treaties[w][i]
+                    };
+                }
+                sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
+            }
+            "agendas" => {
+                let mut buf = [0i32; 8];
+                let row = self.leaders.agendas.get(w);
+                for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
+                    *slot = if i < players {
+                        row.and_then(|r| r.get(i)).copied().unwrap_or(0)
+                    } else {
+                        0
+                    };
+                }
+                sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
+            }
+            "capital_stamp" => sink.leaf_slice_i64(name, width, count, &a.capital_stamp),
+            "aggression" => sink.leaf_slice_i32(name, width, count, &a.aggression),
+            "strong" => sink.leaf_slice_i32(name, width, count, &a.strong),
+            "weak" => sink.leaf_slice_i32(name, width, count, &a.weak),
+            "invaders" => sink.leaf_slice_i32(name, width, count, &c.invaders),
+            "got_diplo_message" => sink.leaf_scalar(name, width, Some(a.got_diplo_message)),
             // Frozen (item 4159's scan, entry 131 §1): `Leader::init`'s
             // per-slot clear is the one store the executable makes to it,
             // and it writes 0 (`rondata::stores`, `docs/LEADERS.md` §7.5).
-            "last_spoke" => Some(vec![0; 8]),
-            "city_num" => one(self
-                .cities
-                .cities
-                .iter()
-                .filter(|x| x.alive && usize::from(x.owner) == w)
-                .count() as i64),
-            "village_num" => one(i64::from(c.village_num)),
+            "last_spoke" => sink.leaf_zeros(name, width, count, true),
+            "city_num" => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
+            "village_num" => sink.leaf_scalar(name, width, Some(i64::from(c.village_num))),
             // `city_mine` (`+0x400`) moves with `city_num` at every store:
             // `Build::activate`'s founding, `City::close`'s loss and
             // `Leader::init`'s count of a scenario's cities (§20).
-            "city_mine" => one(self
-                .cities
-                .cities
-                .iter()
-                .filter(|x| x.alive && usize::from(x.owner) == w)
-                .count() as i64),
+            "city_mine" => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
             // `city_mark` (`+0x408`): `Cities::init_city` raises it to the
             // slot taken plus one, and `close_city` and `capture_city` trim
             // it past the dead slots at the top, so it is the last live slot
-            // of the leader's list plus one. This crate's records of one
-            // owner are that list in order (`Sim::init_city` reuses the
-            // owner's first dead record, as `init_city` does).
-            "city_mark" => one(self
-                .cities
-                .cities
-                .iter()
-                .filter(|x| usize::from(x.owner) == w)
-                .enumerate()
-                .filter(|(_, x)| x.alive)
-                .last()
-                .map_or(0, |(k, _)| k as i64 + 1)),
+            // of the leader's list plus one.
+            "city_mark" => sink.leaf_scalar(name, width, Some(pre.city_mark[w])),
             // `cities_built` (`+0x820`): `Build::activate`'s counted
             // founding and `Setup::build_cities`' start city.
-            "cities_built" => one(i64::from(self.cities.city_tally[w].built)),
-            "units_built" => one(i64::from(m.units_built)),
-            "buildings_built" => one(i64::from(self.cities.city_tally[w].buildings_built)),
+            "cities_built" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(self.cities.city_tally[w].built)),
+            ),
+            "units_built" => sink.leaf_scalar(name, width, Some(i64::from(m.units_built))),
+            "buildings_built" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(self.cities.city_tally[w].buildings_built)),
+            ),
             // `team_color` (`+0x6928`): `Setup::build_game` runs
             // `Leader::init(who, tribe, who)`, and
             // `Game::init_rules_and_teams` writes the slot's own number.
-            "team_color" => one(w as i64),
-            // `chat_status` (`+0x54`): `Game::init_teams@0058ae70`'s tail
-            // writes 1 on every slot `j` of a seated leader, then 0 on a
-            // seated `j` when `semaphore[0] & 0x80` is clear and the game
-            // is not cooperative, or when `LeaderData::is_team(w, j)`. The
-            // loop before it sets 0x80 when any seated leader counts more
-            // than one seated slot it is on a team with, itself included.
-            // `is_team` at frame 0 is the lobby's team in 0..4 (team style
-            // 7's team-8 refusal is inside that test: 8 is no team), and
-            // `Game::is_cooperative@00594810` is team style 8, 9 or 10
-            // (item 4388: the 2017 sample's four computers on team 1, the
-            // person alone on team 0, so only a teammate pair reads 0).
-            // SEAM: `is_cooperative`'s styles 11 and 12 (two seats on one
-            // `who`) and the interface's chat-set command are not carried;
-            // no lobby on file plays either.
+            "team_color" => sink.leaf_scalar(name, width, Some(w as i64)),
             "chat_status" => {
                 let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
                 let is_team = |a: usize, b: usize| {
                     a == b || ((0..4).contains(&team(a)) && team(a) == team(b))
                 };
-                let teams =
-                    (0..players).any(|i| (0..players).filter(|&j| is_team(i, j)).count() > 1);
-                let coop = matches!(self.ai.lobby.team_style, 8..=10);
-                Some(
-                    (0..count)
-                        .map(|j| i64::from(!(j < players && ((!teams && !coop) || is_team(w, j)))))
-                        .collect(),
-                )
+                let mut buf = [0i32; 8];
+                for (j, slot) in buf[..count.min(8)].iter_mut().enumerate() {
+                    *slot =
+                        i32::from(!(j < players && ((!pre.teams && !pre.coop) || is_team(w, j))));
+                }
+                sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
             }
             // `lost_city_stamp` (`+0x410`): `City::close` stamps the frame a
             // city is lost; before any, `Leader::init`'s −90 (`0xffffffa6`).
-            "lost_city_stamp" => one(self
-                .cities
-                .lost_city_stamp
-                .get(w)
-                .copied()
-                .flatten()
-                .unwrap_or(-90)),
-            "wonder_mark" => one(i64::from(c.wonder_mark)),
-            "popwin_stamp" => one(a.popwin_stamp),
-            "popwin_timer" => one(i64::from(a.popwin_timer)),
-            "econ" => six(&a.econ),
-            "escrow" => six(&l.escrow),
-            "escrow_rate" => six(&c.escrow_rate),
-            "worst_good" => one(a.worst_good as i64),
-            "best_good" => one(a.best_good as i64),
-            "shortages" => one(i64::from(a.shortages)),
-            "reg_known_rares" => reg(&c.reg_known_rares),
-            "reg_unpack_merch" => reg(&c.reg_unpack_merch),
-            "known_rares" => one(i64::from(a.known_rares)),
-            "rares_collected" => six(&h.rares_collected),
-            "production_step" => one(i64::from(a.step.number())),
-            "prod_script_run" => one(i64::from(a.script_live)),
-            "script_step" => one(i64::from(a.script_step)),
-            "wonder_mod" => one(i64::from(a.wonder_mod)),
-            "ground_mod" => one(i64::from(a.ground_mod)),
-            "air_mod" => one(i64::from(a.air_mod)),
-            "sea_mod" => one(i64::from(a.sea_mod)),
-            "infra_mod" => one(i64::from(a.infra_mod)),
-            "defense_mod" => one(i64::from(a.defense_mod)),
-            "gather_stamp" => one(l.gather_stamp),
-            "flock_stamp" => one(self.gaia.flock_stamp.get(w).copied().unwrap_or(0)),
-            "tech_frame" => one(a.tech_frame),
-            // `Leader::calc_attrition`'s one store (`docs/LEADERS.md` §5.2).
-            "att" => one(i64::from(
-                self.territory.players.get(w).map_or(0, |p| p.strength),
-            )),
-            // Item 4162 (`crate::leaders::words`): the lobby's three words
-            // (`docs/LEADERS.md` §16), `misery`'s constant 0 (§12.3) and
-            // the city-name count (§1).
-            "multi_diff" => one(i64::from(self.leader_multi_diff(who))),
-            "handicap" => one(i64::from(self.leader_handicap(who))),
-            "cannon_time" => one(i64::from(self.leader_cannon_time(who))),
-            "misery" => one(i64::from(self.leader_misery(who))),
-            // Emitted since item 4159's second residue: it agrees on every
-            // dump the record diff reads and moves on the packets
-            // (`docs/LEADERS.md` §12.5).
-            "pop_issues" => one(i64::from(self.leader_pop_issues(who))),
-            "city_name" => one(i64::from(self.leader_city_name(who))),
-            // The single's bits (`docs/LEADERS.md` §6.2; entry 120 §3, class
-            // 1 at 256.0, class 2 under a source).
-            "anti_att" => one(i64::from(self.leader_anti_att(who))),
-            // Item 4167 (`crate::leaders::marks`): two of the three marks,
-            // the four build counters (`docs/LEADERS.md` §13),
-            // `scholar_militia` and the dock's queued bin (§14).
-            "fort_mark" => one(i64::from(self.leader_fort_mark(who))),
-            "oil_well_mark" => one(i64::from(self.leader_oil_well_mark(who))),
-            "wonders_built" => one(i64::from(self.leader_wonders_built(who))),
-            "wonders_held" => one(i64::from(self.leader_wonders_held(who))),
-            "senates_built" => one(i64::from(self.leader_senates_built(who))),
-            "forts_built" => one(i64::from(self.leader_forts_built(who))),
-            "scholar_militia" => one(i64::from(self.leader_scholar_militia(who))),
-            // `supply_mark`, `stable_queued`, `factory_queued` and
-            // `air_queued` are emitted since item 4159's step T: each parts
-            // in the record diff only beside its array's own parting (parked
-            // 4167b), and transfers (`rondata::diff::transfer`). The barracks
-            // and combat bins do not transfer (run462's 10367 moves them with
-            // no `num_queued` move beside it, parked 4159Ta), but our walk of
-            // run462 holds them there, and since item 4159's second residue
-            // they agree on every dump the record diff reads and move on the
-            // packets, so they are emitted too (`docs/LEADERS.md` §14.5).
-            "supply_mark" => one(i64::from(self.leader_supply_mark(who))),
-            "dock_queued" | "stable_queued" | "factory_queued" | "air_queued"
-            | "barracks_queued" | "combat_queued" => self
-                .leader_armed_queued(who, name)
-                .map(|v| vec![i64::from(v)]),
-            "tech_cat_frame" => Some(a.tech_cat_frame.to_vec()),
-            "site_mark" => one(i64::from(a.site_mark)),
-            "pop_cap" => one(i64::from(m.cap)),
-            "army_high" => one(i64::from(c.army_high)),
-            "peasant_high" => one(i64::from(c.peasant_high)),
-            "scholar_high" => one(i64::from(c.scholar_high)),
-            "caravan_high" => one(i64::from(c.caravan_high)),
-            "merchant_high" => one(i64::from(c.merchant_high)),
-            "city_high" => one(i64::from(c.city_high)),
-            "village_high" => one(i64::from(c.village_high)),
-            "population_high" => one(i64::from(c.population_high)),
-            "city_pop_high" => one(i64::from(c.city_pop_high)),
-            "resources_controlled" => one(i64::from(c.resources_controlled)),
-            "goody_box_resources" => one(i64::from(l.goody_box_resources)),
-            "collected" => six(&l.collected),
-            "gather_slots" => six(&l.gather_slots),
-            "filled_gather_slots" => six(&c.filled_gather_slots),
-            "gather_slots_high" => six(&l.gather_slots_high),
-            "age_stamp" => Some(t.age_stamp.iter().map(|s| s.unwrap_or(-1)).collect()),
-            "bonus_cap" => six(&h.bonus_cap),
-            "active" => one(i64::from(c.active)),
-            "control" => one(i64::from(m.control)),
-            "combat" => one(i64::from(c.combat)),
-            "non_siege" => one(i64::from(c.non_siege)),
-            "sea_combat" => one(i64::from(c.sea_combat)),
-            "siege" => one(i64::from(c.siege)),
-            "defense" => one(i64::from(c.defense)),
-            "attack" => one(i64::from(c.attack)),
-            "pop" => one(i64::from(c.pop)),
-            "naval" => one(i64::from(c.naval)),
-            "air" => one(i64::from(c.air)),
-            "missile" => one(i64::from(c.missile)),
-            "transports" => one(i64::from(c.transports)),
-            "fishermen" => one(i64::from(c.fishermen)),
-            "idle_fishermen" => one(i64::from(c.idle_fishermen)),
-            "peasants" => one(i64::from(c.peasants)),
-            "scholars" => one(i64::from(c.scholars)),
-            "caras" => one(i64::from(c.caras)),
-            "merchants" => one(i64::from(c.merchants)),
-            "scouts" => one(i64::from(c.scouts)),
-            "fighters" => one(i64::from(c.fighters)),
-            "bombers" => one(i64::from(c.bombers)),
-            "cruise" => one(i64::from(c.cruise)),
-            "nuke" => one(i64::from(c.nuke)),
-            "wars" => one(i64::from(c.wars)),
-            "allies" => one(i64::from(c.allies)),
-            "active_wars" => one(i64::from(c.active_wars)),
-            "active_wars_with" => one(i64::from(c.active_wars_with)),
-            "free_peasants" => one(i64::from(c.free_peasants)),
-            "xport_peasants" => one(i64::from(c.xport_peasants)),
-            "gatherers" => one(i64::from(c.gatherers)),
-            "home_reg" => one(
-                if c.home_reg >= 0 && (c.home_reg as usize) < self.world.region_count() {
-                    i64::from(self.world.region_number(c.home_reg as u16))
-                } else {
-                    i64::from(c.home_reg)
-                },
+            "lost_city_stamp" => sink.leaf_scalar(
+                name,
+                width,
+                Some(
+                    self.cities
+                        .lost_city_stamp
+                        .get(w)
+                        .copied()
+                        .flatten()
+                        .unwrap_or(-90),
+                ),
             ),
-            "attacked" => one(i64::from(c.attacked)),
-            "full_cities" => one(i64::from(c.full_cities)),
-            "explored" => one(i64::from(c.explored)),
-            "territory" => one(i64::from(h.territory)),
-            "effective_pop" => one(i64::from(a.effective_pop)),
-            "other_team_terr" => one(i64::from(c.other_team_terr)),
-            "min_other_team_terr" => one(i64::from(c.min_other_team_terr)),
-            "my_team_terr" => one(i64::from(c.my_team_terr)),
-            "retargets" => one(i64::from(
-                self.combat.retargets.get(w).copied().unwrap_or(0),
-            )),
-            "peasants_garr" => one(i64::from(c.peasants_garr)),
-            "stable_garr" => one(i64::from(c.stable_garr)),
-            "scout_garr" => one(i64::from(c.scout_garr)),
-            "barracks_garr" => one(i64::from(c.barracks_garr)),
-            "frame_attacked" => one(a.frame_attacked),
-            "attacked_by" => one(i64::from(a.attacked_by)),
-            "gov_hero_frame" => one(t.gov_hero_frame),
-            "strategy" => reg(&c.strategy),
-            "reg_active" => reg(&c.reg_active),
-            "reg_combat" => reg(&c.reg_combat),
-            "reg_defense" => reg(&c.reg_defense),
-            "reg_attack" => reg(&c.reg_attack),
-            "reg_pop" => reg(&c.reg_pop),
-            "reg_naval" => Some(self.leader_region_array(&c.reg_naval, count, 0x3f)),
-            "reg_transports" => Some(self.leader_region_array(&c.reg_transports, count, 0x3f)),
-            "reg_peasants" => reg(&c.reg_peasants),
-            "reg_free_peasants" => {
-                reg(&c.reg_free_peasants).map(|v| v.into_iter().map(|x| x & 0xffff).collect())
+            "wonder_mark" => sink.leaf_scalar(name, width, Some(i64::from(c.wonder_mark))),
+            "popwin_stamp" => sink.leaf_scalar(name, width, Some(a.popwin_stamp)),
+            "popwin_timer" => sink.leaf_scalar(name, width, Some(i64::from(a.popwin_timer))),
+            "econ" => sink.leaf_slice_i32(name, width, count, &a.econ),
+            "escrow" => sink.leaf_slice_i32(name, width, count, &l.escrow),
+            "escrow_rate" => sink.leaf_slice_i32(name, width, count, &c.escrow_rate),
+            "worst_good" => sink.leaf_scalar(name, width, Some(a.worst_good as i64)),
+            "best_good" => sink.leaf_scalar(name, width, Some(a.best_good as i64)),
+            "shortages" => sink.leaf_scalar(name, width, Some(i64::from(a.shortages))),
+            "reg_known_rares" => push_reg(&c.reg_known_rares, 0, false),
+            "reg_unpack_merch" => push_reg(&c.reg_unpack_merch, 0, false),
+            "known_rares" => sink.leaf_scalar(name, width, Some(i64::from(a.known_rares))),
+            "rares_collected" => sink.leaf_slice_i32(name, width, count, &h.rares_collected),
+            "production_step" => sink.leaf_scalar(name, width, Some(i64::from(a.step.number()))),
+            "prod_script_run" => sink.leaf_scalar(name, width, Some(i64::from(a.script_live))),
+            "script_step" => sink.leaf_scalar(name, width, Some(i64::from(a.script_step))),
+            "wonder_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.wonder_mod))),
+            "ground_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.ground_mod))),
+            "air_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.air_mod))),
+            "sea_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.sea_mod))),
+            "infra_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.infra_mod))),
+            "defense_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.defense_mod))),
+            "gather_stamp" => sink.leaf_scalar(name, width, Some(l.gather_stamp)),
+            "flock_stamp" => sink.leaf_scalar(
+                name,
+                width,
+                Some(self.gaia.flock_stamp.get(w).copied().unwrap_or(0)),
+            ),
+            "tech_frame" => sink.leaf_scalar(name, width, Some(a.tech_frame)),
+            // `Leader::calc_attrition`'s one store (`docs/LEADERS.md` §5.2).
+            "att" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(
+                    self.territory.players.get(w).map_or(0, |p| p.strength),
+                )),
+            ),
+            // Item 4162 (`crate::leaders::words`)
+            "multi_diff" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_multi_diff(who))))
             }
-            "reg_xport_peasants" => reg(&c.reg_xport_peasants),
-            "reg_gatherers" => reg(&c.reg_gatherers),
-            "reg_gather_slots" => reg(&c.reg_gather_slots),
-            "reg_cities" => reg(&c.reg_cities),
-            "reg_docks" => reg(&c.reg_docks),
-            "reg_land" => reg(&c.reg_land),
-            "num_units" => six(&m.by_type),
+            "handicap" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_handicap(who)))),
+            "cannon_time" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_cannon_time(who))))
+            }
+            "misery" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_misery(who)))),
+            "pop_issues" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_pop_issues(who))))
+            }
+            "city_name" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_city_name(who))))
+            }
+            "anti_att" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_anti_att(who)))),
+            // Item 4167 (`crate::leaders::marks`)
+            "fort_mark" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_fort_mark(who))))
+            }
+            "oil_well_mark" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_oil_well_mark(who))))
+            }
+            "wonders_built" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_wonders_built(who))))
+            }
+            "wonders_held" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_wonders_held(who))))
+            }
+            "senates_built" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_senates_built(who))))
+            }
+            "forts_built" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_forts_built(who))))
+            }
+            "scholar_militia" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(self.leader_scholar_militia(who))),
+            ),
+            "supply_mark" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_supply_mark(who))))
+            }
+            "dock_queued" | "stable_queued" | "factory_queued" | "air_queued"
+            | "barracks_queued" | "combat_queued" => sink.leaf_scalar(
+                name,
+                width,
+                self.leader_armed_queued(who, name).map(i64::from),
+            ),
+            "tech_cat_frame" => sink.leaf_slice_i64(name, width, count, &a.tech_cat_frame),
+            "site_mark" => sink.leaf_scalar(name, width, Some(i64::from(a.site_mark))),
+            "pop_cap" => sink.leaf_scalar(name, width, Some(i64::from(m.cap))),
+            "army_high" => sink.leaf_scalar(name, width, Some(i64::from(c.army_high))),
+            "peasant_high" => sink.leaf_scalar(name, width, Some(i64::from(c.peasant_high))),
+            "scholar_high" => sink.leaf_scalar(name, width, Some(i64::from(c.scholar_high))),
+            "caravan_high" => sink.leaf_scalar(name, width, Some(i64::from(c.caravan_high))),
+            "merchant_high" => sink.leaf_scalar(name, width, Some(i64::from(c.merchant_high))),
+            "city_high" => sink.leaf_scalar(name, width, Some(i64::from(c.city_high))),
+            "village_high" => sink.leaf_scalar(name, width, Some(i64::from(c.village_high))),
+            "population_high" => sink.leaf_scalar(name, width, Some(i64::from(c.population_high))),
+            "city_pop_high" => sink.leaf_scalar(name, width, Some(i64::from(c.city_pop_high))),
+            "resources_controlled" => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.resources_controlled)))
+            }
+            "goody_box_resources" => {
+                sink.leaf_scalar(name, width, Some(i64::from(l.goody_box_resources)))
+            }
+            "collected" => sink.leaf_slice_i32(name, width, count, &l.collected),
+            "gather_slots" => sink.leaf_slice_i32(name, width, count, &l.gather_slots),
+            "filled_gather_slots" => {
+                sink.leaf_slice_i32(name, width, count, &c.filled_gather_slots)
+            }
+            "gather_slots_high" => sink.leaf_slice_i32(name, width, count, &l.gather_slots_high),
+            "age_stamp" => {
+                let mut buf = [-1i64; 7];
+                for (i, s) in t.age_stamp.iter().enumerate().take(7) {
+                    buf[i] = s.unwrap_or(-1);
+                }
+                sink.leaf_slice_i64(name, width, count, &buf[..count.min(7)]);
+            }
+            "bonus_cap" => sink.leaf_slice_i32(name, width, count, &h.bonus_cap),
+            "active" => sink.leaf_scalar(name, width, Some(i64::from(c.active))),
+            "control" => sink.leaf_scalar(name, width, Some(i64::from(m.control))),
+            "combat" => sink.leaf_scalar(name, width, Some(i64::from(c.combat))),
+            "non_siege" => sink.leaf_scalar(name, width, Some(i64::from(c.non_siege))),
+            "sea_combat" => sink.leaf_scalar(name, width, Some(i64::from(c.sea_combat))),
+            "siege" => sink.leaf_scalar(name, width, Some(i64::from(c.siege))),
+            "defense" => sink.leaf_scalar(name, width, Some(i64::from(c.defense))),
+            "attack" => sink.leaf_scalar(name, width, Some(i64::from(c.attack))),
+            "pop" => sink.leaf_scalar(name, width, Some(i64::from(c.pop))),
+            "naval" => sink.leaf_scalar(name, width, Some(i64::from(c.naval))),
+            "air" => sink.leaf_scalar(name, width, Some(i64::from(c.air))),
+            "missile" => sink.leaf_scalar(name, width, Some(i64::from(c.missile))),
+            "transports" => sink.leaf_scalar(name, width, Some(i64::from(c.transports))),
+            "fishermen" => sink.leaf_scalar(name, width, Some(i64::from(c.fishermen))),
+            "idle_fishermen" => sink.leaf_scalar(name, width, Some(i64::from(c.idle_fishermen))),
+            "peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.peasants))),
+            "scholars" => sink.leaf_scalar(name, width, Some(i64::from(c.scholars))),
+            "caras" => sink.leaf_scalar(name, width, Some(i64::from(c.caras))),
+            "merchants" => sink.leaf_scalar(name, width, Some(i64::from(c.merchants))),
+            "scouts" => sink.leaf_scalar(name, width, Some(i64::from(c.scouts))),
+            "fighters" => sink.leaf_scalar(name, width, Some(i64::from(c.fighters))),
+            "bombers" => sink.leaf_scalar(name, width, Some(i64::from(c.bombers))),
+            "cruise" => sink.leaf_scalar(name, width, Some(i64::from(c.cruise))),
+            "nuke" => sink.leaf_scalar(name, width, Some(i64::from(c.nuke))),
+            "wars" => sink.leaf_scalar(name, width, Some(i64::from(c.wars))),
+            "allies" => sink.leaf_scalar(name, width, Some(i64::from(c.allies))),
+            "active_wars" => sink.leaf_scalar(name, width, Some(i64::from(c.active_wars))),
+            "active_wars_with" => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.active_wars_with)))
+            }
+            "free_peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.free_peasants))),
+            "xport_peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.xport_peasants))),
+            "gatherers" => sink.leaf_scalar(name, width, Some(i64::from(c.gatherers))),
+            "home_reg" => sink.leaf_scalar(
+                name,
+                width,
+                Some(
+                    if c.home_reg >= 0 && (c.home_reg as usize) < self.world.region_count() {
+                        i64::from(self.world.region_number(c.home_reg as u16))
+                    } else {
+                        i64::from(c.home_reg)
+                    },
+                ),
+            ),
+            "attacked" => sink.leaf_scalar(name, width, Some(i64::from(c.attacked))),
+            "full_cities" => sink.leaf_scalar(name, width, Some(i64::from(c.full_cities))),
+            "explored" => sink.leaf_scalar(name, width, Some(i64::from(c.explored))),
+            "territory" => sink.leaf_scalar(name, width, Some(i64::from(h.territory))),
+            "effective_pop" => sink.leaf_scalar(name, width, Some(i64::from(a.effective_pop))),
+            "other_team_terr" => sink.leaf_scalar(name, width, Some(i64::from(c.other_team_terr))),
+            "min_other_team_terr" => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.min_other_team_terr)))
+            }
+            "my_team_terr" => sink.leaf_scalar(name, width, Some(i64::from(c.my_team_terr))),
+            "retargets" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(
+                    self.combat.retargets.get(w).copied().unwrap_or(0),
+                )),
+            ),
+            "peasants_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.peasants_garr))),
+            "stable_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.stable_garr))),
+            "scout_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.scout_garr))),
+            "barracks_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.barracks_garr))),
+            "frame_attacked" => sink.leaf_scalar(name, width, Some(a.frame_attacked)),
+            "attacked_by" => sink.leaf_scalar(name, width, Some(i64::from(a.attacked_by))),
+            "gov_hero_frame" => sink.leaf_scalar(name, width, Some(t.gov_hero_frame)),
+            "strategy" => push_reg(&c.strategy, 0, false),
+            "reg_active" => push_reg(&c.reg_active, 0, false),
+            "reg_combat" => push_reg(&c.reg_combat, 0, false),
+            "reg_defense" => push_reg(&c.reg_defense, 0, false),
+            "reg_attack" => push_reg(&c.reg_attack, 0, false),
+            "reg_pop" => push_reg(&c.reg_pop, 0, false),
+            "reg_naval" => push_reg(&c.reg_naval, 0x3f, false),
+            "reg_transports" => push_reg(&c.reg_transports, 0x3f, false),
+            "reg_peasants" => push_reg(&c.reg_peasants, 0, false),
+            "reg_free_peasants" => push_reg(&c.reg_free_peasants, 0, true),
+            "reg_xport_peasants" => push_reg(&c.reg_xport_peasants, 0, false),
+            "reg_gatherers" => push_reg(&c.reg_gatherers, 0, false),
+            "reg_gather_slots" => push_reg(&c.reg_gather_slots, 0, false),
+            "reg_cities" => push_reg(&c.reg_cities, 0, false),
+            "reg_docks" => push_reg(&c.reg_docks, 0, false),
+            "reg_land" => push_reg(&c.reg_land, 0, false),
+            "num_units" => sink.leaf_slice_i32(name, width, count, &m.by_type),
             "num_queued" => {
-                // Keyed by `TypeIndex`: a unit's queue count, a building's
-                // placed sites, a technology's queue count.
-                let mut v = vec![0i64; count];
-                for (r, n) in m.queued_by_type.iter().enumerate() {
-                    if 0x32 + r < count {
-                        v[0x32 + r] = i64::from(*n);
+                let mut v = [0i32; 806];
+                let cap = count.min(v.len());
+                for (r, &n) in m.queued_by_type.iter().enumerate() {
+                    if 0x32 + r < cap {
+                        v[0x32 + r] = n;
                     }
                 }
-                // [`Sim::num_sites_of`] for every record, in one pass over
-                // the buildings (item 5204).
-                let mut sites = vec![0i64; self.tables.build_types.len()];
-                for b in &self.buildings {
-                    if let Some(rec) = b.ty.filter(|_| b.alive && !b.active && b.owner == who)
-                        && let Some(n) = sites.get_mut(rec)
-                    {
-                        *n += 1;
+                for (rec, &n) in pre.sites_by_rec[w].iter().enumerate() {
+                    if 0x19e + rec < cap {
+                        v[0x19e + rec] = i32::from(n);
                     }
                 }
-                for (rec, &n) in sites.iter().enumerate() {
-                    if 0x19e + rec < count {
-                        v[0x19e + rec] = n;
-                    }
-                }
-                for (id, n) in t.queued.iter().enumerate() {
+                for (id, &n) in t.queued.iter().enumerate() {
                     let ti = bases.index(id);
-                    if ti >= 0x220 && (ti as usize) < count {
-                        v[ti as usize] = i64::from(*n);
+                    if ti >= 0x220 && (ti as usize) < cap {
+                        v[ti as usize] = n;
                     }
                 }
-                Some(v)
+                sink.leaf_slice_i32(name, width, count, &v[..cap]);
             }
-            "num_buildings" => {
-                // [`Sim::num_buildings_of`] for every record below `count`,
-                // in one pass over the buildings (item 5204).
-                let mut v = vec![0i64; count];
-                let records = self.tables.build_types.len().min(count);
-                for (b, bd) in self.buildings.iter().enumerate() {
-                    if let Some(rec) = bd.ty.filter(|&r| r < records && bd.owner == who)
-                        && self.leader_counts_building(b)
-                    {
-                        v[rec] += 1;
-                    }
-                }
-                Some(v)
-            }
-            "reg_buildings" => {
-                // `[64][129]`, the land region by its own number, then the
-                // building record: finished buildings standing there.
-                let mut v = vec![0i64; count];
-                for (_, b) in self
-                    .buildings
-                    .iter()
-                    .enumerate()
-                    .filter(|&(i, b)| b.owner == who && self.leader_counts_building(i))
-                {
-                    let (Some(rec), Some(r)) = (b.ty, self.world.region_of(b.pos.cell())) else {
-                        continue;
-                    };
-                    let d = self.world.region_number(r) as usize;
-                    if d < 64 && rec < 129 {
-                        v[d * 129 + rec] += 1;
-                    }
-                }
-                Some(v)
-            }
-            "hero_mark" => one(self.roster.heroes.get(w).map_or(0, |x| x.mark as i64)),
-            "special_mark" => one(self.roster.specials.get(w).map_or(0, |x| x.mark as i64)),
-            "caravan_mark" => one(self.economy.caravans.get(w).map_or(0, |x| x.mark as i64)),
-            // `plunder_scale` (`+0x914`), a float: `Leader::init` stores
-            // `0xbf800000` (−1.0) and is its one writer (`Unit::plunder` and
-            // `Build::plunder` read it), so it is emitted as those bits
-            // (`docs/DECISIONS.md` entry 120 §3, class 1; §20).
-            "plunder_scale" => one(i64::from(PLUNDER_SCALE_BITS)),
-            "ages_queued" => one(i64::from(t.ages_queued)),
-            "epochs_queued" => one(i64::from(t.epochs_queued)),
-            "reg_attacked" => reg(&c.reg_attacked),
-            "reg_wars" => reg(&c.reg_wars),
-            "reg_neutrals" => reg(&c.reg_neutrals),
-            "reg_allies" => reg(&c.reg_allies),
-            "ally_mask" => one(i64::from(c.ally_mask)),
-            // **Never reached without a cut track** (`docs/CHECKSUM.md` §20):
-            // every store but the setup's sits in the trigger layer
-            // (`ScenarioFuncSet`) or Conquer the World, or there is none.
-            // `Leader::init` alone: the `best_*` words, `support_stamp`,
-            // `nukes_in_flight`, `village_mine`; `Leader::reset_score`
-            // alone: the order counters, the goody-box techs and units,
-            // `trade_profit`; no store but the clear: `supported`;
-            // `ScenarioFuncSet`: `neutral_attrition`, `take_att_disabled`,
-            // `base_rate`; `ConquestGame::setup_scenario_bonuses`: the two
-            // bonus-card arrays.
+            "num_buildings" => sink.leaf_u16s(name, count, &pre.num_buildings[w]),
+            "reg_buildings" => sink.leaf_sparse_u16(name, count, &pre.reg_buildings[w]),
+            "hero_mark" => sink.leaf_scalar(
+                name,
+                width,
+                Some(self.roster.heroes.get(w).map_or(0, |x| x.mark as i64)),
+            ),
+            "special_mark" => sink.leaf_scalar(
+                name,
+                width,
+                Some(self.roster.specials.get(w).map_or(0, |x| x.mark as i64)),
+            ),
+            "caravan_mark" => sink.leaf_scalar(
+                name,
+                width,
+                Some(self.economy.caravans.get(w).map_or(0, |x| x.mark as i64)),
+            ),
+            "plunder_scale" => sink.leaf_scalar(name, width, Some(i64::from(PLUNDER_SCALE_BITS))),
+            "ages_queued" => sink.leaf_scalar(name, width, Some(i64::from(t.ages_queued))),
+            "epochs_queued" => sink.leaf_scalar(name, width, Some(i64::from(t.epochs_queued))),
+            "reg_attacked" => push_reg(&c.reg_attacked, 0, false),
+            "reg_wars" => push_reg(&c.reg_wars, 0, false),
+            "reg_neutrals" => push_reg(&c.reg_neutrals, 0, false),
+            "reg_allies" => push_reg(&c.reg_allies, 0, false),
+            "ally_mask" => sink.leaf_scalar(name, width, Some(i64::from(c.ally_mask))),
             "best_pop"
             | "best_attack"
             | "best_armor"
@@ -1616,139 +2027,102 @@ impl Sim {
             | "take_att_disabled"
             | "base_rate"
             | "num_bonus_cards"
-            | "num_ctw_rate_bonuses" => Some(vec![0; count]),
-            // `Leader::init`'s `0xfffffc18`, its one store.
-            "ctw_hero_retreat_stamp" => one(-1000),
-            // `ScenarioFuncSet`'s two switches and `Leader::init`'s 0; the
-            // crate keeps the flag `Wall::process` reads.
-            "disable_building_attrition" => {
-                one(i64::from(self.cities.nation[w].disable_building_attrition))
+            | "num_ctw_rate_bonuses" => sink.leaf_zeros(name, width, count, true),
+            "ctw_hero_retreat_stamp" => sink.leaf_scalar(name, width, Some(-1000)),
+            "disable_building_attrition" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(self.cities.nation[w].disable_building_attrition)),
+            ),
+            "cities_captured" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(self.cities.city_tally[w].captured)),
+            ),
+            "cities_lost" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.cities.city_tally[w].lost)))
             }
-            // **Reached and held.** `Cities::capture_city` is the one store
-            // of each but `reset_score`'s 0.
-            "cities_captured" => one(i64::from(self.cities.city_tally[w].captured)),
-            "cities_lost" => one(i64::from(self.cities.city_tally[w].lost)),
-            // `Ammo::do_damage`'s nuke arm, the one store but `Leader::init`'s.
-            "nuke_stamp" => one(self.combat.nukes.stamp_of(who)),
-            "nukes_used" => one(i64::from(self.combat.nukes.used_of(who))),
-            // `Docks::init_dock` and `close_dock`: the docks registry's mark.
-            "dock_mark" => one(self.ai.docks.get(w).map_or(0, |d| d.mark as i64)),
-            // `Fort::init`, by region: every fort activated, a dead one
-            // still counted (`Fort::close`'s step down never runs; item 4869).
+            "nuke_stamp" => sink.leaf_scalar(name, width, Some(self.combat.nukes.stamp_of(who))),
+            "nukes_used" => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.combat.nukes.used_of(who))))
+            }
+            "dock_mark" => sink.leaf_scalar(
+                name,
+                width,
+                Some(self.ai.docks.get(w).map_or(0, |d| d.mark as i64)),
+            ),
             "reg_forts" => {
-                let v: Vec<i32> = (0..self.world.region_count())
-                    .map(|r| self.reg_forts(who, r as u16))
-                    .collect();
-                Some(self.leader_region_array(&v, count, 0))
+                let mut buf = [0i32; 128];
+                let rc = self.world.region_count().min(buf.len());
+                for (r, slot) in buf.iter_mut().enumerate().take(rc) {
+                    *slot = self.reg_forts(who, r as u16);
+                }
+                push_reg(&buf[..rc], 0, false);
             }
-            // `Leader::track_unit_type`, the counters' one writer but
-            // `Leader::init`, moves each with `num_units` for an armed type
-            // (`+0x1e8`) by its trainer (`+0x40`): the Barracks `0x1ab` and
-            // the Stable `0x1ac` (each also `combat_units`), `0x1ae`
-            // (`factory_units`), the Dock `0x1b0`, else an air type
-            // (`+0x218 == 2`). So each is a sum of `num_units`.
-            "barracks_units" | "stable_units" | "combat_units" | "factory_units" | "dock_units"
-            | "air_units" => one(self.leader_trained(who, name, bases)),
-            // Item 4176 (`crate::leaders::tallies`): the kill, loss and raze
-            // counters (`docs/LEADERS.md` §2), the victim stamps (§4), the
-            // attrition stamps and `give_att_disabled` (§5), and the
-            // missiles, repairs, bribes and nukes (§15).
-            //
-            // `attrition_stamp2` came onto the line with item 4159's third
-            // residue, `units_killed` and `units_lost` with its ninth (§2.5),
-            // and the three victim stamp rows with its seventeenth: a probe
-            // at every leader-record comparison site holds none of their
-            // cells on any row (`docs/LEADERS.md` §4.5).
+            "barracks_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][0])),
+            "stable_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][1])),
+            "combat_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][2])),
+            "factory_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][3])),
+            "dock_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][4])),
+            "air_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][5])),
             _ if crate::leaders::tallies::LEAVES.contains(&name)
                 && !crate::leaders::tallies::OFF_THE_LINE.contains(&name) =>
             {
-                self.leader_tally_leaf(who, name)
+                sink.leaf_opt_vec(name, width, count, self.leader_tally_leaf(who, name));
             }
-            // Item 4185 (`crate::leaders::endgame`, `crate::leaders::capital`):
-            // the end of the game and the lost capital (`docs/LEADERS.md`
-            // §10, §11). Item 4189 put `victory_type` and `defeat_type` on
-            // the line: the window harness replays the quit where the
-            // original's run made it, and both agree on every dump.
             _ if crate::leaders::endgame::ENDGAME_LEAVES.contains(&name) => {
-                self.leader_endgame_leaf(who, name).map(|v| vec![v])
+                sink.leaf_scalar(name, width, self.leader_endgame_leaf(who, name));
             }
-            // Item 4187 (`docs/LEADERS.md` §18–§20): the score and its
-            // eleven parts, the last building and unit finished,
-            // `high_buildings` (the lineage root's high-water count, by its
-            // building record), `territory_high` and `reg_terr` (by the
-            // original's own region number). Each leaf a release rule has not
-            // carried stays off the line ([`STEP_VI_OFF_THE_LINE`]).
-            // Item 4159, step VII-b1 (`crate::leaders::declare`,
-            // `docs/LEADERS.md` §7): the declaration's `blacken`, `dow` and
-            // `broke_alliance`, each moved on run1575's blocks 987 and 1002
-            // (and `dow` on run1078's 912) by a human's Declare our walk
-            // computes, and agreeing there; step VII-c's `made_peace`, moved
-            // on run1575's 1028 by the French accept our walk computes.
             _ if crate::leaders::declare::DECLARE_LEAVES.contains(&name) => {
-                self.leader_declare_leaf(who, name)
+                sink.leaf_opt_vec(name, width, count, self.leader_declare_leaf(who, name));
             }
-            // Item 4159, step 4159r19 (`docs/LEADERS.md` §7.2, §7.5):
-            // `good_deeds`, the offers arm's balance, moved on run1628's
-            // block 1032 (the French `good_deeds[0]` 0 → 1328, a peace
-            // bought with 2,000 metal) by the accept our walk computes, and
-            // agreeing on every block from there to 1150.
-            "good_deeds" => self
-                .leaders
-                .declare
-                .get(who as usize)
-                .map(|d| d.good_deeds.iter().map(|&x| i64::from(x)).collect()),
-            // Item 4159, step VII-b2 (`crate::leaders::tribute`,
-            // `crate::leaders::taunt`, `docs/LEADERS.md` §8, §9): the
-            // taunt's answer. `tribute_stamp`, `gift_stamp`, `last_taunt`
-            // and `taunt_frame` move on run1575's block 967, and
-            // `tribute_sent`, `tribute_received`, `incoming`,
-            // `incoming_taunt` and `incoming_taunt_frame` on its packet at
-            // 1090, each computed by our walk and agreeing there; the accept
-            // of 1027 between is computed since step VII-c. Step VII-d's
-            // `counteroffer` moves on run1575's 1052, the French answer to
-            // the alliance found short, computed and agreeing. Item 4298's
-            // `tributes` (with `hire_stamp` and `hire_who` above) moves on
-            // run1629's 1187, the attack deal our walk computes.
+            "good_deeds" => match self.leaders.declare.get(w) {
+                Some(d) => sink.leaf_slice_i32(name, width, count, &d.good_deeds),
+                None => sink.leaf_zeros(name, width, count, false),
+            },
             _ if crate::leaders::tribute::TRIBUTE_LEAVES.contains(&name) => {
-                self.leader_tribute_leaf(who, name)
+                sink.leaf_opt_vec(name, width, count, self.leader_tribute_leaf(who, name));
             }
             _ if crate::leaders::taunt::TAUNT_LEAVES.contains(&name) => {
-                self.leader_taunt_leaf(who, name)
+                sink.leaf_opt_vec(name, width, count, self.leader_taunt_leaf(who, name));
             }
-            _ if STEP_VI_OFF_THE_LINE.contains(&name) => None,
+            _ if STEP_VI_OFF_THE_LINE.contains(&name) => {
+                sink.leaf_zeros(name, width, count, false);
+            }
             _ if crate::leaders::score::SCORE_LEAVES.contains(&name) => {
-                self.leader_score_leaf(who, name).map(|v| vec![v])
+                sink.leaf_scalar(name, width, self.leader_score_leaf(who, name));
             }
             _ if crate::leaders::finished::FINISHED_LEAVES.contains(&name) => {
-                self.leader_finished_leaf(who, name)
+                sink.leaf_opt_vec(name, width, count, self.leader_finished_leaf(who, name));
             }
-            "high_buildings" => Some(
-                (0..count)
-                    .map(|r| {
-                        self.cities
-                            .building_high
-                            .get(w)
-                            .and_then(|v| v.get(r))
-                            .map_or(0, |&n| i64::from(n as u16))
-                    })
-                    .collect(),
+            "high_buildings" => {
+                let mut buf = [0u16; 129];
+                if let Some(v) = self.cities.building_high.get(w) {
+                    for (r, &n) in v.iter().enumerate().take(count.min(129)) {
+                        buf[r] = n as u16;
+                    }
+                }
+                sink.leaf_u16s(name, count, &buf[..count.min(129)]);
+            }
+            "territory_high" => sink.leaf_scalar(
+                name,
+                width,
+                Some(i64::from(
+                    self.territory.territory_high.get(w).copied().unwrap_or(0),
+                )),
             ),
-            "territory_high" => one(i64::from(
-                self.territory.territory_high.get(w).copied().unwrap_or(0),
-            )),
             "reg_terr" => {
-                let v: Vec<i32> = (0..self.world.region_count())
-                    .map(|r| self.reg_terr(who, r as u16))
-                    .collect();
-                Some(self.leader_region_array(&v, count, 0))
+                let mut buf = [0i32; 128];
+                let rc = self.world.region_count().min(buf.len());
+                for (r, slot) in buf.iter_mut().enumerate().take(rc) {
+                    *slot = self.reg_terr(who, r as u16);
+                }
+                push_reg(&buf[..rc], 0, false);
             }
-            // Item 4177 (`crate::leaders::rates`): the combat rates
-            // (`docs/LEADERS.md` §3), all thirteen on the line since item
-            // 4159's ninth residue (§3.5).
             _ if crate::leaders::rates::RATE_LEAVES.contains(&name) => {
-                self.leader_rate_leaf(who, name).map(|v| vec![v])
+                sink.leaf_scalar(name, width, self.leader_rate_leaf(who, name));
             }
-            _ => None,
+            _ => sink.leaf_zeros(name, width, count, false),
         }
     }
 }

@@ -508,6 +508,24 @@ impl Sim {
             .count()
     }
 
+    /// Equivalent to `self.total_units() >= needed`, stopping as soon as
+    /// `needed` live units (`owner < 9`) have been observed.
+    pub(crate) fn has_at_least_units(&self, needed: usize) -> bool {
+        if needed == 0 {
+            return true;
+        }
+        let mut seen = 0usize;
+        for x in &self.units {
+            if x.alive() && x.owner < 9 {
+                seen += 1;
+                if seen >= needed {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// **`ObjectsData::find_unit@0065ca80`'s two walks, and the last of a
     /// tie** (item 4668, `docs/RECGAME.md` §14.4): the nearest unit `fits`
     /// keeps within `range` of `at` by `vector_dist` from the object's own
@@ -544,7 +562,7 @@ impl Sim {
         };
         let circle = crate::ai::ai_place::circle();
         let ring = Self::ring_index(range);
-        if range < 0 || self.total_units() < circle.radius[ring] {
+        if range < 0 || !self.has_at_least_units(circle.radius[ring]) {
             let mut all: Vec<usize> = (0..self.units.len()).collect();
             all.sort_by_key(|&u| (self.units[u].owner, self.units[u].index));
             for u in all {
@@ -643,14 +661,13 @@ impl Sim {
         let mut out = Vec::new();
         let circle = crate::ai::ai_place::circle();
         let ring = Self::ring_index(range);
-        let live = self.total_units();
         let keep = |sim: &Self, o: usize, out: &mut Vec<usize>| {
             let unit = &sim.units[o];
             if unit.alive() && (unit.owner == who || sim.is_ally(who, unit.owner)) {
                 out.push(o);
             }
         };
-        if circle.radius[ring] <= live {
+        if self.has_at_least_units(circle.radius[ring]) {
             // The circle walk (`find_units@0065a620`, the decompile's
             // lines 50–125): every cell of the ring is walked, and the `0x200` region gate
             // is **each unit's own tile region** against the searcher's

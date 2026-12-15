@@ -2,7 +2,7 @@
 //! its flags, its 99-byte display record and the path byte, and a round
 //! that carries a nuke-arm (item 4468) or `calc_from_dir` (item 4495)
 //! spline its `SplineData` after them.
-use super::{Line, Range};
+use super::{Adler, ChecksumSink, Line};
 use crate::Sim;
 use crate::combat::{Spline, SplineArm};
 use crate::num::single::Single;
@@ -59,7 +59,7 @@ type ArmWalk<'a> = (i32, u16, u16, &'a [[Single; 3]], &'a [Single], &'a [Single]
 /// points, no `knots`, `clamp_knots`' `0 0 0 1 1 1`. Every array's size is
 /// the `Spline`'s own ([`Spline::caps`]), which a recycled one carries
 /// from its last round.
-fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
+fn walk_spline(path: &Spline, record: i16, sink: &mut impl ChecksumSink) -> Option<()> {
     let zero = Single::ZERO;
     let one = Single::from_bits(0x3f80_0000);
     let nuke;
@@ -89,9 +89,8 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
     let caps = path.caps();
     let n = ctl.len();
     let (normals, length) = path.normals([ctl[n - 2], ctl[n - 1]]);
-    let mut out = Vec::new();
-    let mut head = Vec::with_capacity(36);
-    for word in [
+    let mut head = [0u8; 36];
+    for (i, word) in [
         3,                      // type: `generate_bspline`
         0x10,                   // flags: `Ammo::init`'s
         ratio,                  // max_control_depth_ratio
@@ -100,59 +99,66 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         0xbf80_0000_u32 as i32, // curr_dist, −1.0 (`Spline::clear`)
         0xbf80_0000_u32 as i32, // next_search_dist, −1.0
         -1,                     // search_scan
-    ] {
-        head.extend(word.to_le_bytes());
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        head[i * 4..i * 4 + 4].copy_from_slice(&word.to_le_bytes());
     }
-    head.extend(degree.to_le_bytes());
-    head.extend(depth.to_le_bytes());
-    out.push(("spline.type..depth", head));
-    let header = |out: &mut Vec<(&'static str, Vec<u8>)>,
+    head[32..34].copy_from_slice(&degree.to_le_bytes());
+    head[34..36].copy_from_slice(&depth.to_le_bytes());
+    sink.range(record, "spline.type..depth", &head);
+    let header = |sink: &mut dyn FnMut(&'static str, &[u8]),
                   name: [&'static str; 4],
                   len: usize,
                   cap: usize| {
-        out.push((name[0], (len as i32).to_le_bytes().to_vec()));
+        sink(name[0], &(len as i32).to_le_bytes());
         if len > 0 {
-            out.push((name[1], (cap as i32).to_le_bytes().to_vec()));
-            out.push((name[2], (-1i16).to_le_bytes().to_vec()));
-            out.push((name[3], vec![0]));
+            sink(name[1], &(cap as i32).to_le_bytes());
+            sink(name[2], &(-1i16).to_le_bytes());
+            sink(name[3], &[0]);
         }
     };
-    let verts = |out: &mut Vec<(&'static str, Vec<u8>)>,
+    let mut put = |field: &'static str, bytes: &[u8]| sink.range(record, field, bytes);
+    let verts = |put: &mut dyn FnMut(&'static str, &[u8]),
                  name: [&'static str; 5],
                  vs: &[[Single; 3]],
                  cap: u32| {
         header(
-            out,
+            put,
             [name[0], name[1], name[2], name[3]],
             vs.len(),
             cap as usize,
         );
         for v in vs {
-            out.push((
-                name[4],
-                v.iter().flat_map(|c| c.bits().to_le_bytes()).collect(),
-            ));
+            let mut b = [0u8; 12];
+            b[0..4].copy_from_slice(&v[0].bits().to_le_bytes());
+            b[4..8].copy_from_slice(&v[1].bits().to_le_bytes());
+            b[8..12].copy_from_slice(&v[2].bits().to_le_bytes());
+            put(name[4], &b);
         }
     };
-    let floats = |out: &mut Vec<(&'static str, Vec<u8>)>,
-                  name: [&'static str; 5],
-                  fs: &[Single],
-                  cap: u32| {
+    let mut fbuf = Vec::new();
+    let mut floats = |put: &mut dyn FnMut(&'static str, &[u8]),
+                      name: [&'static str; 5],
+                      fs: &[Single],
+                      cap: u32| {
         header(
-            out,
+            put,
             [name[0], name[1], name[2], name[3]],
             fs.len(),
             cap as usize,
         );
         if !fs.is_empty() {
-            out.push((
-                name[4],
-                fs.iter().flat_map(|c| c.bits().to_le_bytes()).collect(),
-            ));
+            fbuf.clear();
+            for c in fs {
+                fbuf.extend_from_slice(&c.bits().to_le_bytes());
+            }
+            put(name[4], &fbuf);
         }
     };
     verts(
-        &mut out,
+        &mut put,
         [
             "control_verts.length",
             "control_verts.size",
@@ -164,7 +170,7 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         caps.ctl,
     );
     floats(
-        &mut out,
+        &mut put,
         [
             "knots.length",
             "knots.size",
@@ -176,7 +182,7 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         caps.knots,
     );
     floats(
-        &mut out,
+        &mut put,
         [
             "spline_knots.length",
             "spline_knots.size",
@@ -188,7 +194,7 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         caps.spline_knots,
     );
     floats(
-        &mut out,
+        &mut put,
         [
             "weights.length",
             "weights.size",
@@ -200,7 +206,7 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         caps.weights,
     );
     verts(
-        &mut out,
+        &mut put,
         [
             "spline_verts.length",
             "spline_verts.size",
@@ -212,7 +218,7 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         caps.verts,
     );
     verts(
-        &mut out,
+        &mut put,
         [
             "spline_normals.length",
             "spline_normals.size",
@@ -223,12 +229,26 @@ fn spline_ranges(path: &Spline) -> Option<Vec<(&'static str, Vec<u8>)>> {
         &normals,
         caps.normals,
     );
-    Some(out)
+    Some(())
 }
 
 impl Sim {
     pub fn checksum_ammo(&self) -> Option<Line> {
         let mut ranges = Vec::with_capacity(self.combat.projectiles.len() * 3);
+        self.walk_ammo(&mut ranges)?;
+        Some(Line {
+            name: "ammo",
+            ranges,
+        })
+    }
+
+    pub fn checksum_ammo_adler(&self) -> Option<u32> {
+        let mut h = Adler::new();
+        self.walk_ammo(&mut h)?;
+        Some(h.finish())
+    }
+
+    fn walk_ammo(&self, sink: &mut impl ChecksumSink) -> Option<()> {
         for p in &self.combat.projectiles {
             // A falling aircraft's round (item 4523) is the same record,
             // `Ammo::init_crash@0067b800` writing `rolling` (`+0x5`), the
@@ -238,12 +258,14 @@ impl Sim {
             if p.graphic.guided && p.spline.is_none() {
                 return None;
             }
-            // A spline is walked after the path byte; an arm whose walk is
-            // not read refuses the line.
-            let path = match &p.spline {
-                Some(path) => Some(spline_ranges(path)?),
-                None => None,
-            };
+            // Pre-check that any spline arm is walked before emitting the
+            // projectile's ranges, matching `checksum_ammo`'s early `None`.
+            if let Some(path) = &p.spline
+                && matches!(path.arm(), SplineArm::Unwalked)
+            {
+                return None;
+            }
+            let has_path = p.spline.is_some();
             let (o, _) = self.obj_o_who(p.shooter);
             // A gone target's pair stays on the round (item 4404).
             let (ox, whom) = p
@@ -258,10 +280,10 @@ impl Sim {
                     | (u8::from(p.missed) << 3)
                     | (u8::from(p.harmless) << 4)
             };
-            let mut body = Vec::with_capacity(99);
+            let mut body = [0u8; 99];
             // `+0x5`, the display roll (separate from flag 4): 0 from
             // `Ammo::init:830`, a crash's `r % 7 − 3`.
-            body.push(p.crash.map_or(0, |c| c.rolling as i8 as u8));
+            body[0] = p.crash.map_or(0, |c| c.rolling as i8 as u8);
             let (bank_dx, bank_dy, start_roll) = p.crash.map_or((0, 0, 0), |c| {
                 (
                     Single::from_i32(c.bank.0).bits() as i32,
@@ -269,8 +291,8 @@ impl Sim {
                     c.start_roll,
                 )
             });
-            body.extend((p.accuracy as i16).to_le_bytes());
-            for word in [
+            body[1..3].copy_from_slice(&(p.accuracy as i16).to_le_bytes());
+            for (i, word) in [
                 p.gpiece,
                 p.launch.x,
                 p.launch.y,
@@ -291,33 +313,26 @@ impl Sim {
                 ox as i32,
                 // traj: `(local_30 != 0) + 1` (`Ammo::init:831`), 2 for a
                 // round on a spline (item 4468).
-                1 + i32::from(path.is_some()),
+                1 + i32::from(has_path),
                 p.v1z.bits() as i32,
                 p.graphic.dx.bits() as i32,
                 bank_dx,
                 bank_dy,
                 start_roll,
-            ] {
-                body.extend(word.to_le_bytes());
-            }
-            for (field, bytes) in [
-                ("flags", vec![flags]),
-                ("rolling..start_roll_angle", body),
-                ("has_path", vec![u8::from(path.is_some())]),
             ]
             .into_iter()
-            .chain(path.into_iter().flatten())
+            .enumerate()
             {
-                ranges.push(Range {
-                    record: p.slot as i16,
-                    field,
-                    bytes,
-                });
+                body[3 + i * 4..3 + i * 4 + 4].copy_from_slice(&word.to_le_bytes());
+            }
+            let record = p.slot as i16;
+            sink.byte(record, "flags", flags);
+            sink.range(record, "rolling..start_roll_angle", &body);
+            sink.byte(record, "has_path", u8::from(has_path));
+            if let Some(path) = &p.spline {
+                walk_spline(path, record, sink)?;
             }
         }
-        Some(Line {
-            name: "ammo",
-            ranges,
-        })
+        Some(())
     }
 }

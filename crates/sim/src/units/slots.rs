@@ -19,6 +19,32 @@
 
 use crate::Sim;
 
+/// Incremental index of unit or building slots matching a rare predicate
+/// (live heroes or wonder buildings). Lazily activated on `Sim::tick` and
+/// kept synchronized across spawns/closes; callers automatically fall back
+/// to a full scan when `ready` is false or `tracked_len` differs from the
+/// backing vector length (e.g. synthetic unit tests mutating `sim.units` or
+/// `sim.buildings` directly).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct UnitIndex {
+    pub(crate) indices: Vec<usize>,
+    pub(crate) tracked_len: usize,
+    pub(crate) ready: bool,
+    pub(crate) fouche_present: bool,
+}
+
+/// O(1) lookup table mirroring the original's `objects[who][o]` — maps each
+/// `(owner, index)` slot to the newest unit or building assigned to it.
+/// Lazily initialized on `Sim::tick` and updated on spawns; falls back to
+/// reverse scans whenever `ready` is false or lengths diverge.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ObjectSlots {
+    pub(crate) by_player: Vec<Vec<Option<crate::combat::Obj>>>,
+    pub(crate) units_len: usize,
+    pub(crate) buildings_len: usize,
+    pub(crate) ready: bool,
+}
+
 /// One leader's specials or heroes list: the in-use bits, and the mark.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SlotList {
@@ -176,6 +202,9 @@ impl Sim {
                 list.give_back(slot);
             }
         }
+        if self.roster.hero_index.ready {
+            self.roster.hero_index.indices.retain(|&h| h != u);
+        }
         if let Some(slot) = self.units[u].special.take()
             && let Some(list) = self.roster.specials.get_mut(who)
         {
@@ -184,6 +213,157 @@ impl Sim {
         if DOOBER_HOLDERS.contains(&self.units[u].type_index) {
             self.remove_hold_doober(u);
         }
+    }
+
+    /// Synchronize the incremental live-hero index at `Sim::tick` entry.
+    pub(crate) fn sync_hero_index(&mut self) {
+        if self.roster.hero_index.ready && self.roster.hero_index.tracked_len == self.units.len() {
+            return;
+        }
+        let mut indices = Vec::new();
+        let mut fouche_present = false;
+        for u in 0..self.units.len() {
+            if self.units[u].type_index == crate::ai::ai_sites::FOUCHE {
+                fouche_present = true;
+            }
+            if self.units[u].alive() && self.is_hero_unit(u) {
+                indices.push(u);
+            }
+        }
+        self.roster.hero_index.indices = indices;
+        self.roster.hero_index.tracked_len = self.units.len();
+        self.roster.hero_index.fouche_present = fouche_present;
+        self.roster.hero_index.ready = true;
+    }
+
+    /// Record a newly added or upgraded unit into the incremental hero index
+    /// when active.
+    pub(crate) fn note_hero_unit(&mut self, u: usize) {
+        if !self.roster.hero_index.ready {
+            return;
+        }
+        if self.units[u].type_index == crate::ai::ai_sites::FOUCHE {
+            self.roster.hero_index.fouche_present = true;
+        }
+        if self.units[u].alive()
+            && self.is_hero_unit(u)
+            && let Err(pos) = self.roster.hero_index.indices.binary_search(&u)
+        {
+            self.roster.hero_index.indices.insert(pos, u);
+        }
+        self.roster.hero_index.tracked_len = self.units.len();
+    }
+
+    /// Synchronize the O(1) `objects[who][o]` slot table at `Sim::tick` entry.
+    pub(crate) fn sync_object_slots(&mut self) {
+        let s = &mut self.roster.object_slots;
+        if s.ready && s.units_len == self.units.len() && s.buildings_len == self.buildings.len() {
+            return;
+        }
+        for row in &mut s.by_player {
+            row.clear();
+        }
+        for (b, bd) in self.buildings.iter().enumerate() {
+            if bd.index < 0 {
+                continue;
+            }
+            let w = bd.owner as usize;
+            let o = bd.index as usize;
+            if s.by_player.len() <= w {
+                s.by_player.resize_with(w + 1, Vec::new);
+            }
+            let row = &mut s.by_player[w];
+            if row.len() <= o {
+                row.resize(o + 1, None);
+            }
+            row[o] = Some(crate::combat::Obj::Building(b));
+        }
+        for (u, un) in self.units.iter().enumerate() {
+            if un.index < 0 {
+                continue;
+            }
+            let w = un.owner as usize;
+            let o = un.index as usize;
+            if s.by_player.len() <= w {
+                s.by_player.resize_with(w + 1, Vec::new);
+            }
+            let row = &mut s.by_player[w];
+            if row.len() <= o {
+                row.resize(o + 1, None);
+            }
+            row[o] = Some(crate::combat::Obj::Unit(u));
+        }
+        s.units_len = self.units.len();
+        s.buildings_len = self.buildings.len();
+        s.ready = true;
+    }
+
+    /// Record a newly added unit in the O(1) slot table when active.
+    pub(crate) fn note_unit_slot(&mut self, u: usize) {
+        if !self.roster.object_slots.ready {
+            return;
+        }
+        let un = &self.units[u];
+        if un.index >= 0 {
+            let w = un.owner as usize;
+            let o = un.index as usize;
+            let s = &mut self.roster.object_slots;
+            if s.by_player.len() <= w {
+                s.by_player.resize_with(w + 1, Vec::new);
+            }
+            let row = &mut s.by_player[w];
+            if row.len() <= o {
+                row.resize(o + 1, None);
+            }
+            row[o] = Some(crate::combat::Obj::Unit(u));
+        }
+        self.roster.object_slots.units_len = self.units.len();
+    }
+
+    /// Record a newly added building in the O(1) slot table when active.
+    /// Units keep precedence if a slot ever shared a number, matching `object_holding`.
+    pub(crate) fn note_building_slot(&mut self, b: usize) {
+        if !self.roster.object_slots.ready {
+            return;
+        }
+        let bd = &self.buildings[b];
+        if bd.index >= 0 {
+            let w = bd.owner as usize;
+            let o = bd.index as usize;
+            let s = &mut self.roster.object_slots;
+            if s.by_player.len() <= w {
+                s.by_player.resize_with(w + 1, Vec::new);
+            }
+            let row = &mut s.by_player[w];
+            if row.len() <= o {
+                row.resize(o + 1, None);
+            }
+            if !matches!(row[o], Some(crate::combat::Obj::Unit(_))) {
+                row[o] = Some(crate::combat::Obj::Building(b));
+            }
+        }
+        self.roster.object_slots.buildings_len = self.buildings.len();
+    }
+
+    /// Find the first unit index (in ascending slot order) satisfying `pred`,
+    /// scanning only the live hero index when active and synchronized.
+    #[inline]
+    pub(crate) fn find_hero_unit(&self, mut pred: impl FnMut(usize) -> bool) -> Option<usize> {
+        if self.roster.hero_index.ready && self.roster.hero_index.tracked_len == self.units.len() {
+            self.roster
+                .hero_index
+                .indices
+                .iter()
+                .copied()
+                .find(|&h| pred(h))
+        } else {
+            (0..self.units.len()).find(|&h| pred(h))
+        }
+    }
+
+    #[inline]
+    pub(crate) fn any_hero_unit(&self, pred: impl FnMut(usize) -> bool) -> bool {
+        self.find_hero_unit(pred).is_some()
     }
 
     /// `Unit::do_non_flat_gather@005f0170:212`–`:256`: a gatherer at its

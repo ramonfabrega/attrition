@@ -1097,3 +1097,227 @@ fn a_detector_building_s_flags_carry_0x40() {
     assert_eq!(flags[0] & 0x40, 0, "no DETECT: no 0x40");
     assert_eq!(flags[1] & 0x40, 0x40, "DETECT: 0x40");
 }
+
+#[test]
+fn streaming_adler_methods_match_naive_byte_fold() {
+    let naive = |seed: u32, data: &[u8]| -> u32 {
+        let mut a = (seed & 0xffff) % 65521;
+        let mut b = (seed >> 16) % 65521;
+        for &x in data {
+            a = (a + u32::from(x)) % 65521;
+            b = (b + a) % 65521;
+        }
+        (b << 16) | a
+    };
+
+    let mut expected = Vec::new();
+    let mut h = Adler::new();
+    // Mix eat, eat_byte, eat_zeros, eat_u16_slice_le, eat_i32_slice_le across 16 and 4096 bounds.
+    let prefix: Vec<u8> = (0..37).map(|i| (i * 13 + 7) as u8).collect();
+    h.eat(&prefix);
+    expected.extend_from_slice(&prefix);
+
+    for &b in &[0u8, 1, 255, 128, 42] {
+        h.eat_byte(b);
+        expected.push(b);
+    }
+
+    for &zeros in &[0usize, 1, 17, 4096, 65521, 70000] {
+        h.eat_zeros(zeros);
+        expected.extend(std::iter::repeat_n(0u8, zeros));
+    }
+
+    let u16s: Vec<u16> = (0..520)
+        .map(|i| (i as u16).wrapping_mul(317).wrapping_add(5))
+        .collect();
+    h.eat_u16_slice_le(&u16s);
+    for &v in &u16s {
+        expected.extend_from_slice(&v.to_le_bytes());
+    }
+
+    let i32s: Vec<i32> = (-200..200).map(|i| i * 100_003 - 17).collect();
+    h.eat_i32_slice_le(&i32s);
+    for &v in &i32s {
+        expected.extend_from_slice(&v.to_le_bytes());
+    }
+
+    let tail = vec![255u8; 5000];
+    h.eat(&tail);
+    expected.extend_from_slice(&tail);
+
+    assert_eq!(h.finish(), naive(1, &expected));
+}
+
+#[test]
+fn streaming_checksum_walkers_match_materialised_lines() {
+    use crate::cities::build::{BuildType, Ident};
+    use crate::world::{Cell, Pos, World};
+
+    let mut sim = crate::Sim::new(crate::Tuning::RON, World::new(8, 8), 3);
+    sim.tables.build_types.push(BuildType {
+        ident: Ident::Other,
+        ..BuildType::default()
+    });
+    sim.tables.build_types.push(BuildType {
+        ident: Ident::Farm,
+        ..BuildType::default()
+    });
+    sim.tables.unit_types.push(crate::UnitType::default());
+
+    sim.setup().add_goody_item(Pos::new(1000, 1200), true, 3);
+    let c0 = sim.add_building(0, Pos::new(1152, 1152), 2);
+    sim.buildings[c0].ty = Some(0);
+    let f0 = sim.add_building(0, Pos::new(1536, 1152), 2);
+    sim.buildings[f0].ty = Some(1);
+    let c1 = sim.add_building(1, Pos::new(2304, 2304), 2);
+    sim.buildings[c1].ty = Some(0);
+    let u0 = sim.add_unit(crate::Unit::new(0, 0, Pos::new(1200, 1200), 100));
+    let u1 = sim.add_unit(crate::Unit::new(1, 0, Pos::new(2400, 2400), 100));
+    sim.units[u0].ty = Some(0);
+    sim.units[u1].ty = Some(0);
+    sim.movement.coll.set(19, 35, true);
+    sim.movement.coll.set(31, 32, true);
+    sim.world.set_cell_data(
+        Cell::new(1, 2),
+        crate::world::CellData {
+            flags: 0x1234,
+            land: -1,
+            ..Default::default()
+        },
+    );
+
+    let gpiece = |b: usize| (b as i32) * 7 + 11;
+    assert_eq!(sim.checksum_items_adler(), sim.checksum_items().adler());
+    assert_eq!(sim.checksum_goods_adler(), sim.checksum_goods().adler());
+    assert_eq!(sim.checksum_cities_adler(), sim.checksum_cities().adler());
+    assert_eq!(
+        sim.checksum_builds_adler(&gpiece),
+        sim.checksum_builds(&gpiece).adler()
+    );
+    assert_eq!(sim.checksum_units_adler(), sim.checksum_units().adler());
+    assert_eq!(sim.checksum_guys_adler(), sim.checksum_guys().adler());
+    assert_eq!(
+        sim.checksum_units_and_guys_adler(),
+        (sim.checksum_units().adler(), sim.checksum_guys().adler())
+    );
+    assert_eq!(sim.checksum_groups_adler(), sim.checksum_groups().adler());
+    assert_eq!(sim.checksum_leaders_adler(), sim.checksum_leaders().adler());
+    assert_eq!(sim.checksum_world_adler(), sim.checksum_world().adler());
+    assert_eq!(
+        sim.checksum_ammo_adler(),
+        sim.checksum_ammo().map(|l| l.adler())
+    );
+    assert_eq!(
+        sim.checksum_deaths_adler(),
+        sim.checksum_deaths().map(|l| l.adler())
+    );
+}
+
+#[test]
+fn coll_grid_block_body_and_any_in_cell_match_bit_reference() {
+    use crate::movement::collide::CollGrid;
+
+    let mut grid = CollGrid::new(5, 4);
+    for (x, y) in [
+        (0, 0),
+        (15, 0),
+        (0, 15),
+        (15, 15),
+        (16, 16),
+        (19, 17),
+        (31, 31),
+        (64, 48),
+        (79, 63),
+    ] {
+        grid.set(x, y, true);
+    }
+    for cy in -1..=4 {
+        for cx in -1..=5 {
+            let mut expected = [0u8; 96];
+            let mut any = false;
+            for x in 0..16 {
+                let mut col = 0u16;
+                for y in 0..16 {
+                    if grid.get(cx * 16 + x, cy * 16 + y) {
+                        col |= 1u16 << y;
+                        any = true;
+                    }
+                }
+                expected[(x as usize) * 2..(x as usize) * 2 + 2]
+                    .copy_from_slice(&col.to_le_bytes());
+            }
+            assert_eq!(grid.any_in_cell(cx, cy), any, "any_in_cell ({cx},{cy})");
+            assert_eq!(grid.block_body(cx, cy), expected, "block_body ({cx},{cy})");
+        }
+    }
+}
+
+#[test]
+fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
+    use crate::ai::ai_load::uflags2;
+    use crate::cities::build::{BuildType, Ident};
+    use crate::world::{Pos, World};
+
+    let mut sim = crate::Sim::new(crate::Tuning::RON, World::new(8, 8), 2);
+    let mut hero_ty = crate::UnitType {
+        type_index: 0x162, // THEMONARCH
+        ..Default::default()
+    };
+    hero_ty.cols.unit_flags2 = uflags2::FLAG2_GENERAL;
+    sim.tables.unit_types.push(hero_ty);
+
+    let foot_ty = crate::UnitType {
+        type_index: 50,
+        ..Default::default()
+    };
+    sim.tables.unit_types.push(foot_ty);
+
+    sim.tables.build_types.push(BuildType {
+        ident: Ident::Other,
+        ..BuildType::default()
+    });
+
+    // Spawn a regular unit and a hero, then tick to activate incremental indices.
+    let mut foot = crate::Unit::new(0, 0, Pos::new(1200, 1200), 100);
+    foot.ty = Some(1);
+    foot.type_index = 50;
+    let u_foot = sim.add_unit(foot);
+
+    let mut hero = crate::Unit::new(0, 1, Pos::new(1250, 1250), 100);
+    hero.ty = Some(0);
+    hero.type_index = 0x162;
+    let u_hero = sim.add_unit(hero);
+
+    let b0 = sim.add_building(0, Pos::new(1300, 1300), 2);
+    sim.buildings[b0].ty = Some(0);
+
+    sim.tick();
+
+    assert!(sim.has_general(u_foot, 0x162));
+    assert!(!sim.has_general(u_foot, 0x165));
+    assert!(!sim.fouche_stands(0));
+    assert_eq!(
+        sim.object_holding(0, 0),
+        Some(crate::combat::Obj::Unit(u_foot))
+    );
+    assert_eq!(sim.unit_holding(0, 1), Some(u_hero));
+    assert_eq!(sim.building_holding(0, sim.buildings[b0].index), Some(b0));
+    assert_eq!(sim.captain_of(u_foot), u_foot);
+    assert!(sim.has_at_least_units(2));
+    assert!(!sim.has_at_least_units(3));
+
+    // Add a Fouché mid-run and verify fouche_stands flips to true.
+    let mut fouche = crate::Unit::new(0, 2, Pos::new(1300, 1300), 100);
+    fouche.ty = Some(0);
+    fouche.type_index = crate::ai::ai_sites::FOUCHE;
+    let u_fouche = sim.add_unit(fouche);
+    assert!(sim.fouche_stands(0));
+    assert_eq!(sim.unit_holding(0, 2), Some(u_fouche));
+    assert!(sim.has_at_least_units(3));
+
+    // Close the hero and verify hero_index drops it cleanly.
+    sim.units[u_hero].health = 0;
+    sim.close_caster_slot(u_hero);
+    assert!(!sim.has_general(u_foot, 0x162));
+    assert!(!sim.has_at_least_units(3));
+}

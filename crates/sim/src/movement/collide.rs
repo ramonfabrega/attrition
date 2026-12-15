@@ -671,13 +671,24 @@ impl CollGrid {
     /// ever written.
     pub fn block_body(&self, cx: i32, cy: i32) -> [u8; BLOCK_HEAD.1 as usize] {
         let mut body = [0u8; BLOCK_HEAD.1 as usize];
-        let n = UCELLS_PER_CELL;
-        for i in 0..n * n {
-            if self.get(cx * n + i / n, cy * n + i % n) {
-                body[(i / 8) as usize] |= 1 << (i % 8);
+        if cx < 0 || cy < 0 || cx >= self.cells_wide() || cy >= self.h / UCELLS_PER_CELL {
+            return body;
+        }
+        let (w, x0, y0) = (self.w as usize, (cx as usize) * 16, (cy as usize) * 16);
+        for dy in 0..16usize {
+            let bit_idx = (y0 + dy) * w + x0;
+            let mut row = ((self.bits[bit_idx >> 6] >> (bit_idx & 63)) & 0xffff) as u16;
+            let (byte_off, bit_mask) = (dy >> 3, 1u8 << (dy & 7));
+            while row != 0 {
+                body[(row.trailing_zeros() as usize) * 2 + byte_off] |= bit_mask;
+                row &= row - 1;
             }
         }
         body
+    }
+
+    pub(crate) fn blocks_slice(&self) -> &[bool] {
+        &self.blocks
     }
 
     /// **`GameDaemon::process_coll_blocks@00731f90`**, once a frame from
@@ -720,9 +731,13 @@ impl CollGrid {
     /// Whether any unit cell of the world cell `(cx, cy)` is occupied —
     /// `BitMask<768>::empty@00479150`, negated. Off the map is empty.
     pub fn any_in_cell(&self, cx: i32, cy: i32) -> bool {
-        (0..UCELLS_PER_CELL).any(|dy| {
-            (0..UCELLS_PER_CELL)
-                .any(|dx| self.get(cx * UCELLS_PER_CELL + dx, cy * UCELLS_PER_CELL + dy))
+        if cx < 0 || cy < 0 || cx >= self.cells_wide() || cy >= self.h / UCELLS_PER_CELL {
+            return false;
+        }
+        let (w, x0, y0) = (self.w as usize, (cx as usize) * 16, (cy as usize) * 16);
+        (0..16usize).any(|dy| {
+            let idx = (y0 + dy) * w + x0;
+            (self.bits[idx >> 6] >> (idx & 63)) & 0xffff != 0
         })
     }
 
@@ -1514,10 +1529,9 @@ impl Sim {
     fn find_push_candidates(&self, u: usize, at: Pos, range: i32) -> Vec<usize> {
         let circle = crate::ai::ai_place::circle();
         let ring = ((range.max(0) + 0x2ff) / 0x300).min(0x40) as usize;
-        let live = self.total_units();
         let region = self.world.tregion_alt(at.tile());
         let mut out = Vec::new();
-        if circle.radius[ring] <= live {
+        if self.has_at_least_units(circle.radius[ring]) {
             let c0 = at.cell();
             for i in 0..circle.radius[ring] {
                 let c = crate::world::Cell::new(c0.x + circle.x[i], c0.y + circle.y[i]);
@@ -1973,7 +1987,7 @@ impl Sim {
     }
 
     /// An object's `(o, who, point)` as the chain's two functions read them.
-    fn chain_ident(&self, o: Obj) -> (i16, crate::Player, Pos) {
+    pub(crate) fn chain_ident(&self, o: Obj) -> (i16, crate::Player, Pos) {
         match o {
             Obj::Unit(u) => (self.units[u].index, self.units[u].owner, self.units[u].pos),
             Obj::Building(b) => (
@@ -2687,11 +2701,7 @@ impl Sim {
             // unlinks the unit at its death and keeps the disc beside it,
             // so the wrecks are walked from the death list.
             for d in &self.combat.deaths {
-                let Some(w) = self
-                    .units
-                    .iter()
-                    .rposition(|x| i32::from(x.owner) == d.who && i32::from(x.index) == d.o)
-                else {
+                let Some(w) = self.unit_holding(d.who, d.o) else {
                     continue;
                 };
                 if self.units[w].alive()
@@ -3057,7 +3067,10 @@ impl Sim {
         };
         let circle = crate::ai::ai_place::circle();
         let ring = ((r_coll + 0x2ff) / 0x300) as usize;
-        if r_coll < 0 || ring >= circle.radius.len() || self.total_units() < circle.radius[ring] {
+        if r_coll < 0
+            || ring >= circle.radius.len()
+            || !self.has_at_least_units(circle.radius[ring])
+        {
             return (0..self.units.len()).any(hit);
         }
         let c0 = at.cell();

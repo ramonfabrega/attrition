@@ -452,31 +452,32 @@ fn our_adlers(
     want: &[bool; 12],
 ) -> [Option<Option<u32>>; 12] {
     let h = held(sim);
-    let lines = want[1].then(|| super::checksum_lines::packets::our_lines(sim, pieces));
     let mut out = [None; 12];
+    if want[0] && want[6] {
+        let (units, guys) = sim.checksum_units_and_guys_adler();
+        out[0] = Some(Some(units));
+        out[6] = Some(Some(guys));
+    }
     for (k, &i) in EMITTED.iter().enumerate() {
-        if !want[k] {
+        if !want[k] || out[k].is_some() {
             continue;
         }
-        out[k] = Some(match (i, &lines) {
-            (2, _) => empty_walk(h[0]),
-            (3, _) => sim.checksum_ammo().map(|line| line.adler()),
-            (4, _) => sim.checksum_deaths().map(|line| line.adler()),
-            (_, Some(l)) => Some(l[i].adler()),
-            _ => Some(
-                match i {
-                    0 => sim.checksum_units(),
-                    5 => sim.checksum_groups(),
-                    6 => sim.checksum_guys(),
-                    7 => sim.checksum_leaders(),
-                    8 => sim.checksum_cities(),
-                    9 => sim.checksum_items(),
-                    10 => sim.checksum_goods(),
-                    11 => sim.checksum_world(),
-                    _ => unreachable!("builds goes through our_lines"),
-                }
-                .adler(),
-            ),
+        out[k] = Some(match i {
+            0 => Some(sim.checksum_units_adler()),
+            1 => Some(super::checksum_lines::packets::our_builds_adler(
+                sim, pieces,
+            )),
+            2 => empty_walk(h[0]),
+            3 => sim.checksum_ammo_adler(),
+            4 => sim.checksum_deaths_adler(),
+            5 => Some(sim.checksum_groups_adler()),
+            6 => Some(sim.checksum_guys_adler()),
+            7 => Some(sim.checksum_leaders_adler()),
+            8 => Some(sim.checksum_cities_adler()),
+            9 => Some(sim.checksum_items_adler()),
+            10 => Some(sim.checksum_goods_adler()),
+            11 => Some(sim.checksum_world_adler()),
+            _ => unreachable!(),
         });
     }
     out
@@ -508,6 +509,7 @@ pub(in crate::diff) fn first_partings_of(
     length: i64,
 ) -> Option<(Vec<LineWalk>, HeldWalk)> {
     let pieces = super::checksum_lines::packets::Pieces::read()?;
+    built.sim.trace.trace_phases = false;
     let first = per_frame(trace);
     let mut out: Vec<Option<(i64, u32, u32)>> = vec![None; EMITTED.len()];
     let mut parted: Vec<Vec<i64>> = vec![Vec::new(); EMITTED.len()];

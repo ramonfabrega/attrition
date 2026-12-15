@@ -3,11 +3,25 @@ use crate::TribeDef;
 use crate::artdata::BuildLook;
 use sim::checksum::Line;
 
+#[cfg(test)]
 pub(crate) fn build_pieces_with(
     sim: &sim::Sim,
     look: &crate::artdata::BuildLook,
     tribes: &[crate::TribeDef],
 ) -> std::collections::BTreeMap<usize, i32> {
+    let pieces = build_pieces_vec(sim, look, tribes);
+    pieces
+        .into_iter()
+        .enumerate()
+        .filter(|&(_, piece)| piece != i32::MIN)
+        .collect()
+}
+
+pub(crate) fn build_pieces_vec(
+    sim: &sim::Sim,
+    look: &crate::artdata::BuildLook,
+    tribes: &[crate::TribeDef],
+) -> Vec<i32> {
     // The piece [`crate::free::placed_buildings`] would give each live,
     // typed building of `sim.observe(None)`'s scene, read without building
     // the scene: the piece wants only the type, the founder's nation and
@@ -16,7 +30,7 @@ pub(crate) fn build_pieces_with(
     // order under its `(owner, index)`, as the scene's `find` did. Item
     // 5204: the whole scene was a sixth of a held-out walk.
     let base = crate::load::BASE_BUILDTYPES;
-    let mut first = std::collections::HashMap::new();
+    let mut first = std::collections::HashMap::with_capacity(sim.buildings.len());
     for (i, b) in sim.buildings.iter().enumerate() {
         let Some(ty) = b.ty.filter(|_| b.alive) else {
             continue;
@@ -29,10 +43,12 @@ pub(crate) fn build_pieces_with(
             look.piece(base + ty as i32, style, backup, age)
         });
     }
-    let mut out = std::collections::BTreeMap::new();
+    let mut out = vec![i32::MIN; sim.buildings.len()];
     for (i, b) in sim.buildings.iter().enumerate() {
-        if let Some(&piece) = first.get(&(b.owner, b.index)).filter(|_| b.alive) {
-            out.insert(i, piece);
+        if b.alive
+            && let Some(&piece) = first.get(&(b.owner, b.index))
+        {
+            out[i] = piece;
         }
     }
     out
@@ -65,11 +81,12 @@ pub(crate) fn held(sim: &sim::Sim) -> [usize; 3] {
 /// Every available state line, in check_all order. Keep an unknown occupied
 /// pool distinct from a known empty pool (whose Adler is one).
 pub(crate) fn ranges(sim: &sim::Sim, look: &BuildLook, tribes: &[TribeDef]) -> [Option<Line>; 12] {
-    let p = build_pieces_with(sim, look, tribes);
+    let p = build_pieces_vec(sim, look, tribes);
+    let piece = |b: usize| p.get(b).copied().filter(|&v| v != i32::MIN).unwrap_or(-1);
     let [walls, _, _] = held(sim);
     [
         Some(sim.checksum_units()),
-        Some(sim.checksum_builds(&|b| p.get(&b).copied().unwrap_or(-1))),
+        Some(sim.checksum_builds(&piece)),
         (walls == 0).then(Line::default),
         sim.checksum_ammo(),
         sim.checksum_deaths(),
@@ -81,4 +98,56 @@ pub(crate) fn ranges(sim: &sim::Sim, look: &BuildLook, tribes: &[TribeDef]) -> [
         Some(sim.checksum_goods()),
         Some(sim.checksum_world()),
     ]
+}
+
+/// Every available state line's Adler-32 in `check_all` order, streamed
+/// without allocating intermediate [`Line`]s or [`Range`]s.
+pub(crate) fn adlers(sim: &sim::Sim, look: &BuildLook, tribes: &[TribeDef]) -> [Option<u32>; 12] {
+    let p = build_pieces_vec(sim, look, tribes);
+    let piece = |b: usize| p.get(b).copied().filter(|&v| v != i32::MIN).unwrap_or(-1);
+    let [walls, _, _] = held(sim);
+    let (units, guys) = sim.checksum_units_and_guys_adler();
+    [
+        Some(units),
+        Some(sim.checksum_builds_adler(&piece)),
+        (walls == 0).then_some(1),
+        sim.checksum_ammo_adler(),
+        sim.checksum_deaths_adler(),
+        Some(sim.checksum_groups_adler()),
+        Some(guys),
+        Some(sim.checksum_leaders_adler()),
+        Some(sim.checksum_cities_adler()),
+        Some(sim.checksum_items_adler()),
+        Some(sim.checksum_goods_adler()),
+        Some(sim.checksum_world_adler()),
+    ]
+}
+
+/// Materialize one state line by `check_all` index (used only when explaining
+/// a first mismatch on a capture).
+pub(crate) fn line_at(
+    sim: &sim::Sim,
+    look: &BuildLook,
+    tribes: &[TribeDef],
+    index: usize,
+) -> Option<Line> {
+    match index {
+        0 => Some(sim.checksum_units()),
+        1 => {
+            let p = build_pieces_vec(sim, look, tribes);
+            let piece = |b: usize| p.get(b).copied().filter(|&v| v != i32::MIN).unwrap_or(-1);
+            Some(sim.checksum_builds(&piece))
+        }
+        2 => (held(sim)[0] == 0).then(Line::default),
+        3 => sim.checksum_ammo(),
+        4 => sim.checksum_deaths(),
+        5 => Some(sim.checksum_groups()),
+        6 => Some(sim.checksum_guys()),
+        7 => Some(sim.checksum_leaders()),
+        8 => Some(sim.checksum_cities()),
+        9 => Some(sim.checksum_items()),
+        10 => Some(sim.checksum_goods()),
+        11 => Some(sim.checksum_world()),
+        _ => None,
+    }
 }

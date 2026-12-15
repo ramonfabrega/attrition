@@ -23,9 +23,9 @@
 //! field that holds the line out.
 
 use super::leaders::Leaf;
-use super::{Line, Range};
+use super::{Adler, Line, Range};
 use crate::Sim;
-use crate::world::{Cell, Owner, Pos};
+use crate::world::Owner;
 
 /// One range of the world line: its section (the record's index), its
 /// record (a cell's index, a leader's slot, else −1), its name and its
@@ -234,7 +234,8 @@ fn one(name: &'static str, width: usize, v: Option<i64>) -> Leaf {
 
 /// The world has one traversal. Diagnostics retain named leaves and their
 /// availability. The checksum packs frequently repeated scalar records
-/// straight into the range that the fold consumes.
+/// straight into the range or streaming Adler-32 accumulator without
+/// intermediate `Leaf` or `Vec` allocations.
 trait WorldOutput {
     fn range(&mut self, range: WorldRange);
 
@@ -257,6 +258,106 @@ trait WorldOutput {
                 .map(|(&(name, width), &value)| one(name, width, value))
                 .collect(),
         });
+    }
+
+    fn bytes(
+        &mut self,
+        section: u8,
+        record: i16,
+        field: &'static str,
+        leaf: &'static str,
+        data: &[u8],
+    ) {
+        self.range(WorldRange {
+            section,
+            record,
+            field,
+            leaves: vec![Leaf::new(
+                leaf,
+                1,
+                data.len(),
+                Some(data.iter().map(|&b| i64::from(b)).collect()),
+            )],
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn zeros(
+        &mut self,
+        section: u8,
+        record: i16,
+        field: &'static str,
+        leaf: &'static str,
+        width: usize,
+        count: usize,
+        held: bool,
+    ) {
+        self.range(WorldRange {
+            section,
+            record,
+            field,
+            leaves: vec![Leaf::new(leaf, width, count, held.then(|| vec![0; count]))],
+        });
+    }
+
+    fn u16s(
+        &mut self,
+        section: u8,
+        record: i16,
+        field: &'static str,
+        leaf: &'static str,
+        data: &[u16],
+    ) {
+        self.range(WorldRange {
+            section,
+            record,
+            field,
+            leaves: vec![Leaf::new(
+                leaf,
+                2,
+                data.len(),
+                Some(data.iter().map(|&v| i64::from(v)).collect()),
+            )],
+        });
+    }
+
+    fn i32s(
+        &mut self,
+        section: u8,
+        record: i16,
+        field: &'static str,
+        leaf: &'static str,
+        data: &[i32],
+    ) {
+        self.range(WorldRange {
+            section,
+            record,
+            field,
+            leaves: vec![Leaf::new(
+                leaf,
+                4,
+                data.len(),
+                Some(data.iter().map(|&v| i64::from(v)).collect()),
+            )],
+        });
+    }
+
+    fn i32_pairs(
+        &mut self,
+        section: u8,
+        field: &'static str,
+        names: [&'static str; 2],
+        data: &[(i32, i32)],
+    ) {
+        for (k, &(a, b)) in data.iter().enumerate() {
+            self.scalars(
+                section,
+                k as i16,
+                field,
+                &[(names[0], 4), (names[1], 4)],
+                &[Some(i64::from(a)), Some(i64::from(b))],
+            );
+        }
     }
 }
 
@@ -294,55 +395,269 @@ impl WorldOutput for Vec<Range> {
             bytes,
         });
     }
+
+    fn bytes(
+        &mut self,
+        _section: u8,
+        record: i16,
+        field: &'static str,
+        _leaf: &'static str,
+        data: &[u8],
+    ) {
+        self.push(Range {
+            record,
+            field,
+            bytes: data.to_vec(),
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn zeros(
+        &mut self,
+        _section: u8,
+        record: i16,
+        field: &'static str,
+        _leaf: &'static str,
+        width: usize,
+        count: usize,
+        _held: bool,
+    ) {
+        self.push(Range {
+            record,
+            field,
+            bytes: vec![0u8; width * count],
+        });
+    }
+
+    fn u16s(
+        &mut self,
+        _section: u8,
+        record: i16,
+        field: &'static str,
+        _leaf: &'static str,
+        data: &[u16],
+    ) {
+        let mut bytes = Vec::with_capacity(data.len() * 2);
+        for &v in data {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        self.push(Range {
+            record,
+            field,
+            bytes,
+        });
+    }
+
+    fn i32s(
+        &mut self,
+        _section: u8,
+        record: i16,
+        field: &'static str,
+        _leaf: &'static str,
+        data: &[i32],
+    ) {
+        let mut bytes = Vec::with_capacity(data.len() * 4);
+        for &v in data {
+            bytes.extend_from_slice(&v.to_le_bytes());
+        }
+        self.push(Range {
+            record,
+            field,
+            bytes,
+        });
+    }
 }
 
-/// `SimpleArray<T>::walk_data`, `Array<T>::walk_data`: the count; with
-/// elements, the size, the increment (2 bytes), the flags `& 0xbf` (1
-/// byte), then the elements — as one range (`SimpleArray`) or one range an
-/// element of `per` 4-byte words (`Array<WCoordData>`, `per` 2).
-fn list(
+impl WorldOutput for Adler {
+    fn range(&mut self, range: WorldRange) {
+        for leaf in &range.leaves {
+            match &leaf.values {
+                Some(vals) => {
+                    for &v in vals.iter().take(leaf.count) {
+                        self.eat(&v.to_le_bytes()[..leaf.width]);
+                    }
+                }
+                None => self.eat_zeros(leaf.width * leaf.count),
+            }
+        }
+    }
+
+    #[inline]
+    fn scalars(
+        &mut self,
+        _section: u8,
+        _record: i16,
+        _field: &'static str,
+        layout: &[(&'static str, usize)],
+        values: &[Option<i64>],
+    ) {
+        debug_assert_eq!(layout.len(), values.len());
+        let mut buf = [0u8; 128];
+        let mut n = 0;
+        for (&(_, width), value) in layout.iter().zip(values) {
+            buf[n..n + width].copy_from_slice(&value.unwrap_or_default().to_le_bytes()[..width]);
+            n += width;
+        }
+        self.eat(&buf[..n]);
+    }
+
+    #[inline]
+    fn bytes(
+        &mut self,
+        _section: u8,
+        _record: i16,
+        _field: &'static str,
+        _leaf: &'static str,
+        data: &[u8],
+    ) {
+        self.eat(data);
+    }
+
+    #[inline]
+    #[allow(clippy::too_many_arguments)]
+    fn zeros(
+        &mut self,
+        _section: u8,
+        _record: i16,
+        _field: &'static str,
+        _leaf: &'static str,
+        width: usize,
+        count: usize,
+        _held: bool,
+    ) {
+        self.eat_zeros(width * count);
+    }
+
+    #[inline]
+    fn u16s(
+        &mut self,
+        _section: u8,
+        _record: i16,
+        _field: &'static str,
+        _leaf: &'static str,
+        data: &[u16],
+    ) {
+        self.eat_u16_slice_le(data);
+    }
+
+    #[inline]
+    fn i32s(
+        &mut self,
+        _section: u8,
+        _record: i16,
+        _field: &'static str,
+        _leaf: &'static str,
+        data: &[i32],
+    ) {
+        self.eat_i32_slice_le(data);
+    }
+
+    #[inline]
+    fn i32_pairs(
+        &mut self,
+        _section: u8,
+        _field: &'static str,
+        _names: [&'static str; 2],
+        data: &[(i32, i32)],
+    ) {
+        let mut buf = [0u8; 512];
+        for chunk in data.chunks(64) {
+            for (i, &(a, b)) in chunk.iter().enumerate() {
+                buf[i * 8..i * 8 + 4].copy_from_slice(&a.to_le_bytes());
+                buf[i * 8 + 4..i * 8 + 8].copy_from_slice(&b.to_le_bytes());
+            }
+            self.eat(&buf[..chunk.len() * 8]);
+        }
+    }
+}
+
+fn grown_size(num: usize) -> i64 {
+    let mut size = 4;
+    while size < num {
+        size *= 2;
+    }
+    size as i64
+}
+
+fn list_head(
     out: &mut impl WorldOutput,
     section: u8,
     names: ArrayNames,
-    image: Option<ListImage>,
-    per: Option<[&'static str; 2]>,
-) {
-    let mut put = |record: i16, field, leaves| {
-        out.range(WorldRange {
-            section,
-            record,
-            field,
-            leaves,
-        })
+    num: Option<usize>,
+    size: i64,
+    increment: i64,
+    flags: i64,
+) -> bool {
+    let Some(num) = num else {
+        out.scalars(section, -1, names[0], &[("num", 4)], &[None]);
+        return false;
     };
-    let Some(l) = image else {
-        put(-1, names[0], vec![one("num", 4, None)]);
-        return;
-    };
-    let width = per.map_or(1, |_| 2);
-    let num = l.elements.len() / width;
-    put(-1, names[0], vec![one("num", 4, Some(num as i64))]);
+    out.scalars(section, -1, names[0], &[("num", 4)], &[Some(num as i64)]);
     if num == 0 {
-        return;
+        return false;
     }
-    put(-1, names[1], vec![one("size", 4, Some(l.size))]);
-    put(-1, names[2], vec![one("increment", 2, Some(l.increment))]);
-    put(-1, names[3], vec![one("flags", 1, Some(l.flags & 0xbf))]);
-    match per {
-        None => put(
-            -1,
-            names[4],
-            vec![Leaf::new(names[4], 4, num, Some(l.elements))],
-        ),
-        Some([a, b]) => {
-            for (k, e) in l.elements.chunks(2).enumerate() {
-                put(
-                    k as i16,
-                    names[4],
-                    vec![one(a, 4, Some(e[0])), one(b, 4, Some(e[1]))],
-                );
-            }
-        }
+    out.scalars(section, -1, names[1], &[("size", 4)], &[Some(size)]);
+    out.scalars(
+        section,
+        -1,
+        names[2],
+        &[("increment", 2)],
+        &[Some(increment)],
+    );
+    out.scalars(
+        section,
+        -1,
+        names[3],
+        &[("flags", 1)],
+        &[Some(flags & 0xbf)],
+    );
+    true
+}
+
+fn list_i32(
+    out: &mut impl WorldOutput,
+    section: u8,
+    names: ArrayNames,
+    data: Option<(&[i32], i64, i64, i64)>,
+) {
+    let Some((elems, size, increment, flags)) = data else {
+        list_head(out, section, names, None, 0, -1, 0);
+        return;
+    };
+    if list_head(
+        out,
+        section,
+        names,
+        Some(elems.len()),
+        size,
+        increment,
+        flags,
+    ) {
+        out.i32s(section, -1, names[4], names[4], elems);
+    }
+}
+
+fn list_pairs(
+    out: &mut impl WorldOutput,
+    section: u8,
+    names: ArrayNames,
+    pair_names: [&'static str; 2],
+    data: Option<&[(i32, i32)]>,
+) {
+    let Some(elems) = data else {
+        list_head(out, section, names, None, 0, -1, 0);
+        return;
+    };
+    if list_head(
+        out,
+        section,
+        names,
+        Some(elems.len()),
+        grown_size(elems.len()),
+        -1,
+        0,
+    ) {
+        out.i32_pairs(section, names[4], pair_names, elems);
     }
 }
 
@@ -366,6 +681,13 @@ impl Sim {
         }
     }
 
+    /// **The world line's Adler-32**, streamed without allocating ranges.
+    pub fn checksum_world_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_world(&mut h);
+        h.finish()
+    }
+
     /// **The world line as leaves**, in walk order (module docs).
     pub fn world_image(&self) -> Vec<WorldRange> {
         let mut ranges = Vec::new();
@@ -377,90 +699,140 @@ impl Sim {
         let w = &self.world;
         let (xs, ys) = (w.width(), w.height());
         // 1: `xs`, `ys`.
-        out.range(WorldRange {
-            section: 1,
-            record: -1,
-            field: "xs..ys",
-            leaves: vec![
-                one("xs", 4, Some(i64::from(xs))),
-                one("ys", 4, Some(i64::from(ys))),
-            ],
-        });
+        out.scalars(
+            1,
+            -1,
+            "xs..ys",
+            &[("xs", 4), ("ys", 4)],
+            &[Some(i64::from(xs)), Some(i64::from(ys))],
+        );
         // 2: the start arrays, as the generator left them.
         let starts = w.record().starts.as_ref();
         for (k, names) in START_ARRAYS.into_iter().enumerate() {
-            let image = starts.map(|a| ListImage {
-                elements: a[k].list.iter().map(|&v| i64::from(v)).collect(),
-                size: i64::from(a[k].size),
-                increment: i64::from(a[k].increment),
-                flags: i64::from(a[k].flags),
+            let data = starts.map(|a| {
+                (
+                    a[k].list.as_slice(),
+                    i64::from(a[k].size),
+                    i64::from(a[k].increment),
+                    i64::from(a[k].flags),
+                )
             });
-            list(out, 2, names, image, None);
+            list_i32(out, 2, names, data);
         }
         // 3: `oil_x`, `oil_y` — `World::init` and `World::close` empty
         // them and nothing appends (the export and the listing both), so
         // each is its zero count.
         for names in OIL_ARRAYS {
-            list(out, 3, names, Some(ListImage::EMPTY), None);
+            list_i32(out, 3, names, Some((&[], 0, -1, 0)));
         }
         // 4: `size`..`seed`.
         let header = self.world_header();
-        out.range(WorldRange {
-            section: 4,
-            record: -1,
-            field: "size..seed",
-            leaves: HEADER_FIELDS
-                .iter()
-                .zip(header)
-                .map(|(&n, v)| one(n, 4, v))
-                .collect(),
-        });
+        const HEADER_LAYOUT: [(&str, usize); 30] = [
+            (HEADER_FIELDS[0], 4),
+            (HEADER_FIELDS[1], 4),
+            (HEADER_FIELDS[2], 4),
+            (HEADER_FIELDS[3], 4),
+            (HEADER_FIELDS[4], 4),
+            (HEADER_FIELDS[5], 4),
+            (HEADER_FIELDS[6], 4),
+            (HEADER_FIELDS[7], 4),
+            (HEADER_FIELDS[8], 4),
+            (HEADER_FIELDS[9], 4),
+            (HEADER_FIELDS[10], 4),
+            (HEADER_FIELDS[11], 4),
+            (HEADER_FIELDS[12], 4),
+            (HEADER_FIELDS[13], 4),
+            (HEADER_FIELDS[14], 4),
+            (HEADER_FIELDS[15], 4),
+            (HEADER_FIELDS[16], 4),
+            (HEADER_FIELDS[17], 4),
+            (HEADER_FIELDS[18], 4),
+            (HEADER_FIELDS[19], 4),
+            (HEADER_FIELDS[20], 4),
+            (HEADER_FIELDS[21], 4),
+            (HEADER_FIELDS[22], 4),
+            (HEADER_FIELDS[23], 4),
+            (HEADER_FIELDS[24], 4),
+            (HEADER_FIELDS[25], 4),
+            (HEADER_FIELDS[26], 4),
+            (HEADER_FIELDS[27], 4),
+            (HEADER_FIELDS[28], 4),
+            (HEADER_FIELDS[29], 4),
+        ];
+        out.scalars(4, -1, "size..seed", &HEADER_LAYOUT, &header);
         // 5: the cells.
-        for i in 0..xs * ys {
-            let c = Cell::new(i % xs, i / xs);
-            out.scalars(5, i as i16, "cell", CELL_FIELDS, &self.world_cell(c));
+        let cell_count = (xs * ys) as usize;
+        let cells = w.cells_slice();
+        let who = w.who_slice();
+        let who2 = w.who2_slice();
+        let region = w.region_slice();
+        let was_seen = w.was_seen_slice();
+        let heads = &self.terrain.object_heads;
+        for s in 0..cell_count {
+            let d = cells[s];
+            let (down, down_who) = match heads[s] {
+                Some(h) => {
+                    let (o, owner, _) = self.chain_ident(h);
+                    (o, i16::from(owner))
+                }
+                None => (d.down, d.down_who),
+            };
+            let num = |r: Option<u16>| r.map_or(-1, |r| i64::from(w.region_number(r)));
+            let vals = [
+                Some(i64::from(d.flags)),
+                Some(i64::from(d.land)),
+                Some(i64::from(d.land_sub)),
+                Some(num(region[s])),
+                Some(num(d.region2)),
+                Some(i64::from(down)),
+                Some(i64::from(down_who)),
+                Some(i64::from(d.val)),
+                Some(i64::from(d.goods)),
+                // `light`: `WData::WData` and `World::wipe` write 0, and no
+                // other store reaches `+0xe` of a cell (`docs/CHECKSUM.md` §21).
+                Some(0),
+                Some(owner_byte(who[s])),
+                Some(owner_byte(who2[s])),
+                Some(i64::from(d.blocked)),
+                Some(i64::from(d.bad)),
+                Some(i64::from(d.solid)),
+                // `was_seen`: every `seen2` write's cell half (`docs/VISION.md`
+                // §12), `None` on a world with no fog grid.
+                was_seen.get(s).copied().map(i64::from),
+            ];
+            out.scalars(5, s as i16, "cell", CELL_FIELDS, &vals);
         }
         // 6: the tile masks, then the three fog planes.
-        let (tw, th) = (4 * xs, 4 * ys);
-        let masks: Vec<i64> = (0..tw * th)
-            .map(|i| i64::from(w.tile_mask(Pos::new(i % tw, i / tw))))
-            .collect();
-        out.range(WorldRange {
-            section: 6,
-            record: -1,
-            field: "mask",
-            leaves: vec![Leaf::new("mask", 2, masks.len(), Some(masks))],
-        });
-        let (fw, fh) = (2 * xs, 2 * ys);
-        let fog = |f: &dyn Fn(i32, i32) -> Option<u8>| -> Option<Vec<i64>> {
-            (0..fw * fh)
-                .map(|i| f(i % fw, i / fw).map(i64::from))
-                .collect()
-        };
-        let planes: [(&'static str, Option<Vec<i64>>); 3] = [
-            ("seen", fog(&|x, y| w.seen(x, y))),
-            ("seen2", fog(&|x, y| w.seen2(x, y))),
-            ("seen3", fog(&|x, y| Some(w.seen3(x, y)))),
-        ];
-        for (name, v) in planes {
-            out.range(WorldRange {
-                section: 6,
-                record: -1,
-                field: name,
-                leaves: vec![Leaf::new(name, 1, (fw * fh) as usize, v)],
-            });
+        let tile_count = (16 * xs * ys) as usize;
+        let tiles = w.tiles_slice();
+        if tiles.len() == tile_count {
+            out.u16s(6, -1, "mask", "mask", tiles);
+        } else {
+            out.zeros(6, -1, "mask", "mask", 2, tile_count, true);
+        }
+        let fog_count = (4 * xs * ys) as usize;
+        if w.has_fog() {
+            out.bytes(6, -1, "seen", "seen", w.fog_now_slice());
+            out.bytes(6, -1, "seen2", "seen2", w.fog_slice());
+            let det = w.fog_detect_slice();
+            if det.len() == fog_count {
+                out.bytes(6, -1, "seen3", "seen3", det);
+            } else {
+                out.zeros(6, -1, "seen3", "seen3", 1, fog_count, true);
+            }
+        } else {
+            out.zeros(6, -1, "seen", "seen", 1, fog_count, false);
+            out.zeros(6, -1, "seen2", "seen2", 1, fog_count, false);
+            out.zeros(6, -1, "seen3", "seen3", 1, fog_count, true);
         }
         // 7: `wcoord_seen`, every `seen` write's cell half
         // (`docs/VISION.md` §12).
-        let wcoord: Option<Vec<i64>> = (0..xs * ys)
-            .map(|i| w.wcoord_seen(Cell::new(i % xs, i / xs)).map(i64::from))
-            .collect();
-        out.range(WorldRange {
-            section: 7,
-            record: -1,
-            field: "wcoord_seen",
-            leaves: vec![Leaf::new("wcoord_seen", 1, (xs * ys) as usize, wcoord)],
-        });
+        let wcs = w.wcoord_seen_slice();
+        if wcs.len() == cell_count {
+            out.bytes(7, -1, "wcoord_seen", "wcoord_seen", wcs);
+        } else {
+            out.zeros(7, -1, "wcoord_seen", "wcoord_seen", 1, cell_count, false);
+        }
         // 8: the danger maps.
         let reg = ((xs / 2) * (ys / 2)) as usize;
         for who in 0..8u8 {
@@ -470,90 +842,64 @@ impl Sim {
             // leader with `leader_flags & 2`, which an unseated slot never
             // holds (`docs/CHECKSUM.md` §20, `Leader::init`).
             let seated = usize::from(who) < self.territory.players.len();
-            let v = if row.len() == reg {
-                Some(row.iter().map(|&d| i64::from(d)).collect())
+            if row.len() == reg {
+                out.i32s(8, i16::from(who), "danger", "danger", row);
             } else if !seated {
-                Some(vec![0; reg])
+                out.zeros(8, i16::from(who), "danger", "danger", 4, reg, true);
             } else {
-                None
-            };
-            out.range(WorldRange {
-                section: 8,
-                record: i16::from(who),
-                field: "danger",
-                leaves: vec![Leaf::new("danger", 4, reg, v)],
-            });
+                out.zeros(8, i16::from(who), "danger", "danger", 4, reg, false);
+            }
         }
         // 9: the collision blocks (`docs/COLLISION.md` §26): each cell's
         // presence local, `WData.block != 0`, and for a cell with a block
         // its head (`BitMask<768>`'s `bits`, `size`) and its 96-byte body,
         // the grid's bits for the cell.
         let coll = &self.movement.coll;
-        for i in 0..xs * ys {
-            let (cx, cy) = (i % xs, i / xs);
-            let present = coll.block_present(cx, cy);
-            out.scalars(
-                9,
-                i as i16,
-                "block.present",
-                &[("present", 4)],
-                &[Some(i64::from(present))],
-            );
-            if !present {
-                continue;
+        let blocks = coll.blocks_slice();
+        let (bits, size) = crate::movement::collide::BLOCK_HEAD;
+        let mut s = 0usize;
+        for cy in 0..ys {
+            for cx in 0..xs {
+                let present = blocks.get(s).copied().unwrap_or(false);
+                out.scalars(
+                    9,
+                    s as i16,
+                    "block.present",
+                    &[("present", 4)],
+                    &[Some(i64::from(present))],
+                );
+                if present {
+                    out.scalars(
+                        9,
+                        s as i16,
+                        "block.head",
+                        &[("bits", 4), ("size", 4)],
+                        &[Some(i64::from(bits)), Some(i64::from(size))],
+                    );
+                    let body = coll.block_body(cx, cy);
+                    out.bytes(9, s as i16, "block.body", "bits", &body);
+                }
+                s += 1;
             }
-            let (bits, size) = crate::movement::collide::BLOCK_HEAD;
-            out.scalars(
-                9,
-                i as i16,
-                "block.head",
-                &[("bits", 4), ("size", 4)],
-                &[Some(i64::from(bits)), Some(i64::from(size))],
-            );
-            let body = coll.block_body(cx, cy);
-            out.range(WorldRange {
-                section: 9,
-                record: i as i16,
-                field: "block.body",
-                leaves: vec![Leaf::new(
-                    "bits",
-                    1,
-                    body.len(),
-                    Some(body.iter().map(|&b| i64::from(b)).collect()),
-                )],
-            });
         }
         // 10–12: `Terrain::init`'s half-land lists. 13: `nuke_hits`, the
         // crater tiles `TerrainOut::terraform_for_nuke` appends (item 5063;
         // it reaches the list as `Terrain +0x4bd4`, which is why a grep for
         // `TerrainData`'s `+0x4b94` found no appender).
         let half = w.record().halfland.as_ref();
-        let locs = half.map(|h| {
-            ListImage::grown(
-                h.locs
-                    .iter()
-                    .flat_map(|&(x, y)| [i64::from(x), i64::from(y)])
-                    .collect(),
-                h.locs.len(),
-            )
-        });
-        list(out, 10, TERRAIN_ARRAYS[0], locs, Some(["x", "y"]));
-        let ints = |v: &[i32]| ListImage::grown(v.iter().map(|&n| i64::from(n)).collect(), v.len());
-        list(
+        list_pairs(
             out,
-            11,
-            TERRAIN_ARRAYS[1],
-            half.map(|h| ints(&h.types)),
-            None,
+            10,
+            TERRAIN_ARRAYS[0],
+            ["x", "y"],
+            half.map(|h| h.locs.as_slice()),
         );
-        list(
-            out,
-            12,
-            TERRAIN_ARRAYS[2],
-            half.map(|h| ints(&h.subtypes)),
-            None,
-        );
-        list(out, 13, TERRAIN_ARRAYS[3], Some(ints(w.nuke_hits())), None);
+        fn ints(v: &[i32]) -> (&[i32], i64, i64, i64) {
+            (v, grown_size(v.len()), -1, 0)
+        }
+        list_i32(out, 11, TERRAIN_ARRAYS[1], half.map(|h| ints(&h.types)));
+        list_i32(out, 12, TERRAIN_ARRAYS[2], half.map(|h| ints(&h.subtypes)));
+        list_i32(out, 13, TERRAIN_ARRAYS[3], Some(ints(w.nuke_hits())));
     }
 
     /// `WorldData` `size`..`seed` as this crate holds it, `None` where it
@@ -590,35 +936,5 @@ impl Sim {
         h[28] = Some(i64::from(self.land_size()));
         h[29] = w.record().seed.map(i64::from);
         h
-    }
-
-    /// One `WData`'s 16 walked fields as this crate holds them.
-    fn world_cell(&self, c: Cell) -> [Option<i64>; 16] {
-        let w = &self.world;
-        let d = w.cell_data(c);
-        let (down, down_who) = self.object_head_words(c);
-        let num = |r: Option<u16>| r.map_or(-1, |r| i64::from(w.region_number(r)));
-        [
-            Some(i64::from(d.flags)),
-            Some(i64::from(d.land)),
-            Some(i64::from(d.land_sub)),
-            Some(num(w.region_of(c))),
-            Some(num(d.region2)),
-            Some(i64::from(down)),
-            Some(i64::from(down_who)),
-            Some(i64::from(d.val)),
-            Some(i64::from(d.goods)),
-            // `light`: `WData::WData` and `World::wipe` write 0, and no
-            // other store reaches `+0xe` of a cell (`docs/CHECKSUM.md` §21).
-            Some(0),
-            Some(owner_byte(w.owner(c))),
-            Some(owner_byte(w.second(c))),
-            Some(i64::from(d.blocked)),
-            Some(i64::from(d.bad)),
-            Some(i64::from(d.solid)),
-            // `was_seen`: every `seen2` write's cell half (`docs/VISION.md`
-            // §12), `None` on a world with no fog grid.
-            w.cell_was_seen(c).map(i64::from),
-        ]
     }
 }

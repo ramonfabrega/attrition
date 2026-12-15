@@ -1,5 +1,5 @@
 //! The occupied death pool, in the slot order of `check_deaths` (CHECKSUM §8).
-use super::{Line, Range};
+use super::{Adler, ChecksumSink, Line};
 use crate::Sim;
 use crate::units::anim::SQUAD_SIZE;
 
@@ -8,6 +8,21 @@ impl Sim {
     /// ammo arguments have not been retained leaves the entire line unknown.
     pub fn checksum_deaths(&self) -> Option<Line> {
         let mut ranges = Vec::new();
+        self.walk_deaths(&mut ranges)?;
+        Some(Line {
+            name: "deaths",
+            ranges,
+        })
+    }
+
+    pub fn checksum_deaths_adler(&self) -> Option<u32> {
+        let mut h = Adler::new();
+        self.walk_deaths(&mut h)?;
+        Some(h.finish())
+    }
+
+    fn walk_deaths(&self, sink: &mut impl ChecksumSink) -> Option<()> {
+        let mut any = false;
         for (slot, entry) in self.combat.death_pool.iter().enumerate() {
             let Some(entry) = entry else { continue };
             // Free slots can still point at a culled life or an expired crew
@@ -46,30 +61,20 @@ impl Sim {
                 age as i32,
                 skeleton,
             ];
-            let mut bytes = Vec::with_capacity(71);
-            for word in words {
-                bytes.extend(word.to_le_bytes());
+            let mut bytes = [0u8; 71];
+            for (i, word) in words.into_iter().enumerate() {
+                bytes[i * 4..i * 4 + 4].copy_from_slice(&word.to_le_bytes());
             }
-            bytes.extend((-1i16).to_le_bytes()); // node_flags at init
-            bytes.push(k.checked_sub(SQUAD_SIZE).map_or(0xff, |crew| crew as u8));
+            bytes[68..70].copy_from_slice(&(-1i16).to_le_bytes()); // node_flags at init
+            bytes[70] = k.checked_sub(SQUAD_SIZE).map_or(0xff, |crew| crew as u8);
             let record = slot as i16;
-            ranges.push(Range {
-                record,
-                field: "valid",
-                bytes: 1i32.to_le_bytes().to_vec(),
-            });
-            ranges.push(Range {
-                record,
-                field: "first_frame..unit_crew",
-                bytes,
-            });
+            sink.i32_le(record, "valid", 1);
+            sink.range(record, "first_frame..unit_crew", &bytes);
+            any = true;
         }
-        if ranges.is_empty() && !self.combat.deaths.is_empty() {
+        if !any && !self.combat.deaths.is_empty() {
             return None;
         }
-        Some(Line {
-            name: "deaths",
-            ranges,
-        })
+        Some(())
     }
 }

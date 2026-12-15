@@ -2277,10 +2277,12 @@ impl Sim {
             // was made here too. It costs nothing: the mark is taken
             // before any draw of this unit's, so the label carries zero
             // draws of its own.
-            self.mark(&format!(
-                "unit {}/{}",
-                self.units[u].owner, self.units[u].index
-            ));
+            if self.trace.trace_phases {
+                self.mark(&format!(
+                    "unit {}/{}",
+                    self.units[u].owner, self.units[u].index
+                ));
+            }
             let unit = &self.units[u];
             // `inside_up >= 0` is one field, and it points at a boat as
             // readily as at a building (`docs/TRANSPORT.md` §6): a

@@ -73,7 +73,7 @@ pub const SITE_MARK: &str = "Leader::compute_sites+0x50a";
 /// `Leader::unit_prod_value@006cc580` walks it beside the unit-type list from
 /// offset `200 = 0x32 × 4`, so slot `0x141` is `TypeIndex` 50 + 321 — not
 /// `TRANSPORTGALLEON` (321), the reading the floors killed (`docs/AI.md` §141).
-const FOUCHE: i32 = 0x32 + 0x141;
+pub(crate) const FOUCHE: i32 = 0x32 + 0x141;
 
 /// `move_x[0..25]` / `move_y[0..25]` — read from `.rdata` at `0x00adcaf0`
 /// and `0x00adc400` (`?move_x@@3QBHB` / `?move_y@@3QBHB` in `rise_z.map`,
@@ -281,6 +281,12 @@ impl Sim {
     /// `LeaderData +0x59e4 != 0`: `num_units[0x141]`, a Fouché ([`FOUCHE`])
     /// of `who` standing.
     pub(crate) fn fouche_stands(&self, who: Player) -> bool {
+        if self.roster.hero_index.ready
+            && self.roster.hero_index.tracked_len == self.units.len()
+            && !self.roster.hero_index.fouche_present
+        {
+            return false;
+        }
         self.units
             .iter()
             .any(|u| u.owner == who && u.alive() && u.type_index == FOUCHE)

@@ -72,6 +72,9 @@ impl Sim {
     ///   takes nothing for up to 32 frames after walking in.
     pub fn tick(&mut self) -> Vec<Tick> {
         self.in_play = true;
+        self.sync_hero_index();
+        self.sync_wonder_index();
+        self.sync_object_slots();
         let frame = self.frame;
         let mut events = Vec::new();
         // The staged input's marks, taken before the clear and put back at

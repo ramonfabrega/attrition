@@ -1766,18 +1766,17 @@ impl Sim {
     /// qualifies as [`Sim::near_marching_hero`] lists, `-1` for none.
     fn find_marching_hero(&self, u: usize) -> i32 {
         let (who, at) = (self.units[u].owner, self.units[u].pos);
-        (0..self.units.len())
-            .find(|&h| {
-                let x = &self.units[h];
-                x.owner == who
-                    && x.alive()
-                    && x.on_map
-                    && x.marching.is_some()
-                    && self.is_hero_unit(h)
-                    && crate::world::vector_dist((x.pos.x - at.x).abs(), (x.pos.y - at.y).abs())
-                        <= self.hero_radius(h) * 0xc0
-            })
-            .map_or(-1, |h| h as i32)
+        self.find_hero_unit(|h| {
+            let x = &self.units[h];
+            x.owner == who
+                && x.alive()
+                && x.on_map
+                && x.marching.is_some()
+                && self.is_hero_unit(h)
+                && crate::world::vector_dist((x.pos.x - at.x).abs(), (x.pos.y - at.y).abs())
+                    <= self.hero_radius(h) * 0xc0
+        })
+        .map_or(-1, |h| h as i32)
     }
 
     /// `ObjectData::has_general(u, 0, 0x162) >= 0` (`00646b00`), the
@@ -1824,7 +1823,7 @@ impl Sim {
             return true;
         }
         let (who, at) = (unit.owner, unit.pos);
-        (0..self.units.len()).any(|h| {
+        self.any_hero_unit(|h| {
             let x = &self.units[h];
             x.owner == who
                 && x.type_index == ty

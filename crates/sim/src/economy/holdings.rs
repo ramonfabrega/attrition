@@ -752,6 +752,46 @@ impl Sim {
     /// `Wonders::init_wonder` from `Build::activate`'s wonder arm and
     /// cleared by `close_wonder` from `Build::close`, and it holds when its
     /// object is of the asked type and stands in a city (`city >= 0`,
+    /// Synchronize the incremental wonder-building index at `Sim::tick` entry.
+    pub(crate) fn sync_wonder_index(&mut self) {
+        if self.cities.wonder_index.ready
+            && self.cities.wonder_index.tracked_len == self.buildings.len()
+        {
+            return;
+        }
+        let line = &self.tables.tech_tree.roles.wonder_line;
+        let mut indices = Vec::new();
+        for (i, b) in self.buildings.iter().enumerate() {
+            if let Some(tree) = b.ty.and_then(|t| self.tables.build_types.get(t)?.tree)
+                && line.contains(&tree)
+            {
+                indices.push(i);
+            }
+        }
+        self.cities.wonder_index.indices = indices;
+        self.cities.wonder_index.tracked_len = self.buildings.len();
+        self.cities.wonder_index.ready = true;
+    }
+
+    /// Record a newly pushed building in the incremental wonder index when
+    /// active; buildings created without a `ty` yet invalidate the index so
+    /// subsequent queries scan cleanly.
+    pub(crate) fn note_wonder_building(&mut self, b: usize) {
+        if !self.cities.wonder_index.ready {
+            return;
+        }
+        let Some(ty) = self.buildings[b].ty else {
+            self.cities.wonder_index.ready = false;
+            return;
+        };
+        if let Some(tree) = self.tables.build_types.get(ty).and_then(|bt| bt.tree)
+            && self.tables.tech_tree.roles.wonder_line.contains(&tree)
+        {
+            self.cities.wonder_index.indices.push(b);
+        }
+        self.cities.wonder_index.tracked_len = self.buildings.len();
+    }
+
     /// `+0x72`) — except the Red Fort, which holds without one. So it is
     /// an activated, standing wonder of the type, which is what this reads
     /// off the buildings. The Conquer-the-World arm (`conquest_wonders`,
@@ -759,18 +799,29 @@ impl Sim {
     pub fn wonders_held(&self, who: Player) -> u32 {
         let line = &self.tables.tech_tree.roles.wonder_line;
         let mut held = 0u32;
-        for b in &self.buildings {
+        let mut visit = |b: &crate::cities::building::Building| {
             if b.owner != who || !b.alive || !b.active {
-                continue;
+                return;
             }
             let Some(tree) = b.ty.and_then(|t| self.tables.build_types[t].tree) else {
-                continue;
+                return;
             };
             let Some(k) = line.iter().position(|&w| w == tree) else {
-                continue;
+                return;
             };
             if k == crate::tech::wonder::RED_FORT || b.city.is_some() {
                 held |= 1 << k;
+            }
+        };
+        if self.cities.wonder_index.ready
+            && self.cities.wonder_index.tracked_len == self.buildings.len()
+        {
+            for &i in &self.cities.wonder_index.indices {
+                visit(&self.buildings[i]);
+            }
+        } else {
+            for b in &self.buildings {
+                visit(b);
             }
         }
         held

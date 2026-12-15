@@ -87,6 +87,7 @@ impl Sim {
         let unit = &self.units[u];
         let guy = unit.guys[g];
         let (body, last) = self.guy_points(u, g);
+        let z_from_ground = !matches!(guy.z_held, Some((at, _)) if at == body);
         let z = match guy.z_held {
             Some((at, v)) if at == body => v,
             _ => self.guy_z(u, g, body, false),
@@ -94,9 +95,15 @@ impl Sim {
         let last_z =
             if (unit.inside.is_some() || unit.inside_unit.is_some()) && !unit.processed_outside {
                 z
+            } else if let Some(v) = guy.last_z_held {
+                v
+            } else if z_from_ground
+                && last == body
+                && !(matches!(unit.kind.domain, Domain::Air) && g == 0)
+            {
+                z
             } else {
-                guy.last_z_held
-                    .unwrap_or_else(|| self.guy_z(u, g, last, true))
+                self.guy_z(u, g, last, true)
             };
         (z, last_z)
     }

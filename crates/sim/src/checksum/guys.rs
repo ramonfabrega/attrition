@@ -12,7 +12,7 @@
 //! [`super::COORD_MASK`]: `Guy::set_new_location@005d86f0` writes the
 //! value it is handed.
 
-use super::{Line, Range};
+use super::{Adler, ChecksumSink, Line};
 use crate::Sim;
 use crate::territory::attrition::Domain;
 
@@ -88,6 +88,20 @@ impl Sim {
     /// bird's), per live unit in `o` order, [`Sim::checksum_guy_array`].
     pub fn checksum_guys(&self) -> Line {
         let mut ranges = Vec::new();
+        self.walk_guys(&mut ranges);
+        Line {
+            name: "guys",
+            ranges,
+        }
+    }
+
+    pub fn checksum_guys_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_guys(&mut h);
+        h.finish()
+    }
+
+    fn walk_guys(&self, sink: &mut impl ChecksumSink) {
         let last = self
             .units
             .iter()
@@ -95,19 +109,19 @@ impl Sim {
             .map(|u| u.owner)
             .max();
         if let Some(last) = last {
+            let mut mine = Vec::new();
             for who in 0..=last {
-                let mut mine: Vec<usize> = (0..self.units.len())
-                    .filter(|&u| self.units[u].alive() && self.units[u].owner == who)
-                    .collect();
+                mine.clear();
+                for (u, unit) in self.units.iter().enumerate() {
+                    if unit.alive() && unit.owner == who {
+                        mine.push(u);
+                    }
+                }
                 mine.sort_by_key(|&u| self.units[u].index);
-                for u in mine {
-                    self.checksum_guy_array(&mut ranges, u);
+                for &u in &mine {
+                    self.checksum_guy_array(sink, u);
                 }
             }
-        }
-        Line {
-            name: "guys",
-            ranges,
         }
     }
 
@@ -116,18 +130,11 @@ impl Sim {
     /// `increment` (`+0xc`, 2), `flags & 0xbf` (a 1-byte local), one byte a
     /// figure (its pointer is not null), `size`..`increment` again
     /// (`+0x8..+0xe`, 6), then each figure's 155 bytes.
-    pub(super) fn checksum_guy_array(&self, ranges: &mut Vec<Range>, u: usize) {
+    pub(super) fn checksum_guy_array(&self, sink: &mut impl ChecksumSink, u: usize) {
         let unit = &self.units[u];
         let record = unit.index;
         let n = unit.guys.len() as i32;
-        let mut put = |field, bytes: Vec<u8>| {
-            ranges.push(Range {
-                record,
-                field,
-                bytes,
-            })
-        };
-        put("guys.length", n.to_le_bytes().to_vec());
+        sink.i32_le(record, "guys.length", n);
         if n == 0 {
             return;
         }
@@ -135,17 +142,19 @@ impl Sim {
         // count, or more on a reused number whose dead occupant had a
         // larger crew ([`crate::units::unit::Unit::guys_alloc`], item 4451).
         let size = unit.guys_alloc.max(n);
-        put("guys.size", size.to_le_bytes().to_vec());
-        put("guys.increment", GUYS_INCREMENT.to_le_bytes().to_vec());
-        put("guys.flags", vec![0]);
+        sink.i32_le(record, "guys.size", size);
+        sink.i16_le(record, "guys.increment", GUYS_INCREMENT);
+        sink.byte(record, "guys.flags", 0);
         for _ in 0..n {
-            put("guys[k].present", vec![1]);
+            sink.byte(record, "guys[k].present", 1);
         }
-        let mut si = size.to_le_bytes().to_vec();
-        si.extend_from_slice(&GUYS_INCREMENT.to_le_bytes());
-        put("guys.size..increment", si);
+        let mut si = [0u8; 6];
+        si[..4].copy_from_slice(&size.to_le_bytes());
+        si[4..6].copy_from_slice(&GUYS_INCREMENT.to_le_bytes());
+        sink.range(record, "guys.size..increment", &si);
         for g in 0..unit.guys.len() {
-            put("guy", self.guy_record_bytes(u, g));
+            let rec = self.guy_record_bytes(u, g);
+            sink.range(record, "guy", &rec);
         }
     }
 
@@ -227,10 +236,10 @@ impl Sim {
     /// (the record's type) to its end: the bytes a test reads a field of.
     #[doc(hidden)]
     pub fn guy_record(&self, u: usize, g: usize) -> Vec<u8> {
-        self.guy_record_bytes(u, g)
+        self.guy_record_bytes(u, g).to_vec()
     }
 
-    pub(crate) fn guy_record_bytes(&self, u: usize, g: usize) -> Vec<u8> {
+    pub(crate) fn guy_record_bytes(&self, u: usize, g: usize) -> [u8; GUY_END - GUY_BASE] {
         let unit = &self.units[u];
         let guy = unit.guys[g];
         let (body, facing, des, des_angle) = match guy.follow {
@@ -300,7 +309,7 @@ impl Sim {
         } else {
             (0, 0, 0, 0)
         };
-        let mut b = vec![0u8; GUY_END - GUY_BASE];
+        let mut b = [0u8; GUY_END - GUY_BASE];
         let mut put = |at: usize, v: &[u8]| {
             b[at - GUY_BASE..at - GUY_BASE + v.len()].copy_from_slice(v);
         };

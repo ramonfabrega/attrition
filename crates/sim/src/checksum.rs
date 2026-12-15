@@ -64,27 +64,280 @@ impl Line {
     /// The line's sum as `check_all` logs it: Adler-32 seeded with 1 over
     /// every range in order.
     pub fn adler(&self) -> u32 {
-        self.ranges.iter().fold(1, |a, r| adler32(a, &r.bytes))
+        let mut h = Adler::new();
+        for r in &self.ranges {
+            h.eat(&r.bytes);
+        }
+        h.finish()
+    }
+}
+
+/// Streaming Adler-32 accumulator (zlib's `adler32@00a46830`, modulus 65521).
+///
+/// Batches up to 4,096 bytes between modulo reductions and folds 16-byte
+/// blocks without a serial dependency on `b`, producing the exact same `u32`
+/// as [`adler32`] with zero heap allocations.
+#[derive(Clone, Copy, Debug)]
+pub struct Adler {
+    a: u32,
+    b: u32,
+    pending: usize,
+}
+
+impl Default for Adler {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Adler {
+    const MOD: u32 = 65521;
+    // Even with both halves at 65520 and every byte at 255, after 4096 bytes
+    // b <= 2,408,114,175 < u32::MAX, so no overflow occurs under overflow-checks.
+    const MAX_PENDING: usize = 4096;
+
+    pub const fn new() -> Self {
+        Self::from_seed(1)
+    }
+
+    pub const fn from_seed(seed: u32) -> Self {
+        Self {
+            a: (seed & 0xffff) % Self::MOD,
+            b: (seed >> 16) % Self::MOD,
+            pending: 0,
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn reduce(&mut self) {
+        self.a %= Self::MOD;
+        self.b %= Self::MOD;
+        self.pending = 0;
+    }
+
+    #[inline]
+    pub fn eat_byte(&mut self, x: u8) {
+        if self.pending >= Self::MAX_PENDING {
+            self.reduce();
+        }
+        // MAX_PENDING = 4096 guarantees no u32 overflow before reduce().
+        self.a = self.a.wrapping_add(u32::from(x));
+        self.b = self.b.wrapping_add(self.a);
+        self.pending += 1;
+    }
+
+    #[inline]
+    pub fn eat(&mut self, bytes: &[u8]) {
+        // Fast path for small fields (1..63 bytes, the vast majority of checksum
+        // ranges): avoid 16-lane SIMD setup/teardown and speculative modulo.
+        if bytes.len() < 64 {
+            if self.pending + bytes.len() > Self::MAX_PENDING {
+                self.reduce();
+            }
+            let mut a = self.a;
+            let mut b = self.b;
+            for &x in bytes {
+                a = a.wrapping_add(u32::from(x));
+                b = b.wrapping_add(a);
+            }
+            self.a = a;
+            self.b = b;
+            self.pending += bytes.len();
+            return;
+        }
+        self.eat_large(bytes);
+    }
+
+    #[inline(never)]
+    fn eat_large(&mut self, mut bytes: &[u8]) {
+        const W: [u32; 16] = [16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+        while !bytes.is_empty() {
+            if self.pending >= Self::MAX_PENDING {
+                self.reduce();
+            }
+            let take = bytes.len().min(Self::MAX_PENDING - self.pending);
+            let (head, rest) = bytes.split_at(take);
+            bytes = rest;
+            self.pending += take;
+            let mut a = self.a;
+            let mut b = self.b;
+            let (chunks, rem) = head.as_chunks::<16>();
+            let n_chunks = chunks.len() as u32;
+            if n_chunks >= 4 {
+                // MAX_PENDING = 4096 => at most 256 chunks of 16 bytes:
+                // lane[i] <= 256 * 255 = 65,280 <= u16::MAX, ps[i] <= 8.32e6,
+                // and final b <= 2.41e9 < u32::MAX. Keeping 16 independent lanes
+                // with zero multiplies inside the loop lets LLVM emit SIMD.
+                let mut lane = [0u16; 16];
+                let mut ps = [0u32; 16];
+                for c in chunks {
+                    for i in 0..16 {
+                        ps[i] = ps[i].wrapping_add(u32::from(lane[i]));
+                        lane[i] = lane[i].wrapping_add(u16::from(c[i]));
+                    }
+                }
+                b = b.wrapping_add(a.wrapping_mul(n_chunks.wrapping_shl(4)));
+                let mut sum_lane = 0u32;
+                let mut sum_ps = 0u32;
+                let mut sum_weighted = 0u32;
+                for i in 0..16 {
+                    let li = u32::from(lane[i]);
+                    sum_lane = sum_lane.wrapping_add(li);
+                    sum_ps = sum_ps.wrapping_add(ps[i]);
+                    sum_weighted = sum_weighted.wrapping_add(li.wrapping_mul(W[i]));
+                }
+                a = a.wrapping_add(sum_lane);
+                b = b
+                    .wrapping_add(sum_ps.wrapping_shl(4))
+                    .wrapping_add(sum_weighted);
+                for &x in rem {
+                    a = a.wrapping_add(u32::from(x));
+                    b = b.wrapping_add(a);
+                }
+            } else {
+                for &x in head {
+                    a = a.wrapping_add(u32::from(x));
+                    b = b.wrapping_add(a);
+                }
+            }
+            self.a = a;
+            self.b = b;
+        }
+    }
+
+    /// Feed `n` zero bytes in O(1) time.
+    #[inline]
+    pub fn eat_zeros(&mut self, n: usize) {
+        if n == 0 {
+            return;
+        }
+        self.reduce();
+        let add = ((n as u64) % u64::from(Self::MOD)) * u64::from(self.a);
+        self.b = ((u64::from(self.b) + add) % u64::from(Self::MOD)) as u32;
+    }
+
+    #[inline]
+    pub fn eat_u16_slice_le(&mut self, slice: &[u16]) {
+        let mut buf = [0u8; 512];
+        for chunk in slice.chunks(256) {
+            for (dst, &v) in buf.as_chunks_mut::<2>().0.iter_mut().zip(chunk) {
+                *dst = v.to_le_bytes();
+            }
+            self.eat(&buf[..chunk.len() * 2]);
+        }
+    }
+
+    #[inline]
+    pub fn eat_i32_slice_le(&mut self, slice: &[i32]) {
+        let mut buf = [0u8; 512];
+        for chunk in slice.chunks(128) {
+            for (dst, &v) in buf.as_chunks_mut::<4>().0.iter_mut().zip(chunk) {
+                *dst = v.to_le_bytes();
+            }
+            self.eat(&buf[..chunk.len() * 4]);
+        }
+    }
+
+    #[inline]
+    pub fn finish(mut self) -> u32 {
+        self.reduce();
+        (self.b << 16) | self.a
+    }
+}
+
+/// Sink for checksum walkers: collects named [`Range`]s for diagnostics or
+/// streams straight into an [`Adler`] with zero heap allocations.
+pub(crate) trait ChecksumSink {
+    fn range(&mut self, record: i16, field: &'static str, bytes: &[u8]);
+
+    #[inline]
+    fn byte(&mut self, record: i16, field: &'static str, v: u8) {
+        self.range(record, field, &[v]);
+    }
+
+    #[inline]
+    fn i16_le(&mut self, record: i16, field: &'static str, v: i16) {
+        self.range(record, field, &v.to_le_bytes());
+    }
+
+    #[inline]
+    fn u16_le(&mut self, record: i16, field: &'static str, v: u16) {
+        self.range(record, field, &v.to_le_bytes());
+    }
+
+    #[inline]
+    fn i32_le(&mut self, record: i16, field: &'static str, v: i32) {
+        self.range(record, field, &v.to_le_bytes());
+    }
+
+    #[inline]
+    fn zeros(&mut self, record: i16, field: &'static str, n: usize) {
+        self.range(record, field, &vec![0u8; n]);
+    }
+}
+
+impl ChecksumSink for Vec<Range> {
+    #[inline]
+    fn range(&mut self, record: i16, field: &'static str, bytes: &[u8]) {
+        self.push(Range {
+            record,
+            field,
+            bytes: bytes.to_vec(),
+        });
+    }
+}
+
+impl ChecksumSink for Adler {
+    #[inline]
+    fn range(&mut self, _record: i16, _field: &'static str, bytes: &[u8]) {
+        self.eat(bytes);
+    }
+
+    #[inline]
+    fn byte(&mut self, _record: i16, _field: &'static str, v: u8) {
+        self.eat_byte(v);
+    }
+
+    #[inline]
+    fn zeros(&mut self, _record: i16, _field: &'static str, n: usize) {
+        self.eat_zeros(n);
+    }
+}
+
+/// Feeds two sinks from one traversal (used to hash the units and guys lines
+/// from one pass over the figure arrays).
+pub(crate) struct Tee<'a, A, B>(pub &'a mut A, pub &'a mut B);
+
+impl<A: ChecksumSink, B: ChecksumSink> ChecksumSink for Tee<'_, A, B> {
+    #[inline]
+    fn range(&mut self, record: i16, field: &'static str, bytes: &[u8]) {
+        self.0.range(record, field, bytes);
+        self.1.range(record, field, bytes);
+    }
+
+    #[inline]
+    fn byte(&mut self, record: i16, field: &'static str, v: u8) {
+        self.0.byte(record, field, v);
+        self.1.byte(record, field, v);
+    }
+
+    #[inline]
+    fn zeros(&mut self, record: i16, field: &'static str, n: usize) {
+        self.0.zeros(record, field, n);
+        self.1.zeros(record, field, n);
     }
 }
 
 /// zlib's Adler-32 (`adler32@00a46830`, the fold's; modulus 65521), the sum
 /// carried in `seed`.
 pub fn adler32(seed: u32, bytes: &[u8]) -> u32 {
-    const MOD: u32 = 65521;
-    let (mut a, mut b) = (seed & 0xffff, seed >> 16);
-    // Even with both seed halves at 65535 and every byte at 255, after
-    // 4096 bytes b is at most 2,408,114,175. Both sums fit in u32
-    // until the chunk ends, where reduction gives the same residues.
-    for chunk in bytes.chunks(4096) {
-        for &x in chunk {
-            a += u32::from(x);
-            b += a;
-        }
-        a %= MOD;
-        b %= MOD;
+    if bytes.is_empty() {
+        return seed;
     }
-    (b << 16) | a
+    let mut h = Adler::from_seed(seed);
+    h.eat(bytes);
+    h.finish()
 }
 
 /// A `Coord` as the walk folds it: the value under [`COORD_MASK`], little
@@ -132,15 +385,25 @@ impl Sim {
     /// the index is `o`.
     pub fn checksum_items(&self) -> Line {
         let mut ranges = Vec::new();
+        self.walk_items(&mut ranges);
+        Line {
+            name: "items",
+            ranges,
+        }
+    }
+
+    pub fn checksum_items_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_items(&mut h);
+        h.finish()
+    }
+
+    fn walk_items(&self, sink: &mut impl ChecksumSink) {
         for (o, it) in self.gaia.goody_items.iter().enumerate() {
             if !it.alive {
                 continue;
             }
-            self.sub_object_record(&mut ranges, o as i16, it.ever_seen, it.pos, BASE_ITEMTYPES);
-        }
-        Line {
-            name: "items",
-            ranges,
+            self.sub_object_record(sink, o as i16, it.ever_seen, it.pos, BASE_ITEMTYPES);
         }
     }
 
@@ -149,29 +412,23 @@ impl Sim {
     /// `must_walk`'s byte (1), `who`..`y_internal` and the type local.
     fn sub_object_record(
         &self,
-        ranges: &mut Vec<Range>,
+        sink: &mut impl ChecksumSink,
         o: i16,
         ever_seen: u8,
         at: crate::world::Pos,
         ty: i32,
     ) {
-        let mut sub = vec![NO_OWNER];
-        sub.extend_from_slice(&o.to_le_bytes());
-        sub.extend_from_slice(&coord(refreshed_z(&self.world, at)));
-        sub.extend_from_slice(&coord(at.x));
-        sub.extend_from_slice(&coord(at.y));
-        let mut put = |field, bytes: Vec<u8>| {
-            ranges.push(Range {
-                record: o,
-                field,
-                bytes,
-            })
-        };
-        put("ever_seen", vec![ever_seen]);
-        put("flags", vec![1]);
-        put("must_walk", vec![1]);
-        put("who..y_internal", sub);
-        put("type", ty.to_le_bytes().to_vec());
+        let mut sub = [0u8; 15];
+        sub[0] = NO_OWNER;
+        sub[1..3].copy_from_slice(&o.to_le_bytes());
+        sub[3..7].copy_from_slice(&coord(refreshed_z(&self.world, at)));
+        sub[7..11].copy_from_slice(&coord(at.x));
+        sub[11..15].copy_from_slice(&coord(at.y));
+        sink.byte(o, "ever_seen", ever_seen);
+        sink.byte(o, "flags", 1);
+        sink.byte(o, "must_walk", 1);
+        sink.range(o, "who..y_internal", &sub);
+        sink.i32_le(o, "type", ty);
     }
 
     /// `GoodData::ever_seen` (`+0x20`) of good `gi` as this crate holds
@@ -198,21 +455,31 @@ impl Sim {
     /// good's own `TypeIndex`.
     pub fn checksum_goods(&self) -> Line {
         let mut ranges = Vec::new();
+        self.walk_goods(&mut ranges);
+        Line {
+            name: "goods",
+            ranges,
+        }
+    }
+
+    pub fn checksum_goods_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_goods(&mut h);
+        h.finish()
+    }
+
+    fn walk_goods(&self, sink: &mut impl ChecksumSink) {
         for (o, g) in self.world.goods().iter().enumerate() {
             if !g.alive {
                 continue;
             }
             self.sub_object_record(
-                &mut ranges,
+                sink,
                 o as i16,
                 self.good_ever_seen_byte(o),
                 g.pos,
                 g.ty as i32,
             );
-        }
-        Line {
-            name: "goods",
-            ranges,
         }
     }
 }
@@ -333,7 +600,7 @@ impl Sim {
     /// bytes (`City::calc_gather`'s, [`Sim::city_holdings`]) and the
     /// world's region numbering. `index` is the city's place in its owner's
     /// list (`CityData::city`, `City::init`'s first argument).
-    fn city_record_bytes(&self, c: usize, index: usize) -> Vec<u8> {
+    fn city_record_bytes(&self, c: usize, index: usize) -> [u8; 0x72 - CITY_BASE] {
         let city = &self.cities.cities[c];
         let ai = self
             .ai
@@ -342,7 +609,7 @@ impl Sim {
             .and_then(|a| a.city_ai.get(c))
             .copied()
             .unwrap_or_default();
-        let mut b = vec![0u8; 0x72 - CITY_BASE];
+        let mut b = [0u8; 0x72 - CITY_BASE];
         let mut put = |at: usize, v: &[u8]| {
             b[at - CITY_BASE..at - CITY_BASE + v.len()].copy_from_slice(v);
         };
@@ -400,9 +667,16 @@ impl Sim {
                 city.was_capital as u8,
             ],
         );
-        let space: Vec<u8> = ai.space.iter().map(|&v| v as u8).collect();
+        let space = [ai.space[0] as u8, ai.space[1] as u8, ai.space[2] as u8];
         put(0x69, &space);
-        let ter: Vec<u8> = ai.ter.iter().map(|&v| v as u8).collect();
+        let ter = [
+            ai.ter[0] as u8,
+            ai.ter[1] as u8,
+            ai.ter[2] as u8,
+            ai.ter[3] as u8,
+            ai.ter[4] as u8,
+            ai.ter[5] as u8,
+        ];
         put(0x6c, &ter);
         b
     }
@@ -439,6 +713,20 @@ impl Sim {
     /// The two `String` names are walked only by an input walk, never here.
     pub fn checksum_cities(&self) -> Line {
         let mut ranges = Vec::new();
+        self.walk_cities(&mut ranges);
+        Line {
+            name: "cities",
+            ranges,
+        }
+    }
+
+    pub fn checksum_cities_adler(&self) -> u32 {
+        let mut h = Adler::new();
+        self.walk_cities(&mut h);
+        h.finish()
+    }
+
+    fn walk_cities(&self, sink: &mut impl ChecksumSink) {
         let owners = self
             .cities
             .cities
@@ -455,35 +743,23 @@ impl Sim {
                 // (item 4463; [`Sim::city_index_in_owner`]).
                 let index = self.city_index_in_owner(c);
                 let record = c as i16;
-                let mut put = |field, bytes: Vec<u8>| {
-                    ranges.push(Range {
-                        record,
-                        field,
-                        bytes,
-                    })
-                };
-                put("city_flags", self.city_flags_word(c).to_le_bytes().to_vec());
-                put("city..ter", self.city_record_bytes(c, index));
+                sink.u16_le(record, "city_flags", self.city_flags_word(c));
+                let body = self.city_record_bytes(c, index);
+                sink.range(record, "city..ter", &body);
                 let links = self.city_links(c);
-                put("vans.length", (links.len() as i32).to_le_bytes().to_vec());
+                sink.i32_le(record, "vans.length", links.len() as i32);
                 if !links.is_empty() {
-                    put(
-                        "vans.size",
-                        VANS_SIZE.max(links.len() as i32).to_le_bytes().to_vec(),
-                    );
-                    put("vans.increment", (-1i16).to_le_bytes().to_vec());
-                    put("vans.flags", vec![0]);
+                    sink.i32_le(record, "vans.size", VANS_SIZE.max(links.len() as i32));
+                    sink.i16_le(record, "vans.increment", -1);
+                    sink.byte(record, "vans.flags", 0);
                     for (cara, w) in links {
-                        let mut l = cara.to_le_bytes().to_vec();
-                        l.extend_from_slice(&w.to_le_bytes());
-                        put("vans[k]", l);
+                        let mut l = [0u8; 8];
+                        l[..4].copy_from_slice(&cara.to_le_bytes());
+                        l[4..].copy_from_slice(&w.to_le_bytes());
+                        sink.range(record, "vans[k]", &l);
                     }
                 }
             }
-        }
-        Line {
-            name: "cities",
-            ranges,
         }
     }
 }

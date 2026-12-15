@@ -578,6 +578,8 @@ impl Sim {
     pub(crate) fn building_born(&mut self, b: usize) {
         self.object_chain_add(crate::combat::Obj::Building(b));
         self.armies_rebind_number(b);
+        self.note_wonder_building(b);
+        self.note_building_slot(b);
     }
 
     /// The chain and allocated gathering list survive slot reuse.

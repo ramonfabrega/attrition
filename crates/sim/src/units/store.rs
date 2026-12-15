@@ -177,6 +177,8 @@ impl Sim {
         // The rest of the union's arm: a hero's or a special's slot
         // (`docs/SCOUT.md` §16, item 4113).
         self.init_caster_slot(i, caravan_arm);
+        self.note_hero_unit(i);
+        self.note_unit_slot(i);
         // `Unit::init@00612100`'s own `update_los` (vtable `+0x160`), on the
         // finished unit — packed bit and all — before `add_to_world` reads
         // it for the disc (`docs/VISION.md` §2).
@@ -342,6 +344,19 @@ impl Sim {
     /// `self.buildings`), since a closed object keeps its slot and `uid`
     /// until `Objects::find_free` hands the number on.
     pub(crate) fn object_holding(&self, who: Player, o: i16) -> Option<crate::combat::Obj> {
+        let slots = &self.roster.object_slots;
+        if slots.ready
+            && slots.units_len == self.units.len()
+            && slots.buildings_len == self.buildings.len()
+        {
+            if o < 0 {
+                return None;
+            }
+            return slots
+                .by_player
+                .get(who as usize)
+                .and_then(|row| row.get(o as usize).copied().flatten());
+        }
         if let Some(u) = self
             .units
             .iter()
@@ -353,6 +368,57 @@ impl Sim {
             .iter()
             .rposition(|b| b.owner == who && b.index == o)
             .map(crate::combat::Obj::Building)
+    }
+
+    /// O(1) lookup of the newest unit holding `(who, o)` (alive or dead),
+    /// backed by `object_slots` when synchronized.
+    pub(crate) fn unit_holding(&self, who: i32, o: i32) -> Option<usize> {
+        let slots = &self.roster.object_slots;
+        if slots.ready
+            && slots.units_len == self.units.len()
+            && slots.buildings_len == self.buildings.len()
+        {
+            if who < 0 || o < 0 {
+                return None;
+            }
+            return match slots
+                .by_player
+                .get(who as usize)
+                .and_then(|row| row.get(o as usize).copied().flatten())
+            {
+                Some(crate::combat::Obj::Unit(u)) => Some(u),
+                _ => None,
+            };
+        }
+        self.units
+            .iter()
+            .rposition(|u| i32::from(u.owner) == who && i32::from(u.index) == o)
+    }
+
+    /// O(1) lookup of the newest building holding `(who, o)` (alive or dead),
+    /// backed by `object_slots` when synchronized.
+    pub(crate) fn building_holding(&self, who: Player, o: i16) -> Option<usize> {
+        let slots = &self.roster.object_slots;
+        if slots.ready
+            && slots.units_len == self.units.len()
+            && slots.buildings_len == self.buildings.len()
+        {
+            if o < 0 {
+                return None;
+            }
+            match slots
+                .by_player
+                .get(who as usize)
+                .and_then(|row| row.get(o as usize).copied().flatten())
+            {
+                Some(crate::combat::Obj::Building(b)) => return Some(b),
+                None => return None,
+                Some(crate::combat::Obj::Unit(_)) => {}
+            }
+        }
+        self.buildings
+            .iter()
+            .rposition(|b| b.owner == who && b.index == o)
     }
 
     /// `objects[near_who][near_o]`: what the original's table holds at a

@@ -96,7 +96,7 @@ impl Sim {
     /// radius of `i` (`vector_dist(|dx|, |dy|)`).
     pub(crate) fn in_ambush_aura(&self, i: usize) -> bool {
         let me = &self.units[i];
-        (0..self.units.len()).any(|h| {
+        self.any_hero_unit(|h| {
             let x = &self.units[h];
             h != i
                 && x.owner == me.owner

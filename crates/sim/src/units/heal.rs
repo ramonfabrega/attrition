@@ -49,6 +49,9 @@ impl Sim {
     /// the civilian heal found it whole and `healing` stayed 20.
     pub(crate) fn process_healing(&mut self, i: usize, frame: i64) {
         let damaged = self.has_damage(i);
+        if !damaged {
+            return;
+        }
         self.garrison_heal(i, frame);
         self.ship_heal(i, frame, damaged);
         self.iroquois_heal(i, frame, damaged);
@@ -252,18 +255,18 @@ impl Sim {
         const THEPRESIDENT: i32 = 0x163;
         const THECEO: i32 = 0x165;
         let bd = &self.buildings[b];
-        let who = bd.owner;
-        if ![THESENATOR, THEPRESIDENT, THECEO]
-            .iter()
-            .any(|&ti| self.hero_counted(who, ti))
-        {
-            return;
-        }
         if bd.damage == 0 && bd.damage_frac == 0 {
             return;
         }
         let rate = i64::from(self.tables.tuning.french_supply_heal_rate);
         if rate == 0 || bd.phase(frame) % rate != 0 {
+            return;
+        }
+        let who = bd.owner;
+        if ![THESENATOR, THEPRESIDENT, THECEO]
+            .iter()
+            .any(|&ti| self.hero_counted(who, ti))
+        {
             return;
         }
         let Some(ty) = bd.ty else {

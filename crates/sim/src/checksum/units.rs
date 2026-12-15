@@ -13,7 +13,7 @@
 //! decodes both sides by them. A `UnitData`, `PathData` or order `Coord`
 //! is stored **plain**; a `SubObjectData`'s is masked ([`super::coord`]).
 
-use super::{Line, Range};
+use super::{Adler, ChecksumSink, Line, Tee};
 use crate::Sim;
 use crate::ai::transport::CargoChains;
 use crate::combat::Obj;
@@ -238,30 +238,53 @@ impl Sim {
     /// order, [`Sim::checksum_unit`].
     pub fn checksum_units(&self) -> Line {
         let mut ranges = Vec::new();
-        let last = self
-            .units
-            .iter()
-            .filter(|u| u.alive() && u.owner < WALKED_SLOTS)
-            .map(|u| u.owner)
-            .max();
-        if let Some(last) = last {
-            // Every host's chain at once: a unit's `inside_down` is the
-            // head of its own, and scanning every unit for every unit was
-            // a tenth of a held-out walk (item 5204).
-            let cargo = self.cargo_chains();
-            for who in 0..=last {
-                let mut mine: Vec<usize> = (0..self.units.len())
-                    .filter(|&u| self.units[u].alive() && self.units[u].owner == who)
-                    .collect();
-                mine.sort_by_key(|&u| self.units[u].index);
-                for u in mine {
-                    self.checksum_unit(&mut ranges, u, &cargo);
-                }
-            }
-        }
+        self.walk_units(&mut ranges, None);
         Line {
             name: "units",
             ranges,
+        }
+    }
+
+    /// **Both the units and guys lines' Adler-32s** in one pass over live
+    /// units: each unit's figure array is packed once and fed to both sums.
+    pub fn checksum_units_and_guys_adler(&self) -> (u32, u32) {
+        let mut units = Adler::new();
+        let mut guys = Adler::new();
+        self.walk_units(&mut units, Some(&mut guys));
+        (units.finish(), guys.finish())
+    }
+
+    pub fn checksum_units_adler(&self) -> u32 {
+        let mut units = Adler::new();
+        self.walk_units(&mut units, None);
+        units.finish()
+    }
+
+    fn walk_units(&self, sink: &mut impl ChecksumSink, mut guys_sink: Option<&mut Adler>) {
+        let mut buckets: [Vec<(i16, usize)>; WALKED_SLOTS as usize] =
+            std::array::from_fn(|_| Vec::new());
+        let mut any = false;
+        for (u, unit) in self.units.iter().enumerate() {
+            if unit.alive() && unit.owner < WALKED_SLOTS {
+                buckets[unit.owner as usize].push((unit.index, u));
+                any = true;
+            }
+        }
+        if !any {
+            return;
+        }
+        // Every host's chain at once: a unit's `inside_down` is the
+        // head of its own, and scanning every unit for every unit was
+        // a tenth of a held-out walk (item 5204).
+        let cargo = self.cargo_chains();
+        for mine in &mut buckets {
+            if mine.is_empty() {
+                continue;
+            }
+            mine.sort_unstable();
+            for &(_, u) in mine.iter() {
+                self.checksum_unit(sink, guys_sink.as_deref_mut(), u, &cargo);
+            }
         }
     }
 
@@ -274,71 +297,68 @@ impl Sim {
     }
 
     /// One unit's ranges, in the stream's order (`docs/CHECKSUM.md` §17).
-    fn checksum_unit(&self, ranges: &mut Vec<Range>, u: usize, cargo: &CargoChains) {
+    fn checksum_unit(
+        &self,
+        sink: &mut impl ChecksumSink,
+        guys_sink: Option<&mut Adler>,
+        u: usize,
+        cargo: &CargoChains,
+    ) {
         let unit = &self.units[u];
         let record = unit.index;
-        {
-            let mut put = |field, bytes: Vec<u8>| {
-                ranges.push(Range {
-                    record,
-                    field,
-                    bytes,
-                })
-            };
-            put("flags", vec![self.unit_flags_byte(u)]);
-            // `Unit::must_walk@0060d040` behind `SubObject::walk_data`'s
-            // vcall: 1 for a live unit (`flags & 1`).
-            put("must_walk", vec![1]);
-            let mut sub = vec![unit.owner];
-            sub.extend_from_slice(&record.to_le_bytes());
-            // The stored `z` (item 4660, `crate::units::stored_z`).
-            sub.extend_from_slice(&super::coord(self.unit_stored_z(u)));
-            sub.extend_from_slice(&super::coord(unit.pos.x));
-            sub.extend_from_slice(&super::coord(unit.pos.y));
-            put("who..y_internal", sub);
-            put("type", unit.type_index.to_le_bytes().to_vec());
-            // The same vcall again, from `Object::walk_data`.
-            put("must_walk", vec![1]);
-            put("myhits..launch_frames", self.unit_object_bytes(u, cargo));
-            // `Object::walk_data`'s own local: `launching` (`+0x44`) is not
-            // null — a building's launcher; never a unit's here.
-            put("launching", vec![0]);
-            // `Unit::walk_data`'s inlined `must_walk`.
-            put("must_walk", vec![1]);
-            put("collide_frame..play", self.unit_record_bytes(u));
-            // `size` is the stack's high water, not its length (item 4228).
-            let mut stack = unit.path.size().to_le_bytes().to_vec();
-            stack.extend_from_slice(&(unit.path.len() as i32).to_le_bytes());
-            stack.push(PATH_BLOCK as u8);
-            put("path.size..increment", stack);
-            for n in &unit.path {
-                let mut b = n.to.x.to_le_bytes().to_vec();
-                b.extend_from_slice(&n.to.y.to_le_bytes());
-                b.extend_from_slice(&n.tolerance.to_le_bytes());
-                b.extend_from_slice(&i32::from(n.flags).to_le_bytes());
-                put("path[k]", b);
-            }
-            put(
-                "orders.count",
-                (unit.orders.len() as i32).to_le_bytes().to_vec(),
-            );
+        sink.byte(record, "flags", self.unit_flags_byte(u));
+        // `Unit::must_walk@0060d040` behind `SubObject::walk_data`'s
+        // vcall: 1 for a live unit (`flags & 1`).
+        sink.byte(record, "must_walk", 1);
+        let mut sub = [0u8; 15];
+        sub[0] = unit.owner;
+        sub[1..3].copy_from_slice(&record.to_le_bytes());
+        // The stored `z` (item 4660, `crate::units::stored_z`).
+        sub[3..7].copy_from_slice(&super::coord(self.unit_stored_z(u)));
+        sub[7..11].copy_from_slice(&super::coord(unit.pos.x));
+        sub[11..15].copy_from_slice(&super::coord(unit.pos.y));
+        sink.range(record, "who..y_internal", &sub);
+        sink.i32_le(record, "type", unit.type_index);
+        // The same vcall again, from `Object::walk_data`.
+        sink.byte(record, "must_walk", 1);
+        let obj = self.unit_object_bytes(u, cargo);
+        sink.range(record, "myhits..launch_frames", &obj);
+        // `Object::walk_data`'s own local: `launching` (`+0x44`) is not
+        // null — a building's launcher; never a unit's here.
+        sink.byte(record, "launching", 0);
+        // `Unit::walk_data`'s inlined `must_walk`.
+        sink.byte(record, "must_walk", 1);
+        let rec = self.unit_record_bytes_with(u, Some(cargo));
+        sink.range(record, "collide_frame..play", &rec);
+        // `size` is the stack's high water, not its length (item 4228).
+        let mut stack = [0u8; 9];
+        stack[0..4].copy_from_slice(&unit.path.size().to_le_bytes());
+        stack[4..8].copy_from_slice(&(unit.path.len() as i32).to_le_bytes());
+        stack[8] = PATH_BLOCK as u8;
+        sink.range(record, "path.size..increment", &stack);
+        for n in &unit.path {
+            let mut b = [0u8; 16];
+            b[0..4].copy_from_slice(&n.to.x.to_le_bytes());
+            b[4..8].copy_from_slice(&n.to.y.to_le_bytes());
+            b[8..12].copy_from_slice(&n.tolerance.to_le_bytes());
+            b[12..16].copy_from_slice(&i32::from(n.flags).to_le_bytes());
+            sink.range(record, "path[k]", &b);
         }
+        sink.i32_le(record, "orders.count", unit.orders.len() as i32);
         for k in 0..unit.orders.len() {
-            self.checksum_order(ranges, u, k);
+            self.checksum_order(sink, u, k);
         }
-        self.checksum_guy_array(ranges, u);
+        if let Some(guys) = guys_sink {
+            let mut tee = Tee(sink, guys);
+            self.checksum_guy_array(&mut tee, u);
+        } else {
+            self.checksum_guy_array(sink, u);
+        }
         if self.is_animal_class(u) {
-            let mut put = |field, bytes: Vec<u8>| {
-                ranges.push(Range {
-                    record,
-                    field,
-                    bytes,
-                })
-            };
-            put("must_walk", vec![1]);
+            sink.byte(record, "must_walk", 1);
             // `AnimalData` `ox`, `whom`, `aid` as `Animal::init@005d7da0`
             // writes them; this crate keeps no animal target.
-            put("ox..aid", vec![0xff; 5]);
+            sink.range(record, "ox..aid", &[0xff; 5]);
         }
     }
 
@@ -365,11 +385,27 @@ impl Sim {
     /// Neighbours in the recorded container chain. Buildings retain
     /// squads in admission order, with each squad's figures linked in
     /// order. Unit hosts retain individual boarding order.
+    #[cfg(test)]
     pub(crate) fn garrison_links(&self, u: usize) -> Option<(ObjRef, Option<ObjRef>)> {
+        self.garrison_links_with(u, None)
+    }
+
+    fn garrison_links_with(
+        &self,
+        u: usize,
+        cargo: Option<&CargoChains>,
+    ) -> Option<(ObjRef, Option<ObjRef>)> {
         let un = &self.units[u];
         let unit = |x: usize| (self.units[x].index, self.units[x].owner);
         if let Some(h) = un.inside_unit {
-            let chain = self.cargo_chain(h);
+            let owned;
+            let chain: &[usize] = match cargo {
+                Some(c) => c.chain(h),
+                None => {
+                    owned = self.cargo_chain(h);
+                    &owned
+                }
+            };
             let k = chain.iter().position(|&c| c == u)?;
             let above = match k {
                 0 => unit(h),
@@ -398,9 +434,9 @@ impl Sim {
     /// The unit's 34 `ObjectData` bytes ([`super::builds::OBJECT_FIELDS`]),
     /// with every unit host's chain built once by the caller
     /// ([`Sim::cargo_chains`], item 5204).
-    pub(crate) fn unit_object_bytes(&self, u: usize, cargo: &CargoChains) -> Vec<u8> {
+    pub(crate) fn unit_object_bytes(&self, u: usize, cargo: &CargoChains) -> [u8; 0x42 - 0x20] {
         let un = &self.units[u];
-        let mut v = vec![0u8; 0x42 - 0x20];
+        let mut v = [0u8; 0x42 - 0x20];
         let mut p = |at, w, x: i64| put(&mut v, 0x20, at, w, x);
         p(0x20, 4, i64::from(un.max_health));
         p(0x24, 4, i64::from(un.max_health - un.health));
@@ -412,7 +448,7 @@ impl Sim {
         // along a unit host's chain. Otherwise the head of the chain inside
         // this one: the first figure aboard (item 4511, run1752's
         // Freighter `1/135` on 3359, where this was the last by index).
-        let inside = match self.garrison_links(u) {
+        let inside = match self.garrison_links_with(u, Some(cargo)) {
             Some((_, below)) => below.map(|x| (i64::from(x.0), i64::from(x.1))),
             None => cargo.chain(u).first().map(|&x| {
                 (
@@ -538,9 +574,14 @@ impl Sim {
     }
 
     /// The unit's 111 `UnitData` bytes ([`UNIT_FIELDS`]).
-    pub(crate) fn unit_record_bytes(&self, u: usize) -> Vec<u8> {
+    #[cfg(test)]
+    pub(crate) fn unit_record_bytes(&self, u: usize) -> [u8; 0xb7 - 0x48] {
+        self.unit_record_bytes_with(u, None)
+    }
+
+    fn unit_record_bytes_with(&self, u: usize, cargo: Option<&CargoChains>) -> [u8; 0xb7 - 0x48] {
         let un = &self.units[u];
-        let mut v = vec![0u8; 0xb7 - 0x48];
+        let mut v = [0u8; 0xb7 - 0x48];
         let mut p = |at, w, x: i64| put(&mut v, 0x48, at, w, x);
         // `collide_frame` and `damage_o`: `Unit::init` writes −1, which this
         // crate keeps as 0 — "never collided", "never hit" (the harness's
@@ -575,7 +616,7 @@ impl Sim {
         );
         // The first occupant links up to the host. A squad follower
         // links up to its preceding seated figure (run1844, state 12520).
-        let inside = match self.garrison_links(u) {
+        let inside = match self.garrison_links_with(u, cargo) {
             Some((above, _)) => Some((i64::from(above.0), above.1)),
             None => un
                 .inside
@@ -689,22 +730,15 @@ impl Sim {
     /// run1721's 2587; a `REPAIR` (that target alone, item 4479) on the
     /// sample's 3921; any other kind hands over its type and node byte
     /// alone here, its walker not ported (`docs/CHECKSUM.md` §17).
-    fn checksum_order(&self, ranges: &mut Vec<Range>, u: usize, k: usize) {
+    fn checksum_order(&self, sink: &mut impl ChecksumSink, u: usize, k: usize) {
         let unit = &self.units[u];
         let record = unit.index;
         let o = unit.orders[k];
-        let mut put = |field, bytes: Vec<u8>| {
-            ranges.push(Range {
-                record,
-                field,
-                bytes,
-            })
-        };
-        put("order.type", i32::from(o.index()).to_le_bytes().to_vec());
-        put("order.node", vec![0]);
-        let target = |b: usize| -> Vec<u8> {
+        sink.i32_le(record, "order.type", i32::from(o.index()));
+        sink.byte(record, "order.node", 0);
+        let target = |b: usize| -> [u8; 10] {
             let bd = &self.buildings[b];
-            let mut t = vec![0u8; 10];
+            let mut t = [0u8; 10];
             put_raw(&mut t, 0, 4, i64::from(bd.index));
             put_raw(&mut t, 4, 4, i64::from(bd.owner));
             put_raw(&mut t, 8, 2, i64::from(bd.uid));
@@ -712,14 +746,14 @@ impl Sim {
         };
         match o.body {
             Body::Move(m) => {
-                put("order.flags", vec![o.flags]);
+                sink.byte(record, "order.flags", o.flags);
                 let last = m.last.unwrap_or(crate::Pos::new(-1, -1));
                 let coll = m.coll.unwrap_or(crate::Pos::new(0, 0));
                 let orig = m
                     .orig
                     .or(m.group.map(|g| g.orig))
                     .unwrap_or(crate::Pos::new(-1, -1));
-                let mut b = vec![0u8; 0x50 - 0x4];
+                let mut b = [0u8; 0x50 - 0x4];
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x4, w, x);
                 p(0x4, 4, i64::from(m.dest.x));
                 p(0x8, 4, i64::from(m.dest.y));
@@ -745,7 +779,7 @@ impl Sim {
                 // as the order was made (item 4809, [`crate::orders::MoveOrder::off`]).
                 p(0x4c, 2, i64::from(m.off.0));
                 p(0x4e, 2, i64::from(m.off.1));
-                put("order.move", b);
+                sink.range(record, "order.move", &b);
                 // `GroupMoveOrder::walk_data@004855c0` (item 4243), which
                 // `GroupAttackToOrder::walk_data@00482510` is whole: after
                 // `MoveOrder`'s two ranges, `GroupOrder::walk_data`'s two
@@ -756,9 +790,9 @@ impl Sim {
                 if let Some(g) = m.group
                     && matches!(o.index(), kind::GROUP_MOVE | kind::GROUP_ATTACK_TO)
                 {
-                    put("order.flags", vec![o.flags]);
+                    sink.byte(record, "order.flags", o.flags);
                     let leader = &self.units[g.leader];
-                    let mut b = vec![0u8; 0x68 - 0x54];
+                    let mut b = [0u8; 0x68 - 0x54];
                     debug_assert_eq!(GROUP_ORDER_FIELDS.len(), 5);
                     let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x54, w, x);
                     p(0x54, 4, i64::from(leader.index));
@@ -766,29 +800,26 @@ impl Sim {
                     p(0x5c, 4, g.id);
                     p(0x60, 4, g.form_id as i64);
                     p(0x64, 4, i64::from(g.group_angle.0));
-                    put("order.group", b);
-                    put(
-                        "order.in_group",
-                        i32::from(g.in_group).to_le_bytes().to_vec(),
-                    );
+                    sink.range(record, "order.group", &b);
+                    sink.i32_le(record, "order.in_group", i32::from(g.in_group));
                 }
             }
             // `ThinkOrder`'s vslot `+0x8` is the base's own
             // `UnitOrder::walk_data@0047f2b0` (`ThinkOrder::vftable@00b48d88`):
             // the flags byte alone (item 4414, the sample's units on 532).
-            Body::Think => put("order.flags", vec![o.flags]),
+            Body::Think => sink.byte(record, "order.flags", o.flags),
             // `GarrisonOrder::walk_data@00484690` (item 4440, the sample's
             // units on 2888): the flags byte, `TargetOrder`'s `ox`, `whom`,
             // `uid` (`+0x8..+0x12`, the building it goes into) and its own
             // `search` (`+0x14`, four bytes; the PDB's field list).
             Body::Garrison { building, search } => {
-                put("order.flags", vec![o.flags]);
-                put("order.target", target(building));
-                put("order.search", i32::from(search).to_le_bytes().to_vec());
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(record, "order.target", &target(building));
+                sink.i32_le(record, "order.search", i32::from(search));
             }
             Body::Build(b) if o.index() == kind::BUILD_AT => {
-                put("order.flags", vec![o.flags]);
-                put("order.target", target(b));
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(record, "order.target", &target(b));
             }
             // `RepairOrder` has no walker of its own: its bytes fold at
             // `0047f243` and `0047f251`, both in `TargetOrder::walk_data@
@@ -797,15 +828,15 @@ impl Sim {
             // state 3921: unit `3/11`'s second order, `2010` of player 3,
             // uid 0x31; item 4479, the sample's units on 3921).
             Body::Repair(b) => {
-                put("order.flags", vec![o.flags]);
-                put("order.target", target(b));
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(record, "order.target", &target(b));
             }
             Body::Gather(g) if o.index() == kind::GATHER => {
-                put("order.flags", vec![o.flags]);
-                put("order.target", target(g.building));
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(record, "order.target", &target(g.building));
                 let tile = g.tile.unwrap_or(crate::Pos::new(-1, -1));
                 let ty = self.building_type_index(g.building);
-                let mut b = vec![0u8; 0x28 - 0x14];
+                let mut b = [0u8; 0x28 - 0x14];
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x14, w, x);
                 p(0x14, 4, i64::from(tile.x));
                 p(0x18, 4, i64::from(tile.y));
@@ -817,7 +848,7 @@ impl Sim {
                 p(0x25, 1, i64::from(self.gather_is_non_flat(g.building)));
                 p(0x26, 1, i64::from(g.dist_mod));
                 p(0x27, 1, i64::from(g.been_there));
-                put("order.gather", b);
+                sink.range(record, "order.gather", &b);
             }
             Body::Trade(t) => {
                 // `TradeOrder::walk_data@00483260` (item 4230): the flags
@@ -827,9 +858,13 @@ impl Sim {
                 // writes the home's object, owner and uid, and `oxx`/`whose`
                 // −1 with `uid2` 0xffff; `do_trade@005ed270:276`–`:278`
                 // writes the far one's when it picks it.
-                put("order.flags", vec![o.flags]);
-                put("order.target", target(self.cities.cities[t.home].building));
-                let mut b = vec![0u8; 0x26 - 0x14];
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(
+                    record,
+                    "order.target",
+                    &target(self.cities.cities[t.home].building),
+                );
+                let mut b = [0u8; 0x26 - 0x14];
                 debug_assert_eq!(TRADE_FIELDS.len(), 5);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x14, w, x);
                 match t
@@ -849,11 +884,11 @@ impl Sim {
                 }
                 p(0x1c, 4, i64::from(t.started));
                 p(0x20, 4, i64::from(t.loaded));
-                put("order.trade", b);
+                sink.range(record, "order.trade", &b);
             }
             Body::Attack(a) => {
-                put("order.flags", vec![o.flags]);
-                let mut target = vec![0xff; 10];
+                sink.byte(record, "order.flags", o.flags);
+                let mut target = [0xffu8; 10];
                 if let Some((object, owner, uid)) = a.target {
                     put_raw(&mut target, 0, 4, i64::from(object));
                     put_raw(&mut target, 4, 4, i64::from(owner));
@@ -861,22 +896,17 @@ impl Sim {
                 } else if let Some(uid) = a.cleared_uid {
                     put_raw(&mut target, 8, 2, i64::from(uid));
                 }
-                put("order.target", target);
+                sink.range(record, "order.target", &target);
                 let def = a.def.unwrap_or(crate::Pos::new(-1, -1));
-                let mut fields = Vec::with_capacity(13);
-                fields.extend_from_slice(&def.x.to_le_bytes());
-                fields.extend_from_slice(&def.y.to_le_bytes());
-                fields.extend(
-                    [
-                        a.mandatory,
-                        a.defensive,
-                        a.in_range,
-                        a.ever_in_range,
-                        a.new_ord,
-                    ]
-                    .map(u8::from),
-                );
-                put("order.attack", fields);
+                let mut fields = [0u8; 13];
+                fields[0..4].copy_from_slice(&def.x.to_le_bytes());
+                fields[4..8].copy_from_slice(&def.y.to_le_bytes());
+                fields[8] = u8::from(a.mandatory);
+                fields[9] = u8::from(a.defensive);
+                fields[10] = u8::from(a.in_range);
+                fields[11] = u8::from(a.ever_in_range);
+                fields[12] = u8::from(a.new_ord);
+                sink.range(record, "order.attack", &fields);
             }
             Body::Cast(c) => {
                 // `CastOrder::walk_data@004860a0` (item 4234): the flags
@@ -885,8 +915,8 @@ impl Sim {
                 // An untargeted cast keeps what `CastOrder::CastOrder@00486390`
                 // and `clear@00486350` write: −1, −1, 0xffff and a point of
                 // (−1, −1).
-                put("order.flags", vec![o.flags]);
-                let mut t = vec![0u8; 10];
+                sink.byte(record, "order.flags", o.flags);
+                let mut t = [0u8; 10];
                 match c.target {
                     Some(obj) => {
                         let (index, owner) = match obj {
@@ -903,29 +933,29 @@ impl Sim {
                         put_raw(&mut t, 8, 2, -1);
                     }
                 }
-                put("order.target", t);
-                let mut b = vec![0u8; 0x24 - 0x14];
+                sink.range(record, "order.target", &t);
+                let mut b = [0u8; 0x24 - 0x14];
                 debug_assert_eq!(CAST_FIELDS.len(), 4);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x14, w, x);
                 p(0x14, 4, i64::from(c.at.x));
                 p(0x18, 4, i64::from(c.at.y));
                 p(0x1c, 4, i64::from(c.paid));
                 p(0x20, 4, i64::from(c.spell));
-                put("order.cast", b);
+                sink.range(record, "order.cast", &b);
             }
             Body::Guard(g) => {
                 // `GuardOrder::walk_data@00486550` (item 4266): the flags
                 // byte, `TargetOrder`'s `ox`, `whom`, `uid` (`+0x8..+0x12`)
                 // — the escorted unit, which `Unit::add_guard_order@005e3e40`
                 // writes — and its own `dx`..`retry` (`+0x14..+0x2c`).
-                put("order.flags", vec![o.flags]);
+                sink.byte(record, "order.flags", o.flags);
                 let t = &self.units[g.target];
-                let mut tb = vec![0u8; 10];
+                let mut tb = [0u8; 10];
                 put_raw(&mut tb, 0, 4, i64::from(t.index));
                 put_raw(&mut tb, 4, 4, i64::from(t.owner));
                 put_raw(&mut tb, 8, 2, i64::from(t.uid));
-                put("order.target", tb);
-                let mut b = vec![0u8; 0x2c - 0x14];
+                sink.range(record, "order.target", &tb);
+                let mut b = [0u8; 0x2c - 0x14];
                 debug_assert_eq!(GUARD_FIELDS.len(), 6);
                 let mut p = |at: usize, w, x: i64| put_raw(&mut b, at - 0x14, w, x);
                 p(0x14, 4, i64::from(g.dx));
@@ -934,7 +964,7 @@ impl Sim {
                 p(0x20, 4, i64::from(g.guard.y));
                 p(0x24, 4, i64::from(g.idle));
                 p(0x28, 4, i64::from(g.retry));
-                put("order.guard", b);
+                sink.range(record, "order.guard", &b);
             }
             Body::Follow(f) => {
                 // `FollowOrder::walk_data@00486b50` (item 4884, run1861's
@@ -949,16 +979,16 @@ impl Sim {
                 // 2763: `0/0`'s follow `(0, 1, 6)` over target
                 // `(150, 1, 233)`).
                 let ids = |t: &crate::Unit| {
-                    let mut tb = vec![0u8; 10];
+                    let mut tb = [0u8; 10];
                     put_raw(&mut tb, 0, 4, i64::from(t.index));
                     put_raw(&mut tb, 4, 4, i64::from(t.owner));
                     put_raw(&mut tb, 8, 2, i64::from(t.uid));
                     tb
                 };
                 debug_assert_eq!(FOLLOW_FIELDS.len(), 3);
-                put("order.follow", ids(&self.units[f.leader]));
-                put("order.flags", vec![o.flags]);
-                put("order.target", ids(&self.units[f.target]));
+                sink.range(record, "order.follow", &ids(&self.units[f.leader]));
+                sink.byte(record, "order.flags", o.flags);
+                sink.range(record, "order.target", &ids(&self.units[f.target]));
             }
             Body::AttackGround(g) => {
                 // `AttackGroundOrder::walk_data@00487a60` (item 4606,
@@ -967,13 +997,13 @@ impl Sim {
                 // virtual base (`00487a83`), then `att_x`..`attack_unit`
                 // (`+0x4..+0x14`, `00487a91`). The PDB's `accuracy` at
                 // `+0xc` is the order's `sea`, which `fight`'s push writes.
-                put("order.flags", vec![o.flags]);
-                let mut b = vec![0u8; 0x14 - 0x4];
+                sink.byte(record, "order.flags", o.flags);
+                let mut b = [0u8; 0x14 - 0x4];
                 put_raw(&mut b, 0, 4, i64::from(g.at.x));
                 put_raw(&mut b, 4, 4, i64::from(g.at.y));
                 put_raw(&mut b, 8, 4, i64::from(g.sea));
                 put_raw(&mut b, 12, 4, i64::from(g.attack_unit));
-                put("order.attack_ground", b);
+                sink.range(record, "order.attack_ground", &b);
             }
             Body::AirAttackGround(g) => {
                 // `AirAttackGroundOrder::walk_data@004875a0` (item 4459,
@@ -990,13 +1020,13 @@ impl Sim {
                 // SEAM: `old` and the class's own three are written by no
                 // function but `clear` (0) and `operator=` in the export,
                 // and walk 0 here.
-                put("order.flags", vec![o.flags]);
-                let mut b = vec![0u8; 0x14 - 0x4];
+                sink.byte(record, "order.flags", o.flags);
+                let mut b = [0u8; 0x14 - 0x4];
                 put_raw(&mut b, 0, 4, i64::from(g.at.x));
                 put_raw(&mut b, 4, 4, i64::from(g.at.y));
-                put("order.attack_ground", b);
-                put("order.flags", vec![o.flags]);
-                let mut b = vec![0u8; 0x1c - 0x4];
+                sink.range(record, "order.attack_ground", &b);
+                sink.byte(record, "order.flags", o.flags);
+                let mut b = [0u8; 0x1c - 0x4];
                 debug_assert_eq!(AIR_FIELDS.len(), 6);
                 let (oxx, whose) = g.home.map_or((-1, -1), |h| {
                     let bd = &self.buildings[h];
@@ -1008,8 +1038,8 @@ impl Sim {
                 p(0xc, 4, i64::from(g.cruising_alt));
                 p(0x10, 4, i64::from(g.sharp_turn));
                 p(0x18, 4, i64::from(g.returning));
-                put("order.air", b);
-                put("order.air_attack_ground", vec![0u8; 0x3c - 0x30]);
+                sink.range(record, "order.air", &b);
+                sink.zeros(record, "order.air_attack_ground", 0x3c - 0x30);
             }
             Body::Strafe(st) => {
                 // `StrafeOrder::walk_data@0047f310` (item 4491, run1721's
@@ -1027,8 +1057,8 @@ impl Sim {
                 // SEAM: the attack fields past the mandatory byte walk `clear`'s
                 // values; a write through the strafe's attack-order vslot
                 // is not carried, and none is walked by run1721 to its end.
-                put("order.flags", vec![o.flags]);
-                let mut t = vec![0u8; 10];
+                sink.byte(record, "order.flags", o.flags);
+                let mut t = [0u8; 10];
                 match st.target {
                     Some(obj) => {
                         let (index, owner) = match obj {
@@ -1045,14 +1075,15 @@ impl Sim {
                         put_raw(&mut t, 8, 2, st.cleared_uid.map_or(-1, i64::from)); // the uid test keeps it (item 5004)
                     }
                 }
-                put("order.target", t);
-                let mut fields = Vec::with_capacity(13);
-                fields.extend_from_slice(&(-1i32).to_le_bytes());
-                fields.extend_from_slice(&(-1i32).to_le_bytes());
-                fields.extend([u8::from(st.mandatory), 0, 0, 0, 1]);
-                put("order.attack", fields);
-                put("order.flags", vec![o.flags]);
-                let mut b = vec![0u8; 0x1c - 0x4];
+                sink.range(record, "order.target", &t);
+                let mut fields = [0u8; 13];
+                fields[0..4].copy_from_slice(&(-1i32).to_le_bytes());
+                fields[4..8].copy_from_slice(&(-1i32).to_le_bytes());
+                fields[8] = u8::from(st.mandatory);
+                fields[12] = 1;
+                sink.range(record, "order.attack", &fields);
+                sink.byte(record, "order.flags", o.flags);
+                let mut b = [0u8; 0x1c - 0x4];
                 let (oxx, whose) = st.home.map_or((-1, -1), |h| {
                     let bd = &self.buildings[h];
                     (i64::from(bd.index), i64::from(bd.owner))
@@ -1063,12 +1094,12 @@ impl Sim {
                 p(0xc, 4, i64::from(st.cruising_alt));
                 p(0x10, 4, i64::from(st.sharp_turn));
                 p(0x18, 4, i64::from(st.returning));
-                put("order.air", b);
+                sink.range(record, "order.air", &b);
                 let at = st.at.unwrap_or(crate::Pos::new(-1, -1));
-                let mut xy = Vec::with_capacity(8);
-                xy.extend_from_slice(&at.x.to_le_bytes());
-                xy.extend_from_slice(&at.y.to_le_bytes());
-                put("order.strafe", xy);
+                let mut xy = [0u8; 8];
+                xy[0..4].copy_from_slice(&at.x.to_le_bytes());
+                xy[4..8].copy_from_slice(&at.y.to_le_bytes());
+                sink.range(record, "order.strafe", &xy);
             }
             Body::AirPatrol(ap) => {
                 // `AirPatrolOrder::walk_data@00483ed0` (item 4474, run1721's
@@ -1078,29 +1109,35 @@ impl Sim {
                 // (`+0x20`) by `SimpleArray<Coord>::walk_data@00483cc0`, the
                 // flags byte again through `AirOrder`'s, and the `AirOrder`
                 // row (`+0x44..+0x5c`).
-                put("order.flags", vec![o.flags]);
-                put(
-                    "order.waypoint",
-                    (ap.waypoint as i32).to_le_bytes().to_vec(),
-                );
+                sink.byte(record, "order.flags", o.flags);
+                sink.i32_le(record, "order.waypoint", ap.waypoint as i32);
                 let size = patrol_array_size(usize::from(ap.len));
+                let mut buf = [0u8; 64];
                 for (name, axis) in [("order.x_pos", 0usize), ("order.y_pos", 1)] {
                     let n = usize::from(ap.len);
-                    put(name, (n as i32).to_le_bytes().to_vec());
+                    sink.i32_le(record, name, n as i32);
                     if n > 0 {
-                        put(name, (size as i32).to_le_bytes().to_vec());
-                        put(name, (-1i16).to_le_bytes().to_vec());
-                        put(name, vec![0]);
-                        let list = ap
-                            .live()
-                            .iter()
-                            .flat_map(|p| if axis == 0 { p.x } else { p.y }.to_le_bytes())
-                            .collect();
-                        put(name, list);
+                        sink.i32_le(record, name, size as i32);
+                        sink.i16_le(record, name, -1);
+                        sink.byte(record, name, 0);
+                        let live = ap.live();
+                        if live.len() * 4 <= buf.len() {
+                            for (i, p) in live.iter().enumerate() {
+                                let v = if axis == 0 { p.x } else { p.y };
+                                buf[i * 4..i * 4 + 4].copy_from_slice(&v.to_le_bytes());
+                            }
+                            sink.range(record, name, &buf[..live.len() * 4]);
+                        } else {
+                            let list: Vec<u8> = live
+                                .iter()
+                                .flat_map(|p| if axis == 0 { p.x } else { p.y }.to_le_bytes())
+                                .collect();
+                            sink.range(record, name, &list);
+                        }
                     }
                 }
-                put("order.flags", vec![o.flags]);
-                let mut b = vec![0u8; 0x1c - 0x4];
+                sink.byte(record, "order.flags", o.flags);
+                let mut b = [0u8; 0x1c - 0x4];
                 let (oxx, whose) = ap.home.map_or((-1, -1), |h| {
                     let bd = &self.buildings[h];
                     (i64::from(bd.index), i64::from(bd.owner))
@@ -1111,7 +1148,7 @@ impl Sim {
                 p(0xc, 4, i64::from(ap.cruising_alt));
                 p(0x10, 4, i64::from(ap.sharp_turn));
                 p(0x18, 4, i64::from(ap.returning));
-                put("order.air", b);
+                sink.range(record, "order.air", &b);
             }
             _ => {}
         }

@@ -91,4 +91,6 @@ pub struct CitiesState {
     /// `crate::cities::rename`). A city absent here keeps the founding name,
     /// which the crate does not carry.
     pub names: std::collections::BTreeMap<usize, String>,
+    /// Incremental wonder-building slot index accelerating `Sim::wonders_held`.
+    pub(crate) wonder_index: crate::units::slots::UnitIndex,
 }
