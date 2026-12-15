@@ -13513,12 +13513,71 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 144. Reserved for the next item on the parity track
+## 144. Parity held out, twenty-seventh: row 86 from 7391, an army on a shared index claims the record it sends home (item 5265)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 86 (run2461, East Indies, `item5245-row086-24000.rcx`), from §139.5's word, which item 5262's merge moved to groups
+on 7391 (§141). Every figure here is from run2466's ranges and `rontrace.log` (thawed from its `.zst` into the job's
+scratch, never into the archive) and from `score_recording` over run2461. No capture.
+
+### 144.1 The parting, both sides
+
+`print_ranges … 7385 7392 --rec groups:455`: record 455 (who 7, pool slot 7, one member `7/80`, TI 269 ARTILLERY,
+land) agrees field for field through 7390. On 7391 both sides move `speed` and `new_speed` 28 → 42, and theirs alone
+writes `army` −1; ours keeps 1. Every other field (`stamp` 6364, `order_num` 10, `form` −1, the list and its offsets)
+agrees. So both sides ran a normalize on the record on the tick from 7390, and only theirs unlinked it.
+
+**The draw delta, trace frame 7390**: theirs' sites (`report.py … sites 7390`) hold no `Army::` or `Group::` site; the
+frame's novel sites are `Unit::think_scout` (31 draws, another unit's idle think). Every line but groups agrees on 7391,
+so the record's `army` is the whole of the parting and no draw tells the sides apart. Ours' draw count on the frame
+was not measured.
+
+### 144.2 The leaf: `send_here` claims the record by its `num`
+
+Who=7 keeps two armies on pool slot 7 on 7390 (a probe, reverted whole): army 1, linked, listing `7/80`, and army 3,
+unlinked, its own list empty, counting the record (item 5260's `army_members`, §139.2). Army 3's 256-frame turn falls
+on 7390: `(7390 + (3 + 7·2)·2) % 256 == 0`. `Army::process@006f93d0` normalizes (the record's speed pair, 42 on both
+sides) and then closes the army; ours' backtrace is `close_army` ← `armies_process_all`.
+
+The two writers of `GroupData +0x8 = -1` outside `Group::clear` are `Army::remove_group@006f8b50` (on a record whose
+`num` is 0 or whose `buildings` is set, neither true here) and `Army::close@006f8ea0`, which writes −1 and halts **only
+when the record names the closing army** (§98). Record 455 names army 1, so army 3's close alone cannot write it.
+What writes 3 first is `Army::send_here@006f98a0`: its loop over `+0x54[..+0x96]` writes the army's number into each
+record whose `num` (`+0xc`) is set (`:47`–`:48`) before `Group::action_move_to`. Ours gated that claim on the army's
+own `units`, empty for army 3, so the record kept army 1's number through the close. `do_forming` and
+`march_to_target` already ask the record (`army_record_groups`, items 5157, 5158); `send_here` was the one claim left
+on the own list.
+
+**Built** (`crates/sim/src/ai/army/send.rs`): `send_here`'s claim reads `army_record_groups`. Army 3 then takes the
+record from army 1 (`army_take_held_at_claim`, item 5157), moves it, and its close halts it and writes −1; army 1 is
+left unlinked on the index, as theirs leaves it listing a record that names nobody. `print_ranges … 7389 7400`: 0
+ranges differ.
+
+- **Killer** (`crates/sim/src/ai/army/tests.rs`):
+  `an_army_on_a_shared_index_claims_the_record_it_sends_home_and_its_close_unlinks_it`. `tools/mutate.py` with the gate
+  back on the army's own list exits 101 at "the send writes bare's number" (`left: 1, right: 0`); tree restored clean.
+- **The row's leaf test** (`held_out.rs`):
+  `row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges`: record 455's `army` is −1 on
+  both sides on 7391, and every groups range agrees byte for byte.
+
+### 144.3 The value diff, 7391
+
+| record | field | ours before | theirs |
+|---|---|---|---|
+| group 455 (who 7, slot 7) | `army` | 1 | −1 |
+| group 455 | `speed` / `new_speed` | 42 / 42 | 42 / 42 |
+
+### 144.4 The score
+
+`score_recording` on run2461: **all twelve lines agree on all 11,482 states**, 0 to the original's close on 11481; groups
+11,478 → 11,482. Row 86 is whole. Re-pinned: `TWENTY_SEVENTH_SCORES[4].moved` (`repin_held.py --row 86 --write`). Row
+106 holds as pinned in the same test.
+
+**What is not established.** Which of `Army::process`'s closes ran: the disband arm (`+0x18 < 1`) is the one that calls
+`send_here` before `close`, and the build changes the outcome only through `send_here`, but this item did not print
+army 3's `num_standard` for a lone ARTILLERY, so whether the original counts it out of the standard there was not read.
+The halt `close` now runs on the record (`form` −1, the members' orders) agrees on every line here, but the record's
+`form` was already −1. Army 1, left listing a record that names nobody, agrees on every line to 11481, but which of
+its later turns read the record was not traced.
 
 ## 145. Reserved for the next item on the parity track
 
