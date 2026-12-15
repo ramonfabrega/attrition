@@ -13624,12 +13624,52 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 146. Reserved for the next item on the parity track
+## 146. Row 26 from 8026: the chase review asks its range from a stale `orders_x` (item 5267, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5267, run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges and log. Opus 5.5. The first act
+only: the build is named, not landed.*
+
+**The unit.** `2/7`, TypeIndex 131, a land unit (`must_walk` 1), the one member of group 140. On state 8024 it is
+inside `2/63` (`inside_up` 63). Tick 8024 puts it ashore with two orders, equal on both sides on state 8025: a transit
+`MOVE_TO` (flags 1, `dest` 1) to (9336, 22248), and under it `ATTACK` (type 10) on `4/56` (TypeIndex 50, uid 474, a
+gatherer at (8352, 21423)), `new_ord` 1. It has a fresh 35-step path. `orders_x/orders_y` still read the unit's own
+point (13224, 47352).
+
+**The draws do not part.** On tick 8025 both sides make 3,666 game-stream draws, and aligned by site all 3,666 agree
+(theirs from run2467's log cut with `tools/trace/cut.py`, ours from item 5254's draw probe). The parting is a
+decision that draws nothing.
+
+**The direction is ours.** Ours rewrites the transit leg during `2/7`'s own visit, between the marks `unit 2/7` and
+`unit 2/8`. The chain is `Sim::work` → `check_target_path_steps` (the unit arm) → `add_move_order(7512, 22632)`, from
+`find_attack_pos`. Ours' answers on that review: the target fleeing (heading 1031929856, bearing −122159104,
+`e` 0xc4ca0000, `flanking` 2, moving), out of reach on the plain radius, on the map, and **out of reach from
+`orders_pos`, which still holds (13224, 47352)**. Theirs keeps the leg and steps the unit along it.
+
+**The term.** `(8025 + 7) & 15 == 0`, so tick 8025 is `2/7`'s sixteen-frame review. `Unit::work@0060d180:161`–`:168`
+takes the review's action by calling `update_action` inside the gate, and `update_action` writes `orders_x/orders_y`
+from the leading transit legs, here (9336, 22248). `check_target_path@005e22d0` then asks
+`ObjectData::is_in_range@006486b0` from `+0x70`/`+0x74` (`5e2553`–`5e2561`), about 1,300 from the target. Ours'
+`check_target_path_review` (`orders/think.rs`) takes the action from `action_of`, which writes nothing, and its
+`update_action` runs after the review. So its range test asks from where the unit stood when it was unloaded, 26,000
+away. The decompile prints the call's fifth argument as a stale `ecx`. `is_in_range@006486b0` never reads it.
+
+| state | record | field | ours | theirs |
+|---|---|---|---|---|
+| 8026 | units 7 (`2/7`) | `order.move` x, y | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `order.move` `dest`, `dest_x`, `dest_y` | 0, 7512, 22632 | 1, 12408, 46824 |
+| 8026 | units 7 (`2/7`) | `order.move` `off_x`, `off_y` | 600, 360 | 120, 744 |
+| 8026 | units 7 (`2/7`) | `orders_x`, `orders_y` | 7512, 22632 | 9336, 22248 |
+| 8026 | units 7 (`2/7`) | `path.length` | 31 | 35 |
+| 8026 | units 7 (`2/7`) | `x`, `y` | 13224, 47352 | 13201, 47338 |
+
+`off` is each point's remainder in its 0x300 block, so the offsets follow the points.
+
+**The build, not landed.** `check_target_path_review` takes its action through `update_action` on the review's phase,
+before the group-leader test, as `Unit::work:158`–`:197` orders them. The killer: a unit with a transit leg ending in
+reach of a fleeing target, `orders_pos` stale, on its review frame; it keeps the leg.
+
+**What is not established.** Whether `update_action` inside the gate changes any other review is not read. The head
+test `vslot +0x10 != 0x12` beside the leader test (`:189`) has no counterpart in ours.
 
 ## 147. Reserved for the next item on the parity track
 
