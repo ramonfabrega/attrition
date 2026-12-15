@@ -13506,12 +13506,50 @@ lines agree on all 21,684 states.
 rather than earlier, are not read: both sides agree on them. A squad's `o_down` figures leaving a platform this way
 are §35.6's open question still; `add_to_world` paints every figure up to `guy_mark`, and this crate paints the one.
 
-## 143. Reserved for the next item on the parity track
+## 143. Row 26 from 7773: `compare_target`'s range test is the slot's, never the health's
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5264, run2458's file (`item5245-row026-24000.rcx`) against run2467's ranges. Opus 5.5.*
+
+**The first act: the target is first, and the four heights are its draw shift.** State 7773 is tick 7772's. On that
+tick theirs makes 202 game-stream draws and ours 195. Aligned by site, the first parting is theirs' 17th,
+`GameAccess::rnd+0x20 < Unit::do_attack+0x6ba`, made by a unit walked between `3/186` and `3/217`: the Cruiser
+`3/209` (TI 330, sea) firing. Every later draw lands one place on in ours. The four aircraft (`5/36`, `5/164`,
+`5/180`, `7/124`, all `o ≡ 4 (mod 8)`, so frame 7772's altitude redraws) take the value one draw off. 1400, 1500,
+1300 and 1400 are ours' draws 27, 32, 35 and 52, and theirs' are one later.
+
+**The direction is ours.** `3/209` held `ATTACK 2/2076` (uid 659) from tick 7696 and fired on it every 25 frames
+(7722, 7747, 7772), `in_range` 1 and `new_ord` 0 on both sides. On tick 7772, ours' captain re-search on a building
+(§62, every recharged frame) returned `2/2054` (uid 351) and wrote it over the head (`new_ord` 1, `in_range` 0,
+`unit_masks2 |= 0x10`, `recharging` 0), so ours did not fire. Theirs re-found `2/2076` and fired (`recharging` 25).
+
+**The term** (a probe in ours' ring scan, reverted whole). Ours' site `2/2076` scored value 20 on 7722 and 7747,
+which tied `2/2054`'s 16 at score 2, and the scan's first kept it. On 7772 it scored 15, the floor. Every input
+before the range test was equal (`v` 320, `dmg` 6, human branch). The site's `damage` 15 now stood over its
+`construct_hits` 11, so ours' `health` was −4. `compare_target`'s range test (`0064f1ed`) asked ours' `is_in_range`,
+which carries a health term, and divided by five: 1920 → 384 → 4 → the floor 15.
+
+**The original's test has no health term.** `Object::compare_target@0064e5c0:519`–`:524` calls the eight-argument
+`ObjectData::is_in_range@006486b0` itself, from its own point (`+0x10`/`+0x14`), margin 0. Its head tests the
+slot's `flags & 1` and, for a unit, `is_on_map`, and nothing of a building's health (§25.1, §79). The build: the
+test is `Sim::is_in_range_struck`. The killer is `a_site_with_no_health_in_range_keeps_its_whole_value`
+(`combat/fight/tests.rs`), and its mutation back to `is_in_range` holds.
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 7773 | units 209 (`3/209`) | `order.target` (ox, uid) | 2054, 351 | 2076, 659 | 2076, 659 |
+| 7773 | units 209 (`3/209`) | `in_range`, `new_ord` | 0, 1 | 1, 0 | 1, 0 |
+| 7773 | units 36 (`5/36`) | `cruising_alt` | 1400 | 1600 | 1600 |
+
+**The score.** Row 26's units and guys 7773 → 8026, world 8027, builds 8033, groups 8101, leaders 8141, deaths 8145,
+ammo 8129, cities 8176 and goods 8451. Items are whole. Row 106 (item 5255) scores as pinned and does not move.
+
+**The next word, 8026, units.** who 2's `2/7` (TI 131) holds another move. `orders_x`/`orders_y` read (7512, 22632)
+in ours and (9336, 22248) in theirs, with a path of 31 against 35, and its point parts by 23 (13224 against 13201).
+Neither side's mechanism is read.
+
+**What is not established.** Whether any other reader of `is_in_range` reaches the original's eight-argument call
+with no health term is not read. `stats.rs`'s SEAM on `is_in_range_at_margin` (parked 2051) stands for every caller
+but this one.
 
 ## 144. Parity held out, twenty-seventh: row 86 from 7391, an army on a shared index claims the record it sends home (item 5265)
 
