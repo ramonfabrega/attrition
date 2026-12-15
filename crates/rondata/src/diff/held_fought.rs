@@ -649,8 +649,8 @@ mod tests {
             .collect();
         assert_eq!(got, want, "the fought file's packages");
         assert_eq!(
-            (minted.options.clone(), minted.slots.len()),
-            (rec.options.clone(), rec.slots.len()),
+            (minted.options, minted.slots.len()),
+            (rec.options, rec.slots.len()),
             "row 6's lobby"
         );
     }
