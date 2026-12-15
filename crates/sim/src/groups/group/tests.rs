@@ -1722,6 +1722,60 @@ fn a_pushed_group_takes_its_members_out_of_the_army() {
     );
 }
 
+/// **A push kills its member off the seat on the index that lists it**
+/// (item 5268, `docs/RECGAME.md` §147): `Groups::push_group@0070f9e0`'s
+/// second walk calls `Group::kill` on `groups[+0x80]`, the index's one
+/// record, and a kill that empties it runs `clear(-1)`. Here a closed
+/// army's record sits on its index as a [`Pushed`] orphan listing one
+/// member, behind a valid, unlinked army whose own list on that index is
+/// empty, the seat [`Sim::pool_seat`] answers first. Row 106's who=5
+/// `5/129` (TI 58), alone on record 323, is pushed onto record 322 on
+/// 10218: run2469 prints 323 `num` 0, `stamp` 10218, `order_num` 0 on
+/// 10219, where ours kept `num` 1 and `order_num` 13.
+#[test]
+fn a_push_kills_its_member_off_the_orphan_behind_an_empty_army_on_its_index() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let slot = s.init_army(1, None);
+    s.army_add_unit(1, slot, c);
+    s.army_normalize(1, slot);
+    let pool = s.ai.armies[1].list[slot].group.pool.expect("seated");
+    assert_eq!(s.units[c].group_ptr, Some(pool));
+    // The record moves to its index's orphan seat, listing `c`; the army
+    // stays valid on the index, unlinked and listing nobody.
+    s.ai.armies[1].list[slot].group.order_num = 13;
+    let mut st = s.ai.armies[1].list[slot].group.clone();
+    st.unlinked = true;
+    s.seat_orphan(1, vec![c], st);
+    s.ai.armies[1].list[slot].units.clear();
+    s.ai.armies[1].list[slot].group.unlinked = true;
+    assert_eq!(
+        s.pool_seat(1, pool),
+        Some(Seat::Army(1, slot)),
+        "the empty army answers the index first"
+    );
+    s.frame = 10218;
+    // The player's last push was elsewhere, so `c` takes an open index.
+    s.orders.last_group[1] = 40;
+    let mut g = group_of(1, &[c]);
+    assert!(s.push_group(&mut g, true));
+    let to = s.units[c].group_ptr.expect("pushed");
+    assert_ne!(to, pool, "another index");
+    let orphan = s
+        .orders
+        .pushed
+        .iter()
+        .find(|x| x.who == 1 && x.state.pool == Some(pool))
+        .expect("the index's orphan");
+    assert!(orphan.list.is_empty(), "the kill takes `c` off the orphan");
+    assert_eq!(
+        (orphan.state.stamp, orphan.state.order_num),
+        (10218, 0),
+        "and the emptied record is cleared"
+    );
+}
+
 /// **A push onto an emptied army's slot is one record, the army's** (item
 /// 4746, `docs/RECGAME.md` §14.4): `get_open_slot` hands out the slot of a
 /// valid army that has lost every member and not recounted, and
