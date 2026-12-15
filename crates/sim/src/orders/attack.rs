@@ -2056,6 +2056,16 @@ pub fn check_target_path_steps<V: CheckTargetView>(v: &mut V) -> bool {
         // `5e2493`: the negative half of the window is tested inline and
         // jumps past the call, so `flanking` alone is not the predicate.
         let fleeing = e >= 0x2aaa_aaaa && combat::flanking(e) != 0 && v.target_moving();
+        if crate::trace::IN_5267.load(std::sync::atomic::Ordering::Relaxed) {
+            let h = v.target_heading();
+            let m = v.target_moving();
+            let ir = v.in_range_plain();
+            eprintln!(
+                "PROBE5267 ctp ty {ty} d ({dx},{dy}) bearing {} heading {h} e {e:#x} flank {} moving {m} fleeing {fleeing} in_range_plain {ir}",
+                bearing.0,
+                combat::flanking(e)
+            );
+        }
         if !fleeing {
             if !v.in_range_plain() {
                 return false;
@@ -2072,7 +2082,11 @@ pub fn check_target_path_steps<V: CheckTargetView>(v: &mut V) -> bool {
         v.repath();
         return true;
     }
-    if v.in_range_from_orders() {
+    let iro = v.in_range_from_orders();
+    if crate::trace::IN_5267.load(std::sync::atomic::Ordering::Relaxed) {
+        eprintln!("PROBE5267 ctp in_range_from_orders {iro}");
+    }
+    if iro {
         return false;
     }
     if !v.order_is_attack() {
@@ -2114,6 +2128,9 @@ pub fn check_target_path_steps<V: CheckTargetView>(v: &mut V) -> bool {
         return true;
     }
     v.repath();
+    if crate::trace::IN_5267.load(std::sync::atomic::Ordering::Relaxed) {
+        eprintln!("PROBE5267 ctp unit arm");
+    }
     let Some((x, y)) = v.find_attack_pos() else {
         return true;
     };
