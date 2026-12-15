@@ -13520,12 +13520,54 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 145. Reserved for the next item on the parity track
+## 145. The batteries' human, who fights: a war rule, walked, on the twenty-seventh's row 6 (item 5266)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Why.** Every battery's human (`held_out::building_orders`, §124's) builds, trains and researches and never marches:
+in 224 games no person's army had marched on a computer (DECISIONS 187 §6). This section is an instrument, not a
+row: the rule, its orders on one game, that game played by the original and scored as found. Whether a battery uses
+it is Ramon's.
+
+**The rule** (`crates/rondata/src/diff/held_fought.rs`). From round 20 (frame 12,000, the half of a 24,000-frame
+game) to the last, each round, beside the building human's three orders:
+
+- **The muster** (`muster_order`), on `600 r + 12`, while slot 0 has no trainer. The attacked script's chain
+  (`docs/CLIENT_INPUT.md` §8): while no building type trains a soldier, The Art of War (`TypeIndex` 572, the
+  Barracks' `PREQ0`) is queued at the lowest-numbered building that queues it; once one does, the lowest such type
+  is placed by slot 0's highest-numbered Citizen in no building, on the building rule's site test (`PLACE_REACH` 24
+  tiles from the capital, `PLACE_SPACING` 5 from every building of slot 0's, our placement check clear).
+- **The levy** (`levy_orders`), on `600 r + 12, 14, 16, 18`: each finished (`active`) building that trains a soldier
+  queues one of each soldier type it trains, rotated by round, at most four packages (`queue_up`, num 1).
+- **The march** (`war_order`), on `600 r + 20`: slot 0's soldiers in no building or unit, the 50 lowest-numbered,
+  grouped and attack-moved (`move_to`, `orders` 2, `ATTACK_TO`, `queued` 2, `form`/`width` −1) on the live city of a
+  leader slot 0 is at war with (`is_enemy`) nearest the soldiers' integer mean position.
+- **A soldier** (`is_soldier`): a land type with a base attack, no worker, and none of attrition's exempt, supply or
+  trader kinds.
+
+**Walked, not read off the start.** The builds are read off the start; the war cannot be, because its soldiers are
+the ones the game has trained. `fought_orders` walks `checksum::playback`'s way (the file's start and frame-0
+package, each package pushed on its frame and applied before the tick) and reads each order off the state its frame
+lands on. The file is the same on both sides by construction; where the walks part before a round, the original
+plays our order on its own state. Every package before 12,012 is row 6's twenty-seventh file's, whose take
+(run2457) is whole to 24,001.
+
+**On row 6** (`FOUGHT_WAR`, 65 packages, digest `0x14fa4f4e7d8476d2`): The Art of War at the Library `0/2005` on
+12,012; the Barracks (427) placed by Citizen `0/30` at (48480, 9312) on 12,612; the levies from 13,212 (`TypeIndex` 82,
+132 and 170); **nine marches**, 15,020 to 19,820, of 3, 6, 9, 4, 4, 6, 6, 6 and 3 soldiers, every one on
+the city at (25440, 9312). The rounds 12,020 to 14,420 march nothing (no soldier yet), and 20,420 to 23,420 nothing
+(no soldier standing): the levy does not outrun the losses. Between rounds 17 and 36 the kinds' `toggled` has the
+computers' AI off (§124's human, unchanged).
+
+**Seen red**: `tools/mutate.py` turning `ATTACK_TO` 2 into 1 (a plain move): `mutation: held`, with
+`the_fought_human_s_war_on_row_6_is_the_walk_s` red on "the war our walk reads".
+
+**The count.** `Orders parity:` counts the fought game as its twenty-eighth file (`orders_counts`), whole of taken
+as its pin (`FOUGHT_SCORE`) reads.
+
+**What is not established.**
+
+- Whether the original refuses any of the 65 packages: a refused `build` or `queue_up` is the take's to show.
+- Whether the levy should mass before it marches; the rule marches what stands each round, as a trickle.
+- Whether `queue_up` with `num` above 1 walks as the original does: the levy uses 1, the batteries' proven arm.
 
 ## 146. Reserved for the next item on the parity track
 
