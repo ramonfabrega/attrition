@@ -13245,8 +13245,9 @@ on 7434). **Score: the first parting 6533 → 7301 (groups and units); groups ag
 lines stay whole to 7,435.
 
 **The parted field is the cap, not the accumulator.** Ours' `GroupState::speed` is `+0x40` and `new_speed` is
-`+0x3c`. `Group::leader_report_speed@007137f0` moves `+0x3c` into `+0x40` and restarts `+0x3c` at the leader's own
-speed. `Group::report_speed@00713bb0` lowers both, and only below `+0x40`. Five writers set both to
+`+0x3c`. The leader's report (`Group::leader_report_speed`, inlined in `Unit::do_group_move` at `5e7a9a`) moves
+`+0x3c` into `+0x40` and restarts `+0x3c` at the leader's own speed. A follower's report (`Group::report_speed`,
+inlined at `5e8336`) lowers both, and only below `+0x40`. Five writers set both to
 `UnitData::speed(find_leader)`: `Group::compute_speed@00707f80`, `Group::normalize@00711540` (its tail),
 `Group::kill@00714110`, `Groups::process@006fa210` (one pool index per player each frame), and the leader's report.
 On 6533 run2465's record 391 reads `+0x40` 29 and `+0x3c` 19. Ours reads 19 and 19. That is a recount to 29 *before*
