@@ -5213,6 +5213,80 @@ fn an_aircraft_takes_no_aircraft_it_cannot_reach() {
     assert!(sim.valid_target(Obj::Unit(flak), b));
 }
 
+/// **A Stealth Bomber is no ground searcher's target** (item 5271,
+/// `docs/RECGAME.md` §150; `valid_target_const@006472c0`'s `is(0x132)`
+/// arm at `0064756b`): an air target of the Stealth Bomber's line is
+/// refused to a searcher whose domain is not air and that cannot carry
+/// aircraft, a building as a unit. The same searchers take a Bomber, and
+/// a Fighter takes the Stealth Bomber. Row 26's SAM Installation `1/2054`
+/// (type 525) passes over the Stealth Bomber `5/165` (TI 306) on run2480's
+/// 22747.
+#[test]
+fn a_stealth_bomber_is_no_ground_searcher_s_target() {
+    let (mut sim, _) = at_war();
+    let plane = |attack, max_range, fly_low, masks| crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack,
+            max_range,
+            fly_high: 0,
+            fly_low,
+            uber_size: 1,
+            obj_masks: mask::AIR | masks,
+            domain: Domain::Air,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    };
+    let fighter_ty = sim.add_unit_type(plane(450, 7, 25, mask::ANTI_AIR));
+    let bomber_ty = sim.add_unit_type(plane(430, 3, 10, mask::EXPLOSIVE));
+    let stealth_ty = sim.add_unit_type(plane(430, 3, 10, mask::EXPLOSIVE));
+    // The Stealth Bomber's line, set past `add_unit_type`: the fixture's
+    // tech table is empty, and the type's own tree index answers
+    // `is(0x132, 0)` on its first test.
+    sim.tables.unit_types[stealth_ty].tree = Some(crate::air::STEALTHBOMBER);
+    let flak_ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 200,
+            max_range: 14,
+            fly_high: 50,
+            fly_low: 90,
+            uber_size: 1,
+            obj_masks: mask::ANTI_AIR,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let at = |x| Pos::new(0x4000 + x, 0x4000 + 96);
+    let sam = sim.add_building(0, at(0), 1);
+    sim.buildings[sam].combat = Some(Profile {
+        attack: 200,
+        max_range: 14,
+        fly_high: 50,
+        fly_low: 90,
+        obj_masks: mask::ANTI_AIR,
+        domain: Domain::Land,
+        ..Profile::default()
+    });
+    let askers = [
+        ("the SAM", Obj::Building(sam)),
+        ("the flak", Obj::Unit(put(&mut sim, 0, flak_ty, at(0x40)))),
+        (
+            "the Fighter",
+            Obj::Unit(put(&mut sim, 0, fighter_ty, at(0x80))),
+        ),
+    ];
+    let stealth = Obj::Unit(put(&mut sim, 1, stealth_ty, at(0x300)));
+    let bomber = Obj::Unit(put(&mut sim, 1, bomber_ty, at(0x340)));
+    let takes = |a| [stealth, bomber].map(|t| sim.valid_target_const(a, t));
+    assert_eq!(takes(askers[0].1), [false, true], "{}", askers[0].0);
+    assert_eq!(takes(askers[1].1), [false, true], "{}", askers[1].0);
+    assert_eq!(takes(askers[2].1), [true, true], "{}", askers[2].0);
+}
+
 /// **A plane strafing within `0x900` of its target flies low, and a
 /// `FLY_LOW` Bomber may take it** (item 4007, `docs/GOLDEN.md` §194;
 /// `ObjectData::valid_target_const@006472c0`'s ladder asks the target's own

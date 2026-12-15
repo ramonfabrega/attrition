@@ -1426,23 +1426,14 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // `2/7` keeps its leg to (9336, 22248) on tick 8025): units and
         // guys 8026 -> 22775 and 22776, builds 8033 -> 22747 (the first
         // parting), the rest 22776 or later; the two whole lines stand.
+        // Item 5271 (`docs/RECGAME.md` §150: a Stealth Bomber is no ground
+        // searcher's target, `valid_target_const`'s `is(0x132)` arm; the
+        // SAM Installation `1/2054` never takes `5/165` on tick 22746):
+        // builds 22747, units 22775 and the rest -> 24001, the row whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                22775, 22747, 24001, 22776, 22793, 22781, 22776, 22781, 22849, 24001, 23397, 22776,
-            ],
-            first: &[
-                ("units", (22775, Some(2100508731), 2341943352)),
-                ("builds", (22747, Some(282035883), 2156431868)),
-                ("ammo", (22776, Some(3002906192), 3833250823)),
-                ("deaths", (22793, Some(1929789130), 371666607)),
-                ("groups", (22781, Some(38355936), 8798962)),
-                ("guys", (22776, Some(2419295004), 2630778612)),
-                ("leaders", (22781, Some(1372749180), 3059121034)),
-                ("cities", (22849, Some(685491916), 2748237571)),
-                ("goods", (23258, Some(577660254), 2373805534)),
-                ("world", (22776, Some(704070934), 2656189462)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
