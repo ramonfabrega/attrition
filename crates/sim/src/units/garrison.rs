@@ -695,7 +695,7 @@ impl Sim {
             // `inside_up` −1 before its `add_to_world@0064d8c0`, so
             // `UnitData::is_on_map` answers yes there and the unit's disc
             // is set round guy 0's retained point, which allocates its
-            // blocks; `insert_inside@00647e90` then opens on
+            // blocks; `insert_inside` then opens on
             // `remove_from_world`, which clears the same disc. What stays
             // is that disc cleared, a bit another unit left there with it.
             // Row 103's Citizen `3/172`, in the Oil Platform `3/2026`,

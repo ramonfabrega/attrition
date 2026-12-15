@@ -290,9 +290,8 @@ fn a_transport_at_its_oil_platform_dies_and_hands_in_its_passenger() {
 
 /// **A unit leaving a platform aboard a new boat clears its disc at the
 /// point it went in at** (item 5263, `docs/RECGAME.md` §142):
-/// `remove_from_inside@006480f0` writes `inside_up` −1 and paints the disc
-/// there (`add_to_world`), and `insert_inside@00647e90`'s
-/// `remove_from_world` clears it, so a bit another unit left in that disc
+/// `remove_from_inside` writes `inside_up` −1 and paints the disc there
+/// (`add_to_world`), and `insert_inside`'s `remove_from_world` clears it, so a bit another unit left in that disc
 /// is gone. Row 103's 18653: Citizen `3/172` goes aboard `3/14`, and theirs
 /// clears (816, 1253) and (816, 1254).
 ///
