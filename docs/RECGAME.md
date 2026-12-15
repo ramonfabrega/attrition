@@ -13675,12 +13675,53 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 147. Reserved for the next item on the parity track
+## 147. Parity held out, twenty-seventh: row 106 from 10219, a push kills its member off the seat on its index that lists it (item 5268)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 106 (run2462, East Indies, the seventh age's start, `item5245-row106-24000.rcx`), from §134's word. Every figure is
+from run2469's ranges and its frozen `rontrace.log.zst` (cut to frames 10214 to 10220 through a pipe, never thawed),
+and from `score_recording`. No capture.
+
+### 147.1 The parting, both sides
+
+`print_ranges … 10216 10220 --rec groups:323`: record 323 (who 5, pool index 3, one member) agrees through 10218. On
+the tick from 10218 both sides write `army` −1 and `form` −1 (army 5 closes), and both move who=5's `5/129` (TI 58,
+`uid` 656) from record 323 to record 322. Its units record agrees on 10219: `group` 323 → 322, `orders` (64248, 19896)
+→ (61848, 41880). Record 322, whose one member `5/56` was dead, is re-copied with `5/129` on both sides (`stamp` 10218,
+`order_num` 6, `(ox, oy)` (61824, 41856)). Then the sides part on 323:
+
+| record 323 on 10219 | `num` | `stamp` | `order_num` | `(ox, oy)` | `form_num` | `role` | `who` | list |
+|---|---|---|---|---|---|---|---|---|
+| ours (base) | 1 | 10217 | 13 | (62304, 24672) | 1 | 262400 | 5 | `[129]` |
+| theirs | 0 | 10218 | 0 | (0, 0) | 0 | 0 | 0 | `[]` |
+
+Theirs is `Group::clear(-1)@00713e80`'s image, stamped on the tick, so its last member's kill emptied it. **Ours acted
+less.** Theirs' trace holds no group site on frame 10218 (75 draws, pathing proxies only), and every other line
+agrees on 10219.
+
+### 147.2 The leaf: the kill asks the wrong seat
+
+`Groups::push_group@0070f9e0`'s second walk calls vslot `+0x10` (`Group::kill`) on `groups[+0x80]` for each member
+whose `+0x80` is set and not the new index: the index's **one** record. Ours (a probe at every phase mark, reverted
+whole): army 5/5's send and close move record 323 into a `Pushed` entry still listing `5/129`, and two valid,
+unlinked armies with empty lists (5/1 and 5/5) still name index 3. On `5/129`'s own turn its push onto index 2 runs
+`kill_from_named`, whose `pool_seat(5, 3)` answers army 1's empty seat. `seat_kill` found nobody, and the entry that
+lists the member kept it.
+
+**Built** (`crates/sim/src/groups/group/pool.rs`): `kill_from_named` kills off the first seat on the index whose list
+the kill reaches: `pool_seat`'s answer first, then each valid army on the index, then each pushed entry naming it
+(`pool_seats`, `seat_kill_reaches`). Where `pool_seat`'s seat lists the member nothing changes. `print_ranges … 10217
+10230`: 0 ranges differ.
+
+- **Killer** (`crates/sim/src/groups/group/tests.rs`):
+  `a_push_kills_its_member_off_the_orphan_behind_an_empty_army_on_its_index`. `tools/mutate.py --edit` narrowing the
+  seats back to `pool_seat` exits 101 with the killer as the one failure (`mutation: held`).
+
+### 147.3 Score, and what is not established
+
+Row 106: groups 10219 → 10410; units, builds, ammo, guys, leaders and world stand at 10409, deaths 10416, cities
+10433, goods 10454, items 12479. Row 86 stays whole. *Diff-backed*: record 323 on 10219 and the window to 10230.
+**Not established**: `open_slot`'s and `pool_members`' own use of `pool_seat` on an index with an empty army ahead of
+a listing entry. Neither parts here.
 
 ## 148. Reserved for the next item on the parity track
 
