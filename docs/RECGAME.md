@@ -13274,12 +13274,76 @@ has no shared pool slot, the shape §131 found for who 6.
 neighbour). Units, guys, builds and ammo hold to 7773, leaders to 7775, groups to 7782. run2467 holds every line
 from 5607 to 10195, so no capture is owed.
 
-## 139. Reserved for the next item on the parity track
+## 139. Parity held out, twenty-seventh: row 86 from 6397, an army on a shared index walks and normalizes the record (item 5260)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Row 86 (run2461, East Indies, `item5245-row086-24000.rcx`), from item 5253's word (§132.3). Every figure here is from
+run2466's ranges (trace frames 4581 to 10159, no capture taken) and from `score_recording`'s pass over run2461.
+
+### 139.1 The draw delta, 6396
+
+State 6397 is the set tagged with trace frame 6396. Trace frame 6395 makes 134 game draws on both sides. On 6396 theirs
+makes 131 (`report.py … draws 6396`, on a cut of run2466's `rontrace.log`) and ours 129 (a probe, reverted whole).
+Aligned by site, theirs' first two are `Unit::think_spellcaster+0x589 < Army::use_generals+0xfc < Army::process+0x8d`
+(the hero arm's coin, seeds `954bd82f` and `2602a7c2`, values 42945 and 50232), and every later site matches with an
+offset of two. Ours makes neither. The consumers §132.3 named (the air units' `cruising_alt`, the Citizen's `pause`,
+gaia `8/13`'s order, three rounds' landings) are every later draw two early. **Theirs acted.**
+
+### 139.2 The leaf: the army's turn reads the record its index names
+
+On 6396 who=7's army 3 takes its 128-frame turn (phase 34: `(6396 − 30 + 34) % 128 == 0`). Its own list is empty, and
+its index holds group 455, the record army 1 lists (16 members, `stamp` 6364). `Army::count` already reads that record
+(item 5158, §46), so the army counts 16 captains and 5 standard and reaches `use_generals`. Ours' `use_generals`,
+`use_spies` and `use_scouts` walked the army's own list, which is empty. Theirs walks the record (`+0x54` → `+0x8cc`)
+and offers the hero turn to its two heroes, `7/2373` (TI 4) and `7/2374` (TI 306), both moving. Each throws a coin and
+neither casts.
+
+With the walk built, 6397 parts on one range: group 455's `speed` is 27 in ours and 24 in theirs, with `new_speed` 27
+on both. A probe of the record's writers showed that the leader `7/2380` (TI 231) reports on every frame from 6394 to
+6397. Theirs keeps 24 under the report. `Army::normalize@006f9b50` runs `Group::normalize` on the record its slot names,
+and that call's tail writes `speed = new_speed = UnitData::speed(find_leader)`, 24 here. The leader's report then
+moves 24 into `speed` and its uncapped 27 into `new_speed`. Ours ran the tail on army 3's own empty seat (0), left the
+record at 24/27, and the report made it 27/27. The follower's inlined `report_speed` (`5e8356`–`5e837a`) compares
+against `+0x40` and writes `+0x40` and `+0x3c`, as ours does. That rules out the other reading, a follower compare
+against the accumulator.
+
+**Built** (`crates/sim/src/ai/army.rs`, `crates/sim/src/groups/group/pool.rs`): `Sim::army_members` is the record's
+members (`army_counted` over the own list). `army_count`, `use_generals`, `use_spies` and `use_scouts` read it.
+`army_normalize_as` runs `seat_normalize` on `Sim::record_seat` when another seat keeps the record, and otherwise runs the
+own seat's tail as before. With both, `print_ranges … 6397 6400` reads 0 ranges differ.
+
+- **Killers** (`crates/sim/src/ai/army/tests.rs`): `an_army_on_a_shared_index_offers_the_record_s_members_the_spellcaster_turn`
+  (the Scout's coin stands for the hero's, one helper); `tools/mutate.py` with `use_scouts` back on the own list exits
+  101 (`left: 0, right: 0`, no coin). `an_army_on_a_shared_index_resets_the_record_s_speed_pair_on_its_normalize`; the
+  tail back on the own seat exits 101 (`left: (3, 7)`, `right: (25, 25)`). Both trees restored clean.
+- **The row's leaf test**: `row_86_s_army_on_a_shared_index_walks_and_normalizes_the_record_on_run2466_s_ranges`
+  (`held_out.rs`): every range of every line the record keeps on 6397, byte for byte. With `use_generals` back on the
+  own list it fails on units' range count (exit 101).
+
+### 139.3 The value diff, 6397
+
+| record | field | ours before | theirs |
+|---|---|---|---|
+| game stream, trace frame 6396 | draws | 129 | 131 (two at `think_spellcaster+0x589`) |
+| group 455 (who 7, army 1) | `speed` / `new_speed` | 27 / 27 | 24 / 27 |
+
+### 139.4 The score
+
+`score_recording` on run2461 (the score test's print): ten lines agree on every one of 11,482 states (units, builds,
+walls, ammo, deaths, guys, leaders, cities, items, goods). Groups agree on 11,478 and first part on 7391. World agrees on
+10,820 and first parts on 7294. **Ours is no longer over on 9741**: the game runs to the original's close on 11481.
+Re-pinned: `TWENTY_SEVENTH_SCORES[4].moved`. Row 106 holds as pinned in the same test.
+
+### 139.5 The next word, 7294
+
+`print_ranges … 7292 7294`: 7292 and 7293 agree. On 7294 two world ranges part, both in a block's body: record 851,
+byte 29, `0xc7` ours against `0x47` theirs (one bit, `0x80`), and record 941, byte 28, `0x0f` against `0x0c`. Groups
+follow on 7391. Run2466's ranges cover both frames, so no capture is owed.
+
+**What is not established.** The original's prune of a record another army lists is now run by the army that lists
+nobody (`seat_normalize` on the other seat). That matches the one-record reading, but nothing in this game prunes there:
+all 16 members are live. Whether either hero's coin could cast (Forced March on an odd coin, Ambush on an even one) was
+not read here. Neither did on 6396, and the units agree. The Spy and Scout walks moved with the generals' because they
+share one shape. No capture reached a shared index on either of them.
 
 ## 140. Parity held out, twenty-third: row 103 from 16950, a defeated leader's unit searches at the computer's radius (item 5261)
 
@@ -13324,7 +13388,7 @@ cleared`, `left: Some(Unit(1))`, `right: None`.
 
 **140.6 The next word, 18653.** `print_ranges … 18650 18653 --all`: 18650 to 18652 agree. On 18653 one range parts:
 world record 7071, `block.body` byte 0, 0xe0 ours and 0x80 theirs. These are bits 5 and 6 of the cell's unit
-bitmap, set in ours alone. Which side acted is not read.
+bitmap, set in ours alone. ~~Which side acted is not read.~~ Theirs cleared them: §142.
 
 **What is not established.** Two other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
 `fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`) and `guard_leash`
@@ -13334,8 +13398,8 @@ bitmap, set in ours alone. Which side acted is not read.
 ## 141. Parity held out, twenty-seventh: row 46 from 6533, an army's normalize resets the record it counts (item 5262)
 
 Row 46 (East Indies, `item5245-row046-24000.rcx`; run2459's sums, run2465's ranges from 5603 to the original's close
-on 7434). **Score: the first parting 6533 → 7301 (groups and units); groups agreeing 7,427 → 7,431.** Ten of twelve
-lines stay whole to 7,435.
+on 7434). **Score on this item's own tree: the first parting 6533 → 7301 (groups and units), groups agreeing 7,427
+→ 7,431. On the merged tree it has no score of its own: §139 built the same arm, and row 46 reads whole there.**
 
 **The parted field is the cap, not the accumulator.** Ours' `GroupState::speed` is `+0x40` and `new_speed` is
 `+0x3c`. The leader's report (`Group::leader_report_speed`, inlined in `Unit::do_group_move` at `5e7a9a`) moves
@@ -13361,47 +13425,81 @@ run2465's log, prints who 6's armies 0 and 1, both on pool slot 7:
 Its tail writes the record's speed pair. Ours' `army_normalize_as` counted the record through `army_counted` but ran
 `seat_normalize_tail` on army 1's own empty seat. Record 391 kept 19.
 
-**Built** (`crates/sim/src/groups/group/pool.rs`, `Sim::army_normalize_tails`, which `Sim::army_normalize_as`
-calls): when `record_group` answers another seat, the normalize also runs `Group::normalize`'s tail (`find_role`,
-then the speed pair) on that seat (`Sim::group_set_speed`). The record's prune is not run from here (a `SEAM` at the
-site): the holder's own normalize prunes it.
+**Built, then folded into §139.** This item first built the tail alone: `Sim::army_normalize_tails` ran
+`group_set_speed` on the seat `record_group` answers. On its own tree that moved row 46's first parting 6533 → 7301
+(groups 7,427 → 7,431 agreeing) and row 86's groups 6397 → 6404. Item 5260 landed first, with the same arm built
+whole: `Sim::record_seat` names the record's seat, and `army_normalize_as` runs `seat_normalize` (prune and tail) there,
+or the tail on its own seat when no other seat holds the record (§139). **5260's is the one kept, because it is the
+original's.** `Army::normalize@006f9b50:34` calls `Group::normalize` on the one record at the index, prune included.
+The army's own stale copy is not the record, so writing its tail as well, as this item's version did, has no
+counterpart in the original. `army_normalize_tails` is removed, and the merged tree's crates are 5260's plus this
+item's killer.
 
 **Killer**: `an_army_counting_another_seat_s_record_resets_its_speed` (`crate::groups::group::tests`). An unlinked
 army lists nobody on an index whose record another army holds with a stale pair. Its normalize counts 2 and resets
-the holder's pair to the leader's speed. The mutation through `tools/mutate.py` (the `group_set_speed` call removed)
-is in the item's journal.
+the holder's pair to the leader's speed. It is green on 5260's build. A mutation through `tools/mutate.py`, with the
+record seat's `seat_normalize` replaced by the own seat's tail, is in the item's journal. It stands beside 5260's
+killers as the speed pair's own test.
 
-**The value diff** (`print_ranges … run2465/map-18 5604 7434` on the built tree): 5604 to 7300 agree. The 6533,
-6661, 6789 and 7145 speed ranges are gone. 24 ranges become 20, all on 7301 and later. On 7301 record 391's `num`
-reads 27 ours and 26 theirs. Its list parts from byte 26 (member 13) on, and `6/77` and `6/82` (`TypeIndex` 83)
-carry `order.group.form_id` 16 | 15 and 17 | 16.
+**The value diff on this item's own build** (`print_ranges … run2465/map-18 5604 7434`): 5604 to 7300 agree. The
+6533, 6661, 6789 and 7145 speed ranges were gone, and 24 ranges became 20. On 7301 record 391's `num` read 27 ours
+and 26 theirs. `6/77` and `6/82` carried `order.group.form_id` 16 | 15 and 17 | 16.
 
-**The score** (`the_twenty_seventh_held_out_games_score_as_pinned_rows_46_and_66`, `repin_held.py --row 46`):
-
-| line | agreeing | first parting |
-|---|---|---|
-| units | 7,433 | 7301 |
-| groups | 7,427 → 7,431 | 6533 → 7301 |
-| builds, ammo, deaths, guys, leaders, cities, items, goods, world | 7,435 | whole |
-
-Row 66 is unchanged (whole to 6,917). **Row 86 moves too** (`…rows_86_and_106`, `repin_held.py --row 86`): groups
-6397 → 6404, 6,403 → 6,404 agreeing. Its first frame, 6397 (units, ammo, guys), is unmoved. Row 106 is unchanged. No
-ranges take of row 86 was printed for this, so which record's pair moved there is not read.
-
-**The next word, 7301** (groups and units): record 391 holds one member more in ours. Which member, and its writer,
-are not read.
+**The score on the merged tree**: none of this item's own. Row 46 reads whole there, 7,435 of 7,435 on every line,
+and rows 46 and 86 are pinned as §139 pinned them. 5260's `Sim::army_members` closes the 7301 parting as well, so
+this item's next word is moot.
 
 **What is not established.**
-- `Group::normalize`'s prune on a record another army holds is not run from the counting army. No word on file
-  reaches a record whose holder lists a member the prune would drop before the holder's own turn.
-- The counting army's own seat still takes the tail too. Its pair is on no dumped record here.
+- The counting army's own seat takes no tail when another seat holds the record. That follows from the one-record
+  reading, and no dumped record shows the army's own copy.
 
-## 142. Reserved for the next item on the parity track
+## 142. Parity held out, twenty-third: row 103 from 18653, a unit out of a platform by barge clears its disc where it went in (item 5263)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**142.1 The cell, both sides.** World record 7071 is world cell (51, 78) on the 90-cell map. `block.body` byte 0 is
+unit column 816, rows 1248 to 1255 (`(x & 15)·16 + (y & 15)`, `docs/COLLISION.md` §2). On 18652 both sides hold
+(816, 1253) and (816, 1254). On 18653 ours still holds them and theirs has cleared them: 0xe0 ours, 0x80 theirs.
+Nothing else in the cell, or round it, parts. **Theirs acted**, and the act is a clear.
+
+**142.2 Whose disc.** No unit or figure near the cell moves, dies or is born between 18652 and 18653 on either side;
+every position agrees. Who 3's Citizen `3/172` (TI 50, `BLOCK_RADIUS` 1, uid 509) has its retained figure point
+at (39182, 60167), unit cell (816, 1253). Its radius-1 disc is (815..817, 1252..1254), and on 18652 only
+(816, 1253) and (816, 1254) of it are set. Those stale bits are another unit's, since the bits are not refcounted.
+`3/172` is garrisoned: `inside_up` 2026 on 18652, and who 3's Oil Platform `3/2026` stands at sea at (28032, 52608)
+on 15421 and 17000 but is off the builds line by 18652. On 18653 one field of `3/172` changes, on both sides:
+`inside_up` 2026 → 14. `3/14` is born on 18653 as a Transport Freighter (TI 322, uid 731) at (28056, 52632) with
+`inside_down` 172. This is §35.6's arm: [`Sim::come_out_by_barge`].
+
+**142.3 The original's arm, read.** `Object::remove_from_inside@006480f0` writes the unit's `inside_up` −1 and then
+calls `Object::add_to_world@0064d8c0`. `add_to_world` paints the disc of each figure under four gates: vslot `+8`, vslot
+`+0xbc` (`UnitData::is_on_map@0046ce30`, `inside_up < 0`, which is now true), domain ≠ 2, and `coll_size` ≠ 0. It
+allocates blocks as it goes. `Object::insert_inside@00647e90` then opens on `remove_from_world`, under the same
+gates and the same region rule, and that clears the same disc. The net effect is the disc cleared at the point the
+unit went in at, taking any bit another unit left there with it. That is §25's come-out paint, and here no
+`move_unit` follows. §35.6 built the chain's half of the pair (`chain_add`, then `chain_remove`) and said that "off the
+map neither paints a disc". `is_on_map` reads `inside_up`, which `remove_from_inside` has already cleared, so the
+disc is painted.
+
+**142.4 The build.** [`Sim::come_out_by_barge`]'s success arm paints the unit's disc at guy 0's retained point
+(`movement.body.pos`) beside the `chain_add`, and clears it beside the `chain_remove`. The test is
+`a_unit_out_of_a_platform_by_barge_clears_its_disc_where_it_went_in` (`ai/transport/tests.rs`). It seats a
+radius-1 citizen in an Oil Platform, stains a bit in its disc, takes it out aboard a new barge, and asserts that the
+bit is clear. Mutated by `tools/mutate.py` with the paint and the clear taken out, the test exits 101 at "the disc at
+the point it went in at is cleared", and the tree is restored clean.
+
+**142.5 The score.** `print_ranges … run2443/map-18 18650 18660` reads 0 ranges. Re-pinned with
+`tools/repin_held.py --row 103 --write`: **world goes whole from 18653 to 21684, and row 103 is whole**. All twelve
+lines agree on all 21,684 states.
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 18653 | world 7071, cell (51, 78) | `block.body` byte 0 | 0xe0 | 0x80 | 0x80 |
+
+**What is not established.** What took `3/2026` off the builds line, and what asked `3/172`'s come-out on 18653
+rather than earlier, are not read: both sides agree on them. A squad's `o_down` figures leaving a platform this way
+are §35.6's open question still; `add_to_world` paints every figure up to `guy_mark`, and this crate paints the one.
 
 ## 143. Reserved for the next item on the parity track
 

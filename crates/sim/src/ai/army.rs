@@ -456,7 +456,12 @@ impl Sim {
         // army `1/0` takes its periodic normalize on 1434, `1434 − 30 + 4 ≡
         // 0 (mod 128)`, and its leader `1/28` lifts the cap from the slow
         // squad's 25 to its own 47 (`docs/AI.md` §161).
-        self.army_normalize_tails(who, slot);
+        // On the record its index names, another seat's when it lists none
+        // of the members (item 5260, `docs/RECGAME.md` §139).
+        match self.record_seat(who, slot) {
+            Some(seat) => self.seat_normalize(seat),
+            None => self.seat_normalize_tail(crate::groups::group::Seat::Army(who, slot)),
+        }
         let a = &mut self.ai.armies[w].list[slot];
         a.role = 0;
         a.num_units = counted.len() as i32;
@@ -673,8 +678,7 @@ impl Sim {
     /// army that lists none of its index's members counts the one another
     /// seat holds (items 5158, 5157: [`Self::army_counted`]).
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {
-        let own = self.ai.armies[who as usize].list[slot].units.clone();
-        self.army_counted(who, slot, own)
+        self.army_members(who, slot)
             .into_iter()
             .filter(|&u| self.units[u].alive() && f(self, u))
             .count() as i32
@@ -1218,8 +1222,10 @@ impl Sim {
     /// in list order, that is active and a hero (`unit_flags2 & 0x20`) is
     /// offered [`Sim::think_spellcaster`]; the first that casts ends the
     /// turn.
+    /// The members are the record's (`Sim::army_members`; item 5260,
+    /// `docs/RECGAME.md` §139).
     fn use_generals(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,
@@ -1233,7 +1239,7 @@ impl Sim {
     /// member's `is(SPY)` (vslot `0xb8`) for the hero test. A Spy's
     /// [`Sim::think_spellcaster`] draws nothing (its cloak is a seam).
     fn use_spies(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,
@@ -1248,7 +1254,7 @@ impl Sim {
     /// `TypeData +0x2b8 & 0x10`) for the hero test — the Scout's turn,
     /// whose special arm throws the coin at `+0x413`.
     fn use_scouts(&mut self, who: Player, slot: usize) {
-        let members = self.ai.armies[who as usize].list[slot].units.clone();
+        let members = self.army_members(who, slot);
         generals_walk(
             self,
             members,

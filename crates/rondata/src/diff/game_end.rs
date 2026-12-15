@@ -184,8 +184,13 @@
 /// Item 5258, row 46's two armies on one index: (108, 110) -> (109, 110).
 /// Row 46 is over on its tick (7435; run2459), the human defeated
 /// (`defeated` 0x01, defeat type 0), where it was not over by 7434.
+/// Item 5260 (`docs/RECGAME.md` §139): (109, 110) -> (110, 110). Row 86
+/// (run2461) is over on its tick, 11482 (9741 before): who=7's army 3,
+/// listing nobody on group 455's index, walks and normalizes the record,
+/// and ten lines agree to the close; the human defeated (`ENDS`
+/// unchanged, (0, 1, -1, 0)).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (109, 110);
+pub(crate) const GAME_END: (usize, usize) = (110, 110);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

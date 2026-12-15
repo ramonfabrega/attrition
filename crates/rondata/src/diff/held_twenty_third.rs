@@ -1578,12 +1578,17 @@ pub(crate) const TWENTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `unit_masks & 0x40000` (5ffd79): who 5's Flamethrower 5/59 (TI
         // 131) holds 0xe both sides, so it searches at 0x900, and 4/1586's
         // `targeted` reads 1 both sides on 16950 (ours 2, found at 0x1200).
+        // Item 5263 (RECGAME §142): world 18653 -> whole to 21684, the row
+        // whole. Citizen 3/172 (TI 50) leaves the Oil Platform 3/2026 (off
+        // the builds line by 18652) aboard the new Freighter 3/14 (TI 322);
+        // `remove_from_inside`'s
+        // `add_to_world` and `insert_inside`'s `remove_from_world` paint and
+        // clear its disc round (39182, 60167), so world record 7071's
+        // `block.body` byte 0 reads 0x80 both sides on 18653 (ours 0xe0).
         moved: Some(super::held_out::Score {
             states: 21684,
-            agreed: [
-                21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21684, 21630,
-            ],
-            first: &[("world", (18653, Some(1576236554), 2425451946))],
+            agreed: [21684; 12],
+            first: &[],
             over: None,
         }),
     }),
