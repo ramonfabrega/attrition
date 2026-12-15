@@ -13291,7 +13291,9 @@ carry `order.group.form_id` 16 | 15 and 17 | 16.
 | groups | 7,427 → 7,431 | 6533 → 7301 |
 | builds, ammo, deaths, guys, leaders, cities, items, goods, world | 7,435 | whole |
 
-Row 66 is unchanged (whole to 6,917).
+Row 66 is unchanged (whole to 6,917). **Row 86 moves too** (`…rows_86_and_106`, `repin_held.py --row 86`): groups
+6397 → 6404, 6,403 → 6,404 agreeing. Its first frame, 6397 (units, ammo, guys), is unmoved. Row 106 is unchanged. No
+ranges take of row 86 was printed for this, so which record's pair moved there is not read.
 
 **The next word, 7301** (groups and units): record 391 holds one member more in ours. Which member, and its writer,
 are not read.
