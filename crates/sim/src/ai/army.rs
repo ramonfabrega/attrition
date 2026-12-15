@@ -1725,6 +1725,8 @@ impl Sim {
     /// `Army::engagement` (§11): the seed's target becomes the army's
     /// target of the moment, and every group with a valid member is
     /// pointed at it.
+    /// **A dead unit's slot is ordered too** (item 5259, `docs/RECGAME.md`
+    /// §138): `6f5383` asks `ox >= 0 && whom >= 0` alone.
     pub fn engagement(&mut self, who: Player, slot: usize) {
         let Some((_, t)) = self.army_engagement_seed(who, slot) else {
             return;
@@ -1734,7 +1736,7 @@ impl Sim {
         if self.group_num_valid(&g) == 0 {
             return;
         }
-        self.group_action_attack(&g, t, false, QueuePos::New, 0);
+        self.group_action_attack_slot(&g, t, false, QueuePos::New, 0);
     }
 
     // ---- the target (§12) ----

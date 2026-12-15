@@ -13036,7 +13036,7 @@ record on the frame; every differing unit is player 5's:
 |---|---|---|---|
 | groups 356 (player 5, army 1, 22 members) | `order_num` | 9 | 10 (`think_frame` 5541 on both) |
 | leaders 5 | `retargets` (`+0x9f4`, the range's byte 2540) | 0 | 9 |
-| units 5/84, 5/91, 5/137, 5/140, 5/166, 5/167 (TI 104, group 356) | the head `ATTACK` on `1/92` (uid 130, a building of player 1) | flags 0, `new_ord` 0, `in_range` 1 | flags 4, `new_ord` 1, `in_range` and `ever_in_range` 0, `def_x/def_y` −1, `defensive` 0 |
+| units 5/84, 5/91, 5/137, 5/140, 5/166, 5/167 (TI 104, group 356) | the head `ATTACK` on `1/92` (uid 130, ~~a building of player 1~~ a dead unit, TI 223, §138) | flags 0, `new_ord` 0, `in_range` 1 | flags 4, `new_ord` 1, `in_range` and `ever_in_range` 0, `def_x/def_y` −1, `defensive` 0 |
 | units 5/5 (TI 131), 5/61 (54), 5/100 (141), 5/127 (131), group 356 | position and orders | moving on: `orders_x/y` the move's point | halted: `orders_x/y` its own point, guy `stopped` 1, no orders |
 | units 5/61, 5/71, 5/73, 5/74, 5/85, 5/90, 5/100, 5/124, 5/127, 5/150, 5/155, group 356 | `unit_masks & 4` (`in_danger`), guy `guy_flags & 0x20`, `idle` | clear, `idle` up to 50 | set, `idle` 0 |
 | units 5/72, 5/123, 5/143, 5/145, 5/149, 5/154 (groups −1, 329, 333, 345) | record `flags` | 9 | 17 (`idle_latch` dropped, `cant_reach` set) |
@@ -13044,7 +13044,7 @@ record on the frame; every differing unit is player 5's:
 | unit 5/134 (TI 296) | `cruising_alt` | 1600 | 1400 |
 | ammo 6, 49, 65, 87, 102 | the landing (`land_x/land_y`, the spline) | | differ by a few to 150 |
 
-**Who acted: theirs.** `1/92` stands on both sides (builds agree to 5618), and theirs re-issued group 356 the same
+**Who acted: theirs.** ~~`1/92` stands on both sides (builds agree to 5618)~~ `1/92` is a dead unit on both sides (§138), and theirs re-issued group 356 the same
 target: `Group::action_attack@00712490` steps `order_num` once, and its `QUEUE_FIRST` arm halts the movers;
 `Unit::work@0060d180:301`–`:311` sets `in_danger` on a unit that works an attack order. `retargets` has one writer
 that adds, `Unit::fight@005fd4d0`'s `LAB_005fdb9e` arm (grep of `field_0x9f4` over the export: `fight`,
@@ -13062,10 +13062,12 @@ candidates with no order on 5610 are `5/37` (TI 50), `5/40` (220) and `5/43` (58
 
 **What is not established.**
 
-- Which unit takes theirs' 303rd draw, and whether the halt it implies comes before or after group 356's order.
-- The caller of theirs' `Group::action_attack` on group 356. `Unit::do_group_move@005e79a0`'s two hand-off arms need
+- ~~Which unit takes theirs' 303rd draw, and whether the halt it implies comes before or after group 356's order.~~
+  After: the order is issued in `Armies::process_all`, before any unit runs, and with it built the tick agrees (§138).
+- ~~The caller of theirs' `Group::action_attack` on group 356. `Unit::do_group_move@005e79a0`'s two hand-off arms need
   a collider or the 32-frame tick, and `5/5` has neither on 5611 (`collide` 0, `(5611 + 5) & 31` = 16). Other callers
-  in the export: `Army::find_target`, `Army::engagement`, `Object::find_nearby_target`, `Unit::check_target_path`.
+  in the export: `Army::find_target`, `Army::engagement`, `Object::find_nearby_target`, `Unit::check_target_path`.~~
+  `Army::engagement+0x2e9` on tick 5610, re-issuing a dead unit's slot (§138, run2468's packet).
 - Whether rows 46 (5607) and 106 (5529) part on the same mechanism. Their takes are their lanes'; this item read
   neither.
 
@@ -13217,12 +13219,59 @@ normalize that recounts the record's members (army 1 now holds it, army 0 lists 
   status-1 tick on a record it no longer holds is not walked past 6533.
 - Which unit's `Army::add_unit` §131 meant is moot: no `add_unit` writes `+0x8` here.
 
-## 138. Reserved for the next item on the parity track
+## 138. Parity held out, twenty-seventh: row 26 from 5611, an army's engagement re-issues a dead unit's slot (item 5259, built)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The caller** (`docs/RUNS.md`, run2468: a packet at logger frame 5610, the state before trace tick 5610, whose
+decision state 5611 prints). `step4.py` runs the tick's halves, `Leaders::process_all`, `strategy_all`,
+`GameDaemon::process_all`, `Armies::process_all`, `Objects::process_all` and `Objects::inc_time`, with a hook on
+`Group::action_attack@00712490`. Its one call that tick is in `Armies::process_all`, before any unit runs: `ret`
+`Army::engagement+0x2e9`, `this` group 356, arguments `(ox 92, whom 1, mandatory 0, QUEUE_NEW, 0)`. Hooks on
+`Army::is_engaged@006f56d0` and `Army::engagement@006f5160` show the army at `16581c2c` asking `is_engaged` twice
+(`Army::process@006f93d0:128` and `:174`), then engaging. Its record (`ArmyData`): `valid` 1, `army` 1, `status` 1,
+`num_units` 22, `target_who` −1, one group (`list[0]` 356, `num_groups` 1), `who` 5. So item 5254's mechanism
+(`Unit::fight`'s retarget arm, §133) was not the caller. The nine retargets and the extra `do_idle` draw follow the
+order.
+
+**The object**: `1/92` is a **unit**, not the building §133 named. Ours' slot is uid 130, TI 223, `alive` false, still
+`on_map`. The dump prints no player-1 record 92 on either side from 5607. Six members of group 356 (`5/84`, `5/166`,
+`5/167`, `5/91`, `5/137`, `5/140`; `5/5` behind them) hold `ATTACK 1/92` as their action, its pair `(92, 1)`.
+
+**Both sides' values on tick 5610**, ours by a probe (`RON_PROBE_5259`, reverted whole):
+
+| | ours | theirs |
+|---|---|---|
+| army 1 of who 5 at the tick's head | `status` 1, 22 units (the group's list), pos (56160, 20064) | `status` 1, `num_units` 22, group 356 |
+| `do_mustering` | `status` 0x40, pos (56448, 20352) | `Army::do_mustering@006f4260` writes the muster point |
+| `is_engaged` after the dispatch | yes: 7 attackers within `0xc00` of point and centre | yes (the second call, then `engagement`) |
+| the seed (`6f5160`'s walk) | no break (`1/92` is not a map unit); the last qualifier `5/140`, its pair `(92, 1)` | `(92, 1)`, handed to `Group::action_attack` |
+| the order | `group_action_attack` refuses a dead unit: nothing | group 356 `order_num` 9 → 10, every member's `ATTACK 1/92` re-issued, the movers halted |
+
+**The rule, read off the listing**: `Army::engagement`'s tail at `6f5383` asks only `ox >= 0 && whom >= 0`, and
+`Group::action_attack@00712490:63` asks `GroupData::is_on_map` and `param_1 >= 0`. Neither asks whether the slot's
+object lives. Item 5200 built that form for `finish_insert`'s case 10 (`Sim::group_action_attack_slot`, §80).
+`Sim::engagement` now calls it in place of the liveness-gated `group_action_attack`
+(`crates/sim/src/ai/army.rs`).
+
+**Diff-backed**: `print_ranges … run2467/map-18 5610 5612` reads 0 ranges on the build. `score_recording` on
+run2467's log moves units from 5611 to 7773, and every line but world, items, goods and walls agrees to 7773 or later.
+**The killer**: `engagement_orders_a_dead_unit_s_slot_the_attackers_still_name` (`ai/army/tests.rs`). Its mutation,
+the old call put back through `tools/mutate.py`, fails it alone and is held.
+
+**Row 46 (5258)**: `RON_DEBUG_ARMIES` was not run. The probe shows who 5's four live armies (slots 0, 1, 2, 5) on
+four pool records (25, 36, 13, 9), each listing its own units, with `record_group` answering none. So player 5 here
+has no shared pool slot, the shape §131 found for who 6.
+
+**What is not established.**
+
+- Whether ours' other `group_action_attack` callers that read a slot by number (`Army::find_target`'s, the
+  scenario's) also reach a dead slot in theirs. This item changed `engagement`'s call alone.
+- Ours walks one group (`army_group`) where `6f5160`'s tail walks every slot of `list[..num_groups]`. Army 1 of
+  who 5 holds one group (theirs' `num_groups` 1), so the two walks are equal here.
+
+**The next word**: row 26 from **5744, world**. Blocks 941 to 954 part: record 941 and 948 `present` 0 ours, 1 theirs;
+954 `present` 1 ours, 0 theirs; 943 to 946's bodies shifted by about one block row (`0x1fc`/`0x7f0` words on the
+neighbour). Units, guys, builds and ammo hold to 7773, leaders to 7775, groups to 7782. run2467 holds every line
+from 5607 to 10195, so no capture is owed.
 
 ## 139. Parity held out, twenty-seventh: row 86 from 6397, an army on a shared index walks and normalizes the record (item 5260)
 
