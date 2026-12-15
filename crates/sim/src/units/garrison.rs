@@ -683,13 +683,28 @@ impl Sim {
             // **The unit heads its old cell for a moment**:
             // `remove_from_inside@006480f0` ends in `add_to_world` on the
             // point the unit went in at, and `insert_inside` opens on
-            // `remove_from_world`. Off the map neither paints a disc, so
-            // what is left is the chain's stale words — the unit's own
+            // `remove_from_world`. What is left on the chain is its stale
+            // words — the unit's own
             // `down_who` and the head's `up_who`, as [`Sim::
             // boat_dies_into`]'s splice leaves them. run2246's 3465:
             // `6/36` (at (32254, 9080)) reads `down_who` 6, and the
             // Citizen `6/135` that heads that cell `up_who` 6.
+            //
+            // **And the disc is painted there and cleared again** (item
+            // 5263, `docs/RECGAME.md` §142): `remove_from_inside` writes
+            // `inside_up` −1 before its `add_to_world@0064d8c0`, so
+            // `UnitData::is_on_map` answers yes there and the unit's disc
+            // is set round guy 0's retained point, which allocates its
+            // blocks; `insert_inside` then opens on
+            // `remove_from_world`, which clears the same disc. What stays
+            // is that disc cleared, a bit another unit left there with it.
+            // Row 103's Citizen `3/172`, in the Oil Platform `3/2026`,
+            // goes aboard `3/14` on 18653 and theirs clears (816, 1253)
+            // and (816, 1254) round (39182, 60167).
+            let retained = self.units[unit].movement.body.pos;
+            self.coll_paint(unit, retained, true);
             self.chain_add(unit);
+            self.coll_paint(unit, retained, false);
             self.chain_remove(unit);
             let boarded = self.board_stamp(boat);
             let u = &mut self.units[unit];

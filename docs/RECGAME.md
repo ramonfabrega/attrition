@@ -13323,7 +13323,7 @@ cleared`, `left: Some(Unit(1))`, `right: None`.
 
 **140.6 The next word, 18653.** `print_ranges … 18650 18653 --all`: 18650 to 18652 agree. On 18653 one range parts:
 world record 7071, `block.body` byte 0, 0xe0 ours and 0x80 theirs. These are bits 5 and 6 of the cell's unit
-bitmap, set in ours alone. Which side acted is not read.
+bitmap, set in ours alone. ~~Which side acted is not read.~~ Theirs cleared them: §142.
 
 **What is not established.** Two other readers of the unit's `0x40000` still ask the leader's `ai_driven`:
 `fight`'s action-order hold (`combat/fight/acquire.rs`, `LAB_00600877`) and `guard_leash`
@@ -13337,12 +13337,53 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 142. Reserved for the next item on the parity track
+## 142. Parity held out, twenty-third: row 103 from 18653, a unit out of a platform by barge clears its disc where it went in (item 5263)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+East Indies, run2410, `item5212-row103-24000.rcx`, scored on run2443's ranges. No take: run2443 holds every line's
+ranges to the close.
+
+**142.1 The cell, both sides.** World record 7071 is world cell (51, 78) on the 90-cell map. `block.body` byte 0 is
+unit column 816, rows 1248 to 1255 (`(x & 15)·16 + (y & 15)`, `docs/COLLISION.md` §2). On 18652 both sides hold
+(816, 1253) and (816, 1254). On 18653 ours still holds them and theirs has cleared them: 0xe0 ours, 0x80 theirs.
+Nothing else in the cell, or round it, parts. **Theirs acted**, and the act is a clear.
+
+**142.2 Whose disc.** No unit or figure near the cell moves, dies or is born between 18652 and 18653 on either side;
+every position agrees. Who 3's Citizen `3/172` (TI 50, `BLOCK_RADIUS` 1, uid 509) has its retained figure point
+at (39182, 60167), unit cell (816, 1253). Its radius-1 disc is (815..817, 1252..1254), and on 18652 only
+(816, 1253) and (816, 1254) of it are set. Those stale bits are another unit's, since the bits are not refcounted.
+`3/172` is garrisoned: `inside_up` 2026 on 18652, and who 3's Oil Platform `3/2026` stands at sea at (28032, 52608)
+on 15421 and 17000 but is off the builds line by 18652. On 18653 one field of `3/172` changes, on both sides:
+`inside_up` 2026 → 14. `3/14` is born on 18653 as a Transport Freighter (TI 322, uid 731) at (28056, 52632) with
+`inside_down` 172. This is §35.6's arm: [`Sim::come_out_by_barge`].
+
+**142.3 The original's arm, read.** `Object::remove_from_inside@006480f0` writes the unit's `inside_up` −1 and then
+calls `Object::add_to_world@0064d8c0`. `add_to_world` paints the disc of each figure under four gates: vslot `+8`, vslot
+`+0xbc` (`UnitData::is_on_map@0046ce30`, `inside_up < 0`, which is now true), domain ≠ 2, and `coll_size` ≠ 0. It
+allocates blocks as it goes. `Object::insert_inside@00647e90` then opens on `remove_from_world`, under the same
+gates and the same region rule, and that clears the same disc. The net effect is the disc cleared at the point the
+unit went in at, taking any bit another unit left there with it. That is §25's come-out paint, and here no
+`move_unit` follows. §35.6 built the chain's half of the pair (`chain_add`, then `chain_remove`) and said that "off the
+map neither paints a disc". `is_on_map` reads `inside_up`, which `remove_from_inside` has already cleared, so the
+disc is painted.
+
+**142.4 The build.** [`Sim::come_out_by_barge`]'s success arm paints the unit's disc at guy 0's retained point
+(`movement.body.pos`) beside the `chain_add`, and clears it beside the `chain_remove`. The test is
+`a_unit_out_of_a_platform_by_barge_clears_its_disc_where_it_went_in` (`ai/transport/tests.rs`). It seats a
+radius-1 citizen in an Oil Platform, stains a bit in its disc, takes it out aboard a new barge, and asserts that the
+bit is clear. Mutated by `tools/mutate.py` with the paint and the clear taken out, the test exits 101 at "the disc at
+the point it went in at is cleared", and the tree is restored clean.
+
+**142.5 The score.** `print_ranges … run2443/map-18 18650 18660` reads 0 ranges. Re-pinned with
+`tools/repin_held.py --row 103 --write`: **world goes whole from 18653 to 21684, and row 103 is whole**. All twelve
+lines agree on all 21,684 states.
+
+| state | record | field | ours (before) | ours (built) | theirs |
+|---|---|---|---|---|---|
+| 18653 | world 7071, cell (51, 78) | `block.body` byte 0 | 0xe0 | 0x80 | 0x80 |
+
+**What is not established.** What took `3/2026` off the builds line, and what asked `3/172`'s come-out on 18653
+rather than earlier, are not read: both sides agree on them. A squad's `o_down` figures leaving a platform this way
+are §35.6's open question still; `add_to_world` paints every figure up to `guy_mark`, and this crate paints the one.
 
 ## 143. Reserved for the next item on the parity track
 
