@@ -54,13 +54,6 @@ impl Sim {
         if !self.push_group(&mut g, true) {
             return;
         }
-        if std::env::var("RON_PROBE_5274").ok().is_some_and(|v| v.split(',').any(|f| f.parse::<i64>().ok() == Some(self.frame))) {
-            eprintln!(
-                "PROBE5274 frame {} go_to {}/{} to {:?} spot {:?} slot {:?} list {:?}",
-                self.frame, self.units[u].owner, self.units[u].index, to, spot,
-                self.units[u].group_ptr, g.list
-            );
-        }
         self.group_action_move_to(&g, spot, QueuePos::New, false, Angle(0), kind, false);
     }
 }
