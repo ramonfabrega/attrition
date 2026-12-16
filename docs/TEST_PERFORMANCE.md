@@ -939,6 +939,22 @@ only the request count links the copy to the log. The separate proof for
 deletion remains the later whole gate's log. See the
 [report comparison](journal/2026-12-16-item-5276.md).
 
+### Comparing raw audits (item 5278)
+
+Use `python3 tools/suite_groups.py --audit A B --exact` for two reports
+that should cover the same readers. For each test name (including
+`unnamed`), the key is the fixture name and whether it was present.
+File order, request order and process boundaries do not matter. A changed
+count or a reader seen by just one audit exits 1. An empty audit,
+a malformed request, an unterminated row or a saved count-only JSON
+file exits 2. Either directory can be the report or its `fixture-requests`.
+
+Exit 0 means the observed request multisets agree. Both can be incomplete.
+Keep the required-fixture gate and its separate test summary. Tests that
+make no requests are invisible to the comparison. The default comparison
+continues to compare request counts for common readers across different
+suites. See [the two controlled differences](journal/2026-12-16-item-5278.md).
+
 ### Queue history reads
 
 The ledger guard reads every historical QUEUE body through one streaming

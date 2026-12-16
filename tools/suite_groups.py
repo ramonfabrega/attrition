@@ -3,7 +3,7 @@
 
     python3 tools/suite_groups.py --from <report dir> --out docs/audit/2026-11-13-suite-groups.json
     python3 tools/suite_groups.py --peaks <report dir> --out docs/audit/2026-11-13-suite-groups.json
-    python3 tools/suite_groups.py --audit <report dir A> <report dir B>
+    python3 tools/suite_groups.py --audit <report dir A> <report dir B> [--exact]
     python3 tools/suite_groups.py --stand-ups <report dir>
 
 Item 4216 (DECISIONS 132 §11): the isolated runner (`tools/isolated_tests.py`)
@@ -38,7 +38,9 @@ test asked for and how many times. It is the group unit's guard — a cache
 that one test fills and another reads must credit the reader
 (`testenv::Shared`), or the reader's rows are gone — and it exits 1 on any
 test whose rows differ. Tests only one side ran are listed and are not a
-difference.
+difference. Add `--exact` for two raw audits of the same suite. This also
+counts missing and present requests separately and fails on readers only
+one audit names. Two identical audits may both have missing fixtures.
 
 `--stand-ups` counts the audit's games and the tests that walk them: the
 `Suite:` score's first number is the processes that stand a kept game up.
@@ -59,22 +61,34 @@ SWEEP_FIXTURES = 100
 TRACE = 'rontrace-'
 
 
-def read_audit(source):
+def read_audit(source, *, exact=False):
     """`{test: Counter(fixture)}` from a gate's report directory (its
     `fixture-requests/*.tsv`), a directory of such files, or a JSON file
-    this tool or a baseline wrote (`{test: {fixture: count}}`)."""
+    this tool or a baseline wrote (`{test: {fixture: count}}`). Exact mode
+    keys counts by (fixture, present) and needs the original TSV files."""
     source = Path(source)
     if source.is_file():
+        if exact:
+            raise ValueError(f'--exact needs a raw audit directory, not a saved file: {source}')
         return {test: collections.Counter(rows) for test, rows in json.loads(source.read_text()).items()}
     directory = source / 'fixture-requests' if (source / 'fixture-requests').is_dir() else source
     by = collections.defaultdict(collections.Counter)
     for path in sorted(directory.glob('*.tsv')):
-        for line in path.read_text().splitlines():
-            columns = line.split('\t')
-            if len(columns) != 3 or columns[0] not in ('0', '1'):
-                raise ValueError(f'malformed fixture audit: {path}')
-            name, test = (bytes.fromhex(value).decode('utf-8') for value in columns[1:])
-            by[test][name] += 1
+        with path.open() as stream:
+            for number, line in enumerate(stream, 1):
+                columns = line.rstrip('\n').split('\t')
+                if len(columns) != 3 or columns[0] not in ('0', '1') or (exact and not line.endswith('\n')):
+                    raise ValueError(f'malformed fixture audit: {path}:{number}')
+                try:
+                    name, test = (bytes.fromhex(value).decode('utf-8') for value in columns[1:])
+                except ValueError as exc:
+                    raise ValueError(f'malformed fixture audit: {path}:{number}') from exc
+                if exact and not (name and test):
+                    raise ValueError(f'empty fixture or reader: {path}:{number}')
+                key = (name, columns[0] == '1') if exact else name
+                by[test][key] += 1
+    if exact and not by:
+        raise ValueError(f'no fixture requests found in {directory}')
     return dict(by)
 
 
@@ -242,24 +256,42 @@ def main(argv=None):
     ap.add_argument('--out', type=Path, help='the groups file to write (default: stdout)')
     ap.add_argument('--audit', nargs=2, type=Path, metavar=('A', 'B'),
                     help='compare two audits test for test, as multisets; exit 1 on a difference')
+    ap.add_argument('--exact', action='store_true',
+                    help='with --audit, compare raw requests including presence and readers unique to either side')
     ap.add_argument('--stand-ups', type=Path, metavar='REPORT', help="count an audit's games and their walkers")
     ap.add_argument('--peaks', type=Path, metavar='REPORT',
                     help="write each group's measured peak from a grouped run into --out's memory_mib")
     ap.add_argument('--batch-solo', type=Path, metavar='REPORT',
                     help='also chunk fast ungrouped solo tests from measurements.jsonl into module batches')
     args = ap.parse_args(argv)
+    if args.exact and not args.audit:
+        ap.error('--exact requires --audit A B')
     if args.audit:
-        a, b = (read_audit(path) for path in args.audit)
+        try:
+            a, b = (read_audit(path, exact=args.exact) for path in args.audit)
+        except (OSError, ValueError) as error:
+            ap.error(str(error))
+        if args.exact:
+            for label, audit in (('A', a), ('B', b)):
+                requests = sum(sum(rows.values()) for rows in audit.values())
+                missing = sum(n for rows in audit.values() for (_, present), n in rows.items() if not present)
+                print(f'{label}: {requests} requests, {missing} missing')
         differing, only_a, only_b = audit_differences(a, b)
         print(f'{len(set(a) & set(b))} tests in both audits; {len(differing)} differ; '
               f'{len(only_a)} only in A, {len(only_b)} only in B')
         for test, delta in list(differing.items())[:40]:
-            shown = ', '.join(f'{fixture} {x}→{y}' for fixture, (x, y) in list(delta.items())[:3])
-            print(f'  differs  {test}: {len(delta)} fixtures ({shown})')
+            shown = []
+            for key, (x, y) in list(delta.items())[:3]:
+                if args.exact:
+                    name, present = key
+                    key = ('present ' if present else 'missing ') + name
+                shown.append(f'{key} {x}→{y}')
+            unit = 'request counts' if args.exact else 'fixtures'
+            print(f"  differs  {test}: {len(delta)} {unit} ({', '.join(shown)})")
         for label, names in (('only in A', only_a), ('only in B', only_b)):
             for test in names[:20]:
                 print(f'  {label}  {test}')
-        return 1 if differing else 0
+        return 1 if differing or (args.exact and (only_a or only_b)) else 0
     if args.stand_ups:
         games, walkers = stand_ups(read_audit(args.stand_ups))
         print(f'{walkers} tests walk {games} games')

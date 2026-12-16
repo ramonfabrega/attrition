@@ -1,6 +1,8 @@
 """`tools/suite_groups.py`: the release suite's groups, and the audit's
 comparison (item 4216). Authored audits only: no gate, no fixtures."""
 import collections
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -57,6 +59,48 @@ class Groups(unittest.TestCase):
 
 
 class Audit(unittest.TestCase):
+    def test_exact_checks_each_readers_hits_misses_and_multiplicity(self):
+        with tempfile.TemporaryDirectory() as d:
+            a, b = Path(d) / 'a', Path(d) / 'b'
+            a.mkdir()
+            b.mkdir()
+            # Both readers request x. Swapping who missed leaves each
+            # reader's count and the fixture's aggregate totals unchanged.
+            hit, miss = '1\t78\t61\n', '0\t78\t62\n'
+            (a / 'a.tsv').write_text(hit + hit + miss)
+            for rows, normal, exact in (
+                    (miss + hit + hit, 0, 0),
+                    (hit + '0\t78\t61\n1\t78\t62\n', 0, 1),
+                    (hit + hit, 0, 1),
+                    (hit + miss, 1, 1)):
+                with self.subTest(rows=rows):
+                    (b / 'b.tsv').write_text(rows)
+                    for left, right in ((a, b), (b, a)):
+                        args = ['--audit', str(left), str(right)]
+                        with contextlib.redirect_stdout(io.StringIO()) as output:
+                            self.assertEqual(suite_groups.main(args), normal)
+                            self.assertEqual(suite_groups.main(args + ['--exact']), exact)
+                        self.assertIn('3 requests, 1 missing', output.getvalue())
+                        if '0\t78\t61' in rows:
+                            self.assertIn('missing x', output.getvalue())
+                            self.assertIn('present x', output.getvalue())
+
+    def test_exact_requires_raw_nonempty_complete_request_rows(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            saved = root / 'saved.json'
+            saved.write_text('{"a": {"x": 1}}')
+            for source, data in ((saved, ''), (root / 'absent', ''), (root, ''),
+                                 (root, '1\t78\t61'), (root, '1\txx\t61\n'),
+                                 (root, '2\t78\t61\n'), (root, '0\t\t61\n')):
+                with self.subTest(source=source, data=data), contextlib.redirect_stderr(io.StringIO()):
+                    (root / 'a.tsv').write_text(data)
+                    with self.assertRaises(SystemExit) as error:
+                        suite_groups.main(['--audit', str(source), str(source), '--exact'])
+                    self.assertEqual(error.exception.code, 2)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                suite_groups.main(['--exact', '--stand-ups', str(root)])
+
     def test_equal_audits_differ_nowhere_and_a_test_one_side_ran_is_named(self):
         other = dict(AUDIT)
         del other['free::ages']
