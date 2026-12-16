@@ -1336,9 +1336,26 @@ pub(crate) const TWENTY_NINTH_HUMANS: [Builds; 8] = [
 /// [`TWENTY_NINTH_ROWS`]: the packages the file holds beyond its building
 /// human's (the toggle pair's included), as `(count, war_digest)`
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
-/// mint's walk (`RON_TWENTY_NINTH_OUT`) and held against each file. `None`
-/// until minted.
-pub(crate) const TWENTY_NINTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+/// mint's walk (`RON_TWENTY_NINTH_OUT`, item 5272's drafts of 2026-12-16)
+/// and held against each file. Every row carries one.
+pub(crate) const TWENTY_NINTH_WARS: [Option<(usize, u64)>; 8] = [
+    // row 1: marches idle on 620 to 2,420
+    Some((157, 0x020ed619f76aee75)),
+    // row 21: marches idle on 620 to 4,220 and 18,620 to 23,420
+    Some((128, 0xe2c31f2b9aadf328)),
+    // row 41: marches idle on 620 to 1,820 and 11,420 to 14,420
+    Some((152, 0x39bfa9fc46cc6663)),
+    // row 61: marches idle on 620 to 1,820 and from 10,220; over on 9,905
+    Some((59, 0x19c31cf27a910a35)),
+    // row 81: marches idle on 620 to 1,820 and from 6,020; over on 5,396
+    Some((21, 0xc87d1ecef8fe5ba1)),
+    // row 101: marches idle on 620 to 1,820
+    Some((150, 0xd4d0b912f26390f5)),
+    // row 121: marches idle on 620 to 4,220 and from 12,020; over on 12,167
+    Some((60, 0x99758426476b6701)),
+    // row 141: marches idle on 620 to 4,220
+    Some((137, 0x85e2f4c4e71996de)),
+];
 
 /// **The twenty-ninth's pins**, row for row with [`TWENTY_NINTH_ROWS`]:
 /// `None` while a row is untaken (item 5272's declaration).
