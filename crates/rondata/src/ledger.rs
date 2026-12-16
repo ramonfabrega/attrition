@@ -199,6 +199,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the batteries' human who fights (item 5266): a war rule walked on the twenty-seventh's row 6 and that one game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),
     (
+        "diff/held_twenty_eighth.rs",
+        "parity held out's twenty-eighth (item 5256): eight rows of residue 16 declared again on the Huge map with eight seats, its human fighting by held_fought's war rule, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
+    ),
+    (
         "diff/held_seventeenth.rs",
         "parity held out's seventeenth (item 5094): eight rows of residue 9 declared on the Standard map with four seats, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads no dumped record's fields",
     ),

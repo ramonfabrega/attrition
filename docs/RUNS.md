@@ -51422,6 +51422,166 @@ read 1 from 13:11 and 0 at 13:36).
 
 **What it holds**: scored by `held_fought::the_fought_game_scores_as_pinned` and pinned as found by item 5266:
 whole, twelve lines on 24,001 states (`FOUGHT_SCORE`). Against run2457's war-less file the same take parts on 12,013.
+
+## run2472 — parity held out, twenty-eighth, row 16 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row016-24000.rcx`, 62,029 bytes, SHA-256
+`39b8ac112c7bb2ca8bd83fa6e861351de5e2c0c5c42fcb0bc5f8e0eccc0ca6be`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1119-africanwateringhole-cover1-clickfree-diagonal.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: 67 war packages), closing on 24,000. The row's own computer: William the Conqueror (tribe 11).
+
+The take: item 5245's line with `~/ron-golden/run2472` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 15:47:28 −05:00, exited 16:17:09 (1,782 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 11 (African Watering Hole). The seats' tribes, as declared: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2472 heldout28-row016-24000` (linked). In place, `~/ron-golden/run2472/map-11/`:
+  `gamelog_p.txt`, 5,068 bytes, SHA-256 `fc9ff72c3f1703783c7b18d0b4148259f4c2ba8379a466109bad503826f6b383`; `rontrace.log`,
+  307,036,544 bytes, SHA-256 `7a2f72f2bbe4e455e3440427aef16a7a9afe82e42d53f7f0f158908dcbb9a880`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2473 — parity held out, twenty-eighth, row 36 on the Huge map with eight seats, the human fighting: ended by the original's refusal on 22,819, taken twice (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256's declaration (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row036-24000.rcx`, 61,926 bytes, SHA-256
+`60e2d2205ee0b6e2a7c7cb13e608ca66c1bc59401ed14d4c0153e429e2fec2e5`: the client's idle draft of
+`gamelog-run1195-eastindies-greek-classical-start.txt` (§124's client line) re-minted by
+`the_twenty_eighth_s_files_are_minted` with the building human's orders and `held_fought::fought_orders`' war, 81
+packages, closing on 24,000. The row's own computer: Pericles (tribe 5).
+
+**Both takes stopped on frame 22,819** (logger frame `0x5923`, the last checksum set in each trace), in
+`take.sh`'s line on pool lane 1. **The cause is the original's own refusal**: a modal `BHG RTS run time ERROR` box,
+`CommandPackage::process_group --- broken replay` ("Safe to Ignore: UNLIKELY"), photographed through
+`poolshot_grab.sh`. The trace's last coverage records are the engine's `error_callback` and then `MessageBoxW`. It is
+`process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose `objects[who][o]` slot
+is null in theirs, here round 38's march on 22,820. The game then waits on the box at a few per cent CPU until it is
+killed. Nobody clicked Ignore (the driver's word of 2026-12-15).
+- **Take 1**: launched 16:17:32 −05:00, trace still from 16:47; killed at 17:21 (receipt: `incomplete, repeated, or
+  reordered lifecycle`). `rontrace.log` 6,875,380,480 bytes.
+- **Take 2**: launched 17:21:45, trace still from 17:49 (the stall waiter's 300 s at 17:55); killed at 17:59.
+  `rontrace.log` 6,879,343,232 bytes.
+- Neither is filed, and no `~/ron-golden/run2473` stands. Both are kept whole at
+  `~/Library/Caches/attrition/gates/item-5256/run2473-take1-hung22819/` and `run2473-take2-broken-replay-22819/`.
+
+**What it holds**: scored off take 2's partial trace to 22,819 (`score_recording` through `compare_until`, a scratch
+of the detach check, not committed): walls whole to 22,820 states, units and groups part on 10,979, before the war's
+first round. Pinned as found by item 5256 (`TWENTY_EIGHTH_SCORES[1]`, `last` 22,819); the score test skips the row.
+
+## run2474 — parity held out, twenty-eighth, row 56 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row056-24000.rcx`, 61,049 bytes, SHA-256
+`00c6555b5621bd3b7cd99dd33a615921047814f9d21e1988f966839a96b5cd88`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1274-eastindies-roman-medieval-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: no war (the human defeated in our walk on 9219)), closing on 24,000. The row's own computer: Emperor Marcus Aurelius (tribe 6).
+
+The take: item 5245's line with `~/ron-golden/run2474` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 18:04:54 −05:00, exited 18:19:52 (898 s), exit 0, `success` true, relaunched: none, page faults 0.
+  9,219 frames, closing on 9,218 (the game over before 24,000). Map 18 (East Indies). The seats' tribes, as declared: 4, 6, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2474 heldout28-row056-24000` (linked). In place, `~/ron-golden/run2474/map-18/`:
+  `gamelog_p.txt`, 5,051 bytes, SHA-256 `f480c8b66de654d8a1a56c69f296b27ff32f6baec9c760c30c4ff8540afa2411`; `rontrace.log`,
+  2,607,100,992 bytes, SHA-256 `af2aebbd358788f89488fbe4a900a41e5ef71f9b395999fa9087127105d04cb8`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2475 — parity held out, twenty-eighth, row 76 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row076-24000.rcx`, 61,036 bytes, SHA-256
+`2cf3340e5763deb44d58cd3e99c7546abfecc4db3ee7927cd7f54ba955c83c99`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1341-greatlakes-roman-gunpowder-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: no war (the human defeated in our walk on 5540)), closing on 24,000. The row's own computer: Emperor Marcus Aurelius (tribe 6).
+
+The take: item 5245's line with `~/ron-golden/run2475` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 18:20:07 −05:00, exited 18:26:54 (407 s), exit 0, `success` true, relaunched: none, page faults 0.
+  5,540 frames, closing on 5,539 (the game over before 24,000). Map 14 (Great Lakes). The seats' tribes, as declared: 4, 6, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2475 heldout28-row076-24000` (linked). In place, `~/ron-golden/run2475/map-14/`:
+  `gamelog_p.txt`, 5,049 bytes, SHA-256 `85b8f6ef042a1a313cd812698673a508c1d10f1d21a57a052ae0a38814e36a63`; `rontrace.log`,
+  1,280,095,104 bytes, SHA-256 `e0ae198f42606945c46ff8f190417b14754720f730805fdd9c19b533514cc9ef`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2476 — parity held out, twenty-eighth, row 96 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row096-24000.rcx`, 61,017 bytes, SHA-256
+`591789c2e70c046035177ced7a450882fa05314efb25e9638d00bccf62dc12ee`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1402-greatlakes-japanese-modern-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: no war (the human defeated in our walk on 3923)), closing on 24,000. The row's own computer: Shogun Takauji Ashikaga (tribe 15).
+
+The take: item 5245's line with `~/ron-golden/run2476` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 18:27:13 −05:00, exited 18:32:00 (286 s), exit 0, `success` true, relaunched: none, page faults 0.
+  3,923 frames, closing on 3,922 (the game over before 24,000). Map 14 (Great Lakes). The seats' tribes, as declared: 4, 15, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2476 heldout28-row096-24000` (linked). In place, `~/ron-golden/run2476/map-14/`:
+  `gamelog_p.txt`, 5,049 bytes, SHA-256 `4498a8b3b2ac28ac5dd84fc36e5cc57642ee26440a7cc5719b3938da6d95c953`; `rontrace.log`,
+  820,620,256 bytes, SHA-256 `3ebd15dc27e340c9f0ca7ea15f988b07a5ddfed7e26f5a0f21957a7c250204ac`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2477 — parity held out, twenty-eighth, row 116 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row116-24000.rcx`, 61,651 bytes, SHA-256
+`e65c1276e11c2ef7774d203d092217476144a48be113968882edb53c929d7f5e`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1541b-ch126-building-family-cover.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: 25 war packages), closing on 24,000. The row's own computer: Ahmok (tribe 1).
+
+The take: item 5245's line with `~/ron-golden/run2477` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 18:32:18 −05:00, exited 19:00:43 (1,705 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 14 (Great Lakes). The seats' tribes, as declared: 4, 1, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2477 heldout28-row116-24000` (linked). In place, `~/ron-golden/run2477/map-14/`:
+  `gamelog_p.txt`, 5,052 bytes, SHA-256 `9a37f65ee07bdfc4b44d3870c2d96b2d5c2dd86ef69ad5151dfa9942b707a4e1`; `rontrace.log`,
+  332,655,488 bytes, SHA-256 `d4329dd289bffa9d6d6de2a9163f1a641ef4ab0024143a474732b9fe8b3fe7a4`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2478 — parity held out, twenty-eighth, row 136 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row136-24000.rcx`, 61,723 bytes, SHA-256
+`99726171ad5a654cbc862964649bcb4d70cb155e4d3598565602d988d44b6693`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run896-greatsahara-spanish-diff3-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: 34 war packages), closing on 24,000. The row's own computer: Queen Isabella (tribe 9).
+
+The take: item 5245's line with `~/ron-golden/run2478` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 19:01:06 −05:00, exited 19:29:41 (1,715 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 7 (Great Sahara). The seats' tribes, as declared: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2478 heldout28-row136-24000` (linked). In place, `~/ron-golden/run2478/map-7/`:
+  `gamelog_p.txt`, 5,059 bytes, SHA-256 `91411ec89a0972e8b35ebb2a33c83efa3d72ef71e57a570ee12da402eed3f70b`; `rontrace.log`,
+  599,493,472 bytes, SHA-256 `27b3d3770d81ba91e4b3d47dff4e5e92cbe1d17c09ca3c4b1e860c5f7bc0fb3a`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2479 — parity held out, twenty-eighth, row 156 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row156-24000.rcx`, 61,446 bytes, SHA-256
+`659e4baae57284c67910791aa9c9af5d9de42de1dffa97f8ab1e0ea0fb7fc8a6`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run990-greatsahara-dutch-diff3-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: no war (the human defeated in our walk on 8788)), closing on 24,000. The row's own computer: Beatrix Wilhelmina Armgard (tribe 22).
+
+The take: item 5245's line with `~/ron-golden/run2479` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 19:29:56 −05:00, exited 19:40:50 (654 s), exit 0, `success` true, relaunched: none, page faults 0.
+  8,788 frames, closing on 8,787 (the game over before 24,000). Map 7 (Great Sahara). The seats' tribes, as declared: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2479 heldout28-row156-24000` (linked). In place, `~/ron-golden/run2479/map-7/`:
+  `gamelog_p.txt`, 5,052 bytes, SHA-256 `86ee7eb7cbf03a5fbf733477a0c454a9156639e23113afff3b5ce82fa19b9c4b`; `rontrace.log`,
+  175,093,312 bytes, SHA-256 `53a9ea78560a6df2ad0888d92cca5965c655664d00f406478606ed02700a96cd`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
 ## run2480 — parity held out, twenty-seventh, row 26's file to the original's close with every parted line's ranges from 22743 (2026-12-15, item 5271, `att-5271`)
 
 `docs/journal/2026-12-15-item-5271.md`, `docs/RECGAME.md` §150. **What the disk could not answer**: run2467's ranges

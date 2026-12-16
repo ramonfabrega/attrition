@@ -13127,12 +13127,68 @@ and every one of those 0, `stamp` 10218. Neither side's writer is read. run2469'
 before `check_fuel`. A plane that dies there loses its path either way, and no dump has parted on it. A helicopter's
 flight with a point still returns before the redraw (§33's SEAM). The original would write it `0x640` with no draw.
 
-## 135. Reserved for the next item on the parity track
+## 135. Parity held out, twenty-eighth: residue 16 on the Huge map with eight seats, its human fighting, declared (item 5256)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 166 §4, 172 §2, 179 §4, 182 §3, 184 §6, 187 §5, §6; Ramon, 2026-12-15, on the steer row: "its
+human fights, and it waits on 5266"): the row rule's next at the Huge size, residue 16's eight rows, the tenth
+battery's (rows 16, 36, …, 156), again on `MAP_SIZE` 5 with §124's recipe: eight seats, the lobby's own and item
+5100's Huge additions, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000. **The first battery whose
+human fights**: it builds, trains and researches by `building_rule` (`TWENTY_EIGHTH_HUMANS`, read off the start), and
+from round 20 (frame 12,000) musters, levies and attack-moves by §145's war rule (`held_fought::fought_orders`, run as
+item 5266 landed it). The war is computed from our walk of each row's own draft, so each row's file is minted from its
+own walk. The tenth battery played these lobbies on the small map; the original had not played any of them at the
+Huge size with eight. Residue 16 has no ninth while `Start:` counts no row 176.
+
+**The declaration is item 5256's first commit**, before any file: `held_twenty_eighth.rs`, the twenty-seventh's
+declared file copied, so its line is `held_out::line_of` (DECISIONS 184 §4); `TWENTY_EIGHTH_EIGHTS` (the
+eighteenth's), `HELD_OUT_TWENTY_EIGHTH` and `TWENTY_EIGHTH_HUMANS`, printed by `RON_HELD_OUT_PRINT=28` and held by
+`the_twenty_eighth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`. Every row's lobby holds two seats of its own
+and takes all six additions; every row builds at 90 by 90 (no New World) and gives the rule a human; none refuses. By
+`MAP_STYLE`: row 16 African Watering Hole (11), rows 36 and 56 East Indies (18), rows 76, 96 and 116 Great Lakes (14),
+rows 136 and 156 Great Sahara (7). Rows 36, 56, 76 and 96 start in a later age (`STARTING_TECHNOLOGY` 1, 2, 3, 6).
+The lobbies' own computers are tribes 11, 5, 6, 6, 15, 1, 9 and 22; none is an addition's, so no row seats a tribe
+twice. **The war a file carries is pinned per row** (`TWENTY_EIGHTH_WARS`, its count and `war_digest`, off the mint's
+walk, `None` until minted): `the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders` holds every file's
+packages to the frame-0 order, the building human's orders, a war that is slot 0's from 12,000 and equal to its pin,
+and the closing package. The battery `TWENTY_EIGHTH` is `run2472 + k`, on `BATTERIES`, off `SPENT`, with its seam walk
+and an empty `FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s` holds it to residue 16, and the Huge map's next is
+residue 1. `repin_held.py` finds its rows by run (`REPLAYED`, 2472 to 2479), and `NEWEST` is the twenty-eighth's
+table. `ORDINALS` names the twenty-ninth.
+
+**The war each file carries** (`TWENTY_EIGHTH_WARS`, minted from the drafts on 2026-12-15, held by the carry test,
+seen red under `mutate.py` with row 116's count 25 → 24): rows 16, 36, 116 and 136 carry 67, 81, 25 and 34 war
+packages. **Rows 56, 76, 96 and 156 carry none**: in our walk their human is defeated before round 20, on 9219,
+5540, 3923 and 8788, the game over, so no round levies, musters or marches (a scratch walk, not committed).
+
+**As found, 7 of 8 whole** (`TWENTY_EIGHTH_LINE` (0, 0) → (7, 8); runs 2472 to 2479, `docs/RUNS.md`; one game at a
+time on lane 1, 15:47 to 19:41):
+
+| row | map, start age | run | states | whole | first parting |
+|---|---|---|---|---|---|
+| 16 | African Watering Hole, 0 | 2472 | 24,001 | 12 | none: the war whole, 67 packages |
+| 36 | East Indies, 1 | 2473 | 22,820 (ended by the original's refusal on 22,819) | 1 (walls) | units 10979 (3801746373, 3037665704); groups 10979, ammo, guys and world 10980 |
+| 56 | East Indies, 2 | 2474 | 9,219 (closed on 9218) | 12 | none: no war, the human defeated |
+| 76 | Great Lakes, 3 | 2475 | 5,540 (closed on 5539) | 12 | none: no war, the human defeated |
+| 96 | Great Lakes, 6 | 2476 | 3,923 (closed on 3922) | 12 | none: no war, the human defeated |
+| 116 | Great Lakes, 0 | 2477 | 24,001 | 12 | none: the war whole, 25 packages |
+| 136 | Great Sahara, 0 | 2478 | 24,001 | 12 | none: the war whole, 34 packages |
+| 156 | Great Sahara, 0 | 2479 | 8,788 (closed on 8787) | 12 | none: no war, the human defeated |
+
+- **Every row that fights to 24,000 is whole with its war** (16, 116 and 136): the research, the Barracks, every
+  levy and every march agree state for state, as §145's row 6 did. **The four rows without a war are whole to the
+  original's close**, each over in ours on its tick with the human defeated (`GAME_END` (110, 110) → (114, 115) with
+  row 36 counted as a close ours does not reach; `ENDS` takes runs 2473 to 2476 and 2479). Lines 85 of 96; the strata
+  (`AS_FOUND_BY_START_AGE`): first-age (51, 75) → (55, 79), later-age (32, 85) → (35, 89).
+- **Row 36's take cannot reach 24,000.** Both takes stopped on 22,819 on the original's modal `CommandPackage::process_group
+  --- broken replay` box (photographed; the trace's last coverage is the engine's `error_callback`, then `MessageBoxW`).
+  That is `process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose
+  `objects[who][o]` slot is null in theirs. Row 36 parts on 10,979, before the war's first round. Our walk's round 38
+  march (22,820) therefore names a soldier the original never made, and the original halts on the box until a human
+  clicks Ignore. **The rule's hazard**: §145's premise, "the original plays our order on its own state", holds for an
+  object theirs holds and not for an empty slot. Any row that parts before a war order can end the same way. Booked as
+  found on the driver's word (2026-12-15): taken to 22,819, the take ended by the refusal, scored off the partial
+  trace (`compare_until` 22,819), its pin `last` 22,819. The war rule is unchanged, and the hazard is the pass's (item
+  5256's journal, 5256b).
 
 ## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
