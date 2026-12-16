@@ -1402,7 +1402,16 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: None,
     }),
     // run2484: row 41
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2485: row 61
     Some(super::held_out::FirstScore {
         last: Some(10189),
@@ -1430,7 +1439,30 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
     // run2486: row 81
     None,
     // run2487: row 101
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                12628, 12628, 24001, 13314, 12874, 12655, 12628, 12628, 12628, 12922, 12915, 12628,
+            ],
+            first: &[
+                ("units", (12628, Some(2405457314), 2653170002)),
+                ("builds", (12628, Some(1622530572), 4221088120)),
+                ("ammo", (12629, Some(3807130488), 3658691330)),
+                ("deaths", (12874, Some(357115871), 366421984)),
+                ("groups", (12655, Some(1221087767), 1341805133)),
+                ("guys", (12628, Some(3336531076), 2846780661)),
+                ("leaders", (12628, Some(669473409), 2949995025)),
+                ("cities", (12628, Some(3505364961), 3509100514)),
+                ("items", (12922, Some(4190122026), 3913297930)),
+                ("goods", (12915, Some(4220234459), 1218095867)),
+                ("world", (12628, Some(1135106506), 4006363722)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2488: row 121
     None,
     // run2489: row 141
