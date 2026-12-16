@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-`codex/gate-receipts` from `3dcc7f9c0` ([5275](journal/2026-12-15-item-5275.md)) corrects one false green in 882 logs and shows missing fixtures. Parity stays 224 of 224. Required-fixture gate pending. The paused loop and its three items are unchanged.
+`codex/gate-receipts` from `3dcc7f9c0` ([5275](journal/2026-12-15-item-5275.md)) corrects one false green in 882 logs and shows missing fixtures. Parity stays 224 of 224. Required-fixture gate on `1391babb5` exited 2 on `run2473` alone, 7,964 tests passed and the clock passed separately. The paused loop and its three items are unchanged.
 
 `codex/replay-diagnostics` (4406) adds the capture-directory scorer (RECGAME §10).
 Parity held at 5 of 6 and packet lines at 661 of 1,053 on that tip. Whole branch gate passed on `58facf3c6` with required fixtures.
