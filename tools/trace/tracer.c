@@ -185,6 +185,8 @@ enum {
     K_RNG_OPEN = 14, /* RON_RANGES: check_all's entry opens a set; no record (`ranges.h`) */
     K_RNG_FOLD = 15, /* RON_RANGES: CheckSum::walk_function's entry; no record, a range */
     K_RNG_ZLIB = 16, /* RON_RANGES: adler32@005089d0's entry; a range from check_groups alone */
+    K_REPLAY_NULL = 17, /* RON_IGNORE_BROKEN_REPLAY: `process_group`'s playback test of a null
+                         * slot, at 0x94a467; one I_REPLAY_SKIP record (`ignore_replay.h`) */
 };
 
 enum {
@@ -231,6 +233,14 @@ enum {
                   * c = 1 when the stub passed esp (0: the hook wrote nothing) */
     I_RNG = 36, /* RON_RANGES, at detach: a = sets written, b = sets that did not fit, c = MB
                  * written, d = 1 when the record stopped at its cap, e = 1 when the file opened */
+    I_IGNORE_REPLAY = 37, /* RON_IGNORE_BROKEN_REPLAY, at attach and at detach (`ignore_replay.h`):
+                           * a = the byte's RVA, b = the byte before (attach) or 1 when attach set
+                           * it (detach), c = the byte after (attach) or now (detach), d = 1 at
+                           * attach when both sites' bytes are the expected ones and the byte was
+                           * set (0: refused, nothing written), 2 at detach, e = the null slots
+                           * skipped (detach) */
+    I_REPLAY_SKIP = 38, /* RON_IGNORE_BROKEN_REPLAY: one null slot the playback arm met: a = frame,
+                         * b = who, c = o, d = its index in the group's list, e = the byte */
     I_LOGDETAIL = 34, /* an `@logdetail` line: a = frame, b = line index | refusal << 16 (0 stored; 5 the
                        * text did not parse), c = mode | type << 8, d = the byte before, e = the byte stored */
 };
@@ -255,6 +265,12 @@ static const HookSite HOOKS[] = {
      * entry's esp where the others pass arg0, since the line and the value's pointer
      * are the second and fifth arguments. */
     {0x63930, 9, K_CSUM, {0x55, 0x8b, 0xec, 0x64, 0xa1, 0x00, 0x00, 0x00, 0x00}},
+#endif
+#ifdef RON_IGNORE_BROKEN_REPLAY
+    /* Item 5273, `ignore_replay.h`: CommandPackage::process_group@0094a0c0's playback arm,
+     * `cmp byte [0xee12d7],0` — the `broken replay` report's own `ignore_always` — reached
+     * only on a null `objects[who][o]` with `semaphore & 0x10` set. */
+    {0x54a467, 7, K_REPLAY_NULL, {0x80, 0x3d, 0xd7, 0x12, 0xee, 0x00, 0x00}},
 #endif
 #ifdef RON_RANGES
     /* Item 4248, `ranges.h`. CheckSums::check_all@00936560: push ebp; mov ebp,esp; push -1;
@@ -2001,7 +2017,17 @@ static void rng_open_file(void) {
 }
 #endif
 
+#ifdef RON_IGNORE_BROKEN_REPLAY
+#include "ignore_replay.h"
+#endif
+
 static void __cdecl on_hook(u32 kind, u32 ecx, u32 ebp, u32 caller, u32 arg0) {
+#ifdef RON_IGNORE_BROKEN_REPLAY
+    if (kind == K_REPLAY_NULL) {
+        replay_null(ecx, ebp);
+        return;
+    }
+#endif
 #ifdef RON_CHECKSUMS
     if (kind == K_CSUM) {
         if (!g_csum_ok) return;
@@ -2682,6 +2708,9 @@ i32 WINAPI DllMain(void *inst, u32 reason, void *reserved) {
             return 1;
         }
         install_hooks();
+#ifdef RON_IGNORE_BROKEN_REPLAY
+        ignore_replay_attach();
+#endif
         dt_install();
 #ifdef RON_AUTOSTART
         i32 autostart = check_autostart();
@@ -2715,6 +2744,9 @@ i32 WINAPI DllMain(void *inst, u32 reason, void *reserved) {
         flush();
         OutputDebugStringA("rontrace: attached\n");
     } else if (reason == 0) { /* DLL_PROCESS_DETACH */
+#ifdef RON_IGNORE_BROKEN_REPLAY
+        ignore_replay_detach();
+#endif
 #ifdef RON_CHECKSUMS
         emit(K_INFO, I_CSUM, g_csum_sets, g_csum.torn, (u32)g_csum_ok, 0, 0);
 #endif
