@@ -75,8 +75,15 @@ def _scope(lines):
     for i, line in enumerate(lines[start:start + 3]):
         if i and line.startswith('Gate pid: '):
             break
-        if m := re.match(r'Booking gate scoped to \S+: (.*)', line):
-            rest = m.group(1)
+        # A tier-1 booking gate says its tier between the base and the colon
+        # (`release_gate.py --tier 1`). Read without it, the line matched
+        # nothing and the gate was a **whole** one to this table, and to
+        # `archive_reap.py`, which deletes on a whole gate's proof (the pass
+        # of 2026-12-16, found before any tier-1 gate ran).
+        if m := re.match(r'Booking gate scoped to \S+(?: \(tier (\d+)\))?: (.*)', line):
+            tier, rest = m.group(1), m.group(2)
+            if tier and (closed := re.match(r'(\d+) closed held-out score tests left', rest)):
+                return f'scoped, tier {tier}, {closed.group(1)} left'
             left = re.match(r'(\d+) timed tests left', rest)
             return ('scoped, widened' if rest.startswith('every timed test')
                     else f'scoped, {left.group(1)} left' if left else 'scoped')

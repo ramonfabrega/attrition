@@ -234,6 +234,18 @@ class TheTable(unittest.TestCase):
             self.assertEqual(row['missing_fixtures'], 1)
             self.assertIsNone(row['fixture_coverage'])
 
+    def test_a_tier_one_gate_is_scoped_and_never_whole(self):
+        # `archive_reap.py` deletes on a whole gate's proof, and a tier-1
+        # gate leaves the closed batteries' score tests: its line, read by
+        # the old pattern, matched nothing and the row said `whole`.
+        line = ('Booking gate scoped to abc1234 (tier 1): 95 closed held-out score tests left to tier 2 '
+                '— core held-out, open batteries, and all non-held-out tests kept (widened on 1 path(s): '
+                'crates/sim/src/ai/army.rs)')
+        self.assertEqual(gates._scope(['Gate pid: 1', line]), 'scoped, tier 1, 95 left')
+        self.assertEqual(gates._scope(['Gate pid: 1', 'Booking gate scoped to abc1234: every timed test — a merge']),
+                         'scoped, widened')
+        self.assertEqual(gates._scope(['Gate pid: 1', 'Gate steps: 9']), 'whole')
+
     def test_each_log_is_one_row_and_the_totals_are_summed(self):
         # The gate runs the tools' own tests, whose fixtures print receipt
         # lines; the first run of this tool on the forty-second tranche's
