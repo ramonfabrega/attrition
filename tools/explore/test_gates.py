@@ -159,6 +159,28 @@ class TheTable(unittest.TestCase):
             g.write_text(WHOLE_RED + 'gate exit 1\n')
             self.assertTrue(gates.rows([g])[0]['verdict'].startswith('red: '))
 
+    def test_a_gate_run_log_with_no_last_line_is_unfinished_whatever_its_fixtures_printed(self):
+        # gate-neon-pass4-1215.log (a server restart killed its runner) and
+        # gate-neon-settle-1215.log while it ran, 2026-12-15: neither ends
+        # `gate exit N`, and the table read both `9 of 9 … green` off the
+        # receipts the tools' own fixtures print in the offline step. One
+        # tranche's table carried such a row as a 0.7-minute green gate.
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'gate-killed.log'
+            f.write_text('Gate tree: /t at abc\nGate start: 1797385064 2026-12-15 20:37:44 -0500\n'
+                         + SCOPED.replace('exit 0\n', '') + 'test diff::one ... ok\n')
+            [row] = gates.rows([f])
+            self.assertEqual(row['verdict'], 'unfinished')
+            self.assertIsNone(row['steps'])
+            self.assertIsNone(row['release_min'])
+            total = gates.totals([row])
+            self.assertEqual((total['red'], total['unfinished']), (0, 1))
+            self.assertIn('1 unfinished', gates.render([row], total))
+            self.assertEqual(gates.last_green([row]), [])
+            # The same log with its last line is the gate it was.
+            f.write_text(f.read_text() + 'gate exit 0\n')
+            self.assertEqual(gates.rows([f])[0]['verdict'], 'green')
+
     def test_a_red_with_many_failures_names_three_and_counts_the_rest(self):
         # gate-4435.log, 2026-11-19: 282 widenings red on one merge, and
         # the table printed every name on one row of 30 kB (the pass of

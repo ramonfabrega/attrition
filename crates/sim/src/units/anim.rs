@@ -2305,8 +2305,13 @@ impl Sim {
                 }
             }
             if !mine.is_empty() {
+                // Stable, as the walk was before the filter (the pass of
+                // 2026-12-15): two open units of one leader can hold one
+                // number (a copy born dead is open and not `alive()`, and
+                // `find_free` hands its number on), and their draws keep
+                // the vector's order.
                 if !sorted {
-                    mine.sort_unstable_by_key(|&i| self.units[i].index);
+                    mine.sort_by_key(|&i| self.units[i].index);
                 }
                 self.units_inc_time(&mine);
             }

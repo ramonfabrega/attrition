@@ -149,10 +149,20 @@ def receipts(roots, pattern="run*/receipt.json"):
 def of(take, roots, out=sys.stdout):
     """One take against every other take of its recording. 0 agree or
     alone, 1 a pair parts, 2 no receipt, recording or sums."""
-    run = Path(take).expanduser().resolve()
+    run = Path(take).expanduser()
+    # A bare run name is a run under a root (item 5271: `--of run2480` from a
+    # tree holding no such directory climbed to `/`, and `glob` refused the
+    # pattern `/receipt.json` it was then handed).
+    if not run.exists():
+        under = [Path(r).expanduser() / take for r in roots]
+        run = next((p for p in under if p.is_dir()), run)
+    run = run.resolve()
     # A map directory keeps a receipt of its own; the run's is the take's.
     while run != run.parent and not (run.name.startswith("run") and (run / "receipt.json").is_file()):
         run = run.parent
+    if run == run.parent:
+        print(f"{take}: no receipt naming a recording at or above it, nor under a root", file=sys.stderr)
+        return 2
     mine = [r for r in receipts([run.parent], pattern=run.name + "/receipt.json")]
     own = sums_file(run)
     if not mine or own is None:

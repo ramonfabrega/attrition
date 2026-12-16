@@ -127,6 +127,20 @@ class OnDisk(unittest.TestCase):
             self.assertEqual(takes_agree.of(alone, [root], out=out), 0)
             self.assertIn("run5: the only take on disk of row.rcx", out.getvalue())
 
+    def test_of_takes_a_bare_run_name_under_a_root_and_refuses_one_that_is_nowhere(self):
+        # Item 5271: `--of run2480` from a tree that holds no such directory
+        # climbed to `/` and handed `glob` the pattern `/receipt.json`.
+        with tempfile.TemporaryDirectory() as root:
+            take(root, "run1", "aa", game(range(0, 40)))
+            take(root, "run2", "aa", game(range(0, 40)))
+            out = io.StringIO()
+            self.assertEqual(takes_agree.of("run1", [root], out=out), 0)
+            self.assertIn("run1 against run2: 40 frames shared, to 39: agree on every one", out.getvalue())
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(takes_agree.of("run9", [root], out=io.StringIO()), 2)
+            self.assertIn("run9: no receipt", err.getvalue())
+
     def test_a_take_with_no_sums_is_said_and_not_read(self):
         with tempfile.TemporaryDirectory() as root:
             bare = take(root, "run4", "aa", b"", with_sums=False)

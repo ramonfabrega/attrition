@@ -120,6 +120,14 @@ def row(path):
         out['verdict'] = f'stopped (exit {ended})'
         out['steps'] = out['release_min'] = out['clock_min'] = None
         out['admission_s'] = out['leases'] = out['longest_s'] = None
+    # And a `gate_run.sh` log with no last line of its own is a gate still
+    # running, or one whose runner died with it: its receipts are the
+    # fixtures' too (gate-neon-pass4-1215 and gate-neon-settle-1215, the
+    # pass of 2026-12-15, each read `9 of 9 … green`).
+    elif out['exit'] is None and text.startswith('Gate tree:'):
+        out['verdict'] = 'unfinished'
+        out['steps'] = out['release_min'] = out['clock_min'] = None
+        out['admission_s'] = out['leases'] = out['longest_s'] = None
     return out
 
 
@@ -138,6 +146,7 @@ def totals(rows):
                 red=sum(r['verdict'].startswith('red') for r in rows),
                 no_receipt=sum(r['verdict'] == 'no receipt' for r in rows),
                 stopped=sum(r['verdict'].startswith('stopped') for r in rows),
+                unfinished=sum(r['verdict'] == 'unfinished' for r in rows),
                 minutes=round(sum(minutes), 1), admission_s=round(sum(waits), 1),
                 longest_s=max(longest) if longest else None,
                 past_cores=sum(1 for r in rows if r['load_end'] is not None and r['cores'] and r['load_end'] > r['cores']))
@@ -157,6 +166,7 @@ def render(rows, totals):
     t = totals
     out.append(f"{t['gates']} gates: {t['whole']} whole, {t['scoped']} scoped ({t['widened']} widened), {t['red']} red"
                + (f", {t['stopped']} stopped" if t['stopped'] else '')
+               + (f", {t['unfinished']} unfinished" if t['unfinished'] else '')
                + (f", {t['no_receipt']} without a receipt" if t['no_receipt'] else '')
                + (f", {t['lane']} lane" if t['lane'] else '') + f"; {t['minutes']} minutes in all")
     out.append(f"admission {t['admission_s']} s summed, longest {t['longest_s']} s; {t['past_cores']} ended past the cores")

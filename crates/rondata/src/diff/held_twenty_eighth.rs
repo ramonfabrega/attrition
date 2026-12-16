@@ -1756,6 +1756,7 @@ mod tests {
                 &rec,
                 &TWENTY_EIGHTH_HUMANS[k],
                 TWENTY_EIGHTH_ROUND_LAST,
+                super::super::held_fought::WAR_AT_HALF,
             );
             let war = war_of(k, &orders);
             eprintln!(
@@ -1769,6 +1770,92 @@ mod tests {
             let mut f = std::fs::File::create_new(&path).expect("an unused path");
             std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
             eprintln!("wrote {}", path.display());
+        }
+    }
+
+    /// **A war's shape, measured on the drafts** (the pass of 2026-12-15,
+    /// DECISIONS 188 §3): opt-in by `RON_WAR_MEASURE=<dir>`, the mint's
+    /// drafts. Each row's file is walked once a shape, and what the file
+    /// would carry is printed: the war's packages by kind, its marches and
+    /// their soldiers, how many of them are sent while the computers' AI is
+    /// on (the kinds' `toggled` has it off from its round to the same kind's
+    /// second), and the frame our walk ends the game on. Nothing is held:
+    /// it is the measure a shape is declared from, and the twenty-eighth's
+    /// own files are [`WAR_AT_HALF`](super::super::held_fought::WAR_AT_HALF)'s.
+    #[test]
+    fn a_war_s_shape_is_measured_on_the_drafts() {
+        use super::super::held_fought::{WAR_AT_HALF, WAR_FROM_START, War, fought_walk};
+        use crate::commands::Command;
+        let Some(drafts) = std::env::var_os("RON_WAR_MEASURE") else {
+            eprintln!("skipping: RON_WAR_MEASURE names no drafts");
+            return;
+        };
+        let inst = crate::testenv::install().expect("an install");
+        let loaded = crate::load::load(&inst).unwrap();
+        let every = super::super::held_out::ROUND_EVERY;
+        let toggled = super::super::held_out::KINDS
+            .iter()
+            .position(|k| *k == "toggled")
+            .expect("the toggled kind") as i32
+            + 1;
+        let kinds = super::super::held_out::KINDS.len() as i32;
+        let ai_on = |f: i32| f < every * toggled + 2 || f >= every * (toggled + kinds) + 2;
+        let shapes = [
+            WAR_AT_HALF,
+            War { from: 10, levy: 1 },
+            War { from: 5, levy: 1 },
+            WAR_FROM_START,
+            War { from: 1, levy: 3 },
+        ];
+        for (k, &row) in TWENTY_EIGHTH_ROWS.iter().enumerate() {
+            let draft = std::path::Path::new(&drafts).join(format!("row{row:03}.rcx"));
+            if !draft.is_file() {
+                eprintln!("row {row}: no draft");
+                continue;
+            }
+            let rec = crate::recgame::read(&draft.to_string_lossy()).expect("the draft");
+            for war in shapes {
+                let w = fought_walk(
+                    &loaded,
+                    &rec,
+                    &TWENTY_EIGHTH_HUMANS[k],
+                    TWENTY_EIGHTH_ROUND_LAST,
+                    war,
+                );
+                let added = war_of(k, &w.orders);
+                let (mut research, mut placed, mut levies) = (0, 0, 0);
+                let mut marches: Vec<(i32, usize)> = Vec::new();
+                for (f, _, cmds) in &added {
+                    match cmds.as_slice() {
+                        [Command::Group { objects, .. }, Command::MoveTo { .. }] => {
+                            marches.push((*f, objects.len()))
+                        }
+                        [_, Command::QueueUp { unit, .. }]
+                            if *unit == crate::script::ART_OF_WAR =>
+                        {
+                            research += 1
+                        }
+                        [_, Command::QueueUp { .. }] => levies += 1,
+                        [_, Command::Build { .. }] => placed += 1,
+                        other => panic!("row {row}: a war package of no kind: {other:?}"),
+                    }
+                }
+                let live = marches.iter().filter(|&&(f, _)| ai_on(f)).count();
+                eprintln!(
+                    "WAR row {row} from {} levy {}: packages {} · research {research} · placed {placed} · levies {levies} · marches {} ({} with the AI on) of {} soldiers, largest {}, {:?} to {:?} · idle {} · over {:?}",
+                    war.from,
+                    war.levy,
+                    added.len(),
+                    marches.len(),
+                    live,
+                    marches.iter().map(|m| m.1).sum::<usize>(),
+                    marches.iter().map(|m| m.1).max().unwrap_or(0),
+                    marches.first().map(|m| m.0),
+                    marches.last().map(|m| m.0),
+                    w.idle.len(),
+                    w.over,
+                );
+            }
         }
     }
 

@@ -31,6 +31,30 @@ use super::held_out::{Builds, ROUND_EVERY, building_orders};
 /// after is the war's.
 pub(crate) const FOUGHT_FROM: i32 = 20;
 
+/// **A war's shape**: the round it starts on and how many of a type one
+/// levy queues. The rule is one rule; a battery names its shape at its
+/// declaration (DECISIONS 188 §3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct War {
+    /// The first round that musters, levies and marches, one-based.
+    pub from: i32,
+    /// `queue_up`'s `num` on each levy package.
+    pub levy: i32,
+}
+
+/// **The first shape** (item 5266's fought game, the twenty-eighth's
+/// files): from the half of the game, one soldier a package.
+pub(crate) const WAR_AT_HALF: War = War {
+    from: FOUGHT_FROM,
+    levy: 1,
+};
+
+/// **The war from the first round** (the pass of 2026-12-15, DECISIONS 188
+/// §3): the same rule from frame 600, so that it is ordered while the
+/// computers' AI is on (the kinds' `toggled` has it off from round 17 to
+/// round 36) and before a human of the building rule is defeated.
+pub(crate) const WAR_FROM_START: War = War { from: 1, levy: 1 };
+
 /// The frames after a round's package that its march is sent on: after
 /// the builds' `+ 6`, `+ 8` and `+ 10`
 /// ([`BUILD_AFTER`](super::held_out::BUILD_AFTER)) and the levy's
@@ -130,9 +154,9 @@ pub(crate) fn trainers(s: &sim::Sim, r: usize) -> Vec<(i16, i32)> {
 }
 
 /// **One round's levy**: each entry of [`trainers`], its building grouped
-/// and one soldier queued (`queue_up`, num 1, as the building human's train), each its own
+/// and `num` soldiers queued (`queue_up`; 1 is the building human's train), each its own
 /// package on [`LEVY_AFTER`].
-pub(crate) fn levy_orders(s: &sim::Sim, f: i32, r: usize) -> Vec<crate::recgame::Order> {
+pub(crate) fn levy_orders(s: &sim::Sim, f: i32, r: usize, num: i32) -> Vec<crate::recgame::Order> {
     use crate::commands::Command;
     trainers(s, r)
         .into_iter()
@@ -146,7 +170,7 @@ pub(crate) fn levy_orders(s: &sim::Sim, f: i32, r: usize) -> Vec<crate::recgame:
                         who: 0,
                         objects: vec![o],
                     },
-                    Command::QueueUp { unit: ti, num: 1 },
+                    Command::QueueUp { unit: ti, num },
                 ],
             )
         })
@@ -361,9 +385,20 @@ pub(crate) fn war_order(s: &sim::Sim, frame: i32) -> Option<crate::recgame::Orde
     ))
 }
 
-/// The war's rounds: [`FOUGHT_FROM`] to `round_last / 600`.
-pub(crate) fn war_rounds(round_last: i32) -> std::ops::RangeInclusive<i32> {
-    FOUGHT_FROM..=round_last / ROUND_EVERY
+/// The war's rounds: `war.from` to `round_last / 600`.
+pub(crate) fn war_rounds(war: War, round_last: i32) -> std::ops::RangeInclusive<i32> {
+    war.from..=round_last / ROUND_EVERY
+}
+
+/// **What [`fought_walk`] read**: the file's orders, the march frames that
+/// sent nothing, and the first frame our walk holds `Sim::game_over` on.
+pub(crate) struct Fought {
+    /// The building human's orders and the war's, by frame.
+    pub orders: Vec<crate::recgame::Order>,
+    /// The rounds' march frames on which no soldier or no enemy city stood.
+    pub idle: Vec<i32>,
+    /// The first frame the game is over on in our walk, if it ends.
+    pub over: Option<i32>,
 }
 
 /// **The packages a fighting human issues** (item 5266): `b`'s
@@ -379,9 +414,22 @@ pub(crate) fn fought_orders(
     rec: &crate::recgame::RecGame,
     b: &Builds,
     round_last: i32,
+    war: War,
 ) -> (Vec<crate::recgame::Order>, Vec<i32>) {
+    let w = fought_walk(loaded, rec, b, round_last, war);
+    (w.orders, w.idle)
+}
+
+/// [`fought_orders`]' walk, with where our game ends.
+pub(crate) fn fought_walk(
+    loaded: &crate::load::Loaded,
+    rec: &crate::recgame::RecGame,
+    b: &Builds,
+    round_last: i32,
+    war: War,
+) -> Fought {
     let base = building_orders(b, round_last);
-    let rounds = war_rounds(round_last);
+    let rounds = war_rounds(war, round_last);
     let mut built = crate::checksum::playback::recording_start(loaded, rec);
     built.sim.trace.trace_phases = false;
     let mut head = rec.clone();
@@ -399,8 +447,12 @@ pub(crate) fn fought_orders(
         .expect("The Art of War's tree id");
     let last = ROUND_EVERY * rounds.end() + FIGHT_AFTER;
     let (mut out, mut idle) = (Vec::new(), Vec::new());
+    let mut over = None;
     let mut next = 0;
     for frame in 0..=last {
+        if over.is_none() && built.sim.game_over() {
+            over = Some(frame);
+        }
         while next < base.len() && base[next].0 == frame {
             stream.push(&base[next]);
             out.push(base[next].clone());
@@ -409,7 +461,7 @@ pub(crate) fn fought_orders(
         let (r, at) = (frame / ROUND_EVERY, frame % ROUND_EVERY);
         if rounds.contains(&r) && at == LEVY_AFTER[0] {
             let f = ROUND_EVERY * r;
-            let levy = levy_orders(&built.sim, f, (r - 1) as usize);
+            let levy = levy_orders(&built.sim, f, (r - 1) as usize, war.levy);
             let muster = levy
                 .is_empty()
                 .then(|| muster_order(&built.sim, f, capital, art_of_war))
@@ -432,7 +484,11 @@ pub(crate) fn fought_orders(
         built.sim.command().tick();
     }
     out.extend(base[next..].iter().cloned());
-    (out, idle)
+    Fought {
+        orders: out,
+        idle,
+        over,
+    }
 }
 
 /// **FNV-1a over the war orders' wire bytes**, frame by frame: the pin a
@@ -583,6 +639,7 @@ mod tests {
             &rec,
             &TWENTY_SEVENTH_HUMANS[0],
             TWENTY_SEVENTH_ROUND_LAST,
+            WAR_AT_HALF,
         );
         let war = war_of(&orders);
         let print = std::env::var("RON_FOUGHT_PRINT").is_ok_and(|v| v == "1");
