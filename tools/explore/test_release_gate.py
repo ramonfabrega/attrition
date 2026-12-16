@@ -66,6 +66,13 @@ error: 1 target failed:
 """
 
 
+# A successful child prints no failed names, counts or binary verdicts.
+# Keep the same binary headings and filter names as the failing child.
+GREEN_LOG = (RELEASE_LOG.partition('failures:')[0].replace(' ... FAILED', ' ... ok')
+             + 'test result: ok. 305 passed; 0 failed;'
+             + RELEASE_LOG.partition('303 passed; 2 failed;')[2].partition('error: 1 target failed:')[0])
+
+
 # A word filter RELEASE_LOG's rondata ran: what a lane gate names (1567).
 WORD = ['the_gate_has_a_bounded_test_width']
 
@@ -107,7 +114,7 @@ MOVED = git_fixture(commits=['c2729a5 Book 3337', '4a8c010 Book 3338'],
                     ours=['crates/rondata/src/diff/battery.rs', 'crates/sim/src/city.rs'])
 
 
-def release_ran(kwargs, log=RELEASE_LOG, present=True):
+def release_ran(kwargs, log=GREEN_LOG, present=True):
     """What a release child leaves behind: the fixture audit and the log."""
     write_request(kwargs['env']['RON_FIXTURE_AUDIT_DIR'], present)
     Path(kwargs['log']).write_text(log)
@@ -126,7 +133,7 @@ class IsolatedGate(unittest.TestCase):
             def run(command, **kwargs):
                 if 'tools/isolated_tests.py' in command:
                     self.assertEqual(kwargs['env']['RON_GATE_SHADOW_FROM'], str(prior.resolve()))
-                    release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                    release_ran(kwargs)
                 else:
                     self.assertNotIn('RON_GATE_SHADOW_FROM', kwargs['env'])
             with patch.object(gate, 'branch_paths', return_value=[]):
@@ -143,7 +150,7 @@ class IsolatedGate(unittest.TestCase):
                 calls.append(command)
                 self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                 if '--release' in command:
-                    release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                    release_ran(kwargs)
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 report = gate.gate(install, report_dir=Path(d)/'report', require_fixtures=True,
                                    test_threads=4, isolated=True, run=run)
@@ -198,7 +205,7 @@ class SharedEntryPoints(unittest.TestCase):
                     self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                     self.assertEqual(kwargs['env']['CARGO_BUILD_JOBS'], '8')
                     if '--release' in command:
-                        release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                        release_ran(kwargs)
                 with patch.object(gate, 'branch_paths', return_value=[]):
                     gate.gate(install, report_dir=Path(d)/'report', run=run, git=UNMOVED, **options)
                 self.assertEqual('tools/isolated_tests.py' in release_of(calls), isolated)
@@ -215,7 +222,7 @@ class SharedEntryPoints(unittest.TestCase):
                     def run(command, **kwargs):
                         if '--release' in command:
                             commands.append(command)
-                            release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                            release_ran(kwargs)
                     with patch.object(gate, 'branch_paths', return_value=[]):
                         gate.gate(install, report_dir=install/'report', run=run, isolated=isolated,
                                   git=UNMOVED, **options)
@@ -419,6 +426,80 @@ branch refs/heads/worktree-replan-pdb
         self.assertIn('agent-a0651062ff871c606 (21.5 h)', out.getvalue())
 
 
+class ReleaseEvidence(unittest.TestCase):
+    """The child exit, raw requests and test output are independent observations."""
+
+    def release(self, *, code=0, lane=False, log=RELEASE_LOG, raw='1\t78\t61\n', block_summary=False):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.report = Path(tmp.name)
+        self.audit = self.report / 'fixture-requests'
+        self.audit.mkdir()
+        self.output = io.StringIO()
+        if block_summary:
+            (self.report / 'test-summary.json').mkdir()
+
+        def run(command, **kwargs):
+            self.assertEqual(gate.step_name(command), 'release', 'unexpected clock after failure')
+            if log is not None:
+                Path(kwargs['log']).write_text(log)
+            if raw is not None:
+                (self.audit / 'one.tsv').write_text(raw)
+            if code:
+                raise subprocess.CalledProcessError(code, command)
+
+        with contextlib.redirect_stdout(self.output), contextlib.redirect_stderr(self.output):
+            gate._run_steps([['cargo', 'test', '--release'], gate.clock_command()], run=run, env={},
+                            audit_dir=self.audit, report_dir=self.report, require_fixtures=True,
+                            reached=[], lane=lane)
+
+    def test_truncated_request_cannot_mask_a_child_exit_or_lose_test_results(self):
+        for code, lane in ((137, False), (101, True), (1, False)):
+            with self.subTest(code=code, lane=lane):
+                with self.assertRaises(subprocess.CalledProcessError) as caught:
+                    self.release(code=code, lane=lane, raw='1\t78\t61\n0\t78')
+                self.assertEqual(caught.exception.returncode, code)
+                self.assertIn('one.tsv:2', self.output.getvalue())
+                self.assertNotIn('Lane verdict:', self.output.getvalue())
+                self.assertFalse((self.report / 'fixture-coverage.json').exists())
+                tests = json.loads((self.report / 'test-summary.json').read_text())
+                self.assertFalse(tests['release_completed'])
+                self.assertEqual(len(tests['failed_tests']), 2)
+                self.assertEqual(len(tests['binaries']), 4)
+
+    def test_bad_audit_still_fails_a_successful_child_and_retains_its_summary(self):
+        for raw in ('1\tzz\t61\n', '1\t78\tff\n', '1\t\t61\n', '1\t78\t\n'):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(ValueError, 'one.tsv:1'):
+                    self.release(raw=raw, log='test result: ok. 1 passed; 0 failed;\n')
+                self.assertTrue((self.report / 'test-summary.json').is_file())
+                self.assertFalse((self.report / 'fixture-coverage.json').exists())
+
+    def test_unwritable_summary_keeps_the_fixture_audit_and_the_child_failure(self):
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self.release(code=137, block_summary=True)
+        self.assertEqual(caught.exception.returncode, 137)
+        self.assertIn('test-summary.json', self.output.getvalue())
+        audit = json.loads((self.report / 'fixture-coverage.json').read_text())
+        self.assertEqual(audit['observed_requests'], 1)
+        self.assertFalse(audit['release_completed'])
+
+    def test_a_child_that_never_wrote_either_report_is_unobserved(self):
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self.release(code=137, raw=None, log=None)
+        self.assertEqual(caught.exception.returncode, 137)
+        self.assertIn('coverage is unobserved', self.output.getvalue())
+        self.assertIn('no test result observed', self.output.getvalue())
+        self.assertFalse(json.loads((self.report / 'fixture-coverage.json').read_text())['coverage_observed'])
+
+    def test_zero_exit_never_overrides_failures_in_the_release_log(self):
+        for log in (RELEASE_LOG, 'test result: FAILED. 1 passed; 0 failed;\n',
+                    'test result: ok. 1 passed; 1 failed;\n',
+                    'test one ... FAILED\ntest result: ok. 1 passed; 0 failed;\n'):
+            with self.subTest(log=log[:30]), self.assertRaisesRegex(ValueError, 'reported failures'):
+                self.release(log=log)
+
+
 class GateTests(unittest.TestCase):
     def test_missing_install_never_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -465,7 +546,7 @@ class GateTests(unittest.TestCase):
             def run(command, **kwargs):
                 calls.append(command)
                 if '--release' in command:
-                    release_ran(kwargs)
+                    release_ran(kwargs, RELEASE_LOG)
                     raise subprocess.CalledProcessError(101, command)
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.gate(path, report_dir=path/'report', run=run)
@@ -503,7 +584,7 @@ class GateTests(unittest.TestCase):
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                    release_ran(kwargs)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 gate.gate(install, report_dir=Path(d)/'report', test_threads=4, isolated=True, run=run)
@@ -523,7 +604,7 @@ class GateTests(unittest.TestCase):
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
+                    release_ran(kwargs)
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 gate.gate(install, report_dir=Path(d)/'report', test_threads=4, isolated=True, run=run)
@@ -681,7 +762,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs)
+                    release_ran(kwargs, RELEASE_LOG)
                     raise subprocess.CalledProcessError(1, command)
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.gate(path, report_dir=path/'report', run=run)
@@ -709,8 +790,10 @@ garbage line
                 if '--release' in command:
                     self.assertIn('--no-fail-fast', command)
                     self.assertLess(command.index('--no-fail-fast'), command.index('--'))
-                    release_ran(kwargs)
-            gate.gate(path, report_dir=path/'report', run=run, isolated=False)
+                    release_ran(kwargs, RELEASE_LOG)
+                    raise subprocess.CalledProcessError(101, command)
+            with self.assertRaises(subprocess.CalledProcessError):
+                gate.gate(path, report_dir=path/'report', run=run, isolated=False)
             self.assertIn('--no-fail-fast', release_of(calls))
 
     def test_release_without_a_test_result_is_unobserved(self):
@@ -764,15 +847,13 @@ garbage line
         # Loop 3761: 3758's lane gate ran six of six with nothing red and
         # printed no `Lane verdict:`, and docs_guard asks every journal to
         # quote one.
-        green=RELEASE_LOG.replace(' ... FAILED', ' ... ok').replace(
-            'test result: FAILED. 303 passed; 2 failed', 'test result: ok. 305 passed; 0 failed')
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
                 calls.append((command, kwargs['env']))
                 if '--release' in command:
-                    release_ran(kwargs, log=green)
+                    release_ran(kwargs)
             with patch('builtins.print') as printed:
                 gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD, git=UNMOVED)
             lines=[str(c.args[0]) for c in printed.call_args_list if c.args]
@@ -1242,7 +1323,7 @@ garbage line
         self.assertEqual(gate.sim_only_filters(['map_lakes', 'terrain_groups', 'mapgen', WORD[0]], crates),
                          ['map_lakes', 'terrain_groups'])
 
-    def lane_with(self, touched, tests, log=RELEASE_LOG):
+    def lane_with(self, touched, tests, log=GREEN_LOG):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
@@ -1260,7 +1341,7 @@ garbage line
         return calls, policy, out.getvalue()
 
     def test_a_lane_that_left_the_sim_crate_drops_its_sim_only_filters_and_names_them(self):
-        green = RELEASE_LOG.replace(' ... FAILED', ' ... ok') + 'test diff::mapgen::tests::the_mapgen_walk ... ok\n'
+        green = GREEN_LOG + 'test diff::mapgen::tests::the_mapgen_walk ... ok\n'
         calls, policy, out = self.lane_with(['crates/rondata/src/diff/mapgen.rs', 'docs/MAPGEN.md'],
                                             ['mapgen', 'map_lakes'] + WORD, log=green)
         self.assertEqual(gate.step_name(calls[-1]), 'release')  # the last step since Loop 4070
@@ -1281,7 +1362,7 @@ garbage line
     def test_a_filter_that_matches_nothing_anywhere_is_still_red_on_a_lane_that_left_the_sim_crate(self):
         with self.assertRaises(ValueError) as caught:
             self.lane_with(['docs/MAPGEN.md'], ['map_lakes', 'no_such_test_3823'] + WORD,
-                           log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                           log=GREEN_LOG)
         self.assertIn('no_such_test_3823', str(caught.exception))
         self.assertNotIn('map_lakes', str(caught.exception))
 
@@ -1658,7 +1739,7 @@ garbage line
             def run(command, **kwargs):
                 calls.append(command)
                 if '--release' in command:
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             with patch('builtins.print'), self.assertRaises(ValueError) as caught:
                 gate.gate(path, report_dir=path/'report', run=run, lane=True, git=UNMOVED,
                           tests=WORD + ['run683_s_wrod'])
@@ -1945,7 +2026,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             (path/'timings.txt').write_text(self.PAPERWORK_TIMINGS)
             with patch('builtins.print') as printed, patch.object(gate, 'TIMINGS', path/'timings.txt'), \
                  patch.object(gate, 'ROOT', path):
@@ -2063,7 +2144,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             (path/'timings.txt').write_text(self.BUDGET_TIMINGS)
             with patch('builtins.print') as printed, patch.object(gate, 'TIMINGS', path/'timings.txt'), \
                  patch.object(gate, 'ROOT', path):
@@ -2127,7 +2208,7 @@ class ClientCrateLeft(unittest.TestCase):
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             with patch('builtins.print') as printed, patch.object(gate, 'branch_paths', return_value=touched):
                 gate.gate(path, report_dir=path/'report', run=run, lane=True, tests=WORD, git=UNMOVED,
                           isolated=False)
@@ -2158,7 +2239,7 @@ class ClientCrateLeft(unittest.TestCase):
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if '--release' in command:
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             with patch('builtins.print') as printed, \
                     patch.object(gate, 'branch_paths', return_value=['crates/rondata/src/lobby.rs']), \
                     patch.object(gate, 'crate_tests', return_value=crates):
@@ -2330,7 +2411,7 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
                     raise subprocess.CalledProcessError(code, command)
                 return
             if name == 'release':
-                release_ran(kwargs, log=release_log or RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                release_ran(kwargs, log=release_log or GREEN_LOG)
             elif name == fail:
                 Path(kwargs['log']).write_text(release_log or '')
             if name == fail:
@@ -2480,7 +2561,7 @@ class LaneClock(unittest.TestCase):
             path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
             def run(command, **kwargs):
                 if gate.step_name(command) == 'release':
-                    release_ran(kwargs, log=RELEASE_LOG.replace(' ... FAILED', ' ... ok'))
+                    release_ran(kwargs)
             for touched, said in ((['crates/client/src/x.rs'], 'after the release step'),
                                   (['crates/rondata/src/lobby.rs'], 'left to the booking gate')):
                 with self.subTest(touched=touched), contextlib.redirect_stdout(io.StringIO()), \
@@ -2666,7 +2747,7 @@ class SplitFilter(unittest.TestCase):
               'client': {'ground::tests::b': False, 'roads::tests::b': False, 'lobby::tests::c': False},
               'rondata': {'lobby::tests::r': False, WORD[0]: False}, 'fixed': {}}
 
-    GREEN = RELEASE_LOG.replace(' ... FAILED', ' ... ok') + 'test lobby::tests::r ... ok\n'
+    GREEN = GREEN_LOG + 'test lobby::tests::r ... ok\n'
 
     def lane(self, touched, tests):
         with patch.object(gate, 'crate_tests', return_value=self.CRATES):

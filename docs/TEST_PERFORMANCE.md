@@ -955,6 +955,19 @@ make no requests are invisible to the comparison. The default comparison
 continues to compare request counts for common readers across different
 suites. See [the two controlled differences](journal/2026-12-16-item-5278.md).
 
+### Release failures and incomplete reports (item 5279)
+
+The release step attempts both reports independently. A malformed audit
+row identifies the file and line. No requests means coverage is unobserved.
+If one report fails, check the other for results already written by the
+child. A report error stops a successful child from advancing and preserves
+an existing child failure, including a cargo 101 under lane review.
+
+In either JSON file, `release_completed` describes the child's successful
+exit. A zero exit with a named failure, a positive failed count or a
+`FAILED` binary still stops the gate before the clock. See the
+[controlled failures and replay checks](journal/2026-12-16-item-5279.md).
+
 ### Queue history reads
 
 The ledger guard reads every historical QUEUE body through one streaming

@@ -205,11 +205,16 @@ def summarize_requests(directory, *, release_completed):
     requests = 0
     for path in sorted(Path(directory).glob('*.tsv')):
         with path.open() as stream:
-            for line in stream:
+            for number, line in enumerate(stream, 1):
                 columns = line.rstrip('\n').split('\t')
                 if not line.endswith('\n') or len(columns) != 3 or columns[0] not in ('0', '1'):
-                    raise ValueError(f'malformed fixture audit: {path}')
-                name, test = (bytes.fromhex(value).decode('utf-8') for value in columns[1:])
+                    raise ValueError(f'malformed fixture audit: {path}:{number}')
+                try:
+                    name, test = (bytes.fromhex(value).decode('utf-8') for value in columns[1:])
+                except ValueError as error:
+                    raise ValueError(f'malformed fixture audit: {path}:{number}') from error
+                if not name or not test:
+                    raise ValueError(f'empty fixture or reader: {path}:{number}')
                 item = fixtures.setdefault(name, {'present_requests': 0, 'missing_requests': 0, 'tests': set()})
                 item['present_requests' if columns[0] == '1' else 'missing_requests'] += 1
                 item['tests'].add(test)
@@ -1739,6 +1744,46 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False):
     print('Clock: green beside load', flush=True)
 
 
+def _release_reports(audit_dir, report_dir, log, completed):
+    """Save both reports even if one source or destination is unusable."""
+    audit_error = None
+    try:
+        summary = summarize_requests(audit_dir, release_completed=completed)
+        output = report_dir / 'fixture-coverage.json'
+        coverage = (json.dumps(summary, indent=2) + '\n').encode()
+        output.write_bytes(coverage)
+        print(f"Fixture audit: {summary['observed_requests']} requests, "
+              f"{summary['missing_fixtures']} missing fixtures; {output}", flush=True)
+        print(f"Fixture SHA-256: {hashlib.sha256(coverage).hexdigest()}", flush=True)
+        for row in summary['fixtures']:
+            if row['missing_requests']:
+                print(f"  missing: {row['name']}", flush=True)
+        if not summary['coverage_observed']:
+            print('Fixture coverage is unobserved: no requests recorded', flush=True)
+    except (OSError, ValueError) as error:
+        print(f'Fixture audit failed: {error}', flush=True)
+        audit_error = error
+
+    try:
+        tests = summarize_tests(log, release_completed=completed) \
+            if Path(log).is_file() else \
+            {'schema': 1, 'release_completed': completed, 'binaries': [],
+             'failed_tests': [], 'binaries_failed': 0}
+        (report_dir / 'test-summary.json').write_text(json.dumps(tests, indent=2) + '\n')
+        print('Test summary: ' + ('; '.join(
+            f"{row['name']} {row['result']} {row['passed']} passed"
+            + (f" / {row['failed']} failed" if row['failed'] else '')
+            for row in tests['binaries']) or 'no test result observed'), flush=True)
+        for name in tests['failed_tests']:
+            print(f"  failed: {name}", flush=True)
+    except (OSError, ValueError) as error:
+        print(f'Test summary failed: {error}', flush=True)
+        raise
+    if audit_error is not None:
+        raise audit_error
+    return summary, tests
+
+
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
                lane=False, word=(), seconds=None, verdicts=None):
     for command in commands:
@@ -1775,27 +1820,17 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             if seconds is not None:
                 seconds.append(time.monotonic() - began)
             if is_release:
-                summary = summarize_requests(audit_dir, release_completed=completed)
-                output = report_dir / 'fixture-coverage.json'
-                coverage = (json.dumps(summary, indent=2) + '\n').encode()
-                output.write_bytes(coverage)
-                print(f"Fixture audit: {summary['observed_requests']} requests, "
-                      f"{summary['missing_fixtures']} missing fixtures; {output}", flush=True)
-                print(f"Fixture SHA-256: {hashlib.sha256(coverage).hexdigest()}", flush=True)
-                for row in summary['fixtures']:
-                    if row['missing_requests']:
-                        print(f"  missing: {row['name']}", flush=True)
-                tests = summarize_tests(extra['log'], release_completed=completed) \
-                    if Path(extra['log']).is_file() else \
-                    {'schema': 1, 'release_completed': completed, 'binaries': [],
-                     'failed_tests': [], 'binaries_failed': 0}
-                (report_dir / 'test-summary.json').write_text(json.dumps(tests, indent=2) + '\n')
-                print('Test summary: ' + ('; '.join(
-                    f"{row['name']} {row['result']} {row['passed']} passed"
-                    + (f" / {row['failed']} failed" if row['failed'] else '')
-                    for row in tests['binaries']) or 'no test result observed'), flush=True)
-                for name in tests['failed_tests']:
-                    print(f"  failed: {name}", flush=True)
+                try:
+                    summary, tests = _release_reports(audit_dir, report_dir, extra['log'], completed)
+                except (OSError, ValueError) as error:
+                    # Report errors stop a successful run. A failed child
+                    # stays the primary failure, even on a lane that would
+                    # otherwise consider forgiving cargo exit 101.
+                    if completed:
+                        raise
+                    if held is not None:
+                        raise held from error
+                    # A child exception already in flight resumes here.
         if held is not None:
             census = None
             if any(name.endswith(CENSUS_PIN) for name in tests['failed_tests']):
@@ -1811,6 +1846,9 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
                 raise ValueError('release produced no fixture audit; coverage is unobserved')
             if not tests['binaries']:
                 raise ValueError('release printed no test result; the suite is unobserved')
+            if completed and (tests['failed_tests'] or tests['binaries_failed']
+                              or any(row['result'] == 'FAILED' for row in tests['binaries'])):
+                raise ValueError('release exited successfully but reported failures; see test-summary.json')
             if require_fixtures and summary['missing_fixtures']:
                 raise ValueError('requested fixtures are missing; see fixture-coverage.json')
             if word and (missed := unmatched_filters(extra['log'], word)):
