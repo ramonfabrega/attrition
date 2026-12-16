@@ -51468,6 +51468,7 @@ killed. Nobody clicked Ignore (the driver's word of 2026-12-15).
 **What it holds**: scored off take 2's partial trace to 22,819 (`score_recording` through `compare_until`, a scratch
 of the detach check, not committed): walls whole to 22,820 states, units and groups part on 10,979, before the war's
 first round. Pinned as found by item 5256 (`TWENTY_EIGHTH_SCORES[1]`, `last` 22,819); the score test skips the row.
+**Superseded by run2481** (item 5273): row 36 taken again with the report ignored, to 24,000.
 
 ## run2474 — parity held out, twenty-eighth, row 56 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
 
@@ -51599,3 +51600,24 @@ take: item 5254's line (`~/Library/Caches/attrition/gates/item-5271/take.sh`) on
   `1/2054` takes the Stealth Bomber `5/165` as its near target in ours alone (`near_o` 165 against −1). Item 5271's
   (§150). With the arm built, 0 ranges differ on 22745 to 24000.
 - Filed with `filerun.py run2480 heldout27-row026-ranges22743` (linked).
+
+## run2481 — parity held out, twenty-eighth, row 36's file to 24,000 with the `broken replay` report ignored and every parted line's ranges from 10975 (2026-12-16, item 5273, `att-5273`)
+
+`docs/journal/2026-12-16-item-5273.md`, `docs/RECGAME.md` §152, DECISIONS 188 §4. The file:
+`~/ron-golden/recordings/item5256-row036-24000.rcx` (run2473's). The take
+(`~/Library/Caches/attrition/gates/item-5273/take.sh`): item 5271's line with `--tracer-def RON_IGNORE_BROKEN_REPLAY`,
+`RNG_MASK=0xffbu` (every line but walls, the one whole), `RNG_FROM=10975`, `--end-frame 24000 --allow-early-end
+--stall-seconds 600`, `RON_LANE_WAIT=3600`. `away.sh` exited 0 before the launch.
+
+- **The run**: pool lane 1, launched 12:45:56 −05:00, `waitrun.sh` exit 0 at 13:15:02, `success` true, relaunched:
+  none, page faults 0. Map 18. Disk 179 GB free before, 150 after the game.
+- **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to 1, both sites
+  matching; one null slot skipped, on 22,819, `who` 0, `o` 213, index 35; at detach the byte 1, the count 1.
+- `rontrace.ranges` 21,471,107,760 bytes in 20 pieces, SHA-256
+  `5cab8b72e691883ad58926fc3a9718a3e8ef15b7e6270dd4f3b8ed8503e4dd52`, 20.00 GiB on disk before the compression and
+  2.78 GiB after: 5,294 sets on trace frames 10,975 to 16,205, stopped at the 20 GiB cap. `rontrace.log`
+  7,471,617,344 bytes, and its sums file 23,352,608.
+- **Against run2473's take 2** (`takes_agree.py`): every frame to 22,818 agrees; 22,819 parts, the report's frame.
+- **Scored**: 24,001 states, walls whole, the first partings run2473's partial score had (units and groups 10,979).
+  Pinned as found (`TWENTY_EIGHTH_SCORES[1]`, `last` none).
+- Filed with `filerun.py run2481 heldout28-row036-24000-ranges10975` (linked); compressed by `archive_compress.py`.

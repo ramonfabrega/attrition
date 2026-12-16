@@ -1404,9 +1404,9 @@ pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
 /// **The twenty-eighth's pins**, row for row with [`TWENTY_EIGHTH_ROWS`]:
 /// `None` while a row is untaken (item 5256's declaration). Row 16 pinned
 /// as found by item 5256 (run2472, whole, its 67 war packages included);
-/// row 36 pinned as found to 22,819, where both its takes stopped on the
-/// original's `broken replay` box (the driver's word of 2026-12-15;
-/// `docs/RECGAME.md` §135); rows 56 to 156 pinned as found by item 5256
+/// row 36 pinned as found by item 5273 (run2481, to 24,000, its take with
+/// the original's `broken replay` report ignored; `docs/RECGAME.md` §152,
+/// where run2473's takes stopped on 22,819, §135); rows 56 to 156 pinned as found by item 5256
 /// (runs 2474 to 2479), all whole.
 /// The `// runNNNN: row R` line over each entry is what `repin_held.py`
 /// keys on, by its run (`REPLAYED`): the tenth battery's table holds the
@@ -1425,21 +1425,16 @@ pub(crate) const TWENTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         },
         moved: None,
     }),
-    // run2473: row 36
-    // As found 2026-12-15, the take ended by the original's refusal on 22,819:
-    // `CommandPackage::process_group --- broken replay` (`process_group@0094a0c0`'s
-    // playback arm, a group naming a null slot) on round 38's march. Both takes
-    // stopped there and are kept at
-    // ~/Library/Caches/attrition/gates/item-5256/ as `run2473-take1-hung22819`
-    // and `run2473-take2-broken-replay-22819`, so no run2473 stands: this pin is scored
-    // off take 2's partial trace (`score_recording`, `compare_until` 22,819), and
-    // the test skips the row.
+    // run2481: row 36
+    // As found 2026-12-16 on run2481 (item 5273, `docs/RECGAME.md` §152), taken with
+    // `RON_IGNORE_BROKEN_REPLAY`: the original's playback arm skipped one null slot
+    // on 22,819 (who 0, o 213) where run2473's two takes stopped on its box.
     Some(super::held_out::FirstScore {
-        last: Some(22819),
+        last: None,
         found: super::held_out::Score {
-            states: 22820,
+            states: 24001,
             agreed: [
-                10979, 10990, 22820, 10980, 11525, 10979, 10980, 10997, 10983, 22663, 11097, 10980,
+                10979, 10990, 24001, 10980, 11525, 10979, 10980, 10997, 10983, 23844, 11097, 10980,
             ],
             first: &[
                 ("units", (10979, Some(3801746373), 3037665704)),
@@ -1537,12 +1532,16 @@ pub(crate) const TWENTY_EIGHTH_LINE: (usize, usize) =
 /// from its declaration, so the fold, the seam walk, the game-end walk, the
 /// as-found strata, the open line and `tools/repin_held.py` (residue 16 by
 /// run) read it as they read the twenty-seven. Item 5256 mints every file;
-/// row `k` is `run2472 + k`.
+/// row `k` is `run2472 + k`, row 36 excepted (run2481, item 5273).
 pub(crate) const TWENTY_EIGHTH: super::held_out::Battery = super::held_out::Battery {
     label: "Parity held out, twenty-eighth",
     item: 5256,
     run: 2472,
-    runs: &[],
+    // Row 36 is run2481, a take with `RON_IGNORE_BROKEN_REPLAY` (item 5273,
+    // `docs/RECGAME.md` §152): run2473's two takes stopped on 22,819 behind
+    // the original's `broken replay` box, and run2481 agrees with take 2's
+    // sums on every frame to 22,818.
+    runs: &[2472, 2481, 2474, 2475, 2476, 2477, 2478, 2479],
     items: &[],
     table: &HELD_OUT_TWENTY_EIGHTH,
     scores: &TWENTY_EIGHTH_SCORES,

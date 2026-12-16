@@ -195,8 +195,11 @@
 /// (0, 1, -1, 0). Row 36 (run2473) is pinned to 22,819, where the original
 /// refused the replay (`CommandPackage::process_group --- broken replay`),
 /// not where its game ended; ours is not over there (0, 0, -1, -1).
+/// Item 5273 (`docs/RECGAME.md` §152): (114, 115) -> (114, 114). Row 36 is
+/// run2481, taken with the report ignored to 24,000, so it is no row the
+/// original closes; run2473 leaves `ENDS`.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (114, 115);
+pub(crate) const GAME_END: (usize, usize) = (114, 114);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -322,7 +325,6 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2461, 0, 1, -1, 0),
     (2463, 0, 1, -1, 0),
     (2464, 0, 1, -1, 0),
-    (2473, 0, 0, -1, -1),
     (2474, 0, 1, -1, 0),
     (2475, 0, 1, -1, 0),
     (2476, 0, 1, -1, 0),
