@@ -1421,23 +1421,19 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // is the slot's, never the health's; the Cruiser `3/209` keeps its
         // site `2/2076` on tick 7772): units and guys 7773 -> 8026, world
         // 8027, builds 8033, the rest 8101 or later; items whole.
+        // Item 5269 (`docs/RECGAME.md` §148: the chase review takes its
+        // action by `update_action` on the phase, before the leader test;
+        // `2/7` keeps its leg to (9336, 22248) on tick 8025): units and
+        // guys 8026 -> 22775 and 22776, builds 8033 -> 22747 (the first
+        // parting), the rest 22776 or later; the two whole lines stand.
+        // Item 5271 (`docs/RECGAME.md` §150: a Stealth Bomber is no ground
+        // searcher's target, `valid_target_const`'s `is(0x132)` arm; the
+        // SAM Installation `1/2054` never takes `5/165` on tick 22746):
+        // builds 22747, units 22775 and the rest -> 24001, the row whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                8026, 8116, 24001, 8129, 8145, 8107, 8026, 8141, 8176, 24001, 8562, 8027,
-            ],
-            first: &[
-                ("units", (8026, Some(1196721857), 515155362)),
-                ("builds", (8033, Some(392409495), 3944066976)),
-                ("ammo", (8129, Some(1763731059), 384329800)),
-                ("deaths", (8145, Some(3634984947), 3384834034)),
-                ("groups", (8101, Some(3896625627), 1285736922)),
-                ("guys", (8026, Some(3717336107), 1201605477)),
-                ("leaders", (8141, Some(3426714353), 1667531504)),
-                ("cities", (8176, Some(823826046), 1131386495)),
-                ("goods", (8451, Some(4149435786), 3486211456)),
-                ("world", (8027, Some(3970642280), 3973394792)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
@@ -1564,24 +1560,20 @@ pub(crate) const TWENTY_SEVENTH_SCORES: [Option<super::held_out::FirstScore>; 8]
         // who=3's `3/56`, out of fuel with no base, draws (theirs' 40th game
         // draw) and then dies; ours killed it first and ran one draw early.
         // Groups 5533 -> 10219 (record 323 kept in ours); units 5529 -> 10409.
+        // Item 5268 (`docs/RECGAME.md` §147): `push_group`'s kill takes the
+        // member off the seat on its index that lists it. On 10218 who=5's
+        // `5/129` (TI 58), alone on record 323, is pushed onto 322; ours'
+        // kill asked army 1's empty seat on index 3 and kept 323 `num` 1.
+        // Groups 10219 -> 10410.
+        // Item 5270 (`docs/RECGAME.md` §149): a taken capital disbands its
+        // loser's unfinished Senates (`City::capture`'s `is(0x1b6)` walk).
+        // On 10408 who=2 takes who=4's capital `4/2000`; theirs disbands
+        // `4/2019` (TI 438, 33,900 of 45,000 built) and its builder `4/47`
+        // pops its head. Every line 10409 -> whole (24,001).
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                10409, 10409, 24001, 10753, 10945, 10219, 10409, 10409, 10439, 23965, 10667, 10409,
-            ],
-            first: &[
-                ("units", (10409, Some(2180352583), 3221260501)),
-                ("builds", (10409, Some(2962459978), 3671877968)),
-                ("ammo", (10409, Some(2347113757), 2934842783)),
-                ("deaths", (10416, Some(1338746096), 1064019183)),
-                ("groups", (10219, Some(2590098925), 573620759)),
-                ("guys", (10409, Some(3800876335), 3997877500)),
-                ("leaders", (10409, Some(1455206867), 2805183030)),
-                ("cities", (10433, Some(3689089324), 2178484514)),
-                ("items", (12479, Some(1165952196), 1177486540)),
-                ("goods", (10454, Some(712726701), 2699843677)),
-                ("world", (10409, Some(2351721228), 1317756621)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

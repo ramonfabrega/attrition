@@ -51582,3 +51582,20 @@ The take: item 5245's line with `~/ron-golden/run2479` and `--stall-seconds 600`
   175,093,312 bytes, SHA-256 `53a9ea78560a6df2ad0888d92cca5965c655664d00f406478606ed02700a96cd`.
 
 **What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+## run2480 — parity held out, twenty-seventh, row 26's file to the original's close with every parted line's ranges from 22743 (2026-12-15, item 5271, `att-5271`)
+
+`docs/journal/2026-12-15-item-5271.md`, `docs/RECGAME.md` §150. **What the disk could not answer**: run2467's ranges
+stop at 10195 and run2458 holds row 26's sums alone, so the first parting on 22,747 (builds) had no range on disk. The
+take: item 5254's line (`~/Library/Caches/attrition/gates/item-5271/take.sh`) on `item5245-row026-24000.rcx` with
+`RNG_FROM=22743`, `RNG_MASK=0xdfb` (the scorer's `one take for every parted line`), `--end-frame 24000
+--allow-early-end --stall-seconds 600`, `RON_LANE_WAIT=3600`, under `nohup`. `away.sh` exited 0 before the launch.
+
+- **The run**: pool lane 2, launched 15:52:44 −05:00, `waitrun.sh` exit 0 at 16:32:14, `success` true, relaunched:
+  none, page faults 0. Map 18. Disk 196 GB free before, 171 after the game.
+- `rontrace.ranges` 6,235,647,188 bytes in 6 pieces, SHA-256
+  `179290a274ea515193a27b155cf8ed609358db8dfe1c787c7610cd7ff949bd0b`, 5.81 GiB on disk before the compression and
+  0.88 GiB after. `rontrace.log` 8,071,924,192 bytes, and its sums file 23,343,296.
+- **Printed** (`print_ranges … item5245-row026-24000.rcx run2480/map-18 22745 22748`): on 22747 the SAM Installation
+  `1/2054` takes the Stealth Bomber `5/165` as its near target in ours alone (`near_o` 165 against −1). Item 5271's
+  (§150). With the arm built, 0 ranges differ on 22745 to 24000.
+- Filed with `filerun.py run2480 heldout27-row026-ranges22743` (linked).

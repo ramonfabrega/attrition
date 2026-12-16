@@ -873,22 +873,33 @@ impl Sim {
         let Some(Body::Move(m)) = self.current_order(u).map(|o| o.body) else {
             return;
         };
-        // `Unit::work:187-195`: a group order's head is reviewed only by the
-        // member its `+0x94` record names, the group's leader (item 3939,
-        // `docs/GOLDEN.md` §171).
-        if m.group.is_some_and(|gm| gm.leader != u)
-            || self.units[u].phase(frame).rem_euclid(16) != 0
-        {
+        if self.units[u].phase(frame).rem_euclid(16) != 0 {
             return;
         }
+        // **The action is `update_action`'s, taken on the phase and before
+        // the leader test** (item 5269, `docs/RECGAME.md` §148;
+        // `Unit::work@0060d180:161`–`:168`): the call rewrites `orders_x/y`
+        // to the end of the transit legs, so the range test below reads the
+        // leg's end and never a point the list has since moved past. Row 26
+        // of the twenty-seventh's `2/7` on 8026, unloaded with `orders_pos`
+        // still at the unloading point, re-moved where theirs kept its leg.
         // `action->vt+0x20() != 0` is "this order can be an action", which
-        // [`Self::action_of`] has already answered; `!= 9` excludes
-        // `AWAIT_BOARD`, which this crate never puts under a move.
-        let Some(a) = self.action_of(u) else { return };
+        // the walk's non-transit answer is; `!= 9` excludes `AWAIT_BOARD`,
+        // which this crate never puts under a move.
+        let Some(a) = self.update_action(u) else {
+            return;
+        };
         match self.units[u].orders[a].body {
-            Body::Guard(_) if self.units[u].phase(frame).rem_euclid(64) == 0 => {
-                self.repath(u);
+            // The guard's arm sits outside the leader test (`:172`–`:182`).
+            Body::Guard(_) => {
+                if self.units[u].phase(frame).rem_euclid(64) == 0 {
+                    self.repath(u);
+                }
             }
+            // `Unit::work:187-195`: a group order's head is reviewed only by
+            // the member its `+0x94` record names, the group's leader (item
+            // 3939, `docs/GOLDEN.md` §171).
+            _ if m.group.is_some_and(|gm| gm.leader != u) => {}
             // The attack, the follow, the garrison and the cast arms are one
             // function in the original, `Unit::check_target_path@005e22d0`,
             // whose arm is picked by the action's type

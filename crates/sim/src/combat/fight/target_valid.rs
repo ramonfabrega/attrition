@@ -437,10 +437,9 @@ impl Sim {
             // 623; this crate's searcher took it and rolled.
             //
             // SEAM: a building searcher's arm (`+0xb8` the base `is`, so
-            // the type's vslot `+0x60`) keeps "ranged and not a missile";
-            // and `0064756b`'s `is(0x132)` arm, which refuses a non-air
-            // searcher that cannot carry aircraft, is not built. No capture
-            // reaches either.
+            // the type's vslot `+0x60`) keeps "ranged and not a missile".
+            // No capture reaches it. (`0064756b`'s `is(0x132)` arm is built
+            // below, item 5271.)
             if let (Obj::Unit(a), Obj::Unit(t)) = (attacker, target)
                 && self.is_helicopter(t)
                 && (self.is_siege_unit(a)
@@ -450,6 +449,24 @@ impl Sim {
                             .flag(crate::ai::ai_load::uflags::TANK)
                     })
                     || self.is_bomber(a))
+            {
+                return false;
+            }
+            // **A Stealth Bomber is no ground searcher's target** (item
+            // 5271, `docs/RECGAME.md` §150; `valid_target_const@006472c0`,
+            // the decompile's lines 111–120, the listing's `0064756b`): on
+            // a non-helicopter air target that answers `is(0x132, 0)` —
+            // the Stealth Bomber's line, non-strict, as `is(0x130)` is
+            // the Bomber's — a searcher whose own type's `domain`
+            // (`+0x218`) is not 2 and that cannot `can_carry(AIR)` is
+            // refused. Row 26's SAM Installation `1/2054` (type 525)
+            // never takes the Stealth Bomber `5/165` (TI 306, air) on
+            // run2480's 22747, where ours wrote `near_o` 165.
+            if let Obj::Unit(t) = target
+                && !self.is_helicopter(t)
+                && self.air_line_is(t, crate::air::STEALTHBOMBER)
+                && !matches!(ap.domain, Domain::Air)
+                && !self.object_can_carry_air(attacker)
             {
                 return false;
             }
@@ -602,6 +619,20 @@ impl Sim {
             self.was_seen_fog(fx, fy, who)
         } else {
             self.was_really_seen_fog(fx, fy, who)
+        }
+    }
+
+    /// `ObjectData::can_carry@00646c40(this, AIR)`: `is(AIRBASE, 1) ||
+    /// is(AIRCRAFTCARRIER, 1) || is(MISSILESILO, 1)`. A unit answers by
+    /// its type ([`Sim::unit_can_carry_air`]); a building by its line's
+    /// Airbase or Missile Silo (item 5271).
+    pub(crate) fn object_can_carry_air(&self, o: Obj) -> bool {
+        match o {
+            Obj::Unit(u) => self.unit_can_carry_air(u),
+            Obj::Building(b) => {
+                self.building_is(b, crate::cities::build::Ident::Airbase)
+                    || self.building_is(b, crate::cities::build::Ident::MissileSilo)
+            }
         }
     }
 

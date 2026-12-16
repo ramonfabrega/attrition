@@ -4758,6 +4758,69 @@ fn a_fleeing_target_re_aims_the_chase_on_the_review_s_phase() {
     );
 }
 
+/// **The review reads the leg's end, not a stale `orders_pos`** (item
+/// 5269, `docs/RECGAME.md` §148; `Unit::work@0060d180:161`–`:168`): the
+/// review takes its action by `update_action`, on the phase and before
+/// the leader test, so `orders_x/orders_y` are the transit leg's end when
+/// `check_target_path` asks the range from them. Row 26 of the
+/// twenty-seventh's `2/7` on 8026 came out of `2/63` with `orders_pos`
+/// still at the unloading point and re-moved where theirs kept its leg.
+///
+/// The fleeing target's chase, its leg ending in reach, with `orders_pos`
+/// written back to where the chaser stands (twelve tiles, out of reach):
+/// the leg stands. Made to fail on purpose by taking the action through
+/// `action_of`, as this crate did: the chase re-aims from the stale point.
+#[test]
+fn the_review_asks_the_range_from_the_leg_s_end_not_a_stale_orders_pos() {
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(30 * 0x300 + 0x198, 30 * 0x300 + 0x198);
+    let foe = put(&mut sim, 0, ty, at);
+    let me = put(&mut sim, 1, ty, Pos::new(at.x + 12 * 0xc0, at.y));
+    let near = Pos::new(at.x + 3 * 0xc0, at.y);
+    let away = crate::movement::find_angle(at.x - sim.units[me].pos.x, 0);
+    let on = 16 - i64::from(sim.units[me].index);
+    sim.add_move_order(
+        foe,
+        Pos::new(at.x - 20 * 0xc0, at.y),
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::New,
+        false,
+    );
+    sim.units[foe].movement.heading = away;
+    sim.add_attack_order(
+        me,
+        Obj::Unit(foe),
+        crate::orders::QueuePos::First,
+        false,
+        true,
+    );
+    sim.add_move_order(
+        me,
+        near,
+        crate::orders::MoveKind::MoveTo,
+        crate::orders::QueuePos::First,
+        false,
+    );
+    assert_eq!(sim.units[me].orders_pos, near, "the enqueue's own update");
+    for (stale, frame, keeps, why) in [
+        (sim.units[me].pos, on, true, "a stale point on the phase"),
+        (near, on, true, "a fresh point on the phase"),
+    ] {
+        let mut s = sim.clone();
+        s.units[me].orders_pos = stale;
+        assert!(
+            !s.is_in_range_at(Obj::Unit(me), sim.units[me].pos, Obj::Unit(foe)),
+            "the chaser stands out of reach"
+        );
+        s.work(me, frame);
+        let leg = s.units[me].orders.iter().find_map(|o| match o.body {
+            crate::orders::Body::Move(m) => Some(m.dest),
+            _ => None,
+        });
+        assert_eq!(leg == Some(near), keeps, "{why}: the leg is {leg:?}");
+    }
+}
+
 /// **A dead target is re-aimed at** (`check_target_path@005e22d0`,
 /// `5e2429`–`5e242e`; `docs/COMBAT.md` §76). The slot's vslot `+0x8`
 /// is `SubObjectData::is_active`, and a dead target's `je 5e24e8`
@@ -5148,6 +5211,80 @@ fn an_aircraft_takes_no_aircraft_it_cannot_reach() {
     let flak = put(&mut sim, 0, flak_ty, Pos::new(0x4000 + 96, y + 384));
     assert!(!sim.valid_target(Obj::Unit(rifle), b));
     assert!(sim.valid_target(Obj::Unit(flak), b));
+}
+
+/// **A Stealth Bomber is no ground searcher's target** (item 5271,
+/// `docs/RECGAME.md` §150; `valid_target_const@006472c0`'s `is(0x132)`
+/// arm at `0064756b`): an air target of the Stealth Bomber's line is
+/// refused to a searcher whose domain is not air and that cannot carry
+/// aircraft, a building as a unit. The same searchers take a Bomber, and
+/// a Fighter takes the Stealth Bomber. Row 26's SAM Installation `1/2054`
+/// (type 525) passes over the Stealth Bomber `5/165` (TI 306) on run2480's
+/// 22747.
+#[test]
+fn a_stealth_bomber_is_no_ground_searcher_s_target() {
+    let (mut sim, _) = at_war();
+    let plane = |attack, max_range, fly_low, masks| crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack,
+            max_range,
+            fly_high: 0,
+            fly_low,
+            uber_size: 1,
+            obj_masks: mask::AIR | masks,
+            domain: Domain::Air,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    };
+    let fighter_ty = sim.add_unit_type(plane(450, 7, 25, mask::ANTI_AIR));
+    let bomber_ty = sim.add_unit_type(plane(430, 3, 10, mask::EXPLOSIVE));
+    let stealth_ty = sim.add_unit_type(plane(430, 3, 10, mask::EXPLOSIVE));
+    // The Stealth Bomber's line, set past `add_unit_type`: the fixture's
+    // tech table is empty, and the type's own tree index answers
+    // `is(0x132, 0)` on its first test.
+    sim.tables.unit_types[stealth_ty].tree = Some(crate::air::STEALTHBOMBER);
+    let flak_ty = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 200,
+            max_range: 14,
+            fly_high: 50,
+            fly_low: 90,
+            uber_size: 1,
+            obj_masks: mask::ANTI_AIR,
+            combat_role: true,
+            ..Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let at = |x| Pos::new(0x4000 + x, 0x4000 + 96);
+    let sam = sim.add_building(0, at(0), 1);
+    sim.buildings[sam].combat = Some(Profile {
+        attack: 200,
+        max_range: 14,
+        fly_high: 50,
+        fly_low: 90,
+        obj_masks: mask::ANTI_AIR,
+        domain: Domain::Land,
+        ..Profile::default()
+    });
+    let askers = [
+        ("the SAM", Obj::Building(sam)),
+        ("the flak", Obj::Unit(put(&mut sim, 0, flak_ty, at(0x40)))),
+        (
+            "the Fighter",
+            Obj::Unit(put(&mut sim, 0, fighter_ty, at(0x80))),
+        ),
+    ];
+    let stealth = Obj::Unit(put(&mut sim, 1, stealth_ty, at(0x300)));
+    let bomber = Obj::Unit(put(&mut sim, 1, bomber_ty, at(0x340)));
+    let takes = |a| [stealth, bomber].map(|t| sim.valid_target_const(a, t));
+    assert_eq!(takes(askers[0].1), [false, true], "{}", askers[0].0);
+    assert_eq!(takes(askers[1].1), [false, true], "{}", askers[1].0);
+    assert_eq!(takes(askers[2].1), [true, true], "{}", askers[2].0);
 }
 
 /// **A plane strafing within `0x900` of its target flies low, and a
