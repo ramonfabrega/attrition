@@ -65,6 +65,16 @@ if [[ -f "$dir/acts.log" && -z "${RON_PASS_TAKES_DRY:-}" ]]; then
   until grep -q '^== after dedup' "$dir/acts.log"; do sleep 30; done
 fi
 
+# **`<pass dir>/tracer-defs`**, one define a line, is carried by every take
+# (the pass of 2026-12-16): a fighting battery's takes carry
+# `RON_IGNORE_BROKEN_REPLAY` (DECISIONS 188 §4), and the twenty-ninth's rows
+# would have stopped on the report's box without it. The pace is the
+# runner's own: a recording's state take plays fast (DECISIONS 189 §1).
+more=()
+if [[ -f "$dir/tracer-defs" ]]; then
+  for d in ${(f)"$(<"$dir/tracer-defs")"}; do [[ -n "$d" ]] && more+=(--tracer-def "$d"); done
+fi
+
 verdict=0
 while IFS=$'\t' read -r run rcx end word; do
   [[ -z "$run" || "$run" == \#* ]] && continue
@@ -92,7 +102,7 @@ while IFS=$'\t' read -r run rcx end word; do
   line=(zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh "$golden/$run"
         --recording "$golden/recordings/$rcx" --end-frame "$end" --allow-early-end --cover cover=1 --log-window 0 31
         --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
-        --tracer-def "RNG_FROM=$(( word - 4 ))" --timeout 3600 --stall-seconds 120)
+        --tracer-def "RNG_FROM=$(( word - 4 ))" $more --timeout 3600 --stall-seconds 120)
   print "== $run $rcx end $end from $(( word - 4 )) $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
   # The capture files its own take here, with no `filerun.py` after it, so
   # the record is split and compressed by this script: runs 2455 and 2456

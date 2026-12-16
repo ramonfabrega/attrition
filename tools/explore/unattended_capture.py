@@ -580,6 +580,48 @@ def refused_tracer_defs(defs):
     return None
 
 
+# **A recording's state take plays at the original's own Very Fast**
+# (DECISIONS 189 §1; Ramon, 2026-12-16). A playback is paced by
+# `TurnControl::timings[playback_speed]`, 67 ms a frame at Normal, whatever
+# `!ffwd` says, and every replay take to run2489 ran at about 14 frames a
+# second for it. `RON_FAST_PLAYBACK` sets the speed the replay window's own
+# button sets, and `RON_FAST_PLAYBACK_NO_SCENE` hides the scene: 6.8 to 9.3
+# times the rate on four recordings, each equal to its real-time take on
+# every frame's seed, every checksum record and every draw of the game's
+# RNG (`docs/audit/2026-12-16-fable-pass-twenty-seventh.md`). The take's
+# draw-side functions are not entered, 74 of them on row 141, so a take
+# that wants the scene, a photograph or a render probe says `--pace real`,
+# and any define outside the state take's own leaves the pace real unless
+# `--pace fast` names it.
+STATE_TAKE_DEFS = frozenset({'RON_CHECKSUMS', 'RON_RANGES', 'RNG_MASK', 'RNG_FROM',
+                             'RON_IGNORE_BROKEN_REPLAY', 'RON_FAST_PLAYBACK',
+                             'RON_FAST_PLAYBACK_NO_SCENE', 'RON_FAST_PLAYBACK_SUMS_ONLY'})
+
+
+def paced(pace, recording, defs, callwin):
+    """The take's pace, tracer defines and call window as the take runs:
+    `(pace, defs, callwin)`. `pace` None is the default: fast for a
+    recording whose defines are a state take's and include the checksums,
+    real for everything else. A fast take with no `--callwin` closes the
+    call proxies' window (`1-0`): no reader of a state take reads a call
+    record, and the window was 23.4 million records of row 141's log.
+    Raises ValueError on `--pace fast` with no recording."""
+    defs = list(defs or [])
+    names = {d.split('=', 1)[0] for d in defs}
+    if pace is None:
+        pace = ('fast' if recording is not None and 'RON_CHECKSUMS' in names
+                and names <= STATE_TAKE_DEFS else 'real')
+    if pace == 'real':
+        return 'real', defs, callwin
+    if recording is None:
+        raise ValueError('--pace fast is a playback\'s: the speed it sets is read only when a recording plays')
+    if 'RON_FAST_PLAYBACK' not in names:
+        defs.append('RON_FAST_PLAYBACK')
+    if 'RON_FAST_PLAYBACK_NO_SCENE' not in names and 'RON_HIDE_SCENE' not in names:
+        defs.append('RON_FAST_PLAYBACK_NO_SCENE')
+    return 'fast', defs, (list(callwin) if callwin else [1, 0])
+
+
 # A ranges record's raw size while its game plays, by the takes on disk:
 # run1799 13.1 GB to 12,000, run1797 6.3 GB to 6,084, run1844 22 GB to
 # 19,001. Filing splits and compresses it to about a seventh.
@@ -962,6 +1004,7 @@ def capture(args, output, style, run=None):
                             'console_log': getattr(args, 'console_log', None),
                             'dumptime': getattr(args, 'dumptime', None),
                             'tracer_defs': getattr(args, 'tracer_defs', None),
+                            'pace': getattr(args, 'pace', None),
                             'data_overrides': [[rel, str(path), hashlib.sha256(Path(path).read_bytes()).hexdigest()]
                                                for rel, path in getattr(args, 'data_overrides', None) or ()],
                             'rontrace.cmd': (output/'rontrace.cmd').read_text().splitlines()
@@ -1539,6 +1582,10 @@ def parser():
                     help='sim-frames the call proxies log over; default 0-END')
     ap.add_argument('--tracer-def', action='append', dest='tracer_defs', metavar='NAME',
                     help='extra tracer.c define, repeatable (e.g. RON_TARGET_PROBE)')
+    ap.add_argument('--pace', choices=('fast', 'real'),
+                    help='a recording\'s playback speed: fast is the original\'s Very Fast with the scene hidden '
+                         'and the call window closed; default: fast for a recording\'s state take (RON_CHECKSUMS '
+                         'and its own defines alone), real otherwise (DECISIONS 189 §1)')
     ap.add_argument('--data-override', action='append', dest='data_overrides', metavar='REL=FILE',
                     type=data_override_arg,
                     help='item 4272: this take reads FILE where the install has REL (e.g. '
@@ -1608,6 +1655,10 @@ def main():
         if why:
             ap.error(why)
         args.maps = [recording_map]
+    try:
+        args.pace, args.tracer_defs, args.callwin = paced(args.pace, args.recording, args.tracer_defs, args.callwin)
+    except ValueError as exc:
+        ap.error(str(exc))
     args.maps=tuple(args.maps or (14,18))
     settle_timeout(args)
     signal.signal(signal.SIGTERM, interrupted)

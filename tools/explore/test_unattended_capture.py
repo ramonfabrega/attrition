@@ -608,6 +608,28 @@ class RunnerTest(unittest.TestCase):
         self.assertIn('--detail', why)
         self.assertIn('run830', why)
 
+    def test_a_recording_s_state_take_is_fast_and_everything_else_is_real(self):
+        # DECISIONS 189 §1: the default is fast only for a recording whose
+        # defines are a state take's own; a define outside them, no recording
+        # or no checksums leaves the take as every take to run2489 ran.
+        rcx = Path('/r/game.rcx')
+        fast = ['RON_FAST_PLAYBACK', 'RON_FAST_PLAYBACK_NO_SCENE']
+        self.assertEqual(runner.paced(None, rcx, ['RON_CHECKSUMS'], None),
+                         ('fast', ['RON_CHECKSUMS'] + fast, [1, 0]))
+        ranges = ['RON_CHECKSUMS', 'RON_RANGES', 'RNG_MASK=0xfff', 'RNG_FROM=7373', 'RON_IGNORE_BROKEN_REPLAY']
+        self.assertEqual(runner.paced(None, rcx, ranges, [0, 24000]), ('fast', ranges + fast, [0, 24000]))
+        for defs in (None, [], ['RON_RANGES'], ['RON_CHECKSUMS', 'RON_CARD_PROBE'], ['RON_CHECKSUMS', 'RON_HIDE_SCENE']):
+            self.assertEqual(runner.paced(None, rcx, defs, None), ('real', list(defs or []), None), defs)
+        self.assertEqual(runner.paced(None, None, ['RON_CHECKSUMS'], None), ('real', ['RON_CHECKSUMS'], None))
+        self.assertEqual(runner.paced('real', rcx, ['RON_CHECKSUMS'], None), ('real', ['RON_CHECKSUMS'], None))
+        # Named, it is fast beside any define, and the scene's two hides never meet.
+        self.assertEqual(runner.paced('fast', rcx, ['RON_CHECKSUMS', 'RON_HIDE_SCENE'], None),
+                         ('fast', ['RON_CHECKSUMS', 'RON_HIDE_SCENE', 'RON_FAST_PLAYBACK'], [1, 0]))
+        self.assertEqual(runner.paced('fast', rcx, ['RON_FAST_PLAYBACK'], None),
+                         ('fast', fast, [1, 0]))
+        with self.assertRaises(ValueError):
+            runner.paced('fast', None, ['RON_CHECKSUMS'], None)
+
     def test_a_frame_define_without_its_plan_is_refused_before_the_lane(self):
         # Parked 2006, Loop 2054: run810's first take died in the tracer
         # build — `RON_STATE_FRAME` without `RON_STATE_PLAN` — after the lane

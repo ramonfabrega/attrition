@@ -16,9 +16,11 @@ TOOLS = Path(__file__).resolve().parent
 ROW = 'run9001\titem-row034.rcx\t4208\t3444\nrun9002\titem-row097.rcx\t4433\t4183\n'
 
 
-def takes(rows, idle, extra=()):
+def takes(rows, idle, extra=(), defs=None):
     with tempfile.TemporaryDirectory() as tmp:
         Path(tmp, 'takes.tsv').write_text(rows)
+        if defs is not None:
+            Path(tmp, 'tracer-defs').write_text(defs)
         env = dict(os.environ, RON_PASS_TAKES_DRY='1', RON_HID_IDLE=str(idle), RON_GOLDEN='/golden')
         done = subprocess.run(['zsh', str(TOOLS / 'pass_takes.sh'), tmp, *extra],
                               env=env, capture_output=True, text=True)
@@ -55,6 +57,15 @@ class ThePassTakes(unittest.TestCase):
         # 2026-12-13: two takes stood 26.7 GiB raw, the disk at 87 GB).
         self.assertIn('tools/trace/split.py --min-age 0 /golden/run9001/map-*/rontrace.ranges', log)
         self.assertEqual(log.count('RNG_MASK=0xfff'), 2)
+
+    def test_the_pass_dir_s_defines_ride_every_take_and_none_rides_without_the_file(self):
+        # The pass of 2026-12-16: a fighting battery's takes carry
+        # RON_IGNORE_BROKEN_REPLAY (DECISIONS 188 §4).
+        code, log = takes(ROW, 20000, defs='RON_IGNORE_BROKEN_REPLAY\n\n')
+        self.assertEqual(code, 0, log)
+        self.assertEqual(log.count('--tracer-def RON_IGNORE_BROKEN_REPLAY --timeout'), 2)
+        code, log = takes(ROW, 20000)
+        self.assertNotIn('RON_IGNORE_BROKEN_REPLAY', log)
 
     def test_nothing_is_launched_while_a_person_is_at_the_machine(self):
         code, log = takes(ROW, 120)

@@ -1981,33 +1981,54 @@ mod tests {
     /// [`held_verdict`](super::super::held_out::held_verdict). A take with
     /// no pin is red, unless it is in flight or another tree's.
     ///
-    /// Four tests of two rows from the declaration, as the nineteenth's
-    /// rows 0 and 20 walked 48,002 states in one (item 5126): two games of
-    /// 24,001 states stay under the isolated runner's 1800 s.
+    /// One row a test since the pass of 2026-12-16, as the sixteenth to the
+    /// twenty-eighth stand (`neon/gate-performance`): the gate schedules a
+    /// game a slot, and a row's lane names its own row's test.
     #[test]
-    fn the_twenty_ninth_held_out_games_score_as_pinned_rows_1_and_21() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[0, 1]);
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_1() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[0]);
     }
 
-    /// The second of [`the_twenty_ninth_held_out_games_score_as_pinned_rows_1_and_21`]:
-    /// rows 41 and 61.
+    /// Row 21 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
     #[test]
-    fn the_twenty_ninth_held_out_games_score_as_pinned_rows_41_and_61() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[2, 3]);
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_21() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[1]);
     }
 
-    /// The third of [`the_twenty_ninth_held_out_games_score_as_pinned_rows_1_and_21`]:
-    /// rows 81 and 101.
+    /// Row 41 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
     #[test]
-    fn the_twenty_ninth_held_out_games_score_as_pinned_rows_81_and_101() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[4, 5]);
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_41() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[2]);
     }
 
-    /// The last of [`the_twenty_ninth_held_out_games_score_as_pinned_rows_1_and_21`]:
-    /// rows 121 and 141.
+    /// Row 61 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
     #[test]
-    fn the_twenty_ninth_held_out_games_score_as_pinned_rows_121_and_141() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[6, 7]);
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_61() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[3]);
+    }
+
+    /// Row 81 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
+    #[test]
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_81() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[4]);
+    }
+
+    /// Row 101 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
+    #[test]
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_101() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[5]);
+    }
+
+    /// Row 121 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
+    #[test]
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_121() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[6]);
+    }
+
+    /// Row 141 of [`the_twenty_ninth_held_out_games_score_as_pinned_row_1`]'s eight.
+    #[test]
+    fn the_twenty_ninth_held_out_games_score_as_pinned_row_141() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTY_NINTH, &[7]);
     }
 
     /// **The twenty-ninth's line, from its pins alone**: the games whole now

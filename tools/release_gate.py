@@ -483,6 +483,29 @@ TIER1_CORE_HELD_OUT = (
     'diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26',
 )
 
+# **Every battery's module is classified** (the pass of 2026-12-16): closed, and
+# so left to tier 2 but for its core anchors, or kept whole in tier 1. A module
+# in neither list is kept, the safe side, and `test_release_gate.py` is red on
+# it: a battery that closes is moved to the closed list by the pass that
+# closes it, or tier 1 grows by eight Huge games a battery and nothing says so.
+TIER1_KEPT_HELD_OUT_MODULES = (
+    'held_twenty_eighth',  # the first battery whose human fights
+    'held_twenty_ninth',   # open: 5 of 8 whole as found
+)
+
+
+def held_out_score_modules(root=ROOT):
+    """The `diff::held_*` modules that declare a score test."""
+    return sorted({name.split('::')[1] for name in held_out_score_tests_in_source(root)})
+
+
+def tier1_unclassified(root=ROOT, closed_prefixes=TIER1_CLOSED_HELD_OUT_PREFIXES,
+                       kept=TIER1_KEPT_HELD_OUT_MODULES):
+    """Battery modules neither closed nor kept by name."""
+    closed = {prefix.split('::')[1] for prefix in closed_prefixes}
+    return [m for m in held_out_score_modules(root) if m not in closed and m not in kept]
+
+
 _HELD_SCORE_FN = re.compile(r'fn\s+(the_\w+_held_out_games_score_as_pinned\w*)\s*\(')
 
 
