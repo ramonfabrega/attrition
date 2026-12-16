@@ -1941,31 +1941,52 @@ mod tests {
         }
     }
 
-    /// **The nineteenth's games score as pinned**: each row's file against
-    /// its run's take, every state to the pin's last, held by
-    /// [`held_verdict`](super::super::held_out::held_verdict). A take with
-    /// no pin is red, unless it is in flight or another tree's.
-    ///
-    /// Three tests, as the eighteenth's eight in one walked past the
-    /// isolated runner's 1800 s (item 5103): rows 0 and 20 walk 48,002
-    /// states, rows 40 to 100 33,939, rows 120 and 140 48,002 (item 5126).
+    /// Single-row score pin for row 0 (split for parallel gate scheduling).
     #[test]
-    fn the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[0, 1]);
+    fn the_nineteenth_held_out_games_score_as_pinned_row_0() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[0]);
     }
 
-    /// The second third of [`the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20`]:
-    /// rows 40 to 100.
+    /// Single-row score pin for row 20 (split for parallel gate scheduling).
     #[test]
-    fn the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[2, 3, 4, 5]);
+    fn the_nineteenth_held_out_games_score_as_pinned_row_20() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[1]);
     }
 
-    /// The last third of [`the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20`]:
-    /// rows 120 and 140.
+    /// Single-row score pin for row 40 (split for parallel gate scheduling).
     #[test]
-    fn the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[6, 7]);
+    fn the_nineteenth_held_out_games_score_as_pinned_row_40() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[2]);
+    }
+
+    /// Single-row score pin for row 60 (split for parallel gate scheduling).
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_row_60() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[3]);
+    }
+
+    /// Single-row score pin for row 80 (split for parallel gate scheduling).
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_row_80() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[4]);
+    }
+
+    /// Single-row score pin for row 100 (split for parallel gate scheduling).
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_row_100() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[5]);
+    }
+
+    /// Single-row score pin for row 120 (split for parallel gate scheduling).
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_row_120() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[6]);
+    }
+
+    /// Single-row score pin for row 140 (split for parallel gate scheduling).
+    #[test]
+    fn the_nineteenth_held_out_games_score_as_pinned_row_140() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&NINETEENTH, &[7]);
     }
 
     /// **The nineteenth's line, from its pins alone**: the games whole now

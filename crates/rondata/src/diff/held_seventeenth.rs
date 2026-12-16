@@ -1753,13 +1753,52 @@ mod tests {
         }
     }
 
-    /// **The seventeenth's games score as pinned**: each row's file against
-    /// its run's take, every state to the pin's last, held by
-    /// [`held_verdict`](super::super::held_out::held_verdict). A take with
-    /// no pin is red, unless it is in flight or another tree's.
+    /// Single-row score pin for row 9 (split for parallel gate scheduling).
     #[test]
-    fn the_seventeenth_held_out_games_score_as_pinned() {
-        super::super::held_out::tests::games_score_as_pinned(&SEVENTEENTH);
+    fn the_seventeenth_held_out_games_score_as_pinned_row_9() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[0]);
+    }
+
+    /// Single-row score pin for row 29 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_29() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[1]);
+    }
+
+    /// Single-row score pin for row 49 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_49() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[2]);
+    }
+
+    /// Single-row score pin for row 69 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_69() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[3]);
+    }
+
+    /// Single-row score pin for row 89 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_89() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[4]);
+    }
+
+    /// Single-row score pin for row 109 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_109() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[5]);
+    }
+
+    /// Single-row score pin for row 129 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_129() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[6]);
+    }
+
+    /// Single-row score pin for row 149 (split for parallel gate scheduling).
+    #[test]
+    fn the_seventeenth_held_out_games_score_as_pinned_row_149() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SEVENTEENTH, &[7]);
     }
 
     /// **Row 29's crater holds the heights it moves** (item 5104,

@@ -445,6 +445,75 @@ def is_kept(name, kept=PAPERWORK_GUARDS):
     return any(p in name for p in kept)
 
 
+# Opt-in Tier-1 booking gate (`--tier 1` with `--scope`, default `--tier 2`
+# unchanged): when a scoped booking gate widens on `crates/sim/` or a row list,
+# Tier 1 keeps ALL non-held-out tests (unit, soak, mapgen, golden, 2017 sample,
+# orders recordings, checksum lines, coverage, seams, floors, paperwork guards),
+# ALL newly declared / open batteries (anything outside the closed list below,
+# plus all of the twenty-eighth fighting-human battery), and a curated core
+# subset of closed historical batteries (`TIER1_CORE_HELD_OUT`). All remaining
+# closed historical `score_as_pinned` tests stay in Tier 2 (whole / drain / pass
+# gates). Because the sim is deterministic, any closed-battery regression caught
+# by Tier 2 is trivially bisectable.
+TIER1_CLOSED_HELD_OUT_PREFIXES = (
+    'diff::held_out::tests::',
+    'diff::held_sixteenth::tests::',
+    'diff::held_seventeenth::tests::',
+    'diff::held_eighteenth::tests::',
+    'diff::held_nineteenth::tests::',
+    'diff::held_twentieth::tests::',
+    'diff::held_twenty_first::tests::',
+    'diff::held_twenty_second::tests::',
+    'diff::held_twenty_third::tests::',
+    'diff::held_twenty_fourth::tests::',
+    'diff::held_twenty_fifth::tests::',
+    'diff::held_twenty_sixth::tests::',
+    'diff::held_twenty_seventh::tests::',
+)
+
+TIER1_CORE_HELD_OUT = (
+    # Small-map anchor with scripted human building/researching.
+    'diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned',
+    # Standard-map 4-seat anchor.
+    'diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_29',
+    'diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_109',
+    # Huge 8-seat anchor (the twenty-eighth fighting-human battery stays outside
+    # TIER1_CLOSED_HELD_OUT_PREFIXES so all 8 of its rows always run in Tier 1).
+    'diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_6',
+    'diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26',
+)
+
+_HELD_SCORE_FN = re.compile(r'fn\s+(the_\w+_held_out_games_score_as_pinned\w*)\s*\(')
+
+
+def held_out_score_tests_in_source(root=ROOT):
+    """Exact `diff::held_*::tests::...score_as_pinned...` names declared in
+    source, so split tests are known before a timings refresh."""
+    diff_dir = Path(root) / 'crates/rondata/src/diff'
+    if not diff_dir.is_dir():
+        return set()
+    names = set()
+    for path in sorted(diff_dir.glob('held_*.rs')):
+        mod = path.stem
+        for match in _HELD_SCORE_FN.finditer(path.read_text()):
+            names.add(f'diff::{mod}::tests::{match.group(1)}')
+    return names
+
+
+def tier1_skips(timings, *, root=ROOT, closed_prefixes=TIER1_CLOSED_HELD_OUT_PREFIXES,
+                core=TIER1_CORE_HELD_OUT):
+    """Closed historical `score_as_pinned` tests deferred from a Tier-1 scoped
+    booking gate to Tier 2 (whole / drain / pass). Never skips non-held-out
+    tests, open batteries, or `core` anchors."""
+    candidates = {name for _, name in _timed_rows(timings)} | held_out_score_tests_in_source(root)
+    return sorted(
+        name for name in candidates
+        if 'held_out_games_score_as_pinned' in name
+        and any(name.startswith(prefix) for prefix in closed_prefixes)
+        and not any(c in name for c in core)
+    )
+
+
 def over_budget(seconds, budget):
     """A row a budget leaves: over it, and every row under a zero budget
     (DECISIONS 132), the file's 0.00 rows included."""
@@ -1276,7 +1345,7 @@ def check_whole(*, lane, tests, whole, no_widen):
 def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=run_logged,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
          no_widen=False, whole=False, git=subprocess.run, whole_lock=None, shadow_from=None,
-         library_slots=DEFAULT_LIBRARY_SLOTS):
+         library_slots=DEFAULT_LIBRARY_SLOTS, tier=2):
     # `git` runs the gate's own reads of the tree (`branch_paths`,
     # `base_moved`); the offline cases hand it a fixture so none reads the
     # tree the gate runs in (item 3366).
@@ -1290,6 +1359,10 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         raise ValueError(f'test threads must be one of {WIDTHS}')
     if scope is not None and lane:
         raise ValueError('--scope is the booking gate\'s; a lane gate has --tests and --base')
+    if type(tier) is not int or tier not in (1, 2):
+        raise ValueError('tier must be 1 or 2')
+    if tier == 1 and (lane or whole or scope is None):
+        raise ValueError('--tier 1 requires a scoped booking gate (--scope); whole and lane gates keep tier 2')
     if isolated is None:
         isolated = True
     if type(library_slots) is not int or library_slots not in (DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS):
@@ -1363,6 +1436,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             timings = TIMINGS.read_text()
             skips = lane_skips(timings, tests + (list(SIM_WIDENINGS) if sim_source else []), budget, kept)
             paperwork = lane_paperwork(timings, budget, kept)
+        elif scope is not None and tier == 1 and widened:
+            timings = TIMINGS.read_text()
+            skips = tier1_skips(timings)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
                   f"{SIM_CRATE} touched (Loop 3653)" if sim_left else '')
@@ -1434,7 +1510,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # merges since the last whole one runs the timed tests only when one
         # of them can move a pin; every third landing, and the drain, take
         # the whole gate with no --scope. Forgives nothing, as ever.
-        policy['scope'] = {'base': scope, 'widened': widened, 'skipped': len(skips),
+        policy['scope'] = {'base': scope, 'widened': widened, 'tier': tier, 'skipped': len(skips),
                            'budget_seconds': budget, 'timings': str(TIMINGS.relative_to(ROOT))}
     if lane:
         policy['lane'] = {'tests': tests, 'timings': str(TIMINGS.relative_to(ROOT)), 'no_widen': bool(no_widen),
@@ -1508,12 +1584,18 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     commands += ([release] + ([clock_command()] if clock_step else []) if lane
                  else [merge_pins_command(), release, clock_command()])
     if scope is not None:
-        print((f"Booking gate scoped to {scope}: " +
-               (f"every timed test — a merge touches {len(widened)} path(s) that can move the pins ({widened[0]}"
-                f"{', …' if len(widened) > 1 else ''})"
-                if widened else
-                f"{len(skips)} timed tests left to the next whole gate" +
-                (f"; {scope} is not a ref here, so nothing widened" if touched is None else ''))), flush=True)
+        if widened and tier == 1:
+            print(f"Booking gate scoped to {scope} (tier 1): {len(skips)} closed held-out score tests "
+                  f"left to tier 2 — core held-out, open batteries, and all non-held-out tests kept "
+                  f"(widened on {len(widened)} path(s): {widened[0]}{', …' if len(widened) > 1 else ''})",
+                  flush=True)
+        else:
+            print((f"Booking gate scoped to {scope}: " +
+                   (f"every timed test — a merge touches {len(widened)} path(s) that can move the pins ({widened[0]}"
+                    f"{', …' if len(widened) > 1 else ''})"
+                    if widened else
+                    f"{len(skips)} timed tests left to the next whole gate" +
+                    (f"; {scope} is not a ref here, so nothing widened" if touched is None else ''))), flush=True)
     if lane and whole:
         print("Lane suite: every test, the timed ones included (--whole, a lane whose item moves no "
               "test; Loop 3489); the commander's lines forgiven as on any lane", flush=True)
@@ -2173,6 +2255,10 @@ def main():
     parser.add_argument('--scope', metavar='REF',
                         help='the booking gate\'s: the commit the last green gate ran on (`gate_run.sh … --scope '
                              'last` resolves it); the timed tests run only when a merge since it can move a pin')
+    parser.add_argument('--tier', type=int, choices=(1, 2), default=2,
+                        help='with --scope: tier 1 defers closed historical held-out score tests to tier 2 '
+                             '(whole/drain/pass) while keeping core held-out, open batteries, and all '
+                             'non-held-out tests; default: 2 (full timed suite on widen)')
     parser.add_argument('--shadow-from', type=Path, metavar='REPORT',
                         help='measure an ages-test reuse prediction during a required-fixture scoped gate')
     parser.add_argument('--base', default='worktree-replan-pdb', metavar='REF',
@@ -2187,7 +2273,8 @@ def main():
         gate(args.install, report_dir=args.report_dir, require_fixtures=args.require_fixtures,
              test_threads=args.test_threads, lane=args.lane, tests=args.tests, item=args.item,
              base=args.base, scope=args.scope, isolated=args.isolated, no_widen=args.no_widen,
-             whole=args.whole, shadow_from=args.shadow_from, library_slots=args.library_slots)
+             whole=args.whole, shadow_from=args.shadow_from, library_slots=args.library_slots,
+             tier=args.tier)
     except ValueError as exc:
         parser.error(str(exc))
 

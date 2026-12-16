@@ -1909,13 +1909,52 @@ pub(crate) mod tests {
         }
     }
 
-    /// **The sixteenth's games score as pinned** (items 5080 and 5083):
-    /// each row's file against its run's take, every state to the pin's
-    /// last, held by [`held_verdict`](super::super::held_out::held_verdict).
-    /// A take with no pin is red, unless it is in flight or another tree's.
+    /// Single-row score pin for row 7 (split for parallel gate scheduling).
     #[test]
-    fn the_sixteenth_held_out_games_score_as_pinned() {
-        super::super::held_out::tests::games_score_as_pinned(&SIXTEENTH);
+    fn the_sixteenth_held_out_games_score_as_pinned_row_7() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[0]);
+    }
+
+    /// Single-row score pin for row 27 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_27() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[1]);
+    }
+
+    /// Single-row score pin for row 47 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_47() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[2]);
+    }
+
+    /// Single-row score pin for row 67 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_67() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[3]);
+    }
+
+    /// Single-row score pin for row 87 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_87() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[4]);
+    }
+
+    /// Single-row score pin for row 107 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_107() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[5]);
+    }
+
+    /// Single-row score pin for row 127 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_127() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[6]);
+    }
+
+    /// Single-row score pin for row 147 (split for parallel gate scheduling).
+    #[test]
+    fn the_sixteenth_held_out_games_score_as_pinned_row_147() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&SIXTEENTH, &[7]);
     }
 
     /// **The sixteenth's line, from its pins alone** (item 5083): the
