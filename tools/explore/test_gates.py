@@ -50,6 +50,49 @@ Host load: 5.5 at start, 8.2 at end, on 16 cores
 
 
 class TheTable(unittest.TestCase):
+    def test_minutes_include_the_failed_step_but_no_unreached_step(self):
+        # Direct branch 5276. The release suite ran, then its fixture
+        # audit failed. The clock was never started.
+        partial = ('Gate pid: 5\n'
+                   'Gate minutes: release 99.9, clock 1.0\nGate steps: 2 of 2 ran (release, clock)\n'
+                   'Gate minutes: pins 0.0, offline 0.4, clippy 0.0, fmt 0.1, survey 0.0, guard 1.8, '
+                   'merge pins 0.6, release 20.6; not reached: clock\n'
+                   'Gate steps: 8 of 9 ran (pins, offline, clippy, fmt, survey, guard, merge pins, release); '
+                   'not reached: clock\n')
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-failed.log'
+            path.write_text(partial + 'branch gate exit 2\n')
+            row = gates.row(path)
+            self.assertEqual((row['minutes'], row['release_min'], row['clock_min']), (23.5, 20.6, None))
+            self.assertEqual((row['verdict'], row['exit']), ('red', '2'))
+            self.assertIsNone(row['recorded_start'])
+            path.write_text('Gate tree: /x at abc\nGate start: 1000000 then\n' + partial + 'gate exit 2\n')
+            os.utime(path, (1001500, 1001500))
+            row = gates.row(path)
+            self.assertEqual((row['minutes'], row['release_min']), (25.0, 20.6))
+            path.write_text('Gate minutes: merge pins 1.2; not reached: release, clock\n'
+                            'Gate steps: 1 of 3 ran (merge pins); not reached: release, clock\n')
+            row = gates.row(path)
+            self.assertEqual((row['minutes'], row['release_min'], row['clock_min']), (1.2, None, None))
+
+    def test_a_branch_exit_reports_a_failure_but_cannot_sign_off_a_wrapper_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-branch.log'
+            path.write_text(NARROW + 'branch gate exit 1\n')
+            self.assertEqual(gates.row(path)['verdict'], 'red')
+            path.write_text(GREEN.format(sha='a' * 40, begun=100, second='', end='branch gate exit 0\n'))
+            row = gates.row(path)
+            self.assertEqual(row['verdict'], 'unfinished')
+            self.assertIsNone(row['exit'])
+            self.assertEqual(gates.last_green([row]), [])
+
+    def test_a_missing_timing_line_cannot_borrow_an_offline_tests_minutes(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-legacy.log'
+            path.write_text('Gate minutes: release 99.9\nGate steps: 1 of 1 ran (release)\n'
+                            'Gate steps: 1 of 2 ran (offline); not reached: release\n')
+            self.assertIsNone(gates.row(path)['release_min'])
+
     def test_a_failed_last_step_is_red_even_after_every_step_ran(self):
         # gate-4844: release passed, then the clock failed on its retry.
         with tempfile.TemporaryDirectory() as d:

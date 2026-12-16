@@ -914,6 +914,13 @@ a recorded start, positive requests and zero missing fixtures. A start
 estimated from elapsed minutes or a file timestamp cannot prove that a
 gate began after an archive move. See the [log comparison](journal/2026-12-15-item-5275.md).
 
+The last attempted step contributes its duration even if later steps
+never ran. The table reads the measured prefix of the last timing line
+in the final step block and uses the sum only when there is no recorded
+start. A direct run can append `branch gate exit N` to report its status.
+This line cannot close a wrapper log or make a branch eligible for push
+through the wrapper. See the [timing differential](journal/2026-12-16-item-5277.md).
+
 ### Matching a fixture report to a gate (item 5276)
 
 The gate prints the SHA-256 of the exact bytes written to

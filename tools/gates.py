@@ -34,12 +34,37 @@ def _num(s):
     return None if s in (None, 'n/a') else float(s)
 
 
+def _receipts(lines):
+    """Index receipt lines once. The offline tests also print receipts."""
+    steps = []
+    last = {}
+    prefixes = ('Gate steps: ', 'Gate minutes: ', 'Admission wait: ', 'Host load: ', 'Test summary: ', 'exit ')
+    for i, line in enumerate(lines):
+        if not line.startswith(prefixes):
+            continue
+        if line.startswith('Gate steps: '):
+            if match := re.match(r'Gate steps: (\d+ of \d+) ran(.*)$', line):
+                steps.append((i, match.groups()))
+        elif line.startswith('Gate minutes: '):
+            last['minutes'] = (i, line.removeprefix('Gate minutes: '))
+        elif line.startswith('Test summary: '):
+            last['summary'] = i
+        elif match := re.match(r'Admission wait: ([\d.]+) s over (\d+) leases, longest ([\d.]+) s', line):
+            last['admission'] = match.groups()
+        elif match := re.match(rf'Host load: {NUM} at start, {NUM} at end, on (\d+) cores', line):
+            last['load'] = match.groups()
+        elif match := re.fullmatch(r'exit (\d+)', line):
+            last['exit'] = match[1]
+    return steps, last
+
+
 def row(path):
     path = Path(path)
     text = path.read_text(errors='replace')
     lines = text.splitlines()
     st = path.stat()
-    last = lambda pattern: (re.findall(pattern, text, re.M) or [None])[-1]  # noqa: E731
+    receipts, last = _receipts(lines)
+    block_start = receipts[-2][0] + 1 if len(receipts) > 1 else 0
     # When the gate began. The file's birth is not it: `gate_run.sh` opens
     # its log with `>`, which keeps the birth of a name written before, and
     # gate-4159r12b and -r12c (2026-11-16) read 443.1 and 481.9 minutes on
@@ -48,10 +73,14 @@ def row(path):
     # as its steps (`Gate minutes:`, the last), and one with neither — a
     # killed gate's — falls back on the birth.
     step_minutes = {}
-    for part in (last(r'^Gate minutes: (.*)$') or '').split(', '):
-        name, _, value = part.rpartition(' ')
-        if name and re.fullmatch(r'[\d.]+', value):
-            step_minutes[name] = float(value)
+    index, timing = last.get('minutes', (-1, ''))
+    if index >= block_start:
+        # minutes_line appends the list of unstarted steps to the time
+        # of the last step that ran, including one that failed.
+        for part in timing.partition('; not reached:')[0].split(', '):
+            name, _, value = part.rpartition(' ')
+            if name and re.fullmatch(r'\d+(?:\.\d+)?', value):
+                step_minutes[name] = float(value)
     begun = next((float(m.group(1)) for m in (re.match(r'Gate start: (\d+)', l) for l in lines[:3]) if m), None)
     recorded_start = begun
     if begun is None and step_minutes:
@@ -85,32 +114,32 @@ def row(path):
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
-    receipts = list(re.finditer(r'^Gate steps: (\d+ of \d+) ran(.*)$', text, re.M))
     if receipts:
-        out['steps'], detail = receipts[-1].groups()
-    m = last(r'^Admission wait: ([\d.]+) s over (\d+) leases, longest ([\d.]+) s')
-    if m:
+        out['steps'], detail = receipts[-1][1]
+    if m := last.get('admission'):
         out['admission_s'], out['leases'], out['longest_s'] = float(m[0]), int(m[1]), float(m[2])
-    m = last(rf'^Host load: {NUM} at start, {NUM} at end, on (\d+) cores')
-    if m:
+    if m := last.get('load'):
         out['load_start'], out['load_end'], out['cores'] = _num(m[0]), _num(m[1]), int(m[2])
-    summaries = [i for i, l in enumerate(lines) if l.startswith('Test summary: ')]
-    summary = lines[summaries[-1]] if summaries else ''
-    tail = lines[summaries[-1] + 1:] if summaries else []
+    summary_index = last.get('summary', -1)
+    summary = lines[summary_index] if summary_index >= 0 else ''
+    tail = lines[summary_index + 1:] if summary else []
     for line in tail:
         m = re.match(r'\s+failed: (\S+)', line)
         if not m:
             break
         out['failed'].append(m.group(1))
-    exits = re.findall(r'^exit (\d+)$', text, re.M)
     # The runner can fail on the last step after every step was reached
     # (gate-4844, the clock). Only a terminal line belongs to the runner.
     ended = re.fullmatch(r'gate exit (\d+)', lines[-1]) if lines else None
+    # A direct branch can report its process status, but it cannot
+    # complete a Gate tree log or authorize a scoped base or push.
+    if not ended and lines and not text.startswith('Gate tree:'):
+        ended = re.fullmatch(r'branch gate exit (\d+)', lines[-1])
     out['exit'] = ended[1] if ended else None
     if receipts:
         ran, total = out['steps'].split(' of ')
         red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
-               or (exits and exits[-1] != '0') or out['exit'] not in (None, '0'))
+               or last.get('exit', '0') != '0' or out['exit'] not in (None, '0'))
         # Three names and a count: gate-4435.log's 282 widenings made one
         # row of 30 kB (the pass of 2026-11-20). `failed` keeps them all.
         named = ', '.join(out['failed'][:3])
@@ -136,8 +165,7 @@ def row(path):
     elif receipts and re.search(r'\brelease\b', detail.partition(';')[0]):
         # Offline tests print their own audits and steps. Never borrow one
         # from before the preceding receipt if this run has no audit.
-        start = receipts[-2].end() if len(receipts) > 1 else 0
-        block = text[start:receipts[-1].start()].splitlines()
+        block = lines[block_start:receipts[-1][0]]
         audits = [line for line in block if line.startswith('Fixture audit:')]
         stamps = [line for line in block if line.startswith('Fixture SHA-256:')]
         # Historical logs have no digest. A broken or ambiguous digest
