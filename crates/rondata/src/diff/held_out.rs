@@ -20993,8 +20993,13 @@ pub(crate) mod tests {
     /// 146 (ended on 10958), whole, and 46 (ended on 7434, parted on 5607);
     /// later-age (31, 81) -> (32, 85) with row 66 (age 4, ended on 6916),
     /// whole, and 26 (age 8, parted on 5611), 86 (age 5, ended on 11481,
-    /// parted on 4585) and 106 (age 7, parted on 5529).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(51, 75), (32, 85)];
+    /// parted on 4585) and 106 (age 7, parted on 5529). Item 5256, the
+    /// twenty-eighth, its human fighting: first-age (51, 75) -> (55, 79) with
+    /// rows 16, 116 and 136, whole to 24,000, and 156 (ended on 8787), whole;
+    /// later-age (32, 85) -> (35, 89) with rows 56 (age 2, ended on 9218), 76
+    /// (age 3, ended on 5539) and 96 (age 6, ended on 3922), whole, and 36
+    /// (age 1, refused on 22819, parted on 10979).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(55, 79), (35, 89)];
 
     #[test]
     fn as_found_reads_by_start_age() {

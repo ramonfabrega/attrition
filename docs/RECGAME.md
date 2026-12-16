@@ -13160,16 +13160,25 @@ seen red under `mutate.py` with row 116's count 25 → 24): rows 16, 36, 116 and
 packages. **Rows 56, 76, 96 and 156 carry none**: in our walk their human is defeated before round 20, on 9219,
 5540, 3923 and 8788, the game over, so no round levies, musters or marches (a scratch walk, not committed).
 
-**Taken so far** (runs 2472 and 2473; the chain takes 2474 to 2479 detached, and the row lane that pins them writes
-their rows here):
+**As found, 7 of 8 whole** (`TWENTY_EIGHTH_LINE` (0, 0) → (7, 8); runs 2472 to 2479, `docs/RUNS.md`; one game at a
+time on lane 1, 15:47 to 19:41):
 
 | row | map, start age | run | states | whole | first parting |
 |---|---|---|---|---|---|
 | 16 | African Watering Hole, 0 | 2472 | 24,001 | 12 | none: the war whole, 67 packages |
 | 36 | East Indies, 1 | 2473 | 22,820 (ended by the original's refusal on 22,819) | 1 (walls) | units 10979 (3801746373, 3037665704); groups 10979, ammo, guys and world 10980 |
+| 56 | East Indies, 2 | 2474 | 9,219 (closed on 9218) | 12 | none: no war, the human defeated |
+| 76 | Great Lakes, 3 | 2475 | 5,540 (closed on 5539) | 12 | none: no war, the human defeated |
+| 96 | Great Lakes, 6 | 2476 | 3,923 (closed on 3922) | 12 | none: no war, the human defeated |
+| 116 | Great Lakes, 0 | 2477 | 24,001 | 12 | none: the war whole, 25 packages |
+| 136 | Great Sahara, 0 | 2478 | 24,001 | 12 | none: the war whole, 34 packages |
+| 156 | Great Sahara, 0 | 2479 | 8,788 (closed on 8787) | 12 | none: no war, the human defeated |
 
-- **Row 16 is whole to 24,000 with its war**: the research, the Barracks, every levy and every march agree state for
-  state, as §145's row 6 did.
+- **Every row that fights to 24,000 is whole with its war** (16, 116 and 136): the research, the Barracks, every
+  levy and every march agree state for state, as §145's row 6 did. **The four rows without a war are whole to the
+  original's close**, each over in ours on its tick with the human defeated (`GAME_END` (110, 110) → (114, 115) with
+  row 36 counted as a close ours does not reach; `ENDS` takes runs 2473 to 2476 and 2479). Lines 85 of 96; the strata
+  (`AS_FOUND_BY_START_AGE`): first-age (51, 75) → (55, 79), later-age (32, 85) → (35, 89).
 - **Row 36's take cannot reach 24,000.** Both takes stopped on 22,819 on the original's modal `CommandPackage::process_group
   --- broken replay` box (photographed; the trace's last coverage is `error_callback@00595750`, then `MessageBoxW`).
   That is `process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose

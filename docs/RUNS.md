@@ -51544,3 +51544,41 @@ The take: item 5245's line with `~/ron-golden/run2477` and `--stall-seconds 600`
   332,655,488 bytes, SHA-256 `d4329dd289bffa9d6d6de2a9163f1a641ef4ab0024143a474732b9fe8b3fe7a4`.
 
 **What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2478 — parity held out, twenty-eighth, row 136 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row136-24000.rcx`, 61,723 bytes, SHA-256
+`99726171ad5a654cbc862964649bcb4d70cb155e4d3598565602d988d44b6693`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run896-greatsahara-spanish-diff3-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: 34 war packages), closing on 24,000. The row's own computer: Queen Isabella (tribe 9).
+
+The take: item 5245's line with `~/ron-golden/run2478` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 19:01:06 −05:00, exited 19:29:41 (1,715 s), exit 0, `success` true, relaunched: none, page faults 0.
+  24,001 frames, to 24,000. Map 7 (Great Sahara). The seats' tribes, as declared: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2478 heldout28-row136-24000` (linked). In place, `~/ron-golden/run2478/map-7/`:
+  `gamelog_p.txt`, 5,059 bytes, SHA-256 `91411ec89a0972e8b35ebb2a33c83efa3d72ef71e57a570ee12da402eed3f70b`; `rontrace.log`,
+  599,493,472 bytes, SHA-256 `27b3d3770d81ba91e4b3d47dff4e5e92cbe1d17c09ca3c4b1e860c5f7bc0fb3a`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.
+
+## run2479 — parity held out, twenty-eighth, row 156 on the Huge map with eight seats: the human building, training and researching, and fighting from 12,000, to 24,000 (2026-12-15, item 5256, `att-5256`)
+
+DECISIONS 179 §4, 184 §6, 187 §5, §6; item 5256 declared residue 16's eight rows again at the Huge size, its human fighting by item 5266's war rule, before any file (`9d2a132da`). The file:
+`~/ron-golden/recordings/item5256-row156-24000.rcx`, 61,446 bytes, SHA-256
+`659e4baae57284c67910791aa9c9af5d9de42de1dffa97f8ab1e0ea0fb7fc8a6`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run990-greatsahara-dutch-diff3-start.txt --set MAP_SIZE=5 --seat 20
+--seat 21 --seat 12 --seat 10 --seat 14 --seat 7
+--team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by `the_twenty_eighth_s_files_are_minted` with the row's
+fighting orders (`TWENTY_EIGHTH_HUMANS`' `building_orders` to 23,400 and `held_fought::fought_orders`' war walked on the draft: no war (the human defeated in our walk on 8788)), closing on 24,000. The row's own computer: Beatrix Wilhelmina Armgard (tribe 22).
+
+The take: item 5245's line with `~/ron-golden/run2479` and `--stall-seconds 600`, under `nohup`, waited on by hour-bounded background waiters
+(`~/Library/Caches/attrition/gates/item-5256/take.sh`, one game at a time, `away.sh` exit 0 before each).
+- **The run**: pool lane 1, launched 19:29:56 −05:00, exited 19:40:50 (654 s), exit 0, `success` true, relaunched: none, page faults 0.
+  8,788 frames, closing on 8,787 (the game over before 24,000). Map 7 (Great Sahara). The seats' tribes, as declared: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- Filed with `filerun.py run2479 heldout28-row156-24000` (linked). In place, `~/ron-golden/run2479/map-7/`:
+  `gamelog_p.txt`, 5,052 bytes, SHA-256 `86ee7eb7cbf03a5fbf733477a0c454a9156639e23113afff3b5ce82fa19b9c4b`; `rontrace.log`,
+  175,093,312 bytes, SHA-256 `53a9ea78560a6df2ad0888d92cca5965c655664d00f406478606ed02700a96cd`.
+
+**What it holds**: scored by `held_twenty_eighth::`, pinned as found by item 5256.

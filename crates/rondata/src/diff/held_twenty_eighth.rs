@@ -1406,7 +1406,8 @@ pub(crate) const TWENTY_EIGHTH_WARS: [Option<(usize, u64)>; 8] = [
 /// as found by item 5256 (run2472, whole, its 67 war packages included);
 /// row 36 pinned as found to 22,819, where both its takes stopped on the
 /// original's `broken replay` box (the driver's word of 2026-12-15;
-/// `docs/RECGAME.md` §135).
+/// `docs/RECGAME.md` §135); rows 56 to 156 pinned as found by item 5256
+/// (runs 2474 to 2479), all whole.
 /// The `// runNNNN: row R` line over each entry is what `repin_held.py`
 /// keys on, by its run (`REPLAYED`): the tenth battery's table holds the
 /// same row numbers.
@@ -1502,9 +1503,27 @@ pub(crate) const TWENTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         moved: None,
     }),
     // run2478: row 136
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2479: row 156
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(8787),
+        found: super::held_out::Score {
+            states: 8788,
+            agreed: [8788; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The twenty-eighth's line**: the games whole of those taken, and the

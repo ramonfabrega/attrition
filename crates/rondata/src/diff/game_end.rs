@@ -189,8 +189,14 @@
 /// listing nobody on group 455's index, walks and normalizes the record,
 /// and ten lines agree to the close; the human defeated (`ENDS`
 /// unchanged, (0, 1, -1, 0)).
+/// Item 5256, the twenty-eighth (`docs/RECGAME.md` §135): (110, 110) ->
+/// (114, 115). Rows 56, 76, 96 and 156 (run2474 to run2476, run2479) are
+/// over on their ticks, 9219, 5540, 3923 and 8788, the human defeated
+/// (0, 1, -1, 0). Row 36 (run2473) is pinned to 22,819, where the original
+/// refused the replay (`CommandPackage::process_group --- broken replay`),
+/// not where its game ended; ours is not over there (0, 0, -1, -1).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (110, 110);
+pub(crate) const GAME_END: (usize, usize) = (114, 115);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -316,6 +322,11 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2461, 0, 1, -1, 0),
     (2463, 0, 1, -1, 0),
     (2464, 0, 1, -1, 0),
+    (2473, 0, 0, -1, -1),
+    (2474, 0, 1, -1, 0),
+    (2475, 0, 1, -1, 0),
+    (2476, 0, 1, -1, 0),
+    (2479, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
