@@ -14015,12 +14015,57 @@ Bomber alone, and the Fighter takes both. `tools/mutate.py` turned the line test
 - The diff backs the refusal of a building searcher (the SAM). The unit searcher's half (the flak) is held by the
   killer alone.
 
-## 151. Reserved for the next item on the parity track
+## 151. Parity held out, twenty-ninth: residue 1 on the Huge map with eight seats, its human fighting from round 1, declared (item 5272)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 166 §4, 172 §2, 179 §4, 182 §3, 184 §6, 188 §3 to §5): the row rule's next at the Huge size,
+residue 1's eight rows, the eleventh battery's (rows 1, 21, …, 141), again on `MAP_SIZE` 5 with §135's recipe: eight
+seats, the lobby's own and item 5100's Huge additions, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to
+24,000, its human building by `building_rule` and fighting by §145's war rule. **Two changes** (DECISIONS 188 §3):
+
+- **The war from round 1** (`held_fought::WAR_FROM_START`, one soldier a package): the muster, levy and march from
+  frame 600, so the war is ordered while the computers decide and before a human is defeated.
+- **The `toggled` kind sends the `ai off` toggle as a pair**, on `600 r + 2` and again on `600 r + 4`
+  (`held_out::Toggle::Pair`, a parameter of `kinded_orders`, `building_orders_with` and `held_fought::fought_walk`):
+  four toggles a game (10,202, 10,204, 21,602, 21,604), the computers off for four frames rather than 11,400.
+  Every battery before keeps `Toggle::Once` byte for byte:
+  `the_toggle_pair_adds_the_second_toggle_alone` holds `Pair` to `Once` plus the two second toggles on every human of
+  the twenty-eighth and the twenty-ninth, and `Once`'s orders over the twenty-eighth's eight humans to `ONCE_DIGEST`;
+  seen red under `mutate.py` three ways (the second toggle on `+ 6`; `Once` sending two; a shared kind's chat
+  `taunt` −1 → −2, which only the digest catches). The twenty-eighth's carry test holds its eight files, minted on
+  the base, to `Once`.
+
+**The declaration is item 5272's first commit**, before any file: `held_twenty_ninth.rs`, the twenty-eighth's
+declared file copied; `HELD_OUT_TWENTY_NINTH` and `TWENTY_NINTH_HUMANS` printed by `RON_HELD_OUT_PRINT=29` and held
+by `the_twenty_ninth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`. Every row builds at 90 by 90 (no New
+World) and gives the rule a human; none refuses. Rows 1 to 81, 121 and 141 hold two seats of their own and take all
+six additions; **row 101 holds three** (tribes 4, 11, 2) and takes the last five. By `MAP_STYLE`: rows 1, 81 and 121
+Great Lakes (14), row 21 Colonial Powers (17), rows 41, 61 and 141 East Indies (18), row 101 Great Sahara (7). Rows
+61, 81 and 101 start in a later age (`STARTING_TECHNOLOGY` 3, 4, 3). Row 1's human is tribe 11; the lobbies' own
+computers are tribes 2, 11, 3, 9, 19, 11 and 2, 11 and 20. **Row 141 seats tribe 20 twice**: its own computer
+(Abraham Lincoln) and the first addition (George Washington). Residue 1's ninth, row 161, stands past the rule's
+eight. The battery `TWENTY_NINTH` is `run2482 + k`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row;
+`a_battery_s_rows_are_the_row_rule_s` holds it to residue 1, and the Huge map's next is residue 11.
+`repin_held.py` finds its rows by run (`REPLAYED`, 2482 to 2489), and `NEWEST` is the twenty-ninth's table.
+
+**The war, measured on the drafts before the declaration** (`the_twenty_ninth_s_war_is_measured_on_the_drafts`,
+`RON_WAR_MEASURE`, our walk alone): every row fights; 187 marches of 3,186 soldiers, every one with the AI on.
+Against the twenty-eighth's measure (DECISIONS 188 §3: from round 20, 4 rows of 8 with a war, 33 marches, 9 with the
+AI on, 755 soldiers):
+
+| row | packages | levies | marches (AI on) | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|
+| 1 | 157 | 118 | 35 (35) | 996, 50 | 3,020 to 23,420 | 24,000 |
+| 21 | 128 | 99 | 23 (23) | 426, 44 | 4,820 to 18,020 | 24,000 |
+| 41 | 152 | 120 | 30 (30) | 517, 42 | 2,420 to 23,420 | 24,000 |
+| 61 | 59 | 42 | 13 (13) | 237, 33 | 2,420 to 9,620 | 9,905 |
+| 81 | 21 | 12 | 6 (6) | 59, 18 | 2,420 to 5,420 | 5,396 |
+| 101 | 150 | 112 | 36 (36) | 614, 32 | 2,420 to 23,420 | 24,000 |
+| 121 | 60 | 42 | 12 (12) | 54, 10 | 4,820 to 11,420 | 12,167 |
+| 141 | 137 | 99 | 32 (32) | 288, 18 | 4,820 to 23,420 | 24,000 |
+
+Each row researches The Art of War once and places one to five Barracks. Three rows end in our walk before 24,000
+(61, 81, 121); row 81's last march (5,420) is read after our game is over on 5,396. **Not established**: what the
+original does with any of it; the table is our walk.
 
 ## 152. Reserved for the next item on the parity track
 
