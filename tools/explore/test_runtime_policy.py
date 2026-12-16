@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_runtime as runtime
 import isolated_tests as runner
 import release_gate as gate
-from explore.gate_fixtures import CLOCK_LOG
+from explore.gate_fixtures import write_check_log
 
 
 
@@ -174,8 +174,7 @@ class RuntimePolicy(unittest.TestCase):
             (root / 'Data/rules.xml').write_text('authored')
             calls = []
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 self.assertEqual(kwargs['env']['MallocLargeCache'], '0')
                 if '--release' in command:
@@ -204,8 +203,7 @@ class RuntimePolicy(unittest.TestCase):
             (root / 'Data').mkdir()
             (root / 'Data/rules.xml').write_text('authored')
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 self.assertNotIn('MallocLargeCache', kwargs['env'])
                 if '--release' in command:
                     (Path(kwargs['env']['RON_FIXTURE_AUDIT_DIR']) / '123.tsv').write_text('1\t66697874757265\t74657374\n')

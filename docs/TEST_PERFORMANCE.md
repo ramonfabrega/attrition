@@ -991,6 +991,17 @@ exit 101. When the isolated directory exists the gate pairs
 to match the log, then checks names and exits against binary results.
 See [the failure probes](journal/2026-12-16-item-5280.md).
 
+### Verifying merge pins (item 5282)
+
+Cargo treats the merge-pin substrings as alternatives. Before release the
+gate reads `merge-pins.log` and requires a passing name for **each** filter.
+One name may satisfy several. Ignored tests count toward the total and
+cannot satisfy a filter. The rondata library heading, selected count,
+distinct names and final totals must agree. A long-running notice needs a
+subsequent result. This check cannot detect an omitted member of a group
+if another member passed and all printed counts agree. See the
+[controlled omissions and full-set comparison](journal/2026-12-16-item-5282.md).
+
 ### Queue history reads
 
 The ledger guard reads every historical QUEUE body through one streaming

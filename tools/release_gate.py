@@ -1742,9 +1742,56 @@ def steps_line(commands, reached):
 def merge_pins_line(log, returncode):
     """`Merge pins: red on …` — the tests the merge-pins step failed, read
     off its log, or its exit when it names none (a build error, a kill)."""
-    failed = summarize_tests(log, release_completed=False)['failed_tests'] if Path(log).is_file() else []
+    try:
+        failed = summarize_tests(log, release_completed=False)['failed_tests'] if Path(log).is_file() else []
+    except (OSError, ValueError) as error:
+        return f'Merge pins: exit {returncode}, cannot read {log}: {error} — the release step did not run'
     return ('Merge pins: ' + (f"red on {', '.join(failed)}" if failed else f'exit {returncode}, no test named')
             + ' — the release step did not run (the pass of 2026-11-15)')
+
+
+def _check_merge_pins(log):
+    """Cargo unions the substring filters. Its exit and the total alone
+    cannot tell us whether any particular filter selected a live test."""
+    try:
+        lines = Path(log).read_text(errors='replace').splitlines()
+    except OSError as error:
+        raise ValueError(f'{log}: cannot verify merge pins: {error}') from error
+    evidence = [line.strip() for line in lines
+                if line.lstrip().startswith(('Running ', 'running ', 'test '))]
+    if len(evidence) < 3:
+        raise ValueError(f'{log}: incomplete merge pin results')
+    heading, count, *rows, result = evidence
+    binary = RUNNING.match(heading)
+    if not (binary and heading.startswith('Running unittests ')
+            and Path(heading.split()[2]).parts[-2:] == ('src', 'lib.rs')
+            and Path(binary.group(1)).name.rsplit('-', 1)[0] == 'rondata'):
+        raise ValueError(f'{log}: expected the rondata library, got {heading}')
+    passed, ignored, pending = set(), set(), set()
+    for row in rows:
+        if slow := re.fullmatch(r'test (\S+) has been running for over \d+ seconds', row):
+            pending.add(slow[1])
+            continue
+        match = re.fullmatch(r'test (\S+) \.\.\. (ok|ignored(?:, .*)?)', row)
+        if not match:
+            raise ValueError(f'{log}: unexpected merge pin result: {row}')
+        name, status = match.groups()
+        if name in passed or name in ignored:
+            raise ValueError(f'{log}: duplicate merge pin result: {name}')
+        if not any(pin in name for pin in MERGE_PINS):
+            raise ValueError(f'{log}: unselected merge pin: {name}')
+        (passed if status == 'ok' else ignored).add(name)
+        pending.discard(name)
+    if pending:
+        raise ValueError(f"{log}: unfinished merge pins: {', '.join(sorted(pending))}")
+    missing = [pin for pin in MERGE_PINS if not any(pin in name for name in passed)]
+    if missing:
+        raise ValueError(f"{log}: no passing test for merge pins: {', '.join(missing)}")
+    total = len(passed) + len(ignored)
+    if (count != f'running {total} test{"s" if total != 1 else ""}'
+            or not re.fullmatch(rf'test result: ok\. {len(passed)} passed; 0 failed; {len(ignored)} ignored; '
+                                r'0 measured; \d+ filtered out; finished in \d+(?:\.\d+)?s', result)):
+        raise ValueError(f'{log}: inconsistent merge pin totals: {count}, {result}')
 
 
 def _check_clock_result(log):
@@ -1893,6 +1940,8 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
                            drained_log=str(report_dir / 'clock-drained.log'), lane=lane)
             else:
                 run(command, cwd=ROOT, env=child_env, check=True, **extra)
+                if is_merge_pins(command):
+                    _check_merge_pins(extra['log'])
             completed = True
         except subprocess.CalledProcessError as failure:
             if is_merge_pins(command):

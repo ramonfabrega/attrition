@@ -17,7 +17,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1]/'release_gate.py')
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
-from explore.gate_fixtures import CLOCK_LOG
+from explore.gate_fixtures import CLOCK_LOG, merge_pins_log, write_check_log
 
 
 def write_request(directory, present=True, name='fixture', test='test'):
@@ -132,8 +132,7 @@ class IsolatedGate(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, '--shadow-from requires'):
                     gate.gate(install, shadow_from=prior, **options)
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 if 'tools/isolated_tests.py' in command:
                     self.assertEqual(kwargs['env']['RON_GATE_SHADOW_FROM'], str(prior.resolve()))
                     release_ran(kwargs)
@@ -150,8 +149,7 @@ class IsolatedGate(unittest.TestCase):
             (install/'Data/rules.xml').write_text('authored fixture')
             calls = []
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                 if '--release' in command:
@@ -206,8 +204,7 @@ class SharedEntryPoints(unittest.TestCase):
                 (install/'Data/rules.xml').touch()
                 calls = []
                 def run(command, **kwargs):
-                    if gate.is_clock(command):
-                        Path(kwargs['log']).write_text(CLOCK_LOG)
+                    write_check_log(gate, command, kwargs)
                     calls.append(command)
                     self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                     self.assertEqual(kwargs['env']['CARGO_BUILD_JOBS'], '8')
@@ -227,8 +224,7 @@ class SharedEntryPoints(unittest.TestCase):
                     (install/'Data').mkdir()
                     (install/'Data/rules.xml').touch()
                     def run(command, **kwargs):
-                        if gate.is_clock(command):
-                            Path(kwargs['log']).write_text(CLOCK_LOG)
+                        write_check_log(gate, command, kwargs)
                         if '--release' in command:
                             commands.append(command)
                             release_ran(kwargs)
@@ -601,8 +597,7 @@ class GateTests(unittest.TestCase):
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').write_text('authored placeholder')
             calls=[]
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 self.assertEqual(kwargs['env']['RON_INSTALL'], str(path.resolve()))
                 self.assertTrue(kwargs['check'])
                 calls.append(command)
@@ -624,6 +619,7 @@ class GateTests(unittest.TestCase):
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if '--release' in command:
                     release_ran(kwargs, RELEASE_LOG)
@@ -663,8 +659,7 @@ class GateTests(unittest.TestCase):
             (install/'Data').mkdir(parents=True)
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             out = io.StringIO()
@@ -685,8 +680,7 @@ class GateTests(unittest.TestCase):
             (install/'Data').mkdir(parents=True)
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             out = io.StringIO()
@@ -732,8 +726,7 @@ garbage line
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 calls=[]
                 def run(command, **kwargs):
-                    if gate.is_clock(command):
-                        Path(kwargs['log']).write_text(CLOCK_LOG)
+                    write_check_log(gate, command, kwargs)
                     calls.append(command)
                     self.assertEqual(kwargs['env']['RUST_TEST_THREADS'], '2')
                     self.assertNotIn('RON_TEST_MEMCAP_GIB', kwargs['env'])
@@ -833,8 +826,7 @@ garbage line
             with self.subTest(emit=emit, strict=strict), tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 def run(command, **kwargs):
-                    if gate.is_clock(command):
-                        Path(kwargs['log']).write_text(CLOCK_LOG)
+                    write_check_log(gate, command, kwargs)
                     if '--release' in command and emit:
                         release_ran(kwargs, present=False)
                 if succeeds:
@@ -849,6 +841,7 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs, RELEASE_LOG)
                     raise subprocess.CalledProcessError(1, command)
@@ -874,6 +867,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if '--release' in command:
                     self.assertIn('--no-fail-fast', command)
@@ -888,6 +882,7 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs, log='     Running unittests src/lib.rs (target/release/deps/sim-6a7b8c)\n')
             with self.assertRaises(ValueError):
@@ -912,8 +907,7 @@ garbage line
     def lane_run(self, log, returncode=101):
         calls=[]
         def run(command, **kwargs):
-            if gate.is_clock(command):
-                Path(kwargs['log']).write_text(CLOCK_LOG)
+            write_check_log(gate, command, kwargs)
             calls.append((command, kwargs['env']))
             if '--release' in command:
                 release_ran(kwargs, log=log)
@@ -1273,8 +1267,7 @@ garbage line
             kw.setdefault('whole_lock', path/'whole-lane.lock')
             calls=[]
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if '--release' in command:
                     release_ran(kwargs)
@@ -2489,7 +2482,7 @@ class WholeLaneLock(unittest.TestCase):
 
 
 def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,
-                  clock_log=CLOCK_LOG, **kw):
+                  clock_log=CLOCK_LOG, merge_log=merge_pins_log(gate.MERGE_PINS), **kw):
     """Every command a gate ran, with what it printed; `fail` names a step
     whose command exits 101 (a red test) after leaving `release_log`.
     `seen`, a list, gets each call's `(command, kwargs)`; `clock_exits`, a
@@ -2504,6 +2497,10 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
             if seen is not None:
                 seen.append((command, kwargs))
             name = gate.step_name(command)
+            if name == 'merge pins' and name != fail:
+                if merge_log is not None:
+                    Path(kwargs['log']).write_text(merge_log)
+                return
             if name == 'clock' and name != fail:
                 if clock_exits is not None and (code := next(exits)):
                     # A previous attempt's output cannot prove the retry ran.
@@ -2705,8 +2702,7 @@ class LaneClock(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
             def run(command, **kwargs):
-                if gate.is_clock(command):
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                write_check_log(gate, command, kwargs)
                 if gate.step_name(command) == 'release':
                     release_ran(kwargs)
             for touched, said in ((['crates/client/src/x.rs'], 'after the release step'),
@@ -2818,6 +2814,65 @@ class ClockBesideLoad(unittest.TestCase):
         self.assertEqual(booking['quiet_clock_lease'],
                          {'cpu': gate.HOST_CPU_SLOTS, 'memory_mib': gate.HOST_MEMORY_MIB, 'drain': True,
                           'when': 'only after a red beside load'})
+
+
+class MergePinEvidence(unittest.TestCase):
+    def test_each_filter_needs_a_passing_name_even_when_the_other_filters_ran(self):
+        for missing in gate.MERGE_PINS:
+            others = [name for name in gate.MERGE_PINS if name != missing]
+            with self.subTest(missing=missing):
+                calls, out, error = booking_calls(merge_log=merge_pins_log(others))
+                self.assertIsInstance(error, ValueError)
+                self.assertIn(missing, str(error))
+                self.assertEqual(gate.step_name(calls[-1]), 'merge pins')
+                self.assertIn('not reached: release, clock', out)
+
+    def test_incomplete_or_contradictory_results_stop_before_release(self):
+        pins = gate.MERGE_PINS
+        good = merge_pins_log(pins)
+        for case, log in {
+            'missing': None,
+            'empty selection': merge_pins_log([]),
+            'only ignored': merge_pins_log(pins[1:], pins[:1]),
+            'duplicate': merge_pins_log(pins + pins[:1]),
+            'unexpected': merge_pins_log(pins + ('unselected',)),
+            'wrong target': good.replace('rondata-', 'sim-'),
+            'same crate binary': good.replace('src/lib.rs', 'src/bin/rondata.rs'),
+            'unfinished': good.replace('test result:', 'test diff::floors::late has been running '
+                                                         'for over 60 seconds\n\ntest result:'),
+            'wrong count': good.replace(f'{len(pins)} passed', '1 passed'),
+            'wrong selection': good.replace(f'running {len(pins)} tests', 'running 0 tests'),
+            'wrong verdict': good.replace('result: ok', 'result: FAILED'),
+            'failure': good.replace(' ... ok', ' ... FAILED', 1),
+            'truncated': good.partition('test result:')[0],
+            'two results': good + good,
+        }.items():
+            with self.subTest(case=case):
+                calls, _, error = booking_calls(merge_log=log)
+                self.assertIsInstance(error, ValueError)
+                self.assertIn('merge-pins.log', str(error))
+                self.assertEqual(gate.step_name(calls[-1]), 'merge pins')
+
+    def test_one_test_can_answer_two_substrings_and_a_group_can_have_ignored_tests(self):
+        pins = ('alpha::', 'first', 'beta::')
+        log = merge_pins_log(['beta::second', 'alpha::first', 'alpha::third'], ['beta::manual'])
+        log = log.replace('test beta::second ... ok', 'test beta::second has been running for over 60 seconds\n'
+                                                     'test beta::second ... ok')
+        with patch.object(gate, 'MERGE_PINS', pins):
+            calls, out, error = booking_calls(merge_log=log)
+        self.assertIsNone(error, out)
+        self.assertEqual(gate.step_name(calls[-1]), 'clock')
+
+    def test_a_broken_log_cannot_mask_a_killed_child(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def run(command, **kwargs):
+                Path(kwargs['log']).write_text('running 1 test\n')
+                raise subprocess.CalledProcessError(137, command)
+            with patch.object(gate, 'summarize_tests', side_effect=OSError('unreadable')), \
+                    self.assertRaises(subprocess.CalledProcessError) as caught:
+                gate._run_steps([gate.merge_pins_command()], run=run, env={}, report_dir=Path(tmp),
+                                audit_dir=Path(tmp), require_fixtures=True, reached=[])
+            self.assertEqual(caught.exception.returncode, 137)
 
 
 class MergePins(unittest.TestCase):
