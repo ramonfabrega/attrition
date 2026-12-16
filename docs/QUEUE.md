@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5283](journal/2026-12-16-item-5283.md) on `codex/gate-receipts` marks 35 interrupted direct logs unfinished, correcting 28 false greens with all 889 original records unchanged. Parity stays 224 of 224. Required-fixture gate pending.
+[5283](journal/2026-12-16-item-5283.md) on `codex/gate-receipts` marks 35 interrupted direct logs unfinished, correcting 28 false greens with all 889 original records unchanged. Parity stays 224 of 224. Required-fixture gate on `23297a387` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5282.
 
 [5282](journal/2026-12-16-item-5282.md) on `codex/gate-receipts` requires a passing test for every merge-pin filter. All 66 controlled omissions detected. Parity stays 224 of 224. Required-fixture gate on `fd344f68d` exited 2 on `run2473` alone. All 92 merge pins and 7,964 release tests passed. Clock passed separately and all 270,731 requests matched 5281.
 
