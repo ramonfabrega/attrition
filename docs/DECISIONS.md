@@ -211,6 +211,7 @@ is append-only and amended in place, as it always was.
 - 185 extended by 186 — Ramon, 2026-12-13: the disk floor is 60 GB until the next steer; the archive's dead weight is a whole gate's fixture audit, quarantined and proved by a second whole gate before his word on deletion; a checksum take's `rontrace.log` is never split
 - 186 extended by 187 — The pass of 2026-12-13: a booking gate freezes its own landings' trace logs (`freeze_booked.py`) and a pass off a drain freezes at two hours, the floor 100 GB again; the unread ranges records stand in quarantine, 50.0 GiB, the deletion Ramon's; `split.py` refuses a trace log and a probe asks the binary's dep-info; two games the headline counts whole do not end on their ticks (item 5246); the handoff's closed chapters live in `docs/TRACKS.md` and the batteries' lines are outside its line count
 - 187 standing — The pass of 2026-12-14: a pass deletes the archive's dead ranges records on its own whole gate's proof (`archive_reap.py`) and a push deletes the lanes' merged branches on origin (`prune_origin.py --lanes`), each Ramon's word made a tool; a slice test's freeze held 1,107 MiB of `zstd` under the offline step's 1,024 and is held to level 3; rows 26 and 106 take one seat on one field, and a human who fights is booked as an instrument (item 5266); the gate ran 886 of the tranche's 994 minutes, half the suite the Huge batteries, and its mend is put to a fresh reader; no `commander` was spawned off the pass, on Ramon's word
+- 188 standing — The pass of 2026-12-15: a fighting battery's war starts on round 1 (`held_fought::WAR_FROM_START`; measured on the twenty-eighth's drafts, 201 marches against 33 and 94 against a live AI against 9) and its human toggles the AI off and on in one round, where every battery since the tenth had it off for 11,400 of 24,000 frames; the original's `broken replay` report is ignored by the tracer as a person's click would (item 5273), so a parted row's take runs to its end; Neon's passes 2 to 4 are settled on an Opus review, and the gate lane is a standing side lane; a battery's takes run two at a time; `gates.py` reads an unfinished log as unfinished
 
 ## 1. Fidelity before divergence
 
@@ -19889,6 +19890,9 @@ left, and the rules built say only that it is not small.
 - **A second game lane.** A second prefix would halve a battery's seven
   hours. The lane lock is one game at a time by design, and the seats
   did not wait on the lane: they waited on a word (§2).
+  *(Amended by entry 188 §5, 2026-12-15: with every row whole but one the
+  seats do wait on the lane, and a battery's takes run two at a time on
+  the pool.)*
 - **Rows fed to the seats as each game is taken.** A scorer frozen at
   the declaration's commit would keep the found column honest with
   entry 170 §4 lifted. With three instruments seated the seven hours
@@ -22557,6 +22561,8 @@ integration branch; nothing was lost).
   after its reap. The line never changes the push's exit.
 - **`codex/*` is not a lane's**: sixteen merged ones stand, Astra's and a
   person's to settle (entry 60).
+  *(Settled 2026-12-15, entry 188 §6: Ramon, on the steer row, "delete
+  em"; the sixteen went by `prune_origin.py --yes`.)*
 - **The two the driver left**: `worktree-att-1565-opus` (`487a9f966`)
   stays, the race's Opus arm, kept on purpose as its record
   (`docs/audit/2026-10-07-race-1565.md`). `worktree-att-4537`
@@ -22684,3 +22690,252 @@ roster, the battery's shape and who reads the gate are his.
   output of a repository copy the pass of 2026-11-14 left in its scratch
   (0.9). It reads the archives 125.3 of 140, the project 200.1 of 220 and
   221 GB free.
+
+## 188. The war starts with the game and the computers stay on, a refused replay is ignored as a person would, Neon's passes are settled on a second reading, and the scarce thing is the original's playback (2026-12-15)
+
+**What happened.** `commander` (Opus 5.5) booked ten landings off the pass
+of 2026-12-14 (`be231c36e`), between 13:33 and 20:35 −05:00 on 2026-12-15
+(items 5264, 5265, 5255, 5266 to 5271 and 5256), and drained whole
+(`gate-drain-1215.log`, exit 0 on `dbc6398d5`, 37.9 minutes), no lane out.
+`Parity:` 221 of 224 → 224 of 224 and held out 213 of 216 → 216 of 216:
+the twenty-seventh closed, and the twenty-eighth, the first battery whose
+human fights, was declared, taken and pinned 7 of 8 whole as found. Ramon's
+word for the pass (`handover/ramon-for-steer-1215.md`): the war should
+start earlier, the batteries should be more aggressive in general ("makes
+no sense to test if no humans make it, goal is to actually test
+mechanics"), and anyone may have a shot at the gates. He was on this row
+through the pass, cleared Neon's conversation and gave its lane standing
+(§2), and asked for a pause after it: no `commander` is spawned off this
+pass, and the seated queue waits on him. The tables are in
+`docs/audit/2026-12-15-fable-pass-twenty-sixth.md`; `pass-1215/` is
+`~/Library/Caches/attrition/pass-1215/`.
+
+**§1. What the seats bought.**
+
+| line | landings | what moved | USD at list |
+|---|---|---|---|
+| the twenty-seventh's row 86 (5265) | 1 | 7391 → whole | 7.78 |
+| its row 26 (5264, 5267, 5269, 5271) | 4 | 7773 → 8026 → 22,747 → whole | 22.03 |
+| its row 106 (5255, 5268, 5270) | 3 | 5529 → 10219 → 10409 → whole | 18.31 |
+| the human who fights (5266) | 1 | `Orders parity:` 27 → 28, one fought game whole | 9.23 |
+| the twenty-eighth (5256) | 1 | declared, played and pinned, 7 of 8 as found | 14.57 |
+
+- **Ten sessions, 71.92 USD at list, 7.19 a landing**, from 7.25. Three
+  games came whole and one battery's eight were declared and taken.
+- **A lane stood 78.8 minutes a landing for 17.2 of work** over the ten;
+  over the nine that are not the battery, 52.3 for 15.7, the wait 36.5 and
+  its own gate 19.8 of it. Seven booking gates ran 194.1 minutes, each
+  scoped and widened, none red: 27.7 in the mean (23.8 to 31.9) against
+  70.9 a tranche ago, admission 3,594 s summed against 58,332. Neon's
+  first pass landed before the tranche's first gate (§2).
+- **The battery's own item waited on the original**: 5256 stood 317.5
+  minutes, 134.3 of them the game and 82.9 a waiter on a game that had
+  stopped (§4).
+
+**§2. Neon's passes 2 to 4 are settled, on a gate and a second reading,
+and the gate lane stands.** `neon/gate-performance` (Gemini 4 Neon in the
+Antigravity CLI) stood at `b6624d564`, ten commits past its first
+settlement (`f90441198`), its tree clean. That first settlement, by the
+`steer` row earlier the same day (`gate-neon-1215.log`, exit 0 on
+`f1c07a480`: the whole gate 66.5 → 37.6 minutes against
+`gate-pass-1214.log`, `Parity:` unmoved, no pin moved), wrote no entry;
+this is its entry too.
+
+- **Merged and gated**: `44c6c20d1`, a clean merge on the drain's tip;
+  `gate-neon-settle-1215.log`, exit 0, 9 of 9, 28.5 minutes beside load
+  (release 22.9, guard 3.8; admission 1,275 s, a measure of the pass's
+  running beside it); 270,731 fixture requests, one missing, `run2473`'s
+  (§4). Pushed by `handover.py push`. Against `gate-drain-1215`, the same
+  suite on pass 1 alone and a quiet host: 37.9 minutes, release 27.9.
+- **Read by one Opus 5.5 reader** (the model read off its transcript, 164
+  records), read-only, briefed with the diff and not with a conclusion:
+  `pass-1215/neon-review.md`. Nothing blocked. It checked the 64-bit
+  `Single` against the old arithmetic on 2,000,000 random pairs and a
+  107,892-case grid with no mismatch, and the clamped coast vertex, the
+  territory box, the pathfinder's pop order, the parser and the batching
+  sound.
+- **One reachable difference, mended by the pass** (`0ad10591e`):
+  `guys_inc_time` had traded a stable sort over the vector's order for
+  `sort_unstable_by_key`. Two open units of one leader can hold one number
+  (a copy born dead is open and not `alive()`, and `find_free` hands its
+  number on), and their draws could swap. No captured game enters it, so
+  no gate saw it.
+- **One latent, Neon's**: `ObjectSlots` and `PieceCache` are validated by
+  vector length alone, and a field they mirror rewritten in place between
+  ticks with no `Sim::setup()` is read stale. Production is clean; one of
+  the sim's own tests does it.
+- **The rule the lane takes**: a speed change inside `crates/sim` lands
+  with a differential test against the code it replaces, on inputs chosen
+  to reach the edges. The gate proves the paths 224 games enter, and the
+  sort is a path they do not.
+- **The lane stands** (Ramon, on this row): Neon keeps the loop's speed as
+  a side lane on file handoffs, off ccc's roster and off the commander's
+  seats, and `steer` settles its branch at each pass: merge, whole gate,
+  an independent read. Its charter is
+  `handover/opener-neon-1216.md`: the release step's idle cores (the
+  quiet drain gate read a host load of 3.2 to 8.7 on 16 cores), a lane's
+  own gate, the 8.5-minute floor of a scoped gate that changed nothing,
+  and the playback's speed last. **What changes what a gate proves is a
+  write-up for Ramon and never a landing**: fewer tests at a lane or a
+  booking gate, by selection or by rotation.
+- **Its returns are thinning on the hot loops**: 66.5 → 37.6 minutes on
+  pass 1, → 28.7 on passes 2 and 3, → 24.9 on pass 4, each of the last
+  two taken under load, and its fifth, a buffered Adler, read 304.6 G
+  cycles against 305.0 G and was reverted by its author.
+
+**§3. A fighting battery's war starts on round 1, and its human turns the
+computers back on.** The twenty-eighth's war started on round 20 (frame
+12,000). Two things made that half a test.
+
+- **Four of its eight humans were defeated first** (parked 5256a): rows
+  56, 76, 96 and 156, on 9219, 5540, 3923 and 8788, their files carrying
+  no war.
+- **The war it did carry was fought against computers that were switched
+  off.** The kinds' `toggled` (`held_out::KINDS`, round 17 and again
+  round 36) sends the `ai off` toggle, a global (`AiState::ai_off`): from
+  frame 10,202 to 21,602 no computer decides anything, in every battery
+  since the tenth, 11,400 of 24,000 frames. Row 6's nine marches (item
+  5266) ran 15,020 to 19,820, all inside it. Nobody had put the two
+  beside each other.
+- **Measured** (`a_war_s_shape_is_measured_on_the_drafts`, opt-in,
+  `pass-1215/war-measure.log`: the twenty-eighth's eight drafts, each
+  walked once a shape; ours alone, no take):
+
+  | the war's shape | rows with a war | marches | with the AI on | soldiers marched | humans defeated |
+  |---|---|---|---|---|---|
+  | from round 20, as declared | 4 of 8 | 33 | 9 | 755 | 4 |
+  | from round 10 | 6 | 95 | 24 | 1,662 | 4 |
+  | from round 5 | 7 | 176 | 74 | 3,601 | 2 |
+  | from round 1 | 8 | 201 | 94 | 2,845 | 2 |
+  | from round 1, three a levy | 8 | 195 | 92 | 2,562 | 2 |
+
+  From round 1 every row fights; rows 56 and 156 live to the 24,000th
+  frame and row 96 to 14,050 from 3,923. Three soldiers a package buys
+  nothing: the stock binds, not the count.
+- **Ruled**: `held_fought::War` names a war's shape (its first round and
+  the levy's `num`); `WAR_AT_HALF` is item 5266's and the twenty-eighth's,
+  their files and pins unmoved; **the twenty-ninth is declared on
+  `WAR_FROM_START`**, round 1, one soldier a package, the proven arm.
+- **And its human's `toggled` is a pair**: the toggle on `600 r + 2` and
+  again on `600 r + 4`, so the order is played four times a game and the
+  computers are off for four frames of it. Item 5272 builds the parameter;
+  the batteries to the twenty-eighth keep theirs.
+- **Not established**: what the original does with any of it. The table is
+  our walk. A war against computers that answer is where a parting would
+  be, which is the point.
+
+**§4. The original's `broken replay` report is ignored, as a person's
+click would, and row 36 is taken to its end** (parked 5256b). Row 36 of
+the twenty-eighth parts on 10,979, before its war. A march read off our
+state on round 38 named a soldier the original never made, and both takes
+stopped on 22,819 behind a modal box until a person would click.
+
+- **Read at the address**: `CommandPackage::process_group`'s playback arm
+  walks the group's objects; a null slot is reported once (`Error::report`,
+  the site's own `ignore_always` byte) and **the loop goes on to the next
+  object**. With the byte set the object is skipped in silence and the
+  group is the rest. The byte is what the box's Ignore Always writes. A
+  slot that holds a dead object is skipped by the test before it, with no
+  report.
+- **Ruled**: a take of a fighting battery runs with that byte set by the
+  tracer at attach, an opt-in definition its receipt carries. It is the
+  shipped executable's own path, the one a person replaying the file
+  takes; it is inert until a report, which a second take against the
+  stopped one's sums shows to 22,819; and it is one definition to drop.
+  The commander left it as a lane change and Ramon's; the pass rules it a
+  mechanic of the take and reports it, and it is his to strike.
+- **What it replaces**: a refused take booked as an early end. No such
+  take was ever filed: the scorer refuses a trace with no detach, rightly,
+  so row 36's pin stood on a scratch edit and **no gate scores it**
+  (`run2473` is the one missing fixture of the drain's gate and of the
+  settlement's). That also holds the dead ranges records' reap
+  (`archive_reap.py`: "1 missing fixtures", nothing done) until a whole
+  gate reads none missing.
+- **Booked**: item 5273, the definition and row 36's take to its end with
+  ranges from its word, filed and pinned as found; item 5274, row 36 from
+  10,979, opens on that record. Item 5272's takes wait on 5273's landing;
+  its declaration, drafts and mint do not.
+- **An earlier war does not make the orders safe.** Every order read off
+  our state past a parting can name an empty slot, whenever the war
+  starts; the definition is what lets the take finish.
+
+**§5. The scarce thing is the original's playback.** Ramon: "if we had
+sub second test runs we would be done by now".
+
+- **The booking gates ran 194 of the 424 minutes from the first one's
+  start to the drain's, and a gate is no longer what a tranche waits on.** With 224 of 224 whole the seats had three open rows
+  to work, all of them the twenty-seventh's, and ended the day with one,
+  which the twenty-eighth's eight takes found in 3 hours 54 minutes of
+  game, one at a time at a median 13.6 frames a wall second
+  (`tools/gamelog/lanes.py`). The fixes outran the finding.
+- **So the yield of a take is the lever, and §3 is its first pull**: a
+  human who fights from the start against computers that answer puts more
+  rules in front of each frame the original plays.
+- **A battery's takes run two at a time on the pool** (each a recording,
+  which carries its lobby and plays on any lane; entry 172 §5 left a
+  second game lane unchosen on a day the seats waited on a word and not on
+  the lane). On record:
+  run2480 on lane 2 began beside run2472 on lane 1 and read 10.3 and 13.5
+  frames a second, booking gates beside both. Item 5272 quotes
+  `lanes.py`'s rates and reads each parted row's second take against its
+  first (`takes_agree.py --of`). A take with no recording still holds
+  lane 1 alone. The cap stays three.
+- **Sub-second is not reachable by running everything**: `rondata`'s
+  tests are about 5,560 CPU-seconds at the settlement, near six minutes on
+  sixteen cores used perfectly. Seconds would be selection, which changes
+  what a lane's gate proves and is Ramon's (§2).
+
+**§6. Two tools read wrong, and are mended.**
+
+- **`gates.py` read a `gate_run.sh` log with no last line as green**: the
+  receipts in such a log are the fixtures' of the tools' own tests.
+  `gate-neon-pass4-1215` (its runner killed by a restart) and the
+  settlement's gate while it ran each read `9 of 9 … green`, and the
+  tranche's table carried one as a 0.7-minute green gate. `--scope last`
+  was never fooled: it asks for the `gate exit 0` line. Such a log now
+  reads `unfinished`; seen red.
+- **`takes_agree.py --of run2480` died on Python 3.14** (item 5271): a
+  bare run name from a tree holding no such directory climbed to `/` and
+  handed `glob` an absolute pattern. A bare name is now a run under a
+  root, and one that is nowhere is refused, exit 2; seen red.
+- **`mutate.py`'s restore touches the file** (item 5269) and a probe then
+  refuses its example until a one-second rebuild: left as it is. The touch
+  is what makes cargo rebuild off a mutant, and the refusal is the probe
+  declining a binary it cannot vouch for.
+- **The sixteen merged `codex/*` branches are gone from origin**, on
+  Ramon's word on this row ("delete em"), by `prune_origin.py --yes`:
+  each was held by `origin/main`. Left: `codex/sample-target-tracking`
+  (checked out in Astra's worktree), `neon/gate-performance`, and the two
+  unmerged, `rescue-234` and `worktree-att-1565-opus`.
+- **A take that stops growing mid-game waits out its timeout** (item
+  5256's note): the runner's stall rule ends before frame 0. Not built at
+  this pass. §4 removes the one cause on record; the next modal box is
+  the item's.
+
+**§7. What rests.**
+
+- **Parked, each naming no score** (5265a, 5266a, 5268a, 5270a): they
+  rest in their journals. 5256a closes on §3 and 5256b on §4; 5266a's
+  question, whether the levy should mass, is answered by §3's last row.
+- **The drift**: 59 score tests green in 362 s, from 2,907 at the pass
+  before; `repin_held.py` reads nothing moved. The draws battery reads
+  nine lobbies as pinned.
+- **The seam walk**: 223 walks, 0 open, 28 tests green in 371 s, from
+  3,083; row 36 has no filed take and is not walked. The two steps took
+  12 minutes where they took 100 at the pass before, one battery more in
+  each: Neon's four passes, read off the pass's own acts.
+- **The territory reads 751 · 331 · 558**, unmoved. The readings' ledger
+  reads 0 open and the tranche's documents carry no `FABLE:` marker. The
+  blind list stands at 7 open; act 8's scan was not run, the count
+  unmoved and no item booking a capture against the list.
+- **The inventory exited 1 on five rows**: the archives 151.9 GiB of 140
+  (ten takes of the tranche, and the dead ranges records the reap could
+  not take, §4), the caches 32.7 of 20 (row 36's two stopped takes, 6.4
+  GiB each, kept until item 5273 has read the second against its own),
+  Neon's lane tree 14.1 of 10, the standing build trees 42.7 of 40, the
+  project 261.1 of 220. 162 GB stand free against a floor of 100, so
+  nothing is refused today. Ruled: the freeze (act 12) and item 5273's
+  landing are the mend for the first two, and no budget row is raised.
+- **No game was taken at this pass**: the console was in use through it
+  (`away.sh` exit 1), and row 36 holds no filed take to read a leaf from.
+

@@ -787,19 +787,17 @@ the pass re-pins it with the move's reason, 168 §3):
    the file was four days old and 189 tests were untimed, so every lane
    gate ran them).
 3. **The integration tree's debug profile cleaned beside it, when `df -g
-   ~` reads under the last pass's figure** — `cargo clean --profile dev`;
-   the reflex rebuilds it in minutes (DECISIONS 104 §6).
+   ~` reads under the last pass's figure** — `cargo clean --profile dev`
+   (DECISIONS 104 §6).
 4. **The lane rows a drain left idle reaped at the pass's start** —
-   `ccc rm <ref>` on a merged row (eight stood at the fifty-third's
-   drain, Loop 3565) — **and the builder trees the reaped driver's lock
+   `ccc rm <ref>` on a merged row (Loop 3565) — **and the builder trees the reaped driver's lock
    held** — `python3 tools/reap_agents.py --yes` (seven on 2026-11-15; a
    lock that names a dead process is stale; a tree it refuses as `not in
 HEAD` is read first, and its tip is pushed to its branch on origin before
 the tree is removed, DECISIONS 151 §7).
 5. **Its subagents' worktrees removed at their merge** — `git worktree
-   remove`, before the pass's gate (the fifty-second pass's, locked by a
-   live `claude bg-spare`, refused the fifty-third tranche's tenth
-   booking gate until a person removed it, Loop 3545).
+   remove`, before the pass's gate (Loop 3545: one locked by a live
+   `claude bg-spare` refused a booking gate until a person removed it).
 6. **Its table of the tranche's gates** — `python3 tools/gates.py
    ~/Library/Caches/attrition/gates --since <the last pass's gate log>`
    (DECISIONS 80; the logs left the job's temp dir on 2026-11-12) — **and
@@ -930,6 +928,8 @@ the tree is removed, DECISIONS 151 §7).
    <pass dir> <the drain gate's temp dir>` (DECISIONS 175 §6, 176 §5):
    the listing off that gate's lister rows and the draws measure's, then
    `freeze.py --logs`, which leaves a log changed inside 24 hours.
+13. **The gate lane's branch settled** (DECISIONS 188 §2): merged, gated
+   whole, read by one reader, pushed, its next opener written.
 
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish

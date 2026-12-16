@@ -73,31 +73,8 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-06 and 2026-12-10 to 2026-12-11, are in their records under `docs/audit/`
-and in entries 152 to 177 and 181 to 183.
-
-**At the pass of 2026-12-07** (entry 178): **checksum** — parity 136 of 136: three row landings closed the sixteenth, 8 of 8 (row 107 on
-two rules, row 67 on one; items 5091, 5092, 5098), every game of the sixteen closed batteries whole; the seventeenth was declared and
-taken on the sixteenth's recipe, 6 of 8 whole as found from the sixteenth's 3 (item 5094), and the pass took its two open rows: row 29 is
-six units' height for three states and row 109 one unit's order (runs 2198, 2199; items 5104, 5105); a battery's rule reads its lobbies
-by name (`lobby::rule::NAMES`), after two start dumps shifted every battery's rows at a booking gate; the eighteenth is booked on the Huge
-map with eight seats (item 5103), Ramon's word, and the row rule ends with it; **start** — the starts are
-counted by size: 90 of 90 lobbies built at the six other sizes, the Standard 14 of 15 whole at state 0 and the other five 63 of 75 (items
-5095, 5099, 5100), and the units line at state 0 takes the client's seat (item 5101); **renderer** — nothing drawn and no seat; **the
-loop** — every lane gate runs the pins that count the shared corpus (`release_gate.CORPUS_PINS`), held to the tests that list it; the
-dumps' split is taken again behind item 5097's one door; the territory's pins are held to the rubric's record; nine booking gates took
-ten landings, 295.6 minutes against 416.4 over ten, and a lane waited 122.9 minutes a landing against 115.5.
-
-**At the pass of 2026-12-07, second** (entry 179): **checksum** — parity 144 of 144: four row landings closed the seventeenth, 8 of 8 (row
-29 on a nuke's crater, row 109 on a wonder site's rival and a held Supercollider's market clamp; items 5104 to 5108); the eighteenth was
-declared and taken on the Huge map with eight seats, 1 of 8 whole as found (item 5103), and the pass took its seven open rows (runs 2221
-to 2227): five leaves, each one or two fields, rows 72 and 32 one shape and rows 52 and 92 one byte (items 5109 to 5115); a battery's
-rows are a residue at a map size, held by two tests, and the nineteenth is booked on the eighteenth's recipe at its 4 of 8, its shape
-Ramon's; **start** — whole: `Start:` 164 of 164 and the six size lines 90 of 90 (items 5101, 5107), no item stands; **renderer** —
-nothing drawn and no seat; **the loop** — the watcher's first firing was false, a second `steer` beside the driver off a session file a
-`/clear` had left behind, and three things hold it; the seam table names a battery whose walk wrote no file, after the eighteenth's
-outran its runner; three booking gates took seven landings, 132.4 minutes; the whole gate's release step read 33.7, 55.3 and 38.6
-minutes on three tips, so the eighteenth costs it about five.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-07 and 2026-12-10 to 2026-12-11, are in their records under `docs/audit/`
+and in entries 152 to 179 and 181 to 183.
 
 **At the pass of 2026-12-08** (entry 180): **checksum** — parity 150 of 152, held out 142 of 144: twenty-one landings took the
 eighteenth from 1 to 6 of 8 (rows 32, 72, 52, 12 and 112 whole; rows 92 and 132 open, from 10439 and 3465; items 5109 to 5131), and the
@@ -131,6 +108,18 @@ since 2026-11-25; **the loop** — a pass deletes the archive's dead ranges reco
 and a push deletes the lanes' merged branches on origin, each Ramon's word made a tool; thirteen gates ran 886 of the tranche's 994
 minutes, a widened booking gate 82.0 in the mean from about 58, half the suite's seconds the Huge batteries, and a tiered gate is put
 to a fresh reader; a slice test's freeze held 1,107 MiB under a ceiling of 1,024 and is held to level 3.
+
+**At the pass of 2026-12-15** (entry 188): **checksum** — parity 224 of 224, held out 216 of 216: ten landings closed the
+twenty-seventh (rows 86, 26 and 106 in eight) and declared the twenty-eighth, the first battery whose human fights, 7 of 8 whole as
+found (items 5255, 5256, 5264 to 5271); its row 36 parts on 10,979 and both its takes stopped on the original's `broken replay` box, so
+no gate scores its pin until item 5273 files a take to its end, the report ignored by the tracer as a person's click would; the pass
+measured the war's shape on the twenty-eighth's drafts (from round 20 four rows of eight fought, 33 marches, 9 of them against a live
+AI; from round 1 eight, 201 and 94) and found every battery since the tenth has the computers' AI off for 11,400 of 24,000 frames; the
+twenty-ninth is declared on the war from round 1 with the toggle a pair (item 5272); **renderer** — no seat, and nothing drawn at
+this pass; **the loop** — Neon's passes 2 to 4 settled on a gate and one Opus reader's report (one reachable difference mended, a
+sort made unstable), a green booking gate 27.7 minutes in the mean from 70.9, and the gate lane stands as a side lane; with one row
+open the seats wait on the original's playback, 3 hours 54 minutes a battery, and a battery's takes run two at a time; `gates.py`
+reads an unfinished log as unfinished.
 
 **At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
 1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two

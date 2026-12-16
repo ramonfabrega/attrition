@@ -1,7 +1,7 @@
-# Every rondata release test timed alone, 2026-12-15, tools/suite_timings.py (tree e991462d).
+# Every rondata release test timed alone, 2026-12-15, tools/suite_timings.py (tree 0ad10591).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 24,118 s over 3104 tests; --stale-only merged. Top 10 = 6173 s, top 30 = 12620, top 100 = 18632; 1303 tests under 1 s.
-# By module: held_out 4183 s / 310 tests, held_eighteenth 1945 s / 21 tests, held_twenty_first 1750 s / 9 tests, held_twentieth 1496 s / 9 tests, held_twenty_fifth 1391 s / 9 tests.
+# Sum 24,205 s over 3118 tests; --stale-only merged. Top 10 = 6173 s, top 30 = 12620, top 100 = 18637; 1309 tests under 1 s.
+# By module: held_out 4190 s / 311 tests, held_eighteenth 1945 s / 21 tests, held_twenty_first 1750 s / 9 tests, held_twentieth 1496 s / 9 tests, held_twenty_fifth 1391 s / 9 tests.
 777.21	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_45_and_65
 672.80	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132
 663.74	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_48_and_68
@@ -88,6 +88,7 @@
 25.45	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
 25.16	mapgen::tests::great_lakes_s_heights_are_the_start_dump_s_grid_off_the_rivers
 24.88	diff::checksum_lines::candidates::word_packets_7
+23.30	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_rows_56_and_76
 22.90	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 22.45	diff::battery::battery_floors_hold
 22.05	diff::start_walk::the_lobby_walked_from_the_built_start
@@ -113,7 +114,9 @@
 14.95	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
 14.60	diff::greek_classical_pair::greek_classical_pair_run1214_s_word_frame_is_widened_whole
 14.43	diff::sample::tests::the_sample_walks_to_its_word
+14.41	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_rows_136_and_156
 14.19	diff::sample::tests::the_sample_s_ranges_from_10001_to_11500_name_each_first_parting
+14.18	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_rows_96_and_116
 14.01	diff::checksum_lines::candidates::word_packets_0
 14.00	diff::greek_classical_pair::greek_classical_pair_first_parting
 13.98	diff::harness::checkpoint::tests::run69_single_reseat_interventions_follow_the_remaining_capture
@@ -131,6 +134,7 @@
 12.42	diff::held_out::tests::row_93_s_kremlin_spy_gives_its_population_back_on_its_close_on_run1799_s_ranges
 12.26	diff::audit::persian_classical_pair_corrections_change_nothing
 12.05	diff::held_out::tests::row_93_s_regrown_infantry_takes_the_captain_s_attrition_mark_on_run1799_s_ranges
+11.81	diff::held_fought::tests::the_fought_game_scores_as_pinned
 11.18	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 11.16	diff::persian_classical_pair::persian_classical_pair_run1327b_s_closing_window_is_widened_whole
 11.03	diff::held_out::tests::row_58_s_mine_pays_its_four_slots_under_five_miners_on_8008
@@ -151,6 +155,7 @@
 9.45	diff::second::tests::run594_s_word_frame_is_widened_whole
 9.43	diff::second::tests::run589_s_word_frame_is_widened_whole
 9.41	mapgen::tests::great_lakes_s_values_are_the_traced_stream_and_7937_and_7945
+9.25	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_rows_16_and_36
 9.23	diff::persian_classical_pair::persian_classical_pair_first_parting
 9.23	diff::held_out::tests::row_57_s_armed_caravan_aims_from_its_turret_on_run2013
 9.07	diff::second::tests::run588_s_word_frame_is_widened_whole
@@ -192,6 +197,7 @@
 7.37	diff::audit::greek_classical_pair_corrections_change_nothing
 7.34	diff::british_classical_pair::british_classical_pair_run1316_s_closing_state
 7.34	mapgen::tests::east_west::east_meets_west_on_its_first_take
+7.30	diff::held_out::tests::row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges
 7.30	mapgen::tests::great_lakes_s_terrain_init_is_734_to_706_and_its_gate
 7.23	mapgen::tests::east_indies_s_values_are_the_traced_stream_and_7937_and_7945
 7.21	diff::aztec_ancient_pair::aztec_ancient_pair_run1266_s_gap_is_widened_whole
@@ -460,6 +466,7 @@
 3.93	diff::lakota_pair::run866_s_word_frame_is_widened_whole
 3.93	diff::build::tests::run56_s_buildings_stand_where_the_original_s_do
 3.93	diff::third_pair::run649_s_decision_frame_is_widened_whole
+3.92	diff::held_fought::tests::the_fought_human_s_war_on_row_6_is_the_walk_s
 3.92	mapgen::tests::new_world_s_zero_draw_passes_are_7835_to_7854
 3.92	mapgen::tests::great_sahara_s_values_are_the_traced_stream_and_7937_and_7945
 3.92	mapgen::tests::nile_delta_s_terrain_init_without_heights_is_734_to_5012
@@ -738,6 +745,7 @@
 2.69	diff::held_out::tests::row_58_s_army_walks_to_the_building_that_holds_its_target_s_number
 2.69	diff::roman_word::roman_word_first_parting
 2.69	diff::egyptian_industrial_pair::egyptian_industrial_pair_first_parting
+2.68	diff::held_twenty_eighth::tests::the_twenty_eighth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 2.68	diff::lakota_medieval_pair::lakota_medieval_pair_run1235c_s_closing_frame_is_widened_whole
 2.68	diff::audit::roman_classical_pair_corrections_change_nothing
 2.67	diff::harness::tests::run96_s_word_frame_is_widened_whole
@@ -2348,6 +2356,7 @@
 0.35	diff::bantu_medieval_pair::bantu_medieval_pair_captures_say_their_lobby
 0.35	diff::setup::tests::run11_s_checksum_trace_pins_the_setup_stream
 0.35	diff::egyptian_gunpowder_pair::egyptian_gunpowder_pair_captures_say_their_lobby
+0.34	diff::held_fought::tests::a_soldier_is_armed_on_land_and_no_worker
 0.34	diff::british_modern_pair::british_modern_pair_captures_say_their_lobby
 0.34	diff::army::tests::run29_s_group_pool_is_five_hundred_and_twelve_whole_groupdata_records
 0.34	diff::endpoint::tests::the_endpoint_captures_are_four_families
@@ -2578,6 +2587,7 @@
 0.03	diff::held_twenty_sixth::tests::the_twenty_sixth_s_files_carry_the_declared_lobby_and_orders
 0.03	diff::held_twenty_fifth::tests::the_twenty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.03	diff::held_twenty_fourth::tests::the_twenty_fourth_s_files_carry_the_declared_lobby_and_orders
+0.02	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_second::tests::the_twenty_second_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_seventeenth::tests::the_seventeenth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_sixteenth::tests::the_sixteenth_s_files_carry_the_declared_lobby_and_orders
@@ -2984,6 +2994,10 @@
 0.01	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_line_reads_as_pinned
 0.01	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_line_reads_as_pinned
 0.01	diff::held_twenty_seventh::tests::residue_6_s_eight_are_the_twenty_seventh_s_rows
+0.01	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_line_reads_as_pinned
+0.00	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_are_minted
+0.00	diff::held_twenty_eighth::tests::a_war_s_shape_is_measured_on_the_drafts
+0.00	diff::held_twenty_eighth::tests::residue_16_s_eight_are_the_twenty_eighth_s_rows
 0.00	diff::held_twenty_seventh::tests::the_twenty_seventh_s_files_are_minted
 0.00	diff::held_twenty_fifth::tests::the_twenty_fifth_s_files_are_minted
 0.00	diff::held_twenty_sixth::tests::the_twenty_sixth_s_files_are_minted

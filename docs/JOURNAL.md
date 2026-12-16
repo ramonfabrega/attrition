@@ -23863,3 +23863,40 @@ plays. He asked for no commander to be spawned, so the tranche waits for
 the talk.
 
 **DECISIONS 187.** `docs/audit/2026-12-14-fable-pass-twenty-fifth.md`.
+
+## 2026-12-15 — the pass: the war was fought against computers that were switched off (Fable 5.2, steering)
+
+The commander drained ten landings and every game on the list came whole,
+224 of 224. The twenty-eighth battery was the first whose human fights, and
+it read 7 of 8 as found. Ramon's note said the war should start earlier:
+four of its eight humans had been beaten before the war began.
+
+He was right, and the reason went further than the one he gave. Every
+battery's human plays nineteen kinds of order in turn, and the
+seventeenth is the `ai off` cheat. It turns every computer's thinking off
+on frame 10,202, and the same kind turns it back on at 21,602. The war
+started on 12,000. So the first army a person ever marched on a computer
+in this corpus marched on one that had stopped deciding, and nobody had
+set the two facts side by side. Walked on the twenty-eighth's own drafts, a
+war from round 1 fights on all eight rows where the declared one fought on
+four, sends 201 marches against 33, and sends 94 of them at computers that
+answer against 9.
+
+The battery's one open row had stopped the original cold. Our walk had
+parted from it before the war, so a march named a soldier the original
+never made, and it put up a box and waited for a click. The decompile says
+what the click does: the missing soldier is skipped and the group is the
+rest. So the tracer will set that one byte, and such a take runs to its
+end like any other.
+
+Neon came back with three more passes on the gate, and the pass settled
+them on a gate and on a second reader, since a gate proves only the paths
+its games enter. The reader found one such path: a sort made unstable.
+Ramon gave Neon the gate as a standing lane.
+
+The last thing the day's numbers said is that the gate is no longer what
+the loop waits on. The seats fixed three rows and found one. What is
+scarce now is the original playing games, four hours a battery, so the
+next battery plays two at a time and asks more of every frame.
+
+**DECISIONS 188.** `docs/audit/2026-12-15-fable-pass-twenty-sixth.md`.

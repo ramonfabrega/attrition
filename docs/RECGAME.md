@@ -13188,7 +13188,9 @@ time on lane 1, 15:47 to 19:41):
   object theirs holds and not for an empty slot. Any row that parts before a war order can end the same way. Booked as
   found on the driver's word (2026-12-15): taken to 22,819, the take ended by the refusal, scored off the partial
   trace (`compare_until` 22,819), its pin `last` 22,819. The war rule is unchanged, and the hazard is the pass's (item
-  5256's journal, 5256b).
+  5256's journal, 5256b). **Ruled at the pass of 2026-12-15** (DECISIONS 188 §3, §4): the playback arm skips
+  the empty slot once its report is ignored, so a fighting battery's takes run with the report's `ignore_always` byte
+  set by the tracer and row 36 is taken again to its end (item 5273); the twenty-ninth's war starts on round 1.
 
 ## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
@@ -13772,6 +13774,13 @@ of 28 taken whole, of 28** (`ORDERS_LINE`).
 - What a fighting human finds on another lobby: one game is whole, and none of its marches took a city.
 - Whether the levy should mass before it marches; the rule marches what stands each round, as a trickle.
 - Whether `queue_up` with `num` above 1 walks as the original does: the levy uses 1, the batteries' proven arm.
+
+**The shape is a parameter since the pass of 2026-12-15** (DECISIONS 188 §3): `held_fought::War` names the first round
+and the levy's `num`. `WAR_AT_HALF` (round 20, one a package) is this section's game and the twenty-eighth's;
+`WAR_FROM_START` (round 1) is the twenty-ninth's. On the twenty-eighth's drafts, our walk alone: from round 20 four rows
+of eight carry a war, 33 marches, 9 sent while the computers' AI is on (the kinds' `toggled` has it off from 10,202 to
+21,602, and this section's nine marches all fall inside that); from round 1 eight rows, 201 marches, 94 with the AI on.
+Three a package marched fewer soldiers than one (2,562 against 2,845): the stock binds.
 
 ## 146. Row 26 from 8026: the chase review asks its range from a stale `orders_x` (item 5267, the first act)
 
