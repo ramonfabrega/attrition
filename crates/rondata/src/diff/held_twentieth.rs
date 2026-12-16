@@ -1889,38 +1889,52 @@ mod tests {
         }
     }
 
-    /// **The twentieth's games score as pinned**: each row's file against
-    /// its run's take, every state to the pin's last, held by
-    /// [`held_verdict`](super::super::held_out::held_verdict). A take with
-    /// no pin is red, unless it is in flight or another tree's.
-    ///
-    /// Four tests of two rows from the declaration, as the twentieth's
-    /// rows 0 and 20 walked 48,002 states in one (item 5145): two games of
-    /// 24,001 states stay under the isolated runner's 1800 s.
+    /// Single-row score pin for row 10 (split for parallel gate scheduling).
     #[test]
-    fn the_twentieth_held_out_games_score_as_pinned_rows_10_and_30() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[0, 1]);
+    fn the_twentieth_held_out_games_score_as_pinned_row_10() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[0]);
     }
 
-    /// The second of [`the_twentieth_held_out_games_score_as_pinned_rows_10_and_30`]:
-    /// rows 50 and 70.
+    /// Single-row score pin for row 30 (split for parallel gate scheduling).
     #[test]
-    fn the_twentieth_held_out_games_score_as_pinned_rows_50_and_70() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[2, 3]);
+    fn the_twentieth_held_out_games_score_as_pinned_row_30() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[1]);
     }
 
-    /// The third of [`the_twentieth_held_out_games_score_as_pinned_rows_10_and_30`]:
-    /// rows 90 and 110.
+    /// Single-row score pin for row 50 (split for parallel gate scheduling).
     #[test]
-    fn the_twentieth_held_out_games_score_as_pinned_rows_90_and_110() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[4, 5]);
+    fn the_twentieth_held_out_games_score_as_pinned_row_50() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[2]);
     }
 
-    /// The last of [`the_twentieth_held_out_games_score_as_pinned_rows_10_and_30`]:
-    /// rows 130 and 150.
+    /// Single-row score pin for row 70 (split for parallel gate scheduling).
     #[test]
-    fn the_twentieth_held_out_games_score_as_pinned_rows_130_and_150() {
-        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[6, 7]);
+    fn the_twentieth_held_out_games_score_as_pinned_row_70() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[3]);
+    }
+
+    /// Single-row score pin for row 90 (split for parallel gate scheduling).
+    #[test]
+    fn the_twentieth_held_out_games_score_as_pinned_row_90() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[4]);
+    }
+
+    /// Single-row score pin for row 110 (split for parallel gate scheduling).
+    #[test]
+    fn the_twentieth_held_out_games_score_as_pinned_row_110() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[5]);
+    }
+
+    /// Single-row score pin for row 130 (split for parallel gate scheduling).
+    #[test]
+    fn the_twentieth_held_out_games_score_as_pinned_row_130() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[6]);
+    }
+
+    /// Single-row score pin for row 150 (split for parallel gate scheduling).
+    #[test]
+    fn the_twentieth_held_out_games_score_as_pinned_row_150() {
+        super::super::held_out::tests::games_score_rows_as_pinned(&TWENTIETH, &[7]);
     }
 
     /// **The twentieth's line, from its pins alone**: the games whole now
