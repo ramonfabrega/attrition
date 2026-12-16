@@ -51625,6 +51625,7 @@ take: item 5254's line (`~/Library/Caches/attrition/gates/item-5271/take.sh`) on
 
 
 
+
 ## run2482 — parity held out, twenty-ninth, row 1 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000 (2026-12-16, item 5272, `att-5272`)
 
 DECISIONS 179 §4, 188 §3, §4; item 5272 declared residue 1's eight rows at the Huge size before any file (`406e74f3d`,
@@ -51760,6 +51761,29 @@ the pool), `away.sh` exit 0 before the launch.
 - Filed with `filerun.py run2487 heldout29-row101-24000` (linked); compressed by `archive_compress.py`. In place,
   `~/ron-golden/run2487/map-7/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `68c98d8b94dcf3cc0218b9a54aaa184248ecf5fdba953d170cf57e3c2d348448`;
   `rontrace.log`, 1,460,376,704 bytes, SHA-256 `00df0fe49d96c0246916ed247520bf9133f5fb79e7c98de3e5bfd4e6dae7bc7c`.
+
+**What it holds**: scored by `held_twenty_ninth::`, pinned as found by item 5272.
+
+## run2488 — parity held out, twenty-ninth, row 121 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000 (2026-12-16, item 5272, `att-5272`)
+
+DECISIONS 179 §4, 188 §3, §4; item 5272 declared residue 1's eight rows at the Huge size before any file (`406e74f3d`,
+`docs/RECGAME.md` §151). The file: `~/ron-golden/recordings/item5272-row121-24000.rcx`, 62,028 bytes, SHA-256
+`c8267562d1b00407f01df4b2cefc24dd40167c4704961540c861715ce564e069`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run347-greatlakes-toughest-24k-trace.txt --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by
+`the_twenty_ninth_s_files_are_minted` with the row's orders (`TWENTY_NINTH_HUMANS`' building orders with the toggle a
+pair and `held_fought::fought_orders`' war from round 1 walked on the draft: 60 war packages), closing on 24,000. Our walk ends the game on 12,167.
+
+The take: `~/Library/Caches/attrition/gates/item-5272/take.sh` (item 5256's line with `--tracer-def RON_CHECKSUMS
+--tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 24000 --allow-early-end --stall-seconds 600`, two runners on
+the pool), `away.sh` exit 0 before the launch.
+- **The run**: pool lane 1, launched 15:50:52 −05:00, exited 16:05:18
+  (865 s, 14.1 frames a second), exit 0, `success` true,
+  relaunched: none, page faults 0. 12,167 frames, closed by the original on 12,166 (`ended_early`). Map 14.
+  The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
+  1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
+- Filed with `filerun.py run2488 heldout29-row121-24000` (linked); compressed by `archive_compress.py`. In place,
+  `~/ron-golden/run2488/map-14/`: `gamelog_p.txt`, 5,048 bytes, SHA-256 `e487c7f8d8ced49555cdc83f728487aecdad7462d0df5f5c9c88430782299262`;
+  `rontrace.log`, 529,886,272 bytes, SHA-256 `3fa57782133bd2cd67341f3d6231cb308b6d4dea0a186a4410c10744ee083143`.
 
 **What it holds**: scored by `held_twenty_ninth::`, pinned as found by item 5272.
 

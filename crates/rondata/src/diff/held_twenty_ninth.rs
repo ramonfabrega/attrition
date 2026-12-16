@@ -1473,7 +1473,16 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: None,
     }),
     // run2488: row 121
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(12166),
+        found: super::held_out::Score {
+            states: 12167,
+            agreed: [12167; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2489: row 141
     Some(super::held_out::FirstScore {
         last: None,
