@@ -17,9 +17,6 @@ import tempfile
 import time
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'explore'))
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'viewer'))
-
 SUITES = (
     'test_autostart_receipt',
     'test_replay_capture',
@@ -175,6 +172,8 @@ def run_modules(names):
         # With no explicit names unittest would discover arbitrary modules.
         print('Offline tests require a nonempty suite list', file=sys.stderr)
         return dict(suites=[], ran=0, skipped=0, success=False)
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'explore'))
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'viewer'))
     loader = SuiteLoader()
     timing = ['--durations', '10'] if hasattr(unittest.TestResult, 'addDuration') else []
     result = unittest.main(module=None, argv=[sys.argv[0], *timing, *names],
@@ -201,9 +200,8 @@ def worker_counts(path, names):
         return None
 
 
-def run_workers(jobs):
-    from concurrent.futures import ThreadPoolExecutor
-    start = time.monotonic()
+def worker_batches(jobs):
+    """Dispatch order is also the order of the combined log."""
     process = [name for name in SUITES if name in PROCESS_SUITES]
     other = [name for name in SUITES if name not in PROCESS_SUITES]
     if jobs == 2:
@@ -214,6 +212,13 @@ def run_workers(jobs):
         batches = [[name] for name in heavy]
         for i in range(0, len(light), 4):
             batches.append(light[i:i + 4])
+    return batches
+
+
+def run_workers(jobs):
+    from concurrent.futures import ThreadPoolExecutor
+    start = time.monotonic()
+    batches = worker_batches(jobs)
     if len(batches) <= 1:
         return int(not run_modules(batches[0] if batches else ())['success'])
     if jobs == 2:

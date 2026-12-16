@@ -97,6 +97,13 @@ a nonnegative integer skip count. The supervisor prints all worker logs
 even on a bad report and prints the aggregate only after validation.
 See the [offline worker controls](journal/2026-12-16-item-5284.md).
 
+Before clippy, the release gate checks the combined `offline.log` in
+dispatch order. Each batch needs unique verbose unittest rows covering
+its assigned modules, a matching test count and an OK result whose
+skips and expected failures agree with the rows. The final total must
+match the tests, skips and requested worker count. A child failure keeps
+its exit code. See the [offline log controls](journal/2026-12-16-item-5285.md).
+
 The isolated library uses eight CPU slots by default. For a quiet host,
 `--library-slots 12` books twelve for field coverage, then uses the same
 pool for the remaining library tests. Wider field coverage reserves its

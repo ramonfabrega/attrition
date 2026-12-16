@@ -1,5 +1,7 @@
-"""Authored Cargo output for the gate and runtime policy tests."""
+"""Authored child output for the gate and runtime policy tests."""
 from pathlib import Path
+
+from offline_tests import worker_batches
 
 CLOCK_LOG = """\
      Running tests/clock.rs (target/release/deps/clock-abc123)
@@ -21,8 +23,21 @@ def merge_pins_log(passed, ignored=()):
               '0 measured; 12 filtered out; finished in 0.22s\n')
 
 
+def offline_log():
+    lines = []
+    total = 0
+    for batch in worker_batches(6):
+        lines.extend(f'test_case ({name}.Sample.test_case) ... ok' for name in batch)
+        lines.extend([f'Ran {len(batch)} test{"s" if len(batch) != 1 else ""} in 0.01s', '', 'OK'])
+        total += len(batch)
+    lines.append(f'Offline tests: {total} ran in 0.35s with 6 workers, 0 skipped')
+    return '\n'.join(lines) + '\n'
+
+
 def write_check_log(gate, command, kwargs):
     if gate.is_clock(command):
         Path(kwargs['log']).write_text(CLOCK_LOG)
     elif gate.is_merge_pins(command):
         Path(kwargs['log']).write_text(merge_pins_log(gate.MERGE_PINS))
+    elif gate.step_name(command) == 'offline':
+        Path(kwargs['log']).write_text(offline_log())

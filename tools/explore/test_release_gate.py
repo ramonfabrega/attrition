@@ -17,7 +17,8 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1]/'release_gate.py')
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
-from explore.gate_fixtures import CLOCK_LOG, merge_pins_log, write_check_log
+import offline_tests
+from explore.gate_fixtures import CLOCK_LOG, merge_pins_log, offline_log, write_check_log
 
 
 def write_request(directory, present=True, name='fixture', test='test'):
@@ -779,6 +780,7 @@ garbage line
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 calls=[]
                 def run(command, **kwargs):
+                    write_check_log(gate, command, kwargs)
                     calls.append(command)
                     if gate.step_name(command) == failing:
                         raise subprocess.CalledProcessError(1, command)
@@ -797,6 +799,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def fail(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if command[:2] == ['cargo', 'run']:
                     raise subprocess.CalledProcessError(1, command)
@@ -935,6 +938,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append((command, kwargs['env']))
                 if '--release' in command:
                     release_ran(kwargs)
@@ -963,6 +967,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append((command, kwargs['env']))
                 if gate.step_name(command) == 'guard':
                     raise subprocess.CalledProcessError(101, command)
@@ -1133,6 +1138,7 @@ garbage line
             with tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 def run(command, **kwargs):
+                    write_check_log(gate, command, kwargs)
                     if '--release' in command:
                         log = self.census_red_log()
                         if isolated:
@@ -1418,6 +1424,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if '--release' in command:
                     release_ran(kwargs, log=log)
@@ -1827,6 +1834,7 @@ garbage line
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             calls=[]
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 calls.append(command)
                 if '--release' in command:
                     release_ran(kwargs)
@@ -2115,6 +2123,7 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             (path/'timings.txt').write_text(self.PAPERWORK_TIMINGS)
@@ -2233,6 +2242,7 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             (path/'timings.txt').write_text(self.BUDGET_TIMINGS)
@@ -2297,6 +2307,7 @@ class ClientCrateLeft(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             with patch('builtins.print') as printed, patch.object(gate, 'branch_paths', return_value=touched):
@@ -2328,6 +2339,7 @@ class ClientCrateLeft(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
                 if '--release' in command:
                     release_ran(kwargs)
             with patch('builtins.print') as printed, \
@@ -2497,6 +2509,9 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
             if seen is not None:
                 seen.append((command, kwargs))
             name = gate.step_name(command)
+            if name == 'offline' and name != fail:
+                write_check_log(gate, command, kwargs)
+                return
             if name == 'merge pins' and name != fail:
                 if merge_log is not None:
                     Path(kwargs['log']).write_text(merge_log)
@@ -2534,6 +2549,74 @@ def release_of(calls):
     """The release step among a gate's commands, by its name: a booking gate
     runs `merge pins` before it and `clock` after (the pass of 2026-11-15)."""
     return next(c for c in calls if gate.step_name(c) == 'release')
+
+
+class OfflineEvidence(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(offline_tests, 'SUITES', ('alpha', 'beta', 'gamma')))
+        self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
+        self.log = offline_log()
+
+    def check_steps(self, log, code=0):
+        self.reached = []
+
+        def run(command, **kwargs):
+            if gate.step_name(command) == 'offline':
+                if log is not None:
+                    Path(kwargs['log']).write_text(log)
+                if code:
+                    raise subprocess.CalledProcessError(code, command)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            gate._run_steps([[sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
+                             ['cargo', 'clippy']], run=run, env={}, audit_dir=None,
+                            report_dir=Path(tmp), require_fixtures=False, reached=self.reached)
+
+    def test_bad_results_stop_before_clippy(self):
+        log = self.log
+        first, _, second = log.partition('OK\n')
+        body, _, footer = log.partition('Offline tests:')
+        for case, bad in {
+            'absent': None,
+            'empty': '',
+            'zero': 'Offline tests:' + footer.replace('3 ran', '0 ran'),
+            'wrong width': log.replace('6 workers', '4 workers'),
+            'wrong total': log.replace('3 ran', '4 ran'),
+            'wrong skips': log.replace('0 skipped', '1 skipped'),
+            'invented skip': log.replace('OK', 'OK (skipped=1)', 1).replace('0 skipped', '1 skipped'),
+            'hidden skip': log.replace(' ... ok', " ... skipped 'unavailable'", 1),
+            'no footer': body,
+            'two footers': log + 'Offline tests:' + footer,
+            'early footer': 'Offline tests:' + footer + body,
+            'missing batch': second.replace('3 ran', '2 ran'),
+            'extra batch': first + 'OK\n' + log.replace('3 ran', '4 ran'),
+            'wrong module': log.replace('beta.', 'delta.'),
+            'duplicate': log.replace('gamma.', 'beta.'),
+            'missing row': log.split('\n', 1)[1],
+            'wrong batch count': log.replace('Ran 2', 'Ran 1'),
+            'missing result': log.replace('OK\n', '', 1),
+            'failed batch': log.replace('OK', 'FAILED (failures=1)', 1),
+            'failed case': log.replace(' ... ok', ' ... FAIL', 1),
+        }.items():
+            with self.subTest(case=case):
+                with self.assertRaisesRegex(ValueError, 'offline.log'):
+                    self.check_steps(bad)
+                self.assertEqual(list(map(gate.step_name, self.reached)), ['offline'])
+
+    def test_log_preserves_skips_durations_and_child_output(self):
+        log = (self.log.replace(' ... ok', " ... skipped 'unavailable'", 1)
+               .replace('OK', 'OK (skipped=1)', 1).replace('0 skipped', '1 skipped')
+               .replace(' ... ok', '\nA docstring ... child output\nok', 1)
+               .replace('Ran 2', '0.01s  test_case (beta.Sample.test_case)\nRan 2')
+               .replace(' ... ok', ' ... expected failure')
+               .replace('\nOK\n', '\nOK (expected failures=1)\n'))
+        self.check_steps(log + 'resource budget: sampled peak 371 MiB\n')
+        self.assertEqual(list(map(gate.step_name, self.reached)), ['offline', 'clippy'])
+
+    def test_nonzero_child_remains_primary(self):
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.check_steps(None, 137)
+        self.assertEqual(error.exception.returncode, 137)
 
 
 class ClockEvidence(unittest.TestCase):

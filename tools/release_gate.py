@@ -102,6 +102,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
+from offline_tests import worker_batches
 from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
 
@@ -1750,6 +1751,64 @@ def merge_pins_line(log, returncode):
             + ' — the release step did not run (the pass of 2026-11-15)')
 
 
+def _check_offline_result(log, jobs):
+    """Reconcile verbose unittest rows, ordered worker results and the supervisor total."""
+    try:
+        lines = Path(log).read_text(errors='replace').splitlines()
+    except OSError as error:
+        raise ValueError(f'{log}: cannot verify offline tests: {error}') from error
+    batches = worker_batches(jobs)
+    batch = ran = skipped = 0
+    batch_skips = expected_failures = 0
+    names = set()
+    pending = None
+    need_ok = finished = False
+    for line in lines:
+        if row := re.match(r'^test\w* \((\w+\.[^()]+)\)', line):
+            if pending or need_ok or batch >= len(batches) or row[1] in names:
+                raise ValueError(f'{log}: unexpected offline test {row[1]} after {batch} batches')
+            pending = row[1]
+            names.add(pending)
+        # Docstrings, warnings and output from a case can separate its name and status.
+        if pending and (status := re.search(r'(?:^| \.\.\. )(ok|skipped .+|expected failure)$', line)):
+            batch_skips += status[1].startswith('skipped ')
+            expected_failures += status[1] == 'expected failure'
+            pending = None
+        elif line.startswith('Ran '):
+            count = re.fullmatch(r'Ran (\d+) tests? in \d+(?:\.\d+)?s', line)
+            if (not count or pending or need_ok or batch >= len(batches)
+                    or not names or int(count[1]) != len(names)):
+                raise ValueError(f'{log}: incomplete offline batch {batch + 1}, {len(names)} rows, {line}')
+            modules = {name.split('.', 1)[0] for name in names}
+            if modules != set(batches[batch]):
+                raise ValueError(f'{log}: offline batch {batch + 1} expected {batches[batch]}, got {sorted(modules)}')
+            ran += len(names)
+            names.clear()
+            need_ok = True
+        elif line.startswith(('OK', 'FAILED')):
+            details = []
+            if batch_skips:
+                details.append(f'skipped={batch_skips}')
+            if expected_failures:
+                details.append(f'expected failures={expected_failures}')
+            expected = 'OK' + (f" ({', '.join(details)})" if details else '')
+            if not need_ok or line != expected:
+                raise ValueError(f'{log}: unexpected offline batch {batch + 1} result {line}, expected {expected}')
+            skipped += batch_skips
+            batch_skips = expected_failures = 0
+            batch += 1
+            need_ok = False
+        elif line.startswith('Offline tests:'):
+            total = re.fullmatch(r'Offline tests: (\d+) ran in \d+\.\d+s with (\d+) workers, (\d+) skipped', line)
+            if (finished or batch != len(batches) or not ran or not total
+                    or tuple(map(int, total.groups())) != (ran, jobs, skipped)):
+                raise ValueError(f'{log}: {batch}/{len(batches)} batches, {ran} tests, {jobs} workers, '
+                                 f'{skipped} skipped disagree with {line}')
+            finished = True
+    if not finished:
+        raise ValueError(f'{log}: missing offline total after {batch}/{len(batches)} batches')
+
+
 def _check_merge_pins(log):
     """Cargo unions the substring filters. Its exit and the total alone
     cannot tell us whether any particular filter selected a live test."""
@@ -1940,7 +1999,9 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
                            drained_log=str(report_dir / 'clock-drained.log'), lane=lane)
             else:
                 run(command, cwd=ROOT, env=child_env, check=True, **extra)
-                if is_merge_pins(command):
+                if step_name(command) == 'offline':
+                    _check_offline_result(extra['log'], int(command[command.index('--jobs') + 1]))
+                elif is_merge_pins(command):
                     _check_merge_pins(extra['log'])
             completed = True
         except subprocess.CalledProcessError as failure:
