@@ -14016,7 +14016,7 @@ Bomber alone, and the Fighter takes both. `tools/mutate.py` turned the line test
 - The diff backs the refusal of a building searcher (the SAM). The unit searcher's half (the flak) is held by the
   killer alone.
 
-## 151. Parity held out, twenty-ninth: residue 1 on the Huge map with eight seats, its human fighting from round 1, declared (item 5272)
+## 151. Parity held out, twenty-ninth: residue 1 on the Huge map with eight seats, its human fighting from round 1: declared, taken and pinned as found, 5 of 8 whole (item 5272)
 
 **The rule** (DECISIONS 166 §4, 172 §2, 179 §4, 182 §3, 184 §6, 188 §3 to §5): the row rule's next at the Huge size,
 residue 1's eight rows, the eleventh battery's (rows 1, 21, …, 141), again on `MAP_SIZE` 5 with §135's recipe: eight
@@ -14067,6 +14067,29 @@ AI on, 755 soldiers):
 Each row researches The Art of War once and places one to five Barracks. Three rows end in our walk before 24,000
 (61, 81, 121); row 81's last march (5,420) is read after our game is over on 5,396. **Not established**: what the
 original does with any of it; the table is our walk.
+
+**The takes** (runs 2482 to 2489, `docs/RUNS.md`): each with `RON_CHECKSUMS` and §152's `RON_IGNORE_BROKEN_REPLAY`,
+two at a time on the pool (DECISIONS 188 §5). On every take the definition set its byte at attach, both sites
+matching, and skipped no slot: no take met the `broken replay` arm. No relaunch, no page fault. Scored by
+`held_twenty_ninth::` and pinned as found, on the trunk with item 5274 merged:
+
+| run | row | states | whole | first parting, ours then theirs |
+|---|---|---|---|---|
+| 2482 | 1 | 24,001 | 12 | none |
+| 2483 | 21 | 24,001 | 1 (walls) | units, groups, guys and world 12003 (791130661, 1581955872); ammo 12004; builds 12011; leaders 12026; cities 12046; deaths 12126; goods 12175; items 12290 |
+| 2484 | 41 | 24,001 | 12 | none |
+| 2485 | 61 | 10,190 (closed on 10189) | 2 (walls, items) | deaths 7377 (2510114595, 4022423458); units and groups 8408; guys 8431; ammo 8432; leaders and world 8433; builds and cities 8436; goods 8738 |
+| 2486 | 81 | 5,396 (closed on 5395) | 12 | none |
+| 2487 | 101 | 24,001 | 1 (walls) | units, builds, guys, leaders, cities and world 12628 (2405457314, 2653170002); ammo 12629; groups 12655; deaths 12874; goods 12915; items 12922 |
+| 2488 | 121 | 12,167 (closed on 12166) | 12 | none |
+| 2489 | 141 | 24,001 | 12 | none |
+
+**5 of 8 whole, as found**, against the twenty-eighth's 7 of 8. Rows 1, 41 and 141 are whole to 24,000 with 157, 152
+and 137 war packages, and rows 81 and 121 to the original's close, each over in ours on its tick with the human
+defeated. Row 61 parts on 7,377 (deaths) and is over in ours on 9,905, before the original's close on 10,189. Rows
+21 and 101 part on 12,003 and 12,628, both past the first toggle pair (10,202 and 10,204). `GAME_END` (114,
+114) → (116, 117); `AS_FOUND_BY_START_AGE` first-age (55, 79) → (59, 84), later-age (35, 89) → (36, 92).
+**Not established**: why any of the three parts; no leaf was read.
 
 ## 152. Parity held out, twenty-eighth: the original's `broken replay` report ignored, and row 36 taken to its end (item 5273)
 
