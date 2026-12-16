@@ -3105,5 +3105,55 @@ class SplitFilter(unittest.TestCase):
                       'the booking gate (DECISIONS 132 §6)\n', out)
 
 
+class Tier1Gate(unittest.TestCase):
+    """Opt-in `--tier 1` scoped booking gate: defers closed historical held-out
+    score tests to Tier 2 (whole / drain / pass) while keeping core held-out
+    anchors, open batteries (e.g., 28th/29th+), and all non-held-out tests."""
+
+    def test_tier1_skips_closed_historical_batteries_but_keeps_core_open_and_non_held(self):
+        timings = (
+            '412.8\tdiff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35\n'
+            '236.7\tdiff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned\n'
+            '512.2\tdiff::sample::tests::the_sample_scores_as_pinned\n'
+            '265.8\tdiff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned\n'
+        )
+        skipped = gate.tier1_skips(timings)
+        # Closed historical tests (both timed and newly split in source) are deferred.
+        self.assertIn('diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35', skipped)
+        self.assertIn('diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45', skipped)
+        # Core anchors, twenty-eighth fighting-human battery, and all non-held-out tests are kept.
+        self.assertNotIn('diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned', skipped)
+        self.assertNotIn('diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_6', skipped)
+        self.assertNotIn('diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_16', skipped)
+        self.assertNotIn('diff::sample::tests::the_sample_scores_as_pinned', skipped)
+        self.assertNotIn('diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned', skipped)
+        self.assertTrue(all('held_out_games_score_as_pinned' in n for n in skipped))
+
+    def test_tier1_widened_scoped_booking_gate_applies_skips_and_emits_receipt(self):
+        calls, out, error = booking_calls(['crates/sim/src/ai/army.rs'], scope='abc1234', tier=1)
+        self.assertIsNone(error, out)
+        names = [gate.step_name(c) for c in calls]
+        release = calls[names.index('release')]
+        skipped = skips_of(release)
+        self.assertIn('diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45', skipped)
+        self.assertNotIn('diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_16', skipped)
+        self.assertIn('Booking gate scoped to abc1234 (tier 1):', out)
+
+    def test_default_tier2_widened_scoped_booking_gate_runs_full_timed_suite(self):
+        calls, out, error = booking_calls(['crates/sim/src/ai/army.rs'], scope='abc1234')
+        self.assertIsNone(error, out)
+        names = [gate.step_name(c) for c in calls]
+        release = calls[names.index('release')]
+        self.assertEqual(skips_of(release), [gate.CLOCK_TEST])
+        self.assertNotIn('(tier 1)', out)
+
+    def test_tier1_refuses_whole_and_lane_gates(self):
+        for kw in ({'tier': 1}, {'lane': True, 'tests': WORD, 'tier': 1}, {'lane': True, 'whole': True, 'tier': 1}):
+            with self.subTest(kw=kw):
+                _, _, error = booking_calls(['crates/sim/src/ai/army.rs'], **kw)
+                self.assertIsInstance(error, ValueError)
+                self.assertIn('--tier 1', str(error))
+
+
 if __name__ == '__main__':
     unittest.main()
