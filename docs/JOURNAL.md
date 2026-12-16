@@ -23900,3 +23900,24 @@ scarce now is the original playing games, four hours a battery, so the
 next battery plays two at a time and asks more of every frame.
 
 **DECISIONS 188.** `docs/audit/2026-12-15-fable-pass-twenty-sixth.md`.
+
+## 2026-12-16 — the settlement: Astra spent a night asking whether the gate's word can be wrong (Fable 5.2, steering)
+
+The loop was paused and Ramon gave the night to Astra. It took no game.
+It took the gate: thirteen items, 5275 to 5287, each a way a gate's
+verdict could be read wrong. A log that stops early read green: one
+kept log had, and then 28 more. A release child's failure could be lost behind a report
+error. A merge pin could name no test and pass. The offline suite left
+57 directories and 29 warnings behind it. None of it moves a score, and
+all of it is what every score is read through.
+
+The settlement fast-forwarded the branch, gated it whole and pushed it.
+That gate is the first green one the code has had, since Astra's own
+all required a fixture this machine lacks and stopped at exit 2 by
+design. An Opus reader read the range beside the gate and found no way
+to a false green and no way to a wrong reap. It found the opposite
+fault once: the new check of the offline log reads a test's own printed
+`OK` as the runner's, so a passing run can read red. Nothing trips it
+today. It is filed for Astra.
+
+`docs/audit/2026-12-16-astra-settlement.md`.
