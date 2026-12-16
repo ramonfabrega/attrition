@@ -3,28 +3,6 @@
 use super::*;
 
 impl Sim {
-    /// Probe (item 5274; reverted whole).
-    pub(crate) fn probe_5274(&self, at: &str) {
-        if !std::env::var("RON_PROBE_5274").ok().is_some_and(|v| {
-            v.split(',').any(|f| f.parse::<i64>().ok() == Some(self.frame))
-        }) {
-            return;
-        }
-        for (k, a) in self.ai.armies[7].list.iter().enumerate().filter(|(_, a)| a.group.pool == Some(6)) {
-            eprintln!(
-                "PROBE5274 {at} frame {} army {k} valid {} unlinked {} stamp {} num_units {} units {:?}",
-                self.frame, a.valid, a.group.unlinked, a.group.stamp, a.num_units,
-                a.units.iter().map(|&u| self.units[u].index).collect::<Vec<_>>()
-            );
-        }
-        for (i, x) in self.orders.pushed.iter().enumerate().filter(|(_, x)| x.who == 7 && x.state.pool == Some(6)) {
-            eprintln!(
-                "PROBE5274 {at} frame {} pushed {i} unlinked {} stamp {} list {:?}",
-                self.frame, x.state.unlinked, x.state.stamp,
-                x.list.iter().map(|&u| self.units[u].index).collect::<Vec<_>>()
-            );
-        }
-    }
     // ------------------------------------------------------------------
     // Building a group (§3, §4)
     // ------------------------------------------------------------------

@@ -323,10 +323,6 @@ impl Sim {
         if !self.ai.armies[who as usize].list[slot].valid {
             return;
         }
-        if who == 7 {
-            eprintln!("PROBE5274 close_army {slot} frame {}\n{}", self.frame, std::backtrace::Backtrace::force_capture());
-            self.probe_5274("close-before");
-        }
         if !self.ai.armies[who as usize].list[slot].group.unlinked {
             let g = self.army_group(who, slot);
             self.group_action_halt(&g, 0);
