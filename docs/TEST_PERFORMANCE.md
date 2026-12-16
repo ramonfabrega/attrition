@@ -1202,9 +1202,10 @@ Four passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   leases, longest 3.8 s`; `rondata` `sum proc elapsed` **4,088.8 s**, `sum cpu`
   **7,370.8 → 5,741.1 s** / −22.1%, `diff::coverage` **1,685.5 CPU s**,
   `diff::game_end` **548.2 CPU s**, `free::ages` **28.6 s** wall / `4,078 MiB`).
-- **Pass 4 (whole gate pending):** byte-native `gamelog::{fill, index_tail}` +
-  chunk-slice/precheck `Block::{named, indexed_fields}` + `Arena::from_pool()`
-  in `Log::parse` + bounded 32 MiB thread-local frame scratch buffer
+- **Pass 4 (`adc911af1` → merged `origin/worktree-replan-pdb` at `b46be62d6`):**
+  byte-native `gamelog::{fill, index_tail}` + chunk-slice/precheck
+  `Block::{named, indexed_fields}` + `Arena::from_pool()` in `Log::parse` +
+  bounded 32 MiB thread-local frame scratch buffer
   (`IndexedCapture::with_frame_text` / `with_frame_and_siblings_text`); `u64` +
   `round64` fast paths in `Single`; bit-exact clamped single-vertex
   `find_closest_coordinfo` (25× fewer evaluations per coastal cell);
@@ -1215,4 +1216,13 @@ Four passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   **110.3 → 69.16 CPU s (−37.3%)**, `diff::coverage` (cold oracle cache,
   `RON_VERIFY_ORACLE=1`) **232.5 → 209.43 s wall** / **1,685.5 → 1,601.11 CPU s**
   (page reclaims **41.67M → 29.98M**, −28.0%), Row 45+65 **69.35 → 66.31 s**.
-  Whole required-fixture gate pending.
+  Whole required-fixture gate (`gate-neon-pass4b-1215.log` on `b46be62d6`, 8
+  threads, shared host load `14.0 → 24.4`, `Admission wait: 969.5 s over 568
+  leases, longest 355.5 s`, warm build from interrupted `gate-neon-pass4-1215.log`):
+  **`gate exit 0`**, **9 of 9 steps green** in **24.9 minutes** (`pins 0.0`,
+  `offline 0.5`, `clippy 0.0`, `fmt 0.1`, `survey 0.1`, `guard 2.0`, `merge pins
+  0.6`, `release 21.4`, `clock 0.2` green beside load in `10.20 s`; **7,954 /
+  7,954 tests passed**, **269,688 fixture requests, 0 missing**; `rondata`
+  `sum proc elapsed` **4,088.8 → 3,655.8 s**, `sum cpu` **5,741.1 → 5,561.8 s**,
+  `diff::game_end` **510.8 CPU s**, `lobby` **24.7 s** wall / `2,524 MiB`,
+  `free::ages` **29.6 s** wall / `4,858 MiB`).
