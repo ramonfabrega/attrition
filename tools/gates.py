@@ -62,7 +62,7 @@ def row(path):
     tree = re.match(r'Gate tree: .* at ([0-9a-f]{40})$', lines[0]) if lines else None
     out = dict(name=path.name.removesuffix('.log'), path=str(path), sha=tree.group(1) if tree else None,
                begun=begun or st.st_mtime, recorded_start=recorded_start, exit=None,
-               fixture_requests=None, missing_fixtures=None, fixture_coverage=None,
+               fixture_requests=None, missing_fixtures=None, fixture_coverage=None, fixture_sha256=None,
                started=datetime.datetime.fromtimestamp(begun or st.st_mtime).strftime('%H:%M'),
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
                scope='whole', steps=None, release_min=step_minutes.get('release'),
@@ -137,11 +137,18 @@ def row(path):
         # Offline tests print their own audits and steps. Never borrow one
         # from before the preceding receipt if this run has no audit.
         start = receipts[-2].end() if len(receipts) > 1 else 0
-        audits = [line for line in text[start:receipts[-1].start()].splitlines()
-                  if line.startswith('Fixture audit:')]
+        block = text[start:receipts[-1].start()].splitlines()
+        audits = [line for line in block if line.startswith('Fixture audit:')]
+        stamps = [line for line in block if line.startswith('Fixture SHA-256:')]
+        # Historical logs have no digest. A broken or ambiguous digest
+        # cannot be treated as a historical log.
         if len(audits) == 1 and (audit := FIXTURE_AUDIT.fullmatch(audits[0])):
             out['fixture_requests'] = int(audit[1])
             out['missing_fixtures'] = int(audit[2])
+            if stamps:
+                if len(stamps) != 1 or not (stamp := re.fullmatch(r'Fixture SHA-256: ([0-9a-f]{64})', stamps[0])):
+                    return out  # keep the counts visible but withhold the file
+                out['fixture_sha256'] = stamp[1]
             out['fixture_coverage'] = audit[3]
     return out
 

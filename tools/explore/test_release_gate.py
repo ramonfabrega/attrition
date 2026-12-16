@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The gate refuses absent installs and never launches a child without RON_INSTALL."""
+import hashlib
 import importlib.util
 import json
 import io
@@ -143,8 +144,11 @@ class IsolatedGate(unittest.TestCase):
                 self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                 if '--release' in command:
                     release_ran(kwargs, RELEASE_LOG.replace('FAILED', 'ok'))
-            report = gate.gate(install, report_dir=Path(d)/'report', require_fixtures=True,
-                               test_threads=4, isolated=True, run=run)
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                report = gate.gate(install, report_dir=Path(d)/'report', require_fixtures=True,
+                                   test_threads=4, isolated=True, run=run)
+            raw = (report / 'fixture-coverage.json').read_bytes()
+            self.assertIn('Fixture SHA-256: ' + hashlib.sha256(raw).hexdigest(), output.getvalue().splitlines())
             # The booking gate's nine: the seven, and `merge pins` and `clock`
             # around its release step (the pass of 2026-11-15).
             self.assertEqual(len(calls), 9)

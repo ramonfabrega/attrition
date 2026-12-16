@@ -94,6 +94,11 @@ class TheTable(unittest.TestCase):
             for end in ('', 'gate exit 137\n'):
                 path.write_text(GREEN.format(sha='d' * 40, begun=100, second=real, end=end))
                 self.assertIsNone(gates.row(path)['missing_fixtures'])
+            path.write_text(GREEN.format(sha='e' * 40, begun=100, second=real + 'Fixture SHA-256: bad\n',
+                                         end='gate exit 0\n'))
+            row = gates.row(path)
+            self.assertEqual(row['missing_fixtures'], 1)
+            self.assertIsNone(row['fixture_coverage'])
 
     def test_each_log_is_one_row_and_the_totals_are_summed(self):
         # The gate runs the tools' own tests, whose fixtures print receipt

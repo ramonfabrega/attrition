@@ -89,6 +89,7 @@ search for a re-pin. Suites a landing: three to two.
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -1776,9 +1777,11 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             if is_release:
                 summary = summarize_requests(audit_dir, release_completed=completed)
                 output = report_dir / 'fixture-coverage.json'
-                output.write_text(json.dumps(summary, indent=2) + '\n')
+                coverage = (json.dumps(summary, indent=2) + '\n').encode()
+                output.write_bytes(coverage)
                 print(f"Fixture audit: {summary['observed_requests']} requests, "
                       f"{summary['missing_fixtures']} missing fixtures; {output}", flush=True)
+                print(f"Fixture SHA-256: {hashlib.sha256(coverage).hexdigest()}", flush=True)
                 for row in summary['fixtures']:
                     if row['missing_requests']:
                         print(f"  missing: {row['name']}", flush=True)

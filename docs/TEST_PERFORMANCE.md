@@ -912,8 +912,25 @@ beside the verdict. A successful non-strict gate can have missing fixtures.
 The archive tool reads the same receipt and requires an explicit commit,
 a recorded start, positive requests and zero missing fixtures. A start
 estimated from elapsed minutes or a file timestamp cannot prove that a
-gate began after an archive move. This checks the log, not the identity of
-a separately supplied coverage file. See the [log comparison](journal/2026-12-15-item-5275.md).
+gate began after an archive move. See the [log comparison](journal/2026-12-15-item-5275.md).
+
+### Matching a fixture report to a gate (item 5276)
+
+The gate prints the SHA-256 of the exact bytes written to
+`fixture-coverage.json`. The log reader takes the digest from the same
+block as the audit. Duplicate or malformed digests leave the counts visible
+but disqualify the file for archive work. Before planning or moving files,
+`archive_reap.py` checks the digest and reads the same bytes. It checks
+that each unique fixture has positive requests and no misses, that the
+row totals agree with the JSON and the log, and that the report references
+runs under the chosen archive root. An unreadable or blank queue stops
+both commands before the archive walk.
+
+For historical logs without a digest, an alternate copy must match the
+original if still available. If the original is gone the tool warns that
+only the request count links the copy to the log. The separate proof for
+deletion remains the later whole gate's log. See the
+[report comparison](journal/2026-12-16-item-5276.md).
 
 ### Queue history reads
 

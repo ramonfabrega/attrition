@@ -9,6 +9,9 @@ and on nobody's word (DECISIONS 187 §2), on trees and logs authored here.
     other, exactly the files its manifest lists, and the ledger says so;
 (d) `undo` puts every file back where it stood.
 """
+import contextlib
+import hashlib
+import io
 import json
 import os
 import sys
@@ -16,6 +19,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import archive_reap  # noqa: E402
@@ -51,8 +55,11 @@ class Reap(unittest.TestCase):
         coverage = os.path.join(self.d, name + '.json')
         Path(coverage).write_text(json.dumps({
             'release_completed': True, 'coverage_observed': True, 'missing_fixtures': missing,
-            'fixtures': [{'name': os.path.join(self.golden, 'run2/map-18/rontrace.log.sums')},
-                         {'name': os.path.join(self.golden, 'run20/map-18/rontrace.ranges.slice')}]}))
+            'schema': 1, 'observed_requests': 12, 'unique_fixtures': 2,
+            'fixtures': [{'name': os.path.join(self.golden, 'run2/map-18/rontrace.log.sums'),
+                          'present_requests': 9, 'missing_requests': 0},
+                         {'name': os.path.join(self.golden, 'run20/map-18/rontrace.ranges.slice'),
+                          'present_requests': 3, 'missing_requests': 0}]}))
         path = os.path.join(self.d, name + '.log')
         Path(path).write_text(
             f"Gate tree: /gate at {'a' * 40}\nGate start: {begun:.0f} x\nGate pid: 7\n"
@@ -74,7 +81,7 @@ class Reap(unittest.TestCase):
         os.link(twin, os.path.join(self.d, 'second-name'))
         info, why = archive_reap.gate(self.log('gate-drain', time.time()))
         self.assertTrue(info, why)
-        read = archive_reap.read_trees(info['coverage'], self.golden)
+        read = archive_reap.read_trees(info, self.golden)
         self.assertEqual(read, {'run2', 'run20'})
         rows, kept = archive_reap.plan(self.golden, read, keep={'run3'})
         moved = sorted(os.path.relpath(r[0], self.golden) for r in rows)
@@ -95,6 +102,84 @@ class Reap(unittest.TestCase):
         queue = os.path.join(self.d, 'QUEUE.md')
         Path(queue).write_text('row 86, run2461; **run2466 holds** every line. Runs 2077, 2080 reserved; run1561a.')
         self.assertEqual(archive_reap.queue_runs(queue), {'run2461', 'run2466', 'run1561a'})
+
+    def test_a_missing_or_blank_queue_cannot_clear_the_keep_set(self):
+        path = Path(self.d) / 'QUEUE.md'
+        with self.assertRaises(FileNotFoundError):
+            archive_reap.queue_runs(path)
+        path.write_text('  \n')
+        with self.assertRaises(ValueError):
+            archive_reap.queue_runs(path)
+
+    def try_plan(self, *args, queue=None):
+        # Exercise the CLI, with both the corpus walk and every move blocked.
+        with patch.object(archive_reap, 'GOLDEN', self.golden), \
+             patch.object(archive_reap, 'plan', return_value=([], [])) as plan, \
+             patch.object(archive_reap, 'quarantine', side_effect=AssertionError), \
+             patch.object(archive_reap, 'queue_runs', return_value={'run3'}, side_effect=queue), \
+             contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            rc = archive_reap.main(list(args))
+        if rc:
+            plan.assert_not_called()
+            self.assertIn('nothing done', err.getvalue())
+        else:
+            plan.assert_called_once_with(self.golden, {'run2', 'run20'}, {'run3'})
+        return rc
+
+    def test_an_unavailable_queue_stops_before_planning(self):
+        log = self.log('gate-queue', time.time())
+        for verb in ('plan', 'quarantine'):
+            with self.subTest(verb=verb):
+                self.assertEqual(self.try_plan(verb, log, queue=PermissionError('queue unavailable')), 1)
+                self.assertEqual(self.try_plan(verb, log), 0)
+
+    def test_invalid_coverage_stops_before_planning(self):
+        log = self.log('gate-plan', time.time())
+        original = json.loads(Path(self.d, 'gate-plan.json').read_bytes())
+        copy = Path(self.d, 'saved.json')
+        a, b = original['fixtures']
+        for change in ({'observed_requests': 11}, {'unique_fixtures': 1},
+                       {'fixtures': [a, dict(b, present_requests=2)]},
+                       {'fixtures': [a, dict(b, missing_requests=1)]},
+                       {'fixtures': [a, dict(b, name=a['name'])]},
+                       {'fixtures': [a, dict(b, present_requests=True)]},
+                       {'fixtures': [dict(a, name='/other/run2/a'), dict(b, name='/other/run20/b')]},
+                       {'fixtures': []}, {'fixtures': [a, None]}, {'missing_fixtures': None},
+                       {'missing_fixtures': False}, {'fixtures': [a, dict(b, missing_requests=False)]}):
+            with self.subTest(change=change):
+                copy.write_text(json.dumps({**original, **change}))
+                self.assertEqual(self.try_plan('quarantine', log, '--coverage', str(copy)), 1)
+        copy.write_bytes(Path(self.d, 'gate-plan.json').read_bytes())
+        self.assertEqual(self.try_plan('plan', log, '--coverage', str(copy)), 0)
+        Path(log).write_text(Path(log).read_text().replace('12 requests', '13 requests'))
+        self.assertEqual(self.try_plan('plan', log), 1)
+
+    def test_an_older_gate_can_still_use_a_retained_copy(self):
+        log = Path(self.log('gate-legacy', time.time()))
+        report = log.with_suffix('.json')
+        raw = report.read_bytes()
+        copy = Path(self.d, 'copy.json')
+        copy.write_bytes(raw.replace(b'run20/', b'run21/'))
+        self.assertEqual(self.try_plan('quarantine', str(log), '--coverage', str(copy)), 1)
+        report.rename(Path(self.d, 'retained.json'))
+        copy.write_bytes(raw)
+        self.assertEqual(self.try_plan('plan', str(log), '--coverage', str(copy)), 0)
+
+    def test_relocated_coverage_must_match_the_logged_bytes_even_at_equal_counts(self):
+        log = Path(self.log('gate-hash', time.time()))
+        report = log.with_suffix('.json')
+        raw = report.read_bytes()
+        stamp = 'Fixture SHA-256: ' + hashlib.sha256(raw).hexdigest()
+        base = log.read_text()
+        moved = Path(self.d, 'moved report.json')
+        report.rename(moved)
+        for line, expected in ((stamp, 0), (stamp + '\n' + stamp, 1), ('Fixture SHA-256: bad', 1)):
+            with self.subTest(line=line):
+                log.write_text(base.replace('Gate steps:', line + '\nGate steps:'))
+                self.assertEqual(self.try_plan('plan', str(log), '--coverage', str(moved)), expected)
+        log.write_text(base.replace('Gate steps:', stamp + '\nGate steps:'))
+        moved.write_bytes(raw.replace(b'run20/', b'run21/'))
+        self.assertEqual(self.try_plan('quarantine', str(log), '--coverage', str(moved)), 1)
 
     def test_only_a_whole_green_gate_with_a_clean_audit_is_a_gate(self):
         now = time.time()

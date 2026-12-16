@@ -18,6 +18,8 @@ word. The word is now the rule's, and the proof is the gate's:
   `.frozen` stub; never a `.slice`, which a test reads) in a run's tree under
   `~/ron-golden`, where the audit of a whole green gate named no file of that
   tree. A scoped gate's audit overstates and is refused (entry 185 §2).
+  For plan and quarantine the coverage file must match the logged request
+  total and, where recorded, its SHA-256. A queue read failure stops both.
 - **It stays** when the queue names its run (an open row's own take, which
   its lane reads and no test does), when `--keep` names it, when a file of
   it was written inside `MIN_AGE_H` hours (a take in flight), when its
@@ -36,6 +38,7 @@ a candidate. `~/ron-quarantine/deleted.tsv` is the ledger: the day, the
 files, the bytes allocated, the gate and its commit.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -59,7 +62,7 @@ MANIFEST = 'manifest.tsv'
 
 def gate(log):
     """`(info, why)`: a whole, green gate log with a clean fixture audit, as
-    `{sha, begun, name, coverage, requests}`, or `None` and why it is not one."""
+    `{sha, begun, name, coverage, requests, sha256}`, or `None` and why it is not one."""
     import gates
     try:
         row = gates.row(log)
@@ -78,18 +81,58 @@ def gate(log):
         return None, f'{name} carries no `Fixture audit:` line with unambiguous, positive requests'
     if missing := row['missing_fixtures']:
         return None, f'{name} read {missing} missing fixtures'
+    if not row['fixture_coverage']:
+        return None, f'{name} has a malformed or ambiguous fixture digest'
     return dict(sha=row['sha'], begun=row['recorded_start'], name=name,
-                coverage=row['fixture_coverage'], requests=row['fixture_requests']), ''
+                coverage=row['fixture_coverage'], requests=row['fixture_requests'],
+                sha256=row['fixture_sha256']), ''
 
 
-def read_trees(coverage, golden=GOLDEN):
-    """The top-level entries of `golden` the audit named a file of."""
-    with open(coverage) as f:
-        doc = json.load(f)
-    if not doc.get('release_completed') or not doc.get('coverage_observed') or doc.get('missing_fixtures'):
+def read_trees(info, golden, coverage=None):
+    """Check the audit against the log before using its list of read trees."""
+    coverage = coverage or info['coverage']
+    with open(coverage, 'rb') as f:
+        raw = f.read()
+    if info['sha256'] and hashlib.sha256(raw).hexdigest() != info['sha256']:
+        raise ValueError(f"{coverage} does not match the SHA-256 in {info['name']}")
+    doc = json.loads(raw)
+    if (not isinstance(doc, dict) or any(type(doc.get(k)) is not int for k in
+                                        ('schema', 'missing_fixtures', 'observed_requests', 'unique_fixtures'))
+            or doc['schema'] != 1 or doc.get('release_completed') is not True
+            or doc.get('coverage_observed') is not True or doc.get('missing_fixtures') != 0):
         raise ValueError(f'{coverage} is not a completed, observed audit with no missing fixture')
+    fixtures = doc.get('fixtures')
+    if not isinstance(fixtures, list) or len(fixtures) != doc.get('unique_fixtures'):
+        raise ValueError(f'{coverage} has an inconsistent fixture count')
+    names = set()
+    requests = 0
+    for row in fixtures:
+        if not isinstance(row, dict):
+            raise ValueError(f'{coverage} has a malformed fixture entry')
+        name, count = row.get('name'), row.get('present_requests')
+        if (not isinstance(name, str) or not name or name in names or type(count) is not int
+                or count <= 0 or type(row.get('missing_requests')) is not int or row['missing_requests'] != 0):
+            raise ValueError(f'{coverage} has an invalid or duplicate fixture entry for {name!r}')
+        names.add(name)
+        requests += count
+    if requests != doc.get('observed_requests') or requests != info['requests']:
+        raise ValueError(f"{coverage} has {requests} requests in its rows, "
+                         f"{doc.get('observed_requests')} reported, {info['requests']} in {info['name']}")
     root = golden.rstrip('/') + '/'
-    return {f['name'][len(root):].split('/')[0] for f in doc['fixtures'] if f['name'].startswith(root)}
+    read = {name[len(root):].split('/')[0] for name in names if name.startswith(root)}
+    if not any(TREE.fullmatch(tree) for tree in read):
+        raise ValueError(f'{coverage} names no run under {root}')
+    if not info['sha256'] and os.fspath(coverage) != info['coverage']:
+        # An old gate may have been moved out of the temporary directory.
+        # Compare the original too while it is still available.
+        try:
+            with open(info['coverage'], 'rb') as original:
+                if original.read() != raw:
+                    raise ValueError(f"{coverage} differs from the audit in {info['name']}")
+        except FileNotFoundError:
+            print(f"archive_reap: {info['name']} predates SHA-256 and its original audit is gone. "
+                  "Only the request count links this copy to the gate.", file=sys.stderr)
+    return read
 
 
 def recording(tree):
@@ -142,11 +185,11 @@ def plan(golden, read, keep, now=None, min_age_h=MIN_AGE_H):
 
 
 def queue_runs(path=QUEUE):
-    try:
-        with open(path) as f:
-            return set(RUN.findall(f.read()))
-    except OSError:
-        return set()
+    with open(path) as f:
+        text = f.read()
+    if not text.strip():
+        raise ValueError(f'{path} is empty')
+    return set(RUN.findall(text))
 
 
 def quarantine(rows, golden, dest, info, now=None):
@@ -246,11 +289,12 @@ def main(argv=None):
         print('\n'.join(lines + [f'archive_reap: deleted {files} file(s), {total / 2**30:.1f} GiB allocated']))
         return 0
     try:
-        read = read_trees(args.coverage or info['coverage'])
+        read = read_trees(info, GOLDEN, args.coverage)
+        keep = queue_runs() | set(args.keep)
     except (OSError, ValueError) as e:
         print(f'archive_reap: nothing done: {e}', file=sys.stderr)
         return 1
-    rows, kept = plan(GOLDEN, read, queue_runs() | set(args.keep))
+    rows, kept = plan(GOLDEN, read, keep)
     for tree, why, size in kept:
         print(f'keep  {tree}: {why} ({size / 2**30:.1f} GiB)')
     trees = sorted({r[2] for r in rows})
