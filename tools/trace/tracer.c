@@ -109,6 +109,10 @@
 #error RON_FAST_PLAYBACK_NO_SCENE and RON_HIDE_SCENE both touch Scene::display_mode
 #endif
 
+#if defined(RON_FAST_PLAYBACK_SUMS_ONLY) && (!defined(RON_FAST_PLAYBACK) || !defined(RON_CHECKSUMS))
+#error RON_FAST_PLAYBACK_SUMS_ONLY requires RON_FAST_PLAYBACK and RON_CHECKSUMS
+#endif
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -2135,7 +2139,11 @@ static void __cdecl on_hook(u32 kind, u32 ecx, u32 ebp, u32 caller, u32 arg0) {
         }
         dt_frame(frame);
         emit(K_FRAME, (u32)frame, seed, armed, caller, 0, 0);
+#ifdef RON_FAST_PLAYBACK_SUMS_ONLY
+        if ((frame & 31) == 0) flush();
+#else
         flush();
+#endif
         if (g_stride > 1) {
             i32 *ls = (i32 *)(g_base + RVA_LOG_START_FRAME), *le = (i32 *)(g_base + RVA_LOG_END_FRAME);
             if (!g_stride_read && *ls >= 0 && *ls != STRIDE_CLOSED) {
@@ -2182,6 +2190,11 @@ static void __cdecl on_hook(u32 kind, u32 ecx, u32 ebp, u32 caller, u32 arg0) {
 #endif
         return;
     }
+#ifdef RON_FAST_PLAYBACK_SUMS_ONLY
+    /* Keep all pre-frame-0 (mapgen HEAD) draws so `.sums` is identical, and
+     * skip post-frame-0 RNG stack walks that `.sums` discards anyway. */
+    if (g_frame >= 0) return;
+#endif
     u32 self = (kind == K_REAL) ? g_base + RVA_GAME_RANDOM : ecx;
     u32 seed = *(u32 *)self;
     u32 hi = rd_fs(4), lo = rd_fs(8); /* TEB StackBase / StackLimit */
