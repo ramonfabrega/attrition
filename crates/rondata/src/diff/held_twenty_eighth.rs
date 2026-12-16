@@ -1458,13 +1458,49 @@ pub(crate) const TWENTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
         moved: None,
     }),
     // run2474: row 56
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(9218),
+        found: super::held_out::Score {
+            states: 9219,
+            agreed: [9219; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2475: row 76
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(5539),
+        found: super::held_out::Score {
+            states: 5540,
+            agreed: [5540; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2476: row 96
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(3922),
+        found: super::held_out::Score {
+            states: 3923,
+            agreed: [3923; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2477: row 116
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2478: row 136
     None,
     // run2479: row 156
