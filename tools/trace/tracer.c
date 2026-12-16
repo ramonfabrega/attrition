@@ -101,6 +101,14 @@
 #error Frame snapshots and restore probes use separate capture lanes
 #endif
 
+#if defined(RON_FAST_PLAYBACK_NO_SCENE) && !defined(RON_FAST_PLAYBACK)
+#error RON_FAST_PLAYBACK_NO_SCENE requires RON_FAST_PLAYBACK
+#endif
+
+#if defined(RON_FAST_PLAYBACK_NO_SCENE) && defined(RON_HIDE_SCENE)
+#error RON_FAST_PLAYBACK_NO_SCENE and RON_HIDE_SCENE both touch Scene::display_mode
+#endif
+
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -243,6 +251,11 @@ enum {
                          * b = who, c = o, d = its index in the group's list, e = the byte */
     I_LOGDETAIL = 34, /* an `@logdetail` line: a = frame, b = line index | refusal << 16 (0 stored; 5 the
                        * text did not parse), c = mode | type << 8, d = the byte before, e = the byte stored */
+    I_FAST_PLAYBACK = 39, /* RON_FAST_PLAYBACK (`fast_playback.h`): a = 0 attach (b = sites_ok,
+                           * c = timings[2], d = timings[4], e = want_hide), 1 speed uncapped
+                           * (b = frame, c = before, d = 4, e = count), 2 scene hidden (b = frame,
+                           * c = saved_display, d = 3, e = 1), 3 detach (b = sites_ok, c = speed_sets,
+                           * d = was_hidden, e = restored) */
 };
 
 typedef struct {
@@ -2021,6 +2034,11 @@ static void rng_open_file(void) {
 #include "ignore_replay.h"
 #endif
 
+#ifdef RON_FAST_PLAYBACK
+#define RON_FAST_PLAYBACK_IN_TRACER 1
+#include "fast_playback.h"
+#endif
+
 static void __cdecl on_hook(u32 kind, u32 ecx, u32 ebp, u32 caller, u32 arg0) {
 #ifdef RON_IGNORE_BROKEN_REPLAY
     if (kind == K_REPLAY_NULL) {
@@ -2141,6 +2159,9 @@ static void __cdecl on_hook(u32 kind, u32 ecx, u32 ebp, u32 caller, u32 arg0) {
             scene[0x218] = saved_display;
             emit(K_INFO, 120, (u32)frame, 3, saved_display, 0, 0);
         }
+#endif
+#ifdef RON_FAST_PLAYBACK
+        fast_playback_frame(frame);
 #endif
         if (g_pin_want && g_pin_state < 0) pin_install(frame);
         if (g_dumpall_until >= 0 && frame >= g_dumpall_until) {
@@ -2711,6 +2732,9 @@ i32 WINAPI DllMain(void *inst, u32 reason, void *reserved) {
 #ifdef RON_IGNORE_BROKEN_REPLAY
         ignore_replay_attach();
 #endif
+#ifdef RON_FAST_PLAYBACK
+        fast_playback_attach();
+#endif
         dt_install();
 #ifdef RON_AUTOSTART
         i32 autostart = check_autostart();
@@ -2746,6 +2770,9 @@ i32 WINAPI DllMain(void *inst, u32 reason, void *reserved) {
     } else if (reason == 0) { /* DLL_PROCESS_DETACH */
 #ifdef RON_IGNORE_BROKEN_REPLAY
         ignore_replay_detach();
+#endif
+#ifdef RON_FAST_PLAYBACK
+        fast_playback_detach();
 #endif
 #ifdef RON_CHECKSUMS
         emit(K_INFO, I_CSUM, g_csum_sets, g_csum.torn, (u32)g_csum_ok, 0, 0);
