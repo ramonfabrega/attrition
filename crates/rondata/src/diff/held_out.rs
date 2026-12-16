@@ -21040,8 +21040,13 @@ pub(crate) mod tests {
     /// rows 16, 116 and 136, whole to 24,000, and 156 (ended on 8787), whole;
     /// later-age (32, 85) -> (35, 89) with rows 56 (age 2, ended on 9218), 76
     /// (age 3, ended on 5539) and 96 (age 6, ended on 3922), whole, and 36
-    /// (age 1, refused on 22819, parted on 10979).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(55, 79), (35, 89)];
+    /// (age 1, refused on 22819, parted on 10979). Item 5272, the
+    /// twenty-ninth, its human fighting from round 1: first-age (55, 79) ->
+    /// (59, 84) with rows 1, 41 and 141, whole to 24,000, and 121 (ended on
+    /// 12166), whole, and 21 (parted on 12003); later-age (35, 89) -> (36,
+    /// 92) with row 81 (ended on 5395), whole, and 61 (ended on 10189,
+    /// parted on 7377) and 101 (parted on 12628).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(59, 84), (36, 92)];
 
     #[test]
     fn as_found_reads_by_start_age() {
