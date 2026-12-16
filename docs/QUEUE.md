@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5282](journal/2026-12-16-item-5282.md) on `codex/gate-receipts` requires a passing test for every merge-pin filter. All 66 controlled omissions detected. Parity stays 224 of 224. Required-fixture gate pending.
+[5282](journal/2026-12-16-item-5282.md) on `codex/gate-receipts` requires a passing test for every merge-pin filter. All 66 controlled omissions detected. Parity stays 224 of 224. Required-fixture gate on `fd344f68d` exited 2 on `run2473` alone. All 92 merge pins and 7,964 release tests passed. Clock passed separately and all 270,731 requests matched 5281.
 
 [5281](journal/2026-12-16-item-5281.md) on `codex/gate-receipts` requires the exact clock test to pass in the successful attempt's own log. Parity stays 224 of 224. Required-fixture gate on `07be6a8c8` exited 2 on `run2473` alone. All 7,964 release tests passed, the updated clock step passed separately and all 270,731 requests matched 5280.
 
