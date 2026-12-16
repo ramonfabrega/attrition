@@ -785,15 +785,12 @@ impl Sim {
         // the original's `add_unit` does nothing; this crate keeps the
         // arm below for it, which seats the record on the army and
         // agrees with run460 (golden chapter forty-two) through its end.
-        // **`add_unit`'s `Army::member@006f8de0` is asked after the walk**
-        // (item 5274, `docs/RECGAME.md` §153): `go_to_unit`'s push kills
-        // the joiner out of the record its `+0x80` names
-        // (`Groups::push_group@0070f9e0`'s member walk, vslot `+0x10`), so
-        // a listed joiner that walks is a member no longer and `add_unit`'s
-        // `Group::add` appends it to the record again. Row 36's who=7
-        // Catapults `7/193` and `7/194`, listed in army 0's record 454 on
-        // 10978, each walk (to 464 and 459) and come back to its tail:
-        // run2481's 454 reads `[189, 190, 191, 193, 194]` on 10979.
+        // **`Army::member@006f8de0` is asked after the walk** (item 5274,
+        // `docs/RECGAME.md` §153): `go_to_unit`'s push kills a listed
+        // joiner out of the record (`Groups::push_group@0070f9e0`, vslot
+        // `+0x10`), and `add_unit` appends it again: run2481's 454 reads
+        // `[189, 190, 191, 193, 194]` on 10979 after the Catapults `7/193`
+        // and `7/194` walk.
         let record = self.army_pool_record(who, slot);
         if let Some(p) = record {
             let s = self.ai.armies[who as usize].list[slot].group.pool;
