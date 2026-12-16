@@ -1131,7 +1131,7 @@ the probe race fixed at `a8883529`.
 
 ## Streaming checksums, tick caches, and fast-test batching (2026-12-15, `neon/gate-performance`)
 
-Three passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
+Four passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
 [journal](journal/2026-12-15-neon-gate-performance.md)):
 
 - **Pass 1 (`d318bdc24`, `f1c07a480`, settled at `f90441198`):** zero-allocation
@@ -1202,3 +1202,17 @@ Three passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   leases, longest 3.8 s`; `rondata` `sum proc elapsed` **4,088.8 s**, `sum cpu`
   **7,370.8 → 5,741.1 s** / −22.1%, `diff::coverage` **1,685.5 CPU s**,
   `diff::game_end` **548.2 CPU s**, `free::ages` **28.6 s** wall / `4,078 MiB`).
+- **Pass 4 (whole gate pending):** byte-native `gamelog::{fill, index_tail}` +
+  chunk-slice/precheck `Block::{named, indexed_fields}` + `Arena::from_pool()`
+  in `Log::parse` + bounded 32 MiB thread-local frame scratch buffer
+  (`IndexedCapture::with_frame_text` / `with_frame_and_siblings_text`); `u64` +
+  `round64` fast paths in `Single`; bit-exact clamped single-vertex
+  `find_closest_coordinfo` (25× fewer evaluations per coastal cell);
+  `RON_TEST_CPU`-parallelized `lobby::tests::the_page_starts_every_lobby_on_disk`
+  (`cpu: 4`, `5.0 GiB` in `2026-10-16-isolated-profile.json`); O(log B)
+  `by_cell` + O(1) `building_holding` in `SimFindBuilds`; and reused/filtered
+  `Sim::guys_inc_time`. Standalone: `lobby` **117.9 → 18.33 s wall (6.43×)** /
+  **110.3 → 69.16 CPU s (−37.3%)**, `diff::coverage` (cold oracle cache,
+  `RON_VERIFY_ORACLE=1`) **232.5 → 209.43 s wall** / **1,685.5 → 1,601.11 CPU s**
+  (page reclaims **41.67M → 29.98M**, −28.0%), Row 45+65 **69.35 → 66.31 s**.
+  Whole required-fixture gate pending.

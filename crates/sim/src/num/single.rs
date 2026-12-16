@@ -152,20 +152,61 @@ impl Single {
     }
 
     /// `cvtdq2ps` — a signed int, rounded to nearest even.
+    #[inline]
     pub fn from_i32(n: i32) -> Single {
-        round(n < 0, u128::from(n.unsigned_abs()), 0, false)
+        round64(n < 0, u64::from(n.unsigned_abs()), 0, false)
     }
 
     /// The original's unsigned conversion, which it spells `cvtdq2pd`, an
     /// `addsd` of 2^32 when the sign bit is set, and `cvtpd2ps`. Every value
     /// under 2^32 is exact as a double, so the pair is one rounding and this
     /// is it.
+    #[inline]
     pub fn from_u32(n: u32) -> Single {
-        round(false, u128::from(n), 0, false)
+        round64(false, u64::from(n), 0, false)
     }
 
     /// `addss`.
+    #[inline]
     pub fn addss(self, other: Single) -> Single {
+        let ea = (self.0 >> 23) & 0xff;
+        let eb = (other.0 >> 23) & 0xff;
+        if ea != 0 && ea != 0xff && eb != 0 && eb != 0xff {
+            let ma = u64::from((self.0 & MANT) | (1 << 23));
+            let mb = u64::from((other.0 & MANT) | (1 << 23));
+            let sa = self.0 & SIGN != 0;
+            let sb = other.0 & SIGN != 0;
+            let (hi_m, hi_e, hi_s, hi_raw, lo_m, lo_e, lo_s) = if ea >= eb {
+                (ma, ea as i32 - 150, sa, self, mb, eb as i32 - 150, sb)
+            } else {
+                (mb, eb as i32 - 150, sb, other, ma, ea as i32 - 150, sa)
+            };
+            let d = hi_e - lo_e;
+            // With both operands normal (hi_m >= 2^23, lo_m < 2^24), once
+            // d >= 27 the smaller operand is < 2^-3 of hi's ULP (< 0.25 of
+            // hi's ULP, the tightest midpoint below a power of 2), so both
+            // hi + lo and hi - lo round to hi bit-for-bit.
+            if d >= 27 {
+                return hi_raw;
+            }
+            let a = hi_m << d;
+            let (mag, sign) = if hi_s == lo_s {
+                (a + lo_m, hi_s)
+            } else if a >= lo_m {
+                (a - lo_m, hi_s)
+            } else {
+                (lo_m - a, lo_s)
+            };
+            if mag == 0 {
+                return Single::ZERO;
+            }
+            return round64(sign, mag, lo_e, false);
+        }
+        self.addss_special(other)
+    }
+
+    #[cold]
+    fn addss_special(self, other: Single) -> Single {
         if let Some(n) = self.nan_operand(other) {
             return n;
         }
@@ -220,6 +261,7 @@ impl Single {
     }
 
     /// `subss`.
+    #[inline]
     pub fn subss(self, other: Single) -> Single {
         // A NaN subtrahend keeps its sign; only the number is negated.
         if let Some(n) = self.nan_operand(other) {
@@ -229,13 +271,26 @@ impl Single {
     }
 
     /// `mulss`.
+    #[inline]
     pub fn mulss(self, other: Single) -> Single {
+        let ea = (self.0 >> 23) & 0xff;
+        let eb = (other.0 >> 23) & 0xff;
+        let sign = ((self.0 ^ other.0) & SIGN) != 0;
+        if ea != 0 && ea != 0xff && eb != 0 && eb != 0xff {
+            let ma = u64::from((self.0 & MANT) | (1 << 23));
+            let mb = u64::from((other.0 & MANT) | (1 << 23));
+            return round64(sign, ma * mb, (ea as i32 - 150) + (eb as i32 - 150), false);
+        }
+        self.mulss_special(other, sign)
+    }
+
+    #[cold]
+    fn mulss_special(self, other: Single, sign: bool) -> Single {
         if let Some(n) = self.nan_operand(other) {
             return n;
         }
         let (m1, e1) = self.parts();
         let (m2, e2) = other.parts();
-        let sign = self.negative() != other.negative();
         if self.is_inf() || other.is_inf() {
             return if self.is_zero() || other.is_zero() {
                 DEFAULT_NAN
@@ -246,11 +301,12 @@ impl Single {
         if m1 == 0 || m2 == 0 {
             return Single(if sign { SIGN } else { 0 });
         }
-        round(sign, u128::from(m1) * u128::from(m2), e1 + e2, false)
+        round64(sign, m1 * m2, e1 + e2, false)
     }
 
     /// `divss`, the IEEE special cases included (item 3272: a helicopter's
     /// divisor is not floored, so a type with no turn speed divides by zero).
+    #[inline]
     pub fn divss(self, other: Single) -> Single {
         if let Some(n) = self.nan_operand(other) {
             return n;
@@ -271,12 +327,18 @@ impl Single {
         if m1 == 0 || m2 == 0 {
             return Single(if sign { SIGN } else { 0 });
         }
-        // Sixty-four extra bits carry the 24 of the answer, a guard and a
-        // sticky, whatever the operands' alignment.
-        let num = u128::from(m1) << 64;
-        let q = num / u128::from(m2);
-        let exact = q * u128::from(m2) == num;
-        round(sign, q, e1 - e2 - 64, !exact)
+        // Normalize both significands into [2^23, 2^24 - 1] so `(n1 << 27) / n2`
+        // fits in a native 64-bit divide and carries 27..=28 bits (24 sig +
+        // guard/round) plus an exact sticky bit from the remainder.
+        let lz1 = (m1 as u32).leading_zeros() - 8;
+        let lz2 = (m2 as u32).leading_zeros() - 8;
+        let n1 = m1 << lz1;
+        let n2 = m2 << lz2;
+        let e = (e1 - lz1 as i32) - (e2 - lz2 as i32);
+        let num = n1 << 27;
+        let q = num / n2;
+        let rem = num % n2;
+        round64(sign, q, e - 27, rem != 0)
     }
 
     /// `sqrtf@0041e6f0`: `cvtss2sd`, the library's double `sqrt`, and
@@ -365,6 +427,46 @@ impl Single {
             let scale = 1u128 << (-e);
             m2.abs_diff(2 * d * scale) <= scale
         }
+    }
+}
+
+/// Rounds `mag × 2^exp` (with `mag < 2^52`) to a single using native 64-bit
+/// arithmetic, to nearest with ties to even, given whether anything nonzero was
+/// already discarded below `mag`.
+#[inline]
+fn round64(sign: bool, mag: u64, exp: i32, sticky: bool) -> Single {
+    let bit = if sign { SIGN } else { 0 };
+    if mag == 0 {
+        return Single(bit);
+    }
+    let bits = 64 - mag.leading_zeros() as i32;
+    let drop = (bits - 24).max(-149 - exp);
+    let (mut m, mut e) = if drop <= 0 {
+        (mag << (-drop) as u32, exp + drop)
+    } else if drop >= 64 {
+        (0u64, exp + drop)
+    } else {
+        let dropped = mag & ((1u64 << drop) - 1);
+        let half = 1u64 << (drop - 1);
+        let m = mag >> drop;
+        let up = dropped > half || (dropped == half && (sticky || (m & 1) == 1));
+        (m + u64::from(up), exp + drop)
+    };
+    if m >= 1 << 24 {
+        m >>= 1;
+        e += 1;
+    }
+    if m == 0 {
+        return Single(bit);
+    }
+    let biased = e + 150;
+    if m >= 1 << 23 {
+        if biased > 254 {
+            return Single(bit | (0xff << 23));
+        }
+        Single(bit | ((biased as u32) << 23) | (m as u32 & MANT))
+    } else {
+        Single(bit | m as u32)
     }
 }
 

@@ -1306,7 +1306,6 @@ mod tests {
         let lobbies = lobbies_on_disk(&dir, crate::corpus::Ledger::of_tree()).expect("the logs");
         assert_eq!(lobbies.len(), crate::diff::START_LOBBIES);
         let only = std::env::var("RON_LOBBY_ONLY").ok();
-        let print = |r: &crate::free::FreeRunner| format!("{:?}", r.sim());
         let first_line = |a: &str, b: &str| -> String {
             let (a, b): (Vec<&str>, Vec<&str>) = (a.lines().collect(), b.lines().collect());
             let k = (0..a.len().max(b.len()))
@@ -1314,99 +1313,182 @@ mod tests {
                 .unwrap_or(0);
             format!("line {k}: ours {:?} theirs {:?}", a.get(k), b.get(k))
         };
-        let (mut started, mut tried, mut parted) = (0, 0, Vec::new());
-        let (mut grounds, mut seeds) = (0, 0);
-        for l in &lobbies {
-            let name = &l.captures[0];
-            if only.as_deref().is_some_and(|o| !name.contains(o)) {
-                continue;
-            }
-            tried += 1;
-            let t0 = std::time::Instant::now();
-            let theirs_block = Lobby::parse(&l.block).expect("the dump's block parses");
-            let mut page = Choices::blank();
-            for e in events_for(&theirs_block, &roster) {
-                page.apply(&e, &roster).expect("the page takes the lobby");
-            }
-            let (mut ours, notes) = crate::free::FreeRunner::from_choices(&loaded, &page, tuning);
-            let mut theirs =
-                crate::free::FreeRunner::from_lobby(&loaded, &dir.join(name), tuning).unwrap();
-            let style = theirs_block.get("MAP_STYLE").unwrap_or("?").to_string();
-            // The ground the client draws (`FreeRunner::ground`) against
-            // the dump's: `WORLD seed`, and the tileset `init_map_data`'s
-            // draw left, stepped back from the `map.cpp` 7805 word where
-            // the capture prints one.
-            let world_seed: Option<i64> =
-                crate::capture::indexed::IndexedCapture::open(dir.join(name))
-                    .unwrap()
-                    .with_replay_initial(|init| {
-                        init.world
-                            .iter()
-                            .find(|(k, _)| *k == "seed")
-                            .and_then(|(_, v)| v.trim().parse().ok())
-                    })
-                    .unwrap();
-            let word_7805 = crate::mapgen::start_head(&dir.join(name))
-                .unwrap()
-                .and_then(|h| {
-                    crate::mapgen::start_grid(&h)
-                        .at("map.cpp", 7805)
-                        .map(|r| r.2)
-                });
-            let file = theirs_block
-                .get("MAP_STYLE")
-                .and_then(|v| v.trim().parse().ok())
-                .and_then(crate::mapgen::lakes::Style::of)
-                .expect("a composed style")
-                .file();
-            let chances = crate::mapgen::tile_chances(inst.root(), file).unwrap();
-            let tileset = match &chances[..] {
-                [(only, _)] => Some(only.clone()),
-                _ => word_7805.and_then(|w| crate::mapgen::tileset_before(&chances, w)),
-            };
-            let ground = ours.ground().map(|(t, s)| (t.to_string(), s));
-            if world_seed.is_some_and(|w| ground.as_ref().map(|g| i64::from(g.1)) != Some(w))
-                || ground.is_none()
-                || tileset
-                    .as_ref()
-                    .is_some_and(|t| Some(t) != ground.as_ref().map(|g| &g.0))
-                || ours.ground() != theirs.ground()
-            {
-                parted.push(format!(
-                    "{name} (style {style}): the ground ours {ground:?} theirs seed {world_seed:?} tileset {tileset:?}"
-                ));
-                continue;
-            }
-            grounds += usize::from(tileset.is_some());
-            seeds += usize::from(world_seed.is_some());
-            let (a, b) = (print(&ours), print(&theirs));
-            if a != b {
-                parted.push(format!(
-                    "{name} (style {style}): frame 0 {}",
-                    first_line(&a, &b)
-                ));
-                continue;
-            }
-            let mut at = None;
-            for f in 1..=LOBBY_WALK {
-                ours.step();
-                theirs.step();
-                if f == LOBBY_WALK {
-                    let (a, b) = (print(&ours), print(&theirs));
-                    if a != b {
-                        at = Some(first_line(&a, &b));
+        let selected: Vec<&_> = lobbies
+            .iter()
+            .filter(|l| only.as_deref().is_none_or(|o| l.captures[0].contains(o)))
+            .collect();
+        let tried = selected.len();
+        let workers = std::env::var("RON_TEST_CPU")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+            .filter(|&n| n >= 1)
+            .unwrap_or(1)
+            .min(tried.max(1));
+        struct LobbyOutcome {
+            started: bool,
+            ground: bool,
+            seed: bool,
+            msg: String,
+        }
+        let next_idx = std::sync::atomic::AtomicUsize::new(0);
+        let slots: Vec<std::sync::Mutex<Option<LobbyOutcome>>> =
+            (0..tried).map(|_| std::sync::Mutex::new(None)).collect();
+        std::thread::scope(|scope| {
+            let slots_ref = &slots;
+            let next_ref = &next_idx;
+            let selected_ref = &selected;
+            let loaded_ref = &loaded;
+            let roster_ref = &roster;
+            let inst_ref = &inst;
+            let dir_ref = &dir;
+            let mut handles = Vec::with_capacity(workers);
+            for _ in 0..workers {
+                handles.push(scope.spawn(move || {
+                    use std::fmt::Write;
+                    let mut buf_a = String::new();
+                    let mut buf_b = String::new();
+                    loop {
+                        let idx = next_ref.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if idx >= selected_ref.len() {
+                            break;
+                        }
+                        let l = selected_ref[idx];
+                        let name = &l.captures[0];
+                        let t0 = std::time::Instant::now();
+                        let theirs_block = Lobby::parse(&l.block).expect("the dump's block parses");
+                        let mut page = Choices::blank();
+                        for e in events_for(&theirs_block, roster_ref) {
+                            page.apply(&e, roster_ref).expect("the page takes the lobby");
+                        }
+                        let (mut ours, notes) =
+                            crate::free::FreeRunner::from_choices(loaded_ref, &page, tuning);
+                        let mut theirs = crate::free::FreeRunner::from_lobby(
+                            loaded_ref,
+                            &dir_ref.join(name),
+                            tuning,
+                        )
+                        .unwrap();
+                        let style = theirs_block.get("MAP_STYLE").unwrap_or("?").to_string();
+                        // The ground the client draws (`FreeRunner::ground`) against
+                        // the dump's: `WORLD seed`, and the tileset `init_map_data`'s
+                        // draw left, stepped back from the `map.cpp` 7805 word where
+                        // the capture prints one.
+                        let world_seed: Option<i64> =
+                            crate::capture::indexed::IndexedCapture::open(dir_ref.join(name))
+                                .unwrap()
+                                .with_replay_initial(|init| {
+                                    init.world
+                                        .iter()
+                                        .find(|(k, _)| *k == "seed")
+                                        .and_then(|(_, v)| v.trim().parse().ok())
+                                })
+                                .unwrap();
+                        let word_7805 = crate::mapgen::start_head(&dir_ref.join(name))
+                            .unwrap()
+                            .and_then(|h| {
+                                crate::mapgen::start_grid(&h)
+                                    .at("map.cpp", 7805)
+                                    .map(|r| r.2)
+                            });
+                        let file = theirs_block
+                            .get("MAP_STYLE")
+                            .and_then(|v| v.trim().parse().ok())
+                            .and_then(crate::mapgen::lakes::Style::of)
+                            .expect("a composed style")
+                            .file();
+                        let chances = crate::mapgen::tile_chances(inst_ref.root(), file).unwrap();
+                        let tileset = match &chances[..] {
+                            [(only, _)] => Some(only.clone()),
+                            _ => word_7805.and_then(|w| crate::mapgen::tileset_before(&chances, w)),
+                        };
+                        let ground = ours.ground().map(|(t, s)| (t.to_string(), s));
+                        let outcome = if world_seed.is_some_and(|w| {
+                            ground.as_ref().map(|g| i64::from(g.1)) != Some(w)
+                        }) || ground.is_none()
+                            || tileset
+                                .as_ref()
+                                .is_some_and(|t| Some(t) != ground.as_ref().map(|g| &g.0))
+                            || ours.ground() != theirs.ground()
+                        {
+                            LobbyOutcome {
+                                started: false,
+                                ground: false,
+                                seed: false,
+                                msg: format!(
+                                    "{name} (style {style}): the ground ours {ground:?} theirs seed {world_seed:?} tileset {tileset:?}"
+                                ),
+                            }
+                        } else {
+                            buf_a.clear();
+                            buf_b.clear();
+                            let _ = write!(&mut buf_a, "{:?}", ours.sim());
+                            let _ = write!(&mut buf_b, "{:?}", theirs.sim());
+                            if buf_a != buf_b {
+                                LobbyOutcome {
+                                    started: false,
+                                    ground: tileset.is_some(),
+                                    seed: world_seed.is_some(),
+                                    msg: format!(
+                                        "{name} (style {style}): frame 0 {}",
+                                        first_line(&buf_a, &buf_b)
+                                    ),
+                                }
+                            } else {
+                                let mut at = None;
+                                for f in 1..=LOBBY_WALK {
+                                    ours.step();
+                                    theirs.step();
+                                    if f == LOBBY_WALK {
+                                        buf_a.clear();
+                                        buf_b.clear();
+                                        let _ = write!(&mut buf_a, "{:?}", ours.sim());
+                                        let _ = write!(&mut buf_b, "{:?}", theirs.sim());
+                                        if buf_a != buf_b {
+                                            at = Some(first_line(&buf_a, &buf_b));
+                                        }
+                                    }
+                                }
+                                match at {
+                                    Some(p) => LobbyOutcome {
+                                        started: false,
+                                        ground: tileset.is_some(),
+                                        seed: world_seed.is_some(),
+                                        msg: format!(
+                                            "{name} (style {style}): frame {LOBBY_WALK} {p}"
+                                        ),
+                                    },
+                                    None => LobbyOutcome {
+                                        started: true,
+                                        ground: tileset.is_some(),
+                                        seed: world_seed.is_some(),
+                                        msg: format!(
+                                            "started: {name} (style {style}) in {:.1} s; notes {notes:?}",
+                                            t0.elapsed().as_secs_f64()
+                                        ),
+                                    },
+                                }
+                            }
+                        };
+                        *slots_ref[idx].lock().unwrap() = Some(outcome);
                     }
-                }
+                }));
             }
-            match at {
-                Some(p) => parted.push(format!("{name} (style {style}): frame {LOBBY_WALK} {p}")),
-                None => {
-                    started += 1;
-                    println!(
-                        "started: {name} (style {style}) in {:.1} s; notes {notes:?}",
-                        t0.elapsed().as_secs_f64()
-                    );
-                }
+            for h in handles {
+                h.join().unwrap();
+            }
+        });
+        let outcomes: Vec<Option<LobbyOutcome>> =
+            slots.into_iter().map(|m| m.into_inner().unwrap()).collect();
+        let (mut started, mut parted) = (0, Vec::new());
+        let (mut grounds, mut seeds) = (0, 0);
+        for outcome in outcomes.into_iter().flatten() {
+            grounds += usize::from(outcome.ground);
+            seeds += usize::from(outcome.seed);
+            if outcome.started {
+                started += 1;
+                println!("{}", outcome.msg);
+            } else {
+                parted.push(outcome.msg);
             }
         }
         for p in &parted {

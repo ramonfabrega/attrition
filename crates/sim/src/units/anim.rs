@@ -2289,20 +2289,35 @@ impl Sim {
         // anti-air building's round lands between its owner's units and
         // the next player's (`crate::air`'s `walls_inc_time`,
         // `docs/COMBAT.md` §84).
+        let trace_phases = self.trace.trace_phases;
+        let mut mine: Vec<usize> = Vec::new();
         for who in 0..10u8 {
-            let mut mine: Vec<usize> = (0..self.units.len())
-                .filter(|&i| self.units[i].owner == who)
-                .collect();
-            mine.sort_by_key(|&i| self.units[i].index);
-            self.units_inc_time(mine);
+            mine.clear();
+            let mut prev_idx = i16::MIN;
+            let mut sorted = true;
+            for (i, u) in self.units.iter().enumerate() {
+                if u.owner == who && (trace_phases || (u.open() && !u.guys.is_empty())) {
+                    if u.index < prev_idx {
+                        sorted = false;
+                    }
+                    prev_idx = u.index;
+                    mine.push(i);
+                }
+            }
+            if !mine.is_empty() {
+                if !sorted {
+                    mine.sort_unstable_by_key(|&i| self.units[i].index);
+                }
+                self.units_inc_time(&mine);
+            }
             self.walls_inc_time(who);
         }
     }
 
     /// One leader's share of [`Sim::guys_inc_time`]: its units, in index
     /// order.
-    fn units_inc_time(&mut self, visit: Vec<usize>) {
-        for u in visit {
+    fn units_inc_time(&mut self, visit: &[usize]) {
+        for &u in visit {
             // The site fold's unit attribution (`rondata::diff`'s
             // `attributed_sites`) is the unit loop's mark, and this phase
             // runs past it — so a wrap's draw was nobody's until the mark

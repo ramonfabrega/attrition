@@ -212,17 +212,19 @@ pub fn find_closest_coordinfo(g: &MapGrid, coord: &[u16], x: i32, y: i32) -> Sin
             if coord[(v * g.xs + u) as usize] & coord::COASTAL == 0 {
                 continue;
             }
-            for j in 0..=VERTS {
-                let ey = Single::from_i32(VERTS * v + j).mulss(POLY).subss(fy);
-                let ey = ey.mulss(ey);
-                for i in 0..=VERTS {
-                    let ex = Single::from_i32(VERTS * u + i).mulss(POLY).subss(fx);
-                    let d = ex.mulss(ex).addss(ey);
-                    if best.gt(d) {
-                        best = d;
-                        found = true;
-                    }
-                }
+            // Because `(vx - x)²` and `(vy - y)²` are monotone in `|vx - x|`
+            // and `|vy - y|` (and IEEE-754 `mulss`/`addss` are monotone on
+            // non-negative operands), the closest vertex among the 25 corners
+            // of cell `(u, v)` is always `(x.clamp(4u, 4u+4), y.clamp(4v, 4v+4))`.
+            let vx = x.clamp(VERTS * u, VERTS * u + VERTS);
+            let vy = y.clamp(VERTS * v, VERTS * v + VERTS);
+            let ey = Single::from_i32(vy).mulss(POLY).subss(fy);
+            let ey = ey.mulss(ey);
+            let ex = Single::from_i32(vx).mulss(POLY).subss(fx);
+            let d = ex.mulss(ex).addss(ey);
+            if best.gt(d) {
+                best = d;
+                found = true;
             }
         }
         if found && !was {

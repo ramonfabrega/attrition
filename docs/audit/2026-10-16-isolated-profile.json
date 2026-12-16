@@ -3710,8 +3710,9 @@
       "rss_bytes": 3293184
     },
     "lobby::tests::the_page_starts_every_lobby_on_disk": {
-      "elapsed": 109.3,
-      "rss_bytes": 2573631488
+      "cpu": 4,
+      "elapsed": 18.33,
+      "rss_bytes": 5368709120
     },
     "mountains::tests::a_cell_is_solid_on_sixteen_of_its_twenty_five_samples": {
       "elapsed": 0.005758333005360328,

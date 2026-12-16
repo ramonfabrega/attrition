@@ -47,3 +47,71 @@ fn an_oil_cell_with_rock_is_flattened_and_nothing_else_moves() {
     }
     assert_ne!(inner, before[(14 * w + 14) as usize]);
 }
+
+/// The clamped single-vertex inner evaluation in `find_closest_coordinfo`
+/// matches the original 25-vertex inner loop bit-for-bit across coastal cells.
+#[test]
+fn find_closest_coordinfo_clamped_matches_full_25_vertex_scan() {
+    let g = MapGrid::new(16, 16);
+    let mut coord = vec![0u16; (g.xs * g.ys) as usize];
+    for &(u, v) in &[(0, 0), (3, 5), (7, 7), (10, 2), (14, 15)] {
+        coord[(v * g.xs + u) as usize] = coord::COASTAL;
+    }
+    let reference = |x: i32, y: i32| -> Single {
+        let (fx, fy) = (
+            Single::from_i32(x).mulss(POLY),
+            Single::from_i32(y).mulss(POLY),
+        );
+        let (cx, cy) = (x >> 2, y >> 2);
+        let mut best = FAR;
+        let mut found = false;
+        let mut more = 0;
+        let mut start = 0;
+        for &end in &RADIUS {
+            if found && more == 0 {
+                break;
+            }
+            more = if more == 0 { 0 } else { more - 1 };
+            let was = found;
+            for &(dx, dy) in &MOVE[start..end] {
+                let (u, v) = (cx + dx, cy + dy);
+                if u < 0 || v < 0 || u >= g.xs || v >= g.ys {
+                    continue;
+                }
+                if coord[(v * g.xs + u) as usize] & coord::COASTAL == 0 {
+                    continue;
+                }
+                for j in 0..=VERTS {
+                    let ey = Single::from_i32(VERTS * v + j).mulss(POLY).subss(fy);
+                    let ey = ey.mulss(ey);
+                    for i in 0..=VERTS {
+                        let ex = Single::from_i32(VERTS * u + i).mulss(POLY).subss(fx);
+                        let d = ex.mulss(ex).addss(ey);
+                        if best.gt(d) {
+                            best = d;
+                            found = true;
+                        }
+                    }
+                }
+            }
+            if found && !was {
+                more = 2;
+            }
+            start = end;
+        }
+        if found {
+            best.sqrtss().mulss(OO_WCOORD)
+        } else {
+            NONE_NEAR
+        }
+    };
+    for y in (0..=VERTS * g.ys).step_by(3) {
+        for x in (0..=VERTS * g.xs).step_by(3) {
+            assert_eq!(
+                find_closest_coordinfo(&g, &coord, x, y),
+                reference(x, y),
+                "vertex ({x}, {y})"
+            );
+        }
+    }
+}

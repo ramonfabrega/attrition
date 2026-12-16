@@ -225,8 +225,14 @@ pub struct SimFindBuilds<'a> {
     who: i32,
     /// `SEARCH_FRIENDLY` or `SEARCH_ENEMY`.
     search: i32,
-    by_id: std::collections::BTreeMap<(i32, i32), usize>,
-    chain: Vec<usize>,
+    /// Live buildings indexed by `(cell.x, cell.y, Reverse(slot))` for O(log B)
+    /// `cell_head` lookups with zero per-cell allocation.
+    by_cell: Vec<(i32, i32, usize)>,
+    /// Highest live building index per owner (`-1` when none) for O(1)
+    /// `leader_in_game` / `count`.
+    leader_max_id: [i32; 10],
+    /// Slice bounds into `by_cell` for the most recent `cell_head` query.
+    chain_range: (usize, usize),
     /// The sites found, as building slots, in the original's array order.
     pub out: Vec<usize>,
 }
@@ -234,24 +240,32 @@ pub struct SimFindBuilds<'a> {
 impl<'a> SimFindBuilds<'a> {
     /// A view of `who`'s search over `s`.
     pub fn new(s: &'a crate::Sim, who: usize) -> Self {
-        let by_id = (0..s.buildings.len())
-            .filter(|&b| s.buildings[b].alive)
-            .map(|b| {
-                (
-                    (
-                        i32::from(s.buildings[b].owner),
-                        i32::from(s.buildings[b].index),
-                    ),
-                    b,
-                )
-            })
-            .collect();
+        let mut by_cell = Vec::new();
+        let mut leader_max_id = [-1i32; 10];
+        for (b, bd) in s.buildings.iter().enumerate() {
+            if !bd.alive {
+                continue;
+            }
+            let c = bd.pos.cell();
+            by_cell.push((c.x, c.y, b));
+            let owner = bd.owner as usize;
+            if owner < leader_max_id.len() {
+                let id = i32::from(bd.index);
+                if id > leader_max_id[owner] {
+                    leader_max_id[owner] = id;
+                }
+            }
+        }
+        by_cell.sort_unstable_by(|a, b| {
+            (a.0, a.1, std::cmp::Reverse(a.2)).cmp(&(b.0, b.1, std::cmp::Reverse(b.2)))
+        });
         Self {
             s,
             who: who as i32,
             search: SEARCH_FRIENDLY,
-            by_id,
-            chain: Vec::new(),
+            by_cell,
+            leader_max_id,
+            chain_range: (0, 0),
             out: Vec::new(),
         }
     }
@@ -277,7 +291,11 @@ impl<'a> SimFindBuilds<'a> {
     }
 
     fn site(&self, player: i32, id: i32) -> Option<usize> {
-        self.by_id.get(&(player, id)).copied()
+        let who = u8::try_from(player).ok()?;
+        let o = i16::try_from(id).ok()?;
+        self.s
+            .building_holding(who, o)
+            .filter(|&b| self.s.buildings[b].alive)
     }
 
     fn ident(&self, b: usize) -> (i32, i32) {
@@ -324,14 +342,19 @@ impl FindBuildsView for SimFindBuilds<'_> {
     }
     fn cell_head(&mut self, index: i32) -> (i32, i32) {
         let c = self.cell_at(index);
-        self.chain = self
-            .by_id
-            .values()
-            .copied()
-            .filter(|&b| self.s.buildings[b].pos.cell() == c)
-            .collect();
-        self.chain.sort_unstable_by(|a, b| b.cmp(a));
-        self.chain.first().map_or((-1, -1), |&b| self.ident(b))
+        let lo = self
+            .by_cell
+            .partition_point(|&(cx, cy, _)| (cx, cy) < (c.x, c.y));
+        let mut hi = lo;
+        while hi < self.by_cell.len() && self.by_cell[hi].0 == c.x && self.by_cell[hi].1 == c.y {
+            hi += 1;
+        }
+        self.chain_range = (lo, hi);
+        if lo < hi {
+            self.ident(self.by_cell[lo].2)
+        } else {
+            (-1, -1)
+        }
     }
     fn num_def_builds(&mut self) -> i32 {
         crate::orders::NUM_DEF_BUILDS as i32
@@ -345,11 +368,12 @@ impl FindBuildsView for SimFindBuilds<'_> {
     }
     fn link(&mut self, player: i32, id: i32) -> (i32, i32) {
         let here = self.site(player, id);
-        self.chain
+        let (lo, hi) = self.chain_range;
+        self.by_cell[lo..hi]
             .iter()
-            .position(|&b| Some(b) == here)
-            .and_then(|k| self.chain.get(k + 1))
-            .map_or((-1, -1), |&b| self.ident(b))
+            .position(|&(_, _, b)| Some(b) == here)
+            .and_then(|k| self.by_cell[lo..hi].get(k + 1))
+            .map_or((-1, -1), |&(_, _, b)| self.ident(b))
     }
     fn valid_search(&mut self, player: i32, _search: i32, _who: i32) -> bool {
         self.searchable(player)
@@ -373,18 +397,21 @@ impl FindBuildsView for SimFindBuilds<'_> {
     }
     fn leader_in_game(&mut self, k: i32) -> bool {
         if self.search == SEARCH_ENEMY {
-            self.by_id.keys().any(|&(p, _)| p == k)
+            usize::try_from(k)
+                .ok()
+                .and_then(|i| self.leader_max_id.get(i))
+                .is_some_and(|&m| m >= 0)
         } else {
             k == self.who
         }
     }
     fn count(&mut self, k: i32) -> i32 {
-        self.by_id
-            .keys()
-            .filter(|&&(p, _)| p == k)
-            .map(|&(_, id)| id + 1)
-            .max()
-            .unwrap_or(0)
+        usize::try_from(k)
+            .ok()
+            .and_then(|i| self.leader_max_id.get(i))
+            .copied()
+            .filter(|&m| m >= 0)
+            .map_or(0, |m| m + 1)
             .max(2000)
     }
     fn position(&mut self, player: i32, id: i32) -> (i32, i32) {

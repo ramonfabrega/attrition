@@ -185,19 +185,25 @@ impl Store {
                 || (self.civilian.is_some()
                     && std::env::var_os("RON_VERIFY_GOLDEN_READERS").is_some())
             {
-                let text = source.read_frame(at).unwrap();
-                assert_eq!(
-                    self.value,
-                    Oracle::parse_modes(&text, n, self.include_regions, self.civilian),
-                    "whole oracle differs at position {at}"
-                );
+                source
+                    .with_frame_text(at, |text| {
+                        assert_eq!(
+                            self.value,
+                            Oracle::parse_modes(text, n, self.include_regions, self.civilian),
+                            "whole oracle differs at position {at}"
+                        );
+                    })
+                    .unwrap();
             }
             self.hits += 1;
             return &self.value;
         }
         self.misses += 1;
-        let text = source.read_frame(at).unwrap();
-        let value = Oracle::parse_modes(&text, n, self.include_regions, self.civilian);
+        let value = source
+            .with_frame_text(at, |text| {
+                Oracle::parse_modes(text, n, self.include_regions, self.civilian)
+            })
+            .unwrap();
         source.validate().unwrap();
         if let Ok(bytes) = pack(&identity, &value)
             && publish(&path, &bytes).is_ok()

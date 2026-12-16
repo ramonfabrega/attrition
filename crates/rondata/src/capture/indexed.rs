@@ -546,12 +546,15 @@ impl IndexedCapture {
 
     /// Decode one frame by index, preserving duplicate labels by position.
     pub fn frame_state(&mut self, index: usize) -> io::Result<crate::gamelog::Frame> {
-        let text = self.read_frame(index)?;
-        // This is one indexed frame, and decoding visits its whole body.
-        Self::frame_from_log(
-            &crate::gamelog::Log::parse_eager(&text),
-            self.frames[index].number,
-        )
+        let expected = self
+            .frames
+            .get(index)
+            .ok_or_else(|| invalid("frame index out of range"))?
+            .number;
+        self.with_frame_text(index, |text| {
+            // This is one indexed frame, and decoding visits its whole body.
+            Self::frame_from_log(&crate::gamelog::Log::parse_eager(text), expected)
+        })?
     }
 
     /// Decode an already parsed indexed slice so callers can reuse its tree
@@ -629,8 +632,10 @@ impl IndexedCapture {
                 init.frame_guys = cached.guys;
             } else {
                 for i in 0..self.frames.len() {
-                    let chunk = self.read_frame_and_siblings(i)?;
-                    crate::gamelog::Log::parse_eager(&chunk).append_observations(&mut init, false);
+                    self.with_frame_and_siblings_text(i, |chunk| {
+                        crate::gamelog::Log::parse_eager(chunk)
+                            .append_observations(&mut init, false);
+                    })?;
                 }
                 self.validate()?;
                 if persistent_enabled {
@@ -650,8 +655,10 @@ impl IndexedCapture {
         if std::env::var_os("RON_VERIFY_SETUP_OBSERVATIONS").is_some() {
             let mut expected = log.replay_initial().unwrap();
             for i in 0..self.frames.len() {
-                let chunk = self.read_frame_and_siblings(i)?;
-                crate::gamelog::Log::parse_eager(&chunk).append_observations(&mut expected, false);
+                self.with_frame_and_siblings_text(i, |chunk| {
+                    crate::gamelog::Log::parse_eager(chunk)
+                        .append_observations(&mut expected, false);
+                })?;
             }
             assert_eq!(
                 init, expected,
@@ -697,6 +704,85 @@ impl IndexedCapture {
             .offset;
         let end = self.frames.get(index + 1).map_or(self.length, |f| f.offset);
         self.read_wrapped(start, end - start)
+    }
+
+    /// Read one frame by index into a bounded thread-local scratch buffer and
+    /// pass its UTF-8 slice to `f`, avoiding per-frame large-buffer unmaps and
+    /// kernel page faults under `MallocLargeCache=0`.
+    pub(crate) fn with_frame_text<T>(
+        &mut self,
+        index: usize,
+        f: impl FnOnce(&str) -> T,
+    ) -> io::Result<T> {
+        let range = self
+            .frames
+            .get(index)
+            .ok_or_else(|| invalid("frame index out of range"))?;
+        self.with_wrapped_text(range.offset, range.length, f)
+    }
+
+    /// One frame plus its following GAME siblings into a bounded thread-local
+    /// scratch buffer, passed to `f` as `&str`.
+    pub(crate) fn with_frame_and_siblings_text<T>(
+        &mut self,
+        index: usize,
+        f: impl FnOnce(&str) -> T,
+    ) -> io::Result<T> {
+        let start = self
+            .frames
+            .get(index)
+            .ok_or_else(|| invalid("frame index out of range"))?
+            .offset;
+        let end = self.frames.get(index + 1).map_or(self.length, |f| f.offset);
+        self.with_wrapped_text(start, end - start, f)
+    }
+
+    fn with_wrapped_text<T>(
+        &mut self,
+        offset: u64,
+        length: u64,
+        f: impl FnOnce(&str) -> T,
+    ) -> io::Result<T> {
+        const MAX_POOLED_BYTES: usize = 32 * 1024 * 1024;
+        thread_local! {
+            static FRAME_BUF: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+        }
+        struct ReturnGuard(Vec<u8>);
+        impl Drop for ReturnGuard {
+            fn drop(&mut self) {
+                if self.0.capacity() <= MAX_POOLED_BYTES {
+                    let buf = std::mem::take(&mut self.0);
+                    let _ = FRAME_BUF.try_with(|cell| {
+                        let mut slot = cell.borrow_mut();
+                        if buf.capacity() > slot.capacity() {
+                            *slot = buf;
+                        }
+                    });
+                }
+            }
+        }
+        self.check_metadata(self.file.metadata()?)?;
+        let size = usize::try_from(length).map_err(|_| invalid("frame too large"))?;
+        let total = size
+            .checked_add(11)
+            .ok_or_else(|| invalid("frame too large"))?;
+        let mut guard = ReturnGuard(FRAME_BUF.with(|cell| std::mem::take(&mut *cell.borrow_mut())));
+        let bytes = &mut guard.0;
+        if bytes.capacity() < total {
+            bytes
+                .try_reserve(total - bytes.len())
+                .map_err(|e| io::Error::other(e.to_string()))?;
+        }
+        if bytes.len() < total {
+            bytes.resize(total, 0);
+        }
+        bytes[..11].copy_from_slice(b"BEGIN GAME\n");
+        self.file.seek(SeekFrom::Start(offset))?;
+        self.file.read_exact(&mut bytes[11..total])?;
+        self.check_metadata(self.file.metadata()?)?;
+        let text =
+            std::str::from_utf8(&bytes[..total]).map_err(|_| invalid("frame is not UTF-8"))?;
+        Ok(f(text))
     }
 
     fn read_wrapped(&mut self, offset: u64, length: u64) -> io::Result<String> {
