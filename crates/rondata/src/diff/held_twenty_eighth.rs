@@ -1757,6 +1757,7 @@ mod tests {
                 &TWENTY_EIGHTH_HUMANS[k],
                 TWENTY_EIGHTH_ROUND_LAST,
                 super::super::held_fought::WAR_AT_HALF,
+                super::super::held_out::Toggle::Once,
             );
             let war = war_of(k, &orders);
             eprintln!(
@@ -1821,6 +1822,7 @@ mod tests {
                     &TWENTY_EIGHTH_HUMANS[k],
                     TWENTY_EIGHTH_ROUND_LAST,
                     war,
+                    super::super::held_out::Toggle::Once,
                 );
                 let added = war_of(k, &w.orders);
                 let (mut research, mut placed, mut levies) = (0, 0, 0);
