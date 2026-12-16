@@ -39,6 +39,7 @@ use crate::diff::held_twenty_eighth::TWENTY_EIGHTH;
 use crate::diff::held_twenty_fifth::TWENTY_FIFTH;
 use crate::diff::held_twenty_first::TWENTY_FIRST;
 use crate::diff::held_twenty_fourth::TWENTY_FOURTH;
+use crate::diff::held_twenty_ninth::TWENTY_NINTH;
 use crate::diff::held_twenty_second::TWENTY_SECOND;
 use crate::diff::held_twenty_seventh::TWENTY_SEVENTH;
 use crate::diff::held_twenty_sixth::TWENTY_SIXTH;
@@ -297,7 +298,7 @@ fn fallback_rows(walks: &[Walk]) -> Vec<(usize, u64)> {
 /// 7, node 0, one of the two keys parked 4559a; run2283's packet (row 80
 /// at logger frame 3562) stores both, and their `pivot::RELEASES` rows
 /// agree with the original on every cell.
-const FALLBACK: [(&str, &[(usize, u64)]); 28] = [
+const FALLBACK: [(&str, &[(usize, u64)]); 29] = [
     ("first", &[]),
     ("second", &[]),
     ("third", &[]),
@@ -326,6 +327,7 @@ const FALLBACK: [(&str, &[(usize, u64)]); 28] = [
     ("twenty-sixth", &[]),
     ("twenty-seventh", &[]),
     ("twenty-eighth", &[]),
+    ("twenty-ninth", &[]),
 ];
 
 fn fallback_as_pinned(file: &str, walks: &[Walk]) {
@@ -580,5 +582,14 @@ fn the_twenty_seventh_held_out_walks_list_the_seams_they_enter() {
 fn the_twenty_eighth_held_out_walks_list_the_seams_they_enter() {
     if let Some(w) = count_battery(&TWENTY_EIGHTH, "twenty-eighth") {
         fallback_as_pinned("twenty-eighth", &w);
+    }
+}
+
+/// The twenty-ninth, a battery from its declaration (item 5272; DECISIONS
+/// 179 §4, 188 §3), its human fighting from round 1.
+#[test]
+fn the_twenty_ninth_held_out_walks_list_the_seams_they_enter() {
+    if let Some(w) = count_battery(&TWENTY_NINTH, "twenty-ninth") {
+        fallback_as_pinned("twenty-ninth", &w);
     }
 }

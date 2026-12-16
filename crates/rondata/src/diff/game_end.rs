@@ -198,8 +198,13 @@
 /// Item 5273 (`docs/RECGAME.md` §152): (114, 115) -> (114, 114). Row 36 is
 /// run2481, taken with the report ignored to 24,000, so it is no row the
 /// original closes; run2473 leaves `ENDS`.
+/// Item 5272, the twenty-ninth (`docs/RECGAME.md` §151): (114, 114) ->
+/// (116, 117). Rows 81 and 121 (run2486, run2488) are over on their ticks,
+/// 5396 and 12167, the human defeated (0, 1, -1, 0). Row 61 (run2485) is
+/// over in ours on 9905 against the original's close on 10189 (parted on
+/// 7377), the human defeated (0, 1, -1, 0).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (114, 114);
+pub(crate) const GAME_END: (usize, usize) = (116, 117);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -329,6 +334,9 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2475, 0, 1, -1, 0),
     (2476, 0, 1, -1, 0),
     (2479, 0, 1, -1, 0),
+    (2485, 0, 1, -1, 0),
+    (2486, 0, 1, -1, 0),
+    (2488, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

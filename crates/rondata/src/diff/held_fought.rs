@@ -22,7 +22,7 @@
 //! scored as found ([`FOUGHT_SCORE`]). Whether a battery uses the rule is
 //! Ramon's (DECISIONS 187 §6). `docs/RECGAME.md` §145.
 
-use super::held_out::{Builds, ROUND_EVERY, building_orders};
+use super::held_out::{Builds, ROUND_EVERY, Toggle, building_orders, building_orders_with};
 
 /// **The round the war starts on**, one-based as the rounds' frames are
 /// (`600 r`): the twentieth, frame 12,000, the half of a 24,000-frame
@@ -408,15 +408,18 @@ pub(crate) struct Fought {
 /// `rec`'s start, its frame-0 package, then each package pushed on its
 /// frame and applied before the tick, so the state an order is read on is
 /// the state the scored file's walk holds on that frame. Also returns the
-/// rounds' marches' frames that sent nothing.
+/// rounds' marches' frames that sent nothing. `toggle` is the kinds'
+/// ([`Toggle`], item 5272): [`Toggle::Once`] for item 5266's game and the
+/// twenty-eighth's files, [`Toggle::Pair`] for the twenty-ninth's.
 pub(crate) fn fought_orders(
     loaded: &crate::load::Loaded,
     rec: &crate::recgame::RecGame,
     b: &Builds,
     round_last: i32,
     war: War,
+    toggle: Toggle,
 ) -> (Vec<crate::recgame::Order>, Vec<i32>) {
-    let w = fought_walk(loaded, rec, b, round_last, war);
+    let w = fought_walk(loaded, rec, b, round_last, war, toggle);
     (w.orders, w.idle)
 }
 
@@ -427,8 +430,9 @@ pub(crate) fn fought_walk(
     b: &Builds,
     round_last: i32,
     war: War,
+    toggle: Toggle,
 ) -> Fought {
-    let base = building_orders(b, round_last);
+    let base = building_orders_with(b, round_last, toggle);
     let rounds = war_rounds(war, round_last);
     let mut built = crate::checksum::playback::recording_start(loaded, rec);
     built.sim.trace.trace_phases = false;
@@ -640,6 +644,7 @@ mod tests {
             &TWENTY_SEVENTH_HUMANS[0],
             TWENTY_SEVENTH_ROUND_LAST,
             WAR_AT_HALF,
+            Toggle::Once,
         );
         let war = war_of(&orders);
         let print = std::env::var("RON_FOUGHT_PRINT").is_ok_and(|v| v == "1");

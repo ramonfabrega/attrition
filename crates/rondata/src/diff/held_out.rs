@@ -705,7 +705,24 @@ pub(crate) fn kinded_rule(built: &crate::diff::Built) -> Result<Kinded, String> 
 /// key's, the infinite queue's and the stance's selection.
 #[cfg(test)]
 pub(crate) fn eighth_orders(k: &Kinded) -> Vec<crate::recgame::Order> {
-    kinded_orders(k, ROUND_LAST)
+    kinded_orders(k, ROUND_LAST, Toggle::Once)
+}
+
+/// **How a kinded human's `toggled` round sends the `ai off` toggle**
+/// (item 5272; DECISIONS 188 §3). The toggle is a global
+/// (`AiState::ai_off`), so one toggle a round leaves every computer off
+/// from the kind's first pass to its second: 11,400 frames of a
+/// 24,000-frame game.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Toggle {
+    /// Once, on `600 r + 2`: every battery to the twenty-eighth, whose
+    /// files and pins keep it.
+    Once,
+    /// On `600 r + 2` and again on `600 r + 4`: the order played four times
+    /// a game and the computers off for four frames of it (the
+    /// twenty-ninth's, item 5272).
+    Pair,
 }
 
 /// [`eighth_orders`] with its last round on `round_last` (item 4951): round `r`
@@ -715,9 +732,15 @@ pub(crate) fn eighth_orders(k: &Kinded) -> Vec<crate::recgame::Order> {
 /// thirty-ninth, on 23,400). The second pass's objects are the start's,
 /// as the first's are: nothing is filtered at play, so a second `toggled`
 /// turns the computers' AI back on, and the second `right-pressed` names
-/// the Citizen the first `disbanded` sent away.
+/// the Citizen the first `disbanded` sent away. With [`Toggle::Pair`] the
+/// `toggled` round sends the toggle again on `600 r + 4` (item 5272), so
+/// the computers are on again two frames after each.
 #[cfg(test)]
-pub(crate) fn kinded_orders(k: &Kinded, round_last: i32) -> Vec<crate::recgame::Order> {
+pub(crate) fn kinded_orders(
+    k: &Kinded,
+    round_last: i32,
+    toggle: Toggle,
+) -> Vec<crate::recgame::Order> {
     use crate::commands::Command;
     use crate::script as sc;
     let group = |objects: &[i16]| Command::Group {
@@ -879,7 +902,13 @@ pub(crate) fn kinded_orders(k: &Kinded, round_last: i32) -> Vec<crate::recgame::
                     stance: sc::STANCE_CYCLE,
                 },
             ]),
-            "toggled" => one(vec![Command::CheatAiToggle]),
+            "toggled" => match toggle {
+                Toggle::Once => one(vec![Command::CheatAiToggle]),
+                Toggle::Pair => vec![
+                    (f, 0, vec![Command::CheatAiToggle]),
+                    (f + 2, 0, vec![Command::CheatAiToggle]),
+                ],
+            },
             "disbanded" => one(vec![
                 group(&[first]),
                 Command::Disband {
@@ -1178,12 +1207,23 @@ pub(crate) fn building_rule(built: &crate::diff::Built, round_last: i32) -> Resu
 /// of a tech type, as the attacked script's Art of War).
 #[cfg(test)]
 pub(crate) fn building_orders(b: &Builds, round_last: i32) -> Vec<crate::recgame::Order> {
+    building_orders_with(b, round_last, Toggle::Once)
+}
+
+/// [`building_orders`] with the kinds' [`Toggle`] named (item 5272): the
+/// twenty-ninth's human sends its toggles in pairs.
+#[cfg(test)]
+pub(crate) fn building_orders_with(
+    b: &Builds,
+    round_last: i32,
+    toggle: Toggle,
+) -> Vec<crate::recgame::Order> {
     use crate::commands::Command;
     let group = |o: i16| Command::Group {
         who: 0,
         objects: vec![o],
     };
-    let mut out = kinded_orders(&b.kinded, round_last);
+    let mut out = kinded_orders(&b.kinded, round_last, toggle);
     let rounds = (round_last / ROUND_EVERY) as usize;
     for r in 0..rounds {
         let f = ROUND_EVERY * (r as i32 + 1);
@@ -1237,7 +1277,7 @@ impl Human for Kinded {
         kinded_rule(built)
     }
     fn orders(&self, round_last: i32) -> Vec<crate::recgame::Order> {
-        kinded_orders(self, round_last)
+        kinded_orders(self, round_last, Toggle::Once)
     }
     fn kinded(&self) -> &Kinded {
         self
@@ -3005,7 +3045,7 @@ pub(crate) mod tests {
         for (k, h) in HELD_OUT_TENTH_HUMANS.iter().enumerate() {
             let row = HELD_OUT_TENTH_ROWS[k];
             let ninth = eighth_orders(h);
-            let tenth = kinded_orders(h, TENTH_ROUND_LAST);
+            let tenth = kinded_orders(h, TENTH_ROUND_LAST, Toggle::Once);
             assert_eq!(
                 &tenth[..ninth.len()],
                 &ninth[..],
@@ -3146,7 +3186,7 @@ pub(crate) mod tests {
         use crate::commands::Command;
         for (k, h) in humans.iter().enumerate() {
             let row = rows[k];
-            let tenth = kinded_orders(&h.kinded, round_last);
+            let tenth = kinded_orders(&h.kinded, round_last, Toggle::Once);
             let orders = building_orders(h, round_last);
             let carried: Vec<_> = orders
                 .iter()
@@ -20523,7 +20563,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 29] = [
+    const ORDINALS: [&str; 30] = [
         "first",
         "second",
         "third",
@@ -20553,6 +20593,7 @@ pub(crate) mod tests {
         "twenty-seventh",
         "twenty-eighth",
         "twenty-ninth",
+        "thirtieth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20696,8 +20737,9 @@ pub(crate) mod tests {
     /// twenty-third (item 5212) residue 3, the twenty-fourth (item 5218)
     /// residue 13, the twenty-fifth (item 5230) residue 8, the
     /// twenty-sixth (item 5241) residue 18, the twenty-seventh (item
-    /// 5245) residue 6 and the twenty-eighth (item 5256) residue 16; past it
-    /// the Huge map's next is residue 1.
+    /// 5245) residue 6, the twenty-eighth (item 5256) residue 16 and the
+    /// twenty-ninth (item 5272) residue 1; past it the Huge map's next is
+    /// residue 11.
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20725,17 +20767,17 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            28,
-            "the pins below are the twenty-ninth's; move them with it"
+            29,
+            "the pins below are the thirtieth's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
-            Some(1),
+            Some(11),
             "the Huge map: the eighteenth played residue 12, the nineteenth residue 0, the \
              twentieth residue 10, the twenty-first residue 5, the twenty-second residue 15, \
              the twenty-third residue 3, the twenty-fourth residue 13, the twenty-fifth \
              residue 8, the twenty-sixth residue 18, the twenty-seventh residue 6, the \
-             twenty-eighth residue 16"
+             twenty-eighth residue 16, the twenty-ninth residue 1"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -20998,8 +21040,13 @@ pub(crate) mod tests {
     /// rows 16, 116 and 136, whole to 24,000, and 156 (ended on 8787), whole;
     /// later-age (32, 85) -> (35, 89) with rows 56 (age 2, ended on 9218), 76
     /// (age 3, ended on 5539) and 96 (age 6, ended on 3922), whole, and 36
-    /// (age 1, refused on 22819, parted on 10979).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(55, 79), (35, 89)];
+    /// (age 1, refused on 22819, parted on 10979). Item 5272, the
+    /// twenty-ninth, its human fighting from round 1: first-age (55, 79) ->
+    /// (59, 84) with rows 1, 41 and 141, whole to 24,000, and 121 (ended on
+    /// 12166), whole, and 21 (parted on 12003); later-age (35, 89) -> (36,
+    /// 92) with row 81 (ended on 5395), whole, and 61 (ended on 10189,
+    /// parted on 7377) and 101 (parted on 12628).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(59, 84), (36, 92)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -25459,6 +25506,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_twenty_sixth::TWENTY_SIXTH,
     &super::held_twenty_seventh::TWENTY_SEVENTH,
     &super::held_twenty_eighth::TWENTY_EIGHTH,
+    &super::held_twenty_ninth::TWENTY_NINTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
