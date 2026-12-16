@@ -13180,7 +13180,7 @@ time on lane 1, 15:47 to 19:41):
   row 36 counted as a close ours does not reach; `ENDS` takes runs 2473 to 2476 and 2479). Lines 85 of 96; the strata
   (`AS_FOUND_BY_START_AGE`): first-age (51, 75) → (55, 79), later-age (32, 85) → (35, 89).
 - **Row 36's take cannot reach 24,000.** Both takes stopped on 22,819 on the original's modal `CommandPackage::process_group
-  --- broken replay` box (photographed; the trace's last coverage is `error_callback@00595750`, then `MessageBoxW`).
+  --- broken replay` box (photographed; the trace's last coverage is the engine's `error_callback`, then `MessageBoxW`).
   That is `process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose
   `objects[who][o]` slot is null in theirs. Row 36 parts on 10,979, before the war's first round. Our walk's round 38
   march (22,820) therefore names a soldier the original never made, and the original halts on the box until a human

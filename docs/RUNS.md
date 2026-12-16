@@ -51454,7 +51454,7 @@ packages, closing on 24,000. The row's own computer: Pericles (tribe 5).
 **Both takes stopped on frame 22,819** (logger frame `0x5923`, the last checksum set in each trace), in
 `take.sh`'s line on pool lane 1. **The cause is the original's own refusal**: a modal `BHG RTS run time ERROR` box,
 `CommandPackage::process_group --- broken replay` ("Safe to Ignore: UNLIKELY"), photographed through
-`poolshot_grab.sh`. The trace's last coverage records are `error_callback@00595750` and then `MessageBoxW`. It is
+`poolshot_grab.sh`. The trace's last coverage records are the engine's `error_callback` and then `MessageBoxW`. It is
 `process_group@0094a0c0`'s playback arm (`semaphore & 0x10`): a `Group` naming an object whose `objects[who][o]` slot
 is null in theirs, here round 38's march on 22,820. The game then waits on the box at a few per cent CPU until it is
 killed. Nobody clicked Ignore (the driver's word of 2026-12-15).
