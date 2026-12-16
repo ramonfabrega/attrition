@@ -396,12 +396,38 @@ impl Page {
             out.push(format!("{mark}{}", self.text(*r)));
         }
         out.push(String::new());
-        out.push("UP/DOWN: A ROW. LEFT/RIGHT: ITS VALUE. TYPE: A SEED OR A NAME.".into());
-        out.push("ENTER: ADD OR REMOVE A SEAT, OR START.".into());
+        out.push("UP/DOWN OR CLICK: A ROW. LEFT/RIGHT OR CLICK: VALUE. TYPE: SEED/NAME.".into());
+        out.push("ENTER OR CLICK START TO PLAY.".into());
         if let Some(n) = &self.note {
             out.push(n.clone());
         }
         out
+    }
+
+    /// Map a visible line index in [`Self::lines`] (0-based, where rows begin
+    /// at line 2) back to the index into [`Self::rows`].
+    pub fn row_at_line(&self, room: usize, line_idx: usize) -> Option<usize> {
+        let rows = self.rows();
+        let room = room.max(1).min(rows.len());
+        let first = self.row.saturating_sub(room / 2).min(rows.len() - room);
+        let offset = line_idx.checked_sub(2)?;
+        (offset < room).then_some(first + offset)
+    }
+
+    /// Click row `idx`: moves the cursor there and activates/cycles it
+    /// (`right == true` steps backward on choice rows).
+    pub fn click_row(&mut self, idx: usize, right: bool) -> Outcome {
+        let rows = self.rows();
+        let Some(&target) = rows.get(idx) else {
+            return Outcome::Nothing;
+        };
+        self.row = idx;
+        self.draft = None;
+        match target {
+            Row::Start | Row::AddSeat | Row::RemoveSeat => self.key(Key::Enter),
+            Row::Seed | Row::Name(_) => Outcome::Nothing,
+            _ => self.key(if right { Key::Left } else { Key::Right }),
+        }
     }
 
     /// **The keys a person presses to make `e`** from where the page

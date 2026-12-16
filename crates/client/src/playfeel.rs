@@ -1,0 +1,1249 @@
+//! **Client playfeel**: smooth RTS camera controls, live drag-selection
+//! marquee, ground order confirmation pulses, and visual 15 Hz → display-rate
+//! figure interpolation.
+//!
+//! Everything here is purely visual/input ergonomics inside `crates/client`:
+//! it touches nothing in `crates/sim` and stays inactive on `--still`,
+//! `--headless`, and `--silhouette` runs so every pinned pixel and clock check
+//! stays unchanged.
+
+use crate::frame::slots::{OPTION_BUY, OPTION_DISBAND, OPTION_SELL};
+use crate::hud::{self, Cell, GOODS, Names};
+use crate::input::DRAG_SLOP;
+use crate::overlay::{self, Painter};
+use render::draw::Placed;
+use rondata::commands::Command;
+use rondata::recgame::Order;
+use sim::observe::{ObjId, Scene, TerrainScene};
+
+/// Closest orthographic zoom (`parallel_distance`, ~3.25× closer than default
+/// 10,429.4).
+pub const ZOOM_MIN_PDIST: f32 = 3_200.0;
+/// Widest orthographic zoom (`parallel_distance`, ~2.7× wider than default).
+pub const ZOOM_MAX_PDIST: f32 = 28_000.0;
+/// Multiplicative zoom factor per mouse-wheel line notch.
+pub const ZOOM_WHEEL_FACTOR: f32 = 1.12;
+/// Pixel delta corresponding to one wheel line on smooth trackpads.
+pub const ZOOM_PIXEL_DIVISOR: f32 = 60.0;
+/// Pan speed in world units per second, as a fraction of `parallel_distance`.
+pub const PAN_SPEED_FACTOR: f32 = 0.70;
+/// Screen-edge scroll margin in physical pixels.
+pub const EDGE_MARGIN_PX: i32 = 14;
+/// Upper bound on per-frame `dt` so window stalls never teleport the camera.
+pub const MAX_DT_S: f32 = 0.1;
+
+/// Lifetime of a ground order confirmation pulse, in milliseconds.
+pub const PING_DURATION_MS: u64 = 450;
+
+/// Maximum per-tick displacement (two tiles = 1,536 world units) interpolated
+/// between `last` and current positions; larger jumps (teleports, garrison
+/// exits, slot reuse) snap cleanly to the current position.
+pub const MAX_INTERP_STEP: i32 = 1_536;
+
+/// Maximum interval between two left clicks to trigger select-all-of-type.
+pub const DOUBLE_CLICK_MS: u64 = 380;
+/// Maximum pixel drift between two clicks of a double-click.
+pub const DOUBLE_CLICK_SLOP: i32 = 8;
+
+/// Held directional pan keys.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeldArrows {
+    pub left: bool,
+    pub right: bool,
+    pub up: bool,
+    pub down: bool,
+}
+
+impl HeldArrows {
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    pub fn axis(&self) -> (f32, f32) {
+        let x = f32::from(i8::from(self.right) - i8::from(self.left));
+        let y = f32::from(i8::from(self.down) - i8::from(self.up));
+        (x, y)
+    }
+}
+
+/// Interactive camera state: held-key velocity, edge-scroll, middle-mouse pan,
+/// and clamped zoom.
+#[derive(Clone, Debug)]
+pub struct CameraFeel {
+    pub arrows: HeldArrows,
+    pub middle_drag: Option<(i32, i32)>,
+    pub focused: bool,
+    pub cursor_inside: bool,
+    pub edge_scroll: bool,
+    last_ms: Option<u64>,
+}
+
+impl Default for CameraFeel {
+    fn default() -> Self {
+        Self {
+            arrows: HeldArrows::default(),
+            middle_drag: None,
+            focused: true,
+            cursor_inside: false,
+            edge_scroll: true,
+            last_ms: None,
+        }
+    }
+}
+
+impl CameraFeel {
+    /// Reset held inputs when the window loses focus so keys never stick.
+    pub fn set_focused(&mut self, focused: bool) {
+        self.focused = focused;
+        if !focused {
+            self.arrows.clear();
+            self.middle_drag = None;
+            self.cursor_inside = false;
+        }
+    }
+
+    /// Zoom by `lines` scroll notches (positive zooms in, negative zooms out).
+    pub fn zoom_lines(camera: &mut render::Camera, lines: f32) {
+        if lines == 0.0 || !lines.is_finite() {
+            return;
+        }
+        let next = camera.parallel_distance * ZOOM_WHEEL_FACTOR.powf(-lines);
+        camera.parallel_distance = next.clamp(ZOOM_MIN_PDIST, ZOOM_MAX_PDIST);
+    }
+
+    /// Zoom by smooth trackpad pixel scroll delta (positive zooms in).
+    pub fn zoom_pixels(camera: &mut render::Camera, pixels: f32) {
+        Self::zoom_lines(camera, pixels / ZOOM_PIXEL_DIVISOR);
+    }
+
+    /// Pan the camera along screen right/down axes (rotated by `dir_angle`)
+    /// and clamp to the map's world extent when known.
+    pub fn pan(camera: &mut render::Camera, right: f32, down: f32, extent: Option<(i32, i32)>) {
+        if right == 0.0 && down == 0.0 {
+            return;
+        }
+        let d = camera.dir_angle.to_radians();
+        let (s, c) = d.sin_cos();
+        camera.loc_x += right * c + down * s;
+        camera.loc_y += -right * s + down * c;
+        if let Some(ext) = extent {
+            Self::clamp_to_map(camera, ext);
+        }
+    }
+
+    /// Keep the camera look-at point inside `[0, extent]` as the minimap does.
+    pub fn clamp_to_map(camera: &mut render::Camera, extent: (i32, i32)) {
+        if extent.0 > 0 {
+            camera.loc_x = camera.loc_x.clamp(0.0, extent.0 as f32);
+        }
+        if extent.1 > 0 {
+            camera.loc_y = camera.loc_y.clamp(0.0, extent.1 as f32);
+        }
+    }
+
+    /// Drag-pan the map while the middle mouse button is held.
+    pub fn middle_moved(
+        &mut self,
+        camera: &mut render::Camera,
+        cursor: (i32, i32),
+        screen_h: i32,
+        extent: Option<(i32, i32)>,
+    ) {
+        let Some(prev) = self.middle_drag else {
+            return;
+        };
+        self.middle_drag = Some(cursor);
+        let h = screen_h.max(1) as f32;
+        let dx = (cursor.0 - prev.0) as f32;
+        let dy = (cursor.1 - prev.1) as f32;
+        // Grab-the-ground feel: dragging cursor right pulls the view left.
+        let scale = camera.parallel_distance / h;
+        Self::pan(camera, -dx * scale, -dy * scale, extent);
+    }
+
+    /// Compute edge-scroll axis `[-1, 1]` from cursor position near window borders.
+    pub fn edge_axis(cursor: (i32, i32), screen: (i32, i32)) -> (f32, f32) {
+        if screen.0 <= 2 * EDGE_MARGIN_PX || screen.1 <= 2 * EDGE_MARGIN_PX {
+            return (0.0, 0.0);
+        }
+        let m = EDGE_MARGIN_PX as f32;
+        let x = if cursor.0 < EDGE_MARGIN_PX {
+            -((EDGE_MARGIN_PX - cursor.0).min(EDGE_MARGIN_PX) as f32) / m
+        } else if cursor.0 >= screen.0 - EDGE_MARGIN_PX {
+            ((cursor.0 - (screen.0 - EDGE_MARGIN_PX) + 1).min(EDGE_MARGIN_PX) as f32) / m
+        } else {
+            0.0
+        };
+        let y = if cursor.1 < EDGE_MARGIN_PX {
+            -((EDGE_MARGIN_PX - cursor.1).min(EDGE_MARGIN_PX) as f32) / m
+        } else if cursor.1 >= screen.1 - EDGE_MARGIN_PX {
+            ((cursor.1 - (screen.1 - EDGE_MARGIN_PX) + 1).min(EDGE_MARGIN_PX) as f32) / m
+        } else {
+            0.0
+        };
+        (x, y)
+    }
+
+    /// Integrate continuous held-key and edge-scroll motion for the current present.
+    pub fn advance(
+        &mut self,
+        camera: &mut render::Camera,
+        now_ms: u64,
+        cursor: (i32, i32),
+        screen: (i32, i32),
+        allow_edge: bool,
+        extent: Option<(i32, i32)>,
+    ) {
+        let dt_s = match self.last_ms {
+            Some(prev) => ((now_ms.saturating_sub(prev)) as f32 / 1000.0).min(MAX_DT_S),
+            None => 0.0,
+        };
+        self.last_ms = Some(now_ms);
+        if dt_s <= 0.0 {
+            return;
+        }
+        let (mut ax, mut ay) = self.arrows.axis();
+        if allow_edge && self.edge_scroll && self.focused && self.cursor_inside {
+            let (ex, ey) = Self::edge_axis(cursor, screen);
+            ax = (ax + ex).clamp(-1.0, 1.0);
+            ay = (ay + ey).clamp(-1.0, 1.0);
+        }
+        let len = (ax * ax + ay * ay).sqrt();
+        if len == 0.0 {
+            return;
+        }
+        // Normalize diagonals so diagonal panning isn't 1.41× faster.
+        let norm = len.max(1.0);
+        let speed = camera.parallel_distance * PAN_SPEED_FACTOR * dt_s;
+        Self::pan(camera, (ax / norm) * speed, (ay / norm) * speed, extent);
+    }
+}
+
+/// Active drag-selection rectangle in physical screen pixels (`x0 <= x1, y0 <= y1`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Marquee {
+    pub x0: i32,
+    pub y0: i32,
+    pub x1: i32,
+    pub y1: i32,
+}
+
+impl Marquee {
+    /// Returns a visible marquee once the left-drag exceeds [`DRAG_SLOP`].
+    pub fn active(down: Option<(i32, i32)>, cursor: (i32, i32)) -> Option<Self> {
+        let (ax, ay) = down?;
+        if (cursor.0 - ax).abs() <= DRAG_SLOP && (cursor.1 - ay).abs() <= DRAG_SLOP {
+            return None;
+        }
+        Some(Self {
+            x0: ax.min(cursor.0),
+            y0: ay.min(cursor.1),
+            x1: ax.max(cursor.0),
+            y1: ay.max(cursor.1),
+        })
+    }
+}
+
+/// Draw a live 2-pixel drag-selection outline with crisp corner ticks.
+pub fn paint_marquee(p: &mut Painter, m: Marquee) {
+    let w = (m.x1 - m.x0).max(2);
+    let h = (m.y1 - m.y0).max(2);
+    let border = 2;
+    let col = [0.35, 0.95, 0.45];
+    let shadow = [0.05, 0.12, 0.06];
+    // 1 px dark outer halo for contrast over desert/snow.
+    p.rect(m.x0 - 1, m.y0 - 1, w + 2, border + 2, shadow);
+    p.rect(m.x0 - 1, m.y1 - border - 1, w + 2, border + 2, shadow);
+    p.rect(m.x0 - 1, m.y0 - 1, border + 2, h + 2, shadow);
+    p.rect(m.x1 - border - 1, m.y0 - 1, border + 2, h + 2, shadow);
+    // Bright green selection outline.
+    p.rect(m.x0, m.y0, w, border, col);
+    p.rect(m.x0, m.y1 - border, w, border, col);
+    p.rect(m.x0, m.y0, border, h, col);
+    p.rect(m.x1 - border, m.y0, border, h, col);
+}
+
+/// Visual flavour of a ground order confirmation pulse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PingKind {
+    Move,
+    Attack,
+    Gather,
+}
+
+impl PingKind {
+    fn colour(self) -> [f32; 3] {
+        match self {
+            Self::Move => [0.30, 0.95, 0.45],
+            Self::Attack => [0.98, 0.28, 0.25],
+            Self::Gather => [0.98, 0.85, 0.30],
+        }
+    }
+}
+
+/// A transient ground marker confirming an issued order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OrderPing {
+    pub x: i32,
+    pub y: i32,
+    pub z: i32,
+    pub started_ms: u64,
+    pub kind: PingKind,
+}
+
+fn object_pos(scene: &Scene, who: i32, ox: i32) -> Option<(i32, i32, i32)> {
+    let target = ObjId {
+        who: u8::try_from(who).ok()?,
+        o: i16::try_from(ox).ok()?,
+    };
+    if let Some(u) = scene.units.iter().find(|u| u.id == target) {
+        return Some((u.pos.x, u.pos.y, u.z));
+    }
+    if let Some(b) = scene.buildings.iter().find(|b| b.id == target) {
+        return Some((b.pos.x, b.pos.y, b.z));
+    }
+    None
+}
+
+fn terrain_height(t: &TerrainScene, x: i32, y: i32) -> i32 {
+    let (w, h) = (t.width * 4, t.height * 4);
+    let (tx, ty) = (x / 192, y / 192);
+    if tx < 0 || ty < 0 || tx >= w || ty >= h {
+        return 0;
+    }
+    t.tile_z
+        .get((ty * w + tx) as usize)
+        .copied()
+        .unwrap_or(0)
+        .max(0)
+}
+
+/// Extract a visual ground confirmation ping from a freshly minted order.
+pub fn ping_for_order(
+    order: &Order,
+    scene: &Scene,
+    terrain: &TerrainScene,
+    now_ms: u64,
+) -> Option<OrderPing> {
+    let height = |x: i32, y: i32| terrain_height(terrain, x, y);
+    for cmd in &order.2 {
+        match *cmd {
+            Command::MoveTo { to_x, to_y, .. } | Command::MoveNear { to_x, to_y, .. } => {
+                return Some(OrderPing {
+                    x: to_x,
+                    y: to_y,
+                    z: height(to_x, to_y),
+                    started_ms: now_ms,
+                    kind: PingKind::Move,
+                });
+            }
+            Command::AttackGround { to_x, to_y, .. } => {
+                return Some(OrderPing {
+                    x: to_x,
+                    y: to_y,
+                    z: height(to_x, to_y),
+                    started_ms: now_ms,
+                    kind: PingKind::Attack,
+                });
+            }
+            Command::Attack { ox, whom, .. } | Command::SiegeAttack { ox, whom, .. } => {
+                if let Some((x, y, z)) = object_pos(scene, whom, ox) {
+                    return Some(OrderPing {
+                        x,
+                        y,
+                        z,
+                        started_ms: now_ms,
+                        kind: PingKind::Attack,
+                    });
+                }
+            }
+            Command::GatherPoint { x, y, .. } => {
+                return Some(OrderPing {
+                    x,
+                    y,
+                    z: height(x, y),
+                    started_ms: now_ms,
+                    kind: PingKind::Gather,
+                });
+            }
+            Command::Gather { ox, .. } => {
+                if let Some((x, y, z)) = object_pos(scene, order.1, ox) {
+                    return Some(OrderPing {
+                        x,
+                        y,
+                        z,
+                        started_ms: now_ms,
+                        kind: PingKind::Gather,
+                    });
+                }
+            }
+            Command::Follow { ox, whom, .. } | Command::Guard { ox, whom, .. } => {
+                if let Some((x, y, z)) = object_pos(scene, whom, ox) {
+                    return Some(OrderPing {
+                        x,
+                        y,
+                        z,
+                        started_ms: now_ms,
+                        kind: PingKind::Move,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Expire finished pings and draw active shrinking diamond markers onto `p`.
+pub fn paint_pings(
+    p: &mut Painter,
+    pings: &mut Vec<OrderPing>,
+    now_ms: u64,
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) {
+    pings.retain(|ping| now_ms.saturating_sub(ping.started_ms) < PING_DURATION_MS);
+    for ping in pings.iter() {
+        let Some((cx, cy)) = project(ping.x, ping.y, ping.z) else {
+            continue;
+        };
+        let elapsed = now_ms.saturating_sub(ping.started_ms) as f32 / PING_DURATION_MS as f32;
+        let radius = ((1.0 - elapsed) * 18.0 + 4.0).round() as i32;
+        let ry = (radius * 2 / 3).max(3);
+        let col = ping.kind.colour();
+        let pts = [
+            (cx, cy - ry),
+            (cx + radius, cy),
+            (cx, cy + ry),
+            (cx - radius, cy),
+        ];
+        for k in 0..4 {
+            p.line(pts[k], pts[(k + 1) % 4], 2, col);
+        }
+    }
+}
+
+/// Sort key identifying a single figure across adjacent sim ticks.
+#[inline]
+pub fn figure_key(p: &Placed) -> (u8, i16, u16) {
+    (p.who, p.o, p.figure)
+}
+
+/// Linearly blend figure `(x, y, z)` and shortest-arc `facing` from `last`
+/// (must be sorted by [`figure_key`]) toward `figures` by `alpha_mille`
+/// (`0` = previous tick, `1000` = current tick).
+///
+/// Figures with changed `piece` or jumps exceeding [`MAX_INTERP_STEP`] snap to
+/// their current position so teleports and recycled slots never streak.
+pub fn blend_placed(figures: &mut [Placed], last: &[Placed], alpha_mille: u16) {
+    if alpha_mille >= 1000 || last.is_empty() {
+        return;
+    }
+    let t = i64::from(alpha_mille);
+    for f in figures.iter_mut() {
+        let key = figure_key(f);
+        let Ok(idx) = last.binary_search_by_key(&key, figure_key) else {
+            continue;
+        };
+        let p = &last[idx];
+        if p.piece != f.piece {
+            continue;
+        }
+        let dx = i64::from(f.x) - i64::from(p.x);
+        let dy = i64::from(f.y) - i64::from(p.y);
+        if dx.abs() > i64::from(MAX_INTERP_STEP) || dy.abs() > i64::from(MAX_INTERP_STEP) {
+            continue;
+        }
+        let dz = i64::from(f.z) - i64::from(p.z);
+        f.x = (i64::from(p.x) + (dx * t) / 1000) as i32;
+        f.y = (i64::from(p.y) + (dy * t) / 1000) as i32;
+        f.z = (i64::from(p.z) + (dz * t) / 1000) as i32;
+        // Shortest signed angular delta in 2^32 turns.
+        let df = i64::from(f.facing.wrapping_sub(p.facing) as i32);
+        f.facing = p.facing.wrapping_add(((df * t) / 1000) as i32 as u32);
+    }
+}
+
+/// Content of a live HUD hover tooltip.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tooltip {
+    pub title: String,
+    pub cost_line: Option<String>,
+    pub affordable: bool,
+    pub anchor: hud::Rect,
+}
+
+fn option_title(option: i32) -> Option<&'static str> {
+    if let Some(label) = hud::page_label(option) {
+        return Some(label);
+    }
+    Some(match option {
+        OPTION_DISBAND => "DISBAND",
+        OPTION_SELL => "SELL RESOURCE",
+        OPTION_BUY => "BUY RESOURCE",
+        0x117 => "RENAME CITY",
+        0x1c => "ALARM",
+        0x1d => "ALL CLEAR",
+        0x33 => "GATHER POINT",
+        _ => return None,
+    })
+}
+
+/// Format non-zero resource costs (`[food, timber, wealth, knowledge, metal, oil]`).
+pub fn format_cost(cost: [i32; 6]) -> Option<String> {
+    let mut parts = Vec::new();
+    for (idx, &amount) in cost.iter().enumerate() {
+        if amount > 0 {
+            parts.push(format!("{} {}", GOODS[idx], amount));
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("  "))
+}
+
+/// Build a hover tooltip when `hover` sits over a HUD bar [`Cell`].
+pub fn tooltip_for_hover(
+    hover: Option<(i32, i32)>,
+    cells: &[Cell],
+    names: &Names,
+    scene: &Scene,
+    sim: &sim::Sim,
+    player: sim::Player,
+) -> Option<Tooltip> {
+    let (hx, hy) = hover?;
+    let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
+    let mut title = if cell.slot.ty >= 0 {
+        names.of_type_index(cell.slot.ty)
+    } else {
+        option_title(cell.slot.option)?.to_string()
+    };
+    if cell.slot.disable != 0 {
+        title.push_str(" (LOCKED)");
+    }
+    let mut cost_line = None;
+    let mut affordable = true;
+    if cell.slot.ty >= 0
+        && let Some(tree_id) = names.tree_id_of_type_index(cell.slot.ty)
+    {
+        let price = sim.price_of(player, tree_id);
+        cost_line = format_cost(price);
+        if let Some(leader) = scene.leaders.iter().find(|l| l.who == player) {
+            affordable = price
+                .iter()
+                .enumerate()
+                .all(|(i, &c)| c <= 0 || leader.bucket[i] >= c);
+        }
+    }
+    Some(Tooltip {
+        title,
+        cost_line,
+        affordable,
+        anchor: cell.rect,
+    })
+}
+
+/// Paint a crisp tooltip box above `tip.anchor`, clamped inside `screen`.
+pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
+    let scale = hud::SCALE;
+    let cw = overlay::advance(scale);
+    let lh = overlay::line_height(scale);
+    let max_chars = tip
+        .title
+        .chars()
+        .count()
+        .max(tip.cost_line.as_ref().map_or(0, |s| s.chars().count())) as i32;
+    let rows = if tip.cost_line.is_some() { 2 } else { 1 };
+    let pad = 3 * scale;
+    let w = max_chars * cw + 2 * pad;
+    let h = rows * lh + 2 * pad;
+    let x = tip
+        .anchor
+        .x
+        .clamp(hud::MARGIN, (screen.0 - w - hud::MARGIN).max(hud::MARGIN));
+    let y = (tip.anchor.y - h - hud::MARGIN).max(hud::MARGIN);
+    p.rect(x, y, w, h, overlay::PANEL);
+    p.rect(x, y, w, scale, overlay::INK);
+    p.rect(x, y + h - scale, w, scale, overlay::INK);
+    p.text(x + pad, y + pad, &tip.title, scale, overlay::INK);
+    if let Some(cost) = &tip.cost_line {
+        let col = if tip.affordable {
+            [0.80, 0.94, 0.72]
+        } else {
+            [0.98, 0.42, 0.38]
+        };
+        p.text(x + pad, y + pad + lh, cost, scale, col);
+    }
+}
+
+/// Draw rally-point lines and diamond flags for selected own buildings.
+pub fn paint_rally_points(
+    p: &mut Painter,
+    selection: &[ObjId],
+    player: sim::Player,
+    sim: &sim::Sim,
+    terrain: &TerrainScene,
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) {
+    let col = [0.98, 0.85, 0.30];
+    for b in &sim.buildings {
+        if b.owner != player || b.gather.is_empty() {
+            continue;
+        }
+        let id = ObjId {
+            who: b.owner,
+            o: b.index,
+        };
+        if !selection.contains(&id) {
+            continue;
+        }
+        let mut prev = project(b.pos.x, b.pos.y, b.z);
+        for gp in &b.gather {
+            let z = terrain_height(terrain, gp.pos.x, gp.pos.y);
+            let next = project(gp.pos.x, gp.pos.y, z);
+            if let (Some(a), Some(c)) = (prev, next) {
+                p.line(a, c, 2, col);
+            }
+            if let Some((cx, cy)) = next {
+                let pts = [(cx, cy - 7), (cx + 9, cy), (cx, cy + 7), (cx - 9, cy)];
+                for k in 0..4 {
+                    p.line(pts[k], pts[(k + 1) % 4], 2, col);
+                }
+            }
+            prev = next;
+        }
+    }
+}
+
+/// Draw a centred Victory / Defeat banner when the match has ended.
+pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
+    let end = sim.leader_endgame(player);
+    let over = sim.game_over() || end.won || end.defeated_by >= 0;
+    if !over {
+        return;
+    }
+    let (headline, accent) = if end.won {
+        ("VICTORY", [0.98, 0.85, 0.30])
+    } else if end.defeated_by >= 0 {
+        ("DEFEAT", [0.98, 0.35, 0.32])
+    } else {
+        ("GAME OVER", overlay::INK)
+    };
+    let sub = format!("{}  -  ESC MENU  Q QUITS", hud::clock(sim.frame));
+    let scale = hud::SCALE;
+    let cw = overlay::advance(scale);
+    let lh = overlay::line_height(scale);
+    let w = (headline.len().max(sub.len()) as i32) * cw + 8 * scale;
+    let h = 2 * lh + 6 * scale;
+    let x = (screen.0 - w) / 2;
+    let y = hud::MARGIN + 3 * lh;
+    p.rect(x, y, w, h, overlay::PANEL);
+    p.rect(x, y, w, 2 * scale, accent);
+    p.rect(x, y + h - scale, w, scale, accent);
+    let hx = x + (w - headline.len() as i32 * cw) / 2;
+    let sx = x + (w - sub.len() as i32 * cw) / 2;
+    p.text(hx, y + 2 * scale, headline, scale, accent);
+    p.text(sx, y + 3 * scale + lh, &sub, scale, overlay::INK);
+}
+
+/// Tracks recent single left-clicks to recognise double-click select-all-of-type.
+#[derive(Clone, Debug, Default)]
+pub struct DoubleClick {
+    last: Option<(u64, (i32, i32), ObjId)>,
+}
+
+impl DoubleClick {
+    /// Record a clean single click at `(now_ms, pos)` that resulted in `selected`
+    /// (empty if nothing or multiple units selected). Returns `Some(obj)` when
+    /// it forms a double-click on the same unit.
+    pub fn record(
+        &mut self,
+        now_ms: u64,
+        pos: (i32, i32),
+        selected: Option<ObjId>,
+    ) -> Option<ObjId> {
+        let obj = selected?;
+        let hit = self.last.and_then(|(t, p, prev)| {
+            let close_time = now_ms.saturating_sub(t) <= DOUBLE_CLICK_MS;
+            let close_pos = (pos.0 - p.0).abs() <= DOUBLE_CLICK_SLOP
+                && (pos.1 - p.1).abs() <= DOUBLE_CLICK_SLOP;
+            (prev == obj && close_time && close_pos).then_some(obj)
+        });
+        if hit.is_some() {
+            self.last = None;
+        } else {
+            self.last = Some((now_ms, pos, obj));
+        }
+        hit
+    }
+
+    pub fn reset(&mut self) {
+        self.last = None;
+    }
+}
+
+/// Collect every own living unit of the same type as `anchor` whose screen
+/// projection lies inside `screen`, keeping `anchor` first.
+pub fn visible_same_type(
+    anchor: ObjId,
+    player: sim::Player,
+    scene: &Scene,
+    screen: (i32, i32),
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) -> Vec<ObjId> {
+    let Some(base) = scene
+        .units
+        .iter()
+        .find(|u| u.id == anchor && u.owner == player && u.health > 0)
+    else {
+        return Vec::new();
+    };
+    let Some(ty) = base.ty else {
+        return vec![anchor];
+    };
+    let mut out = vec![anchor];
+    for u in &scene.units {
+        if u.id == anchor || u.owner != player || u.health <= 0 || u.ty != Some(ty) {
+            continue;
+        }
+        if let Some((px, py)) = project(u.pos.x, u.pos.y, u.z)
+            && (0..screen.0).contains(&px)
+            && (0..screen.1).contains(&py)
+        {
+            out.push(u.id);
+        }
+    }
+    out
+}
+
+/// Action triggered by clicking a button in the live Escape menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuAction {
+    Resume,
+    TogglePause,
+    Lobby,
+    Quit,
+}
+
+/// One clickable row in the Escape menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MenuButton {
+    pub action: MenuAction,
+    pub label: &'static str,
+    pub rect: hud::Rect,
+}
+
+/// Layout of the centred clickable Escape menu.
+pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
+    let bw = 360;
+    let bh = 40;
+    let gap = 10;
+    let total_h = 4 * bh + 3 * gap;
+    let x = (size.0 - bw) / 2;
+    let y0 = (size.1 - total_h) / 2;
+    let entries = [
+        (MenuAction::Resume, "RESUME  (ESC)"),
+        (
+            MenuAction::TogglePause,
+            if paused {
+                "UNPAUSE  (F3)"
+            } else {
+                "PAUSE  (F3)"
+            },
+        ),
+        (MenuAction::Lobby, "RETURN TO LOBBY"),
+        (MenuAction::Quit, "QUIT  (Q)"),
+    ];
+    let mut out = [MenuButton {
+        action: MenuAction::Resume,
+        label: "",
+        rect: hud::Rect {
+            x: 0,
+            y: 0,
+            w: 0,
+            h: 0,
+        },
+    }; 4];
+    for (i, (action, label)) in entries.into_iter().enumerate() {
+        out[i] = MenuButton {
+            action,
+            label,
+            rect: hud::Rect {
+                x,
+                y: y0 + i as i32 * (bh + gap),
+                w: bw,
+                h: bh,
+            },
+        };
+    }
+    out
+}
+
+/// Hit-test a click at `(px, py)` against the clickable Escape menu.
+pub fn escape_menu_hit(size: (i32, i32), paused: bool, px: i32, py: i32) -> Option<MenuAction> {
+    escape_menu_buttons(size, paused)
+        .into_iter()
+        .find(|b| b.rect.contains(px, py))
+        .map(|b| b.action)
+}
+
+/// Paint the centred clickable Escape menu with hover highlight.
+pub fn paint_escape_menu(
+    p: &mut Painter,
+    size: (i32, i32),
+    paused: bool,
+    hover: Option<(i32, i32)>,
+) {
+    let buttons = escape_menu_buttons(size, paused);
+    let pad = 20;
+    let box_x = buttons[0].rect.x - pad;
+    let box_y = buttons[0].rect.y - pad - overlay::line_height(hud::SCALE) - 8;
+    let box_w = buttons[0].rect.w + 2 * pad;
+    let last = buttons[buttons.len() - 1].rect;
+    let box_h = (last.y + last.h + pad) - box_y;
+    p.rect(box_x, box_y, box_w, box_h, overlay::PANEL);
+    p.rect(box_x, box_y, box_w, hud::SCALE, overlay::INK);
+    p.rect(
+        box_x,
+        box_y + box_h - hud::SCALE,
+        box_w,
+        hud::SCALE,
+        overlay::INK,
+    );
+    let title = "GAME MENU";
+    let tw = title.len() as i32 * overlay::advance(hud::SCALE);
+    p.text(
+        box_x + (box_w - tw) / 2,
+        box_y + 12,
+        title,
+        hud::SCALE,
+        overlay::INK,
+    );
+    for b in buttons {
+        let hovered = hover.is_some_and(|(hx, hy)| b.rect.contains(hx, hy));
+        let bg = if hovered {
+            [0.24, 0.28, 0.36]
+        } else {
+            [0.12, 0.14, 0.18]
+        };
+        let border = if hovered {
+            [0.98, 0.92, 0.55]
+        } else {
+            [0.45, 0.45, 0.50]
+        };
+        let r = b.rect;
+        p.rect(r.x, r.y, r.w, r.h, bg);
+        p.rect(r.x, r.y, r.w, hud::SCALE, border);
+        let lw = b.label.len() as i32 * overlay::advance(hud::SCALE);
+        let lx = r.x + (r.w - lw) / 2;
+        let ly = r.y + (r.h - 7 * hud::SCALE) / 2;
+        p.text(lx, ly, b.label, hud::SCALE, overlay::INK);
+    }
+}
+
+/// Find the next idle on-map citizen owned by `player`, cycling round-robin
+/// past the currently selected citizen.
+pub fn next_idle_citizen(
+    sim: &sim::Sim,
+    player: sim::Player,
+    selection: &[ObjId],
+) -> Option<(ObjId, sim::Pos)> {
+    let mut idle: Vec<(i16, sim::Pos)> = sim
+        .units
+        .iter()
+        .filter(|u| {
+            u.owner == player
+                && u.health > 0
+                && u.on_map
+                && u.inside.is_none()
+                && u.ty == Some(0)
+                && u.orders.is_empty()
+        })
+        .map(|u| (u.index, u.pos))
+        .collect();
+    if idle.is_empty() {
+        return None;
+    }
+    idle.sort_by_key(|(idx, _)| *idx);
+    let cur = (selection.len() == 1 && selection[0].who == player).then(|| selection[0].o);
+    let pick = cur
+        .and_then(|o| idle.iter().position(|(idx, _)| *idx > o))
+        .unwrap_or(0);
+    let (o, pos) = idle[pick];
+    Some((ObjId { who: player, o }, pos))
+}
+
+/// Locate `player`'s capital (or first own city building) for the `Home` key.
+pub fn capital_pos(scene: &Scene, player: sim::Player) -> Option<(f32, f32)> {
+    let b = scene
+        .buildings
+        .iter()
+        .find(|b| b.owner == player && b.city && b.health > 0)
+        .or_else(|| {
+            scene
+                .buildings
+                .iter()
+                .find(|b| b.owner == player && b.health > 0)
+        })?;
+    Some((b.pos.x as f32, b.pos.y as f32))
+}
+
+/// Map a physical screen pixel `py` on the lobby overlay (`scale = 2`)
+/// back to a 0-based line index of [`crate::lobby::Page::lines`].
+pub fn lobby_line_at(py: i32, line_count: usize, scale: i32) -> Option<usize> {
+    let top = 8 + 2 * scale;
+    let lh = overlay::line_height(scale);
+    if py < top {
+        return None;
+    }
+    let idx = ((py - top) / lh) as usize;
+    (idx < line_count).then_some(idx)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_camera() -> render::Camera {
+        render::Camera {
+            zoom_distance: 1.0,
+            camera_scale: 1.0,
+            tilt_angle: 60.0,
+            dir_angle: 45.0,
+            loc_x: 10_000.0,
+            loc_y: 10_000.0,
+            loc_x_adjust: 0.0,
+            loc_y_adjust: 0.0,
+            loc_z_adjust: 0.0,
+            angle: 45.0,
+            near_plane: 1.0,
+            far_plane: 2.0,
+            view_ratio: 0.5625,
+            parallel: true,
+            parallel_distance: 10_429.4,
+        }
+    }
+
+    fn placed_at(who: u8, o: i16, figure: u16, x: i32, y: i32, z: i32, facing: u32) -> Placed {
+        Placed {
+            who,
+            o,
+            figure,
+            x,
+            y,
+            z,
+            piece: 42,
+            slot: 0,
+            frame: 0,
+            facing,
+        }
+    }
+
+    #[test]
+    fn mouse_wheel_zoom_moves_and_clamps() {
+        let mut cam = test_camera();
+        let before = cam.parallel_distance;
+        CameraFeel::zoom_lines(&mut cam, 2.0);
+        assert!(cam.parallel_distance < before, "scroll up zooms in");
+
+        CameraFeel::zoom_lines(&mut cam, 100.0);
+        assert_eq!(cam.parallel_distance, ZOOM_MIN_PDIST);
+
+        CameraFeel::zoom_lines(&mut cam, -100.0);
+        assert_eq!(cam.parallel_distance, ZOOM_MAX_PDIST);
+
+        let before_px = cam.parallel_distance;
+        CameraFeel::zoom_pixels(&mut cam, 120.0);
+        assert!(
+            cam.parallel_distance < before_px,
+            "trackpad pixel scroll zooms in"
+        );
+    }
+
+    #[test]
+    fn held_arrows_and_edge_scroll_pan_smoothly_and_clamp() {
+        let mut cam = test_camera();
+        let mut feel = CameraFeel::default();
+        let extent = Some((20_000, 20_000));
+
+        // Seed clock at t=0.
+        feel.advance(&mut cam, 0, (500, 500), (1920, 1080), true, extent);
+        assert_eq!((cam.loc_x, cam.loc_y), (10_000.0, 10_000.0));
+
+        // Hold right arrow for 50 ms.
+        feel.arrows.right = true;
+        feel.advance(&mut cam, 50, (500, 500), (1920, 1080), true, extent);
+        assert!(
+            cam.loc_x > 10_000.0 && cam.loc_y < 10_000.0,
+            "diagonal pan along dir 45"
+        );
+
+        // Opposing arrows cancel.
+        let mid = (cam.loc_x, cam.loc_y);
+        feel.arrows.left = true;
+        feel.advance(&mut cam, 100, (500, 500), (1920, 1080), true, extent);
+        assert_eq!((cam.loc_x, cam.loc_y), mid);
+
+        // Edge scroll activates only when focused & cursor inside.
+        feel.arrows.clear();
+        feel.cursor_inside = true;
+        feel.advance(&mut cam, 150, (0, 540), (1920, 1080), true, extent);
+        assert!(cam.loc_x < mid.0, "left edge scrolls left");
+
+        // Focus loss clears held keys and disables edge scroll.
+        feel.arrows.right = true;
+        feel.set_focused(false);
+        assert_eq!(feel.arrows, HeldArrows::default());
+        let frozen = (cam.loc_x, cam.loc_y);
+        feel.advance(&mut cam, 200, (0, 540), (1920, 1080), true, extent);
+        assert_eq!((cam.loc_x, cam.loc_y), frozen);
+
+        // Map clamp prevents escaping [0, extent].
+        CameraFeel::pan(&mut cam, 1_000_000.0, 0.0, extent);
+        assert_eq!(cam.loc_x, 20_000.0);
+        assert_eq!(cam.loc_y, 0.0);
+    }
+
+    #[test]
+    fn middle_mouse_drag_pans_camera() {
+        let mut cam = test_camera();
+        let mut feel = CameraFeel {
+            middle_drag: Some((500, 500)),
+            ..Default::default()
+        };
+        feel.middle_moved(&mut cam, (600, 500), 1080, Some((30_000, 30_000)));
+        assert!(cam.loc_x < 10_000.0, "dragging right pulls camera left");
+        assert_eq!(feel.middle_drag, Some((600, 500)));
+    }
+
+    #[test]
+    fn marquee_respects_slop_normalizes_and_paints() {
+        assert_eq!(Marquee::active(None, (100, 100)), None);
+        assert_eq!(Marquee::active(Some((100, 100)), (104, 104)), None);
+        let m = Marquee::active(Some((200, 150)), (100, 50)).expect("past slop");
+        assert_eq!(
+            m,
+            Marquee {
+                x0: 100,
+                y0: 50,
+                x1: 200,
+                y1: 150
+            }
+        );
+        let mut p = Painter::new((1920, 1080));
+        paint_marquee(&mut p, m);
+        assert_eq!(p.pos.len(), 8 * 6, "4 halo quads + 4 border quads");
+    }
+
+    #[test]
+    fn order_pings_paint_and_expire() {
+        let mut pings = vec![OrderPing {
+            x: 1000,
+            y: 2000,
+            z: 100,
+            started_ms: 100,
+            kind: PingKind::Attack,
+        }];
+        let mut p = Painter::new((1920, 1080));
+        paint_pings(&mut p, &mut pings, 250, &|_, _, _| Some((400, 300)));
+        assert_eq!(pings.len(), 1);
+        assert_eq!(p.pos.len(), 4 * 6, "4 diamond edges");
+
+        let mut p2 = Painter::new((1920, 1080));
+        paint_pings(&mut p2, &mut pings, 100 + PING_DURATION_MS, &|_, _, _| {
+            Some((400, 300))
+        });
+        assert!(pings.is_empty(), "expired after PING_DURATION_MS");
+        assert!(p2.pos.is_empty());
+    }
+
+    #[test]
+    fn ping_for_order_extracts_move_attack_and_gather_points() {
+        let terrain = TerrainScene {
+            width: 4,
+            height: 4,
+            tile_z: vec![50; 16 * 16],
+            corners: Vec::new(),
+            land: Vec::new(),
+            land_sub: Vec::new(),
+            flags: Vec::new(),
+            region: Vec::new(),
+            region2: Vec::new(),
+            mountains: Vec::new(),
+            tiles: Vec::new(),
+            version: 0,
+        };
+        let scene = Scene::default();
+
+        let mv = (
+            12,
+            0,
+            vec![Command::MoveTo {
+                to_x: 384,
+                to_y: 576,
+                set_angle: 0,
+                angle: 0,
+                orders: 0,
+                queued: 0,
+                form: 0,
+                width: 0,
+                disembark: 0,
+            }],
+        );
+        let p = ping_for_order(&mv, &scene, &terrain, 1000).expect("move ping");
+        assert_eq!((p.x, p.y, p.z, p.kind), (384, 576, 50, PingKind::Move));
+
+        let atk = (
+            12,
+            0,
+            vec![Command::AttackGround {
+                to_x: 768,
+                to_y: 768,
+                queued: 0,
+            }],
+        );
+        let p = ping_for_order(&atk, &scene, &terrain, 1000).expect("attack ping");
+        assert_eq!((p.x, p.y, p.z, p.kind), (768, 768, 50, PingKind::Attack));
+
+        let gp = (
+            12,
+            0,
+            vec![Command::GatherPoint {
+                x: 192,
+                y: 384,
+                action: 0,
+                add_to_end: 0,
+            }],
+        );
+        let p = ping_for_order(&gp, &scene, &terrain, 1000).expect("gather ping");
+        assert_eq!((p.x, p.y, p.z, p.kind), (192, 384, 50, PingKind::Gather));
+    }
+
+    #[test]
+    fn format_cost_omits_zero_goods_and_tooltip_paints_clamped() {
+        assert_eq!(format_cost([0; 6]), None);
+        assert_eq!(
+            format_cost([50, 0, 25, 0, 10, 0]).as_deref(),
+            Some("FOOD 50  WEALTH 25  METAL 10")
+        );
+        let tip = Tooltip {
+            title: "HOPLITE".into(),
+            cost_line: Some("FOOD 50  METAL 15".into()),
+            affordable: false,
+            anchor: hud::Rect {
+                x: 1850,
+                y: 950,
+                w: 48,
+                h: 48,
+            },
+        };
+        let mut p = Painter::new((1920, 1080));
+        paint_tooltip(&mut p, &tip, (1920, 1080));
+        assert!(!p.pos.is_empty());
+        assert!(
+            p.pos
+                .iter()
+                .all(|pt| (-1.0..=1.0).contains(&pt[0]) && (-1.0..=1.0).contains(&pt[1])),
+            "tooltip clamped inside viewport"
+        );
+    }
+
+    #[test]
+    fn double_click_recognizes_rapid_repeat_on_same_unit() {
+        let mut dc = DoubleClick::default();
+        let a = ObjId { who: 0, o: 5 };
+        let b = ObjId { who: 0, o: 6 };
+        assert_eq!(dc.record(100, (500, 400), Some(a)), None);
+        assert_eq!(dc.record(300, (504, 402), Some(a)), Some(a));
+        assert_eq!(dc.record(400, (504, 402), Some(a)), None);
+        assert_eq!(dc.record(900, (504, 402), Some(a)), None);
+        assert_eq!(dc.record(1000, (504, 402), Some(b)), None);
+    }
+
+    #[test]
+    fn endgame_banner_paints_only_when_game_ended() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 1);
+        let mut p = Painter::new((1920, 1080));
+        paint_endgame(&mut p, &sim, 0, (1920, 1080));
+        assert!(p.pos.is_empty(), "silent while match is live");
+
+        sim.victory(0, 1);
+        paint_endgame(&mut p, &sim, 0, (1920, 1080));
+        assert!(!p.pos.is_empty(), "victory banner painted once won");
+    }
+
+    #[test]
+    fn escape_menu_layout_hits_all_four_actions_and_paints() {
+        let size = (1920, 1080);
+        let buttons = escape_menu_buttons(size, false);
+        for b in buttons {
+            let cx = b.rect.x + b.rect.w / 2;
+            let cy = b.rect.y + b.rect.h / 2;
+            assert_eq!(escape_menu_hit(size, false, cx, cy), Some(b.action));
+        }
+        assert_eq!(escape_menu_hit(size, false, 0, 0), None);
+        let mut p = Painter::new(size);
+        paint_escape_menu(&mut p, size, true, Some((960, 540)));
+        assert!(!p.pos.is_empty());
+    }
+
+    #[test]
+    fn lobby_line_at_maps_cursor_y_to_line_index() {
+        assert_eq!(lobby_line_at(0, 10, 2), None);
+        assert_eq!(lobby_line_at(12, 10, 2), Some(0));
+        assert_eq!(lobby_line_at(12 + 2 * 18, 10, 2), Some(2));
+        assert_eq!(lobby_line_at(12 + 15 * 18, 10, 2), None);
+    }
+
+    #[test]
+    fn next_idle_citizen_cycles_round_robin_and_skips_busy() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let u1 = sim.add_unit(sim::Unit::new(0, 10, sim::Pos::new(100, 100), 100));
+        sim.units[u1].ty = Some(0);
+        let u2 = sim.add_unit(sim::Unit::new(0, 20, sim::Pos::new(200, 200), 100));
+        sim.units[u2].ty = Some(0);
+        let non_cit = sim.add_unit(sim::Unit::new(0, 15, sim::Pos::new(300, 300), 100));
+        sim.units[non_cit].ty = Some(3);
+
+        let first = next_idle_citizen(&sim, 0, &[]).expect("first idle");
+        assert_eq!(first.0, ObjId { who: 0, o: 10 });
+        let second = next_idle_citizen(&sim, 0, &[first.0]).expect("second idle");
+        assert_eq!(second.0, ObjId { who: 0, o: 20 });
+        let wrap = next_idle_citizen(&sim, 0, &[second.0]).expect("wraps back");
+        assert_eq!(wrap.0, ObjId { who: 0, o: 10 });
+    }
+
+    #[test]
+    fn blend_placed_interpolates_endpoints_midpoint_facing_and_skips_teleports() {
+        let mut last = vec![
+            placed_at(0, 1, 0, 1000, 2000, 100, u32::MAX - 99),
+            placed_at(0, 2, 0, 1000, 2000, 100, 0),
+        ];
+        last.sort_by_key(figure_key);
+
+        // Endpoint 0 = previous tick.
+        let mut at_zero = vec![
+            placed_at(0, 1, 0, 1200, 2400, 120, 101),
+            placed_at(0, 2, 0, 10_000, 2000, 100, 0), // teleport > MAX_INTERP_STEP
+        ];
+        blend_placed(&mut at_zero, &last, 0);
+        assert_eq!(
+            (at_zero[0].x, at_zero[0].y, at_zero[0].z),
+            (1000, 2000, 100)
+        );
+        assert_eq!(at_zero[0].facing, u32::MAX - 99);
+        assert_eq!(at_zero[1].x, 10_000, "teleport snaps to current");
+
+        // Midpoint 500: wraps cleanly across 0/u32::MAX (u32::MAX - 99 = -100; delta = +200 -> +100 -> 0).
+        let mut at_half = vec![placed_at(0, 1, 0, 1200, 2400, 120, 100)];
+        blend_placed(&mut at_half, &last, 500);
+        assert_eq!(
+            (at_half[0].x, at_half[0].y, at_half[0].z),
+            (1100, 2200, 110)
+        );
+        assert_eq!(at_half[0].facing, 0);
+
+        // Endpoint 1000 = current tick unchanged.
+        let mut at_one = vec![placed_at(0, 1, 0, 1200, 2400, 120, 101)];
+        blend_placed(&mut at_one, &last, 1000);
+        assert_eq!((at_one[0].x, at_one[0].y, at_one[0].z), (1200, 2400, 120));
+        assert_eq!(at_one[0].facing, 101);
+    }
+}

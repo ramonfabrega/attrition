@@ -74,6 +74,7 @@ mod overlay;
 mod pace;
 mod particle;
 mod patch;
+mod playfeel;
 mod recording;
 mod roads;
 // Item 4398's first act: the outline's geometry, read by its row; the
@@ -97,7 +98,7 @@ use std::sync::Arc;
 use std::time::Instant;
 use trace::{Clock, Session};
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
@@ -401,12 +402,32 @@ struct Built {
     wheat: Option<(farms::WheatMesh, std::sync::Arc<render::silhouette::Mips>)>,
 }
 
+/// Transient interactive overlays drawn only in live window sessions (never
+/// on `--still`, `--headless`, or `--silhouette`).
+struct LiveOverlay<'a> {
+    marquee: Option<playfeel::Marquee>,
+    pings: &'a mut Vec<playfeel::OrderPing>,
+    now_ms: u64,
+}
+
+#[cfg(test)]
 fn build(
     world: &mut World,
     camera: &render::Camera,
     size: (u32, u32),
     frame_ms: f64,
     hud: Option<&input::Input>,
+) -> Built {
+    build_live(world, camera, size, frame_ms, hud, None)
+}
+
+fn build_live(
+    world: &mut World,
+    camera: &render::Camera,
+    size: (u32, u32),
+    frame_ms: f64,
+    hud: Option<&input::Input>,
+    live: Option<LiveOverlay<'_>>,
 ) -> Built {
     let (figures, buildings, list) =
         world.draw_list(camera, &pinned_screen(), (size.0 as i32, size.1 as i32));
@@ -489,6 +510,34 @@ fn build(
         };
         if let Some(g) = input.ghost(&view) {
             hud::paint_ghost(&mut p, &g, input.player, &project);
+        }
+        if let Some(live) = live {
+            playfeel::paint_rally_points(
+                &mut p,
+                &input.selection,
+                input.player,
+                world.runner.sim(),
+                &terrain,
+                &project,
+            );
+            playfeel::paint_pings(&mut p, live.pings, live.now_ms, &project);
+            if let Some(m) = live.marquee {
+                playfeel::paint_marquee(&mut p, m);
+            }
+            if let Some(tip) = playfeel::tooltip_for_hover(
+                input.hover,
+                &cells,
+                &world.names,
+                &scene,
+                world.runner.sim(),
+                input.player,
+            ) {
+                playfeel::paint_tooltip(&mut p, &tip, screen);
+            }
+            if input.menu {
+                playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
+            }
+            playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
         }
         overlay.0.extend(p.pos);
         overlay.1.extend(p.col);
@@ -587,8 +636,11 @@ fn draw(
     size: (u32, u32),
     frame_ms: f64,
     hud: Option<&input::Input>,
+    live: Option<LiveOverlay<'_>>,
 ) -> Option<Vec<u8>> {
-    let b = session.phase("scene", || build(world, camera, size, frame_ms, hud));
+    let b = session.phase("scene", || {
+        build_live(world, camera, size, frame_ms, hud, live)
+    });
     let version = world.runner.terrain().version;
     world.set_screen(camera, size);
     let (patch_version, surf_version) = session.phase("ground", || {
@@ -817,8 +869,18 @@ pub(crate) fn still_window(
     let session = Session::start();
     let laid = world.minimap.take();
     lay_minimap(world, &gpu);
-    let rgba = draw(&session, &gpu, world, None, camera, size, 0.0, Some(input))
-        .expect("the still reads back");
+    let rgba = draw(
+        &session,
+        &gpu,
+        world,
+        None,
+        camera,
+        size,
+        0.0,
+        Some(input),
+        None,
+    )
+    .expect("the still reads back");
     world.minimap = laid;
     assert_eq!(
         rgba.len(),
@@ -916,6 +978,12 @@ struct App {
     /// world was opened from.
     page: Option<lobby::Page>,
     opened: Option<rondata::lobby::Choices>,
+    /// Interactive camera controls (held arrows, edge scroll, middle-drag, zoom).
+    feel: playfeel::CameraFeel,
+    /// Transient ground order confirmation pulses.
+    order_pings: Vec<playfeel::OrderPing>,
+    /// Double-click tracker for select-all-visible-same-type.
+    double_click: playfeel::DoubleClick,
 }
 
 impl App {
@@ -936,28 +1004,12 @@ impl App {
         );
     }
 
-    /// A key on the lobby page: Escape quits, Enter on its last row starts
-    /// the game from its choices; every other key is the page's.
-    fn page_key(&mut self, el: &ActiveEventLoop, key: &Key) {
-        let k = match key {
-            Key::Named(NamedKey::Escape) => return el.exit(),
-            Key::Named(NamedKey::ArrowUp) => lobby::Key::Up,
-            Key::Named(NamedKey::ArrowDown) => lobby::Key::Down,
-            Key::Named(NamedKey::ArrowLeft) => lobby::Key::Left,
-            Key::Named(NamedKey::ArrowRight) => lobby::Key::Right,
-            Key::Named(NamedKey::Enter) => lobby::Key::Enter,
-            Key::Named(NamedKey::Backspace) => lobby::Key::Backspace,
-            Key::Named(NamedKey::Space) => lobby::Key::Char(' '),
-            Key::Character(c) => match c.chars().next() {
-                Some(ch) => lobby::Key::Char(ch),
-                None => return,
-            },
-            _ => return,
-        };
+    /// Handle an outcome produced by a lobby key press or mouse click.
+    fn apply_page_outcome(&mut self, outcome: lobby::Outcome) {
         let Some(page) = self.page.as_mut() else {
             return;
         };
-        match page.key(k) {
+        match outcome {
             lobby::Outcome::Event(e) => println!("LOBBY {e:?}"),
             lobby::Outcome::Refused(e, why) => println!("LOBBY refused {e:?}: {why}"),
             lobby::Outcome::Nothing => {}
@@ -1016,10 +1068,65 @@ impl App {
                 println!("LOBBY start, at frame {}", self.world.runner.frame());
                 self.world.speed = pace::speed_of(Some(&page.choices));
                 self.clock = pace::PlayClock::new(self.world.speed, 0);
+                self.playing = true;
                 self.running = false;
+                self.input.menu = false;
                 self.page = None;
             }
         }
+    }
+
+    /// A key on the lobby page: Escape quits, Enter on its last row starts
+    /// the game from its choices; every other key is the page's.
+    fn page_key(&mut self, el: &ActiveEventLoop, key: &Key) {
+        let k = match key {
+            Key::Named(NamedKey::Escape) => return el.exit(),
+            Key::Named(NamedKey::ArrowUp) => lobby::Key::Up,
+            Key::Named(NamedKey::ArrowDown) => lobby::Key::Down,
+            Key::Named(NamedKey::ArrowLeft) => lobby::Key::Left,
+            Key::Named(NamedKey::ArrowRight) => lobby::Key::Right,
+            Key::Named(NamedKey::Enter) => lobby::Key::Enter,
+            Key::Named(NamedKey::Backspace) => lobby::Key::Backspace,
+            Key::Named(NamedKey::Space) => lobby::Key::Char(' '),
+            Key::Character(c) => match c.chars().next() {
+                Some(ch) => lobby::Key::Char(ch),
+                None => return,
+            },
+            _ => return,
+        };
+        let outcome = match self.page.as_mut() {
+            Some(page) => page.key(k),
+            None => return,
+        };
+        self.apply_page_outcome(outcome);
+    }
+
+    /// A mouse click on the lobby page: left-click activates or increments a
+    /// row (and clicks Start), right-click decrements a setting row.
+    fn page_click(&mut self, y: i32, right: bool) {
+        let Some(screen_h) = self
+            .window
+            .as_ref()
+            .map(|(w, ..)| w.inner_size().height as usize)
+        else {
+            return;
+        };
+        let scale = 2usize;
+        let room = (screen_h / (9 * scale)).saturating_sub(10);
+        let outcome = {
+            let Some(page) = self.page.as_mut() else {
+                return;
+            };
+            let line_count = page.lines(room).len();
+            let Some(line_idx) = playfeel::lobby_line_at(y, line_count, scale as i32) else {
+                return;
+            };
+            let Some(row_idx) = page.row_at_line(room, line_idx) else {
+                return;
+            };
+            page.click_row(row_idx, right)
+        };
+        self.apply_page_outcome(outcome);
     }
 
     fn key(&mut self, el: &ActiveEventLoop, key: &Key) {
@@ -1066,7 +1173,6 @@ impl App {
                 return self.input(input::Event::Hotkey(k));
             }
         }
-        let step = 256.0 * self.camera.parallel_distance / 10429.4;
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
@@ -1075,21 +1181,60 @@ impl App {
             // Escape cancels, or opens the menu (item 4696, §40); Q quits.
             Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
             // Q is the keymap's `OPTION_INFINITE` for a building selection
-            // (item 4868); otherwise it quits.
-            Key::Character(c) if c.as_str() == "q" && !self.input.building => el.exit(),
+            // (item 4868); otherwise it quits from the menu, when paused/ended,
+            // or in viewer mode (avoiding accidental mid-battle quits).
+            Key::Character(c)
+                if c.as_str() == "q"
+                    && !self.input.building
+                    && (self.input.menu
+                        || !self.playing
+                        || self.world.runner.sim().game_over()) =>
+            {
+                el.exit()
+            }
             // Delete is the keymap's `OPTION_DISBAND` (item 4868).
             Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
             Key::Named(NamedKey::Space) => self.playing = !self.playing,
-            // The view's own right and up, with `dir` 45: a screen axis is
-            // a world diagonal.
-            Key::Named(NamedKey::ArrowLeft) => self.pan(-step, 0.0),
-            Key::Named(NamedKey::ArrowRight) => self.pan(step, 0.0),
-            Key::Named(NamedKey::ArrowUp) => self.pan(0.0, -step),
-            Key::Named(NamedKey::ArrowDown) => self.pan(0.0, step),
+            // Arrow keys are driven continuously in `RedrawRequested` via `self.feel.arrows`.
+            Key::Named(
+                NamedKey::ArrowLeft
+                | NamedKey::ArrowRight
+                | NamedKey::ArrowUp
+                | NamedKey::ArrowDown,
+            ) => {}
             Key::Character(c) if c.as_str() == "+" || c.as_str() == "=" => {
-                self.camera.parallel_distance /= 1.1
+                playfeel::CameraFeel::zoom_lines(&mut self.camera, 1.0);
             }
-            Key::Character(c) if c.as_str() == "-" => self.camera.parallel_distance *= 1.1,
+            Key::Character(c) if c.as_str() == "-" => {
+                playfeel::CameraFeel::zoom_lines(&mut self.camera, -1.0);
+            }
+            // `.` cycles through idle citizens and centres the camera on them.
+            Key::Character(c) if c.as_str() == "." => {
+                if let Some((obj, pos)) = playfeel::next_idle_citizen(
+                    self.world.runner.sim(),
+                    self.input.player,
+                    &self.input.selection,
+                ) {
+                    self.input.selection = vec![obj];
+                    self.input.building = false;
+                    self.camera.loc_x = pos.x as f32;
+                    self.camera.loc_y = pos.y as f32;
+                    if let Some(ext) = self.map_extent() {
+                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                    }
+                }
+            }
+            // `Home` jumps the camera to the player's capital / first city.
+            Key::Named(NamedKey::Home) => {
+                let scene = self.world.runner.scene(Some(self.input.player));
+                if let Some((cx, cy)) = playfeel::capital_pos(&scene, self.input.player) {
+                    self.camera.loc_x = cx;
+                    self.camera.loc_y = cy;
+                    if let Some(ext) = self.map_extent() {
+                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                    }
+                }
+            }
             // The console (item 4283, `docs/CLIENT_INPUT.md` §28): ours,
             // the `~` key, as the original's `StartConsole` console.
             Key::Character(c) if c.as_str() == "~" || c.as_str() == "`" => {
@@ -1143,6 +1288,13 @@ impl App {
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
         };
+        let is_plain_press = matches!(ev, input::Event::Press { .. })
+            && !self.input.mods.shift
+            && !self.input.mods.ctrl;
+        let press_pos = match ev {
+            input::Event::Press { x, y } => Some((x, y)),
+            _ => None,
+        };
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,
@@ -1153,7 +1305,43 @@ impl App {
             },
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
+        let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
+        if order.is_none() && is_plain_press {
+            let single_unit = (!self.input.building && self.input.selection.len() == 1)
+                .then(|| self.input.selection[0]);
+            if let Some(pos) = press_pos
+                && let Some(anchor) = self.double_click.record(now, pos, single_unit)
+            {
+                let m = self.camera.to_screen_matrix();
+                let project = |x: i32, y: i32, z: i32| {
+                    let a = render::camera::world_to_screen(
+                        &m,
+                        &pinned_screen(),
+                        x,
+                        y,
+                        z,
+                        Some(screen),
+                    );
+                    (!a.off_screen).then_some((a.x, a.y))
+                };
+                let all = playfeel::visible_same_type(
+                    anchor,
+                    self.input.player,
+                    &scene,
+                    screen,
+                    &project,
+                );
+                if all.len() > 1 {
+                    self.input.selection = all;
+                }
+            }
+        } else {
+            self.double_click.reset();
+        }
         if let Some(order) = order {
+            if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
+                self.order_pings.push(ping);
+            }
             println!("ORDER {order:?}");
             self.world.runner.issue(&order);
         }
@@ -1183,11 +1371,9 @@ impl App {
         (self.camera.loc_x, self.camera.loc_y) = (wx as f32, wy as f32);
     }
 
-    fn pan(&mut self, right: f32, down: f32) {
-        let d = self.camera.dir_angle.to_radians();
-        let (s, c) = d.sin_cos();
-        self.camera.loc_x += right * c + down * s;
-        self.camera.loc_y += -right * s + down * c;
+    /// The map's world extent `(width, height)`, when known from the minimap.
+    fn map_extent(&self) -> Option<(i32, i32)> {
+        self.world.minimap.as_ref().map(|b| b.extent)
     }
 }
 
@@ -1249,15 +1435,37 @@ impl ApplicationHandler for App {
                     self.configure(surface, gpu, (s.width, s.height));
                 }
             }
+            WindowEvent::Focused(focused) => self.feel.set_focused(focused),
+            WindowEvent::CursorEntered { .. } => self.feel.cursor_inside = true,
+            WindowEvent::CursorLeft { .. } => self.feel.cursor_inside = false,
+            WindowEvent::MouseWheel { delta, .. } if self.page.is_none() => match delta {
+                MouseScrollDelta::LineDelta(_, y) => {
+                    playfeel::CameraFeel::zoom_lines(&mut self.camera, y);
+                }
+                MouseScrollDelta::PixelDelta(pos) => {
+                    playfeel::CameraFeel::zoom_pixels(&mut self.camera, pos.y as f32);
+                }
+            },
             WindowEvent::KeyboardInput {
-                event:
-                    KeyEvent {
-                        logical_key,
-                        state: ElementState::Pressed,
-                        ..
-                    },
+                event: KeyEvent {
+                    logical_key, state, ..
+                },
                 ..
-            } => self.key(el, &logical_key),
+            } => {
+                if self.page.is_none() && self.input.line.is_none() {
+                    let down = state == ElementState::Pressed;
+                    match &logical_key {
+                        Key::Named(NamedKey::ArrowLeft) => self.feel.arrows.left = down,
+                        Key::Named(NamedKey::ArrowRight) => self.feel.arrows.right = down,
+                        Key::Named(NamedKey::ArrowUp) => self.feel.arrows.up = down,
+                        Key::Named(NamedKey::ArrowDown) => self.feel.arrows.down = down,
+                        _ => {}
+                    }
+                }
+                if state == ElementState::Pressed {
+                    self.key(el, &logical_key);
+                }
+            }
             WindowEvent::ModifiersChanged(m) => {
                 let m = m.state();
                 self.ctrl = m.control_key();
@@ -1271,13 +1479,71 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x as i32, position.y as i32);
+                self.feel.cursor_inside = true;
                 self.input.hover = Some(self.cursor);
                 if self.minimap_held {
                     self.minimap_look(self.cursor);
+                } else if self.feel.middle_drag.is_some() && self.page.is_none() {
+                    let h = self
+                        .window
+                        .as_ref()
+                        .map_or(1080, |(w, ..)| w.inner_size().height as i32);
+                    let ext = self.map_extent();
+                    self.feel
+                        .middle_moved(&mut self.camera, self.cursor, h, ext);
+                }
+            }
+            WindowEvent::MouseInput { state, button, .. } if self.page.is_some() => {
+                if state == ElementState::Pressed {
+                    match button {
+                        MouseButton::Left => self.page_click(self.cursor.1, false),
+                        MouseButton::Right => self.page_click(self.cursor.1, true),
+                        _ => {}
+                    }
                 }
             }
             WindowEvent::MouseInput { state, button, .. } if self.page.is_none() => {
                 let (x, y) = self.cursor;
+                if self.input.menu {
+                    if button == MouseButton::Left
+                        && state == ElementState::Pressed
+                        && let Some(size) = self
+                            .window
+                            .as_ref()
+                            .map(|(w, ..)| w.inner_size())
+                            .map(|s| (s.width as i32, s.height as i32))
+                        && let Some(action) =
+                            playfeel::escape_menu_hit(size, self.input.paused, x, y)
+                    {
+                        match action {
+                            playfeel::MenuAction::Resume => self.input.menu = false,
+                            playfeel::MenuAction::TogglePause => {
+                                self.input.menu = false;
+                                self.input(input::Event::Pause);
+                            }
+                            playfeel::MenuAction::Lobby => {
+                                self.input.menu = false;
+                                self.playing = false;
+                                if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install)
+                                {
+                                    let page = match &self.opened {
+                                        Some(choices) => lobby::Page::on(choices.clone(), roster),
+                                        None => lobby::Page::new(roster).unwrap_or_else(|_| {
+                                            lobby::Page::on(
+                                                rondata::lobby::Choices::blank(),
+                                                rondata::lobby::Roster::read(&self.args.install)
+                                                    .expect("roster"),
+                                            )
+                                        }),
+                                    };
+                                    self.page = Some(page);
+                                }
+                            }
+                            playfeel::MenuAction::Quit => el.exit(),
+                        }
+                    }
+                    return;
+                }
                 match (button, state) {
                     // The original selects on the release
                     // (`Console::on_left_up`), a click or a box.
@@ -1337,6 +1603,12 @@ impl ApplicationHandler for App {
                             input::Event::RightPress { x, y }
                         });
                     }
+                    (MouseButton::Middle, ElementState::Pressed) => {
+                        self.feel.middle_drag = Some((x, y));
+                    }
+                    (MouseButton::Middle, ElementState::Released) => {
+                        self.feel.middle_drag = None;
+                    }
                     _ => {}
                 }
             }
@@ -1358,14 +1630,34 @@ impl ApplicationHandler for App {
                 }
                 self.running = running;
                 if running {
-                    for _ in 0..self.clock.steps(now) {
-                        self.session.phase("step", || self.world.runner.step());
+                    let steps = self.clock.steps(now);
+                    for k in 0..steps {
+                        self.session
+                            .phase("step", || self.world.step_live(k + 1 == steps));
                     }
+                    self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
+                } else {
+                    self.world.blend = world::Blend::Current;
                 }
                 let Some((window, surface, gpu)) = self.window.take() else {
                     return;
                 };
                 let s = window.inner_size();
+                if self.page.is_none() {
+                    let allow_edge = !self.minimap_held
+                        && self.feel.middle_drag.is_none()
+                        && self.left_down.is_none()
+                        && self.input.line.is_none();
+                    let ext = self.world.minimap.as_ref().map(|b| b.extent);
+                    self.feel.advance(
+                        &mut self.camera,
+                        now,
+                        self.cursor,
+                        (s.width as i32, s.height as i32),
+                        allow_edge,
+                        ext,
+                    );
+                }
                 let texture = match surface.get_current_texture() {
                     wgpu::CurrentSurfaceTexture::Success(t)
                     | wgpu::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
@@ -1376,6 +1668,14 @@ impl ApplicationHandler for App {
                     if let Some(page) = &self.page {
                         draw_page(&gpu, Some(&view), page, (s.width, s.height));
                     } else {
+                        let marquee = (!self.minimap_held)
+                            .then(|| playfeel::Marquee::active(self.left_down, self.cursor))
+                            .flatten();
+                        let live = LiveOverlay {
+                            marquee,
+                            pings: &mut self.order_pings,
+                            now_ms: now,
+                        };
                         draw(
                             &self.session,
                             &gpu,
@@ -1385,6 +1685,7 @@ impl ApplicationHandler for App {
                             (s.width, s.height),
                             self.last_ms,
                             Some(&self.input),
+                            Some(live),
                         );
                     }
                     gpu.queue.present(texture);
@@ -1640,6 +1941,7 @@ fn main() {
             args.size,
             0.0,
             select.as_ref(),
+            None,
         )
         .unwrap_or_default();
         session.span("frame", t);
@@ -1682,6 +1984,9 @@ fn main() {
             right_down: None,
             page,
             opened: from_page,
+            feel: playfeel::CameraFeel::default(),
+            order_pings: Vec::new(),
+            double_click: playfeel::DoubleClick::default(),
         };
         if let Err(e) = el.run_app(&mut app) {
             eprintln!("client: {e}");
@@ -1752,6 +2057,7 @@ fn headless(
             camera,
             args.size,
             last_ms,
+            None,
             None,
         );
         session.phase("wait", || gpu.wait());

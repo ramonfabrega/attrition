@@ -82,6 +82,11 @@ pub struct Names {
     pub rings: Vec<i32>,
     /// Each building type's footprint, in tiles (`+0x234`, `+0x238`).
     pub footprints: Vec<(i32, i32)>,
+    /// Mapping from unit / building / tech record indices to `sim::tech::TypeId`
+    /// for live dynamic cost queries (`Sim::price_of`).
+    pub unit_tree: Vec<usize>,
+    pub build_tree: Vec<usize>,
+    pub tech_tree: Vec<usize>,
     /// The panel's roster (item 4290), which the window hands the layer.
     pub roster: std::sync::Arc<crate::input::Roster>,
 }
@@ -102,7 +107,28 @@ impl Names {
                 .iter()
                 .map(|b| (b.x_size, b.y_size))
                 .collect(),
+            unit_tree: loaded.unit_tree.clone(),
+            build_tree: loaded.build_tree.clone(),
+            tech_tree: loaded.tech_tree.clone(),
             roster: std::sync::Arc::new(crate::input::Roster::new(loaded)),
+        }
+    }
+
+    /// The `Sim::price_of` tree id for a `TypeIndex`, when it names a unit,
+    /// building, or technology.
+    pub fn tree_id_of_type_index(&self, ti: i32) -> Option<usize> {
+        use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+        let at = |table: &[usize], base: i32| {
+            usize::try_from(ti - base)
+                .ok()
+                .and_then(|i| table.get(i).copied())
+        };
+        if ti >= BASE_TECHTYPES {
+            at(&self.tech_tree, BASE_TECHTYPES)
+        } else if ti >= BASE_BUILDTYPES {
+            at(&self.build_tree, BASE_BUILDTYPES)
+        } else {
+            at(&self.unit_tree, BASE_UNITTYPES)
         }
     }
 
