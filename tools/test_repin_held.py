@@ -221,6 +221,7 @@ class RepinHeld(unittest.TestCase):
         # The twenty-eighth replays residue 16, the tenth battery's, by its runs (item 5256).
         self.assertEqual(rh.battery_of(16, '2472'), 'TWENTY_EIGHTH_SCORES')
         self.assertEqual(rh.battery_of(156, '2479'), 'TWENTY_EIGHTH_SCORES')
+        self.assertEqual(rh.battery_of(36, '2481'), 'TWENTY_EIGHTH_SCORES')
         self.assertEqual(rh.battery_of(16, '2480'), 'SCORES_TENTH')
         self.assertEqual(rh.battery_of(6, '2472'), 'SCORES_NINTH')
         self.assertEqual(rh.FILES[rh.battery_of(16, '2472')].name, 'held_twenty_eighth.rs')

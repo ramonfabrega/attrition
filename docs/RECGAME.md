@@ -13166,7 +13166,7 @@ time on lane 1, 15:47 to 19:41):
 | row | map, start age | run | states | whole | first parting |
 |---|---|---|---|---|---|
 | 16 | African Watering Hole, 0 | 2472 | 24,001 | 12 | none: the war whole, 67 packages |
-| 36 | East Indies, 1 | 2473 | 22,820 (ended by the original's refusal on 22,819) | 1 (walls) | units 10979 (3801746373, 3037665704); groups 10979, ammo, guys and world 10980 |
+| 36 | East Indies, 1 | ~~2473~~ 2481 (§152) | ~~22,820 (ended by the original's refusal on 22,819)~~ 24,001 (§152) | 1 (walls) | units 10979 (3801746373, 3037665704); groups 10979, ammo, guys and world 10980 |
 | 56 | East Indies, 2 | 2474 | 9,219 (closed on 9218) | 12 | none: no war, the human defeated |
 | 76 | Great Lakes, 3 | 2475 | 5,540 (closed on 5539) | 12 | none: no war, the human defeated |
 | 96 | Great Lakes, 6 | 2476 | 3,923 (closed on 3922) | 12 | none: no war, the human defeated |
@@ -13191,6 +13191,7 @@ time on lane 1, 15:47 to 19:41):
   5256's journal, 5256b). **Ruled at the pass of 2026-12-15** (DECISIONS 188 §3, §4): the playback arm skips
   the empty slot once its report is ignored, so a fighting battery's takes run with the report's `ignore_always` byte
   set by the tracer and row 36 is taken again to its end (item 5273); the twenty-ninth's war starts on round 1.
+  **Taken**: run2481, to 24,000, pinned as found; `GAME_END` (114, 115) → (114, 114) (§152).
 
 ## 136. Parity held out, twenty-third: row 103 from 16937, a defeated leader's siege unit finds a city unmarked (item 5257)
 
@@ -14067,12 +14068,43 @@ Each row researches The Art of War once and places one to five Barracks. Three r
 (61, 81, 121); row 81's last march (5,420) is read after our game is over on 5,396. **Not established**: what the
 original does with any of it; the table is our walk.
 
-## 152. Reserved for the next item on the parity track
+## 152. Parity held out, twenty-eighth: the original's `broken replay` report ignored, and row 36 taken to its end (item 5273)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The definition** (DECISIONS 188 §4; `docs/ORACLE.md`, "The `broken replay`
+report, ignored"): `--tracer-def RON_IGNORE_BROKEN_REPLAY`
+(`tools/trace/ignore_replay.h`) writes 1 at attach to the `broken replay`
+site's own `ignore_always`, VA `0xee12d7`, settled at the listing: the
+export's one `::ignore_always` is two bytes, and the arm's other report
+(`unit_mark`) keeps its own at `0xee12d5`, untouched. It hooks the arm's
+`cmp` at `0x94a467` and records each null slot it skips (frame, `who`, `o`,
+index). The receipt's `tracer_defs` names it.
+
+**The take**: run2481, row 36's file (`item5256-row036-24000.rcx`), sums to
+24,000 and ranges on every parted line (`RNG_MASK=0xffb`, all but walls)
+from `RNG_FROM=10975`, the word less four. Pool lane 1, 29 minutes, no
+relaunch, no page fault. The ranges record stopped at the tracer's 20 GiB
+cap: 5,294 sets on trace frames **10,975 to 16,205** (5,231 frames).
+
+**What the definition did, from the trace's own records**: at attach the
+byte read 0 and was set to 1, both sites matching; **one** null slot was
+skipped, on **22,819**, `who` 0, `o` 213, index 35 of the package (round
+38's march, the slot run2473's takes stopped on); at detach the byte read
+1 and the count 1. The game went on to 24,000.
+
+**Inert until the report**: `takes_agree.py run2481
+run2473-take2-broken-replay-22819` (take 2's sums built by `sums.py` for
+it): 22,821 frames shared, **every frame to 22,818 agrees** on the twelve
+lines; they part on 22,819 alone, the report's own frame, where take 2
+halted inside the box (units, groups, leaders and cities).
+
+**Row 36, as found on run2481**: 24,001 states, walls whole; every other
+line's first parting as run2473's partial score had it (units and groups
+10,979; ammo, guys and world 10,980; cities 10,983; builds 10,990; leaders
+10,997; deaths 11,006; goods 11,033; items 13,683), items agreeing on
+23,844 states (22,663 of 22,820 on the partial score). The pin's `last` 22,819 goes; the score
+test reads the row (`TWENTY_EIGHTH.runs`: row 36 is run2481). `GAME_END`
+(114, 115) → (114, 114) and run2473 leaves `ENDS`: row 36 is no longer a
+game the original closes. The parting on 10,979 is item 5274's.
 
 ## 153. Reserved for the next item on the parity track
 

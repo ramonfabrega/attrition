@@ -3117,3 +3117,49 @@ the opt-outs `--console-log 1` and `--cursor none`, the receipt's `staged`
 names both): with `AllowLogs_ToConsole=0` a dumped frame goes from 2.7–3.3
 s to 0.06–0.09 s, the dump byte-identical after the header and the draw
 stream identical (run1103–run1108, item 3484).
+
+## The `broken replay` report, ignored (2026-12-16, item 5273; DECISIONS 188 §4)
+
+A recording whose orders were read off our state after the two sides
+parted can name a slot the original never filled, and the original then
+stops on a modal box: `BHG RTS run time ERROR — CommandPackage::process_group
+--- broken replay` (run2473, both takes, frame 22,819; item 5256's
+photograph). The game waits on the box for a person, and the take for its
+timeout.
+
+**The site.** `CommandPackage::process_group@0094a0c0`'s playback arm
+(`semaphore & 0x10`) walks a group package's objects. A slot whose
+`objects[who][o]` is null reaches `cmp byte [0xee12d7],0` at `0x94a467`;
+when the byte is zero it calls `Error::report` with the string at
+`0xaf7ebc` and the byte's address (`push 0xee12d7` at `0x94a4ca`), and
+**either way the loop goes on to the next object**: the group is the
+rest. A slot that holds a dead object is refused by the test after it,
+with no report.
+
+**The byte is VA `0xee12d7`, RVA `0xae12d7`**, settled at the listing
+(`llvm-objdump -M intel` over `0x94a440`–`0x94a4d0`) and the PE's section
+table: it is in `.data`'s zero-filled tail (raw size `0xa4000` of a
+virtual `0x2dbfb0`), so the loader writes it zero and no initializer runs
+over it. **The decompile export conflates two bytes**: it prints one
+`::ignore_always` for both of the arm's reports, and the second —
+`o >= objects.unit_mark[who]`, string `0xaf7e40`, `cmp` at `0x94a53d` —
+has its own byte at `0xee12d5`. The executable's bytes name `0xee12d7`
+twice (the `cmp` and the `push`) and nowhere else, so the box's Ignore
+Always, through `Error::report`'s pointer, is its only writer.
+
+**The definition**: `--tracer-def RON_IGNORE_BROKEN_REPLAY`
+(`tools/trace/ignore_replay.h`). At attach it checks the `push`'s operand
+and that the hook on the `cmp` was laid (the hook's expect table holds
+the `cmp`'s seven bytes), and only then writes 1; the record `INFO
+ignore-replay` (id 37) says the byte before, the byte after and whether
+both sites matched. The hook on the `cmp` writes one `INFO replay-skip`
+(id 38) per null slot the arm meets: the frame, `who`, `o`, the slot's
+index in the package, and the byte. At detach a second id-37 record gives
+the byte and the count of skipped slots. The receipt's `tracer_defs`
+carries the name, so a scorer tells a take that had it from one that did
+not, and `report.py <log> summary` prints both records.
+
+**It is opt-in and inert until a report**: it writes one byte that only
+the report's own test reads. A take without it still reaches the box
+(run2473's two takes). Only the `broken replay` site's byte is set; the
+`unit_mark` report is not reached by any take on file and keeps its box.
