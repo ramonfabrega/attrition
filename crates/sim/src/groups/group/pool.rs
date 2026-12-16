@@ -1693,31 +1693,6 @@ impl Sim {
         // is no later than the best so far, and takes it when it holds
         // exactly one captain. The last of equal stamps wins; failing all of
         // them the last slot not `last_group`.
-        if who == 7
-            && std::env::var("RON_PROBE_5274").ok().is_some_and(|v| {
-                v.split(',').any(|f| f.parse::<i64>().ok() == Some(self.frame))
-            })
-        {
-            for (k, a) in self.ai.armies[7].list.iter().enumerate().filter(|(_, a)| a.valid) {
-                eprintln!(
-                    "PROBE5274 open_slot army {k} pool {:?} unlinked {} names {:?} stamp {} num_units {} units {:?} adopted {}",
-                    a.group.pool, a.group.unlinked, a.group.names, a.group.stamp, a.num_units,
-                    a.units.iter().map(|&u| (self.units[u].index, self.units[u].group_ptr, self.units[u].alive())).collect::<Vec<_>>(),
-                    a.adopted
-                );
-            }
-            for (i, x) in self.orders.pushed.iter().enumerate().filter(|(_, x)| x.who == 7) {
-                eprintln!(
-                    "PROBE5274 open_slot pushed {i} pool {:?} stamp {} list {:?}",
-                    x.state.pool, x.state.stamp,
-                    x.list.iter().map(|&u| (self.units[u].index, self.units[u].group_ptr, self.units[u].alive())).collect::<Vec<_>>()
-                );
-            }
-            for s in 0..20u8 {
-                let seat = self.pool_seat(who, s);
-                eprintln!("PROBE5274 open_slot slot {s} seat {:?} last {last}", seat);
-            }
-        }
         let mut best: Option<u8> = None;
         let mut stamp = self.frame;
         let mut open = None;
