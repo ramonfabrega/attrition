@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import isolated_tests as runner
 import resource_budget as budget
+from explore.gate_fixtures import MockGateCase
 import importlib.util
 _spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1] / 'release_gate.py')
 gate = importlib.util.module_from_spec(_spec)
@@ -424,7 +425,7 @@ class Admission(unittest.TestCase):
             lease.close()
 
 
-class Manifest(unittest.TestCase):
+class Manifest(MockGateCase):
     def test_target_budgets_preserve_requested_cpu_width(self):
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 4), (4, 4096, None))
         # Loop 3363: the sim lib at eight threads peaked at 4218-4262 MiB on

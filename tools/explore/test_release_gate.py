@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).res
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
 import offline_tests
-from explore.gate_fixtures import CLOCK_LOG, merge_pins_log, offline_log, write_check_log
+from explore.gate_fixtures import CLOCK_LOG, MockGateCase, merge_pins_log, offline_log, write_check_log
 
 
 def write_request(directory, present=True, name='fixture', test='test'):
@@ -122,7 +122,36 @@ def release_ran(kwargs, log=GREEN_LOG, present=True):
     Path(kwargs['log']).write_text(log)
 
 
-class IsolatedGate(unittest.TestCase):
+class FixtureOutput(unittest.TestCase):
+    def test_mock_receipts_remain_visible_but_cannot_be_read_as_outer_steps(self):
+        for name, count in [('test_every_child_has_explicit_install', 9),
+                            ('test_clippy_and_fmt_run_before_the_release_suite', 8)]:
+            with self.subTest(name=name), contextlib.redirect_stdout(io.StringIO()) as output:
+                result = GateTests(name).run()
+                self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+                lines = output.getvalue().splitlines()
+                self.assertTrue(any(line.startswith(f'[mock gate] Gate steps: {count} of 9') for line in lines))
+                self.assertTrue(all(line.startswith('[mock gate] ') for line in lines), lines)
+                if count == 8:
+                    self.assertTrue(any(line.startswith('[mock gate]   failed: ') for line in lines))
+
+    def test_fragmented_output_and_failure_restore_the_stream(self):
+        class Interrupted(GateTests):
+            def runTest(self):
+                print('Gate ', end='')
+                print('steps: partial\n  failed: sample')
+                self.fail('sentinel')
+
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            result = Interrupted('runTest').run()
+            self.assertIs(sys.stdout, output)
+            print('outer')
+        self.assertEqual(len(result.failures), 1)
+        self.assertIn('sentinel', result.failures[0][1])
+        self.assertEqual(output.getvalue(), '[mock gate] Gate steps: partial\n[mock gate]   failed: sample\nouter\n')
+
+
+class IsolatedGate(MockGateCase):
     def test_shadow_is_explicit_and_confined_to_the_scoped_release(self):
         with tempfile.TemporaryDirectory() as tmp:
             install = Path(tmp) / 'install'
@@ -195,7 +224,7 @@ class IsolatedGate(unittest.TestCase):
         # Selection and mode are checked separately from the admission wrapper.
 
 
-class SharedEntryPoints(unittest.TestCase):
+class SharedEntryPoints(MockGateCase):
     def test_default_complete_is_isolated_but_scoped_and_lane_keep_selection(self):
         for options, isolated in [({}, True), ({'isolated': False}, False),
                                   ({'scope': 'HEAD'}, True), ({'lane': True, 'tests': WORD}, True)]:
@@ -575,7 +604,7 @@ class ReleaseEvidence(unittest.TestCase):
                 self.assertIn('isolated', self.output.getvalue())
 
 
-class GateTests(unittest.TestCase):
+class GateTests(MockGateCase):
     def test_missing_install_never_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
@@ -895,10 +924,15 @@ garbage line
         with tempfile.TemporaryDirectory() as tmp:
             log=Path(tmp)/'release-tests.log'
             script='import sys; print("test result: ok. 1 passed; 0 failed; 0 ignored"); print("boom", file=sys.stderr); sys.exit(137)'
-            with self.assertRaises(subprocess.CalledProcessError) as caught:
-                gate.run_logged([sys.executable,'-c',script], cwd=tmp, env={}, check=True, log=str(log))
+            # The runner echoes bytes directly. Check the raw copy before
+            # sending the diagnostic through the fixture's text stream.
+            with io.TextIOWrapper(io.BytesIO()) as echoed:
+                with contextlib.redirect_stdout(echoed), self.assertRaises(subprocess.CalledProcessError) as caught:
+                    gate.run_logged([sys.executable,'-c',script], cwd=tmp, env={}, check=True, log=str(log))
+                self.assertEqual(echoed.buffer.getvalue(), log.read_bytes())
             self.assertEqual(caught.exception.returncode, 137)
             text=log.read_text()
+            print(text, end='', flush=True)
             self.assertIn('test result: ok. 1 passed', text)
             self.assertIn('boom', text)
             self.assertEqual(gate.summarize_tests(log, release_completed=False)['binaries'][0]['passed'], 1)

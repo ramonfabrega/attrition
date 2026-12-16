@@ -951,8 +951,15 @@ run, using the process's actual exit status.
 This line cannot close a wrapper log or make a branch eligible for push
 through the wrapper. See the [timing differential](journal/2026-12-16-item-5277.md).
 
-For a direct booking log opening with `Gate pid:`, a second gate PID or
-the offline supervisor's summary means the reader needs a terminal status.
+The offline tests label simulated gate and Cargo output with `[mock gate]`.
+The label keeps diagnostics in the log while reserving the start of the
+line for the real gate's receipts. It applies outside the tests' own
+captures. The byte-copy test verifies the raw echo against the file
+before printing a labelled copy. See the [log comparison](journal/2026-12-16-item-5287.md).
+
+For a direct booking log opening with `Gate pid:`, a second gate PID
+(including a labelled PID after a unittest name) or the offline
+supervisor's summary means the reader needs a terminal status.
 Until then it reports `unfinished` and withholds step and audit data. The
 summary separates offline test output from the outer run. A branch exit
 alone cannot validate a mock success before that boundary. Older runs with

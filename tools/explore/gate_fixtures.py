@@ -1,7 +1,37 @@
 """Authored child output for the gate and runtime policy tests."""
+import sys
+import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from offline_tests import worker_batches
+
+
+class _FixtureOutput:
+    """Label each text line even when print writes the newline separately."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.at_start = True
+
+    def write(self, text):
+        for part in text.splitlines(keepends=True):
+            if self.at_start:
+                self.stream.write('[mock gate] ')
+            self.stream.write(part)
+            self.at_start = part.endswith(('\r', '\n'))
+        return len(text)
+
+    def flush(self):
+        self.stream.flush()
+
+
+class MockGateCase(unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        # Inner captures still see the literal output they assert against.
+        self.enterContext(redirect_stdout(_FixtureOutput(sys.stdout)))
+
 
 CLOCK_LOG = """\
      Running tests/clock.rs (target/release/deps/clock-abc123)

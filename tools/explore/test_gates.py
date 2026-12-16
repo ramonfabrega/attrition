@@ -89,6 +89,18 @@ class DirectLogs(unittest.TestCase):
         row = self.read('Gate pid: 100\n' + self.MOCK)
         self.assertEqual((row['scope'], row['verdict']), ('whole', 'unfinished'))
 
+    def test_labelled_gate_output_still_identifies_an_interrupted_offline_run(self):
+        mock = ''.join('[mock gate] ' + line for line in self.MOCK.splitlines(keepends=True))
+        for prefix in ('', 'test_example (suite.Class.test_example) ... '):
+            with self.subTest(prefix=prefix):
+                start = self.OPEN + prefix + mock
+                row = self.read(start)
+                self.assertEqual((row['verdict'], row['scope']), ('unfinished', 'scoped, 13 left'))
+                for key in ('steps', 'fixture_requests', 'minutes', 'admission_s', 'load_start'):
+                    self.assertIsNone(row[key])
+                row = self.read(start + self.OFFLINE + self.FINAL + 'branch gate exit 2\n')
+                self.assertEqual((row['verdict'], row['steps'], row['missing_fixtures']), ('red', '8 of 9', 1))
+
     def test_only_outer_receipts_supply_the_finished_branch(self):
         row = self.read(self.OPEN + self.MOCK + self.OFFLINE + self.FINAL + 'branch gate exit 2\n')
         self.assertEqual((row['exit'], row['verdict'], row['steps']), ('2', 'red', '8 of 9'))

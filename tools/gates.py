@@ -102,9 +102,10 @@ def row(path):
     receipts, last, after_offline = _receipts(lines)
     block_start = receipts[-2][0] + 1 if len(receipts) > 1 else after_offline
     # Plain historical logs predate the worker summary and branch exit.
-    # A direct booking run with nested gates needs its own closing line.
+    # A nested PID can follow the unittest case name on the same line.
+    # Labelled diagnostics still identify direct runs that need a closing line.
     direct = (not runner and scope != 'lane' and text.startswith('Gate pid: ')
-              and (after_offline > 0 or '\nGate pid: ' in text))
+              and (after_offline > 0 or '\nGate pid: ' in text or '[mock gate] Gate pid: ' in text))
     unfinished = not ended and (wrapped or direct)
     # A worker can die before printing the offline summary. Even an exit
     # line cannot turn its mock release into a real one. Keep the outer

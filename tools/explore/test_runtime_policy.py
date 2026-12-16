@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_runtime as runtime
 import isolated_tests as runner
 import release_gate as gate
-from explore.gate_fixtures import write_check_log
+from explore.gate_fixtures import MockGateCase, write_check_log
 
 
 
@@ -113,7 +113,7 @@ class HarnessCaseRegistration(unittest.TestCase):
                     self.check_family(folder)
 
 
-class RuntimePolicy(unittest.TestCase):
+class RuntimePolicy(MockGateCase):
     def test_release_build_reuses_compilation_without_relaxing_checks(self):
         manifest = Path(__file__).resolve().parents[2] / 'Cargo.toml'
         profile = tomllib.loads(manifest.read_text())['profile']['release']
