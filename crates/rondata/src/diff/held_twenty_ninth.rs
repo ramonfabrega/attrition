@@ -1366,13 +1366,74 @@ pub(crate) const TWENTY_NINTH_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2482: row 1
-    None, // run2483: row 21
-    None, // run2484: row 41
-    None, // run2485: row 61
-    None, // run2486: row 81
-    None, // run2487: row 101
-    None, // run2488: row 121
-    None, // run2489: row 141
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2483: row 21
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                12003, 12013, 24001, 12177, 12183, 12016, 12003, 12026, 12048, 12290, 12175, 12003,
+            ],
+            first: &[
+                ("units", (12003, Some(791130661), 1581955872)),
+                ("builds", (12011, Some(3346467513), 3434744000)),
+                ("ammo", (12004, Some(377646710), 1964207780)),
+                ("deaths", (12126, Some(607247507), 1189203494)),
+                ("groups", (12003, Some(2846087864), 303487700)),
+                ("guys", (12003, Some(713945453), 1202975041)),
+                ("leaders", (12026, Some(1965809884), 994370062)),
+                ("cities", (12046, Some(2106302122), 659398114)),
+                ("items", (12290, Some(53102950), 145377642)),
+                ("goods", (12175, Some(4062652117), 33957593)),
+                ("world", (12003, Some(2045409566), 822311006)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2484: row 41
+    None,
+    // run2485: row 61
+    Some(super::held_out::FirstScore {
+        last: Some(10189),
+        found: super::held_out::Score {
+            states: 10190,
+            agreed: [
+                8408, 8436, 10190, 8432, 8343, 8410, 8431, 8433, 8436, 10190, 8738, 8433,
+            ],
+            first: &[
+                ("units", (8408, Some(1379241928), 1915456856)),
+                ("builds", (8436, Some(2680930150), 3820732494)),
+                ("ammo", (8432, Some(617808812), 1176044537)),
+                ("deaths", (7377, Some(2510114595), 4022423458)),
+                ("groups", (8408, Some(3089267584), 2192472953)),
+                ("guys", (8431, Some(1243393732), 4258966254)),
+                ("leaders", (8433, Some(1586768352), 3769576752)),
+                ("cities", (8436, Some(1726638591), 2732288255)),
+                ("goods", (8738, Some(2802598642), 1560101490)),
+                ("world", (8433, Some(419137538), 2648015534)),
+            ],
+            over: Some(9905),
+        },
+        moved: None,
+    }),
+    // run2486: row 81
+    None,
+    // run2487: row 101
+    None,
+    // run2488: row 121
+    None,
+    // run2489: row 141
     None,
 ];
 
