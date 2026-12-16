@@ -1,0 +1,96 @@
+# The window, played
+
+What a person meets in the client's window during a game, row by row, and
+which rows a test holds. Written at the pass of 2026-12-16
+(`docs/DECISIONS.md` entry 189 §4), the day the client's seats came back.
+
+The client's scored lines read stills and bytes: `Renderer:` counts pieces
+on a photograph's camera, `Hud:` and `Recording:` count values and orders.
+None of them counts what the window does under a hand, and from 2026-12-02
+to this pass the client had no seat for that reason: six landings had moved
+no count, and nothing but a person's report could book the next one. This
+file is the count.
+
+## 1. The rule
+
+- **A row is one thing a person does or sees**, said as the window should
+  behave, with where the row came from.
+- **A row is `held` when a test holds it and that test has been seen red on
+  the fault the row names.** A test that passes and has never failed holds
+  nothing: the settlement of 2026-12-16 found a hover that ended the client
+  under 46 green tests. The landing's journal names the mutation and quotes
+  the red.
+- **A row with a table of the original's** (a key table, the cursors, the
+  help strings, the sounds) opens on a lister of that table read from the
+  install at test time, carries its own count in its cell, and is held when
+  the count is whole.
+- **The rows are added to, never renumbered.** A person's play adds rows; so
+  does a reader, and a pass that looks. A row that turns out wrong is struck
+  with its reason and keeps its number.
+- **The line is `Play:` in `docs/QUEUE.md`**, held to this table and to
+  `play::PLAY_ROWS` by `the_play_list_is_as_pinned` in the client crate. A
+  landing that holds a row moves all three.
+
+What the list is not: a parity score. Nothing here is diffed against the
+original but the table rows. It is a punch list with teeth, and the feel of
+the window is still a person's to say.
+
+## 2. The rows
+
+Sources: **R** the reader's report on the settlement
+(`~/Library/Caches/attrition/pass-1216/neon-client-review.md`, finding
+numbers); **N** a feature of `neon/client-playfeel` or `neon/client-audio`
+whose test nobody has seen red; **O** a table of the original's; **F** the
+finish line's own sentence (`docs/TRACKS.md`).
+
+| row | what a person meets | source | state | held by |
+|---|---|---|---|---|
+| P1 | A hover over any button of a panel names it and prices it, a building's and a technology's as a unit's | R1 | held | `a_hover_prices_every_type_by_its_tree_id` |
+| P2 | A double click takes the visible units of one type, never more than a selection holds | R7 | open | |
+| P3 | A second game from the menu opens unpaused, with nothing selected, and a recording is closed before another is opened | R2, F | open | |
+| P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | open | |
+| P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | open | |
+| P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | open | |
+| P7 | No sound outlives the client, whichever way it exits | R6 | open | |
+| P8 | A gather point set on a unit is drawn to the unit | R8 | open | |
+| P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | open | |
+| P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | open | |
+| P11 | The wheel zooms inside its bounds, and a window opened outside them does not jump | N, R5 | open | |
+| P12 | A held arrow pans at one rate, whatever the key's repeat | N | open | |
+| P13 | The pointer at the window's edge scrolls, and the camera stops at the map's edge | N | open | |
+| P14 | A drag draws its box while it is dragged | N | open | |
+| P15 | An order leaves a mark on the ground where it was given | N | open | |
+| P16 | A figure moves between ticks, and a figure that jumped is not slid | N | open | |
+| P17 | The end of a game is said on screen | N | open | |
+| P18 | The page's rows answer the mouse | N | open | |
+| P19 | A key finds the next idle Citizen, and another the capital | N | open | |
+| P20 | An order is heard, and an age reached | N | open | |
+| P21 | The original's keys do here what they do there | O | open | |
+| P22 | The pointer's cursor is the original's for what it is over | O | open | |
+| P23 | A button's help is the original's text | O | open | |
+| P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
+| P25 | A game is saved and loaded from the menu | F | open | |
+| P26 | Peace, war and alliance are offered and answered in the window | F | open | |
+
+## 3. Confidence, and what is not established
+
+- **P1 is the only row a test holds.** It was seen red on the fault itself:
+  the old call put back, `type index 0x32`, the first unit's price another
+  unit's.
+- **P2's mend is in and has no test.** The selection is cut to `SELECT_CAP`
+  in `visible_same_type`; nothing fails if the line goes.
+- **The N rows work by Neon's word and its own tests**, fourteen of them
+  green at the settlement. The reader named four that cannot fail or nearly
+  (the menu's hit test, the paint tests, the ping's height, the sound key
+  table). None has been mutated.
+- **The R rows are one Opus reader's findings, read from the diff and not
+  run.** The pass confirmed R1 at the two call sites and built it; R2 to
+  R12 are as reported.
+- **The O rows' tables are named, not read.** That the client's keys are its
+  own is `docs/CLIENT_INPUT.md` §8's limits; `cursors.xml`, `help.xml` and
+  the sound tables are in the install and no lister reads them yet. Each
+  row's first act is its lister and its own M.
+- **P25 and P26 are absences nobody has probed**: Neon's audit of
+  `main.rs` says there is no such screen, and the pass did not look.
+- **No person has played the client since 2026-11-25.** Every row here was
+  found by reading. The rows a game finds are not on this list yet.

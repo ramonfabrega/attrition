@@ -75,6 +75,8 @@ mod overlay;
 mod pace;
 mod particle;
 mod patch;
+#[cfg(test)]
+mod play;
 mod playfeel;
 mod recording;
 mod roads;
