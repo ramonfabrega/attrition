@@ -89,6 +89,14 @@ reservation (`--jobs 1..8`). Heavy process-supervision suites launch solo
 first while light modules run in batches of four. Each prints its complete
 results, and any worker's failure fails the step. Omit `--jobs` to run serially.
 
+Each selected module must supply at least one test during normal unittest
+loading. Each background worker reports its ordered list of loaded modules,
+success, test count and skips. A zero exit needs a readable report matching
+the assigned batch, an explicit success, a positive integer test count and
+a nonnegative integer skip count. The supervisor prints all worker logs
+even on a bad report and prints the aggregate only after validation.
+See the [offline worker controls](journal/2026-12-16-item-5284.md).
+
 The isolated library uses eight CPU slots by default. For a quiet host,
 `--library-slots 12` books twelve for field coverage, then uses the same
 pool for the remaining library tests. Wider field coverage reserves its

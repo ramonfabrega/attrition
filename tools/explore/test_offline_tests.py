@@ -3,13 +3,17 @@ the one it does not with a reason (parked 1872, the thirtieth pass: the
 sweep generator's, the run-wiring printer's and the births probe's suites
 were landed by two passes and run by no gate).
 """
+import contextlib
 import importlib.util
+import io
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('offline_tests', ROOT / 'tools/offline_tests.py')
@@ -55,6 +59,110 @@ class EverySuiteIsRunOrNamed(unittest.TestCase):
                         self.assertIn(f'({name}.Verdict.test_passes) ... {verdict}', result.stdout)
                     if failing == 'neither':
                         self.assertIn('Offline tests: 2 ran', result.stdout)
+
+
+class WorkerEvidence(unittest.TestCase):
+    def run_batches(self, first, code=0):
+        # Keep dispatch deterministic and exercise the real collection loop.
+        def child(command, stdout, **kwargs):
+            path = Path(command[command.index('--worker-summary') + 1])
+            name = command[-1]
+            print(f'log for {name}', file=stdout)
+            if name == 'alpha':
+                if first is not None:
+                    path.write_text(first)
+            else:
+                path.write_text(json.dumps(dict(suites=['beta'], ran=4, skipped=1, success=True)))
+            return subprocess.CompletedProcess(command, code if name == 'alpha' else 0)
+
+        output = io.StringIO()
+        with patch.object(offline, 'SUITES', ('alpha', 'beta')), \
+                patch.object(offline, 'HEAVY_SUITES', {'alpha', 'beta'}), \
+                patch.object(offline.subprocess, 'run', side_effect=child), \
+                patch('concurrent.futures.ThreadPoolExecutor') as pool, \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            pool.return_value.__enter__.return_value.map.side_effect = map
+            status = offline.run_workers(6)
+        self.assertIn('log for alpha', output.getvalue())
+        self.assertIn('log for beta', output.getvalue())
+        return status, output.getvalue()
+
+    def test_every_successful_worker_must_account_for_its_own_batch(self):
+        good = dict(suites=['alpha'], ran=2, skipped=0, success=True)
+        status, text = self.run_batches(json.dumps(good))
+        self.assertEqual(status, 0, text)
+        self.assertIn('Offline tests: 6 ran', text)
+        self.assertIn('1 skipped', text)
+        changes = [dict(ran=0), dict(ran=-1), dict(ran=True), dict(ran=1.5),
+                   dict(skipped=-1), dict(skipped=False), dict(success=False),
+                   dict(success=1), dict(suites=['beta']), dict(suites=['alpha', 'beta'])]
+        for problem in [None, '', '{', '[]', '{}'] + [json.dumps({**good, **change}) for change in changes]:
+            with self.subTest(problem=problem):
+                status, text = self.run_batches(problem)
+                self.assertEqual(status, 1, text)
+                self.assertIn('worker summary', text)
+                self.assertIn('alpha', text)
+                self.assertNotIn('Offline tests:', text)
+
+    def test_worker_exit_outranks_even_a_complete_summary(self):
+        status, text = self.run_batches(json.dumps(dict(suites=['alpha'], ran=1, skipped=0, success=True)), 137)
+        self.assertNotEqual(status, 0)
+        self.assertIn('alpha exited 137', text)
+        self.assertNotIn('Offline tests:', text)
+
+    def test_premature_zero_exit_does_not_hide_behind_another_worker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'driver.py').write_text(
+                f'import sys\nsys.path.insert(0, {str(ROOT / "tools")!r})\n'
+                'import offline_tests as runner\n'
+                'runner.SUITES = ("premature", "valid")\n'
+                'runner.HEAVY_SUITES = runner.PROCESS_SUITES = {"premature"}\n'
+                'runner.__file__ = __file__\nraise SystemExit(runner.main())\n')
+            (root/'valid.py').write_text(
+                'import unittest\nclass Sample(unittest.TestCase):\n'
+                '    def test_pass(self): pass\n'
+                '    @unittest.skip("control")\n    def test_skip(self): pass\n')
+            (root/'premature.py').write_text(
+                'import os, unittest\nif os.environ.get("QUIT_WORKER"): raise SystemExit(0)\n'
+                'class Sample(unittest.TestCase):\n    def test_run(self): pass\n')
+            for jobs in (2, 6):
+                for early in (False, True):
+                    with self.subTest(jobs=jobs, early=early):
+                        proc = subprocess.run([sys.executable, str(root/'driver.py'), '--jobs', str(jobs)],
+                                              env=dict(os.environ, QUIT_WORKER='1' if early else ''),
+                                              capture_output=True, text=True, timeout=15)
+                        self.assertEqual(proc.returncode, int(early), proc)
+                        self.assertIn('valid.Sample.test_pass', proc.stderr)
+                        if early:
+                            self.assertIn('worker summary for premature', proc.stderr)
+                            self.assertNotIn('Offline tests:', proc.stdout)
+                        else:
+                            self.assertIn('Offline tests: 3 ran', proc.stdout)
+                            self.assertIn('1 skipped', proc.stdout)
+
+    def test_empty_suite_cannot_hide_in_a_batch_or_run_alone(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'driver.py').write_text(
+                f'import sys\nsys.path.insert(0, {str(ROOT / "tools")!r})\n'
+                'import offline_tests as runner\n'
+                'runner.SUITES = ("one_ok", "empty_suite", "other_ok")\n'
+                'runner.HEAVY_SUITES = {"one_ok"}\n'
+                'runner.PROCESS_SUITES = {"one_ok"}\n'
+                'runner.__file__ = __file__\nraise SystemExit(runner.main())\n')
+            passing = 'import unittest\nclass Example(unittest.TestCase):\n    def test_ok(self): pass\n'
+            for name in ('one_ok', 'other_ok'):
+                (root/f'{name}.py').write_text(passing)
+            (root/'empty_suite.py').write_text('')
+            for args in (['--jobs', '1'], ['--jobs', '2'], ['--jobs', '6'],
+                         ['--worker-summary', str(root/'counts.json'), 'empty_suite']):
+                with self.subTest(args=args):
+                    proc = subprocess.run([sys.executable, str(root/'driver.py'), *args],
+                                          capture_output=True, text=True, timeout=15)
+                    self.assertEqual(proc.returncode, 1, proc)
+                    self.assertIn('empty_suite', proc.stderr)
+                    self.assertNotIn('Offline tests:', proc.stdout)
 
 
 if __name__ == '__main__':

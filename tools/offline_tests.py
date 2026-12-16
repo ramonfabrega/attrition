@@ -154,9 +154,51 @@ HEAVY_SUITES = PROCESS_SUITES | {
 }
 
 
+class SuiteLoader(unittest.TestLoader):
+    """Record each nonempty selection during unittest's normal load."""
+
+    def __init__(self):
+        super().__init__()
+        self.loaded = []
+
+    def loadTestsFromName(self, name, module=None):
+        suite = super().loadTestsFromName(name, module)
+        if suite.countTestCases():
+            self.loaded.append(name)
+        else:
+            print(f'Offline suite {name} selected no tests', file=sys.stderr)
+        return suite
+
+
 def run_modules(names):
+    if not names:
+        # With no explicit names unittest would discover arbitrary modules.
+        print('Offline tests require a nonempty suite list', file=sys.stderr)
+        return dict(suites=[], ran=0, skipped=0, success=False)
+    loader = SuiteLoader()
     timing = ['--durations', '10'] if hasattr(unittest.TestResult, 'addDuration') else []
-    return unittest.main(module=None, argv=[sys.argv[0], *timing, *names], verbosity=2, exit=False).result
+    result = unittest.main(module=None, argv=[sys.argv[0], *timing, *names],
+                           testLoader=loader, verbosity=2, exit=False).result
+    success = result.wasSuccessful() and result.testsRun > 0 and loader.loaded == list(names)
+    return dict(suites=loader.loaded, ran=result.testsRun, skipped=len(result.skipped), success=success)
+
+
+def worker_counts(path, names):
+    """An exit of zero does not establish that a worker ran its assigned suites."""
+    try:
+        counts = json.loads(path.read_text())
+        if not isinstance(counts, dict) or counts.get('suites') != names:
+            raise ValueError('expected the assigned suite list')
+        if counts.get('success') is not True:
+            raise ValueError('worker did not report success')
+        if type(counts.get('ran')) is not int or counts['ran'] <= 0:
+            raise ValueError('expected a positive test count')
+        if type(counts.get('skipped')) is not int or counts['skipped'] < 0:
+            raise ValueError('expected a nonnegative skip count')
+        return counts
+    except (OSError, ValueError) as error:
+        print(f"Invalid offline worker summary for {', '.join(names)} ({path.name}): {error}", file=sys.stderr)
+        return None
 
 
 def run_workers(jobs):
@@ -173,7 +215,7 @@ def run_workers(jobs):
         for i in range(0, len(light), 4):
             batches.append(light[i:i + 4])
     if len(batches) <= 1:
-        return int(not run_modules(batches[0] if batches else ()).wasSuccessful())
+        return int(not run_modules(batches[0] if batches else ())['success'])
     if jobs == 2:
         fg, bg = batches[0], batches[1:]
         with tempfile.TemporaryDirectory() as directory:
@@ -194,10 +236,12 @@ def run_workers(jobs):
                         shutil.copyfileobj(log, sys.stderr)
             if code:
                 return code
-            counts = json.loads(summary.read_text())
-            print(f"Offline tests: {res.testsRun + counts['ran']} ran in {time.monotonic() - start:.2f}s "
-                  f"with two workers, {len(res.skipped) + counts['skipped']} skipped", flush=True)
-            return int(not res.wasSuccessful())
+            counts = worker_counts(summary, bg[0])
+            if counts is None or not res['success']:
+                return 1
+            print(f"Offline tests: {res['ran'] + counts['ran']} ran in {time.monotonic() - start:.2f}s "
+                  f"with two workers, {res['skipped'] + counts['skipped']} skipped", flush=True)
+            return 0
     with tempfile.TemporaryDirectory() as directory:
         def run_batch(item):
             idx, names = item
@@ -214,12 +258,16 @@ def run_workers(jobs):
         failed = False
         total_ran = 0
         total_skipped = 0
-        for code, summary, log in results:
+        for names, (code, summary, log) in zip(batches, results, strict=True):
             sys.stderr.write(log.read_text(encoding='utf-8', errors='replace'))
             if code:
+                print(f"Offline worker for {', '.join(names)} exited {code}", file=sys.stderr)
                 failed = True
-            elif summary.is_file():
-                counts = json.loads(summary.read_text())
+                continue
+            counts = worker_counts(summary, names)
+            if counts is None:
+                failed = True
+            else:
                 total_ran += counts['ran']
                 total_skipped += counts['skipped']
         if failed:
@@ -236,19 +284,15 @@ def main():
     parser.add_argument('--worker-summary', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('suites', nargs='*', help=argparse.SUPPRESS)
     args = parser.parse_args()
-    if args.process_worker:
-        result = run_modules([name for name in SUITES if name in PROCESS_SUITES])
-        with args.process_worker.open('x') as summary:
-            json.dump(dict(ran=result.testsRun, skipped=len(result.skipped)), summary)
-        return int(not result.wasSuccessful())
-    if args.worker_summary:
-        result = run_modules(args.suites)
-        with args.worker_summary.open('x') as summary:
-            json.dump(dict(ran=result.testsRun, skipped=len(result.skipped)), summary)
-        return int(not result.wasSuccessful())
+    if args.process_worker or args.worker_summary:
+        names = [name for name in SUITES if name in PROCESS_SUITES] if args.process_worker else args.suites
+        result = run_modules(names)
+        with (args.process_worker or args.worker_summary).open('x') as summary:
+            json.dump(result, summary)
+        return int(not result['success'])
     if args.jobs > 1:
         return run_workers(args.jobs)
-    return int(not run_modules(SUITES).wasSuccessful())
+    return int(not run_modules(SUITES)['success'])
 
 
 if __name__ == '__main__':
