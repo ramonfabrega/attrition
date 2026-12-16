@@ -534,6 +534,9 @@ fn build_live(
             ) {
                 playfeel::paint_tooltip(&mut p, &tip, screen);
             }
+            if input.menu {
+                playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
+            }
             playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
         }
         overlay.0.extend(p.pos);
@@ -1001,28 +1004,12 @@ impl App {
         );
     }
 
-    /// A key on the lobby page: Escape quits, Enter on its last row starts
-    /// the game from its choices; every other key is the page's.
-    fn page_key(&mut self, el: &ActiveEventLoop, key: &Key) {
-        let k = match key {
-            Key::Named(NamedKey::Escape) => return el.exit(),
-            Key::Named(NamedKey::ArrowUp) => lobby::Key::Up,
-            Key::Named(NamedKey::ArrowDown) => lobby::Key::Down,
-            Key::Named(NamedKey::ArrowLeft) => lobby::Key::Left,
-            Key::Named(NamedKey::ArrowRight) => lobby::Key::Right,
-            Key::Named(NamedKey::Enter) => lobby::Key::Enter,
-            Key::Named(NamedKey::Backspace) => lobby::Key::Backspace,
-            Key::Named(NamedKey::Space) => lobby::Key::Char(' '),
-            Key::Character(c) => match c.chars().next() {
-                Some(ch) => lobby::Key::Char(ch),
-                None => return,
-            },
-            _ => return,
-        };
+    /// Handle an outcome produced by a lobby key press or mouse click.
+    fn apply_page_outcome(&mut self, outcome: lobby::Outcome) {
         let Some(page) = self.page.as_mut() else {
             return;
         };
-        match page.key(k) {
+        match outcome {
             lobby::Outcome::Event(e) => println!("LOBBY {e:?}"),
             lobby::Outcome::Refused(e, why) => println!("LOBBY refused {e:?}: {why}"),
             lobby::Outcome::Nothing => {}
@@ -1083,9 +1070,63 @@ impl App {
                 self.clock = pace::PlayClock::new(self.world.speed, 0);
                 self.playing = true;
                 self.running = false;
+                self.input.menu = false;
                 self.page = None;
             }
         }
+    }
+
+    /// A key on the lobby page: Escape quits, Enter on its last row starts
+    /// the game from its choices; every other key is the page's.
+    fn page_key(&mut self, el: &ActiveEventLoop, key: &Key) {
+        let k = match key {
+            Key::Named(NamedKey::Escape) => return el.exit(),
+            Key::Named(NamedKey::ArrowUp) => lobby::Key::Up,
+            Key::Named(NamedKey::ArrowDown) => lobby::Key::Down,
+            Key::Named(NamedKey::ArrowLeft) => lobby::Key::Left,
+            Key::Named(NamedKey::ArrowRight) => lobby::Key::Right,
+            Key::Named(NamedKey::Enter) => lobby::Key::Enter,
+            Key::Named(NamedKey::Backspace) => lobby::Key::Backspace,
+            Key::Named(NamedKey::Space) => lobby::Key::Char(' '),
+            Key::Character(c) => match c.chars().next() {
+                Some(ch) => lobby::Key::Char(ch),
+                None => return,
+            },
+            _ => return,
+        };
+        let outcome = match self.page.as_mut() {
+            Some(page) => page.key(k),
+            None => return,
+        };
+        self.apply_page_outcome(outcome);
+    }
+
+    /// A mouse click on the lobby page: left-click activates or increments a
+    /// row (and clicks Start), right-click decrements a setting row.
+    fn page_click(&mut self, y: i32, right: bool) {
+        let Some(screen_h) = self
+            .window
+            .as_ref()
+            .map(|(w, ..)| w.inner_size().height as usize)
+        else {
+            return;
+        };
+        let scale = 2usize;
+        let room = (screen_h / (9 * scale)).saturating_sub(10);
+        let outcome = {
+            let Some(page) = self.page.as_mut() else {
+                return;
+            };
+            let line_count = page.lines(room).len();
+            let Some(line_idx) = playfeel::lobby_line_at(y, line_count, scale as i32) else {
+                return;
+            };
+            let Some(row_idx) = page.row_at_line(room, line_idx) else {
+                return;
+            };
+            page.click_row(row_idx, right)
+        };
+        self.apply_page_outcome(outcome);
     }
 
     fn key(&mut self, el: &ActiveEventLoop, key: &Key) {
@@ -1166,6 +1207,33 @@ impl App {
             }
             Key::Character(c) if c.as_str() == "-" => {
                 playfeel::CameraFeel::zoom_lines(&mut self.camera, -1.0);
+            }
+            // `.` cycles through idle citizens and centres the camera on them.
+            Key::Character(c) if c.as_str() == "." => {
+                if let Some((obj, pos)) = playfeel::next_idle_citizen(
+                    self.world.runner.sim(),
+                    self.input.player,
+                    &self.input.selection,
+                ) {
+                    self.input.selection = vec![obj];
+                    self.input.building = false;
+                    self.camera.loc_x = pos.x as f32;
+                    self.camera.loc_y = pos.y as f32;
+                    if let Some(ext) = self.map_extent() {
+                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                    }
+                }
+            }
+            // `Home` jumps the camera to the player's capital / first city.
+            Key::Named(NamedKey::Home) => {
+                let scene = self.world.runner.scene(Some(self.input.player));
+                if let Some((cx, cy)) = playfeel::capital_pos(&scene, self.input.player) {
+                    self.camera.loc_x = cx;
+                    self.camera.loc_y = cy;
+                    if let Some(ext) = self.map_extent() {
+                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                    }
+                }
             }
             // The console (item 4283, `docs/CLIENT_INPUT.md` §28): ours,
             // the `~` key, as the original's `StartConsole` console.
@@ -1425,8 +1493,57 @@ impl ApplicationHandler for App {
                         .middle_moved(&mut self.camera, self.cursor, h, ext);
                 }
             }
+            WindowEvent::MouseInput { state, button, .. } if self.page.is_some() => {
+                if state == ElementState::Pressed {
+                    match button {
+                        MouseButton::Left => self.page_click(self.cursor.1, false),
+                        MouseButton::Right => self.page_click(self.cursor.1, true),
+                        _ => {}
+                    }
+                }
+            }
             WindowEvent::MouseInput { state, button, .. } if self.page.is_none() => {
                 let (x, y) = self.cursor;
+                if self.input.menu {
+                    if button == MouseButton::Left
+                        && state == ElementState::Pressed
+                        && let Some(size) = self
+                            .window
+                            .as_ref()
+                            .map(|(w, ..)| w.inner_size())
+                            .map(|s| (s.width as i32, s.height as i32))
+                        && let Some(action) =
+                            playfeel::escape_menu_hit(size, self.input.paused, x, y)
+                    {
+                        match action {
+                            playfeel::MenuAction::Resume => self.input.menu = false,
+                            playfeel::MenuAction::TogglePause => {
+                                self.input.menu = false;
+                                self.input(input::Event::Pause);
+                            }
+                            playfeel::MenuAction::Lobby => {
+                                self.input.menu = false;
+                                self.playing = false;
+                                if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install)
+                                {
+                                    let page = match &self.opened {
+                                        Some(choices) => lobby::Page::on(choices.clone(), roster),
+                                        None => lobby::Page::new(roster).unwrap_or_else(|_| {
+                                            lobby::Page::on(
+                                                rondata::lobby::Choices::blank(),
+                                                rondata::lobby::Roster::read(&self.args.install)
+                                                    .expect("roster"),
+                                            )
+                                        }),
+                                    };
+                                    self.page = Some(page);
+                                }
+                            }
+                            playfeel::MenuAction::Quit => el.exit(),
+                        }
+                    }
+                    return;
+                }
                 match (button, state) {
                     // The original selects on the release
                     // (`Console::on_left_up`), a click or a box.

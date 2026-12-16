@@ -713,6 +713,190 @@ pub fn visible_same_type(
     out
 }
 
+/// Action triggered by clicking a button in the live Escape menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuAction {
+    Resume,
+    TogglePause,
+    Lobby,
+    Quit,
+}
+
+/// One clickable row in the Escape menu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MenuButton {
+    pub action: MenuAction,
+    pub label: &'static str,
+    pub rect: hud::Rect,
+}
+
+/// Layout of the centred clickable Escape menu.
+pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
+    let bw = 360;
+    let bh = 40;
+    let gap = 10;
+    let total_h = 4 * bh + 3 * gap;
+    let x = (size.0 - bw) / 2;
+    let y0 = (size.1 - total_h) / 2;
+    let entries = [
+        (MenuAction::Resume, "RESUME  (ESC)"),
+        (
+            MenuAction::TogglePause,
+            if paused {
+                "UNPAUSE  (F3)"
+            } else {
+                "PAUSE  (F3)"
+            },
+        ),
+        (MenuAction::Lobby, "RETURN TO LOBBY"),
+        (MenuAction::Quit, "QUIT  (Q)"),
+    ];
+    let mut out = [MenuButton {
+        action: MenuAction::Resume,
+        label: "",
+        rect: hud::Rect {
+            x: 0,
+            y: 0,
+            w: 0,
+            h: 0,
+        },
+    }; 4];
+    for (i, (action, label)) in entries.into_iter().enumerate() {
+        out[i] = MenuButton {
+            action,
+            label,
+            rect: hud::Rect {
+                x,
+                y: y0 + i as i32 * (bh + gap),
+                w: bw,
+                h: bh,
+            },
+        };
+    }
+    out
+}
+
+/// Hit-test a click at `(px, py)` against the clickable Escape menu.
+pub fn escape_menu_hit(size: (i32, i32), paused: bool, px: i32, py: i32) -> Option<MenuAction> {
+    escape_menu_buttons(size, paused)
+        .into_iter()
+        .find(|b| b.rect.contains(px, py))
+        .map(|b| b.action)
+}
+
+/// Paint the centred clickable Escape menu with hover highlight.
+pub fn paint_escape_menu(
+    p: &mut Painter,
+    size: (i32, i32),
+    paused: bool,
+    hover: Option<(i32, i32)>,
+) {
+    let buttons = escape_menu_buttons(size, paused);
+    let pad = 20;
+    let box_x = buttons[0].rect.x - pad;
+    let box_y = buttons[0].rect.y - pad - overlay::line_height(hud::SCALE) - 8;
+    let box_w = buttons[0].rect.w + 2 * pad;
+    let last = buttons[buttons.len() - 1].rect;
+    let box_h = (last.y + last.h + pad) - box_y;
+    p.rect(box_x, box_y, box_w, box_h, overlay::PANEL);
+    p.rect(box_x, box_y, box_w, hud::SCALE, overlay::INK);
+    p.rect(
+        box_x,
+        box_y + box_h - hud::SCALE,
+        box_w,
+        hud::SCALE,
+        overlay::INK,
+    );
+    let title = "GAME MENU";
+    let tw = title.len() as i32 * overlay::advance(hud::SCALE);
+    p.text(
+        box_x + (box_w - tw) / 2,
+        box_y + 12,
+        title,
+        hud::SCALE,
+        overlay::INK,
+    );
+    for b in buttons {
+        let hovered = hover.is_some_and(|(hx, hy)| b.rect.contains(hx, hy));
+        let bg = if hovered {
+            [0.24, 0.28, 0.36]
+        } else {
+            [0.12, 0.14, 0.18]
+        };
+        let border = if hovered {
+            [0.98, 0.92, 0.55]
+        } else {
+            [0.45, 0.45, 0.50]
+        };
+        let r = b.rect;
+        p.rect(r.x, r.y, r.w, r.h, bg);
+        p.rect(r.x, r.y, r.w, hud::SCALE, border);
+        let lw = b.label.len() as i32 * overlay::advance(hud::SCALE);
+        let lx = r.x + (r.w - lw) / 2;
+        let ly = r.y + (r.h - 7 * hud::SCALE) / 2;
+        p.text(lx, ly, b.label, hud::SCALE, overlay::INK);
+    }
+}
+
+/// Find the next idle on-map citizen owned by `player`, cycling round-robin
+/// past the currently selected citizen.
+pub fn next_idle_citizen(
+    sim: &sim::Sim,
+    player: sim::Player,
+    selection: &[ObjId],
+) -> Option<(ObjId, sim::Pos)> {
+    let mut idle: Vec<(i16, sim::Pos)> = sim
+        .units
+        .iter()
+        .filter(|u| {
+            u.owner == player
+                && u.health > 0
+                && u.on_map
+                && u.inside.is_none()
+                && u.ty == Some(0)
+                && u.orders.is_empty()
+        })
+        .map(|u| (u.index, u.pos))
+        .collect();
+    if idle.is_empty() {
+        return None;
+    }
+    idle.sort_by_key(|(idx, _)| *idx);
+    let cur = (selection.len() == 1 && selection[0].who == player).then(|| selection[0].o);
+    let pick = cur
+        .and_then(|o| idle.iter().position(|(idx, _)| *idx > o))
+        .unwrap_or(0);
+    let (o, pos) = idle[pick];
+    Some((ObjId { who: player, o }, pos))
+}
+
+/// Locate `player`'s capital (or first own city building) for the `Home` key.
+pub fn capital_pos(scene: &Scene, player: sim::Player) -> Option<(f32, f32)> {
+    let b = scene
+        .buildings
+        .iter()
+        .find(|b| b.owner == player && b.city && b.health > 0)
+        .or_else(|| {
+            scene
+                .buildings
+                .iter()
+                .find(|b| b.owner == player && b.health > 0)
+        })?;
+    Some((b.pos.x as f32, b.pos.y as f32))
+}
+
+/// Map a physical screen pixel `py` on the lobby overlay (`scale = 2`)
+/// back to a 0-based line index of [`crate::lobby::Page::lines`].
+pub fn lobby_line_at(py: i32, line_count: usize, scale: i32) -> Option<usize> {
+    let top = 8 + 2 * scale;
+    let lh = overlay::line_height(scale);
+    if py < top {
+        return None;
+    }
+    let idx = ((py - top) / lh) as usize;
+    (idx < line_count).then_some(idx)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -983,6 +1167,47 @@ mod tests {
         sim.victory(0, 1);
         paint_endgame(&mut p, &sim, 0, (1920, 1080));
         assert!(!p.pos.is_empty(), "victory banner painted once won");
+    }
+
+    #[test]
+    fn escape_menu_layout_hits_all_four_actions_and_paints() {
+        let size = (1920, 1080);
+        let buttons = escape_menu_buttons(size, false);
+        for b in buttons {
+            let cx = b.rect.x + b.rect.w / 2;
+            let cy = b.rect.y + b.rect.h / 2;
+            assert_eq!(escape_menu_hit(size, false, cx, cy), Some(b.action));
+        }
+        assert_eq!(escape_menu_hit(size, false, 0, 0), None);
+        let mut p = Painter::new(size);
+        paint_escape_menu(&mut p, size, true, Some((960, 540)));
+        assert!(!p.pos.is_empty());
+    }
+
+    #[test]
+    fn lobby_line_at_maps_cursor_y_to_line_index() {
+        assert_eq!(lobby_line_at(0, 10, 2), None);
+        assert_eq!(lobby_line_at(12, 10, 2), Some(0));
+        assert_eq!(lobby_line_at(12 + 2 * 18, 10, 2), Some(2));
+        assert_eq!(lobby_line_at(12 + 15 * 18, 10, 2), None);
+    }
+
+    #[test]
+    fn next_idle_citizen_cycles_round_robin_and_skips_busy() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let u1 = sim.add_unit(sim::Unit::new(0, 10, sim::Pos::new(100, 100), 100));
+        sim.units[u1].ty = Some(0);
+        let u2 = sim.add_unit(sim::Unit::new(0, 20, sim::Pos::new(200, 200), 100));
+        sim.units[u2].ty = Some(0);
+        let non_cit = sim.add_unit(sim::Unit::new(0, 15, sim::Pos::new(300, 300), 100));
+        sim.units[non_cit].ty = Some(3);
+
+        let first = next_idle_citizen(&sim, 0, &[]).expect("first idle");
+        assert_eq!(first.0, ObjId { who: 0, o: 10 });
+        let second = next_idle_citizen(&sim, 0, &[first.0]).expect("second idle");
+        assert_eq!(second.0, ObjId { who: 0, o: 20 });
+        let wrap = next_idle_citizen(&sim, 0, &[second.0]).expect("wraps back");
+        assert_eq!(wrap.0, ObjId { who: 0, o: 10 });
     }
 
     #[test]
