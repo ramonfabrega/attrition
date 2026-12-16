@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5287](journal/2026-12-16-item-5287.md) on `codex/gate-receipts` labels 31 mock gate summaries and seven mock Cargo results. All 893 prior gate records match. Parity stays 224 of 224. Required-fixture gate pending.
+[5287](journal/2026-12-16-item-5287.md) on `codex/gate-receipts` labels 31 mock gate summaries and seven mock Cargo results. All 893 prior gate records match. Parity stays 224 of 224. Required-fixture gate on `e372de769` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5286. Next check the live table’s moving start time and missing admission totals.
 
 [5286](journal/2026-12-16-item-5286.md) on `codex/gate-receipts` closes offline test files, reaps child processes and releases temporary directories. Across 13 modules, warnings fell from 29 to zero and leftover directories from 57 to zero. Parity stays 224 of 224. Required-fixture gate on `0072f3a9e` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5285. Next separate mock gate summaries from the actual result.
 
