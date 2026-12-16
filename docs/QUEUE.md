@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5276](journal/2026-12-16-item-5276.md) on `codex/gate-receipts` checks the coverage file against the gate and stops archive planning on an unreadable queue. Parity stays 224 of 224. Required-fixture gate pending.
+[5276](journal/2026-12-16-item-5276.md) on `codex/gate-receipts` checks the coverage file against the gate and stops archive planning on an unreadable queue. Parity stays 224 of 224. Required-fixture gate on `68f43cfec` exited 2 on `run2473` alone. Coverage identical to 5275, 7,964 release tests passed, clock passed separately.
 
 `codex/gate-receipts` from `3dcc7f9c0` ([5275](journal/2026-12-15-item-5275.md)) corrects one false green in 882 logs and shows missing fixtures. Parity stays 224 of 224. Required-fixture gate on `1391babb5` exited 2 on `run2473` alone, 7,964 tests passed and the clock passed separately. The paused loop and its three items are unchanged.
 
