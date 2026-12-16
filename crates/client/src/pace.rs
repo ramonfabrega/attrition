@@ -90,6 +90,18 @@ impl PlayClock {
         }
         n
     }
+
+    /// Fractional progress between the last stepped sim tick and the next due
+    /// tick, in per-mille (`0..=1000`), for visual render interpolation.
+    pub fn alpha_mille(&self, now: u64) -> u16 {
+        let target = u64::from(self.target);
+        if target == 0 {
+            return 1000;
+        }
+        let prev = self.counter.saturating_sub(1) * target + self.base;
+        let elapsed = now.saturating_sub(prev);
+        ((elapsed.min(target) * 1000) / target) as u16
+    }
 }
 
 /// The game's speed as the lobby chose it: `GAME_SPEED` of the choices the
@@ -192,6 +204,17 @@ mod tests {
         clock.rebase(1_500);
         assert_eq!(clock.steps(1_500), 0);
         assert_eq!(clock.steps(1_567), 1);
+    }
+
+    #[test]
+    fn alpha_mille_tracks_sub_tick_progress() {
+        let mut clock = PlayClock::new(NORMAL, 100); // target 67 ms
+        assert_eq!(clock.alpha_mille(100), 0);
+        assert_eq!(clock.alpha_mille(133), 492);
+        assert_eq!(clock.alpha_mille(166), 985);
+        assert_eq!(clock.steps(167), 1);
+        assert_eq!(clock.alpha_mille(167), 0);
+        assert_eq!(clock.alpha_mille(200), 492);
     }
 
     #[test]

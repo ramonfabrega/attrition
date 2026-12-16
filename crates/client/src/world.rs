@@ -945,6 +945,9 @@ pub enum Blend {
     /// step keeps it): `graphic_percent` at 0.
     #[cfg_attr(not(test), allow(dead_code))]
     Last,
+    /// Visual interpolation between [`Self::Last`] (`0`) and [`Self::Current`]
+    /// (`1000`) for smooth display-rate motion between 15 Hz sim ticks.
+    Fraction(u16),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1581,6 +1584,19 @@ impl World {
     pub fn ground_art(&self) -> Option<(&str, u32)> {
         let p = self.ground.as_ref()?.patch.as_ref()?;
         Some((p.tileset.as_str(), p.seed))
+    }
+
+    /// Advance one live simulation tick from the interactive window. When
+    /// `capture_last` is true, snapshots the pre-step figure positions sorted
+    /// by `(who, o, figure)` so [`Blend::Fraction`] can interpolate smoothly
+    /// at display refresh rate.
+    pub fn step_live(&mut self, capture_last: bool) {
+        if capture_last {
+            let mut last = placed(&self.runner.scene(None));
+            last.sort_by_key(crate::playfeel::figure_key);
+            self.last = last;
+        }
+        self.runner.step();
     }
 
     pub fn run_to(&mut self, frame: i64) {
@@ -3188,15 +3204,21 @@ impl World {
     ) -> (Vec<Placed>, Vec<PlacedBuilding>, Vec<Drawn>) {
         let scene = self.runner.scene(None);
         let mut figures = placed(&scene);
-        if self.blend == Blend::Last {
-            for f in figures.iter_mut() {
-                if let Some(p) = self
-                    .last
-                    .iter()
-                    .find(|p| (p.who, p.o, p.figure) == (f.who, f.o, f.figure))
-                {
-                    (f.x, f.y, f.z) = (p.x, p.y, p.z);
+        match self.blend {
+            Blend::Current => {}
+            Blend::Last => {
+                for f in figures.iter_mut() {
+                    if let Some(p) = self
+                        .last
+                        .iter()
+                        .find(|p| (p.who, p.o, p.figure) == (f.who, f.o, f.figure))
+                    {
+                        (f.x, f.y, f.z) = (p.x, p.y, p.z);
+                    }
                 }
+            }
+            Blend::Fraction(alpha) => {
+                crate::playfeel::blend_placed(&mut figures, &self.last, alpha);
             }
         }
         let buildings = placed_buildings(&scene, &self.look, &self.tribes);
