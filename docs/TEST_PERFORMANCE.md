@@ -32,6 +32,13 @@ again. That wait counts as run time. The whole-host clock gives already
 running jobs time to finish and has priority over new ordinary leases.
 The [clock journal](journal/2026-11-24-item-4638.md) records the controls.
 
+Cargo exits 0 when an exact filter selects no test. For a green clock
+the successful attempt's own `clock.log` or `clock-drained.log` must
+show the clock binary, one selected test, the exact `CLOCK_TEST` passing
+and a complete one-pass libtest result. Missing or inconsistent evidence
+stops the gate, including a lane. A nonzero first exit still follows
+the existing retry or lane policy. See [item 5281](journal/2026-12-16-item-5281.md).
+
 For checksum playback, time the complete scorer with the gate's recorded CPU
 reservation. The held-out test visits every scored state of eight recordings.
 Its printed result includes counts and first divergences. To compare changes

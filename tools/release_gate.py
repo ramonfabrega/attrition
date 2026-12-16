@@ -1747,6 +1747,27 @@ def merge_pins_line(log, returncode):
             + ' — the release step did not run (the pass of 2026-11-15)')
 
 
+def _check_clock_result(log):
+    """Cargo exits zero even when --exact selected nothing. Require the
+    target, test and single pass in this attempt's own libtest output."""
+    expected = f'{log}: expected one passing {CLOCK_TARGET} test {CLOCK_TEST}'
+    try:
+        lines = Path(log).read_text(errors='replace').splitlines()
+    except OSError as error:
+        raise ValueError(f'{expected}: {error}') from error
+    evidence = [line.strip() for line in lines
+                if line.lstrip().startswith(('Running ', 'running ', 'test '))]
+    if len(evidence) == 4:
+        heading, count, test, result = evidence
+        binary = RUNNING.match(heading)
+        if (binary and Path(binary.group(1)).name.rsplit('-', 1)[0] == CLOCK_TARGET
+                and count == 'running 1 test' and test == f'test {CLOCK_TEST} ... ok'
+                and re.fullmatch(r'test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; '
+                                 r'\d+ filtered out; finished in \d+(?:\.\d+)?s', result)):
+            return
+    raise ValueError(f'{expected}, observed {evidence[:5]}')
+
+
 def _run_clock(command, *, run, env, log, drained_log, lane=False):
     """The booking gate's `clock` step (the pass of 2026-11-16): one attempt
     beside load under a small lease (`CLOCK_BESIDE_LOAD`); only if it is
@@ -1771,9 +1792,11 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False):
             print(f'Clock: red beside load (exit {first.returncode}), then red alone under the drained lease',
                   flush=True)
             raise
+        _check_clock_result(drained_log)
         print(f'Clock: red beside load (exit {first.returncode}), then green alone under the drained lease',
               flush=True)
         return
+    _check_clock_result(log)
     print('Clock: green beside load', flush=True)
 
 

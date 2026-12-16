@@ -17,6 +17,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1]/'release_gate.py')
 gate = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gate)
+from explore.gate_fixtures import CLOCK_LOG
 
 
 def write_request(directory, present=True, name='fixture', test='test'):
@@ -131,6 +132,8 @@ class IsolatedGate(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, '--shadow-from requires'):
                     gate.gate(install, shadow_from=prior, **options)
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 if 'tools/isolated_tests.py' in command:
                     self.assertEqual(kwargs['env']['RON_GATE_SHADOW_FROM'], str(prior.resolve()))
                     release_ran(kwargs)
@@ -147,6 +150,8 @@ class IsolatedGate(unittest.TestCase):
             (install/'Data/rules.xml').write_text('authored fixture')
             calls = []
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 calls.append(command)
                 self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                 if '--release' in command:
@@ -201,6 +206,8 @@ class SharedEntryPoints(unittest.TestCase):
                 (install/'Data/rules.xml').touch()
                 calls = []
                 def run(command, **kwargs):
+                    if gate.is_clock(command):
+                        Path(kwargs['log']).write_text(CLOCK_LOG)
                     calls.append(command)
                     self.assertEqual(kwargs['env']['RON_GATE_RESOURCE_POLICY'], '1')
                     self.assertEqual(kwargs['env']['CARGO_BUILD_JOBS'], '8')
@@ -220,6 +227,8 @@ class SharedEntryPoints(unittest.TestCase):
                     (install/'Data').mkdir()
                     (install/'Data/rules.xml').touch()
                     def run(command, **kwargs):
+                        if gate.is_clock(command):
+                            Path(kwargs['log']).write_text(CLOCK_LOG)
                         if '--release' in command:
                             commands.append(command)
                             release_ran(kwargs)
@@ -592,6 +601,8 @@ class GateTests(unittest.TestCase):
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').write_text('authored placeholder')
             calls=[]
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 self.assertEqual(kwargs['env']['RON_INSTALL'], str(path.resolve()))
                 self.assertTrue(kwargs['check'])
                 calls.append(command)
@@ -652,6 +663,8 @@ class GateTests(unittest.TestCase):
             (install/'Data').mkdir(parents=True)
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 if '--release' in command:
                     release_ran(kwargs)
             out = io.StringIO()
@@ -672,6 +685,8 @@ class GateTests(unittest.TestCase):
             (install/'Data').mkdir(parents=True)
             (install/'Data/rules.xml').write_text('authored fixture')
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 if '--release' in command:
                     release_ran(kwargs)
             out = io.StringIO()
@@ -717,6 +732,8 @@ garbage line
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 calls=[]
                 def run(command, **kwargs):
+                    if gate.is_clock(command):
+                        Path(kwargs['log']).write_text(CLOCK_LOG)
                     calls.append(command)
                     self.assertEqual(kwargs['env']['RUST_TEST_THREADS'], '2')
                     self.assertNotIn('RON_TEST_MEMCAP_GIB', kwargs['env'])
@@ -816,6 +833,8 @@ garbage line
             with self.subTest(emit=emit, strict=strict), tempfile.TemporaryDirectory() as tmp:
                 path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
                 def run(command, **kwargs):
+                    if gate.is_clock(command):
+                        Path(kwargs['log']).write_text(CLOCK_LOG)
                     if '--release' in command and emit:
                         release_ran(kwargs, present=False)
                 if succeeds:
@@ -893,6 +912,8 @@ garbage line
     def lane_run(self, log, returncode=101):
         calls=[]
         def run(command, **kwargs):
+            if gate.is_clock(command):
+                Path(kwargs['log']).write_text(CLOCK_LOG)
             calls.append((command, kwargs['env']))
             if '--release' in command:
                 release_ran(kwargs, log=log)
@@ -1252,6 +1273,8 @@ garbage line
             kw.setdefault('whole_lock', path/'whole-lane.lock')
             calls=[]
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 calls.append(command)
                 if '--release' in command:
                     release_ran(kwargs)
@@ -2465,7 +2488,8 @@ class WholeLaneLock(unittest.TestCase):
             self.assertFalse(lock.exists())
 
 
-def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None, **kw):
+def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,
+                  clock_log=CLOCK_LOG, **kw):
     """Every command a gate ran, with what it printed; `fail` names a step
     whose command exits 101 (a red test) after leaving `release_log`.
     `seen`, a list, gets each call's `(command, kwargs)`; `clock_exits`, a
@@ -2480,9 +2504,13 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
             if seen is not None:
                 seen.append((command, kwargs))
             name = gate.step_name(command)
-            if name == 'clock' and clock_exits is not None:
-                if code := next(exits):
+            if name == 'clock' and name != fail:
+                if clock_exits is not None and (code := next(exits)):
+                    # A previous attempt's output cannot prove the retry ran.
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                     raise subprocess.CalledProcessError(code, command)
+                if clock_log is not None:
+                    Path(kwargs['log']).write_text(clock_log)
                 return
             if name == 'release':
                 release_ran(kwargs, log=release_log or GREEN_LOG)
@@ -2509,6 +2537,49 @@ def release_of(calls):
     """The release step among a gate's commands, by its name: a booking gate
     runs `merge pins` before it and `clock` after (the pass of 2026-11-15)."""
     return next(c for c in calls if gate.step_name(c) == 'release')
+
+
+class ClockEvidence(unittest.TestCase):
+    def test_success_requires_one_exact_clock_pass(self):
+        empty = (CLOCK_LOG.replace('running 1 test', 'running 0 tests')
+                 .replace(f'test {gate.CLOCK_TEST} ... ok\n', '')
+                 .replace('1 passed', '0 passed').replace('4 filtered', '5 filtered'))
+        for case, log in {
+            'absent': None,
+            'empty': '',
+            'filtered': empty,
+            'other target': CLOCK_LOG.replace('clock-abc123', 'other-abc123'),
+            'other test': CLOCK_LOG.replace(gate.CLOCK_TEST, gate.CLOCK_TEST + '_extra'),
+            'ignored': CLOCK_LOG.replace(' ... ok', ' ... ignored'),
+            'failed': CLOCK_LOG.replace(' ... ok', ' ... FAILED'),
+            'wrong count': CLOCK_LOG.replace('1 passed', '2 passed'),
+            'failed total': CLOCK_LOG.replace('0 failed', '1 failed'),
+            'truncated': CLOCK_LOG.partition('test result:')[0],
+            'duplicate': CLOCK_LOG + CLOCK_LOG,
+            'contradiction': CLOCK_LOG + 'test other ... FAILED\n',
+        }.items():
+            with self.subTest(case=case):
+                calls, out, error = booking_calls(clock_log=log)
+                self.assertIsInstance(error, ValueError, out)
+                self.assertIn('clock.log', str(error))
+                self.assertIn(gate.CLOCK_TEST, str(error))
+                self.assertNotIn('Clock: green', out)
+                self.assertEqual(sum(map(gate.is_clock, calls)), 1)
+
+    def test_retry_must_prove_its_own_pass(self):
+        calls, out, error = booking_calls(clock_exits=[101, 0], clock_log='')
+        self.assertIsInstance(error, ValueError, out)
+        self.assertIn('clock-drained.log', str(error))
+        self.assertNotIn('then green', out)
+        self.assertEqual(sum(map(gate.is_clock, calls)), 2)
+
+    def test_lane_does_not_claim_a_missing_measurement(self):
+        calls, out, error = booking_calls(['crates/client/src/x.rs'], lane=True, tests=WORD,
+                                          clock_log=None)
+        self.assertIsInstance(error, ValueError, out)
+        self.assertIn('clock.log', str(error))
+        self.assertNotIn('Clock: green', out)
+        self.assertEqual(sum(map(gate.is_clock, calls)), 1)
 
 
 class QuietClock(unittest.TestCase):
@@ -2634,6 +2705,8 @@ class LaneClock(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
             def run(command, **kwargs):
+                if gate.is_clock(command):
+                    Path(kwargs['log']).write_text(CLOCK_LOG)
                 if gate.step_name(command) == 'release':
                     release_ran(kwargs)
             for touched, said in ((['crates/client/src/x.rs'], 'after the release step'),
