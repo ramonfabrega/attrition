@@ -51,7 +51,6 @@ QUEUE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = re.compile(r'^rontrace\.ranges(\.\d+|\.zst|\.frozen)?$')
 RUN = re.compile(r'\brun\d+[a-z]?\b')
 TREE = re.compile(r'^run\d+[a-z]?$')
-AUDIT = re.compile(r'^Fixture audit: (\d+) requests, (\d+) missing fixtures; (\S+)', re.M)
 # A take in flight writes its record for half an hour; a pass off a drain
 # freezes a log at two hours (entry 186 §2) and this keeps the same age.
 MIN_AGE_H = 2
@@ -64,8 +63,6 @@ def gate(log):
     import gates
     try:
         row = gates.row(log)
-        with open(log, errors='replace') as f:
-            text = f.read()
     except OSError as e:
         return None, f'{log}: {e.strerror}'
     name = row['name']
@@ -73,13 +70,16 @@ def gate(log):
         return None, f"{name} is {row['scope']}: a scoped gate skips readers, and its audit overstates what is unread"
     if row['exit'] != '0' or row['verdict'] != 'green':
         return None, f"{name} is not green (exit {row['exit']}; receipt: {row['verdict']})"
-    audits = AUDIT.findall(text)
-    if not audits:
-        return None, f'{name} carries no `Fixture audit:` line'
-    requests, missing, coverage = audits[-1]
-    if missing != '0':
+    # The table estimates times for historical logs. Only a recorded
+    # start proves that the quarantine preceded this gate.
+    if not row['sha'] or not row['recorded_start']:
+        return None, f'{name} has no recorded commit or start time'
+    if not row['fixture_requests']:
+        return None, f'{name} carries no `Fixture audit:` line with unambiguous, positive requests'
+    if missing := row['missing_fixtures']:
         return None, f'{name} read {missing} missing fixtures'
-    return dict(sha=row['sha'], begun=row['begun'], name=name, coverage=coverage, requests=int(requests)), ''
+    return dict(sha=row['sha'], begun=row['recorded_start'], name=name,
+                coverage=row['fixture_coverage'], requests=row['fixture_requests']), ''
 
 
 def read_trees(coverage, golden=GOLDEN):

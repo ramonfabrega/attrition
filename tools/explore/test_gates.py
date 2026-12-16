@@ -50,6 +50,51 @@ Host load: 5.5 at start, 8.2 at end, on 16 cores
 
 
 class TheTable(unittest.TestCase):
+    def test_a_failed_last_step_is_red_even_after_every_step_ran(self):
+        # gate-4844: release passed, then the clock failed on its retry.
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-last.log'
+            for code in (1, 2, 101):
+                with self.subTest(code=code):
+                    path.write_text(GREEN.format(sha='a' * 40, begun=100, second='',
+                                                 end=f'gate exit {code}\n'))
+                    row = gates.row(path)
+                    self.assertEqual(row['verdict'], 'red')
+                    self.assertEqual(row['steps'], '6 of 6')
+                    self.assertEqual(gates.totals([row])['red'], 1)
+                    self.assertEqual(gates.last_green([row]), [])
+
+    def test_only_the_trailing_exit_can_stop_a_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-busy.log'
+            path.write_text(GREEN.format(sha='b' * 40, begun=100, second='gate exit 143\n',
+                                         end='still running\n'))
+            row = gates.row(path)
+            self.assertEqual(row['verdict'], 'unfinished')
+            self.assertIsNone(row['load_start'])
+            self.assertIsNone(row['cores'])
+
+    def test_fixture_gaps_are_visible_even_on_a_successful_non_strict_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate-audit.log'
+            decoy = ('Fixture audit: 1 requests, 0 missing fixtures; /tmp/example.json\n'
+                     'Gate steps: 1 of 1 ran (release)\n')
+            real = 'Fixture audit: 270731 requests, 1 missing fixtures; /reports/fixture-coverage.json\n'
+            for receipt, expected in ((real, 1), ('', None), (real.replace('1 missing', '0 missing'), 0)):
+                with self.subTest(receipt=receipt):
+                    path.write_text(GREEN.format(sha='c' * 40, begun=100, second=decoy + receipt,
+                                                 end='gate exit 0\n'))
+                    row = gates.row(path)
+                    self.assertEqual(row['verdict'], 'green')
+                    self.assertEqual(row['missing_fixtures'], expected)
+                    self.assertEqual(row['fixture_requests'], 270731 if receipt else None)
+                    self.assertEqual(gates.last_green([row]), ['c' * 40])
+                    table = gates.render([row], gates.totals([row]))
+                    self.assertEqual('1 missing fixture' in table, expected == 1)
+            for end in ('', 'gate exit 137\n'):
+                path.write_text(GREEN.format(sha='d' * 40, begun=100, second=real, end=end))
+                self.assertIsNone(gates.row(path)['missing_fixtures'])
+
     def test_each_log_is_one_row_and_the_totals_are_summed(self):
         # The gate runs the tools' own tests, whose fixtures print receipt
         # lines; the first run of this tool on the forty-second tranche's

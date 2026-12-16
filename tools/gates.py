@@ -13,7 +13,8 @@ and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict
 green, red with the failed tests named, `stopped (exit N)` for a gate the
 driver ended by a signal, or `no receipt` for a log that ends without the
 gate's last lines (a killed gate). The totals under the
-table are what a pass's measurement table carries. Three passes wrote
+table are what a pass's measurement table carries. A missing fixture is
+shown beside the verdict even when the gate allowed it. Three passes wrote
 this probe by hand (the fortieth, forty-first and forty-second); the
 third use graduates it (CLAUDE.md, "Conventions").
 """
@@ -26,6 +27,7 @@ import sys
 from pathlib import Path
 
 NUM = r'([\d.]+|n/a)'
+FIXTURE_AUDIT = re.compile(r'Fixture audit: (\d+) requests, (\d+) missing fixtures; (.+)')
 
 
 def _num(s):
@@ -51,6 +53,7 @@ def row(path):
         if name and re.fullmatch(r'[\d.]+', value):
             step_minutes[name] = float(value)
     begun = next((float(m.group(1)) for m in (re.match(r'Gate start: (\d+)', l) for l in lines[:3]) if m), None)
+    recorded_start = begun
     if begun is None and step_minutes:
         begun = st.st_mtime - 60 * sum(step_minutes.values())
     if begun is None:
@@ -58,7 +61,8 @@ def row(path):
     minutes = round((st.st_mtime - begun) / 60, 1) if begun and st.st_mtime >= begun else None
     tree = re.match(r'Gate tree: .* at ([0-9a-f]{40})$', lines[0]) if lines else None
     out = dict(name=path.name.removesuffix('.log'), path=str(path), sha=tree.group(1) if tree else None,
-               begun=begun or st.st_mtime, exit=None,
+               begun=begun or st.st_mtime, recorded_start=recorded_start, exit=None,
+               fixture_requests=None, missing_fixtures=None, fixture_coverage=None,
                started=datetime.datetime.fromtimestamp(begun or st.st_mtime).strftime('%H:%M'),
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
                scope='whole', steps=None, release_min=step_minutes.get('release'),
@@ -81,9 +85,9 @@ def row(path):
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
-    steps = last(r'^Gate steps: (\d+ of \d+) ran(.*)$')
-    if steps:
-        out['steps'] = steps[0]
+    receipts = list(re.finditer(r'^Gate steps: (\d+ of \d+) ran(.*)$', text, re.M))
+    if receipts:
+        out['steps'], detail = receipts[-1].groups()
     m = last(r'^Admission wait: ([\d.]+) s over (\d+) leases, longest ([\d.]+) s')
     if m:
         out['admission_s'], out['leases'], out['longest_s'] = float(m[0]), int(m[1]), float(m[2])
@@ -99,8 +103,14 @@ def row(path):
             break
         out['failed'].append(m.group(1))
     exits = re.findall(r'^exit (\d+)$', text, re.M)
-    if steps:
-        red = ('not reached' in steps[1] or out['failed'] or ' FAILED ' in summary or (exits and exits[-1] != '0'))
+    # The runner can fail on the last step after every step was reached
+    # (gate-4844, the clock). Only a terminal line belongs to the runner.
+    ended = re.fullmatch(r'gate exit (\d+)', lines[-1]) if lines else None
+    out['exit'] = ended[1] if ended else None
+    if receipts:
+        ran, total = out['steps'].split(' of ')
+        red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
+               or (exits and exits[-1] != '0') or out['exit'] not in (None, '0'))
         # Three names and a count: gate-4435.log's 282 widenings made one
         # row of 30 kB (the pass of 2026-11-20). `failed` keeps them all.
         named = ', '.join(out['failed'][:3])
@@ -112,22 +122,27 @@ def row(path):
     # receipts, and the ones in its log are the fixtures' of the tools' own
     # tests: gate-4524 and gate-4525 (2026-11-21) read `9 of 9 … green` off
     # them, stopped at 20.8 and 4.1 minutes.
-    ended = last(r'^gate exit (\d+)$')
-    # Only `gate_run.sh`'s own last line: a log still being written has a
-    # fixture's `gate exit 0` in it and none at its end.
-    out['exit'] = ended if lines and lines[-1] == f'gate exit {ended}' else None
-    if ended in ('130', '137', '143'):
-        out['verdict'] = f'stopped (exit {ended})'
-        out['steps'] = out['release_min'] = out['clock_min'] = None
-        out['admission_s'] = out['leases'] = out['longest_s'] = None
     # And a `gate_run.sh` log with no last line of its own is a gate still
     # running, or one whose runner died with it: its receipts are the
     # fixtures' too (gate-neon-pass4-1215 and gate-neon-settle-1215, the
     # pass of 2026-12-15, each read `9 of 9 … green`).
-    elif out['exit'] is None and text.startswith('Gate tree:'):
-        out['verdict'] = 'unfinished'
+    stopped = out['exit'] in ('130', '137', '143')
+    if stopped or (out['exit'] is None and text.startswith('Gate tree:')):
+        out['verdict'] = f"stopped (exit {out['exit']})" if stopped else 'unfinished'
         out['steps'] = out['release_min'] = out['clock_min'] = None
         out['admission_s'] = out['leases'] = out['longest_s'] = None
+        out['load_start'] = out['load_end'] = out['cores'] = None
+        out['failed'] = []
+    elif receipts and re.search(r'\brelease\b', detail.partition(';')[0]):
+        # Offline tests print their own audits and steps. Never borrow one
+        # from before the preceding receipt if this run has no audit.
+        start = receipts[-2].end() if len(receipts) > 1 else 0
+        audits = [line for line in text[start:receipts[-1].start()].splitlines()
+                  if line.startswith('Fixture audit:')]
+        if len(audits) == 1 and (audit := FIXTURE_AUDIT.fullmatch(audits[0])):
+            out['fixture_requests'] = int(audit[1])
+            out['missing_fixtures'] = int(audit[2])
+            out['fixture_coverage'] = audit[3]
     return out
 
 
@@ -156,13 +171,15 @@ def render(rows, totals):
     head = f"{'gate':<16} {'start':>5} {'min':>5} {'scope':<17} {'steps':<7} {'rel':>5} {'clk':>5} {'adm s':>7} {'long':>6} {'load':>11} verdict"
     out = [head]
     for r in rows:
+        missing = r['missing_fixtures']
+        gap = f" ({missing} missing fixture{'s' if missing != 1 else ''})" if missing else ''
         load = (f"{r['load_start']:.1f}→{r['load_end']:.1f}" if r['load_start'] is not None and r['load_end'] is not None
                 else '-')
         out.append(f"{r['name']:<16} {r['started']:>5} {str(r['minutes'] if r['minutes'] is not None else '-'):>5} "
                    f"{r['scope']:<17} {str(r['steps'] or '-'):<7} {str(r['release_min'] if r['release_min'] is not None else '-'):>5} "
                    f"{str(r['clock_min'] if r['clock_min'] is not None else '-'):>5} "
                    f"{str(r['admission_s'] if r['admission_s'] is not None else '-'):>7} "
-                   f"{str(r['longest_s'] if r['longest_s'] is not None else '-'):>6} {load:>11} {r['verdict']}")
+                   f"{str(r['longest_s'] if r['longest_s'] is not None else '-'):>6} {load:>11} {r['verdict']}{gap}")
     t = totals
     out.append(f"{t['gates']} gates: {t['whole']} whole, {t['scoped']} scoped ({t['widened']} widened), {t['red']} red"
                + (f", {t['stopped']} stopped" if t['stopped'] else '')

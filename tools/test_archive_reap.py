@@ -143,6 +143,27 @@ class Reap(unittest.TestCase):
         # Nothing stands, so a second delete is nothing.
         self.assertEqual(archive_reap.delete(late, root=self.quarantine)[1], 0)
 
+    def test_only_the_runner_s_own_complete_receipt_can_prove_a_move(self):
+        log = Path(self.log('gate-proof', time.time()))
+        original = log.read_text()
+        audit = next(line for line in original.splitlines() if line.startswith('Fixture audit:'))
+        for old, new in (
+                ('Gate tree:', 'Other tree:'),
+                ('Gate start:', 'Estimated start:'),
+                ('12 requests', '0 requests'),
+                ('9 of 9 ran', '8 of 9 ran'),
+                (audit, audit + '\nGate steps: 1 of 1 ran (release)'),
+                (audit, audit + '\nFixture audit: unreadable'),
+                ('(pins, release)', '(pins, offline)')):
+            with self.subTest(new=new):
+                log.write_text(original.replace(old, new))
+                self.assertIsNone(archive_reap.gate(log)[0])
+        log.write_text(original.replace(audit, audit.replace('12 requests', '1 requests')
+                                        + '\nGate steps: 1 of 1 ran (release)\n' + audit))
+        info, why = archive_reap.gate(log)
+        self.assertTrue(info, why)
+        self.assertEqual(info['requests'], 12)
+
     def test_undo_puts_every_file_back(self):
         self.run_tree('run1')
         info, _ = archive_reap.gate(self.log('gate-drain', time.time() - 7200))

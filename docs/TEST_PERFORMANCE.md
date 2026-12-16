@@ -897,6 +897,24 @@ before changing budgets or adding priorities. See the
 [workflow journal](journal/2026-10-16-validation-workflow.md) for adoption limits,
 crate-boundary findings and the required-fixture gate verdict.
 
+### Reading a gate log (item 5275)
+
+A step counts as run even if it fails. In a wrapper log only the last line
+can supply the runner's exit. A nonzero exit prevents green even when all
+steps ran and the release tests passed. The three stop codes retain their
+own verdict. For stopped and unfinished runs the table discards nested
+test receipts, including load and failure names.
+
+The JSON table distinguishes zero missing fixtures from an unknown count.
+It accepts one audit between the previous and final step receipts when the
+final receipt reached release. The text table shows positive missing counts
+beside the verdict. A successful non-strict gate can have missing fixtures.
+The archive tool reads the same receipt and requires an explicit commit,
+a recorded start, positive requests and zero missing fixtures. A start
+estimated from elapsed minutes or a file timestamp cannot prove that a
+gate began after an archive move. This checks the log, not the identity of
+a separately supplied coverage file. See the [log comparison](journal/2026-12-15-item-5275.md).
+
 ### Queue history reads
 
 The ledger guard reads every historical QUEUE body through one streaming
