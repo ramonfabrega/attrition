@@ -520,10 +520,13 @@ pub fn tooltip_for_hover(
     }
     let mut cost_line = None;
     let mut affordable = true;
+    // A tree id, never a unit record: `Sim::price_of` indexes the unit table
+    // with what it is given, and a building's or a technology's tree id is
+    // past its end (the pass of 2026-12-16; the reader's first finding).
     if cell.slot.ty >= 0
         && let Some(tree_id) = names.tree_id_of_type_index(cell.slot.ty)
+        && let Some(price) = sim.type_price(player, tree_id)
     {
-        let price = sim.price_of(player, tree_id);
         cost_line = format_cost(price);
         if let Some(leader) = scene.leaders.iter().find(|l| l.who == player) {
             affordable = price
@@ -710,6 +713,9 @@ pub fn visible_same_type(
             out.push(u.id);
         }
     }
+    // `SelectGroup::add` takes no member past its cap, and a box's selection
+    // is cut to it; a group longer than that is one the original cannot mint.
+    out.truncate(crate::input::SELECT_CAP);
     out
 }
 
@@ -1245,5 +1251,73 @@ mod tests {
         blend_placed(&mut at_one, &last, 1000);
         assert_eq!((at_one[0].x, at_one[0].y, at_one[0].z), (1200, 2400, 120));
         assert_eq!(at_one[0].facing, 101);
+    }
+    /// **A hover over every type the panels offer prices it and never
+    /// panics** (the pass of 2026-12-16, the reader's first finding): the
+    /// tooltip took a tree id to `Sim::price_of`, which indexes the unit
+    /// table with what it is given, so a building's or a technology's
+    /// button ended the client and a unit's showed another unit's price.
+    /// Every `TypeIndex` of the three tables is hovered on the harness's
+    /// lobby; a unit's line is its own record's price.
+    #[test]
+    fn a_hover_prices_every_type_by_its_tree_id() {
+        use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
+            Ok(w) => w,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let sim = world.runner.sim();
+        let scene = world.runner.scene(Some(0));
+        let hover = |ti: i32| {
+            let cell = Cell {
+                slot: crate::frame::slots::Slot {
+                    option: 0,
+                    ty: ti,
+                    disable: 0,
+                    grid: (0, 0),
+                },
+                rect: hud::Rect {
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 8,
+                },
+            };
+            tooltip_for_hover(Some((1, 1)), &[cell], &world.names, &scene, sim, 0)
+        };
+        let (mut units, mut builds, mut techs) = (0, 0, 0);
+        for ti in BASE_UNITTYPES..BASE_TECHTYPES + 512 {
+            let Some(tree) = world.names.tree_id_of_type_index(ti) else {
+                continue;
+            };
+            let tip = hover(ti).expect("a cell under the hover has a tooltip");
+            let want = sim.type_price(0, tree).and_then(format_cost);
+            assert_eq!(tip.cost_line, want, "type index {ti:#x}");
+            if ti >= BASE_TECHTYPES {
+                techs += 1;
+            } else if ti >= BASE_BUILDTYPES {
+                builds += 1;
+            } else {
+                units += 1;
+                let record = sim
+                    .unit_record(tree)
+                    .expect("a unit's tree id has a record");
+                assert_eq!(
+                    tip.cost_line,
+                    format_cost(sim.price_of(0, record)),
+                    "unit {ti:#x}"
+                );
+            }
+        }
+        assert!(
+            units > 100 && builds > 50 && techs > 50,
+            "{units} units, {builds} buildings, {techs} technologies hovered"
+        );
     }
 }

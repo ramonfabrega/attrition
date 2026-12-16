@@ -83,7 +83,7 @@ pub struct Names {
     /// Each building type's footprint, in tiles (`+0x234`, `+0x238`).
     pub footprints: Vec<(i32, i32)>,
     /// Mapping from unit / building / tech record indices to `sim::tech::TypeId`
-    /// for live dynamic cost queries (`Sim::price_of`).
+    /// for live dynamic cost queries (`Sim::type_price`).
     pub unit_tree: Vec<usize>,
     pub build_tree: Vec<usize>,
     pub tech_tree: Vec<usize>,
@@ -114,8 +114,9 @@ impl Names {
         }
     }
 
-    /// The `Sim::price_of` tree id for a `TypeIndex`, when it names a unit,
-    /// building, or technology.
+    /// The tree id `Sim::type_price` takes for a `TypeIndex`, when it names
+    /// a unit, building, or technology. Never `Sim::price_of`'s argument,
+    /// which is a unit record.
     pub fn tree_id_of_type_index(&self, ti: i32) -> Option<usize> {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
         let at = |table: &[usize], base: i32| {

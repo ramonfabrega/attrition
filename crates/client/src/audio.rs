@@ -106,11 +106,13 @@ pub fn decode_wav(bytes: &[u8]) -> Option<SoundClip> {
     for _ in 0..out_frames {
         let i0 = ((acc >> 16) as usize).min(max_idx);
         let i1 = (i0 + 1).min(max_idx);
-        let frac = (acc & 0xffff) as i32;
+        // 64 bits: a full-scale step of 65,535 times a fraction of 65,535
+        // is past an `i32`, and a debug build panics on it.
+        let frac = i64::from((acc & 0xffff) as u32);
         let (l0, r0) = read_stereo(i0);
         let (l1, r1) = read_stereo(i1);
-        let l = l0 + (((l1 - l0) * frac) >> 16);
-        let r = r0 + (((r1 - r0) * frac) >> 16);
+        let l = l0 + (((i64::from(l1 - l0) * frac) >> 16) as i32);
+        let r = r0 + (((i64::from(r1 - r0) * frac) >> 16) as i32);
         samples.push(l.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16);
         samples.push(r.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16);
         acc += step;
