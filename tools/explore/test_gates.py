@@ -49,6 +49,85 @@ Host load: 5.5 at start, 8.2 at end, on 16 cores
 """
 
 
+class DirectLogs(unittest.TestCase):
+    OPEN = 'Gate pid: 100\nBooking gate scoped to abc: 13 timed tests left\n'
+    MOCK = ('Gate pid: 200\nLane suite: every test\n'
+            'Fixture audit: 1 requests, 0 missing fixtures; /mock.json\n'
+            'Test summary: rondata ok 1 passed\nGate minutes: release 99.9, clock 4.2\n'
+            'Gate steps: 9 of 9 ran (pins, offline, clippy, fmt, survey, guard, merge pins, release, clock)\n'
+            'Admission wait: 999.0 s over 12 leases, longest 100.0 s\n'
+            'Host load: 1.0 at start, 99.0 at end, on 8 cores\n')
+    OFFLINE = 'Offline tests: 1347 ran in 35.82s with 6 workers, 6 skipped\n'
+    FINAL = ('Fixture audit: 270731 requests, 1 missing fixtures; /real.json\n'
+             'Test summary: sim ok 3 passed\nGate minutes: release 20.7; not reached: clock\n'
+             'Gate steps: 8 of 9 ran (pins, offline, clippy, fmt, survey, guard, merge pins, release); '
+             'not reached: clock\n')
+
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'gate.log'
+            path.write_text(text)
+            return gates.row(path)
+
+    def test_direct_interruption_discards_nested_results_and_estimated_time(self):
+        for tail in ('', self.OFFLINE, self.OFFLINE + 'test one ... ok\n',
+                     self.OFFLINE + self.FINAL.partition('Gate steps:')[0],
+                     self.OFFLINE + self.FINAL, self.OFFLINE + self.FINAL + 'branch gate exit '):
+            with self.subTest(tail=tail[-35:]):
+                row = self.read(self.OPEN + self.MOCK + tail)
+                self.assertEqual(row['verdict'], 'unfinished')
+                self.assertEqual(row['scope'], 'scoped, 13 left')
+                self.assertEqual(row['failed'], [])
+                for key in ('steps', 'exit', 'minutes', 'release_min', 'clock_min', 'admission_s',
+                            'longest_s', 'load_start', 'load_end', 'cores', 'leases',
+                            'fixture_requests', 'missing_fixtures', 'fixture_coverage', 'fixture_sha256'):
+                    self.assertIsNone(row[key], key)
+                self.assertEqual(gates.totals([row])['unfinished'], 1)
+                self.assertEqual(gates.last_green([row]), [])
+
+    def test_a_nested_lane_header_does_not_change_the_outer_scope(self):
+        row = self.read('Gate pid: 100\n' + self.MOCK)
+        self.assertEqual((row['scope'], row['verdict']), ('whole', 'unfinished'))
+
+    def test_only_outer_receipts_supply_the_finished_branch(self):
+        row = self.read(self.OPEN + self.MOCK + self.OFFLINE + self.FINAL + 'branch gate exit 2\n')
+        self.assertEqual((row['exit'], row['verdict'], row['steps']), ('2', 'red', '8 of 9'))
+        self.assertEqual((row['fixture_requests'], row['missing_fixtures']), (270731, 1))
+        self.assertEqual(row['minutes'], 20.7)
+        self.assertIsNone(row['admission_s'])
+        self.assertIsNone(row['cores'])
+        clean = self.MOCK.replace('Gate pid: 200\nLane suite: every test\n', '')
+        row = self.read(self.OPEN + self.MOCK + self.OFFLINE + clean + 'branch gate exit 0\n')
+        self.assertEqual((row['verdict'], row['steps']), ('green', '9 of 9'))
+        self.assertEqual(gates.last_green([row]), [])
+
+    def test_an_exit_without_outer_steps_cannot_validate_a_decoy(self):
+        for end in ('branch gate exit 0\n', 'branch gate exit 2\n', 'branch gate exit 137\n'):
+            for suffix in ('', self.OFFLINE):
+                with self.subTest(end=end, suffix=suffix):
+                    row = self.read(self.OPEN + self.MOCK + suffix + end)
+                    self.assertNotEqual(row['verdict'], 'green')
+                    self.assertIsNone(row['fixture_requests'])
+                    self.assertIsNone(row['steps'])
+                    self.assertIsNone(row['minutes'])
+
+    def test_failure_before_release_does_not_inherit_a_mock_failure(self):
+        mock = self.MOCK.replace('rondata ok 1 passed', 'fake FAILED\n  failed: inner')
+        failed = ('Gate minutes: pins 0.1, offline 0.2; not reached: release\n'
+                  'Gate steps: 2 of 3 ran (pins, offline); not reached: release\nbranch gate exit 1\n')
+        row = self.read(self.OPEN + mock + failed)
+        self.assertEqual((row['verdict'], row['steps'], row['minutes']), ('red', '2 of 3', 0.3))
+        self.assertEqual(row['failed'], [])
+
+    def test_legacy_gate_exit_predates_the_offline_supervisor(self):
+        # gate-4262 and twenty peers have nested PIDs and a terminal
+        # gate exit, but neither a tree header nor an offline summary.
+        row = self.read(self.OPEN + self.MOCK + self.FINAL + 'gate exit 2\n')
+        self.assertEqual((row['exit'], row['steps'], row['verdict']), ('2', '8 of 9', 'red'))
+        self.assertEqual((row['minutes'], row['fixture_requests']), (20.7, 270731))
+        self.assertIsNone(row['sha'])
+
+
 class TheTable(unittest.TestCase):
     def test_minutes_include_the_failed_step_but_no_unreached_step(self):
         # Direct branch 5276. The release suite ran, then its fixture

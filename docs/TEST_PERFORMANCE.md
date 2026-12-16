@@ -924,9 +924,19 @@ gate began after an archive move. See the [log comparison](journal/2026-12-15-it
 The last attempted step contributes its duration even if later steps
 never ran. The table reads the measured prefix of the last timing line
 in the final step block and uses the sum only when there is no recorded
-start. A direct run can append `branch gate exit N` to report its status.
+start. Append `branch gate exit N` as a separate last line after a direct
+run, using the process's actual exit status.
 This line cannot close a wrapper log or make a branch eligible for push
 through the wrapper. See the [timing differential](journal/2026-12-16-item-5277.md).
+
+For a direct booking log opening with `Gate pid:`, a second gate PID or
+the offline supervisor's summary means the reader needs a terminal status.
+Until then it reports `unfinished` and withholds step and audit data. The
+summary separates offline test output from the outer run. A branch exit
+alone cannot validate a mock success before that boundary. Older runs with
+the runner's `gate exit N` retain their receipts, including those predating
+the offline summary. Lane logs and plain historical excerpts keep their
+existing completion rules. See [the 35 interruptions](journal/2026-12-16-item-5283.md).
 
 ### Matching a fixture report to a gate (item 5276)
 

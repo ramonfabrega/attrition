@@ -11,8 +11,8 @@ last write (its steps' sum on a log older than that line), the
 `Gate steps:`, `Admission wait:` and `Host load:` receipts, the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
 green, red with the failed tests named, `stopped (exit N)` for a gate the
-driver ended by a signal, or `no receipt` for a log that ends without the
-gate's last lines (a killed gate). The totals under the
+driver ended by a signal, `unfinished` for a wrapper or direct run without
+its terminal status, or `no receipt` for a log without step receipts. The totals under the
 table are what a pass's measurement table carries. A missing fixture is
 shown beside the verdict even when the gate allowed it. Three passes wrote
 this probe by hand (the fortieth, forty-first and forty-second); the
@@ -38,13 +38,23 @@ def _receipts(lines):
     """Index receipt lines once. The offline tests also print receipts."""
     steps = []
     last = {}
-    prefixes = ('Gate steps: ', 'Gate minutes: ', 'Admission wait: ', 'Host load: ', 'Test summary: ', 'exit ')
+    after_offline = 0
+    prefixes = ('Gate steps: ', 'Gate minutes: ', 'Admission wait: ', 'Host load: ', 'Test summary: ',
+                'exit ', 'Offline tests: ')
     for i, line in enumerate(lines):
         if not line.startswith(prefixes):
             continue
-        if line.startswith('Gate steps: '):
+        if line.startswith('Offline tests: '):
+            # The supervisor prints this after all workers' captured output.
+            after_offline = i + 1
+            steps.clear()
+            last.clear()
+        elif line.startswith('Gate steps: '):
             if match := re.match(r'Gate steps: (\d+ of \d+) ran(.*)$', line):
                 steps.append((i, match.groups()))
+                # These follow their own steps line, even on early failure.
+                last.pop('admission', None)
+                last.pop('load', None)
         elif line.startswith('Gate minutes: '):
             last['minutes'] = (i, line.removeprefix('Gate minutes: '))
         elif line.startswith('Test summary: '):
@@ -55,7 +65,24 @@ def _receipts(lines):
             last['load'] = match.groups()
         elif match := re.fullmatch(r'exit (\d+)', line):
             last['exit'] = match[1]
-    return steps, last
+    return steps, last, after_offline
+
+
+def _scope(lines):
+    # Disk and builder output may precede the first PID. Never follow a
+    # second PID into an offline test's own invocation.
+    start = next((i for i, line in enumerate(lines) if line.startswith('Gate pid: ')), 0)
+    for i, line in enumerate(lines[start:start + 3]):
+        if i and line.startswith('Gate pid: '):
+            break
+        if m := re.match(r'Booking gate scoped to \S+: (.*)', line):
+            rest = m.group(1)
+            left = re.match(r'(\d+) timed tests left', rest)
+            return ('scoped, widened' if rest.startswith('every timed test')
+                    else f'scoped, {left.group(1)} left' if left else 'scoped')
+        if line.startswith('Lane suite:'):
+            return 'lane'
+    return 'whole'
 
 
 def row(path):
@@ -63,8 +90,29 @@ def row(path):
     text = path.read_text(errors='replace')
     lines = text.splitlines()
     st = path.stat()
-    receipts, last = _receipts(lines)
-    block_start = receipts[-2][0] + 1 if len(receipts) > 1 else 0
+    scope = _scope(lines)
+    wrapped = text.startswith('Gate tree:')
+    # The old runner already printed its terminal exit before it added
+    # the tree header. A branch status cannot close a wrapper log.
+    terminal = lines[-1] if lines else ''
+    runner = re.fullmatch(r'gate exit (\d+)', terminal)
+    ended = runner or (not wrapped and re.fullmatch(r'branch gate exit (\d+)', terminal))
+    exit_code = ended[1] if ended else None
+    stopped = exit_code in ('130', '137', '143')
+    receipts, last, after_offline = _receipts(lines)
+    block_start = receipts[-2][0] + 1 if len(receipts) > 1 else after_offline
+    # Plain historical logs predate the worker summary and branch exit.
+    # A direct booking run with nested gates needs its own closing line.
+    direct = (not runner and scope != 'lane' and text.startswith('Gate pid: ')
+              and (after_offline > 0 or '\nGate pid: ' in text))
+    unfinished = not ended and (wrapped or direct)
+    # A worker can die before printing the offline summary. Even an exit
+    # line cannot turn its mock release into a real one. Keep the outer
+    # gate's early failure receipt when it stopped at the offline step.
+    early_failure = bool(receipts) and 'offline); not reached:' in receipts[-1][1][1]
+    unconfirmed = direct and (not receipts or not (after_offline or early_failure))
+    if stopped or unfinished or unconfirmed:
+        receipts, last = [], {}
     # When the gate began. The file's birth is not it: `gate_run.sh` opens
     # its log with `>`, which keeps the birth of a name written before, and
     # gate-4159r12b and -r12c (2026-11-16) read 443.1 and 481.9 minutes on
@@ -85,32 +133,18 @@ def row(path):
     recorded_start = begun
     if begun is None and step_minutes:
         begun = st.st_mtime - 60 * sum(step_minutes.values())
-    if begun is None:
+    if begun is None and not (direct and (stopped or unfinished or unconfirmed)):
         begun = getattr(st, 'st_birthtime', None)
     minutes = round((st.st_mtime - begun) / 60, 1) if begun and st.st_mtime >= begun else None
     tree = re.match(r'Gate tree: .* at ([0-9a-f]{40})$', lines[0]) if lines else None
     out = dict(name=path.name.removesuffix('.log'), path=str(path), sha=tree.group(1) if tree else None,
-               begun=begun or st.st_mtime, recorded_start=recorded_start, exit=None,
+               begun=begun or st.st_mtime, recorded_start=recorded_start, exit=exit_code,
                fixture_requests=None, missing_fixtures=None, fixture_coverage=None, fixture_sha256=None,
                started=datetime.datetime.fromtimestamp(begun or st.st_mtime).strftime('%H:%M'),
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
-               scope='whole', steps=None, release_min=step_minutes.get('release'),
+               scope=scope, steps=None, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
                load_start=None, load_end=None, cores=None, verdict='no receipt', failed=[])
-    # The scope is the gate's second line. Since 2026-11-12 `gate_run.sh`
-    # writes its `Gate tree:` line and the builders step's (`tools/disk.py`)
-    # ahead of the gate, so the opening is counted from the gate's own first
-    # line, `Gate pid:` — its first one: the tools' fixtures print decoys.
-    start = next((i for i, l in enumerate(lines) if l.startswith('Gate pid: ')), 0)
-    for line in lines[start:start + 3]:
-        m = re.match(r'Booking gate scoped to \S+: (.*)', line)
-        if m:
-            rest = m.group(1)
-            left = re.match(r'(\d+) timed tests left', rest)
-            out['scope'] = ('scoped, widened' if rest.startswith('every timed test')
-                            else f'scoped, {left.group(1)} left' if left else 'scoped')
-        elif line.startswith('Lane suite:'):
-            out['scope'] = 'lane'
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
@@ -121,21 +155,13 @@ def row(path):
     if m := last.get('load'):
         out['load_start'], out['load_end'], out['cores'] = _num(m[0]), _num(m[1]), int(m[2])
     summary_index = last.get('summary', -1)
-    summary = lines[summary_index] if summary_index >= 0 else ''
+    summary = lines[summary_index] if summary_index >= block_start else ''
     tail = lines[summary_index + 1:] if summary else []
     for line in tail:
         m = re.match(r'\s+failed: (\S+)', line)
         if not m:
             break
         out['failed'].append(m.group(1))
-    # The runner can fail on the last step after every step was reached
-    # (gate-4844, the clock). Only a terminal line belongs to the runner.
-    ended = re.fullmatch(r'gate exit (\d+)', lines[-1]) if lines else None
-    # A direct branch can report its process status, but it cannot
-    # complete a Gate tree log or authorize a scoped base or push.
-    if not ended and lines and not text.startswith('Gate tree:'):
-        ended = re.fullmatch(r'branch gate exit (\d+)', lines[-1])
-    out['exit'] = ended[1] if ended else None
     if receipts:
         ran, total = out['steps'].split(' of ')
         red = (ran != total or ran == '0' or 'not reached' in detail or out['failed'] or ' FAILED ' in summary
@@ -155,13 +181,8 @@ def row(path):
     # running, or one whose runner died with it: its receipts are the
     # fixtures' too (gate-neon-pass4-1215 and gate-neon-settle-1215, the
     # pass of 2026-12-15, each read `9 of 9 … green`).
-    stopped = out['exit'] in ('130', '137', '143')
-    if stopped or (out['exit'] is None and text.startswith('Gate tree:')):
+    if stopped or unfinished:
         out['verdict'] = f"stopped (exit {out['exit']})" if stopped else 'unfinished'
-        out['steps'] = out['release_min'] = out['clock_min'] = None
-        out['admission_s'] = out['leases'] = out['longest_s'] = None
-        out['load_start'] = out['load_end'] = out['cores'] = None
-        out['failed'] = []
     elif receipts and re.search(r'\brelease\b', detail.partition(';')[0]):
         # Offline tests print their own audits and steps. Never borrow one
         # from before the preceding receipt if this run has no audit.
