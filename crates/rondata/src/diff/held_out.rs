@@ -23940,6 +23940,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// item 5252 (two armies listing live members on one index: who=6's army 1
 /// counts and marches the nine Slingers army 0's record holds on pool slot
 /// 7, on the tick from 5606), all eight pinned as found by item 5245.
+/// The twenty-eighth joined when item 5274 built row 36's leaf (a closed
+/// army's record holds its index against an unlinked army stamped alike:
+/// who=7's Catapult `7/193`'s push passes index 6 by on 10978), all eight
+/// pinned as found by items 5256 and 5273.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -23968,6 +23972,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_fifth::TWENTY_FIFTH,
     &super::held_twenty_sixth::TWENTY_SIXTH,
     &super::held_twenty_seventh::TWENTY_SEVENTH,
+    &super::held_twenty_eighth::TWENTY_EIGHTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

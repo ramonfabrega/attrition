@@ -674,7 +674,7 @@ impl Sim {
             .find(|&i| list[i].group.names.is_some())
             .unwrap_or(first);
         let newer = self.orders.pushed.iter().any(|p| {
-            p.who == who && p.state.pool == Some(s) && p.state.stamp > list[first].group.stamp
+            p.who == who && p.state.pool == Some(s) && p.state.stamp >= list[first].group.stamp
         });
         (!newer).then_some(first)
     }
