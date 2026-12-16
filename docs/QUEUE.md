@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5286](journal/2026-12-16-item-5286.md) on `codex/gate-receipts` closes offline test files, reaps child processes and releases temporary directories. Across 13 modules, warnings fell from 29 to zero and leftover directories from 57 to zero. Parity stays 224 of 224. Required-fixture gate pending.
+[5286](journal/2026-12-16-item-5286.md) on `codex/gate-receipts` closes offline test files, reaps child processes and releases temporary directories. Across 13 modules, warnings fell from 29 to zero and leftover directories from 57 to zero. Parity stays 224 of 224. Required-fixture gate on `0072f3a9e` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5285. Next separate mock gate summaries from the actual result.
 
 [5285](journal/2026-12-16-item-5285.md) on `codex/gate-receipts` checks the offline log against the assigned modules and batch totals. Nine retained logs accepted and 306 adjusted omissions rejected. Parity stays 224 of 224. Required-fixture gate on `ee93cffde` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5284. Next investigate the repeated file and subprocess warnings in the offline logs.
 
