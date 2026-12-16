@@ -7,8 +7,10 @@
 //! `--headless`, and `--silhouette` runs so every pinned pixel and clock check
 //! stays unchanged.
 
+use crate::frame::slots::{OPTION_BUY, OPTION_DISBAND, OPTION_SELL};
+use crate::hud::{self, Cell, GOODS, Names};
 use crate::input::DRAG_SLOP;
-use crate::overlay::Painter;
+use crate::overlay::{self, Painter};
 use render::draw::Placed;
 use rondata::commands::Command;
 use rondata::recgame::Order;
@@ -37,6 +39,11 @@ pub const PING_DURATION_MS: u64 = 450;
 /// between `last` and current positions; larger jumps (teleports, garrison
 /// exits, slot reuse) snap cleanly to the current position.
 pub const MAX_INTERP_STEP: i32 = 1_536;
+
+/// Maximum interval between two left clicks to trigger select-all-of-type.
+pub const DOUBLE_CLICK_MS: u64 = 380;
+/// Maximum pixel drift between two clicks of a double-click.
+pub const DOUBLE_CLICK_SLOP: i32 = 8;
 
 /// Held directional pan keys.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -456,6 +463,256 @@ pub fn blend_placed(figures: &mut [Placed], last: &[Placed], alpha_mille: u16) {
     }
 }
 
+/// Content of a live HUD hover tooltip.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tooltip {
+    pub title: String,
+    pub cost_line: Option<String>,
+    pub affordable: bool,
+    pub anchor: hud::Rect,
+}
+
+fn option_title(option: i32) -> Option<&'static str> {
+    if let Some(label) = hud::page_label(option) {
+        return Some(label);
+    }
+    Some(match option {
+        OPTION_DISBAND => "DISBAND",
+        OPTION_SELL => "SELL RESOURCE",
+        OPTION_BUY => "BUY RESOURCE",
+        0x117 => "RENAME CITY",
+        0x1c => "ALARM",
+        0x1d => "ALL CLEAR",
+        0x33 => "GATHER POINT",
+        _ => return None,
+    })
+}
+
+/// Format non-zero resource costs (`[food, timber, wealth, knowledge, metal, oil]`).
+pub fn format_cost(cost: [i32; 6]) -> Option<String> {
+    let mut parts = Vec::new();
+    for (idx, &amount) in cost.iter().enumerate() {
+        if amount > 0 {
+            parts.push(format!("{} {}", GOODS[idx], amount));
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join("  "))
+}
+
+/// Build a hover tooltip when `hover` sits over a HUD bar [`Cell`].
+pub fn tooltip_for_hover(
+    hover: Option<(i32, i32)>,
+    cells: &[Cell],
+    names: &Names,
+    scene: &Scene,
+    sim: &sim::Sim,
+    player: sim::Player,
+) -> Option<Tooltip> {
+    let (hx, hy) = hover?;
+    let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
+    let mut title = if cell.slot.ty >= 0 {
+        names.of_type_index(cell.slot.ty)
+    } else {
+        option_title(cell.slot.option)?.to_string()
+    };
+    if cell.slot.disable != 0 {
+        title.push_str(" (LOCKED)");
+    }
+    let mut cost_line = None;
+    let mut affordable = true;
+    if cell.slot.ty >= 0
+        && let Some(tree_id) = names.tree_id_of_type_index(cell.slot.ty)
+    {
+        let price = sim.price_of(player, tree_id);
+        cost_line = format_cost(price);
+        if let Some(leader) = scene.leaders.iter().find(|l| l.who == player) {
+            affordable = price
+                .iter()
+                .enumerate()
+                .all(|(i, &c)| c <= 0 || leader.bucket[i] >= c);
+        }
+    }
+    Some(Tooltip {
+        title,
+        cost_line,
+        affordable,
+        anchor: cell.rect,
+    })
+}
+
+/// Paint a crisp tooltip box above `tip.anchor`, clamped inside `screen`.
+pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
+    let scale = hud::SCALE;
+    let cw = overlay::advance(scale);
+    let lh = overlay::line_height(scale);
+    let max_chars = tip
+        .title
+        .chars()
+        .count()
+        .max(tip.cost_line.as_ref().map_or(0, |s| s.chars().count())) as i32;
+    let rows = if tip.cost_line.is_some() { 2 } else { 1 };
+    let pad = 3 * scale;
+    let w = max_chars * cw + 2 * pad;
+    let h = rows * lh + 2 * pad;
+    let x = tip
+        .anchor
+        .x
+        .clamp(hud::MARGIN, (screen.0 - w - hud::MARGIN).max(hud::MARGIN));
+    let y = (tip.anchor.y - h - hud::MARGIN).max(hud::MARGIN);
+    p.rect(x, y, w, h, overlay::PANEL);
+    p.rect(x, y, w, scale, overlay::INK);
+    p.rect(x, y + h - scale, w, scale, overlay::INK);
+    p.text(x + pad, y + pad, &tip.title, scale, overlay::INK);
+    if let Some(cost) = &tip.cost_line {
+        let col = if tip.affordable {
+            [0.80, 0.94, 0.72]
+        } else {
+            [0.98, 0.42, 0.38]
+        };
+        p.text(x + pad, y + pad + lh, cost, scale, col);
+    }
+}
+
+/// Draw rally-point lines and diamond flags for selected own buildings.
+pub fn paint_rally_points(
+    p: &mut Painter,
+    selection: &[ObjId],
+    player: sim::Player,
+    sim: &sim::Sim,
+    terrain: &TerrainScene,
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) {
+    let col = [0.98, 0.85, 0.30];
+    for b in &sim.buildings {
+        if b.owner != player || b.gather.is_empty() {
+            continue;
+        }
+        let id = ObjId {
+            who: b.owner,
+            o: b.index,
+        };
+        if !selection.contains(&id) {
+            continue;
+        }
+        let mut prev = project(b.pos.x, b.pos.y, b.z);
+        for gp in &b.gather {
+            let z = terrain_height(terrain, gp.pos.x, gp.pos.y);
+            let next = project(gp.pos.x, gp.pos.y, z);
+            if let (Some(a), Some(c)) = (prev, next) {
+                p.line(a, c, 2, col);
+            }
+            if let Some((cx, cy)) = next {
+                let pts = [(cx, cy - 7), (cx + 9, cy), (cx, cy + 7), (cx - 9, cy)];
+                for k in 0..4 {
+                    p.line(pts[k], pts[(k + 1) % 4], 2, col);
+                }
+            }
+            prev = next;
+        }
+    }
+}
+
+/// Draw a centred Victory / Defeat banner when the match has ended.
+pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
+    let end = sim.leader_endgame(player);
+    let over = sim.game_over() || end.won || end.defeated_by >= 0;
+    if !over {
+        return;
+    }
+    let (headline, accent) = if end.won {
+        ("VICTORY", [0.98, 0.85, 0.30])
+    } else if end.defeated_by >= 0 {
+        ("DEFEAT", [0.98, 0.35, 0.32])
+    } else {
+        ("GAME OVER", overlay::INK)
+    };
+    let sub = format!("{}  -  ESC MENU  Q QUITS", hud::clock(sim.frame));
+    let scale = hud::SCALE;
+    let cw = overlay::advance(scale);
+    let lh = overlay::line_height(scale);
+    let w = (headline.len().max(sub.len()) as i32) * cw + 8 * scale;
+    let h = 2 * lh + 6 * scale;
+    let x = (screen.0 - w) / 2;
+    let y = hud::MARGIN + 3 * lh;
+    p.rect(x, y, w, h, overlay::PANEL);
+    p.rect(x, y, w, 2 * scale, accent);
+    p.rect(x, y + h - scale, w, scale, accent);
+    let hx = x + (w - headline.len() as i32 * cw) / 2;
+    let sx = x + (w - sub.len() as i32 * cw) / 2;
+    p.text(hx, y + 2 * scale, headline, scale, accent);
+    p.text(sx, y + 3 * scale + lh, &sub, scale, overlay::INK);
+}
+
+/// Tracks recent single left-clicks to recognise double-click select-all-of-type.
+#[derive(Clone, Debug, Default)]
+pub struct DoubleClick {
+    last: Option<(u64, (i32, i32), ObjId)>,
+}
+
+impl DoubleClick {
+    /// Record a clean single click at `(now_ms, pos)` that resulted in `selected`
+    /// (empty if nothing or multiple units selected). Returns `Some(obj)` when
+    /// it forms a double-click on the same unit.
+    pub fn record(
+        &mut self,
+        now_ms: u64,
+        pos: (i32, i32),
+        selected: Option<ObjId>,
+    ) -> Option<ObjId> {
+        let obj = selected?;
+        let hit = self.last.and_then(|(t, p, prev)| {
+            let close_time = now_ms.saturating_sub(t) <= DOUBLE_CLICK_MS;
+            let close_pos = (pos.0 - p.0).abs() <= DOUBLE_CLICK_SLOP
+                && (pos.1 - p.1).abs() <= DOUBLE_CLICK_SLOP;
+            (prev == obj && close_time && close_pos).then_some(obj)
+        });
+        if hit.is_some() {
+            self.last = None;
+        } else {
+            self.last = Some((now_ms, pos, obj));
+        }
+        hit
+    }
+
+    pub fn reset(&mut self) {
+        self.last = None;
+    }
+}
+
+/// Collect every own living unit of the same type as `anchor` whose screen
+/// projection lies inside `screen`, keeping `anchor` first.
+pub fn visible_same_type(
+    anchor: ObjId,
+    player: sim::Player,
+    scene: &Scene,
+    screen: (i32, i32),
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) -> Vec<ObjId> {
+    let Some(base) = scene
+        .units
+        .iter()
+        .find(|u| u.id == anchor && u.owner == player && u.health > 0)
+    else {
+        return Vec::new();
+    };
+    let Some(ty) = base.ty else {
+        return vec![anchor];
+    };
+    let mut out = vec![anchor];
+    for u in &scene.units {
+        if u.id == anchor || u.owner != player || u.health <= 0 || u.ty != Some(ty) {
+            continue;
+        }
+        if let Some((px, py)) = project(u.pos.x, u.pos.y, u.z)
+            && (0..screen.0).contains(&px)
+            && (0..screen.1).contains(&py)
+        {
+            out.push(u.id);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -673,6 +930,59 @@ mod tests {
         );
         let p = ping_for_order(&gp, &scene, &terrain, 1000).expect("gather ping");
         assert_eq!((p.x, p.y, p.z, p.kind), (192, 384, 50, PingKind::Gather));
+    }
+
+    #[test]
+    fn format_cost_omits_zero_goods_and_tooltip_paints_clamped() {
+        assert_eq!(format_cost([0; 6]), None);
+        assert_eq!(
+            format_cost([50, 0, 25, 0, 10, 0]).as_deref(),
+            Some("FOOD 50  WEALTH 25  METAL 10")
+        );
+        let tip = Tooltip {
+            title: "HOPLITE".into(),
+            cost_line: Some("FOOD 50  METAL 15".into()),
+            affordable: false,
+            anchor: hud::Rect {
+                x: 1850,
+                y: 950,
+                w: 48,
+                h: 48,
+            },
+        };
+        let mut p = Painter::new((1920, 1080));
+        paint_tooltip(&mut p, &tip, (1920, 1080));
+        assert!(!p.pos.is_empty());
+        assert!(
+            p.pos
+                .iter()
+                .all(|pt| (-1.0..=1.0).contains(&pt[0]) && (-1.0..=1.0).contains(&pt[1])),
+            "tooltip clamped inside viewport"
+        );
+    }
+
+    #[test]
+    fn double_click_recognizes_rapid_repeat_on_same_unit() {
+        let mut dc = DoubleClick::default();
+        let a = ObjId { who: 0, o: 5 };
+        let b = ObjId { who: 0, o: 6 };
+        assert_eq!(dc.record(100, (500, 400), Some(a)), None);
+        assert_eq!(dc.record(300, (504, 402), Some(a)), Some(a));
+        assert_eq!(dc.record(400, (504, 402), Some(a)), None);
+        assert_eq!(dc.record(900, (504, 402), Some(a)), None);
+        assert_eq!(dc.record(1000, (504, 402), Some(b)), None);
+    }
+
+    #[test]
+    fn endgame_banner_paints_only_when_game_ended() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 1);
+        let mut p = Painter::new((1920, 1080));
+        paint_endgame(&mut p, &sim, 0, (1920, 1080));
+        assert!(p.pos.is_empty(), "silent while match is live");
+
+        sim.victory(0, 1);
+        paint_endgame(&mut p, &sim, 0, (1920, 1080));
+        assert!(!p.pos.is_empty(), "victory banner painted once won");
     }
 
     #[test]

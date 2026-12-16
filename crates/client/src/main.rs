@@ -512,10 +512,29 @@ fn build_live(
             hud::paint_ghost(&mut p, &g, input.player, &project);
         }
         if let Some(live) = live {
+            playfeel::paint_rally_points(
+                &mut p,
+                &input.selection,
+                input.player,
+                world.runner.sim(),
+                &terrain,
+                &project,
+            );
             playfeel::paint_pings(&mut p, live.pings, live.now_ms, &project);
             if let Some(m) = live.marquee {
                 playfeel::paint_marquee(&mut p, m);
             }
+            if let Some(tip) = playfeel::tooltip_for_hover(
+                input.hover,
+                &cells,
+                &world.names,
+                &scene,
+                world.runner.sim(),
+                input.player,
+            ) {
+                playfeel::paint_tooltip(&mut p, &tip, screen);
+            }
+            playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
         }
         overlay.0.extend(p.pos);
         overlay.1.extend(p.col);
@@ -960,6 +979,8 @@ struct App {
     feel: playfeel::CameraFeel,
     /// Transient ground order confirmation pulses.
     order_pings: Vec<playfeel::OrderPing>,
+    /// Double-click tracker for select-all-visible-same-type.
+    double_click: playfeel::DoubleClick,
 }
 
 impl App {
@@ -1119,8 +1140,17 @@ impl App {
             // Escape cancels, or opens the menu (item 4696, §40); Q quits.
             Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
             // Q is the keymap's `OPTION_INFINITE` for a building selection
-            // (item 4868); otherwise it quits.
-            Key::Character(c) if c.as_str() == "q" && !self.input.building => el.exit(),
+            // (item 4868); otherwise it quits from the menu, when paused/ended,
+            // or in viewer mode (avoiding accidental mid-battle quits).
+            Key::Character(c)
+                if c.as_str() == "q"
+                    && !self.input.building
+                    && (self.input.menu
+                        || !self.playing
+                        || self.world.runner.sim().game_over()) =>
+            {
+                el.exit()
+            }
             // Delete is the keymap's `OPTION_DISBAND` (item 4868).
             Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
             Key::Named(NamedKey::Space) => self.playing = !self.playing,
@@ -1190,6 +1220,13 @@ impl App {
             cells: &cells,
             bar: frame::bar_laid(&self.world, self.input.player),
         };
+        let is_plain_press = matches!(ev, input::Event::Press { .. })
+            && !self.input.mods.shift
+            && !self.input.mods.ctrl;
+        let press_pos = match ev {
+            input::Event::Press { x, y } => Some((x, y)),
+            _ => None,
+        };
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,
@@ -1200,8 +1237,40 @@ impl App {
             },
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
+        let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
+        if order.is_none() && is_plain_press {
+            let single_unit = (!self.input.building && self.input.selection.len() == 1)
+                .then(|| self.input.selection[0]);
+            if let Some(pos) = press_pos
+                && let Some(anchor) = self.double_click.record(now, pos, single_unit)
+            {
+                let m = self.camera.to_screen_matrix();
+                let project = |x: i32, y: i32, z: i32| {
+                    let a = render::camera::world_to_screen(
+                        &m,
+                        &pinned_screen(),
+                        x,
+                        y,
+                        z,
+                        Some(screen),
+                    );
+                    (!a.off_screen).then_some((a.x, a.y))
+                };
+                let all = playfeel::visible_same_type(
+                    anchor,
+                    self.input.player,
+                    &scene,
+                    screen,
+                    &project,
+                );
+                if all.len() > 1 {
+                    self.input.selection = all;
+                }
+            }
+        } else {
+            self.double_click.reset();
+        }
         if let Some(order) = order {
-            let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
             if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
                 self.order_pings.push(ping);
             }
@@ -1800,6 +1869,7 @@ fn main() {
             opened: from_page,
             feel: playfeel::CameraFeel::default(),
             order_pings: Vec::new(),
+            double_click: playfeel::DoubleClick::default(),
         };
         if let Err(e) = el.run_app(&mut app) {
             eprintln!("client: {e}");
