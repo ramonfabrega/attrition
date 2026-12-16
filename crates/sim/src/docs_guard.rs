@@ -114,8 +114,10 @@ const ITEM_LINES: usize = 8;
 /// the count moved with the batteries and not with what the bound is for,
 /// which is prose. The tranche of 2026-12-13 stood at 36 of 36 with three
 /// batteries open and a fourth declared for the next. The section's bytes
-/// stay under the ceiling every section has.
-const HANDOFF_LINES: usize = 32;
+/// stay under the ceiling every section has. 33 since the pass of
+/// 2026-12-16 (entry 189 §4): the client's track took a line of its own,
+/// `Play:`, the first new scoreboard line since the bound was set.
+const HANDOFF_LINES: usize = 33;
 
 /// A held-out battery's scoreboard line: `Parity held out, closed: …` and
 /// one `Parity held out, <ordinal>: …` an open battery. Parsed by
