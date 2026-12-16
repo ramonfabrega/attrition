@@ -71,6 +71,7 @@ impl Sim {
     ///   more tick up to 32 frames after walking out — and, symmetrically,
     ///   takes nothing for up to 32 frames after walking in.
     pub fn tick(&mut self) -> Vec<Tick> {
+        self.probe_5274("tick-head");
         self.in_play = true;
         self.sync_hero_index();
         self.sync_wonder_index();
