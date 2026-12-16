@@ -771,6 +771,8 @@ struct LeadersPrecomp {
     reg_buildings: [Vec<(usize, u16)>; LEADER_SLOTS],
     /// `[barracks, stable, combat, factory, dock, air]` armed unit counts.
     trained: [[i64; 6]; LEADER_SLOTS],
+    /// Live scholar-summoned militia captains per leader (`scholar_militia`).
+    scholar_militia: [i32; LEADER_SLOTS],
 }
 
 /// An `Array<T>`'s or a `SimpleArray<int>`'s walk: the length, and with
@@ -1032,6 +1034,20 @@ impl Sim {
             }
         }
 
+        let mut scholar_militia = [0i32; LEADER_SLOTS];
+        for u in &self.units {
+            let w = usize::from(u.owner);
+            if w < LEADER_SLOTS
+                && u.alive()
+                && u.captain
+                && !u.decoy
+                && (0x42..=0x44).contains(&u.type_index)
+                && matches!(u.rare, 0x34 | 0x35)
+            {
+                scholar_militia[w] += 1;
+            }
+        }
+
         LeadersPrecomp {
             bases,
             teams,
@@ -1042,6 +1058,7 @@ impl Sim {
             num_buildings,
             reg_buildings,
             trained,
+            scholar_militia,
         }
     }
 
@@ -1833,11 +1850,9 @@ impl Sim {
             "forts_built" => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_forts_built(who))))
             }
-            "scholar_militia" => sink.leaf_scalar(
-                name,
-                width,
-                Some(i64::from(self.leader_scholar_militia(who))),
-            ),
+            "scholar_militia" => {
+                sink.leaf_scalar(name, width, Some(i64::from(pre.scholar_militia[w])))
+            }
             "supply_mark" => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_supply_mark(who))))
             }

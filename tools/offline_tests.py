@@ -145,50 +145,109 @@ NOT_RUN = {
 # processes. Together they occupied about half of the single-worker run.
 PROCESS_SUITES = {'test_isolated_tests', 'test_memcap', 'test_mutate', 'test_waitrun'}
 
+# Suites with multi-second subprocess/timer tests dispatched solo first under
+# `--jobs > 2` so no worker accumulates a long serial tail.
+HEAVY_SUITES = PROCESS_SUITES | {
+    'test_viadriver', 'test_waitwin', 'test_unattended_capture',
+    'test_release_gate', 'test_disk', 'test_census', 'test_pass_takes',
+    'test_lane_lock', 'test_sweep_gen', 'test_driver_watch',
+}
+
 
 def run_modules(names):
     timing = ['--durations', '10'] if hasattr(unittest.TestResult, 'addDuration') else []
     return unittest.main(module=None, argv=[sys.argv[0], *timing, *names], verbosity=2, exit=False).result
 
 
-def run_two_workers():
+def run_workers(jobs):
+    from concurrent.futures import ThreadPoolExecutor
     start = time.monotonic()
+    process = [name for name in SUITES if name in PROCESS_SUITES]
+    other = [name for name in SUITES if name not in PROCESS_SUITES]
+    if jobs == 2:
+        batches = [b for b in (other, process) if b]
+    else:
+        heavy = [name for name in SUITES if name in HEAVY_SUITES]
+        light = [name for name in SUITES if name not in HEAVY_SUITES]
+        batches = [[name] for name in heavy]
+        for i in range(0, len(light), 4):
+            batches.append(light[i:i + 4])
+    if len(batches) <= 1:
+        return int(not run_modules(batches[0] if batches else ()).wasSuccessful())
+    if jobs == 2:
+        fg, bg = batches[0], batches[1:]
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'worker.json'
+            with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as log:
+                with subprocess.Popen(
+                    [sys.executable, __file__, '--worker-summary', str(summary), *bg[0]],
+                    stdout=log, stderr=subprocess.STDOUT,
+                ) as worker:
+                    try:
+                        res = run_modules(fg)
+                        code = worker.wait()
+                    finally:
+                        if worker.poll() is None:
+                            worker.terminate()
+                        worker.wait()
+                        log.seek(0)
+                        shutil.copyfileobj(log, sys.stderr)
+            if code:
+                return code
+            counts = json.loads(summary.read_text())
+            print(f"Offline tests: {res.testsRun + counts['ran']} ran in {time.monotonic() - start:.2f}s "
+                  f"with two workers, {len(res.skipped) + counts['skipped']} skipped", flush=True)
+            return int(not res.wasSuccessful())
     with tempfile.TemporaryDirectory() as directory:
-        summary = Path(directory) / 'worker.json'
-        # Keep unittest's multi-line tracebacks intact. The foreground's
-        # output is live and the process worker's complete log follows it.
-        with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as log:
-            with subprocess.Popen([sys.executable, __file__, '--process-worker', str(summary)],
-                                  stdout=log, stderr=subprocess.STDOUT) as worker:
-                try:
-                    other = run_modules([name for name in SUITES if name not in PROCESS_SUITES])
-                    code = worker.wait()
-                finally:
-                    if worker.poll() is None:
-                        worker.terminate()
-                    worker.wait()
-                    log.seek(0)
-                    shutil.copyfileobj(log, sys.stderr)
-        if code:
-            return code
-        counts = json.loads(summary.read_text())
-        print(f"Offline tests: {other.testsRun + counts['ran']} ran in {time.monotonic() - start:.2f}s "
-              f"with two workers, {len(other.skipped) + counts['skipped']} skipped", flush=True)
-        return int(not other.wasSuccessful())
+        def run_batch(item):
+            idx, names = item
+            summary = Path(directory) / f'worker-{idx}.json'
+            log = Path(directory) / f'worker-{idx}.log'
+            with log.open('w', encoding='utf-8', errors='replace') as out:
+                proc = subprocess.run(
+                    [sys.executable, __file__, '--worker-summary', str(summary), *names],
+                    stdout=out, stderr=subprocess.STDOUT)
+            return proc.returncode, summary, log
+
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            results = list(pool.map(run_batch, enumerate(batches)))
+        failed = False
+        total_ran = 0
+        total_skipped = 0
+        for code, summary, log in results:
+            sys.stderr.write(log.read_text(encoding='utf-8', errors='replace'))
+            if code:
+                failed = True
+            elif summary.is_file():
+                counts = json.loads(summary.read_text())
+                total_ran += counts['ran']
+                total_skipped += counts['skipped']
+        if failed:
+            return 1
+        print(f"Offline tests: {total_ran} ran in {time.monotonic() - start:.2f}s "
+              f"with {jobs} workers, {total_skipped} skipped", flush=True)
+        return 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--jobs', type=int, choices=(1, 2), default=1)
+    parser.add_argument('--jobs', type=int, choices=range(1, 9), default=1)
     parser.add_argument('--process-worker', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--worker-summary', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('suites', nargs='*', help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.process_worker:
         result = run_modules([name for name in SUITES if name in PROCESS_SUITES])
         with args.process_worker.open('x') as summary:
             json.dump(dict(ran=result.testsRun, skipped=len(result.skipped)), summary)
         return int(not result.wasSuccessful())
-    if args.jobs == 2:
-        return run_two_workers()
+    if args.worker_summary:
+        result = run_modules(args.suites)
+        with args.worker_summary.open('x') as summary:
+            json.dump(dict(ran=result.testsRun, skipped=len(result.skipped)), summary)
+        return int(not result.wasSuccessful())
+    if args.jobs > 1:
+        return run_workers(args.jobs)
     return int(not run_modules(SUITES).wasSuccessful())
 
 

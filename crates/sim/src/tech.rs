@@ -459,6 +459,10 @@ pub struct Roles {
     /// `REPUBLIC_COMMERCE_BONUS` to every capped good (`docs/AI.md` §72).
     /// A row the tree does not know is not held.
     pub republic_preq: [Option<TypeId>; 3],
+    /// Cached `TypeId` of `"Aircraft Carrier"` (`orders/moving.rs`), valid when
+    /// `aircraft_carrier_len == types.len() && aircraft_carrier_len > 0`.
+    pub aircraft_carrier: Option<TypeId>,
+    pub aircraft_carrier_len: usize,
     /// `DESPOTISM_1`–`DESPOTISM_3`' prerequisites, in level order —
     /// bonuses 110–112 (`0x31a`–`0x31c` off `BASE_BONUSTYPES`), each
     /// **Despotism** in the shipped file. `get_cost`'s military-line tail

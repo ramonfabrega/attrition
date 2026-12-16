@@ -314,9 +314,38 @@ impl<'a> Block<'a> {
     /// Building the index does not count as reading every field.
     #[cfg(test)]
     pub(crate) fn indexed_fields(&self) -> IndexedFields<'a> {
-        let mut values = std::collections::HashMap::<_, Vec<_>>::new();
-        for (key, value) in self.fields_raw() {
-            values.entry(key).or_default().push(value);
+        self.ensure();
+        let n = self.node();
+        let arena = self.log.arena.borrow();
+        let start = n.fields_at as usize;
+        let end = (n.fields_at + n.fields_len) as usize;
+        let mut values: std::collections::HashMap<&'a str, FieldVals<'a>, FieldBuildHasher> =
+            std::collections::HashMap::with_capacity_and_hasher(
+                (end - start).min(256),
+                FieldBuildHasher::default(),
+            );
+        let mut idx = start;
+        while idx < end {
+            let chunk = &arena.fields.chunks[idx / CHUNK];
+            let lo = idx % CHUNK;
+            let hi = (end - idx).min(CHUNK - lo) + lo;
+            for &f in &chunk[lo..hi] {
+                let key = self.log.slice(f.key_at, f.key_len);
+                let val = self.log.slice(f.val_at, f.val_len);
+                match values.entry(key) {
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert(FieldVals::One(val));
+                    }
+                    std::collections::hash_map::Entry::Occupied(mut e) => match e.get_mut() {
+                        FieldVals::One(first) => {
+                            let first = *first;
+                            *e.get_mut() = FieldVals::Many(vec![first, val]);
+                        }
+                        FieldVals::Many(vs) => vs.push(val),
+                    },
+                }
+            }
+            idx += hi - lo;
         }
         IndexedFields {
             block: *self,
@@ -355,17 +384,28 @@ impl<'a> Block<'a> {
         self.ensure();
         let n = self.node();
         let want = key.as_bytes();
+        let wlen = want.len();
         let text = self.log.text.as_bytes();
         let arena = self.log.arena.borrow();
-        for i in n.fields_at as usize..(n.fields_at + n.fields_len) as usize {
-            let field = arena.fields.get(i);
-            let at = field.key_at as usize;
-            if field.key_len as usize == want.len()
-                && text[at..at + want.len()] == *want
-                && !f(field)
-            {
-                return;
+        let mut idx = n.fields_at as usize;
+        let end = (n.fields_at + n.fields_len) as usize;
+        while idx < end {
+            let chunk = &arena.fields.chunks[idx / CHUNK];
+            let lo = idx % CHUNK;
+            let hi = (end - idx).min(CHUNK - lo) + lo;
+            for &field in &chunk[lo..hi] {
+                if field.key_len as usize == wlen {
+                    let at = field.key_at as usize;
+                    let matches = wlen == 0
+                        || (text[at] == want[0]
+                            && text[at + wlen - 1] == want[wlen - 1]
+                            && text[at..at + wlen] == *want);
+                    if matches && !f(field) {
+                        return;
+                    }
+                }
             }
+            idx += hi - lo;
         }
     }
 
@@ -383,7 +423,7 @@ impl<'a> Block<'a> {
 
     /// The first value under `key`, parsed as an integer.
     pub fn int(&self, key: &str) -> Option<i64> {
-        self.get(key)?.trim().parse().ok()
+        parse_i64_fast(self.get(key)?)
     }
 
     /// Every value under `key`, in order — the array-constant shape.
@@ -427,21 +467,105 @@ impl<'a> Block<'a> {
 }
 
 #[cfg(test)]
+#[derive(Default)]
+struct FieldHasher(u64);
+
+#[cfg(test)]
+impl std::hash::Hasher for FieldHasher {
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut h = self.0;
+        let (chunks, rem) = bytes.as_chunks::<8>();
+        for &chunk in chunks {
+            let word = u64::from_ne_bytes(chunk);
+            h = (h.rotate_left(5) ^ word).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+        if !rem.is_empty() {
+            let mut tail = 0u64;
+            for (i, &b) in rem.iter().enumerate() {
+                tail |= u64::from(b) << (i * 8);
+            }
+            h = (h.rotate_left(5) ^ tail).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+        self.0 = h;
+    }
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
+#[cfg(test)]
+type FieldBuildHasher = std::hash::BuildHasherDefault<FieldHasher>;
+
+#[cfg(test)]
+enum FieldVals<'a> {
+    One(&'a str),
+    Many(Vec<&'a str>),
+}
+
+#[cfg(test)]
 pub(crate) struct IndexedFields<'a> {
     block: Block<'a>,
-    values: std::collections::HashMap<&'a str, Vec<&'a str>>,
+    values: std::collections::HashMap<&'a str, FieldVals<'a>, FieldBuildHasher>,
 }
 
 #[cfg(test)]
 impl<'a> IndexedFields<'a> {
     pub(crate) fn all(&self, key: &str) -> &[&'a str] {
         reads::note(self.block.log, self.block.node, key);
-        self.values.get(key).map_or(&[], Vec::as_slice)
+        match self.values.get(key) {
+            Some(FieldVals::One(v)) => std::slice::from_ref(v),
+            Some(FieldVals::Many(vs)) => vs.as_slice(),
+            None => &[],
+        }
     }
 
     pub(crate) fn get(&self, key: &str) -> Option<&'a str> {
         self.all(key).first().copied()
     }
+}
+
+/// Fast ASCII whitespace-trimming `i64` parser; falls back to `str::trim().parse()`
+/// for non-ASCII whitespace, leading `+`, or large-width edge cases.
+#[inline]
+pub(crate) fn parse_i64_fast(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    let mut i = 0;
+    let mut j = b.len();
+    while i < j && matches!(b[i], b' ' | b'\t' | b'\r' | b'\n') {
+        i += 1;
+    }
+    while j > i && matches!(b[j - 1], b' ' | b'\t' | b'\r' | b'\n') {
+        j -= 1;
+    }
+    if i == j {
+        return None;
+    }
+    if b[i] >= 0x80 || b[j - 1] >= 0x80 || b[i] == b'+' {
+        return s.trim().parse().ok();
+    }
+    let neg = b[i] == b'-';
+    if neg {
+        i += 1;
+        if i == j {
+            return None;
+        }
+    }
+    if j - i > 18 {
+        return s.trim().parse().ok();
+    }
+    let mut acc = 0i64;
+    while i < j {
+        let d = b[i].wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        acc = acc * 10 + i64::from(d);
+        i += 1;
+    }
+    Some(if neg { -acc } else { acc })
 }
 
 /// **The read recorder** — which keys of which blocks a parse actually
@@ -685,6 +809,65 @@ struct Arena {
     roots: Vec<u32>,
 }
 
+/// Bounded per-thread pool of chunk slabs for [`Arena`]. Reusing up to 2 chunks
+/// per slab avoids allocating and unmapping ~3.1 MiB of zeroed pages on every
+/// per-frame `Log::parse_eager` call under `MallocLargeCache=0`.
+struct ChunkPool {
+    nodes: Vec<Box<[Node]>>,
+    fields: Vec<Box<[Field]>>,
+    kids: Vec<Box<[u32]>>,
+}
+
+impl ChunkPool {
+    const fn new() -> Self {
+        Self {
+            nodes: Vec::new(),
+            fields: Vec::new(),
+            kids: Vec::new(),
+        }
+    }
+}
+
+thread_local! {
+    static ARENA_POOL: RefCell<ChunkPool> = const { RefCell::new(ChunkPool::new()) };
+}
+
+impl Arena {
+    fn from_pool() -> Self {
+        ARENA_POOL.with(|pool| {
+            let mut p = pool.borrow_mut();
+            let mut arena = Arena::default();
+            arena.nodes.chunks.append(&mut p.nodes);
+            arena.fields.chunks.append(&mut p.fields);
+            arena.kids.chunks.append(&mut p.kids);
+            arena
+        })
+    }
+}
+
+impl Drop for Arena {
+    fn drop(&mut self) {
+        let _ = ARENA_POOL.try_with(|pool| {
+            let mut p = pool.borrow_mut();
+            for c in self.nodes.chunks.drain(..) {
+                if p.nodes.len() < 2 {
+                    p.nodes.push(c);
+                }
+            }
+            for c in self.fields.chunks.drain(..) {
+                if p.fields.len() < 4 {
+                    p.fields.push(c);
+                }
+            }
+            for c in self.kids.chunks.drain(..) {
+                if p.kids.len() < 2 {
+                    p.kids.push(c);
+                }
+            }
+        });
+    }
+}
+
 impl<'a> Log<'a> {
     fn slice(&self, at: u32, len: u32) -> &'a str {
         &self.text[at as usize..(at + len) as usize]
@@ -744,7 +927,8 @@ impl<'a> Log<'a> {
         );
         let mut log = Log {
             text,
-            ..Log::default()
+            preamble: Vec::new(),
+            arena: RefCell::new(Arena::from_pool()),
         };
         fill(
             &mut log.arena.borrow_mut(),
@@ -769,7 +953,8 @@ impl<'a> Log<'a> {
         );
         let mut log = Log {
             text,
-            ..Log::default()
+            preamble: Vec::new(),
+            arena: RefCell::new(Arena::from_pool()),
         };
         fill(
             &mut log.arena.borrow_mut(),
@@ -912,6 +1097,7 @@ fn is_space(b: u8) -> bool {
 }
 
 /// One line of a dump, cut the way both passes want it.
+#[cfg(test)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Line<'a> {
     /// The line as `str::lines` yields it — what a span's offset is taken
@@ -927,6 +1113,7 @@ struct Line<'a> {
     ascii: bool,
 }
 
+#[cfg(test)]
 impl<'a> Line<'a> {
     /// `(key, value)`: the first token and the rest, the rest less its
     /// leading whitespace. The empty value is cut from the text's own tail
@@ -962,10 +1149,12 @@ impl<'a> Line<'a> {
 /// the byte and any other goes to the trims it always had, so a line
 /// reads exactly as it did — `reference_line` is the old cut, kept for the
 /// test that holds this one to it on every line of a capture.
+#[cfg(test)]
 struct Lines<'a> {
     rest: &'a str,
 }
 
+#[cfg(test)]
 impl<'a> Iterator for Lines<'a> {
     type Item = Line<'a>;
 
@@ -1080,6 +1269,130 @@ fn reference_lines(region: &str) -> Vec<(Line<'_>, (&str, &str))> {
 /// node the first pass indexed rather than duplicate it. With `lazy`, the
 /// pass stops reading at the first `FRAME` child of the top-level block
 /// and **indexes** the rest; it answers whether it did.
+/// Byte-offset view of one non-blank line in `region`: identical to [`Line`]
+/// without cutting UTF-8 `&str` slices on the hot ASCII path.
+#[derive(Clone, Copy)]
+struct ByteLine {
+    line_start: usize,
+    indent: usize,
+    text_start: usize,
+    text_end: usize,
+    ascii: bool,
+}
+
+#[inline]
+fn next_byte_line(region: &str, bytes: &[u8], pos: &mut usize) -> Option<ByteLine> {
+    let len = bytes.len();
+    loop {
+        let line_start = *pos;
+        if line_start >= len {
+            return None;
+        }
+        let mut p = line_start;
+        while p < len && bytes[p] == b' ' {
+            p += 1;
+        }
+        let indent = p - line_start;
+        let mut end = p;
+        let mut high = 0u8;
+        const ONES: u64 = 0x0101_0101_0101_0101;
+        const TOPS: u64 = 0x8080_8080_8080_8080;
+        while end + 8 <= len {
+            let word = u64::from_le_bytes([
+                bytes[end],
+                bytes[end + 1],
+                bytes[end + 2],
+                bytes[end + 3],
+                bytes[end + 4],
+                bytes[end + 5],
+                bytes[end + 6],
+                bytes[end + 7],
+            ]);
+            let x = word ^ (ONES * u64::from(b'\n'));
+            let hit = x.wrapping_sub(ONES) & !x & TOPS;
+            if hit != 0 {
+                let n = (hit.trailing_zeros() / 8) as usize;
+                let before = word & ((1u64 << (8 * n)) - 1);
+                high |= u8::from(before & TOPS != 0) << 7;
+                end += n;
+                break;
+            }
+            high |= u8::from(word & TOPS != 0) << 7;
+            end += 8;
+        }
+        while end < len && bytes[end] != b'\n' {
+            high |= bytes[end];
+            end += 1;
+        }
+        let ended = end < len;
+        *pos = if ended { end + 1 } else { end };
+        let mut stop = end;
+        if ended && stop > line_start && bytes[stop - 1] == b'\r' {
+            stop -= 1;
+        }
+        if stop <= p {
+            continue;
+        }
+        let ascii = high < 0x80;
+        let text_end = if ascii {
+            let mut last = stop;
+            while last > p && is_space(bytes[last - 1]) {
+                last -= 1;
+            }
+            last
+        } else {
+            p + region[p..stop].trim_end().len()
+        };
+        return Some(ByteLine {
+            line_start,
+            indent,
+            text_start: p,
+            text_end,
+            ascii,
+        });
+    }
+}
+
+#[inline]
+fn field_spans(
+    region: &str,
+    bytes: &[u8],
+    base: u32,
+    text_start: usize,
+    text_end: usize,
+    ascii: bool,
+) -> (Field, usize, usize, usize, usize) {
+    let text_bytes = &bytes[text_start..text_end];
+    let (key_len, val_start, val_len) = match text_bytes.iter().position(|&b| b == b' ') {
+        None => (text_bytes.len(), text_end, 0),
+        Some(sp) => {
+            let after = text_start + sp + 1;
+            let vs = if ascii {
+                let mut q = after;
+                while q < text_end && is_space(bytes[q]) {
+                    q += 1;
+                }
+                q
+            } else {
+                text_end - region[after..text_end].trim_start().len()
+            };
+            (sp, vs, text_end - vs)
+        }
+    };
+    (
+        Field {
+            key_at: base + text_start as u32,
+            key_len: key_len as u32,
+            val_at: base + val_start as u32,
+            val_len: val_len as u32,
+        },
+        text_start,
+        text_start + key_len,
+        val_start,
+        val_start + val_len,
+    )
+}
+
 fn fill<'a>(
     arena: &mut Arena,
     mut preamble: Option<&mut Vec<(&'a str, &'a str)>>,
@@ -1090,10 +1403,7 @@ fn fill<'a>(
 ) -> bool {
     {
         let log = &mut *arena;
-        let base_ptr = region.as_ptr() as usize;
-        // Every slice below is cut from `region`, so its offset is the
-        // difference of the two pointers plus where the region begins.
-        let off = |s: &str| base + (s.as_ptr() as usize - base_ptr) as u32;
+        let bytes = region.as_bytes();
 
         // The open-block stack, innermost last, indents strictly
         // increasing. A block leaves it when something at its own indent or
@@ -1116,15 +1426,17 @@ fn fill<'a>(
         // still worth offering.
         let mut split = false;
         let mut try_lazy = lazy;
-        let mut lines = Lines { rest: region };
-        while let Some(cut) = lines.next() {
-            let Line {
-                line,
+        let mut pos = 0usize;
+        while let Some(cut) = next_byte_line(region, bytes, &mut pos) {
+            let ByteLine {
+                line_start,
                 indent,
-                text: trimmed,
-                ..
+                text_start,
+                text_end,
+                ascii,
             } = cut;
-            if let Some(name) = trimmed.strip_prefix("BEGIN ") {
+            let text_bytes = &bytes[text_start..text_end];
+            if text_bytes.starts_with(b"BEGIN ") {
                 if let Some(t) = trailing.take() {
                     commit(log, &mut stack, &mut pool, t);
                 }
@@ -1132,49 +1444,51 @@ fn fill<'a>(
                     let o = stack.pop().expect("just checked");
                     commit(log, &mut stack, &mut pool, o);
                 }
-                // **The lazy split** (item 260). A capture's frames are all
-                // children of one block, and a test reads one of them; the
-                // first `FRAME` child is therefore where reading stops and
-                // indexing begins. The rest of the file is walked below
-                // without a field being stored — each child of the open
-                // block becomes a node holding nothing but its name and the
-                // byte range of its own text, which `Block::ensure` reads
-                // when someone asks it for something.
-                if try_lazy
-                    && stack.len() == 1
-                    && indent > 0
-                    && name.trim_start().starts_with("FRAME ")
-                {
-                    // The `BEGIN` line just read is the first span's, so
-                    // the index picks up from it rather than after it.
-                    let rest = &region[(off(line) - base) as usize..];
-                    if let Some(stop) = index_tail(log, &mut stack, off, rest, indent) {
-                        split = true;
-                        // The index reads to the end unless a line closes
-                        // the parent; the eager pass picks up there.
-                        lines = Lines {
-                            rest: &region[(stop - base) as usize..],
-                        };
-                        continue;
+                let name_raw_start = text_start + 6;
+                // **The lazy split** (item 260).
+                if try_lazy && stack.len() == 1 && indent > 0 {
+                    let ns = if ascii {
+                        let mut q = name_raw_start;
+                        while q < text_end && is_space(bytes[q]) {
+                            q += 1;
+                        }
+                        q
+                    } else {
+                        text_end - region[name_raw_start..text_end].trim_start().len()
+                    };
+                    if bytes[ns..text_end].starts_with(b"FRAME ") {
+                        if let Some(stop) =
+                            index_tail(log, &mut stack, base, region, line_start, indent)
+                        {
+                            split = true;
+                            pos = (stop - base) as usize;
+                            continue;
+                        }
+                        try_lazy = false;
                     }
-                    // The tail is a shape the index cannot model, so it is
-                    // read eagerly — and never offered again. Asking at
-                    // every later `FRAME` rescans the rest of the file once
-                    // per frame, which is the file squared: a first draft
-                    // did exactly that and got 34 tests done in the 220 s
-                    // the whole suite used to take.
-                    try_lazy = false;
                 }
-                let name = name.trim();
+                let (name_start, name_end) = if ascii {
+                    let mut ns = name_raw_start;
+                    while ns < text_end && is_space(bytes[ns]) {
+                        ns += 1;
+                    }
+                    let mut ne = text_end;
+                    while ne > ns && is_space(bytes[ne - 1]) {
+                        ne -= 1;
+                    }
+                    (ns, ne)
+                } else {
+                    let trimmed = region[name_raw_start..text_end].trim();
+                    let ns = trimmed.as_ptr() as usize - region.as_ptr() as usize;
+                    (ns, ns + trimmed.len())
+                };
                 let node = match first.take() {
-                    // The region's own block already has a node: the pass
-                    // that indexed it made one.
                     Some(id) => id,
                     None => {
                         let id = log.nodes.len() as u32;
                         log.nodes.push(Node {
-                            name_at: off(name),
-                            name_len: name.len() as u32,
+                            name_at: base + name_start as u32,
+                            name_len: (name_end - name_start) as u32,
                             indent: indent as u32,
                             ..Node::default()
                         });
@@ -1186,41 +1500,8 @@ fn fill<'a>(
                 o.node = node;
                 stack.push(o);
             } else {
-                let (key, value) = cut.key_value();
-                let field = Field {
-                    key_at: off(key),
-                    key_len: key.len() as u32,
-                    val_at: off(value),
-                    val_len: value.len() as u32,
-                };
-                // Nothing writes `END` — `Log::end` emits only for a non-empty
-                // name and the order writers all pass the empty string
-                // (`docs/ORDERS.md` §11.1, second reading R7 L5) — so
-                // indentation is the only thing that closes a block, and a
-                // field one level deeper than a `BEGIN` belongs to it.
-                //
-                // **The writers are not consistent, and one shape is
-                // genuinely ambiguous.** A field at *exactly* an open block's
-                // own indent occurs in two forms that indentation cannot tell
-                // apart:
-                //
-                //   BEGIN LEADERDATA   (1)      BEGIN TARGETORDER  (4)
-                //    who 0             (2)       BEGIN UNITORDER   (5)
-                //   leader_flags …     (1)        flags 0          (6)
-                //                                ox 2001           (5)
-                //
-                // `leader_flags` is written *before* the `LEADERDATA` it
-                // describes (so the block it just closed is the wrong home —
-                // `records` re-zips those by position); `ox` belongs to
-                // `TARGETORDER`, the *parent* of the `UNITORDER` it follows.
-                // Both are one line at the open block's own indent.
-                //
-                // So the ambiguous field is recorded on **both** candidates:
-                // the enclosing block the indent rule gives, and the block it
-                // just closed. Every reader then finds it where it expects,
-                // and the cost is one duplicated field on a block that will
-                // not be asked for it. A field *shallower* than the open
-                // block is not ambiguous and only closes.
+                let (field, ks, ke, vs, ve) =
+                    field_spans(region, bytes, base, text_start, text_end, ascii);
                 if trailing.as_ref().is_some_and(|t| t.indent != indent) {
                     let t = trailing.take().expect("just checked");
                     commit(log, &mut stack, &mut pool, t);
@@ -1242,7 +1523,7 @@ fn fill<'a>(
                     Some(top) => top.fields.push(field),
                     None => {
                         if let Some(p) = preamble.as_deref_mut() {
-                            p.push((key, value));
+                            p.push((&region[ks..ke], &region[vs..ve]));
                         }
                     }
                 }
@@ -1263,77 +1544,93 @@ fn fill<'a>(
 /// the byte range of its own text — and nothing else, so a 1.3 GB capture
 /// whose frames nobody opens costs a few thousand nodes instead of
 /// seventy-six million fields (item 260).
-///
-/// A span runs from its own `BEGIN` line to the next line at or above the
-/// children's indent that opens one, so the trailing fields the writers put
-/// at a block's *own* indent — `leader_flags` and its kind — fall inside the
-/// span they belong to, exactly as the eager pass attributes them. The same
-/// fields belong to the **parent** as well, and those are the only ones this
-/// records.
-///
-/// Answers `false`, having changed nothing, if the tail does anything the
-/// index cannot model — a line shallower than the children, or a block
-/// opened after a field has already closed the span. Then the caller reads
-/// the rest eagerly, and the only cost is the scan. Neither has been seen
-/// in a capture; the check is what makes the laziness safe rather than
-/// hopeful.
-fn index_tail<'a>(
+fn index_tail(
     log: &mut Arena,
     stack: &mut [Open],
-    off: impl Fn(&str) -> u32,
-    rest: &'a str,
+    base: u32,
+    region: &str,
+    rest_start: usize,
     child_indent: usize,
 ) -> Option<u32> {
-    let end_of_rest = off(rest) + rest.len() as u32;
-    // `(name, indent, start)` per span, and the parent's own fields, both
-    // held here until the whole tail has been read: a tail this cannot
-    // model must leave the arena as it found it.
-    let mut spans: Vec<(&'a str, u32)> = Vec::new();
+    let bytes = region.as_bytes();
+    let len = bytes.len();
+    let end_of_rest = base + len as u32;
+    let mut spans: Vec<(u32, u32, u32)> = Vec::new();
     let mut fields: Vec<Field> = Vec::new();
     let mut ends: Vec<u32> = Vec::new();
     let mut span_open = false;
-    // Where the index gave up and the eager pass takes over: a line
-    // shallower than the children closes the parent, and every capture
-    // ends with one (`GameInfo closing`, at indent 0, which belongs to
-    // `GAME` *and* to the preamble). It is one line, so it is read rather
-    // than modelled.
     let mut stop = end_of_rest;
-    for cut in (Lines { rest }) {
-        let Line {
-            line,
+    let mut pos = rest_start;
+    while pos < len {
+        // Fast path: 99.9% of lines inside an indexed capture sit deeper than
+        // `child_indent` while a span is open. Count up to `child_indent + 1`
+        // leading spaces; if deeper and `span_open`, skip straight to `\n` via
+        // `memchr` without trimming or checking ASCII/BEGIN.
+        if span_open && pos + child_indent < len {
+            let mut deeper = true;
+            for k in 0..=child_indent {
+                if bytes[pos + k] != b' ' {
+                    deeper = false;
+                    break;
+                }
+            }
+            if deeper {
+                match region[pos + child_indent + 1..].find('\n') {
+                    Some(rel) => {
+                        pos = pos + child_indent + 1 + rel + 1;
+                        continue;
+                    }
+                    None => break,
+                }
+            }
+        }
+        let Some(cut) = next_byte_line(region, bytes, &mut pos) else {
+            break;
+        };
+        let ByteLine {
+            line_start,
             indent,
-            text: trimmed,
-            ..
+            text_start,
+            text_end,
+            ascii,
         } = cut;
-        let begins = trimmed.starts_with("BEGIN ");
+        let text_bytes = &bytes[text_start..text_end];
+        let begins = text_bytes.starts_with(b"BEGIN ");
         if indent < child_indent {
-            stop = off(line);
+            stop = base + line_start as u32;
             break;
         }
         if indent > child_indent {
-            // Inside the current span — unless a field has already closed
-            // it, in which case what opens here is a child of the *parent*
-            // and the index has no node for it.
             if begins && !span_open {
                 return None;
             }
             continue;
         }
         if begins {
-            let name = trimmed["BEGIN ".len()..].trim();
+            let name_raw_start = text_start + 6;
+            let (ns, ne) = if ascii {
+                let mut a = name_raw_start;
+                while a < text_end && is_space(bytes[a]) {
+                    a += 1;
+                }
+                let mut b = text_end;
+                while b > a && is_space(bytes[b - 1]) {
+                    b -= 1;
+                }
+                (a, b)
+            } else {
+                let trimmed = region[name_raw_start..text_end].trim();
+                let a = trimmed.as_ptr() as usize - region.as_ptr() as usize;
+                (a, a + trimmed.len())
+            };
             if !spans.is_empty() {
-                ends.push(off(line));
+                ends.push(base + line_start as u32);
             }
-            spans.push((name, off(line)));
+            spans.push((base + ns as u32, (ne - ns) as u32, base + line_start as u32));
             span_open = true;
         } else {
-            let (key, value) = cut.key_value();
-            fields.push(Field {
-                key_at: off(key),
-                key_len: key.len() as u32,
-                val_at: off(value),
-                val_len: value.len() as u32,
-            });
+            let (field, _, _, _, _) = field_spans(region, bytes, base, text_start, text_end, ascii);
+            fields.push(field);
             span_open = false;
         }
     }
@@ -1342,11 +1639,11 @@ fn index_tail<'a>(
     }
     ends.push(stop);
     let parent = stack.last_mut()?;
-    for ((name, start), end) in spans.into_iter().zip(ends) {
+    for ((name_at, name_len, start), end) in spans.into_iter().zip(ends) {
         let id = log.nodes.len() as u32;
         log.nodes.push(Node {
-            name_at: off(name),
-            name_len: name.len() as u32,
+            name_at,
+            name_len,
             indent: child_indent as u32,
             fields_at: start,
             fields_len: Node::LAZY,
@@ -5992,6 +6289,49 @@ BEGIN GAME
                     )),
                 );
             }
+        }
+        // Also hold the byte-native `next_byte_line` + `field_spans` scanner
+        // used by `fill` and `index_tail` to exact byte-offset identity.
+        let bytes = text.as_bytes();
+        let base_ptr = text.as_ptr() as usize;
+        let mut pos = 0usize;
+        let mut bl_count = 0usize;
+        while let Some(bl) = next_byte_line(text, bytes, &mut pos) {
+            let Some((was, (key, value))) = old.get(bl_count) else {
+                return (
+                    bl_count,
+                    Some(format!("next_byte_line yielded extra line at {bl_count}")),
+                );
+            };
+            let (_, ks, ke, vs, ve) =
+                field_spans(text, bytes, 0, bl.text_start, bl.text_end, bl.ascii);
+            let same = (was.line.as_ptr() as usize - base_ptr) == bl.line_start
+                && was.indent == bl.indent
+                && (was.text.as_ptr() as usize - base_ptr, was.text.len())
+                    == (bl.text_start, bl.text_end - bl.text_start)
+                && was.ascii == bl.ascii
+                && (key.as_ptr() as usize - base_ptr, key.len()) == (ks, ke - ks)
+                && (value.as_ptr() as usize - base_ptr, value.len()) == (vs, ve - vs);
+            if !same {
+                return (
+                    bl_count,
+                    Some(format!(
+                        "byte line {bl_count} {:?}: mismatch against reference",
+                        was.line
+                    )),
+                );
+            }
+            bl_count += 1;
+        }
+        if bl_count != old.len() {
+            return (
+                bl_count,
+                Some(format!(
+                    "{} lines by reference, {} by next_byte_line",
+                    old.len(),
+                    bl_count
+                )),
+            );
         }
         (new.len(), None)
     }

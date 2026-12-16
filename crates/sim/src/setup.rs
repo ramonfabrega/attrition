@@ -33,7 +33,14 @@ pub struct Setup<'a> {
 
 impl Sim {
     /// The setup door ([`crate::setup`]).
+    ///
+    /// Invalidates derived tick caches so any in-place harness mutation of
+    /// object indices or types after a tick forces a clean resync.
     pub fn setup(&mut self) -> Setup<'_> {
+        self.roster.object_slots.ready = false;
+        self.roster.hero_index.ready = false;
+        self.roster.piece_cache.ready = false;
+        self.cities.wonder_index.ready = false;
         Setup { sim: self }
     }
 }

@@ -359,6 +359,89 @@ trait WorldOutput {
             );
         }
     }
+
+    /// Section 5: `WData` cells. Default emits one `scalars` range per cell;
+    /// `Adler` packs 64 cells at a time directly into a stack buffer.
+    fn cells_section(&mut self, sim: &Sim) {
+        let w = &sim.world;
+        let (xs, ys) = (w.width(), w.height());
+        let cell_count = (xs * ys) as usize;
+        let cells = w.cells_slice();
+        let who = w.who_slice();
+        let who2 = w.who2_slice();
+        let region = w.region_slice();
+        let was_seen = w.was_seen_slice();
+        let heads = &sim.terrain.object_heads;
+        for s in 0..cell_count {
+            let d = cells[s];
+            let (down, down_who) = match heads[s] {
+                Some(h) => {
+                    let (o, owner, _) = sim.chain_ident(h);
+                    (o, i16::from(owner))
+                }
+                None => (d.down, d.down_who),
+            };
+            let num = |r: Option<u16>| r.map_or(-1, |r| i64::from(w.region_number(r)));
+            let vals = [
+                Some(i64::from(d.flags)),
+                Some(i64::from(d.land)),
+                Some(i64::from(d.land_sub)),
+                Some(num(region[s])),
+                Some(num(d.region2)),
+                Some(i64::from(down)),
+                Some(i64::from(down_who)),
+                Some(i64::from(d.val)),
+                Some(i64::from(d.goods)),
+                // `light`: `WData::WData` and `World::wipe` write 0, and no
+                // other store reaches `+0xe` of a cell (`docs/CHECKSUM.md` §21).
+                Some(0),
+                Some(owner_byte(who[s])),
+                Some(owner_byte(who2[s])),
+                Some(i64::from(d.blocked)),
+                Some(i64::from(d.bad)),
+                Some(i64::from(d.solid)),
+                // `was_seen`: every `seen2` write's cell half (`docs/VISION.md`
+                // §12), `None` on a world with no fog grid.
+                was_seen.get(s).copied().map(i64::from),
+            ];
+            self.scalars(5, s as i16, "cell", CELL_FIELDS, &vals);
+        }
+    }
+
+    /// Section 9: collision blocks. Default emits per-cell `scalars`/`bytes`;
+    /// `Adler` skips empty runs in O(1) via `eat_zeros`.
+    fn blocks_section(&mut self, sim: &Sim) {
+        let w = &sim.world;
+        let (xs, ys) = (w.width(), w.height());
+        let coll = &sim.movement.coll;
+        let blocks = coll.blocks_slice();
+        let (bits, size) = crate::movement::collide::BLOCK_HEAD;
+        let mut s = 0usize;
+        for cy in 0..ys {
+            for cx in 0..xs {
+                let present = blocks.get(s).copied().unwrap_or(false);
+                self.scalars(
+                    9,
+                    s as i16,
+                    "block.present",
+                    &[("present", 4)],
+                    &[Some(i64::from(present))],
+                );
+                if present {
+                    self.scalars(
+                        9,
+                        s as i16,
+                        "block.head",
+                        &[("bits", 4), ("size", 4)],
+                        &[Some(i64::from(bits)), Some(i64::from(size))],
+                    );
+                    let body = coll.block_body(cx, cy);
+                    self.bytes(9, s as i16, "block.body", "bits", &body);
+                }
+                s += 1;
+            }
+        }
+    }
 }
 
 impl WorldOutput for Vec<WorldRange> {
@@ -569,6 +652,99 @@ impl WorldOutput for Adler {
             self.eat(&buf[..chunk.len() * 8]);
         }
     }
+
+    fn cells_section(&mut self, sim: &Sim) {
+        let w = &sim.world;
+        let cell_count = (w.width() * w.height()) as usize;
+        let cells = w.cells_slice();
+        let who = w.who_slice();
+        let who2 = w.who2_slice();
+        let region = w.region_slice();
+        let was_seen = w.was_seen_slice();
+        let heads = &sim.terrain.object_heads;
+        let mut buf = [0u8; 21 * 64];
+        let mut n = 0usize;
+        for s in 0..cell_count {
+            let d = cells[s];
+            let (down, down_who) = match heads[s] {
+                Some(h) => {
+                    let (o, owner, _) = sim.chain_ident(h);
+                    (o, i16::from(owner))
+                }
+                None => (d.down, d.down_who),
+            };
+            let r1: i16 = region[s].map_or(-1, |r| w.region_number(r) as i16);
+            let r2: i16 = d.region2.map_or(-1, |r| w.region_number(r) as i16);
+            let fl = d.flags.to_le_bytes();
+            let r1b = r1.to_le_bytes();
+            let r2b = r2.to_le_bytes();
+            let db = down.to_le_bytes();
+            let dwb = down_who.to_le_bytes();
+            buf[n] = fl[0];
+            buf[n + 1] = fl[1];
+            buf[n + 2] = d.land as u8;
+            buf[n + 3] = d.land_sub;
+            buf[n + 4] = r1b[0];
+            buf[n + 5] = r1b[1];
+            buf[n + 6] = r2b[0];
+            buf[n + 7] = r2b[1];
+            buf[n + 8] = db[0];
+            buf[n + 9] = db[1];
+            buf[n + 10] = dwb[0];
+            buf[n + 11] = dwb[1];
+            buf[n + 12] = d.val;
+            buf[n + 13] = d.goods;
+            buf[n + 14] = 0; // light
+            buf[n + 15] = owner_byte(who[s]) as u8;
+            buf[n + 16] = owner_byte(who2[s]) as u8;
+            buf[n + 17] = d.blocked;
+            buf[n + 18] = d.bad;
+            buf[n + 19] = d.solid as u8;
+            buf[n + 20] = was_seen.get(s).copied().unwrap_or(0);
+            n += 21;
+            if n == buf.len() {
+                self.eat(&buf);
+                n = 0;
+            }
+        }
+        if n > 0 {
+            self.eat(&buf[..n]);
+        }
+    }
+
+    fn blocks_section(&mut self, sim: &Sim) {
+        let w = &sim.world;
+        let (xs, ys) = (w.width(), w.height());
+        let coll = &sim.movement.coll;
+        let blocks = coll.blocks_slice();
+        let (bits, size) = crate::movement::collide::BLOCK_HEAD;
+        let mut head_bytes = [0u8; 108];
+        head_bytes[..4].copy_from_slice(&1i32.to_le_bytes());
+        head_bytes[4..8].copy_from_slice(&bits.to_le_bytes());
+        head_bytes[8..12].copy_from_slice(&size.to_le_bytes());
+        let mut zero_run = 0usize;
+        let mut s = 0usize;
+        for cy in 0..ys {
+            for cx in 0..xs {
+                let present = blocks.get(s).copied().unwrap_or(false);
+                if present {
+                    if zero_run > 0 {
+                        self.eat_zeros(zero_run * 4);
+                        zero_run = 0;
+                    }
+                    let body = coll.block_body(cx, cy);
+                    head_bytes[12..108].copy_from_slice(&body);
+                    self.eat(&head_bytes);
+                } else {
+                    zero_run += 1;
+                }
+                s += 1;
+            }
+        }
+        if zero_run > 0 {
+            self.eat_zeros(zero_run * 4);
+        }
+    }
 }
 
 fn grown_size(num: usize) -> i64 {
@@ -762,46 +938,7 @@ impl Sim {
         out.scalars(4, -1, "size..seed", &HEADER_LAYOUT, &header);
         // 5: the cells.
         let cell_count = (xs * ys) as usize;
-        let cells = w.cells_slice();
-        let who = w.who_slice();
-        let who2 = w.who2_slice();
-        let region = w.region_slice();
-        let was_seen = w.was_seen_slice();
-        let heads = &self.terrain.object_heads;
-        for s in 0..cell_count {
-            let d = cells[s];
-            let (down, down_who) = match heads[s] {
-                Some(h) => {
-                    let (o, owner, _) = self.chain_ident(h);
-                    (o, i16::from(owner))
-                }
-                None => (d.down, d.down_who),
-            };
-            let num = |r: Option<u16>| r.map_or(-1, |r| i64::from(w.region_number(r)));
-            let vals = [
-                Some(i64::from(d.flags)),
-                Some(i64::from(d.land)),
-                Some(i64::from(d.land_sub)),
-                Some(num(region[s])),
-                Some(num(d.region2)),
-                Some(i64::from(down)),
-                Some(i64::from(down_who)),
-                Some(i64::from(d.val)),
-                Some(i64::from(d.goods)),
-                // `light`: `WData::WData` and `World::wipe` write 0, and no
-                // other store reaches `+0xe` of a cell (`docs/CHECKSUM.md` §21).
-                Some(0),
-                Some(owner_byte(who[s])),
-                Some(owner_byte(who2[s])),
-                Some(i64::from(d.blocked)),
-                Some(i64::from(d.bad)),
-                Some(i64::from(d.solid)),
-                // `was_seen`: every `seen2` write's cell half (`docs/VISION.md`
-                // §12), `None` on a world with no fog grid.
-                was_seen.get(s).copied().map(i64::from),
-            ];
-            out.scalars(5, s as i16, "cell", CELL_FIELDS, &vals);
-        }
+        out.cells_section(self);
         // 6: the tile masks, then the three fog planes.
         let tile_count = (16 * xs * ys) as usize;
         let tiles = w.tiles_slice();
@@ -854,34 +991,7 @@ impl Sim {
         // presence local, `WData.block != 0`, and for a cell with a block
         // its head (`BitMask<768>`'s `bits`, `size`) and its 96-byte body,
         // the grid's bits for the cell.
-        let coll = &self.movement.coll;
-        let blocks = coll.blocks_slice();
-        let (bits, size) = crate::movement::collide::BLOCK_HEAD;
-        let mut s = 0usize;
-        for cy in 0..ys {
-            for cx in 0..xs {
-                let present = blocks.get(s).copied().unwrap_or(false);
-                out.scalars(
-                    9,
-                    s as i16,
-                    "block.present",
-                    &[("present", 4)],
-                    &[Some(i64::from(present))],
-                );
-                if present {
-                    out.scalars(
-                        9,
-                        s as i16,
-                        "block.head",
-                        &[("bits", 4), ("size", 4)],
-                        &[Some(i64::from(bits)), Some(i64::from(size))],
-                    );
-                    let body = coll.block_body(cx, cy);
-                    out.bytes(9, s as i16, "block.body", "bits", &body);
-                }
-                s += 1;
-            }
-        }
+        out.blocks_section(self);
         // 10–12: `Terrain::init`'s half-land lists. 13: `nuke_hits`, the
         // crater tiles `TerrainOut::terraform_for_nuke` appends (item 5063;
         // it reaches the list as `Terrain +0x4bd4`, which is why a grep for

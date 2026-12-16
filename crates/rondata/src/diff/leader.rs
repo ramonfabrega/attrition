@@ -456,7 +456,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             ("wx", i64::from(m.wx)),
             ("wy", i64::from(m.wy)),
         ] {
-            out.push((format!("MAKE[{i}].{k}"), v));
+            out.push((fmt_dot_idx("MAKE", i, k), v));
         }
     }
     // **The per-type muster, whole** — `num_units` and `num_queued`, the
@@ -468,10 +468,10 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
     // record index is the same number (`UnitType::type_index`).
     let m = &built.sim.roster.muster[who];
     for (r, n) in m.by_type.iter().enumerate().take(MUSTER_WIDTH) {
-        out.push((format!("num_units[{r}]"), i64::from(*n)));
+        out.push((fmt_idx("num_units", r as i64), i64::from(*n)));
     }
     for (r, n) in m.queued_by_type.iter().enumerate().take(MUSTER_WIDTH) {
-        out.push((format!("num_queued[{r}]"), i64::from(*n)));
+        out.push((fmt_idx("num_queued", r as i64), i64::from(*n)));
     }
     // **And the technologies' half of `num_queued`** (item 3969, Loop
     // 3957): the array is 806 wide and keyed by `TypeIndex`, so a queued
@@ -485,7 +485,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             continue;
         }
         let r = t as usize - BASE_UNITTYPES;
-        out.push((format!("num_queued[{r}]"), i64::from(*n)));
+        out.push((fmt_idx("num_queued", r as i64), i64::from(*n)));
     }
     // The ten sites, slot for slot.
     for (i, s) in a.sites.iter().enumerate() {
@@ -497,7 +497,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             ("dist", i64::from(s.dist)),
             ("rank", i64::from(s.rank)),
         ] {
-            out.push((format!("SITE[{i}].{k}"), v));
+            out.push((fmt_dot_idx("SITE", i, k), v));
         }
     }
     // **The four epochs** (item 520): `epoch_get(scan)` prints
@@ -506,7 +506,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
     // readings — `use_market` sums the first `max(1, epoch[Commerce])`
     // make slots (`docs/ECONOMY.md` §14).
     for (i, e) in built.sim.tech[who].epoch.iter().enumerate().take(4) {
-        out.push((format!("epoch[{i}]"), i64::from(*e)));
+        out.push((fmt_idx("epoch", i as i64), i64::from(*e)));
     }
     // **The three counters `gain_tech`'s step 2 writes beside the bit**
     // (item 883, `docs/GOLDEN.md` §35): `ages_get()`, `epochs_get()` and
@@ -604,7 +604,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
         let v = s.leader_tally_leaf(p, k).unwrap_or_default();
         if DAMAGE_ROWS.contains(&k) {
             for (i, x) in v.iter().enumerate() {
-                out.push((format!("{k}[{i}]"), *x));
+                out.push((fmt_idx(k, i as i64), *x));
             }
         } else {
             out.push((k.to_string(), v.first().copied().unwrap_or(0)));
@@ -634,7 +634,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
         let v = s.leader_declare_leaf(p, k).unwrap_or_default();
         if DECLARE_ROWS.contains(&k) {
             for (i, x) in v.iter().enumerate() {
-                out.push((format!("{k}[{i}]"), *x));
+                out.push((fmt_idx(k, i as i64), *x));
             }
         } else {
             out.push((k.to_string(), v.first().copied().unwrap_or(0)));
@@ -650,9 +650,9 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
     let deal = s.leaders.tribute.get(p as usize);
     for i in 0..8 {
         let w = deal.and_then(|t| t.dip.get(i)).map_or(-1, |d| d.treaty);
-        out.push((format!("dip.treaty[{i}]"), i64::from(w)));
+        out.push((fmt_idx("dip.treaty", i as i64), i64::from(w)));
         let a = deal.and_then(|t| t.dip.get(i)).map_or(0, |d| d.agree);
-        out.push((format!("dip.agree[{i}]"), i64::from(a)));
+        out.push((fmt_idx("dip.agree", i as i64), i64::from(a)));
     }
     // **Item 4159, step VII-b2** (`docs/LEADERS.md` §8, §9): the taunt's
     // answer's printed rows, and step VII-d's `counteroffer`. The same
@@ -663,7 +663,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             .or_else(|| s.leader_taunt_leaf(p, k))
             .unwrap_or_default();
         for (i, x) in v.iter().enumerate() {
-            out.push((format!("{k}[{i}]"), *x));
+            out.push((fmt_idx(k, i as i64), *x));
         }
     }
     // **Item 4159's eighteenth residue** ([`HELD_ROWS`]): the five printed
@@ -682,7 +682,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             _ => tr.map_or(vec![0; RESOURCES], |t| t.tributes.map(i64::from).to_vec()),
         };
         for (i, x) in v.iter().enumerate() {
-            out.push((format!("{k}[{i}]"), *x));
+            out.push((fmt_idx(k, i as i64), *x));
         }
     }
     // **Item 4187, step VI** (`docs/LEADERS.md` §17–§20): `score`, the
@@ -713,7 +713,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
         }
     }
     for (r, v) in counts.iter().enumerate() {
-        out.push((format!("num_buildings[{r}]"), *v));
+        out.push((fmt_idx("num_buildings", r as i64), *v));
     }
     for r in 0..HIGH_BUILDINGS {
         let v = s
@@ -722,7 +722,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             .get(who)
             .and_then(|v| v.get(r))
             .map_or(0, |&n| i64::from(n as u16));
-        out.push((format!("high_buildings[{r}]"), v));
+        out.push((fmt_idx("high_buildings", r as i64), v));
     }
     for d in 0..64i64 {
         let v = built
@@ -730,7 +730,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
             .iter()
             .find(|(dr, _)| *dr == d)
             .map_or(0, |&(_, sr)| s.reg_terr(p, sr));
-        out.push((format!("reg_terr[{d}]"), i64::from(v)));
+        out.push((fmt_idx("reg_terr", d), i64::from(v)));
     }
     out.push(("tech".to_string(), tech_mask_key(&s.leader_tech_bits(p))));
     out.push(("rare".to_string(), mask_text(l.rare)));
@@ -738,7 +738,7 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
     out.push(("rare_conquest".to_string(), mask_text(0)));
     for i in 0..sim::economy::RARES {
         let v = h.rares_collected.get(i).copied().unwrap_or(0);
-        out.push((format!("rares_collected[{i}]"), i64::from(v)));
+        out.push((fmt_idx("rares_collected", i as i64), i64::from(v)));
     }
     out
 }
@@ -750,11 +750,24 @@ pub(crate) fn rows(loaded: &crate::load::Loaded, built: &Built, who: usize) -> V
 /// run80 note), so the two sides are compared in the printed form rather
 /// than decoded.
 fn mask_text(m: u64) -> i64 {
-    let mut text = String::from("1");
-    for b in m.to_le_bytes().iter().take(6) {
-        text.push_str(&b.to_string());
+    let mut acc: i64 = 1;
+    for &b in m.to_le_bytes().iter().take(6) {
+        let mult = if b >= 100 {
+            1000
+        } else if b >= 10 {
+            100
+        } else {
+            10
+        };
+        acc = match acc
+            .checked_mul(mult)
+            .and_then(|v| v.checked_add(i64::from(b)))
+        {
+            Some(v) => v,
+            None => return i64::MIN,
+        };
     }
-    text.parse().unwrap_or(i64::MIN)
+    acc
 }
 
 /// `high_buildings`' width: the building records `0x19e..0x21f`.
@@ -780,8 +793,24 @@ pub(crate) fn tech_mask_key(bits: &[usize]) -> i64 {
     for &i in bits.iter().filter(|&&i| i < 806) {
         bytes[i / 8] |= 1 << (i % 8);
     }
-    let text: String = bytes.iter().map(|b| b.to_string()).collect();
-    print_hash(&text)
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut feed = |d: u8| {
+        h ^= u64::from(b'0' + d);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    };
+    for &b in &bytes {
+        if b >= 100 {
+            feed(b / 100);
+            feed((b / 10) % 10);
+            feed(b % 10);
+        } else if b >= 10 {
+            feed(b / 10);
+            feed(b % 10);
+        } else {
+            feed(b);
+        }
+    }
+    h as i64
 }
 
 /// A `%f` print — digits, a point, exactly six decimals — as its
@@ -793,15 +822,17 @@ fn print_millionths(text: &str) -> Option<i64> {
         None => (false, text),
     };
     let (whole, frac) = body.split_once('.')?;
-    if frac.len() != 6
-        || !whole
-            .bytes()
-            .chain(frac.bytes())
-            .all(|c| c.is_ascii_digit())
-    {
+    if frac.len() != 6 {
         return None;
     }
-    let v = format!("{whole}{frac}").parse::<i64>().ok()?;
+    let mut v: i64 = 0;
+    for &b in whole.as_bytes().iter().chain(frac.as_bytes()) {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return None;
+        }
+        v = v.checked_mul(10)?.checked_add(i64::from(d))?;
+    }
     Some(if neg { -v } else { v })
 }
 
@@ -832,7 +863,25 @@ pub(crate) fn millionths(bits: u32) -> i64 {
 
 /// The dump's side of [`mask_text`]: the printed bytes behind the same `1`.
 fn mask_theirs(text: &str) -> i64 {
-    format!("1{}", text.trim()).parse().unwrap_or(i64::MIN)
+    let s = text.trim();
+    if s.is_empty() {
+        return 1;
+    }
+    let mut acc: i64 = 1;
+    for &b in s.as_bytes() {
+        let d = b.wrapping_sub(b'0');
+        if d > 9 {
+            return i64::MIN;
+        }
+        acc = match acc
+            .checked_mul(10)
+            .and_then(|v| v.checked_add(i64::from(d)))
+        {
+            Some(v) => v,
+            None => return i64::MIN,
+        };
+    }
+    acc
 }
 
 /// The census's per-region arrays (`docs/AI.md` §2.3 step 8), by width:
@@ -908,20 +957,91 @@ pub(crate) fn region_rows(built: &Built, who: usize) -> Vec<Row> {
                 .iter()
                 .find(|(dr, _)| *dr == d)
                 .map_or(0, |(_, sr)| sim::ai::Census::reg(ours, *sr));
-            out.push((format!("{key}[{d}]"), i64::from(v)));
+            out.push((fmt_idx(key, d), i64::from(v)));
         }
     }
     out
 }
 
+#[inline]
+fn push_i64(out: &mut String, n: i64) {
+    let mut mag = if n < 0 {
+        out.push('-');
+        n.unsigned_abs()
+    } else {
+        n as u64
+    };
+    let mut buf = [0u8; 20];
+    let mut k = buf.len();
+    loop {
+        k -= 1;
+        buf[k] = b'0' + (mag % 10) as u8;
+        mag /= 10;
+        if mag == 0 {
+            break;
+        }
+    }
+    for &b in &buf[k..] {
+        out.push(b as char);
+    }
+}
+
+#[inline]
+fn fmt_idx(prefix: &str, idx: i64) -> String {
+    let mut s = String::with_capacity(prefix.len() + 8);
+    s.push_str(prefix);
+    s.push('[');
+    push_i64(&mut s, idx);
+    s.push(']');
+    s
+}
+
+#[inline]
+fn fmt_good(prefix: &str, g: usize, name: &str) -> String {
+    let mut s = String::with_capacity(prefix.len() + name.len() + 6);
+    s.push_str(prefix);
+    s.push('[');
+    push_i64(&mut s, g as i64);
+    s.push(':');
+    s.push_str(name);
+    s.push(']');
+    s
+}
+
+#[inline]
+fn fmt_dot_idx(prefix: &str, idx: usize, suffix: &str) -> String {
+    let mut s = String::with_capacity(prefix.len() + suffix.len() + 6);
+    s.push_str(prefix);
+    s.push('[');
+    push_i64(&mut s, idx as i64);
+    s.push_str("].");
+    s.push_str(suffix);
+    s
+}
+
+#[inline]
+fn scan_key<'a>(buf: &'a mut String, key: &str) -> &'a str {
+    buf.clear();
+    buf.push_str(key);
+    buf.push_str("[scan]");
+    buf.as_str()
+}
+
+#[inline]
+fn parse_or_min(v: &str) -> i64 {
+    crate::gamelog::parse_i64_fast(v).unwrap_or(i64::MIN)
+}
+
 /// The dump's side of [`region_rows`] for one `LEADERDATA` block.
 pub(crate) fn region_theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i64> {
     let mut out = std::collections::BTreeMap::new();
+    let fields = block.indexed_fields();
+    let mut key_buf = String::with_capacity(32);
     for &(key, width, base) in REGION_ARRAYS {
-        let v = block.all(&format!("{key}[scan]"));
+        let v = fields.all(scan_key(&mut key_buf, key));
         for (i, x) in v.iter().enumerate().take(width) {
             let d = i as i64 + base;
-            out.insert(format!("{key}[{d}]"), x.trim().parse().unwrap_or(i64::MIN));
+            out.insert(fmt_idx(key, d), parse_or_min(x));
         }
     }
     out
@@ -933,13 +1053,7 @@ pub(crate) fn region_theirs(block: &Block<'_>) -> std::collections::BTreeMap<Str
 pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i64> {
     let mut out = std::collections::BTreeMap::new();
     let fields = block.indexed_fields();
-    let all = |k: &str| -> Vec<i64> {
-        fields
-            .all(k)
-            .iter()
-            .map(|v| v.trim().parse().unwrap_or(i64::MIN))
-            .collect()
-    };
+    let mut key_buf = String::with_capacity(48);
     // The per-good rows: nine keys repeated once per good in the encrypted
     // block, and the `[scan]` arrays after it.
     for key in [
@@ -951,12 +1065,12 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
         "income",
         "rate",
     ] {
-        let v = all(key);
+        let v = fields.all(key);
         // `resource_cap` is printed a seventh time after the six goods
         // (the block's own trailer); only the first six are the goods.
         for (g, name) in GOODS.iter().enumerate() {
             if let Some(x) = v.get(g) {
-                out.insert(format!("{key}[{g}:{name}]"), *x);
+                out.insert(fmt_good(key, g, name), parse_or_min(x));
             }
         }
     }
@@ -968,10 +1082,10 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
         "filled_gather_slots",
         "bonus_cap",
     ] {
-        let v = all(&format!("{key}[scan]"));
+        let v = fields.all(scan_key(&mut key_buf, key));
         for (g, name) in GOODS.iter().enumerate() {
             if let Some(x) = v.get(g) {
-                out.insert(format!("{key}[{g}:{name}]"), *x);
+                out.insert(fmt_good(key, g, name), parse_or_min(x));
             }
         }
     }
@@ -988,29 +1102,34 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
         "strong",
         "weak",
     ] {
-        for (i, x) in all(&format!("{key}[scan]")).iter().enumerate().take(8) {
-            out.insert(format!("{key}[{i}]"), *x);
+        for (i, x) in fields
+            .all(scan_key(&mut key_buf, key))
+            .iter()
+            .enumerate()
+            .take(8)
+        {
+            out.insert(fmt_idx(key, i as i64), parse_or_min(x));
         }
     }
-    if let Some(x) = all("got_diplo_message").first() {
-        out.insert("got_diplo_message".to_string(), *x);
+    if let Some(x) = fields.get("got_diplo_message") {
+        out.insert("got_diplo_message".to_string(), parse_or_min(x));
     }
-    for (i, x) in all("epoch_get(scan)").iter().enumerate().take(4) {
-        out.insert(format!("epoch[{i}]"), *x);
+    for (i, x) in fields.all("epoch_get(scan)").iter().enumerate().take(4) {
+        out.insert(fmt_idx("epoch", i as i64), parse_or_min(x));
     }
     for (key, name) in [
         ("ages_get()", "ages"),
         ("epochs_get()", "epochs"),
         ("discovered_get()", "discovered"),
     ] {
-        if let Some(x) = all(key).first() {
-            out.insert(name.to_string(), *x);
+        if let Some(x) = fields.get(key) {
+            out.insert(name.to_string(), parse_or_min(x));
         }
     }
-    let v = all("gather_slots_high[scan]");
+    let v = fields.all("gather_slots_high[scan]");
     for (g, name) in GOODS.iter().enumerate() {
         if let Some(x) = v.get(g * 2) {
-            out.insert(format!("gather_slots_high[{g}:{name}]"), *x);
+            out.insert(fmt_good("gather_slots_high", g, name), parse_or_min(x));
         }
     }
     for key in [
@@ -1137,15 +1256,20 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
     // Item 4159, step VII-b1 (`docs/LEADERS.md` §7): `blacken`.
     .chain(["blacken"])
     {
-        if let Some(x) = fields.get(key).and_then(|v| v.trim().parse().ok()) {
+        if let Some(x) = fields.get(key).and_then(crate::gamelog::parse_i64_fast) {
             out.insert(key.to_string(), x);
         }
     }
     // The three victim stamp rows (§4), eight `[scan]` lines each, by
     // attacker.
     for key in DAMAGE_ROWS {
-        for (i, x) in all(&format!("{key}[scan]")).iter().enumerate().take(8) {
-            out.insert(format!("{key}[{i}]"), *x);
+        for (i, x) in fields
+            .all(scan_key(&mut key_buf, key))
+            .iter()
+            .enumerate()
+            .take(8)
+        {
+            out.insert(fmt_idx(key, i as i64), parse_or_min(x));
         }
     }
     // The declaration's two rows and `made_peace` (§7), eight `[scan]`
@@ -1158,18 +1282,23 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
         .chain(&DEAL_ROWS)
         .chain(&HELD_ROWS)
     {
-        for (i, x) in all(&format!("{key}[scan]")).iter().enumerate().take(8) {
-            out.insert(format!("{key}[{i}]"), *x);
+        for (i, x) in fields
+            .all(scan_key(&mut key_buf, key))
+            .iter()
+            .enumerate()
+            .take(8)
+        {
+            out.insert(fmt_idx(key, i as i64), parse_or_min(x));
         }
     }
     // The deal records' `treaty` (§8.2, item 4159's step VII-c) and
     // `agree` (step VII-d), one per `DIPLOMACY` block, by partner.
     for (i, d) in block.kids("DIPLOMACY").take(8).enumerate() {
         if let Some(x) = d.int("treaty") {
-            out.insert(format!("dip.treaty[{i}]"), x);
+            out.insert(fmt_idx("dip.treaty", i as i64), x);
         }
         if let Some(x) = d.int("agree") {
-            out.insert(format!("dip.agree[{i}]"), x);
+            out.insert(fmt_idx("dip.agree", i as i64), x);
         }
     }
     // `anti_att` is the record's one float: `log_data` prints it `%f`, six
@@ -1188,19 +1317,20 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
     // other. Reading both as record-keyed reported every queued type as a
     // divergence at two indices at once, which is how the offset was
     // found (item 302). Both are re-keyed to this crate's record here.
-    for (r, x) in all("num_units[scan]").iter().enumerate() {
-        out.insert(format!("num_units[{r}]"), *x);
+    for (r, x) in fields.all("num_units[scan]").iter().enumerate() {
+        out.insert(fmt_idx("num_units", r as i64), parse_or_min(x));
     }
-    for (i, x) in all("num_queued[scan]").iter().enumerate() {
+    for (i, x) in fields.all("num_queued[scan]").iter().enumerate() {
         if let Some(r) = i.checked_sub(BASE_UNITTYPES) {
-            out.insert(format!("num_queued[{r}]"), *x);
+            out.insert(fmt_idx("num_queued", r as i64), parse_or_min(x));
         }
     }
-    let v = all("tech_cat_frame[scan]");
+    let v = fields.all("tech_cat_frame[scan]");
     for (i, x) in v.iter().enumerate().take(4) {
-        out.insert(format!("tech_cat_frame[{i}]"), *x);
+        out.insert(fmt_idx("tech_cat_frame", i as i64), parse_or_min(x));
     }
     if let Some(p) = block.kid("PERSONALITY") {
+        let pf = p.indexed_fields();
         for k in [
             "rush",
             "cities",
@@ -1227,8 +1357,11 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
             "friendly_ai",
             "alliance_ai",
         ] {
-            if let Some(x) = p.int(k) {
-                out.insert(format!("PERSONALITY.{k}"), x);
+            if let Some(x) = pf.get(k).and_then(crate::gamelog::parse_i64_fast) {
+                let mut s = String::with_capacity(12 + k.len());
+                s.push_str("PERSONALITY.");
+                s.push_str(k);
+                out.insert(s, x);
             }
         }
     }
@@ -1245,13 +1378,13 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
             ("wx", m.wx),
             ("wy", m.wy),
         ] {
-            out.insert(format!("MAKE[{i}].{k}"), v);
+            out.insert(fmt_dot_idx("MAKE", i, k), v);
         }
     }
     for (i, s) in block.kids("SITE").enumerate().take(10) {
         for k in ["wx", "wy", "val", "reg", "dist", "rank"] {
             if let Some(x) = s.int(k) {
-                out.insert(format!("SITE[{i}].{k}"), x);
+                out.insert(fmt_dot_idx("SITE", i, k), x);
             }
         }
     }
@@ -1264,22 +1397,24 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
     // Item 4187, step VI (`docs/LEADERS.md` §20): `num_buildings[scan]`
     // and `high_buildings[scan]` by building record, `reg_terr[scan]` by the
     // dump's region.
-    for (r, x) in all("num_buildings[scan]")
+    for (r, x) in fields
+        .all("num_buildings[scan]")
         .iter()
         .enumerate()
         .take(HIGH_BUILDINGS)
     {
-        out.insert(format!("num_buildings[{r}]"), *x);
+        out.insert(fmt_idx("num_buildings", r as i64), parse_or_min(x));
     }
-    for (r, x) in all("high_buildings[scan]")
+    for (r, x) in fields
+        .all("high_buildings[scan]")
         .iter()
         .enumerate()
         .take(HIGH_BUILDINGS)
     {
-        out.insert(format!("high_buildings[{r}]"), *x);
+        out.insert(fmt_idx("high_buildings", r as i64), parse_or_min(x));
     }
-    for (d, x) in all("reg_terr[scan]").iter().enumerate().take(64) {
-        out.insert(format!("reg_terr[{d}]"), *x);
+    for (d, x) in fields.all("reg_terr[scan]").iter().enumerate().take(64) {
+        out.insert(fmt_idx("reg_terr", d as i64), parse_or_min(x));
     }
     let (bits, values) = (fields.all("bits"), fields.all("bit_values"));
     // `tech`, the first 806-bit mask `log_data` prints (§17), as its print.
@@ -1299,12 +1434,13 @@ pub(crate) fn theirs(block: &Block<'_>) -> std::collections::BTreeMap<String, i6
     for (k, v) in ["rare", "rare_owned", "rare_conquest"].iter().zip(rare44) {
         out.insert((*k).to_string(), v);
     }
-    for (i, x) in all("rares_collected[scan]")
+    for (i, x) in fields
+        .all("rares_collected[scan]")
         .iter()
         .enumerate()
         .take(sim::economy::RARES)
     {
-        out.insert(format!("rares_collected[{i}]"), *x);
+        out.insert(fmt_idx("rares_collected", i as i64), parse_or_min(x));
     }
     out
 }

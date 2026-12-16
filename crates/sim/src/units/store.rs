@@ -333,6 +333,27 @@ impl Sim {
     }
 
     pub fn unit_by_o(&self, who: Player, o: i16) -> Option<usize> {
+        let slots = &self.roster.object_slots;
+        if slots.in_tick
+            && slots.ready
+            && slots.units_len == self.units.len()
+            && slots.buildings_len == self.buildings.len()
+        {
+            if o < 0 {
+                return None;
+            }
+            if let Some(crate::combat::Obj::Unit(u)) = slots
+                .by_player
+                .get(who as usize)
+                .and_then(|row| row.get(o as usize).copied().flatten())
+            {
+                let unit = &self.units[u];
+                if unit.owner == who && unit.index == o && unit.alive() {
+                    return Some(u);
+                }
+            }
+            return None;
+        }
         self.units
             .iter()
             .position(|u| u.owner == who && u.index == o && u.alive())
@@ -345,7 +366,8 @@ impl Sim {
     /// until `Objects::find_free` hands the number on.
     pub(crate) fn object_holding(&self, who: Player, o: i16) -> Option<crate::combat::Obj> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
@@ -374,7 +396,8 @@ impl Sim {
     /// backed by `object_slots` when synchronized.
     pub(crate) fn unit_holding(&self, who: i32, o: i32) -> Option<usize> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {
@@ -399,7 +422,8 @@ impl Sim {
     /// backed by `object_slots` when synchronized.
     pub(crate) fn building_holding(&self, who: Player, o: i16) -> Option<usize> {
         let slots = &self.roster.object_slots;
-        if slots.ready
+        if slots.in_tick
+            && slots.ready
             && slots.units_len == self.units.len()
             && slots.buildings_len == self.buildings.len()
         {

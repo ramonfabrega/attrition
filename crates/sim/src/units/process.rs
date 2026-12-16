@@ -13,10 +13,7 @@ impl Sim {
         // vector. Every other `who/o` in the project is the game's `o`,
         // and a label that quietly meant the slot cost a probe run once.
         if self.trace.trace_phases {
-            self.mark(&format!(
-                "unit {}/{}",
-                self.units[i].owner, self.units[i].index
-            ));
+            self.mark_unit(self.units[i].owner, self.units[i].index);
         }
         if !self.units[i].alive() {
             return;

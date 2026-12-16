@@ -34,7 +34,7 @@
 //! frames a capture is compared on and drifts from there — see
 //! `docs/PATHFINDER.md` §12.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::Sim;
 use crate::movement::astar_view::{
@@ -131,12 +131,22 @@ impl CostMark {
 /// `valid_ucoord` probe is a `nocoll` one and fills it
 /// (`docs/PATHFINDER.md` §26, item 678). `valid_hit` is a counter nothing
 /// reads.
+#[derive(Clone, Debug, Default)]
+struct SearchHeap(BinaryHeap<(std::cmp::Reverse<i32>, u64, u32)>);
+
+impl PartialEq for SearchHeap {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.as_slice() == other.0.as_slice()
+    }
+}
+
+impl Eq for SearchHeap {}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Search {
     nodes: Vec<Node>,
-    open: BTreeMap<(i32, std::cmp::Reverse<u64>), u32>,
-    open_by_metric: BTreeMap<i64, (u64, i32, u32)>,
-    closed: BTreeMap<i64, u32>,
+    open: SearchHeap,
+    table: MetricTable,
     valid_memo: BTreeMap<i64, bool>,
     /// `+0x114` — the `blocklist` the suspend handed over
     /// ([`Sim::coll_copies`]).
@@ -165,9 +175,8 @@ impl Search {
     pub(crate) fn suspended_for_test() -> Self {
         Search {
             nodes: Vec::new(),
-            open: BTreeMap::new(),
-            open_by_metric: BTreeMap::new(),
-            closed: BTreeMap::new(),
+            open: SearchHeap::default(),
+            table: MetricTable::default(),
             valid_memo: BTreeMap::new(),
             block_copies: BTreeMap::new(),
             seq: 0,
@@ -178,6 +187,131 @@ impl Search {
             traversed: 0,
             avoid_land: 0,
             avoid_sea: 0,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct MetricSlot {
+    metric: i64,
+    seq: u64,
+    id: u32,
+    /// `0` empty, `1` open, `2` closed, `3` popped (removed from open, not yet closed).
+    state: u8,
+}
+
+impl MetricSlot {
+    const EMPTY: Self = Self {
+        metric: 0,
+        seq: 0,
+        id: 0,
+        state: 0,
+    };
+}
+
+/// Deterministic open-addressed table backing `open_by_metric` and `closed`
+/// during one [`Sim::astar_path`] search without per-node `BTreeMap` allocations.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct MetricTable {
+    slots: Vec<MetricSlot>,
+    mask: usize,
+    len: usize,
+}
+
+impl MetricTable {
+    fn with_capacity(min_slots: usize) -> Self {
+        let cap = min_slots.max(64).next_power_of_two();
+        Self {
+            slots: vec![MetricSlot::EMPTY; cap],
+            mask: cap - 1,
+            len: 0,
+        }
+    }
+
+    #[inline]
+    fn hash_slot(&self, metric: i64) -> usize {
+        let h = (metric as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h ^ (h >> 32)) as usize) & self.mask
+    }
+
+    #[cold]
+    fn grow(&mut self) {
+        let new_cap = self.slots.len() * 2;
+        let new_mask = new_cap - 1;
+        let mut next = vec![MetricSlot::EMPTY; new_cap];
+        for slot in &self.slots {
+            if slot.state != 0 {
+                let h = (slot.metric as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+                let mut i = ((h ^ (h >> 32)) as usize) & new_mask;
+                while next[i].state != 0 {
+                    i = (i + 1) & new_mask;
+                }
+                next[i] = *slot;
+            }
+        }
+        self.slots = next;
+        self.mask = new_mask;
+    }
+
+    #[inline]
+    fn get(&self, metric: i64) -> Option<MetricSlot> {
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = self.slots[i];
+            if s.state == 0 {
+                return None;
+            }
+            if s.metric == metric {
+                return Some(s);
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[inline]
+    fn pop_open(&mut self, metric: i64, seq: u64) -> bool {
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = &mut self.slots[i];
+            if s.state == 0 {
+                return false;
+            }
+            if s.metric == metric {
+                if s.state == 1 && s.seq == seq {
+                    s.state = 3;
+                    return true;
+                }
+                return false;
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[inline]
+    fn upsert(&mut self, metric: i64, state: u8, seq: u64, id: u32) {
+        if (self.len + 1) * 4 >= self.slots.len() * 3 {
+            self.grow();
+        }
+        let mut i = self.hash_slot(metric);
+        loop {
+            let s = &mut self.slots[i];
+            if s.state == 0 {
+                *s = MetricSlot {
+                    metric,
+                    seq,
+                    id,
+                    state,
+                };
+                self.len += 1;
+                return;
+            }
+            if s.metric == metric {
+                s.state = state;
+                s.seq = seq;
+                s.id = id;
+                return;
+            }
+            i = (i + 1) & self.mask;
         }
     }
 }
@@ -980,14 +1114,7 @@ impl Sim {
         // scalars off the unit and jumps straight to the loop; the open
         // list is non-empty by construction, because the suspend re-inserted
         // the node it stopped on.
-        #[allow(clippy::type_complexity)]
-        let (mut nodes, mut open, mut open_by_metric, mut closed, mut seq): (
-            Vec<Node>,
-            BTreeMap<(i32, std::cmp::Reverse<u64>), u32>,
-            BTreeMap<i64, (u64, i32, u32)>,
-            BTreeMap<i64, u32>,
-            u64,
-        );
+        let (mut nodes, mut open, mut table, mut seq);
         let (tol, pref, goal, start_dist, traversed, avoid_land, avoid_sea);
         if resume {
             let Some(sus) = self.units[u].search.take() else {
@@ -995,9 +1122,8 @@ impl Sim {
             };
             let sus = *sus;
             nodes = sus.nodes;
-            open = sus.open;
-            open_by_metric = sus.open_by_metric;
-            closed = sus.closed;
+            open = sus.open.0;
+            table = sus.table;
             // The resume closes the pathfinder's memo and takes the
             // unit's (`00683770:235`-`288`).
             self.movement.path_memo = sus.valid_memo;
@@ -1027,12 +1153,11 @@ impl Sim {
             goal = f.goal;
             tol = f.tol;
             (avoid_land, avoid_sea) = f.avoid;
-            nodes = Vec::new();
+            nodes = Vec::with_capacity(64);
             // Min `value` first; equal values newest-first (LIFO), as the
             // original's BST leans (§2.1).
-            open = BTreeMap::new();
-            open_by_metric = BTreeMap::new();
-            closed = BTreeMap::new();
+            open = BinaryHeap::with_capacity(64);
+            table = MetricTable::with_capacity(128);
             // **Not a fresh memo.** A fresh search starts on whatever the
             // pathfinder's holds: `astar_path@00683770`'s fresh arm resets
             // `valid_hit` (`+0x90`) and nothing else, so a goal pre-walk
@@ -1052,8 +1177,8 @@ impl Sim {
                 parent: None,
             };
             nodes.push(root);
-            open.insert((root.value, std::cmp::Reverse(seq)), 0);
-            open_by_metric.insert(root.metric, (seq, root.value, 0));
+            open.push((std::cmp::Reverse(root.value), seq, 0));
+            table.upsert(root.metric, 1, seq, 0);
             seq += 1;
             // The direction preference: the wheel starts one past this, at
             // the cardinal facing the goal.
@@ -1064,15 +1189,12 @@ impl Sim {
         let arrive = arrive(tol, stride);
         let mut probes: i32 = 0;
 
-        while let Some((&key, &cur_id)) = open.first_key_value() {
-            open.remove(&key);
+        while let Some((std::cmp::Reverse(cur_val), cur_seq, cur_id)) = open.pop() {
             let cur = nodes[cur_id as usize];
-            // Tombstone the refs entry the way `first_open_node` does.
-            if open_by_metric
-                .get(&cur.metric)
-                .is_some_and(|&(s, _, _)| s == key.1.0)
-            {
-                open_by_metric.remove(&cur.metric);
+            // Skip stale entries left in the heap by a later relaxation, and
+            // tombstone the refs entry the way `first_open_node` does.
+            if !table.pop_open(cur.metric, cur_seq) {
+                continue;
             }
 
             let manh = (cur.x - goal.x).abs() + (cur.y - goal.y).abs();
@@ -1100,10 +1222,10 @@ impl Sim {
                         u,
                         nodes,
                         open,
-                        open_by_metric,
-                        closed,
+                        table,
                         seq,
-                        key,
+                        cur_val,
+                        cur_seq,
                         cur_id,
                         cur,
                     };
@@ -1151,9 +1273,11 @@ impl Sim {
                             // (`astar_path@00683770:568-592`, twenty-fourth
                             // pass, group 8; A4 row 31).
                             let mut best = vector_dist(cur.x - goal.x, cur.y - goal.y);
-                            while let Some((&k2, &n2)) = open.first_key_value() {
-                                open.remove(&k2);
+                            while let Some((_, s2, n2)) = open.pop() {
                                 let cand = nodes[n2 as usize];
+                                if !table.pop_open(cand.metric, s2) {
+                                    continue;
+                                }
                                 let d = vector_dist(cand.x - goal.x, cand.y - goal.y);
                                 if d < best {
                                     best = d;
@@ -1262,19 +1386,12 @@ impl Sim {
                     cost /= 2;
                 }
                 let g = cur.length + cost;
-                if closed.contains_key(&metric) {
+                if let Some(slot) = table.get(metric)
+                    && (slot.state == 2 || (slot.state == 1 && nodes[slot.id as usize].length <= g))
+                {
                     k += dinc;
                     c += dinc;
                     continue;
-                }
-                if let Some(&(old_seq, old_value, old_id)) = open_by_metric.get(&metric) {
-                    if nodes[old_id as usize].length <= g {
-                        k += dinc;
-                        c += dinc;
-                        continue;
-                    }
-                    open.remove(&(old_value, std::cmp::Reverse(old_seq)));
-                    open_by_metric.remove(&metric);
                 }
                 let h = Self::estimate(nx - goal.x, ny - goal.y, step);
                 let timeout = cur.timeout + 1;
@@ -1298,14 +1415,14 @@ impl Sim {
                 };
                 let id = nodes.len() as u32;
                 nodes.push(node);
-                open.insert((node.value, std::cmp::Reverse(seq)), id);
-                open_by_metric.insert(metric, (seq, node.value, id));
+                open.push((std::cmp::Reverse(node.value), seq, id));
+                table.upsert(metric, 1, seq, id);
                 seq += 1;
 
                 k += dinc;
                 c += dinc;
             }
-            closed.insert(cur.metric, cur_id);
+            table.upsert(cur.metric, 2, 0, cur_id);
         }
 
         // **Open list exhausted: no path** — and, on the unit grid, the
@@ -1804,20 +1921,21 @@ struct SimSuspend<'a> {
     sim: &'a mut Sim,
     u: usize,
     nodes: Vec<Node>,
-    open: BTreeMap<(i32, std::cmp::Reverse<u64>), u32>,
-    open_by_metric: BTreeMap<i64, (u64, i32, u32)>,
-    closed: BTreeMap<i64, u32>,
+    open: BinaryHeap<(std::cmp::Reverse<i32>, u64, u32)>,
+    table: MetricTable,
     seq: u64,
-    key: (i32, std::cmp::Reverse<u64>),
+    cur_val: i32,
+    cur_seq: u64,
     cur_id: u32,
     cur: Node,
 }
 
 impl SuspendView for SimSuspend<'_> {
     fn reinsert_current(&mut self) {
-        self.open.insert(self.key, self.cur_id);
-        self.open_by_metric
-            .insert(self.cur.metric, (self.key.1.0, self.cur.value, self.cur_id));
+        self.open
+            .push((std::cmp::Reverse(self.cur_val), self.cur_seq, self.cur_id));
+        self.table
+            .upsert(self.cur.metric, 1, self.cur_seq, self.cur_id);
     }
     fn hand_over(&mut self, st: &Stash) {
         // The stamp goes on the **unit**, not into the stash:
@@ -1829,9 +1947,8 @@ impl SuspendView for SimSuspend<'_> {
         self.sim.units[self.u].start_dist = st.start_dist;
         let search = Search {
             nodes: std::mem::take(&mut self.nodes),
-            open: std::mem::take(&mut self.open),
-            open_by_metric: std::mem::take(&mut self.open_by_metric),
-            closed: std::mem::take(&mut self.closed),
+            open: SearchHeap(std::mem::take(&mut self.open)),
+            table: std::mem::take(&mut self.table),
             // The suspend hands the memo to the unit and pops an empty one
             // (`00683770:505`).
             valid_memo: std::mem::take(&mut self.sim.movement.path_memo),

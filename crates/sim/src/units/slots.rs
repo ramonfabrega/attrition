@@ -51,11 +51,80 @@ pub struct ObjectSlots {
     pub(crate) units_len: usize,
     pub(crate) buildings_len: usize,
     pub(crate) ready: bool,
+    pub(crate) in_tick: bool,
 }
 
 impl std::fmt::Debug for ObjectSlots {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("ObjectSlots(..)")
+    }
+}
+
+/// Flat open-addressed cache of `Art::piece_lengths` and the gaia type range
+/// of `Art::gaia_lengths`, replacing nested `BTreeMap` lookups and `range`
+/// scans in `Sim::slot_length` and `Sim::packet_has`.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct PieceCache {
+    /// Open-addressed table `(gpiece, row_idx)`: `u32::MAX` = empty,
+    /// `u32::MAX - 1` = piece has anim keys outside `0..64` (fall back to map).
+    pub(crate) table: Vec<(i32, u32)>,
+    pub(crate) mask: usize,
+    /// Dense rows indexed by `row_idx`; `u32::MAX` means slot absent from packet.
+    pub(crate) rows: Vec<[u32; 64]>,
+    pub(crate) gaia_min_ty: i32,
+    pub(crate) gaia_max_ty: i32,
+    pub(crate) piece_len: usize,
+    pub(crate) gaia_len: usize,
+    pub(crate) ready: bool,
+}
+
+impl std::fmt::Debug for PieceCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PieceCache(..)")
+    }
+}
+
+pub(crate) enum PieceLookup {
+    /// Piece is in `piece_lengths` and slot `anim` has this length (`None` = absent).
+    Hit(Option<u32>),
+    /// Piece is not in `piece_lengths`.
+    NotInMap,
+    /// Out-of-range anim or uninitialized cache: consult `BTreeMap`.
+    Fallback,
+}
+
+impl PieceCache {
+    #[inline]
+    fn hash_piece(gpiece: i32, mask: usize) -> usize {
+        let h = (gpiece as u32 as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h ^ (h >> 32)) as usize) & mask
+    }
+
+    #[inline]
+    pub(crate) fn lookup(&self, gpiece: i32, anim: i8) -> PieceLookup {
+        if !self.ready || self.table.is_empty() {
+            return PieceLookup::Fallback;
+        }
+        let mut i = Self::hash_piece(gpiece, self.mask);
+        loop {
+            let (k, row_idx) = self.table[i];
+            if row_idx == u32::MAX {
+                return PieceLookup::NotInMap;
+            }
+            if k == gpiece {
+                if row_idx == u32::MAX - 1 || !(0..64).contains(&anim) {
+                    return PieceLookup::Fallback;
+                }
+                let v = self.rows[row_idx as usize][anim as usize];
+                return PieceLookup::Hit((v != u32::MAX).then_some(v));
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[inline]
+    pub(crate) fn maybe_gaia(&self, ty: i32) -> bool {
+        self.gaia_len > 0 && ty >= self.gaia_min_ty && ty <= self.gaia_max_ty
     }
 }
 
@@ -271,6 +340,7 @@ impl Sim {
     /// Synchronize the O(1) `objects[who][o]` slot table at `Sim::tick` entry.
     pub(crate) fn sync_object_slots(&mut self) {
         let s = &mut self.roster.object_slots;
+        s.in_tick = true;
         if s.ready && s.units_len == self.units.len() && s.buildings_len == self.buildings.len() {
             return;
         }
@@ -310,6 +380,63 @@ impl Sim {
         s.units_len = self.units.len();
         s.buildings_len = self.buildings.len();
         s.ready = true;
+    }
+
+    /// Synchronize the flat `Art::piece_lengths` / `gaia_lengths` cache at
+    /// `Sim::tick` entry. Rebuilt only when the art table's sizes change.
+    pub(crate) fn sync_piece_cache(&mut self) {
+        let art = &self.roster.art;
+        let plen = art.piece_lengths.len();
+        let glen = art.gaia_lengths.len();
+        let c = &mut self.roster.piece_cache;
+        if c.ready && c.piece_len == plen && c.gaia_len == glen {
+            return;
+        }
+        let (gaia_min_ty, gaia_max_ty) = match (
+            art.gaia_lengths.first_key_value(),
+            art.gaia_lengths.last_key_value(),
+        ) {
+            (Some((&(lo, _, _), _)), Some((&(hi, _, _), _))) => (lo, hi),
+            _ => (i32::MAX, i32::MIN),
+        };
+        c.gaia_min_ty = gaia_min_ty;
+        c.gaia_max_ty = gaia_max_ty;
+        c.piece_len = plen;
+        c.gaia_len = glen;
+        c.rows.clear();
+        if plen == 0 {
+            c.table.clear();
+            c.mask = 0;
+            c.ready = true;
+            return;
+        }
+        let cap = (plen * 2).max(16).next_power_of_two();
+        let mask = cap - 1;
+        c.table.clear();
+        c.table.resize(cap, (0, u32::MAX));
+        c.mask = mask;
+        c.rows.reserve(plen);
+        for (&gpiece, slots) in &art.piece_lengths {
+            let row_idx = if slots.keys().all(|&a| (0..64).contains(&a))
+                && slots.values().all(|&v| v != u32::MAX)
+            {
+                let mut row = [u32::MAX; 64];
+                for (&a, &v) in slots {
+                    row[a as usize] = v;
+                }
+                let idx = c.rows.len() as u32;
+                c.rows.push(row);
+                idx
+            } else {
+                u32::MAX - 1
+            };
+            let mut i = PieceCache::hash_piece(gpiece, mask);
+            while c.table[i].1 != u32::MAX {
+                i = (i + 1) & mask;
+            }
+            c.table[i] = (gpiece, row_idx);
+        }
+        c.ready = true;
     }
 
     /// Record a newly added unit in the O(1) slot table when active.

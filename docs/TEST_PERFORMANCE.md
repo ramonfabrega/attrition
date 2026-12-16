@@ -77,10 +77,10 @@ The release log also prints which lane finished last and the five largest
 rondata processes by CPU seconds. Group members share a process, so the
 ranking sums their attributed CPU. A test's wall time can overlap several
 others. The offline step prints its slowest cases on Python 3.12 and later.
-The gate runs `python3 tools/offline_tests.py --jobs 2` within its existing
-two-slot reservation. One worker runs the four process-supervision suites.
-The other runs the remaining modules. Each prints its complete results,
-and either worker's failure fails the step. Omit `--jobs 2` to run serially.
+The gate runs `python3 tools/offline_tests.py --jobs 6` within a four-slot
+reservation (`--jobs 1..8`). Heavy process-supervision suites launch solo
+first while light modules run in batches of four. Each prints its complete
+results, and any worker's failure fails the step. Omit `--jobs` to run serially.
 
 The isolated library uses eight CPU slots by default. For a quiet host,
 `--library-slots 12` books twelve for field coverage, then uses the same
@@ -1128,3 +1128,101 @@ alone ran 38.5 s at 2.42 GB maximum resident (`/usr/bin/time -l`,
 The budget sampler skips a slot whose owner record it cannot read for one
 sample instead of raising (Loop 2788); the trial's one admission failure was
 the probe race fixed at `a8883529`.
+
+## Streaming checksums, tick caches, and fast-test batching (2026-12-15, `neon/gate-performance`)
+
+Four passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
+[journal](journal/2026-12-15-neon-gate-performance.md)):
+
+- **Pass 1 (`d318bdc24`, `f1c07a480`, settled at `f90441198`):** zero-allocation
+  streaming Adler-32 checksum walkers across all twelve state lines (materializing
+  `Range` buffers only on a first mismatch), `trace_phases` disabled during
+  scoring walks, and O(1) incremental `hero_index`, `wonder_index`, and
+  `object_slots` tick caches in `Sim` alongside early exits in `process_healing`
+  and `patriot_repair`. Row 45 standalone (24,001 states, all 12 lines) dropped
+  **294.67 → 56.83 s** (5.19×, 110.8 → 101.6 MB RSS, 24,001/24,001 exact). On a
+  quiet host (`gate-neon-1215.log` vs `gate-pass-1214.log`, `tools/gate_run.sh`,
+  8 test threads, required fixtures, 271,147 fixture requests, 0 missing), the
+  whole gate fell **66.5 → 37.6 minutes**, release step **58.4 → 27.4 minutes**,
+  guard **7.3 minutes**, offline **1.4 minutes**; `Parity:` and all pins unmoved.
+- **Pass 2:** `Sim::setup()` invalidates all three tick caches and
+  `our_builds_adler` matches `state::adlers`'s `-1` unpieced-building default;
+  `Sim::astar_path` replaces per-node `BTreeMap`s with a `BinaryHeap` +
+  open-addressed `MetricTable` preserving exact LIFO tie-breaking (`min f`,
+  `max seq`); `collide::spiral_slice` caches `r <= 7`; `gamelog::Arena` pools up
+  to two chunks per slab per thread; `compared` uses `FxHasher` and `leader`
+  avoids `format!` index strings; `Loaded::install_into` installs the combat
+  table before adding types; `diff::game_end` and `free::ages` reserve their
+  `RON_TEST_CPU` widths (`cpu: 8` and `cpu: 4`) in
+  `2026-10-16-isolated-profile.json`; `tools/suite_groups.py --batch-solo`
+  chunks fast ungrouped tests into module batches (`400` groups holding `2,977`
+  tests with `2 × max(member RSS)` reservations); `tools/guard.sh --built`
+  threads follow `phase_budget`; and `tools/resource_budget.py` raises
+  `RLIMIT_NOFILE` automatically for `--drain` leases. Standalone piece timings:
+  `diff::game_end` **261.1 → 82.0 s**, `free::ages` **140.3 → 34.1 s**,
+  `lobby::tests::the_page_starts_every_lobby_on_disk` **121.8 → 88.68 s**
+  (RSS **1.86 → 0.62 GB**), `diff::coverage` under `RON_VERIFY_ORACLE=1` (cold)
+  **259.5 → 222.8 s**. On the whole required-fixture gate
+  (`gate-neon-pass2b-1215.log` on `0bd3a3614`, 8 threads, shared host under
+  heavy load `20.6 → 11.0` with 3 commander lanes and 2 Wine traces): **7,940 of
+  7,941 tests passed** (269,265 fixture requests, 0 missing; all 224 parity
+  games held under the `BinaryHeap` A\* pathfinder), leases dropped **2,012 →
+  564**, unique `rondata` processes **~1,975 → 528**, `sum proc elapsed`
+  **10,241.8 → 5,412.9 s** (`sum cpu` **7,370.8 s**), `guard` **7.3 → 4.5 min**,
+  `release` **27.0 min** under contention (`diff::coverage` **2,082.7 → 1,919.1
+  CPU s**, `diff::game_end` **858.7 → 801.2 CPU s**). The sole failure was a
+  memcap kill on `free::ages` (`3871 / 3840 MiB`) from underestimating its new
+  profile `rss_bytes`; raising that row to 5.0 GiB (`5120 / 7680 MiB`) passed
+  `free::ages` in **33.58 s** (`4,394 MiB` peak) and the unreached `clock` step
+  under `--drain` (`p99 17.669 ms`, `314 MiB` peak) with all guards green
+  (combined validation; quiet-host whole gate owed at `steer` settlement).
+- **Pass 3 (`4af2a4eb7` → merged `origin/worktree-replan-pdb` at `37ad99dd4`):**
+  refreshed `2026-10-16-isolated-profile.json` with all 111 unprofiled solo
+  tests from Pass 2b (`total = 989`, freeing ~60 GiB of 8 GiB fallback
+  reservations across all 27 `diff::held_*` batteries); generalized
+  `tools/offline_tests.py` to dynamic `--jobs 1..8` and wired `--jobs 6` into
+  `release_gate.py` (**86–120 → 50.86 s**, 1,315 tests); added
+  `[profile.dev.package.{flate2,miniz_oxide,crc32fast}] opt-level = 3` cutting
+  debug `sim --lib` (`guard.sh --built`) **108.37 → 70.17 s** (−35%); and
+  optimized `Sim::tick` + checksum hot loops (dense per-leader tick slot tables,
+  batched `WorldOutput` cells/blocks Adler hashing, flat-triangle `World::data_z`
+  fast path, open-addressed `PieceCache` + gaia type bounds, stack collision
+  scratch, persistent `SearchHeap`/`MetricTable` in `path::Search`, cached
+  `"Aircraft Carrier"` `TypeId`, owner-bucketed territory bounding-box checks,
+  single-pass `scholar_militia`, and dense per-player `build_pieces_vec`). Row
+  45+65 standalone (38,512 states, all 12 lines, `RON_REQUIRE_FIXTURES=1`)
+  dropped **122.90 → 76.26 s** (−38.0% / 1.61×, exact `24001/24001` &
+  `14511/14511`). Whole required-fixture gate (`gate-neon-pass3-1215.log` on
+  `37ad99dd4`, 8 threads, shared host load `8.2 → 13.3` with a live Wine trace,
+  after ~18 min initial `gate-run.lock` wait): **`gate exit 0`**, **9 of 9
+  steps green** in **28.7 minutes** (`pins 0.0`, `offline 0.5`, `clippy 0.4`,
+  `fmt 0.1`, `survey 0.2`, `guard 4.0`, `merge pins 0.5`, `release 22.8`,
+  `clock 0.2` green beside load in `10.59 s`; **7,952 / 7,952 tests passed**,
+  **269,545 fixture requests, 0 missing**; `Admission wait: 17.6 s over 568
+  leases, longest 3.8 s`; `rondata` `sum proc elapsed` **4,088.8 s**, `sum cpu`
+  **7,370.8 → 5,741.1 s** / −22.1%, `diff::coverage` **1,685.5 CPU s**,
+  `diff::game_end` **548.2 CPU s**, `free::ages` **28.6 s** wall / `4,078 MiB`).
+- **Pass 4 (`adc911af1` → merged `origin/worktree-replan-pdb` at `b46be62d6`):**
+  byte-native `gamelog::{fill, index_tail}` + chunk-slice/precheck
+  `Block::{named, indexed_fields}` + `Arena::from_pool()` in `Log::parse` +
+  bounded 32 MiB thread-local frame scratch buffer
+  (`IndexedCapture::with_frame_text` / `with_frame_and_siblings_text`); `u64` +
+  `round64` fast paths in `Single`; bit-exact clamped single-vertex
+  `find_closest_coordinfo` (25× fewer evaluations per coastal cell);
+  `RON_TEST_CPU`-parallelized `lobby::tests::the_page_starts_every_lobby_on_disk`
+  (`cpu: 4`, `5.0 GiB` in `2026-10-16-isolated-profile.json`); O(log B)
+  `by_cell` + O(1) `building_holding` in `SimFindBuilds`; and reused/filtered
+  `Sim::guys_inc_time`. Standalone: `lobby` **117.9 → 18.33 s wall (6.43×)** /
+  **110.3 → 69.16 CPU s (−37.3%)**, `diff::coverage` (cold oracle cache,
+  `RON_VERIFY_ORACLE=1`) **232.5 → 209.43 s wall** / **1,685.5 → 1,601.11 CPU s**
+  (page reclaims **41.67M → 29.98M**, −28.0%), Row 45+65 **69.35 → 66.31 s**.
+  Whole required-fixture gate (`gate-neon-pass4b-1215.log` on `b46be62d6`, 8
+  threads, shared host load `14.0 → 24.4`, `Admission wait: 969.5 s over 568
+  leases, longest 355.5 s`, warm build from interrupted `gate-neon-pass4-1215.log`):
+  **`gate exit 0`**, **9 of 9 steps green** in **24.9 minutes** (`pins 0.0`,
+  `offline 0.5`, `clippy 0.0`, `fmt 0.1`, `survey 0.1`, `guard 2.0`, `merge pins
+  0.6`, `release 21.4`, `clock 0.2` green beside load in `10.20 s`; **7,954 /
+  7,954 tests passed**, **269,688 fixture requests, 0 missing**; `rondata`
+  `sum proc elapsed` **4,088.8 → 3,655.8 s**, `sum cpu` **5,741.1 → 5,561.8 s**,
+  `diff::game_end` **510.8 CPU s**, `lobby` **24.7 s** wall / `2,524 MiB`,
+  `free::ages` **29.6 s** wall / `4,858 MiB`).

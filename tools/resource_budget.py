@@ -19,6 +19,7 @@ import json
 import math
 import os
 from pathlib import Path
+import resource
 import signal
 import subprocess
 import sys
@@ -44,6 +45,24 @@ OFF_MARKER = Path.home() / 'Library/Caches/attrition/admission-off'
 def admission_off():
     """The kill switch: one marker file for every worktree, or the env for one process."""
     return os.environ.get('RON_NO_ADMISSION') == '1' or OFF_MARKER.exists()
+
+
+def ensure_nofile(needed=4096):
+    """Raise the soft open-file limit when a lease needs more descriptors than
+    macOS's non-interactive default (256); a whole-host `--drain` lease holds
+    404 slot locks simultaneously."""
+    try:
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    except (OSError, ValueError):
+        return
+    if soft >= needed:
+        return
+    target = needed if hard == resource.RLIM_INFINITY else min(hard, needed)
+    if target > soft:
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+        except (OSError, ValueError):
+            pass
 
 
 def check_policy(directory):
@@ -76,6 +95,7 @@ class Lease:
         check_policy(self.directory)
         self.cpu = cpu
         self.memory = math.ceil(memory_mib / QUANTUM_MIB)
+        ensure_nofile(max(4096, self.cpu + self.memory + 64))
         self.fds = []
         self.identity = f'{os.getpid()}-{time.monotonic_ns()}'
         # A draining lease's slots by index, and its hold on `drain.lock`.

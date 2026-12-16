@@ -151,8 +151,8 @@
       "rss_bytes": 4423680
     },
     "capture::tests::a_held_text_is_shared_and_a_rewritten_one_is_not": {
-      "elapsed": 0.004962667007930577,
-      "rss_bytes": 3424256
+      "elapsed": 0.13,
+      "rss_bytes": 268435456
     },
     "census::tests::a_measured_field_is_read_whole": {
       "elapsed": 0.00437541700375732,
@@ -161,6 +161,10 @@
     "census::tests::the_census_s_simulation_share_is_pinned": {
       "elapsed": 0.6473181670007762,
       "rss_bytes": 86999040
+    },
+    "checksum::fields::tests::an_ammo_range_parts_on_its_named_word": {
+      "elapsed": 0.09,
+      "rss_bytes": 268435456
     },
     "commands::tests::a_group_and_a_move_decode": {
       "elapsed": 0.0046356249949894845,
@@ -217,6 +221,18 @@
     "debug_view::tests::selected_failure_exports_actual_replay_context": {
       "elapsed": 0.5566812920005759,
       "rss_bytes": 153796608
+    },
+    "diff::airbase_melee::airbase_melee_staging_walk": {
+      "elapsed": 0.69,
+      "rss_bytes": 642416640
+    },
+    "diff::american_lakes_word::american_lakes_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 556302336
+    },
+    "diff::american_word::american_word_is_no_other_lobby": {
+      "elapsed": 0.33,
+      "rss_bytes": 565673984
     },
     "diff::ammo::ammo_prefix_skip_preserves_headers_nesting_and_field_widths": {
       "elapsed": 0.004505625009187497,
@@ -346,6 +362,18 @@
       "elapsed": 2.1973784580040956,
       "rss_bytes": 1712078848
     },
+    "diff::aztec_alltech_pair::aztec_alltech_pair_captures_say_their_lobby": {
+      "elapsed": 0.45,
+      "rss_bytes": 674234368
+    },
+    "diff::aztec_word::aztec_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 550862848
+    },
+    "diff::bantu_word::bantu_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 548831232
+    },
     "diff::battery::battery_captures_are_complete_and_say_their_lobby": {
       "elapsed": 0.5923000000038883,
       "rss_bytes": 889978880
@@ -446,6 +474,10 @@
       "elapsed": 0.17337070799840149,
       "rss_bytes": 259457024
     },
+    "diff::checksum_lines::candidates::word_packets_7": {
+      "elapsed": 17.86,
+      "rss_bytes": 2371846144
+    },
     "diff::city::tests::great_lakes_goods_record_and_its_trade_routes_are_the_original_s": {
       "elapsed": 2.8742557499936083,
       "rss_bytes": 2307555328
@@ -478,6 +510,10 @@
       "elapsed": 0.3751649159967201,
       "rss_bytes": 151175168
     },
+    "diff::classical_melee::classical_melee_staging_walk": {
+      "elapsed": 0.66,
+      "rss_bytes": 623476736
+    },
     "diff::compared::tests::interned_pairs_match_the_original_string_set_and_nested_recording": {
       "elapsed": 0.0053884999942965806,
       "rss_bytes": 3637248
@@ -495,8 +531,8 @@
       "rss_bytes": 114327552
     },
     "diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned": {
-      "elapsed": 347.52,
-      "rss_bytes": 3109191680,
+      "elapsed": 272.59,
+      "rss_bytes": 5621940224,
       "cpu": 12
     },
     "diff::coverage::the_recorder_tells_one_object_block_from_another": {
@@ -594,6 +630,18 @@
     "diff::coverage_pair::run763_s_closing_frame_is_widened_whole": {
       "elapsed": 2.289629708000575,
       "rss_bytes": 883228672
+    },
+    "diff::dutch_sahara_word::dutch_sahara_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 550993920
+    },
+    "diff::dutch_word::dutch_word_is_no_other_lobby": {
+      "elapsed": 0.35,
+      "rss_bytes": 565510144
+    },
+    "diff::egyptian_word::egyptian_word_is_no_other_lobby": {
+      "elapsed": 0.33,
+      "rss_bytes": 549486592
     },
     "diff::endpoint::tests::east_indies_endpoint_is_pinned": {
       "elapsed": 2.2497862500022165,
@@ -718,6 +766,23 @@
     "diff::floors::tests::wider_test_width_requires_a_bounded_monitor_contract": {
       "elapsed": 0.00429633300518617,
       "rss_bytes": 3293184
+    },
+    "diff::french_word::french_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 554827776
+    },
+    "diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours": {
+      "elapsed": 115.58,
+      "rss_bytes": 595918848,
+      "cpu": 8
+    },
+    "diff::german_sahara_word::german_sahara_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 549748736
+    },
+    "diff::german_word::german_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 563609600
     },
     "diff::golden::a_turning_catapult_s_crew_mirror_and_never_walk": {
       "elapsed": 0.8553979999996955,
@@ -1563,6 +1628,10 @@
       "elapsed": 0.0053951669979142025,
       "rss_bytes": 3538944
     },
+    "diff::greek_word::greek_word_is_no_other_lobby": {
+      "elapsed": 0.28,
+      "rss_bytes": 551256064
+    },
     "diff::harness::checkpoint::tests::recorded_checkpoint_preserves_cursor_selection_and_existing_report": {
       "elapsed": 2.5699387499917066,
       "rss_bytes": 866811904
@@ -1632,8 +1701,8 @@
       "rss_bytes": 1448476672
     },
     "diff::harness::tests::great_lakes_run163_through_run226_are_widened_whole": {
-      "elapsed": 8.971764208006789,
-      "rss_bytes": 617365504
+      "elapsed": 73.66,
+      "rss_bytes": 1296039936
     },
     "diff::harness::tests::great_lakes_s_word_draws_are_a_road_search_and_8186_spends_none": {
       "elapsed": 0.03606562499771826,
@@ -1923,6 +1992,286 @@
       "elapsed": 2.3267147919978015,
       "rss_bytes": 1585840128
     },
+    "diff::held_eighteenth::tests::row_112_s_a7v_names_the_wreck_above_its_neighbour_on_the_whole_chain_on_run2236": {
+      "elapsed": 16.08,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236": {
+      "elapsed": 16.73,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236": {
+      "elapsed": 17.11,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::row_132_s_army_3_5_does_not_charge_for_its_dead_mlrs_on_7745": {
+      "elapsed": 30.25,
+      "rss_bytes": 1738276864
+    },
+    "diff::held_eighteenth::tests::row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338": {
+      "elapsed": 18.73,
+      "rss_bytes": 1393328128
+    },
+    "diff::held_eighteenth::tests::row_132_s_elite_special_forces_0_0_casts_counterintelligence_on_3_122_on_4872": {
+      "elapsed": 14.29,
+      "rss_bytes": 1334935552
+    },
+    "diff::held_eighteenth::tests::row_132_s_who_5_takes_global_prosperity_s_caps_and_rates_on_7684": {
+      "elapsed": 29.78,
+      "rss_bytes": 1734443008
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92": {
+      "elapsed": 71.05,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_112_and_132": {
+      "elapsed": 127.7,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152": {
+      "elapsed": 70.73,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20": {
+      "elapsed": 65.11,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_120_and_140": {
+      "elapsed": 66.57,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_40_to_100": {
+      "elapsed": 108.18,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::row_86_s_army_on_a_shared_index_claims_the_record_it_sends_home_on_run2466_s_ranges": {
+      "elapsed": 13.4,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_eighth_held_out_games_score_as_pinned": {
+      "elapsed": 38.36,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned": {
+      "elapsed": 117.63,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_fifteenth_held_out_games_score_as_pinned": {
+      "elapsed": 47.28,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_fifth_held_out_games_score_as_pinned": {
+      "elapsed": 18.39,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned": {
+      "elapsed": 89.62,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_fourth_held_out_games_score_as_pinned": {
+      "elapsed": 16.24,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_ninth_held_out_games_score_as_pinned": {
+      "elapsed": 42.49,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_second_held_out_games_score_as_pinned": {
+      "elapsed": 17.68,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_seventh_held_out_games_score_as_pinned": {
+      "elapsed": 44.32,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_sixth_held_out_games_score_as_pinned": {
+      "elapsed": 39.81,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_tenth_held_out_games_score_as_pinned": {
+      "elapsed": 56.05,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned": {
+      "elapsed": 102.42,
+      "rss_bytes": 268435456
+    },
+    "diff::held_out::tests::the_twelfth_held_out_games_score_as_pinned": {
+      "elapsed": 40.11,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned": {
+      "elapsed": 102.27,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned": {
+      "elapsed": 67.65,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30": {
+      "elapsed": 117.49,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_130_and_150": {
+      "elapsed": 63.99,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_50_and_70": {
+      "elapsed": 35.52,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_90_and_110": {
+      "elapsed": 100.75,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_128_and_148": {
+      "elapsed": 26.78,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_48_and_68": {
+      "elapsed": 179.46,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_88_and_108": {
+      "elapsed": 38.23,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28": {
+      "elapsed": 121.68,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_125_and_145": {
+      "elapsed": 35.69,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_45_and_65": {
+      "elapsed": 130.5,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_5_and_25": {
+      "elapsed": 25.75,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_85_and_105": {
+      "elapsed": 121.92,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153": {
+      "elapsed": 113.47,
+      "rss_bytes": 270073856
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_13_and_33": {
+      "elapsed": 30.68,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_53_and_73": {
+      "elapsed": 114.77,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_93_and_113": {
+      "elapsed": 28.31,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_135_and_155": {
+      "elapsed": 40.21,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35": {
+      "elapsed": 106.59,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_55_and_75": {
+      "elapsed": 19.99,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_95_and_115": {
+      "elapsed": 28.02,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_126_and_146": {
+      "elapsed": 21.75,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_46_and_66": {
+      "elapsed": 36.01,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_6_and_26": {
+      "elapsed": 185.73,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_86_and_106": {
+      "elapsed": 121.63,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_138_and_158": {
+      "elapsed": 25.03,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_18_and_38": {
+      "elapsed": 42.55,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_58_and_78": {
+      "elapsed": 76.82,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_98_and_118": {
+      "elapsed": 55.76,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143": {
+      "elapsed": 31.53,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_3_and_23": {
+      "elapsed": 42.47,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_43_and_63": {
+      "elapsed": 41.04,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_83_and_103": {
+      "elapsed": 92.22,
+      "rss_bytes": 268435456
+    },
+    "diff::inca_sahara_word::inca_sahara_word_is_no_other_lobby": {
+      "elapsed": 0.28,
+      "rss_bytes": 546373632
+    },
+    "diff::inca_word::inca_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 567246848
+    },
+    "diff::indian_sahara_word::indian_sahara_word_is_no_other_lobby": {
+      "elapsed": 0.35,
+      "rss_bytes": 551419904
+    },
+    "diff::indian_word::indian_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 569475072
+    },
+    "diff::information_melee::information_melee_staging_walk": {
+      "elapsed": 0.69,
+      "rss_bytes": 625082368
+    },
+    "diff::iroquois_sahara_word::iroquois_sahara_word_is_no_other_lobby": {
+      "elapsed": 0.28,
+      "rss_bytes": 550961152
+    },
+    "diff::iroquois_word::iroquois_word_is_no_other_lobby": {
+      "elapsed": 0.35,
+      "rss_bytes": 550109184
+    },
+    "diff::japanese_word::japanese_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 544538624
+    },
+    "diff::korean_word::korean_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 547160064
+    },
     "diff::lakota_pair::lakota_pair_first_parting": {
       "elapsed": 2.1809350830008043,
       "rss_bytes": 747536384
@@ -1954,6 +2303,10 @@
     "diff::lakota_pair::run867_s_word_frame_is_widened_whole": {
       "elapsed": 2.6887404580047587,
       "rss_bytes": 923910144
+    },
+    "diff::lakota_word::lakota_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 556630016
     },
     "diff::leader::tests::run107_s_window_is_the_leader_record_at_the_word": {
       "elapsed": 1.7322593330027303,
@@ -1998,6 +2351,10 @@
     "diff::leader::tests::the_merchant_slots_are_the_original_s_own": {
       "elapsed": 6.230444875007379,
       "rss_bytes": 587153408
+    },
+    "diff::maya_word::maya_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 552173568
     },
     "diff::mongol_pair::mongol_pair_first_parting": {
       "elapsed": 2.138831125004799,
@@ -2095,9 +2452,21 @@
       "elapsed": 0.27512945799389854,
       "rss_bytes": 54542336
     },
+    "diff::persian_word::persian_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 556597248
+    },
+    "diff::recording_orders::tests::the_orders_recordings_score_as_pinned": {
+      "elapsed": 74.33,
+      "rss_bytes": 268435456
+    },
     "diff::report::closing_fields_tests::a_closing_state_with_a_building_row_parted_names_it": {
-      "elapsed": 0.004407499989611097,
-      "rss_bytes": 3407872
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
+    },
+    "diff::roman_word::roman_word_is_no_other_lobby": {
+      "elapsed": 0.35,
+      "rss_bytes": 569901056
     },
     "diff::sahara_coverage::run676_sahara_coverage_closing_state": {
       "elapsed": 1.9154804999998305,
@@ -2294,6 +2663,30 @@
     "diff::sahara_toughest::tests::run668_s_word_frame_is_widened_whole": {
       "elapsed": 1.9417689590045484,
       "rss_bytes": 382533632
+    },
+    "diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting": {
+      "elapsed": 47.74,
+      "rss_bytes": 397639680
+    },
+    "diff::sample::tests::the_sample_s_ranges_to_3100_name_each_first_parting": {
+      "elapsed": 10.15,
+      "rss_bytes": 268435456
+    },
+    "diff::sample::tests::the_sample_s_ranges_to_5350_name_each_first_parting": {
+      "elapsed": 17.83,
+      "rss_bytes": 268435456
+    },
+    "diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting": {
+      "elapsed": 23.78,
+      "rss_bytes": 268435456
+    },
+    "diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting": {
+      "elapsed": 38.63,
+      "rss_bytes": 268435456
+    },
+    "diff::sea_melee::sea_melee_staging_walk": {
+      "elapsed": 0.77,
+      "rss_bytes": 649789440
     },
     "diff::second::tests::run346_is_east_indies_at_toughest_and_its_word_holds": {
       "elapsed": 3.0488714579987573,
@@ -2502,6 +2895,30 @@
     "diff::slots::the_scanner_knows_a_live_lookup_from_a_lookup_by_number": {
       "elapsed": 0.004421625009854324,
       "rss_bytes": 3375104
+    },
+    "diff::spanish_east_word::spanish_east_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 564199424
+    },
+    "diff::spanish_lakes_word::spanish_lakes_word_is_no_other_lobby": {
+      "elapsed": 0.35,
+      "rss_bytes": 558202880
+    },
+    "diff::spanish_word::spanish_word_is_no_other_lobby": {
+      "elapsed": 0.34,
+      "rss_bytes": 553058304
+    },
+    "diff::start::by_size::tests::a_built_lobby_is_the_size_s_extent_and_seats": {
+      "elapsed": 17.98,
+      "rss_bytes": 268435456
+    },
+    "diff::start::by_size::tests::the_census_of_the_fifteen_maps_at_the_six_sizes": {
+      "elapsed": 18.15,
+      "rss_bytes": 268435456
+    },
+    "diff::start::tests::every_lobby_s_start_built_from_its_choices": {
+      "elapsed": 46.76,
+      "rss_bytes": 7439843328
     },
     "diff::testkit::indexed_market_road_frame_preserves_world_fields_and_heights": {
       "elapsed": 0.28447491700353567,
@@ -2751,6 +3168,10 @@
       "elapsed": 39.57820529201126,
       "rss_bytes": 4159799296
     },
+    "diff::turkish_word::turkish_word_is_no_other_lobby": {
+      "elapsed": 0.29,
+      "rss_bytes": 553484288
+    },
     "diff::unit::tests::every_dumped_unit_has_crew_size_plus_one_figures": {
       "elapsed": 1.0134550420043524,
       "rss_bytes": 335314944
@@ -2979,6 +3400,19 @@
       "elapsed": 0.004757916001835838,
       "rss_bytes": 3817472
     },
+    "free::ages::the_census_walks_every_late_age_and_battery_game": {
+      "elapsed": 0.13,
+      "rss_bytes": 268435456
+    },
+    "free::ages::the_draw_list_across_the_ages_resolves": {
+      "elapsed": 34.1,
+      "rss_bytes": 5368709120,
+      "cpu": 4
+    },
+    "free::tests::a_type_no_side_draws_is_not_in_register": {
+      "elapsed": 0.08,
+      "rss_bytes": 268435456
+    },
     "gamelog::tests::a_group_move_order_carries_both_bases_and_names_its_leader": {
       "elapsed": 0.004742249991977587,
       "rss_bytes": 8323072
@@ -3179,6 +3613,10 @@
       "elapsed": 0.025713499999255873,
       "rss_bytes": 20332544
     },
+    "load::memo::a_kept_load_is_the_load_a_fresh_read_builds": {
+      "elapsed": 0.66,
+      "rss_bytes": 268435456
+    },
     "load::tests::a_french_player_is_handed_the_carpentry_line": {
       "elapsed": 0.23614362500666175,
       "rss_bytes": 49790976
@@ -3271,6 +3709,11 @@
       "elapsed": 0.004244208001182415,
       "rss_bytes": 3293184
     },
+    "lobby::tests::the_page_starts_every_lobby_on_disk": {
+      "cpu": 4,
+      "elapsed": 18.33,
+      "rss_bytes": 5368709120
+    },
     "mountains::tests::a_cell_is_solid_on_sixteen_of_its_twenty_five_samples": {
       "elapsed": 0.005758333005360328,
       "rss_bytes": 3309568
@@ -3291,9 +3734,13 @@
       "elapsed": 0.004532292005023919,
       "rss_bytes": 3293184
     },
+    "pdb::tests::the_constants_layout_reads_from_the_install_s_pdb": {
+      "elapsed": 0.14,
+      "rss_bytes": 324763648
+    },
     "pe::tests::the_move_table_is_the_executable_s_own": {
-      "elapsed": 0.013320166995981708,
-      "rss_bytes": 13352960
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
     },
     "recgame::tests::a_truncated_stream_is_refused": {
       "elapsed": 0.004644792003091425,
@@ -3403,9 +3850,17 @@
       "elapsed": 0.004886374998022802,
       "rss_bytes": 3457024
     },
+    "testenv::a_cold_trace_log_is_handed_out_as_its_sums": {
+      "elapsed": 0.13,
+      "rss_bytes": 268435456
+    },
     "testenv::a_debug_run_that_reaches_a_kept_dump_refuses": {
-      "elapsed": 0.004337042002589442,
-      "rss_bytes": 3260416
+      "elapsed": 0.08,
+      "rss_bytes": 268435456
+    },
+    "testenv::a_ranges_record_is_handed_out_as_its_slice": {
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
     },
     "testenv::fixture_audit::audit_rows_escape_names_and_record_both_outcomes": {
       "elapsed": 0.004628041002433747,
@@ -3416,16 +3871,16 @@
       "rss_bytes": 3407872
     },
     "tests::tribe_mask_handles_all_and_none": {
-      "elapsed": 0.004386000000522472,
-      "rss_bytes": 3309568
+      "elapsed": 0.13,
+      "rss_bytes": 268435456
     },
     "tests::tribe_mask_is_msb_first": {
-      "elapsed": 0.004323416011175141,
-      "rss_bytes": 3325952
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
     },
     "trace::site_rows::every_site_label_the_simulation_marks_has_a_row": {
-      "elapsed": 0.03543837499455549,
-      "rss_bytes": 4521984
+      "elapsed": 0.13,
+      "rss_bytes": 268435456
     },
     "trace::tests::a_relocated_run_normalises_to_the_export_s_addresses": {
       "elapsed": 0.00451858299493324,
@@ -3484,28 +3939,28 @@
       "rss_bytes": 51019776
     },
     "writers::a_field_the_sim_writes_is_read_by_something": {
-      "elapsed": 1.1099001249967841,
-      "rss_bytes": 51445760
+      "elapsed": 2.8,
+      "rss_bytes": 268435456
     },
     "writers::a_one_line_literal_s_fields_are_read": {
-      "elapsed": 0.004508208003244363,
-      "rss_bytes": 3358720
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
     },
     "writers::compared_fields_have_writers": {
-      "elapsed": 0.12663795800472144,
-      "rss_bytes": 20185088
+      "elapsed": 0.43,
+      "rss_bytes": 268435456
     },
     "writers::every_exemption_still_names_a_field": {
-      "elapsed": 0.04782704100944102,
-      "rss_bytes": 19595264
+      "elapsed": 0.2,
+      "rss_bytes": 268435456
     },
     "writers::every_no_reader_row_still_names_a_field": {
-      "elapsed": 0.04807483300101012,
-      "rss_bytes": 19546112
+      "elapsed": 0.21,
+      "rss_bytes": 268435456
     },
     "writers::the_scanner_follows_the_harness_into_a_directory": {
-      "elapsed": 0.005248125002253801,
-      "rss_bytes": 3555328
+      "elapsed": 0.14,
+      "rss_bytes": 268435456
     }
   }
 }

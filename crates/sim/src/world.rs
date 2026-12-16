@@ -1375,17 +1375,23 @@ impl World {
         let fy = y - iy * 0xc0;
         let h01 = h(i0 + row);
         let h10 = h(i0 + 1);
-        let term = |d: Single, f: i32| d.mulss(INV_192).mulss(Single::from_i32(f));
-        let (base, a, b) = if fx > 0xc0 - fy {
-            let h11 = h(i0 + row + 1);
-            (
-                h10,
-                term(h11.subss(h10), fy),
-                term(h01.subss(h11), 0xc0 - fx),
-            )
+        let upper = fx > 0xc0 - fy;
+        let (base, h1, h2) = if upper {
+            (h10, h(i0 + row + 1), h01)
         } else {
-            let h00 = h(i0);
-            (h00, term(h10.subss(h00), fx), term(h01.subss(h00), fy))
+            (h(i0), h10, h01)
+        };
+        // Fast path for flat triangles (the overwhelming majority of map tiles):
+        // when all three corners share one finite Single value, both differences
+        // are +0.0 and adding ±0.0 preserves `base.to_i32()` identically.
+        if (base.bits() & 0x7f80_0000) != 0x7f80_0000 && h1 == base && h2 == base {
+            return (base.to_i32(), exact);
+        }
+        let term = |d: Single, f: i32| d.mulss(INV_192).mulss(Single::from_i32(f));
+        let (a, b) = if upper {
+            (term(h1.subss(base), fy), term(h2.subss(h1), 0xc0 - fx))
+        } else {
+            (term(h1.subss(base), fx), term(h2.subss(base), fy))
         };
         let z = base.addss(a).addss(Single::ZERO).addss(b).to_i32();
         (z, exact)

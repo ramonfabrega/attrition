@@ -41,8 +41,26 @@ impl Sim {
     /// (`orders::do_move`), in the same frame and before this.
     pub(crate) fn process_movement(&mut self, i: usize) {
         let (guy_mark, squad, len) = self.guy_walk_counts(i);
-        let walk: Vec<usize> = crate::units::anim::process_walk(guy_mark, squad, len).collect();
-        self.process_movement_on(i, &walk);
+        let mut stack = [0usize; 16];
+        let mut n = 0usize;
+        let mut overflow: Option<Vec<usize>> = None;
+        for g in crate::units::anim::process_walk(guy_mark, squad, len) {
+            if let Some(v) = &mut overflow {
+                v.push(g);
+            } else if n < stack.len() {
+                stack[n] = g;
+                n += 1;
+            } else {
+                let mut v = Vec::with_capacity(n + 8);
+                v.extend_from_slice(&stack);
+                v.push(g);
+                overflow = Some(v);
+            }
+        }
+        match overflow {
+            Some(walk) => self.process_movement_on(i, &walk),
+            None => self.process_movement_on(i, &stack[..n]),
+        }
     }
 
     /// [`Sim::process_movement`] on the figures `Guy::process` runs on, in

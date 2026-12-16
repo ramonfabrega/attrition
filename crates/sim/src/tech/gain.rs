@@ -14,7 +14,12 @@ impl Sim {
     /// Installs a tech tree. Every player's tech state is reset to empty
     /// against it; call [`Sim::start_techs`] for each to lay down the starting
     /// position the way `Leader::init` does.
-    pub fn set_tech_tree(&mut self, tree: tech::TechTree) {
+    pub fn set_tech_tree(&mut self, mut tree: tech::TechTree) {
+        tree.roles.aircraft_carrier = tree
+            .types
+            .iter()
+            .position(|d| d.kind.is_unit() && d.name.eq_ignore_ascii_case("Aircraft Carrier"));
+        tree.roles.aircraft_carrier_len = tree.types.len();
         self.tables.tech_tree = tree;
         for t in &mut self.tech {
             let (tribe, power, team) = (t.tribe, t.power, t.team);

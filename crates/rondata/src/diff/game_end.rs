@@ -375,6 +375,7 @@ mod tests {
         };
         let rec = crate::recgame::read(&rcx.to_string_lossy()).ok()?;
         let mut built = crate::checksum::playback::recording_start(loaded, &rec);
+        built.sim.trace.trace_phases = false;
         let mut stream = crate::input::Stream::pump(&rec);
         let mut over = None;
         let mut frame = 0;
@@ -424,10 +425,16 @@ mod tests {
                 }
             }
         }
+        rows.sort_by_key(|a| std::cmp::Reverse(a.2));
+        let workers = std::env::var("RON_TEST_CPU")
+            .ok()
+            .and_then(|s| s.parse::<usize>().ok())
+            .unwrap_or(4)
+            .clamp(1, rows.len().max(1));
         let next = std::sync::atomic::AtomicUsize::new(0);
         let out = std::sync::Mutex::new(Vec::new());
         std::thread::scope(|s| {
-            for _ in 0..4 {
+            for _ in 0..workers {
                 s.spawn(|| {
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

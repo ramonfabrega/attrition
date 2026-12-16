@@ -1320,4 +1320,64 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     sim.close_caster_slot(u_hero);
     assert!(!sim.has_general(u_foot, 0x162));
     assert!(!sim.has_at_least_units(3));
+
+    // In-place harness mutation of a building's slot index followed by
+    // `Sim::setup()` must invalidate derived caches so lookups match the scan,
+    // including while `object_slots.in_tick` is active.
+    let old_b_index = sim.buildings[b0].index;
+    let new_b_index = old_b_index + 5;
+    sim.buildings[b0].index = new_b_index;
+    let _ = sim.setup();
+    assert_eq!(sim.building_holding(0, old_b_index), None);
+    assert_eq!(sim.building_holding(0, new_b_index), Some(b0));
+    assert_eq!(
+        sim.object_holding(0, new_b_index),
+        Some(crate::combat::Obj::Building(b0))
+    );
+    sim.tick();
+    sim.roster.object_slots.in_tick = true;
+    assert_eq!(sim.building_holding(0, old_b_index), None);
+    assert_eq!(sim.building_holding(0, new_b_index), Some(b0));
+    assert_eq!(sim.unit_by_o(0, 0), Some(u_foot));
+    sim.roster.object_slots.in_tick = false;
+    // Out-of-tick direct owner mutation without `Sim::setup()` still reads the
+    // live vector via the linear fallback.
+    sim.units[u_foot].owner = 1;
+    assert_eq!(sim.unit_by_o(0, 0), None);
+    assert_eq!(sim.unit_by_o(1, 0), Some(u_foot));
+
+    // Verify PieceCache matches BTreeMap lookups for present, absent, and unmapped pieces.
+    sim.roster
+        .art
+        .piece_lengths
+        .entry(77)
+        .or_default()
+        .insert(3, 19);
+    sim.roster.art.gaia_lengths.insert((0x192, 0, 1), 11);
+    sim.tick();
+    assert!(sim.packet_has(u_foot, 77, 3));
+    assert!(!sim.packet_has(u_foot, 77, 4));
+    assert_eq!(sim.slot_length(u_foot, 77, 3), Some(19));
+    assert_eq!(
+        sim.slot_length(u_foot, 77, 4),
+        Some(crate::units::anim::MISSING)
+    );
+    assert!(!sim.packet_has(u_foot, 999, 3));
+
+    // Verify flat-triangle fast path in World::data_z matches edge values and non-flat slopes.
+    let mut w = crate::World::new(4, 4);
+    let n_corners = (w.corner_stride() * (4 * 4 + 1)) as usize;
+    for bits in [
+        0x0000_0000u32,
+        0x8000_0000,
+        0x4248_0000,
+        0xc248_0000,
+        0x3f80_0000,
+    ] {
+        let s = crate::num::single::Single(bits);
+        assert!(w.set_corner_singles(vec![s; n_corners]));
+        for &(x, y) in &[(0, 0), (96, 96), (191, 191), (10, 180), (180, 10)] {
+            assert_eq!(w.data_z(x, y), (s.to_i32(), true));
+        }
+    }
 }

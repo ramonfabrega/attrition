@@ -28,6 +28,17 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# Optimize pure-Rust gzip/CRC decompression in dev builds so `guard.sh --built`
+# (`sim --lib` debug) does not spend ~100 s decompressing cached `.rows.gz` files.
+[profile.dev.package.flate2]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
 [profile.release]
 # Determinism: identical codegen assumptions across builds.
 overflow-checks = true

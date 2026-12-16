@@ -119,8 +119,9 @@ def phase_budget(command, *, drain=False):
         return HOST_CPU_SLOTS, HOST_MEMORY_MIB  # the whole host: the clock's second attempt
     if is_clock(command):
         return CLOCK_BESIDE_LOAD  # the clock's first attempt, beside load (`CLOCK_TARGET`)
-    if (any(str(a).endswith(('offline_tests.py', 'source_pins.sh')) for a in command)
-            or 'fmt' in command):
+    if any(str(a).endswith('offline_tests.py') for a in command):
+        return 4, 1024
+    if any(str(a).endswith('source_pins.sh') for a in command) or 'fmt' in command:
         return 2, 1024
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
@@ -148,9 +149,11 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
     dispatcher = any(str(a).endswith('tools/isolated_tests.py') for a in command)
     if env.get('RON_GATE_RESOURCE_POLICY') == '1' and not dispatcher:
         env = env.copy()
+        cpu, memory = phase_budget(command, drain=drain)
         if any(str(a).endswith('guard.sh') for a in command):
             env['RON_GUARD_ADMITTED'] = '1'
-        cpu, memory = phase_budget(command, drain=drain)
+            if '--built' in command:
+                env['RON_GUARD_SIM_THREADS'] = str(cpu)
         limit = phase_limit(command)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'),
                    '--cpu', str(cpu), '--memory-mib', str(memory)] + \
@@ -1428,7 +1431,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # still runs every one of them.
     commands = [
         ['sh', 'tools/source_pins.sh'],
-        [sys.executable, 'tools/offline_tests.py', '--jobs', '2'],
+        [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
         ['cargo', 'clippy', '--all-targets', '--', '-D', 'warnings'],
         ['cargo', 'fmt', '--check'],
         ['cargo', 'run', '-p', 'rondata', '--', str(install)],

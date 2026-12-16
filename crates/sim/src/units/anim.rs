@@ -1247,16 +1247,33 @@ impl Sim {
     /// unobserved length and gets [`UNKNOWN`].
     pub(crate) fn slot_length(&self, u: usize, gpiece: i32, anim: i8) -> Option<u32> {
         let ty = self.units[u].type_index;
-        let v = self.gaia_variant(u);
-        if self.roster.art.knows_gaia(ty, v) {
-            return Some(
-                self.roster
-                    .art
-                    .gaia_lengths
-                    .get(&(ty, v, anim))
-                    .copied()
-                    .unwrap_or(MISSING),
-            );
+        let cache = &self.roster.piece_cache;
+        let synced = cache.ready
+            && cache.piece_len == self.roster.art.piece_lengths.len()
+            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        if !synced || cache.maybe_gaia(ty) {
+            let v = self.gaia_variant(u);
+            if self.roster.art.knows_gaia(ty, v) {
+                return Some(
+                    self.roster
+                        .art
+                        .gaia_lengths
+                        .get(&(ty, v, anim))
+                        .copied()
+                        .unwrap_or(MISSING),
+                );
+            }
+        }
+        if synced {
+            match cache.lookup(gpiece, anim) {
+                crate::units::slots::PieceLookup::Hit(len) => {
+                    return Some(len.unwrap_or(MISSING));
+                }
+                crate::units::slots::PieceLookup::NotInMap => {
+                    return self.roster.art.length(gpiece, anim);
+                }
+                crate::units::slots::PieceLookup::Fallback => {}
+            }
         }
         if let Some(slots) = self.roster.art.piece_lengths.get(&gpiece) {
             return Some(slots.get(&anim).copied().unwrap_or(MISSING));
@@ -1277,9 +1294,24 @@ impl Sim {
     /// what this crate did everywhere before the install was read.
     pub(crate) fn packet_has(&self, u: usize, gpiece: i32, anim: i8) -> bool {
         let ty = self.units[u].type_index;
-        let v = self.gaia_variant(u);
-        if self.roster.art.knows_gaia(ty, v) {
-            return self.roster.art.gaia_lengths.contains_key(&(ty, v, anim));
+        let cache = &self.roster.piece_cache;
+        let synced = cache.ready
+            && cache.piece_len == self.roster.art.piece_lengths.len()
+            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        if !synced || cache.maybe_gaia(ty) {
+            let v = self.gaia_variant(u);
+            if self.roster.art.knows_gaia(ty, v) {
+                return self.roster.art.gaia_lengths.contains_key(&(ty, v, anim));
+            }
+        }
+        if synced {
+            match cache.lookup(gpiece, anim) {
+                crate::units::slots::PieceLookup::Hit(len) => return len.is_some(),
+                crate::units::slots::PieceLookup::NotInMap => {
+                    return self.roster.art.length(gpiece, anim).is_some();
+                }
+                crate::units::slots::PieceLookup::Fallback => {}
+            }
         }
         match self.roster.art.piece_lengths.get(&gpiece) {
             Some(slots) => slots.contains_key(&anim),
@@ -2257,20 +2289,35 @@ impl Sim {
         // anti-air building's round lands between its owner's units and
         // the next player's (`crate::air`'s `walls_inc_time`,
         // `docs/COMBAT.md` §84).
+        let trace_phases = self.trace.trace_phases;
+        let mut mine: Vec<usize> = Vec::new();
         for who in 0..10u8 {
-            let mut mine: Vec<usize> = (0..self.units.len())
-                .filter(|&i| self.units[i].owner == who)
-                .collect();
-            mine.sort_by_key(|&i| self.units[i].index);
-            self.units_inc_time(mine);
+            mine.clear();
+            let mut prev_idx = i16::MIN;
+            let mut sorted = true;
+            for (i, u) in self.units.iter().enumerate() {
+                if u.owner == who && (trace_phases || (u.open() && !u.guys.is_empty())) {
+                    if u.index < prev_idx {
+                        sorted = false;
+                    }
+                    prev_idx = u.index;
+                    mine.push(i);
+                }
+            }
+            if !mine.is_empty() {
+                if !sorted {
+                    mine.sort_unstable_by_key(|&i| self.units[i].index);
+                }
+                self.units_inc_time(&mine);
+            }
             self.walls_inc_time(who);
         }
     }
 
     /// One leader's share of [`Sim::guys_inc_time`]: its units, in index
     /// order.
-    fn units_inc_time(&mut self, visit: Vec<usize>) {
-        for u in visit {
+    fn units_inc_time(&mut self, visit: &[usize]) {
+        for &u in visit {
             // The site fold's unit attribution (`rondata::diff`'s
             // `attributed_sites`) is the unit loop's mark, and this phase
             // runs past it — so a wrap's draw was nobody's until the mark
@@ -2278,10 +2325,7 @@ impl Sim {
             // before any draw of this unit's, so the label carries zero
             // draws of its own.
             if self.trace.trace_phases {
-                self.mark(&format!(
-                    "unit {}/{}",
-                    self.units[u].owner, self.units[u].index
-                ));
+                self.mark_unit(self.units[u].owner, self.units[u].index);
             }
             let unit = &self.units[u];
             // `inside_up >= 0` is one field, and it points at a boat as

@@ -75,6 +75,7 @@ impl Sim {
         self.sync_hero_index();
         self.sync_wonder_index();
         self.sync_object_slots();
+        self.sync_piece_cache();
         let frame = self.frame;
         let mut events = Vec::new();
         // The staged input's marks, taken before the clear and put back at
@@ -362,8 +363,6 @@ impl Sim {
         // never wraps. Every other newborn in run57 is a **trained** unit,
         // born in `Build::do_queue` in the second loop, and every one of
         // them does wrap on its birth frame (`docs/TRANSPORT.md` §13).
-        let mut slots: Vec<std::collections::BTreeMap<i16, usize>> =
-            vec![std::collections::BTreeMap::new(); 10];
         // `unit_mark[who]`, and the highest slot actually filled — a test
         // that seats a unit by hand does not go through [`Sim::find_free`],
         // so the mark alone would leave it unwalked.
@@ -371,21 +370,26 @@ impl Sim {
         for (w, b) in bound.iter_mut().enumerate() {
             *b = self.roster.marks[w].unit;
         }
-        // A dead slot's occupant: `process_all`'s other arm, `hold_frames`
-        // down by one (`docs/COMBAT.md` §59). The latest unit numbered `o`
-        // is the one the slot holds.
-        let mut dead: Vec<std::collections::BTreeMap<i16, usize>> =
-            vec![std::collections::BTreeMap::new(); 10];
-        for i in 0..self.units.len() {
-            let u = &self.units[i];
+        for u in &self.units {
             if u.owner < 10 {
                 let w = u.owner as usize;
                 bound[w] = bound[w].max(u.index.saturating_add(1));
+            }
+        }
+        // Per-leader dense slot map replacing twenty per-tick `BTreeMap`s:
+        // `0` empty; `(i + 1) << 1 | 1` alive unit `i`; `(i + 1) << 1` latest
+        // dead occupant `i` (`process_all`'s `hold_frames` arm, `docs/COMBAT.md` §59).
+        let mut slot_table: [Vec<u32>; 10] =
+            std::array::from_fn(|w| vec![0u32; bound[w].max(0) as usize]);
+        for (i, u) in self.units.iter().enumerate() {
+            if u.owner < 10 && u.index >= 0 {
+                let w = u.owner as usize;
+                let oi = u.index as usize;
+                let code = ((i as u32) + 1) << 1;
                 if u.alive() {
-                    slots[w].insert(u.index, i);
-                    dead[w].remove(&u.index);
-                } else if !slots[w].contains_key(&u.index) {
-                    dead[w].insert(u.index, i);
+                    slot_table[w][oi] = code | 1;
+                } else if (slot_table[w][oi] & 1) == 0 {
+                    slot_table[w][oi] = code;
                 }
             }
         }
@@ -395,17 +399,20 @@ impl Sim {
             let w = who as usize;
             let mut o: i16 = 0;
             while o < bound[w] {
-                if let Some(&i) = slots[w].get(&o) {
+                let entry = slot_table[w].get(o as usize).copied().unwrap_or(0);
+                if entry & 1 != 0 {
+                    let i = ((entry >> 1) - 1) as usize;
                     // Killed this frame before its visit: the original reads
                     // the flag at the visit, so it is a dead slot now.
                     if !self.units[i].alive() && self.units[i].hold_frames != 0 {
                         self.units[i].hold_frames -= 1;
                     }
                     self.process_unit(i, frame, &mut events);
-                } else if let Some(&i) = dead[w].get(&o)
-                    && self.units[i].hold_frames != 0
-                {
-                    self.units[i].hold_frames -= 1;
+                } else if entry != 0 {
+                    let i = ((entry >> 1) - 1) as usize;
+                    if self.units[i].hold_frames != 0 {
+                        self.units[i].hold_frames -= 1;
+                    }
                 }
                 // The re-read: anything the step just created joins the
                 // walk, in its own owner's band and at its own slot.
@@ -415,8 +422,12 @@ impl Sim {
                         if u.owner < 10 {
                             let b = u.owner as usize;
                             bound[b] = bound[b].max(u.index.saturating_add(1));
-                            if u.alive() {
-                                slots[b].insert(u.index, j);
+                            if u.alive() && u.index >= 0 {
+                                let oi = u.index as usize;
+                                if slot_table[b].len() <= oi {
+                                    slot_table[b].resize(oi + 1, 0);
+                                }
+                                slot_table[b][oi] = (((j as u32) + 1) << 1) | 1;
                             }
                         }
                     }
@@ -573,6 +584,7 @@ impl Sim {
         // `Game::do_frame`, after the increment: the stray-road sweep
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
         self.scan_and_kill_stray_roads();
+        self.roster.object_slots.in_tick = false;
         events
     }
 

@@ -23,6 +23,42 @@ impl Sim {
                 .push((phase.to_string(), self.rng.seed));
         }
     }
+
+    /// Formats `"unit {owner}/{index}"` directly into a single allocation,
+    /// avoiding `core::fmt` overhead and a second copy on every unit per frame.
+    pub(crate) fn mark_unit(&mut self, owner: Player, index: i16) {
+        if !self.trace.trace_phases {
+            return;
+        }
+        let mut s = String::with_capacity(16);
+        s.push_str("unit ");
+        push_i32(&mut s, i32::from(owner));
+        s.push('/');
+        push_i32(&mut s, i32::from(index));
+        self.trace.phase_marks.push((s, self.rng.seed));
+    }
+}
+
+fn push_i32(out: &mut String, n: i32) {
+    let mut mag = if n < 0 {
+        out.push('-');
+        n.unsigned_abs()
+    } else {
+        n as u32
+    };
+    let mut buf = [0u8; 10];
+    let mut k = buf.len();
+    loop {
+        k -= 1;
+        buf[k] = b'0' + (mag % 10) as u8;
+        mag /= 10;
+        if mag == 0 {
+            break;
+        }
+    }
+    for &b in &buf[k..] {
+        out.push(b as char);
+    }
 }
 
 /// The `trace/` subsystem's fields of [`crate::Sim`] (`docs/STRUCTURE.md`
