@@ -30,9 +30,8 @@ Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · 
 Blind: never 344 · residue 337 · open 7
 Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
-Parity: 224 of 224 whole · held out 216 of 216 · the sample whole
-Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh · 216 of 216 whole · lines 1621 of 2592 as found, 2592 now · reach 67 % of states as found, 100 % now
-Parity held out, twenty-eighth: 7 of 8 whole · 8 taken · lines 85 of 96 as found, 85 now · first partings whole 10979 whole whole whole whole whole whole as found, whole 10979 whole whole whole whole whole whole now · reach 89 % of states as found, 89 % now · reach in the first 6,001 states 100 % as found, 100 % now
+Parity: 232 of 232 whole · held out 224 of 224 · the sample whole
+Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth · 224 of 224 whole · lines 1706 of 2688 as found, 2688 now · reach 68 % of states as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3744
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -61,12 +60,6 @@ seats, four teams of two, to 24,000, as the twenty-eighth (RECGAME §135) with t
 `kinded_orders`; the batteries before keep theirs). Declared before any file, each row's war printed as the twenty-eighth's
 measure prints it; its takes carry 5273's definition, run two at a time, and are scored on that hour's trunk and pinned as
 found. It writes `docs/RECGAME.md` §151. Its count is its line as found.
-
-5274. **Parity held out, twenty-eighth: row 36 from 10,979** (a rules item, scoped; 5273's seat at its landing; RECGAME
-§153). As found, before the war's first round: units and groups part on 10,979 (units ours 3801746373, theirs 3037665704;
-groups 1023885039, 1664963505), ammo, guys and world on 10,980, cities on 10,983, builds on 10,990, leaders on 10,997. It
-opens on 5273's ranges record (`print_ranges` over 10,977 to 10,979), names the leaf with both sides' values and builds it.
-Its count is row 36's first parting.
 
 ## Direct branch handoff
 
