@@ -466,13 +466,19 @@ class TheLastGreenGate(unittest.TestCase):
             (Path(logs) / 'gate-3.log').write_text(
                 GREEN.format(sha=stranger, begun=300, second='', end='gate exit 0\n'))
             code, flags, _ = self.run_gate(repo, logs, '--scope', 'last', '--test-threads', '8')
-            self.assertEqual((code, flags), (0, f'--scope {second} --test-threads 8'))
+            self.assertEqual((code, flags), (0, f'--scope {second} --test-threads 8 --tier 1'))
+            # A booking gate is tier 1 unless it says otherwise (DECISIONS 189
+            # §2), and a whole gate is never given a tier.
+            code, flags, _ = self.run_gate(repo, logs, '--scope', 'last', '--tier', '2')
+            self.assertEqual((code, flags), (0, f'--scope {second} --tier 2'))
+            code, flags, _ = self.run_gate(repo, logs, '--require-fixtures')
+            self.assertEqual((code, flags), (0, '--require-fixtures'))
             # A green gate on the tip itself is not its own base.
             (Path(logs) / 'gate-4.log').write_text(GREEN.format(sha=tip, begun=400, second='', end='gate exit 0\n'))
-            self.assertEqual(self.run_gate(repo, logs, '--scope', 'last')[1], f'--scope {second}')
+            self.assertEqual(self.run_gate(repo, logs, '--scope', 'last')[1], f'--scope {second} --tier 1')
             # A named base passes through as its commit; a stranger and a
             # name that is no commit are refused before any gate runs.
-            self.assertEqual(self.run_gate(repo, logs, '--scope', first[:9])[1], f'--scope {first}')
+            self.assertEqual(self.run_gate(repo, logs, '--scope', first[:9])[1], f'--scope {first} --tier 1')
             for bad in (stranger, 'nosuchref'):
                 code, _, text = self.run_gate(repo, logs, '--scope', bad)
                 self.assertEqual(code, 91, bad)

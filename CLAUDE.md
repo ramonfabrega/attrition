@@ -350,6 +350,8 @@ and makes the eventual diff mechanical rather than a translation exercise.
   macOS has not.
 - **A number in a rule names its source, and a price names the day of its
   rate table.**
+- **A pass uploads the stills it drew** (`share <dir> attrition/pass-<date>/`):
+  Ramon's standing word, 2026-12-16.
 - **A multi-line Rust patch from Bash rides the python-heredoc pattern**
   (`python3 - <<'PYEOF'` with `old="""…"""`/`new="""…"""`), chained with
   its test run in the same call — edit and verify in one turn, and safer

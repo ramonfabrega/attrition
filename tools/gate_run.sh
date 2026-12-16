@@ -60,6 +60,12 @@ for ((i = 1; i < ${#flags}; i++)); do
     || { echo "gate exit 91 (--scope ${flags[$((i + 1))]} is no ancestor of $sha)" > "$log"; exit 91; }
   flags[$((i + 1))]="$base"
 done
+# **A booking gate is tier 1** (DECISIONS 189 §2; Ramon, 2026-12-16): a
+# scoped gate that names no tier leaves the closed batteries' score tests to
+# the next whole gate, as `release_gate.py --tier 1` says them. `--tier 2`
+# is every timed test on a widened scope, as every booking gate ran before.
+# A whole gate takes no tier and is never given one.
+if [ -n "$base" ] && (( ${flags[(I)--tier]} == 0 )); then flags+=(--tier 1); fi
 set -- "${flags[@]}"
 # The tools' own test of the lines above (`tools/explore/test_gates.py`).
 [ -n "${GATE_RUN_PRINT_FLAGS:-}" ] && { print -r -- "$@"; exit 0; }

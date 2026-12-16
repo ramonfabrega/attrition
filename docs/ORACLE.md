@@ -3163,3 +3163,84 @@ not, and `report.py <log> summary` prints both records.
 the report's own test reads. A take without it still reaches the box
 (run2473's two takes). Only the `broken replay` site's byte is set; the
 `unit_mark` report is not reached by any take on file and keeps its box.
+
+## A playback's pace, and the fast take (2026-12-16; DECISIONS 189 §1)
+
+**What paced every replay take to run2489.** A playback is not paced by
+`!ffwd`. `TurnControl::do_frame_solo` hands a game whose first semaphore
+word has bit `0x10` (a playback) to `TurnControl::check_new_frame_playback`,
+which waits `TurnControl::timings[playback_speed]` milliseconds a frame and
+never reads the fast-forward frame. The table is five words, 200, 125, 67,
+50 and 1; `TurnControl::init` copies the game speed, 2, so a playback runs at
+67 ms a frame, 14.9 frames a second at the most, and the twenty-ninth's
+takes read 13.0 to 14.1. Speed 4 is the replay window's own Very Fast: 1 ms
+a frame, and `TurnControl::get_frame_timing` then has `Game::loop` draw one
+frame in twelve. The reading is Neon's (`neon/lab-a-fast-playback`); the
+sites and their bytes are `tools/trace/fast_playback.h`, checked against the
+image at attach, and the attach record of every take below reads the sites
+found, `timings[2]` 67 and `timings[4]` 1.
+
+**The definitions.** `RON_FAST_PLAYBACK` writes 4 to `playback_speed` on
+every frame of a playback and does nothing in a live game.
+`RON_FAST_PLAYBACK_NO_SCENE` also sets the scene's display mode to 3 from
+frame 18, as `RON_HIDE_SCENE` does, and puts it back at detach; the two
+refuse each other at the build. `RON_FAST_PLAYBACK_SUMS_ONLY` drops every
+draw record after frame 0 and flushes one frame in 32; it is opt-in and no
+default takes it, because a row's draws are read.
+
+**The default** (`tools/explore/unattended_capture.py`, `paced`): a
+recording whose tracer defines are a state take's own (`RON_CHECKSUMS`,
+with or without the ranges' three and `RON_IGNORE_BROKEN_REPLAY`) plays
+fast, with the scene hidden and the call proxies' window closed (`1-0`)
+unless `--callwin` names one. `--pace real` is the take as it was. Any
+other define leaves the pace real unless `--pace fast` asks: a photograph,
+a card probe and a render probe want the frames drawn. The receipt's
+`staged.pace` says which.
+
+**What was compared**, each fast take against the real-time take of the
+same file on disk, record by record: the `FRAME` records (frame and the
+game RNG's seed), the checksum records, and on the first three rows the
+game RNG's draws (frame, caller, seed and argument).
+
+| file | real time | fast | frames | checksum records | the game RNG's draws |
+|---|---|---|---|---|---|
+| the twenty-ninth's row 141 | run2489, 1,839 s | Neon's lab take, 206 s | 24,001 of 24,001 | 97,084 of 97,084 | 2,682,744 of 2,682,744 in game, 57,485 of 57,485 before frame 0 |
+| the twenty-ninth's row 81 | run2486, 393 s | Neon's five arms, 54 to 80 s | 5,396 (Neon's count) | 21,828 (Neon's count) | 41,500 of 41,500 before frame 0 on arms 1, 2 and 5 |
+| the eighteenth's row 12 | run2205, 1,751 s | the pass's, 188 s | 24,001 of 24,001 | 96,764 of 96,764 | 48,931 of 48,931 before frame 0 |
+| the twenty-eighth's row 36 | run2481, 1,721 s | the pass's, 252 s | 24,001 of 24,001 | 97,036 of 97,036 | 58,360 of 58,360 before frame 0 |
+| the twenty-ninth's row 61, ranges from 7,373 | run2485 | run2490, 101 s to 7,627 | 7,628 shared, agree on every one (`takes_agree.py`) | | |
+| its row 21, ranges from 11,999 | run2483 | run2491, 110 s to 12,253 | 12,254 shared, agree | | |
+| its row 101, ranges from 12,624 | run2487 | run2492, 128 s to 12,878 | 12,879 shared, agree | | |
+
+6.8 to 9.3 times the rate on the whole games; row 36, the slowest, is the
+one that fights most (12.4 million draw records in its log against 3.7
+million on row 141). The three ranges takes together took 6.4 minutes on
+the lane; at the real-time takes' 13.8 to 14.1 frames a second the same
+three windows come to about 39.
+
+**What a fast take does not hold.**
+
+- **The draw side is not entered.** On row 141 the real-time take entered
+  74 functions the fast take did not: the transform methods, the particles,
+  the border's morph, the fog cache, `AmmoOut::draw`, `DeathObjOut::draw`,
+  three interface redraws, and with them `LeaderData::check_population`,
+  `LeaderData::get_temple_range`, `Spot::kill` and `AnimNotice::process`,
+  which the fast take of the same state never entered. A coverage score reads a
+  fast take as "not entered by this game's state walk", never as "not
+  reachable". The blind list's union holds every real-time take to run2489,
+  so no row of it moves today.
+- **The call proxies' records.** The window is closed, and row 141's log
+  lost its 23.4 million call and return records (853 MB to 115 MB). A probe
+  that reads a proxied call names its `--callwin`.
+- **The stack words of a draw record.** With the window closed a draw's
+  second and third return addresses are the callers' own; with it open the
+  second is the proxy's thunk. 1.2 million of row 141's draws differ in
+  those two words and in nothing else.
+- **Draws on RNG objects that are not the game's.** The fast take makes
+  about 770,000 fewer of them in game on row 141; which object is whose
+  was not read. One of them draws before frame 0 in multiples of 14 that
+  vary from take to take at either pace (224 to 294 over ten takes).
+
+**Not established.** Two fast takes side by side on the pool, and what the
+rate does then. A fast take past 24,001 frames. A recording whose human is
+a person's (the sample): every file compared is a minted battery's.
