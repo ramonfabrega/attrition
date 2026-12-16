@@ -1747,9 +1747,14 @@ fn a_push_kills_its_member_off_the_orphan_behind_an_empty_army_on_its_index() {
     s.ai.armies[1].list[slot].group.order_num = 13;
     let mut st = s.ai.armies[1].list[slot].group.clone();
     st.unlinked = true;
+    let older = st.stamp;
     s.seat_orphan(1, vec![c], st);
     s.ai.armies[1].list[slot].units.clear();
     s.ai.armies[1].list[slot].group.unlinked = true;
+    // The army's copy is the newer: at a tie the orphan holds the index
+    // (item 5274, `docs/RECGAME.md` §153), and this test is the kill
+    // behind the seat that answers first.
+    s.ai.armies[1].list[slot].group.stamp = older + 1;
     assert_eq!(
         s.pool_seat(1, pool),
         Some(Seat::Army(1, slot)),

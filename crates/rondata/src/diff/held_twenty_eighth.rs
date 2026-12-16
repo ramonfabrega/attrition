@@ -1451,7 +1451,15 @@ pub(crate) const TWENTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Moved by item 5274 (`docs/RECGAME.md` §153): 10979 -> whole. Who=7's
+        // index 6 keeps the record army 1's close leaves (stamped as army 0's
+        // copy), and a listed joiner that walks is appended to it again.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2474: row 56
     Some(super::held_out::FirstScore {

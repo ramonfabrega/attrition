@@ -14106,12 +14106,62 @@ test reads the row (`TWENTY_EIGHTH.runs`: row 36 is run2481). `GAME_END`
 (114, 115) → (114, 114) and run2473 leaves `ENDS`: row 36 is no longer a
 game the original closes. The parting on 10,979 is item 5274's.
 
-## 153. Reserved for the next item on the parity track
+## 153. Row 36 from 10,979: a closed army's record holds its index against an unlinked army stamped alike, and a listed joiner that walks is appended again (item 5274)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2481/map-18 10977 10979`): on
+10,979 who=7's record 454 (pool index 6) reads, ours against theirs,
+`num` 2 against 5, `form` 0 against −1, `(ox, oy)` (43704, 10536)
+against (46944, 7776), list `[193, 194]` against `[189, 190, 191, 193,
+194]`; record 464 (index 16) `stamp` 10976 against 10978 and `o_angle`
+−1900871680 against −1870135296; record 459 (index 11) `num` 0 against
+1 (`[194]`, `(ox, oy)` (43464, 10296)); `last_group` 454 against 459.
+The Phalanxes `7/189`–`7/191` (TypeIndex 133, land) read `group` −1
+against 454, and the Catapult `7/194` (TypeIndex 265, land) has no order
+in ours against a move to (43464, 10296) in theirs. Ten states before,
+on 10,978, both sides agree whole. **The direction is ours**: the
+Catapult `7/193`'s push landed on a held index.
+
+**The chain, both sides on tick 10,978.** Who=7's army 1, unlinked and
+empty on index 6 since army 0's push took it on 10,976, claims army 0's
+record (`army_take_held_at_claim`, item 5157) and closes: the record,
+with its five members, becomes the index's orphan, stamped 10,976.
+Army 0 keeps listing the index, unlinked, with an empty copy also
+stamped 10,976. Then `7/193` goes idle and joins (`add_to_army`):
+`go_to_unit` pushes it to a spot beside `7/189`. Theirs'
+`get_open_slot@006fa460` counts five members at index 6, passes it by
+and takes 16 (464, `o_angle` −1870135296, ours' 454's). Ours'
+`pool_army` asked for a pushed record **strictly** newer than the
+unlinked army's copy (item 5143's `>`), so the tie answered army 0's
+empty copy, `get_num` read 0, and the push took index 6.
+
+**Two rules, built** (`groups/group/pool.rs` `pool_army`, `ai/army.rs`
+`add_to_army`):
+
+1. **A record stamped at or after the unlinked army's copy holds the
+   index** (`>=`). The copy is what `army_take_held_record` leaves on
+   the army the record was taken from, so a record the same frame moved
+   on is the index's one record.
+2. **`Army::member@006f8de0` is asked after the walk.**
+   `Groups::push_group@0070f9e0`'s member walk calls vslot `+0x10`
+   (`Group::kill`, `vtables.txt`) on the group a member's `+0x80` names,
+   so `go_to_unit`'s push takes a listed joiner out of the record, and
+   `Army::add_unit`'s `Group::add` appends it again. Theirs' 454 reads
+   `[189, 190, 191, 193, 194]` because `7/193` and then `7/194` each
+   left and came back to the tail. Item 4391's "already listed" arm
+   now holds only for a joiner that makes no push.
+
+**With the build**: `print_ranges … 10977 10990` reports 0 ranges
+differ; row 36 scores **24,001 of 24,001 on all twelve lines** (re-pinned
+with `repin_held.py --row 36 --write`). Killers:
+`ai::army::tests::an_orphan_stamped_with_the_unlinked_army_holds_the_index`
+(the tie back to `>`: held, "old does not answer the index") and
+`…::a_listed_joiner_that_walks_is_appended_to_the_record_again`
+(membership asked before the walk: held, `[1]` against `[0, 2, 1]`).
+
+**What is not established**: theirs' 454 `stamp` 10978 and `form` −1
+are the close's halt and the re-adds, read off the record and not off a
+packet; a tie between an unlinked army and a record pushed on the same
+frame by a path other than a claim's close has no capture.
 
 ## 154. Reserved for the next item on the parity track
 

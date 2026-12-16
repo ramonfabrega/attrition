@@ -3282,3 +3282,84 @@ fn an_army_on_a_shared_index_claims_the_record_it_sends_home_and_its_close_unlin
         "the members stay listed"
     );
 }
+
+/// Row 36 of the twenty-eighth's index 6 on 10978 (item 5274,
+/// `docs/RECGAME.md` §153), built small: `old` holds `members` linked on
+/// its index; `new`, unlinked and empty on the same index, claims the
+/// record and closes, so the index's one record is the orphan the close
+/// leaves, stamped as `old`'s copy is. Returns `(old, index)`.
+fn claimed_and_closed(sim: &mut Sim, c: usize, members: &[usize]) -> (usize, u8) {
+    let old = sim.init_army(1, Some(c));
+    for &m in members {
+        sim.army_add_unit(1, old, m);
+    }
+    let p = sim.ai.armies[1].list[old].group.pool.expect("old's index");
+    let new = sim.init_army(1, Some(c));
+    sim.ai.armies[1].list[new].group.pool = Some(p);
+    sim.ai.armies[1].list[new].group.unlinked = true;
+    sim.army_take_held_at_claim(1, new);
+    assert_eq!(
+        sim.ai.armies[1].list[new].units,
+        members.to_vec(),
+        "new takes old's record"
+    );
+    sim.ai.armies[1].list[new].group.unlinked = false;
+    sim.close_army(1, new);
+    assert!(sim.ai.armies[1].list[old].units.is_empty());
+    assert!(sim.ai.armies[1].list[old].group.unlinked);
+    (old, p)
+}
+
+/// **A record a closed army leaves on the index wins it from an unlinked
+/// army stamped the same** (item 5274, `docs/RECGAME.md` §153). Row 36's
+/// who=7 army 1 takes army 0's record 454 and closes on 10978; both
+/// copies read `stamp` 10976, and theirs' `get_open_slot` counts the five
+/// members and passes the index by: Catapult `7/193`'s push takes 464.
+///
+/// **Made to fail on purpose**: with the tie to the army (`>`), the
+/// index answers `old`'s empty copy, reads open, and the push takes it.
+#[test]
+fn an_orphan_stamped_with_the_unlinked_army_holds_the_index() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let a = put(&mut sim, 1, t, Pos::new(0x1000, 0x1000));
+    let b = put(&mut sim, 1, t, Pos::new(0x1400, 0x1000));
+    let j = put(&mut sim, 1, t, Pos::new(0x1800, 0x1000));
+    let (old, p) = claimed_and_closed(&mut sim, c, &[a, b]);
+    assert_eq!(
+        sim.ai.armies[1].list[old].group.stamp,
+        sim.pool_record(1, p).1.stamp,
+        "the two copies are stamped alike"
+    );
+    assert_eq!(sim.pool_army(1, p), None, "old does not answer the index");
+    assert_eq!(sim.pool_members(1, p), vec![a, b], "the orphan holds it");
+    assert_ne!(sim.pool_slot_for(1, &[j]), p, "and it is not open");
+    assert_eq!(sim.units[a].group_ptr, Some(p));
+}
+
+/// **A listed joiner that walks is appended to the record again**
+/// (item 5274, `docs/RECGAME.md` §153): `go_to_unit`'s push kills it out
+/// of the record its `+0x80` names, so `Army::add_unit`'s
+/// `Army::member@006f8de0` finds it gone and `Group::add` appends it.
+/// Row 36's who=7 Catapults `7/193` and `7/194` walk on 10978 and come
+/// back to record 454's tail: run2481 reads `[189, 190, 191, 193, 194]`.
+///
+/// **Made to fail on purpose**: with membership asked before the walk,
+/// the joiner is left out of the record (`[a, c]`) and points nowhere in it.
+#[test]
+fn a_listed_joiner_that_walks_is_appended_to_the_record_again() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let a = put(&mut sim, 1, t, Pos::new(0x1000, 0x1000));
+    let b = put(&mut sim, 1, t, Pos::new(0x1000 + 0x900, 0x1000));
+    let d = put(&mut sim, 1, t, Pos::new(0x1100, 0x1000));
+    let (old, p) = claimed_and_closed(&mut sim, c, &[a, b, d]);
+    assert_eq!(sim.army_of(b), None);
+    assert_eq!(sim.add_to_army(b), Some(old));
+    assert_eq!(
+        sim.pool_members(1, p),
+        vec![a, d, b],
+        "killed out by the walk's push, appended by add_unit"
+    );
+    assert_eq!(sim.units[b].group_ptr, Some(p), "and pointed at it");
+}
