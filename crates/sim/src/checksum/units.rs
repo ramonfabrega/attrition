@@ -544,7 +544,7 @@ impl Sim {
     /// unit it is the Aircraft Carrier and its grafts. Read off the unit's
     /// type now rather than the one it was made as: the bit is set once and
     /// a carrier's line holds carriers only.
-    fn unit_can_carry_air(&self, u: usize) -> bool {
+    pub(crate) fn unit_can_carry_air(&self, u: usize) -> bool {
         const AIRBASE: usize = 0x1bf;
         const AIRCRAFTCARRIER: usize = 0x15f;
         const MISSILESILO: usize = 0x208;
