@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5280](journal/2026-12-16-item-5280.md) on `codex/gate-receipts` checks each binary's failed names, totals and isolated exit before allowing a paperwork exception. Parity stays 224 of 224. Required-fixture gate pending.
+[5280](journal/2026-12-16-item-5280.md) on `codex/gate-receipts` checks each binary's failed names, totals and isolated exit before allowing a paperwork exception. Parity stays 224 of 224. Required-fixture gate on `19f905b99` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5279.
 
 [5279](journal/2026-12-16-item-5279.md) on `codex/gate-receipts` preserves the release failure across report errors and stops on failed tests even if the child exits 0. Parity stays 224 of 224. Required-fixture gate on `82ce88032` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5278.
 
