@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5277](journal/2026-12-16-item-5277.md) on `codex/gate-receipts` restores 28 release times and reads 882 logs in 1.06 s. All verdicts stand, parity 224 of 224. [5278](journal/2026-12-16-item-5278.md) compares raw requests by reader and outcome. Both pending batch validation.
+[5277](journal/2026-12-16-item-5277.md) on `codex/gate-receipts` restores 28 release times and reads 882 logs in 1.06 s. All verdicts stand, parity 224 of 224. [5278](journal/2026-12-16-item-5278.md) compares raw requests by reader and outcome. Batch gate on `1ad21e2b8` exited 2 on `run2473` alone. 7,964 release tests passed and the clock passed separately. All 270,731 requests matched 5276.
 
 [5276](journal/2026-12-16-item-5276.md) on `codex/gate-receipts` checks the coverage file against the gate and stops archive planning on an unreadable queue. Parity stays 224 of 224. Required-fixture gate on `68f43cfec` exited 2 on `run2473` alone. Coverage identical to 5275, 7,964 release tests passed, clock passed separately.
 
