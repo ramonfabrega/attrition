@@ -429,7 +429,8 @@ branch refs/heads/worktree-replan-pdb
 class ReleaseEvidence(unittest.TestCase):
     """The child exit, raw requests and test output are independent observations."""
 
-    def release(self, *, code=0, lane=False, log=RELEASE_LOG, raw='1\t78\t61\n', block_summary=False):
+    def release(self, *, code=0, lane=False, log=RELEASE_LOG, raw='1\t78\t61\n', block_summary=False,
+                isolated=None, clock=True):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.report = Path(tmp.name)
@@ -438,6 +439,10 @@ class ReleaseEvidence(unittest.TestCase):
         self.output = io.StringIO()
         if block_summary:
             (self.report / 'test-summary.json').mkdir()
+        if isolated:
+            (self.report / 'isolated').mkdir()
+            for name, data in isolated.items():
+                (self.report / 'isolated' / name).write_text(json.dumps(data))
 
         def run(command, **kwargs):
             self.assertEqual(gate.step_name(command), 'release', 'unexpected clock after failure')
@@ -449,7 +454,10 @@ class ReleaseEvidence(unittest.TestCase):
                 raise subprocess.CalledProcessError(code, command)
 
         with contextlib.redirect_stdout(self.output), contextlib.redirect_stderr(self.output):
-            gate._run_steps([['cargo', 'test', '--release'], gate.clock_command()], run=run, env={},
+            commands = [['cargo', 'test', '--release']]
+            if clock:
+                commands.append(gate.clock_command())
+            gate._run_steps(commands, run=run, env={},
                             audit_dir=self.audit, report_dir=self.report, require_fixtures=True,
                             reached=[], lane=lane)
 
@@ -498,6 +506,67 @@ class ReleaseEvidence(unittest.TestCase):
                     'test one ... FAILED\ntest result: ok. 1 passed; 0 failed;\n'):
             with self.subTest(log=log[:30]), self.assertRaisesRegex(ValueError, 'reported failures'):
                 self.release(log=log)
+
+    def test_paperwork_cannot_hide_an_unaccounted_failure(self):
+        # Both the lib and bin may print the same crate name. Even balanced
+        # totals across those headings do not account for either binary.
+        same = RELEASE_LOG.replace('sim-6a7b8c', 'rondata-6a7b8c')
+        second = same.replace('ok. 831 passed; 0 failed;', 'FAILED. 830 passed; 1 failed;')
+        cases = {
+            'unnamed': second,
+            'balanced': second.replace('303 passed; 2 failed;', '304 passed; 1 failed;'),
+            'zero': RELEASE_LOG.replace('ok. 831', 'FAILED. 831'),
+            'wrong status': RELEASE_LOG.replace('FAILED. 303', 'ok. 303'),
+            'extra failure': RELEASE_LOG.replace('303 passed; 2 failed;', '302 passed; 3 failed;'),
+            'repeated name': RELEASE_LOG.replace('floors::the_handoff_s_scoreboard_is_the_floors',
+                                                  'endpoint::the_handoff_s_endpoint_is_the_pinned_counts'),
+            'missing result': RELEASE_LOG.replace('test result: ok. 831', 'truncated'),
+            'missing heading': RELEASE_LOG.replace('Running unittests src/main.rs', 'unreadable'),
+            'extra target': RELEASE_LOG.replace('1 target failed:', '2 targets failed:'),
+            'unfinished': RELEASE_LOG + '   Doc-tests more\n',
+        }
+        for case, log in cases.items():
+            with self.subTest(case=case):
+                with self.assertRaises(subprocess.CalledProcessError) as caught:
+                    self.release(log=log, code=101, lane=True)
+                self.assertEqual(caught.exception.returncode, 101)
+                tests = json.loads((self.report / 'test-summary.json').read_text())
+                self.assertTrue(tests['inconsistencies'])
+                self.assertIn('Lane verdict: incomplete', self.output.getvalue())
+                self.assertNotIn('red only', self.output.getvalue())
+
+    def test_incomplete_success_cannot_advance_to_the_clock(self):
+        for suffix in ('   Doc-tests more\n', 'test result: ok. 1 passed; 0 failed;\n'):
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, 'inconsistent'):
+                self.release(log=GREEN_LOG + suffix)
+
+    def test_exit_101_must_be_explained_by_the_binary_that_returned_it(self):
+        # As printed by the isolated runner, library first, then side
+        # binaries. exit-codes.json instead has Cargo order, then doctests.
+        log = RELEASE_LOG.replace('fixed-0a1b2c', 'rondata-0a1b2c')
+
+        def evidence(library, binary, sim, doc):
+            return {'targets.json': [['rondata-3d4e5f', {'name': 'rondata', 'kind': ['bin']}],
+                                     ['sim-6a7b8c', {'name': 'sim', 'kind': ['lib']}],
+                                     ['rondata-0a1b2c', {'name': 'rondata', 'kind': ['lib']}]],
+                    'exit-codes.json': [binary, sim, library, doc]}
+
+        good = evidence(0, 101, 0, 0)
+        self.release(code=101, log=log, lane=True, isolated=good, clock=False)
+        self.assertIn('red only', self.output.getvalue())
+        for case, receipts in {
+            'extra': evidence(0, 101, 101, 0),
+            'swapped': evidence(101, 0, 0, 0),
+            'doctests': evidence(0, 101, 0, 101),
+            'missing': {'targets.json': good['targets.json']},
+            'invalid': {**good, 'exit-codes.json': []},
+        }.items():
+            with self.subTest(case=case):
+                with self.assertRaises(subprocess.CalledProcessError) as caught:
+                    self.release(code=101, log=log, lane=True, isolated=receipts, clock=False)
+                self.assertEqual(caught.exception.returncode, 101)
+                self.assertIn('Lane verdict: incomplete', self.output.getvalue())
+                self.assertIn('isolated', self.output.getvalue())
 
 
 class GateTests(unittest.TestCase):
@@ -1033,7 +1102,7 @@ garbage line
         self.assertNotIn('Loop 4030', line)
 
     def census_red_log(self):
-        return RELEASE_LOG.replace(
+        return RELEASE_LOG.replace('303 passed; 2 failed;', '302 passed; 3 failed;').replace(
             'test diff::floors::the_gate_has_a_bounded_test_width ... ok',
             'test diff::floors::the_gate_has_a_bounded_test_width ... ok\n'
             'test census::tests::the_census_s_simulation_share_is_pinned ... FAILED')
@@ -1054,6 +1123,11 @@ garbage line
                         if isolated:
                             out = Path(command[command.index('--output') + 1])
                             (out/'tests').mkdir(parents=True)
+                            (out/'targets.json').write_text(json.dumps([
+                                ['fixed-0a1b2c', {'name': 'fixed', 'kind': ['lib']}],
+                                ['rondata-3d4e5f', {'name': 'rondata', 'kind': ['bin']}],
+                                ['sim-6a7b8c', {'name': 'sim', 'kind': ['lib']}]]))
+                            (out/'exit-codes.json').write_text('[0, 101, 0, 0]')
                             (out/'tests'/'0007.log').write_text(self.CENSUS_PANIC)
                             (out/'measurements.jsonl').write_text(json.dumps(
                                 {'name': 'census::tests::the_census_s_simulation_share_is_pinned',

@@ -811,7 +811,9 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
                  + [arg for package in exclude_packages for arg in ('--exclude', package)]
                  + ['--', f'--test-threads={test_threads}', *selection], cwd=ROOT, env=env).returncode)
     (output / 'exit-codes.json').write_text(json.dumps(exits)+'\n')
-    return next((rc for rc in exits if rc), 0)
+    # Only a test failure (101) can be forgiven by a lane. Preserve the
+    # first infrastructure failure even if a test failed earlier.
+    return next((rc for rc in exits if rc not in (0, 101)), 101 if 101 in exits else 0)
 
 
 def main():

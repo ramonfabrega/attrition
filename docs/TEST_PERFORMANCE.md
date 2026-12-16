@@ -968,6 +968,22 @@ exit. A zero exit with a named failure, a positive failed count or a
 `FAILED` binary still stops the gate before the clock. See the
 [controlled failures and replay checks](journal/2026-12-16-item-5279.md).
 
+### Accounting for failed binaries (item 5280)
+
+Each release heading opens one test result. Failed names must be distinct
+within it, their count must match the failed total and the verdict must
+agree. A second heading cannot finish the first, even for the same crate.
+When Cargo prints a failed target count it must also agree. A discrepancy
+adds `inconsistencies` to `test-summary.json` and stops the release step.
+The gate only considers a paperwork exception on consistent evidence.
+
+The isolated runner keeps all exits in Cargo order with the aggregate
+doctest exit last. An infrastructure failure takes priority over test
+exit 101. When the isolated directory exists the gate pairs
+`targets.json` with `exit-codes.json`, moves the rondata library first
+to match the log, then checks names and exits against binary results.
+See [the failure probes](journal/2026-12-16-item-5280.md).
+
 ### Queue history reads
 
 The ledger guard reads every historical QUEUE body through one streaming

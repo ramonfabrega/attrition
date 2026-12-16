@@ -680,7 +680,7 @@ class Lanes(unittest.TestCase):
             rows.append((str(exe), {'src_path': f'/w/{name}/{kind}.rs', 'name': name, 'kind': [kind]}))
         return rows
 
-    def release(self, d, targets, library_exit=0, beside=True):
+    def release(self, d, targets, library_exit=0, beside=True, doc_exit=0):
         """`beside`: the fake library runs until every other binary has
         started (at most 15 s), so the claim does not rest on the host's
         speed: the booked runner, which starts nothing during the library,
@@ -695,7 +695,7 @@ class Lanes(unittest.TestCase):
                 return subprocess.CompletedProcess(command, 0, '', '')
             if 'cargo' in command and '--doc' in command:
                 doc.append(time.time())
-                return subprocess.CompletedProcess(command, 0)
+                return subprocess.CompletedProcess(command, doc_exit)
             return real_run(command, *args, **kwargs)
 
         def isolated(binary, output, directory, slots=8, skips=(), **kw):
@@ -776,6 +776,16 @@ class Lanes(unittest.TestCase):
             rc, seen, _, _, _ = self.release(d, self.targets(d), library_exit=101)
             self.assertEqual(rc, 101)
             self.assertEqual(len(seen), 6, seen)
+
+    def test_a_later_infrastructure_exit_takes_priority_over_a_test_failure(self):
+        for later, doc, expected in ((137, 0, 137), (0, 125, 125), (101, 0, 101)):
+            with self.subTest(later=later, doc=doc), tempfile.TemporaryDirectory() as d:
+                targets = self.targets(d, exits={'sweep_a_f-test': 101, 'sim-lib': later})
+                rc, seen, _, _, _ = self.release(d, targets, doc_exit=doc)
+                self.assertEqual(len(seen), 6)
+                self.assertEqual(json.loads((Path(d) / 'out' / 'exit-codes.json').read_text()),
+                                 [0, 101, later, 0, 0, 0, doc])
+                self.assertEqual(rc, expected)
 
     def test_a_binary_that_exits_zero_with_no_verdict_is_not_a_pass(self):
         with tempfile.TemporaryDirectory() as d:

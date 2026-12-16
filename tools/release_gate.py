@@ -183,21 +183,52 @@ def summarize_tests(log, *, release_completed):
     binaries = []
     current = None
     failed_tests = []
+    # A library and a binary may share the same crate name. Reconcile
+    # each heading separately before considering a lane exception.
+    named = set()
+    issues = []
+    targets_failed = None
     for raw in Path(log).read_bytes().splitlines():
         line = raw.decode('utf-8', 'replace')
-        if match := RUNNING.match(line):
-            name = Path(match.group(1)).name
-            current = name.rsplit('-', 1)[0] if '-' in name else name
-        elif match := DOC_TESTS.match(line):
-            current = f'doc-tests {match.group(1)}'
+        running = RUNNING.match(line)
+        docs = DOC_TESTS.match(line)
+        if running or docs:
+            if current is not None:
+                issues.append(f'{current}: missing test result')
+            named.clear()
+            if running:
+                name = Path(running.group(1)).name
+                current = name.rsplit('-', 1)[0] if '-' in name else name
+            else:
+                current = f'doc-tests {docs.group(1)}'
         elif match := FAILED_TEST.match(line):
             failed_tests.append(f'{current}::{match.group(1)}')
+            if current is None:
+                issues.append(f'{match.group(1)}: failure outside a binary')
+            if match.group(1) in named:
+                issues.append(f'{current}: duplicate failure {match.group(1)}')
+            named.add(match.group(1))
         elif match := RESULT.match(line):
-            binaries.append({'name': current or '?', 'result': match.group(1),
-                             'passed': int(match.group(2)), 'failed': int(match.group(3))})
-    return {'schema': 1, 'release_completed': release_completed,
-            'binaries': binaries, 'failed_tests': failed_tests,
-            'binaries_failed': sum(row['failed'] > 0 for row in binaries)}
+            status, passed, failed = match.group(1), int(match.group(2)), int(match.group(3))
+            binaries.append({'name': current or '?', 'result': status, 'passed': passed, 'failed': failed})
+            if current is None:
+                issues.append('test result without a binary heading')
+            if failed != len(named) or (status == 'FAILED') != bool(failed):
+                issues.append(f'{current}: {status}, {failed} failed, {len(named)} named')
+            current = None
+            named.clear()
+        elif match := re.fullmatch(r'error: (\d+) targets? failed:', line):
+            targets_failed = int(match.group(1))
+    if current is not None:
+        issues.append(f'{current}: missing test result')
+    count = sum(row['failed'] > 0 for row in binaries)
+    if targets_failed is not None and targets_failed != count:
+        issues.append(f'cargo reported {targets_failed} failed targets, saw {count}')
+    summary = {'schema': 1, 'release_completed': release_completed,
+               'binaries': binaries, 'failed_tests': failed_tests, 'binaries_failed': count}
+    if issues:
+        summary['inconsistencies'] = issues
+    return summary
 
 
 def summarize_requests(directory, *, release_completed):
@@ -1179,12 +1210,14 @@ def census_clause(census):
             'line at the merge (Loop 4030)')
 
 
-def lane_verdict(failed_tests, census=None):
+def lane_verdict(failed_tests, census=None, *, inconsistencies=()):
     """(forgiven, line): whether every red test is one of the commander's
     lines, and the sentence the gate prints either way. `census` is
     `census_moved`'s reading, for a red census pin (Loop 4030)."""
     own = [name for name in failed_tests
            if name.rsplit('::', 1)[-1] not in COMMANDERS_LINES]
+    if inconsistencies and not own:
+        return False, 'Lane verdict: incomplete test evidence: ' + '; '.join(inconsistencies)
     if failed_tests and not own:
         remedy = ('; quote this gate\'s `Lane verdict:` and `Gate minutes:` lines in your journal '
                   'before your done line — the booking gate holds the quote (3277)'
@@ -1744,6 +1777,34 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False):
     print('Clock: green beside load', flush=True)
 
 
+def _isolated_exit_issue(directory, binaries):
+    """Match Cargo-order exits to the library-first log. The final exit
+    covers all doctests together. A combined run has no isolated directory."""
+    if not directory.exists():
+        return None
+    try:
+        targets = json.loads((directory / 'targets.json').read_text())
+        exits = json.loads((directory / 'exit-codes.json').read_text())
+        if (not isinstance(targets, list) or not targets or not isinstance(exits, list)
+                or len(exits) != len(targets) + 1 or any(type(rc) is not int for rc in exits)):
+            return 'isolated target and exit lists are incomplete'
+        library, side = [], []
+        for (_, target), rc in zip(targets, exits):
+            name = target['name']
+            first = name == 'rondata' and 'lib' in target['kind']
+            (library if first else side).append((name, rc))
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return f'isolated exit evidence unreadable: {error}'
+    expected = [(b['name'], 101 if b['result'] == 'FAILED' else 0)
+                for b in binaries if not b['name'].startswith('doc-tests ')]
+    if library + side != expected:
+        return f'isolated exits {library + side} disagree with test results {expected}'
+    docs_failed = any(b['name'].startswith('doc-tests ') and b['result'] == 'FAILED' for b in binaries)
+    if exits[-1] != (101 if docs_failed else 0):
+        return f'isolated doctest exit {exits[-1]} disagrees with test results'
+    return None
+
+
 def _release_reports(audit_dir, report_dir, log, completed):
     """Save both reports even if one source or destination is unusable."""
     audit_error = None
@@ -1769,6 +1830,8 @@ def _release_reports(audit_dir, report_dir, log, completed):
             if Path(log).is_file() else \
             {'schema': 1, 'release_completed': completed, 'binaries': [],
              'failed_tests': [], 'binaries_failed': 0}
+        if issue := _isolated_exit_issue(report_dir / 'isolated', tests['binaries']):
+            tests.setdefault('inconsistencies', []).append(issue)
         (report_dir / 'test-summary.json').write_text(json.dumps(tests, indent=2) + '\n')
         print('Test summary: ' + ('; '.join(
             f"{row['name']} {row['result']} {row['passed']} passed"
@@ -1835,7 +1898,8 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             census = None
             if any(name.endswith(CENSUS_PIN) for name in tests['failed_tests']):
                 census = next(filter(None, map(census_moved, census_logs(extra['log'], report_dir))), None)
-            forgiven, line = lane_verdict(tests['failed_tests'], census=census)
+            forgiven, line = lane_verdict(tests['failed_tests'], census=census,
+                                          inconsistencies=tests.get('inconsistencies'))
             print(line, flush=True)
             if verdicts is not None:
                 verdicts.append(line)
@@ -1849,6 +1913,8 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
             if completed and (tests['failed_tests'] or tests['binaries_failed']
                               or any(row['result'] == 'FAILED' for row in tests['binaries'])):
                 raise ValueError('release exited successfully but reported failures; see test-summary.json')
+            if tests.get('inconsistencies'):
+                raise ValueError('inconsistent release results: ' + '; '.join(tests['inconsistencies']))
             if require_fixtures and summary['missing_fixtures']:
                 raise ValueError('requested fixtures are missing; see fixture-coverage.json')
             if word and (missed := unmatched_filters(extra['log'], word)):
