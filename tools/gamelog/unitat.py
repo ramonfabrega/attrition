@@ -36,11 +36,12 @@ def type_names(enums):
     path = os.path.join(enums, 'TypeIndex.txt')
     if not os.path.isfile(path):
         return names
-    for line in dumpfile.open_dump(path):
-        parts = line.strip().split('\t')
-        if len(parts) == 3 and parts[0].lstrip('-').isdigit():
-            n = int(parts[0])
-            names[n] = f"{names[n]}|{parts[2]}" if n in names else parts[2]
+    with dumpfile.open_dump(path) as source:
+        for line in source:
+            parts = line.strip().split('\t')
+            if len(parts) == 3 and parts[0].lstrip('-').isdigit():
+                n = int(parts[0])
+                names[n] = f"{names[n]}|{parts[2]}" if n in names else parts[2]
     return names
 
 

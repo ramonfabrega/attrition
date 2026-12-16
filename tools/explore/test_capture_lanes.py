@@ -172,11 +172,15 @@ class ThePool(unittest.TestCase):
         with runner.pool_lane(0) as a:
             # A second process's take is what a second runner is; a thread
             # shares this pid, so the lane is held for a sleeping child.
-            sleeper = subprocess.Popen(['sleep', '30']); self.addCleanup(sleeper.kill)
+            sleeper = self.enterContext(subprocess.Popen(['sleep', '30']))
+            self.addCleanup(sleeper.kill)
             env = dict(runner.lane_env(2), RON_LANES_ROOT=str(self.root))
             self.assertEqual(runner.lane(f'ron_lane_take {sleeper.pid}', env).returncode, 0)
             # Reaped, or `kill -0` still finds the zombie and the lane stays held.
-            threading.Timer(0.6, lambda: (sleeper.kill(), sleeper.wait())).start()
+            release = threading.Timer(0.6, lambda: (sleeper.kill(), sleeper.wait()))
+            release.start()
+            self.addCleanup(release.join)
+            self.addCleanup(release.cancel)
             with runner.pool_lane(5, poll=0.2) as b:
                 self.assertEqual(b['lane'], '2')
         # Lane 0 is the pool's: the wait was for any lane.
@@ -194,7 +198,9 @@ class OnlyTheLanesOwnLockRefuses(unittest.TestCase):
         self.root = self.tmp.name
         for d in ('wine-ron', 'wine-ron-2'):
             Path(self.root, d).mkdir()
-        self.sleeper = subprocess.Popen(['sleep', '30']); self.addCleanup(self.sleeper.kill)
+        # Cleanups run in reverse order. Kill before Popen.__exit__ waits.
+        self.sleeper = self.enterContext(subprocess.Popen(['sleep', '30']))
+        self.addCleanup(self.sleeper.kill)
 
     def take(self, lane, pid, pool):
         env = {'RON_LANES_ROOT': self.root, 'RON_CAPTURE_LANE': str(lane), 'RON_WINE_BIN': '/usr/bin/true'}

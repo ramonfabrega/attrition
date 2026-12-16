@@ -18,15 +18,28 @@ atomic across threads (the lab says so), and nothing read from it enters
 the repository.
 """
 import struct
+from contextlib import AbstractContextManager
 
 MAGIC, FOOTER = 0x31534652, 0x45465352
 CHUNK = 1 << 20
 
 
-class Snapshot:
+class Snapshot(AbstractContextManager):
     def __init__(self, path):
         self.path = path
-        f = self.f = open(path, "rb")
+        self.f = open(path, "rb")
+        try:
+            self._read_header()
+        except BaseException:
+            # Construction failed before the caller could enter the context.
+            self.f.close()
+            raise
+
+    def __exit__(self, *exc):
+        self.f.close()
+
+    def _read_header(self):
+        f, path = self.f, self.path
         h = struct.unpack("<32I", f.read(128))
         if h[0] != MAGIC or h[1:3] != (1, 1):
             raise ValueError(f"{path}: not a frame-snapshot-v1 stream")

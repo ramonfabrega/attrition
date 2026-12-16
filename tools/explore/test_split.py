@@ -23,6 +23,7 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -181,8 +182,9 @@ class TheReader(unittest.TestCase):
 
             def read():
                 rec = ranges.Record(str(path))
-                sets = list(rec.sets())
-                return rec.size, sets, [rec.body(s) for s in sets]
+                with closing(rec.f):
+                    sets = list(rec.sets())
+                    return rec.size, sets, [rec.body(s) for s in sets]
             whole = read()
             self.assertEqual(len(whole[1]), 2)
             self.assertEqual(whole[2][1][0][5], b'wxyz')

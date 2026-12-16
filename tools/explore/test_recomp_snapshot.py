@@ -8,10 +8,12 @@ ranges sum to what the header promised loads, and says so; one whose
 ranges do not is still refused.
 """
 import importlib.util
+import io
 import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('snapshot', ROOT / 'tools/recomp/snapshot.py')
@@ -58,8 +60,7 @@ class ATebInARangeTheMachineRefused(unittest.TestCase):
         return snapshot.Snapshot(str(p))
 
     def test_a_page_the_machine_holds_is_written_and_a_free_one_mapped(self):
-        with tempfile.TemporaryDirectory() as d:
-            s = self.packet(d)
+        with tempfile.TemporaryDirectory() as d, self.packet(d) as s:
             skipped = [(0x7ffc0000, 0x4000, 'Invalid memory mapping (UC_ERR_MAP)')]
             held = FakeMachine(held=[0x7ffc2000])
             self.assertEqual(snapshot.seat_page(held, s, 0x7ffc2000, skipped), 'written')
@@ -69,8 +70,7 @@ class ATebInARangeTheMachineRefused(unittest.TestCase):
             self.assertEqual(struct.unpack_from('<I', free.pages[0x7ffc2000], 0x2c)[0], 0x40351100)
 
     def test_a_page_loaded_with_its_range_is_left(self):
-        with tempfile.TemporaryDirectory() as d:
-            s = self.packet(d)
+        with tempfile.TemporaryDirectory() as d, self.packet(d) as s:
             m = FakeMachine(held=[0x7ffc2000])
             self.assertIsNone(snapshot.seat_page(m, s, 0x7ffc2000, []))
             self.assertIsNone(snapshot.seat_page(m, s, 0x7ffc2000, [(0x7ffe0000, 0x1000, 'x')]))
@@ -78,16 +78,33 @@ class ATebInARangeTheMachineRefused(unittest.TestCase):
 
 
 class AFooterlessPacket(unittest.TestCase):
+    def test_the_reader_releases_rejected_and_interrupted_inputs(self):
+        for data, error in [(b'', struct.error), (bytes(128), ValueError)]:
+            with self.subTest(error=error):
+                source = io.BytesIO(data)
+                with patch.object(snapshot, 'open', return_value=source, create=True):
+                    with self.assertRaises(error):
+                        snapshot.Snapshot('bad')
+                self.assertTrue(source.closed)
+        source = io.BytesIO(stream([]))
+        with patch.object(snapshot, 'open', return_value=source, create=True):
+            with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+                with snapshot.Snapshot('good') as reader:
+                    self.assertFalse(reader.f.closed)
+                    raise RuntimeError('interrupted')
+        self.assertTrue(source.closed)
+
     def test_whole_ranges_load_without_their_footer(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'frame-snapshot.bin'
             p.write_bytes(stream([(0x400000, b'abcd' * 4), (0x500000, b'\x01\x00\x00\x00')], footer=False))
-            s = snapshot.Snapshot(str(p))
-            self.assertIsNone(s.footer)
-            self.assertEqual(s.u32(0x500000), 1)
-            self.assertEqual(s.read(0x400004, 4), b'abcd')
+            with snapshot.Snapshot(str(p)) as s:
+                self.assertIsNone(s.footer)
+                self.assertEqual(s.u32(0x500000), 1)
+                self.assertEqual(s.read(0x400004, 4), b'abcd')
             p.write_bytes(stream([(0x400000, b'abcd' * 4)], footer=True))
-            self.assertIsNotNone(snapshot.Snapshot(str(p)).footer)
+            with snapshot.Snapshot(str(p)) as s:
+                self.assertIsNotNone(s.footer)
 
     def test_short_ranges_are_still_refused(self):
         with tempfile.TemporaryDirectory() as d:

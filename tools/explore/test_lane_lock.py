@@ -23,6 +23,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,6 +53,18 @@ class LockFixture(unittest.TestCase):
             except ProcessLookupError:
                 pass
         self.tmp.cleanup()
+
+    @contextmanager
+    def taken_lane(self):
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root),
+                   RON_LANES_ROOT=str(self.root), RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='the first lane')
+        command = ['zsh', '-c', f'source {SCRIPT}; ron_lane_take; echo taken; sleep 20']
+        with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True) as holder:
+            try:
+                self.assertEqual(holder.stdout.readline().strip(), 'taken')
+                yield holder
+            finally:
+                holder.kill()
 
     def hold(self, seconds):
         # An orphan, not a child: a child that has exited is a zombie until
@@ -117,21 +130,20 @@ class LaneLock(LockFixture):
                    RON_LANE_WAIT=wait)
         env.pop('RON_LANE_FORCE', None)
         err_path = self.root / 'launch.err'
-        with open(err_path, 'w') as err_file:
-            proc = subprocess.Popen(['zsh', '-c', f'source {SCRIPT}; ron_wine {self.log}'], env=env,
-                                    stdout=subprocess.DEVNULL, stderr=err_file)
-            deadline = time.monotonic() + 60
-            while (time.monotonic() < deadline and proc.poll() is None
-                   and 'waiting' not in err_path.read_text()):
-                time.sleep(0.05)
-            saw_waiting = 'waiting' in err_path.read_text()
-            os.kill(pid, 9)
-            killed = time.monotonic()
+        command = ['zsh', '-c', f'source {SCRIPT}; ron_wine {self.log}']
+        with open(err_path, 'w') as err_file, subprocess.Popen(
+                command, env=env, stdout=subprocess.DEVNULL, stderr=err_file) as proc:
             try:
+                deadline = time.monotonic() + 60
+                while (time.monotonic() < deadline and proc.poll() is None
+                       and 'waiting' not in err_path.read_text()):
+                    time.sleep(0.05)
+                saw_waiting = 'waiting' in err_path.read_text()
+                os.kill(pid, 9)
+                killed = time.monotonic()
                 rc = proc.wait(timeout=60)
             finally:
-                if proc.poll() is None:
-                    proc.kill()
+                proc.kill()
         err = err_path.read_text()
         self.assertTrue(saw_waiting, err)
         self.assertEqual(rc, 0, err)
@@ -170,23 +182,21 @@ class TakeFirst(LockFixture):
         self.assertIn('rc=0', run.stdout, run.stderr)
 
     def test_a_taken_lane_refuses_another_script(self):
-        holder = subprocess.Popen(
-            ['zsh', '-c', f'source {SCRIPT}; ron_lane_take; echo taken; sleep 20'],
-            env=dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
-                     RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='the first lane'),
-            stdout=subprocess.PIPE, text=True)
-        self.holders.append(holder.pid)
-        try:
-            self.assertEqual(holder.stdout.readline().strip(), 'taken')
+        with self.taken_lane():
             rc, err, took = self.launch()
             self.assertEqual(rc, 75)
             self.assertIn('the first lane', err)
             self.assertLess(took, 5)
-        finally:
-            holder.kill()
-            holder.wait()
         rc, _, _ = self.launch()
         self.assertEqual(rc, 0)
+
+    def test_interrupted_holder_is_reaped_and_its_pipe_closed(self):
+        with self.assertRaisesRegex(RuntimeError, 'interrupted'):
+            with self.taken_lane() as holder:
+                raise RuntimeError('interrupted')
+        # Inspect the state without poll() or wait(), which could reap it here.
+        self.assertIsNotNone(holder.returncode)
+        self.assertTrue(holder.stdout.closed)
 
     def test_a_script_still_archiving_holds_the_lane(self):
         # The game is dead and its script is not: the log is being moved.
@@ -241,23 +251,13 @@ class Liveness(LockFixture):
         self.assertIn(f'pid {pid}', err)
 
     def test_a_launch_stamps_what_it_writes(self):
-        holder = subprocess.Popen(
-            ['zsh', '-c', f'source {SCRIPT}; ron_lane_take; echo taken; sleep 20'],
-            env=dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
-                     RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='the first lane'),
-            stdout=subprocess.PIPE, text=True)
-        self.holders.append(holder.pid)
-        try:
-            self.assertEqual(holder.stdout.readline().strip(), 'taken')
+        with self.taken_lane() as holder:
             text = self.lock.read_text()
             self.assertIn(f'stamp {holder.pid} {self.started(holder.pid)}', text)
             # The first three lines are what they were: a reader by line
             # number (`sed -n 1p`, `2p`, `3p`) is not moved by the stamps.
             self.assertEqual(text.split('\n')[0], str(holder.pid))
             self.assertEqual(text.split('\n')[2], str(holder.pid))
-        finally:
-            holder.kill()
-            holder.wait()
 
     def test_the_state_of_a_free_lane(self):
         run = self.shell('ron_lane_state; echo "state=$?"')

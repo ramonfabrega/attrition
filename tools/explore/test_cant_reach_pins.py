@@ -48,7 +48,7 @@ LOG = '''test diff::harness::tests::run96_s_word_frame_is_widened_whole ... FAIL
 
 class CantReachPins(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.file = self.root / 'crates/rondata/src/diff/cant_reach.rs'
         self.file.parent.mkdir(parents=True)
         self.file.write_text(TABLE)

@@ -104,6 +104,13 @@ skips and expected failures agree with the rows. The final total must
 match the tests, skips and requested worker count. A child failure keeps
 its exit code. See the [offline log controls](journal/2026-12-16-item-5285.md).
 
+To check offline resource ownership, run the affected modules with
+`-W always::ResourceWarning` and a new empty `TMPDIR`. Check the log
+and the directory after the worker exits. A successful unittest exit
+can still leave open streams, children waiting to be reaped, or test
+repositories on disk. The [resource checks](journal/2026-12-16-item-5286.md)
+compare the same cases before and after cleanup, including failure paths.
+
 The isolated library uses eight CPU slots by default. For a quiet host,
 `--library-slots 12` books twelve for field coverage, then uses the same
 pool for the remaining library tests. Wider field coverage reserves its

@@ -59,7 +59,7 @@ thread 'other' panicked:
 
 class Repin(unittest.TestCase):
     def setUp(self):
-        self.root = Path(tempfile.mkdtemp())
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.file = self.root / 'crates/rondata/src/diff/fixture.rs'
         self.file.parent.mkdir(parents=True)
         self.file.write_text(SOURCE)

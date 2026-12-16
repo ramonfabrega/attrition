@@ -1074,7 +1074,7 @@ class Shapes(unittest.TestCase):
         with self.assertRaises(ValueError):
             sweep_gen.generate_obj('Foo::bar@00401000', item=2400, win=0x20, bias=[], own=0,
                                    stubs=['0x402000:1'], record_edx=True)
-        hooks = open(sweep_gen.EMU / 'hooks.py').read()
+        hooks = (sweep_gen.EMU / 'hooks.py').read_text()
         self.assertIn('self.edxs.append(', hooks)
 
     def test_a_circular_list_and_a_slot_answered_from_its_own_ecx(self):

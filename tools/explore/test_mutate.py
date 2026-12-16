@@ -26,15 +26,13 @@ WALK = [sys.executable, '-c',
 EDITOR = [sys.executable, '-c', 'open("src.rs", "a").write("// edited under the run\\n")']
 
 
-def repo():
-    d = tempfile.mkdtemp()
+def init_repo(d):
     subprocess.run(['git', 'init', '-q', d], check=True)
     subprocess.run(['git', '-C', d, 'config', 'user.email', 't@t'], check=True)
     subprocess.run(['git', '-C', d, 'config', 'user.name', 't'], check=True)
     (Path(d) / 'src.rs').write_text('fn f() {\n    let x = 1;\n}\n')
     subprocess.run(['git', '-C', d, 'add', '.'], check=True)
     subprocess.run(['git', '-C', d, 'commit', '-q', '-m', 'base'], check=True)
-    return d
 
 
 class Mutate(unittest.TestCase):
@@ -51,7 +49,8 @@ class Mutate(unittest.TestCase):
         self.assertIn('refuses', err.getvalue())
 
     def setUp(self):
-        self.d = repo()
+        self.d = self.enterContext(tempfile.TemporaryDirectory())
+        init_repo(self.d)
         self.out = StringIO()
 
     def edit(self, old='let x = 1;', new='let x = 2;'):
@@ -88,7 +87,7 @@ class Mutate(unittest.TestCase):
         # `old|new` pairs split a Rust `||` in two, and four breaks of one
         # batch "passed" that held when run alone. A batch file is one
         # break a line, tab-separated, each on the restored tree.
-        d = repo()
+        d = self.d
         (Path(d) / 'src.rs').write_text('fn f() {\n    let x = 1;\n    if a || b { g(); }\n}\n')
         subprocess.run(['git', '-C', d, 'commit', '-q', '-am', 'bar'], check=True)
         walk = [sys.executable, '-c',
@@ -116,7 +115,7 @@ class Mutate(unittest.TestCase):
         # Loop 3037 (3008's line, parked 3034): a port that did not compile
         # exited 101 as a red walk does, and fifteen "held" breaks of one
         # batch were a type error. The un-mutated command runs once first.
-        d = repo()
+        d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
         red = [sys.executable, '-c', 'import sys; sys.exit(101)']
@@ -132,7 +131,7 @@ class Mutate(unittest.TestCase):
         # Loop 3048 (3038's line, parked 3035 and 3046; 3058 dropped a break
         # for it): a break whose OLD spans two lines cannot be written on
         # one tab-separated line, so `\\n` in OLD and NEW is a newline.
-        d = repo()
+        d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tfn f() {\\n    let x = 1;\tfn f() {\\n    let x = 2;\n')
         out = StringIO()
@@ -148,7 +147,7 @@ class Mutate(unittest.TestCase):
         # killed, printed `hung` and counted as caught.
         sleeper = [sys.executable, '-c',
                    'import sys,time; s=open("src.rs").read(); time.sleep(30) if "let x = 2;" in s else sys.exit(0)']
-        d = repo()
+        d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
         code = mutate.batch(d, str(batch), '\t', sleeper, out=self.out, timeout=1.0)
@@ -163,7 +162,7 @@ class Mutate(unittest.TestCase):
         """A command whose child leaves the process group the way
         `tools/resource_budget.py` starts cargo (`start_new_session`), and
         writes its pid where the test can find it; mutated, it hangs."""
-        pidfile = Path(tempfile.mkdtemp()) / 'grandchild.pid'
+        pidfile = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'grandchild.pid'
         self.addCleanup(self._reap, pidfile)
         code = ('import subprocess, sys, time\n'
                 'if "let x = 2;" not in open("src.rs").read(): sys.exit(0)\n'
@@ -217,11 +216,11 @@ class Mutate(unittest.TestCase):
         # The row's own shape, with the real wrapper on a private lease
         # directory: `resource_budget.py -- sleep` under `--timeout`.
         import time
-        lease = tempfile.mkdtemp()
+        lease = self.enterContext(tempfile.TemporaryDirectory())
         tag = f'30.{os.getpid()}'  # a unique argv, and bounded when red
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'), '--directory', lease,
                    '--cpu', '1', '--memory-mib', '128', '--', 'sleep', tag]
-        d = repo()
+        d = self.d
         out = StringIO()
         began = time.monotonic()
         with self.assertRaises(mutate.Hung):
@@ -262,7 +261,7 @@ class Mutate(unittest.TestCase):
         # mutant's 60 s budget had to hold its crate's compile too; the
         # batch touches its files before the un-mutated run, so that run
         # rebuilds what every mutant rebuilds.
-        d = repo()
+        d = self.d
         src = Path(d) / 'src.rs'
         os.utime(src, (0, 0))
         walk = [sys.executable, '-c',
@@ -289,7 +288,7 @@ class Mutate(unittest.TestCase):
                     'if "let x = 2;" in s:\n'
                     '    sys.stderr.write("error[E0308]: mismatched types\\nerror: could not compile `sim`\\n"); sys.exit(101)\n'
                     'sys.exit(0)']
-        d = repo()
+        d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
         code = mutate.batch(d, str(batch), '\t', compiler, out=self.out)
@@ -301,20 +300,21 @@ class Mutate(unittest.TestCase):
         # Loop 3300's second half: a `TaskStop` on a running `mutate.py`
         # left the mutation in the tree. SIGTERM restores and exits.
         import signal, time
-        d = repo()
-        proc = subprocess.Popen([sys.executable, str(ROOT / 'tools/mutate.py'), '--root', d,
-                                 '--edit', 'src.rs', 'let x = 1;', 'let x = 2;', '--',
-                                 sys.executable, '-c', 'import time; time.sleep(30)'],
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        d = self.d
+        command = [sys.executable, str(ROOT / 'tools/mutate.py'), '--root', d,
+                   '--edit', 'src.rs', 'let x = 1;', 'let x = 2;', '--',
+                   sys.executable, '-c', 'import time; time.sleep(30)']
+        proc = self.enterContext(subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+        self.addCleanup(proc.kill)
         for _ in range(100):
             if 'let x = 2;' in (Path(d) / 'src.rs').read_text():
                 break
             time.sleep(0.05)
         proc.send_signal(signal.SIGTERM)
-        proc.wait(timeout=10)
+        _, err = proc.communicate(timeout=10)
         self.assertIn('let x = 1;', (Path(d) / 'src.rs').read_text())
         self.assertEqual(mutate.dirty(d), [])
-        self.assertIn('restored', proc.stderr.read())
+        self.assertIn('restored', err)
 
     def test_a_tree_another_cargo_is_building_is_refused_before_anything_is_written(self):
         # Item 4674: a mutation run while a backgrounded `cargo test` of the

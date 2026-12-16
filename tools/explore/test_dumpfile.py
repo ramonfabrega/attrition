@@ -84,7 +84,8 @@ class Pieces(unittest.TestCase):
         self.assertEqual(dumpfile.size(self.path), len(WHOLE))
 
     def test_a_raw_open_reads_the_first_piece_only(self):
-        self.assertEqual(open(self.path, 'rb').read(), WHOLE[:7])
+        with open(self.path, 'rb') as raw:
+            self.assertEqual(raw.read(), WHOLE[:7])
 
     def test_a_dump_in_one_file_is_open_s(self):
         one = Path(self.tmp.name) / 'gamelog-one.txt'

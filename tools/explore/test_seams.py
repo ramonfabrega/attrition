@@ -304,7 +304,7 @@ class ByField(unittest.TestCase):
         # Parked 1382 and 1400, three reaches: `combat::Side`'s fields,
         # `Muster::library_cities`, `gather_stamp` — each read by the sim,
         # written by nothing but a test, and reading as modelled.
-        d = Path(tempfile.mkdtemp())
+        d = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (d / 'a.rs').write_text(FIELD_SOURCE)
         self.assertEqual(seams.unwritten('Later', d),
                          (['total_time', 'collide_o', 'never'], ['never']))
@@ -454,7 +454,7 @@ class TheExportsCallGraph(unittest.TestCase):
     The fixture is a two-function export."""
 
     def setUp(self):
-        self.export = Path(tempfile.mkdtemp())
+        self.export = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (self.export / 'funcs/Unit').mkdir(parents=True)
         (self.export / 'INDEX.tsv').write_text(
             '00500000\tUnit::find_goody_box\tfuncs/Unit/find_goody_box@00500000.c\n'

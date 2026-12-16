@@ -133,6 +133,21 @@ class OneUnit(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_type_names_closes_the_input_even_if_iteration_fails(self):
+        class Broken(io.StringIO):
+            def __next__(self):
+                raise OSError('read failed')
+
+        source = io.StringIO('77\t0x4d\tA\n77\t0x4d\tB\n')
+        with patch.object(unitat.dumpfile, 'open_dump', return_value=source):
+            self.assertEqual(unitat.type_names(self.enums), {77: 'A|B'})
+        self.assertTrue(source.closed)
+        broken = Broken()
+        with patch.object(unitat.dumpfile, 'open_dump', return_value=broken):
+            with self.assertRaisesRegex(OSError, 'read failed'):
+                unitat.type_names(self.enums)
+        self.assertTrue(broken.closed)
+
     def run_tool(self, *argv):
         out = io.StringIO()
         with redirect_stdout(out):

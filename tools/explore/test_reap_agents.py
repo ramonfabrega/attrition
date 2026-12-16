@@ -25,18 +25,6 @@ def git(d, *args):
     return subprocess.run(['git', '-C', str(d), *args], check=True, capture_output=True, text=True).stdout
 
 
-def repo():
-    d = Path(tempfile.mkdtemp())
-    git(d, 'init', '-q', '-b', 'main')
-    git(d, 'config', 'user.email', 't@t')
-    git(d, 'config', 'user.name', 't')
-    (d / 'a.txt').write_text('base\n')
-    git(d, 'add', '.')
-    git(d, 'commit', '-q', '-m', 'base')
-    git(d, 'checkout', '-q', '-b', 'worktree-att-1')
-    return d
-
-
 def agent(d, name, text, merge_into=None):
     """An `agent-<name>` worktree with one commit; merged into the lane's
     branch when `merge_into` is given."""
@@ -51,8 +39,18 @@ def agent(d, name, text, merge_into=None):
 
 
 class Reap(unittest.TestCase):
+    def setUp(self):
+        self.d = d = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        git(d, 'init', '-q', '-b', 'main')
+        git(d, 'config', 'user.email', 't@t')
+        git(d, 'config', 'user.name', 't')
+        (d / 'a.txt').write_text('base\n')
+        git(d, 'add', '.')
+        git(d, 'commit', '-q', '-m', 'base')
+        git(d, 'checkout', '-q', '-b', 'worktree-att-1')
+
     def test_a_merged_tree_is_the_lane_s_and_an_unmerged_one_is_refused(self):
-        d = repo()
+        d = self.d
         mine = agent(d, 'mine', 'merged\n', merge_into='worktree-att-1')
         other = agent(d, 'other', 'another lane\n')
         rows = reap_agents.survey(d, 'HEAD')
@@ -66,7 +64,7 @@ class Reap(unittest.TestCase):
         self.assertIn('agent-other', git(d, 'worktree', 'list'))
 
     def test_a_dirty_or_locked_tree_is_refused_even_when_merged(self):
-        d = repo()
+        d = self.d
         dirty = agent(d, 'dirty', 'merged\n', merge_into='worktree-att-1')
         (dirty / 'scratch.txt').write_text('uncommitted\n')
         locked = agent(d, 'locked', 'merged\n', merge_into='worktree-att-1')
@@ -82,7 +80,7 @@ class Reap(unittest.TestCase):
         # that cut them was reaped. The harness's lock names its process; a
         # lock whose process is gone protects nothing. A lock with a live
         # holder, or with no pid in its reason (a person's), still refuses.
-        d = repo()
+        d = self.d
         stale = agent(d, 'stale', 'merged\n', merge_into='worktree-att-1')
         git(d, 'worktree', 'lock', '--reason', 'claude agent agent-stale (pid 999999 start Sat Nov 14 17:58:58 2026)', str(stale))
         live = agent(d, 'live', 'merged\n', merge_into='worktree-att-1')
@@ -95,7 +93,7 @@ class Reap(unittest.TestCase):
         self.assertFalse(stale.exists())
 
     def test_a_dry_run_removes_nothing_and_the_command_line_needs_yes(self):
-        d = repo()
+        d = self.d
         mine = agent(d, 'mine', 'merged\n', merge_into='worktree-att-1')
         removed, _ = reap_agents.reap(d, 'HEAD', dry_run=True)
         self.assertEqual([p.name for p in removed], ['agent-mine'])
