@@ -78,7 +78,7 @@ Its count is row 36's first parting.
 
 ## Direct branch handoff
 
-[5279](journal/2026-12-16-item-5279.md) on `codex/gate-receipts` preserves the release failure across report errors and stops on failed tests even if the child exits 0. Parity stays 224 of 224. Required-fixture gate pending.
+[5279](journal/2026-12-16-item-5279.md) on `codex/gate-receipts` preserves the release failure across report errors and stops on failed tests even if the child exits 0. Parity stays 224 of 224. Required-fixture gate on `82ce88032` exited 2 on `run2473` alone. All 7,964 release tests passed, the clock passed separately and all 270,731 requests matched 5278.
 
 [5277](journal/2026-12-16-item-5277.md) on `codex/gate-receipts` restores 28 release times and reads 882 logs in 1.06 s. All verdicts stand, parity 224 of 224. [5278](journal/2026-12-16-item-5278.md) compares raw requests by reader and outcome. Batch gate on `1ad21e2b8` exited 2 on `run2473` alone. 7,964 release tests passed and the clock passed separately. All 270,731 requests matched 5276.
 
