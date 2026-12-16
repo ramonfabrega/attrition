@@ -54,6 +54,7 @@
 //! The simulation stays headless: this crate depends on `sim`, `rondata`
 //! and `render`, and none of them on it (`tests::the_sim_takes_no_graphics`).
 
+mod audio;
 mod borders;
 mod dead;
 mod edge;
@@ -159,6 +160,8 @@ struct Args {
     record: Option<PathBuf>,
     frames: Option<u64>,
     play: bool,
+    /// Whether live window audio playback is enabled (`--no-audio` disables).
+    audio: bool,
     trace: PathBuf,
     /// Look at another point, or closer: the camera's `loc` and its
     /// `parallel_distance` divided by the zoom.
@@ -260,6 +263,7 @@ fn parse() -> Result<Args, String> {
         fog: false,
         select: Vec::new(),
         paused: None,
+        audio: true,
         trace: std::env::temp_dir().join(format!("attrition-client-{}.json", std::process::id())),
     };
     let mut initial_frame = None;
@@ -328,6 +332,7 @@ fn parse() -> Result<Args, String> {
                     .collect::<Result<_, _>>()?
             }
             "--paused" => a.paused = Some(v()?.parse().map_err(|e| format!("--paused: {e}"))?),
+            "--no-audio" => a.audio = false,
             "--silhouette" => a.silhouette = Some(v()?.into()),
             "--zoom" => a.zoom = v()?.parse().map_err(|e| format!("--zoom: {e}"))?,
             "--look" => {
@@ -916,6 +921,8 @@ struct App {
     /// world was opened from.
     page: Option<lobby::Page>,
     opened: Option<rondata::lobby::Choices>,
+    /// Live window audio engine (`None` under `--no-audio` or headless/tests).
+    audio: Option<audio::AudioEngine>,
 }
 
 impl App {
@@ -1046,6 +1053,15 @@ impl App {
         // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
         // them.
         if self.ctrl {
+            if let Key::Character(c) = key
+                && c.eq_ignore_ascii_case("m")
+            {
+                if let Some(a) = &mut self.audio {
+                    let muted = a.toggle_mute();
+                    println!("AUDIO {}", if muted { "muted" } else { "unmuted" });
+                }
+                return;
+            }
             let hot = match key {
                 Key::Character(c) => c
                     .chars()
@@ -1154,6 +1170,9 @@ impl App {
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
         if let Some(order) = order {
+            if let Some(a) = &mut self.audio {
+                a.on_order(&order);
+            }
             println!("ORDER {order:?}");
             self.world.runner.issue(&order);
         }
@@ -1361,6 +1380,9 @@ impl ApplicationHandler for App {
                     for _ in 0..self.clock.steps(now) {
                         self.session.phase("step", || self.world.runner.step());
                     }
+                }
+                if let Some(a) = &mut self.audio {
+                    a.poll(self.world.runner.sim(), self.input.player, running);
                 }
                 let Some((window, surface, gpu)) = self.window.take() else {
                     return;
@@ -1657,6 +1679,7 @@ fn main() {
             std::process::exit(1);
         });
         let roster = world.names.roster.clone();
+        let audio = audio::AudioEngine::open(&args.install, args.audio);
         let mut app = App {
             ctrl: false,
             session: session.clone(),
@@ -1682,6 +1705,7 @@ fn main() {
             right_down: None,
             page,
             opened: from_page,
+            audio,
         };
         if let Err(e) = el.run_app(&mut app) {
             eprintln!("client: {e}");
