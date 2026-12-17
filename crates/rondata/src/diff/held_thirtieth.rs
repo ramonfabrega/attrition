@@ -1527,7 +1527,17 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5302 (`docs/RECGAME.md` §161): a Persian loser whose second
+        // capital stands takes the plain plunder arm, unmarked, so who 6's
+        // capture of who 1's capital on 3765 pays 225 to one good, not 500
+        // to five, and leaves `leader_flags & 0x400000` clear; 3766 -> whole,
+        // every line to the original's close on 9535.
+        moved: Some(super::held_out::Score {
+            states: 9536,
+            agreed: [9536; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2500: row 151
     Some(super::held_out::FirstScore {
