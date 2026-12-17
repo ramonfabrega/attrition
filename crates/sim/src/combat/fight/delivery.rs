@@ -1463,20 +1463,6 @@ impl Sim {
         if !citizen && !self.unit_is_index(u, crate::spells::cast::MILITIA) {
             return true;
         }
-        if std::env::var_os("RON_PROBE_5294").is_some() {
-            eprintln!(
-                "PROBE5294 frame {} b {}/{} ty {:?} by {}/{} type_index {:#x} citizen {} cell {:?}",
-                self.frame,
-                self.buildings[b].owner,
-                self.buildings[b].index,
-                self.buildings[b].ty,
-                self.owner_of(by),
-                self.units[u].index,
-                self.units[u].type_index,
-                citizen,
-                self.world.owner_at(self.buildings[b].pos),
-            );
-        }
         self.world.owner_at(self.buildings[b].pos).player() == Some(self.owner_of(by))
     }
 
