@@ -6132,19 +6132,130 @@ table is empty, read as three locals not named here; ours reads the other's `agr
 `flags & 1` in `is_neutral`, the wording of the refusals, and the window's wiring (keys, clicks to [`Click`], the
 lines drawn), which waits on item 5324's landing.
 
-## 53. Reserved for the next item on the client track
+## 53. The general cycles: `do_cycle_general`, built and not wired (item 5332, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`/` (258 to 260) and the Patriot's `]` (437, 438) run `Options::do_cycle_general@00720930`. The walk is built and
+held by a test; **the window does not run it yet** (`main.rs` was item 5333's), so **P21 stays 67 of 403** and the
+five entries are not in `play::keys::answered`. `,` (252 to 254, `do_cycle_military`) is read below and not built.
 
-## 54. Reserved for the next item on the client track
+### 53.1 The arguments, read off the listing
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`exec`'s head stores `GetKeyState(0x11)` (ctrl) at `-0x30` (its high byte) and `-0x18` (a bool), and
+`GetKeyState(0x10)` (shift) at `-0x14`. The arms (table `0x71bbe8` through the index bytes at `0x71bcd4`; options
+above `0x13f` through `0x71bd8c`), pushes right to left, on each entry's own key:
+
+| entry | key | option | arm | p1 every | p2 zoom | p3 look | p4 patriot |
+|---|---|---|---|---|---|---|---|
+| 258 | `/` | 98 | `0x71966a` | shift, so 0 | 0 | !ctrl, so 1 | 0 |
+| 259 | ctrl `/` | 113 | `0x7195b5` | 0 | 0 | 0 | 0 |
+| 260 | shift `/` | 106 | `0x71950a` | 1 | 1 | 1 | 0 |
+| 437 | `]` | 325 | `0x719d20` | 0 | 1 | 1 | 1 |
+| 438 | ctrl `]` | 326 | `0x719d28` | 0 | 0 | 0 | 1 |
+
+`,`'s arms push `(shift, 0, !ctrl)` for 97 (`0x71960a`), `(0, 0, 0)` for 112 (`0x719578`) and `(1, 1, 1)` for 105
+(`0x7194c4`). The keys and options are the executable's tables (the keys test).
+
+### 53.2 The walk, read
+
+- **The mode**: `p1`; with `p3` and not `p1`, `get_cycle_level`: 2 and on sets it. A set `p1` clears the selection.
+- **The start** (`local_c`): the selection's leader when it is the console player's (`GroupData::find_leader`, a
+  building group's first), else 0. Then, after the clear, the selection's members in order: the first alive
+  (vslot `+0x8`), on the map (`+0xbc`) and `UnitData::is_hero` (the type's `unit_flags2`, `+0x2b8`, `& 0x20`)
+  becomes the start.
+- **The passes**: with no hero held and a single pick, two: the first takes only `is_gov_hero` (`unit_flags`,
+  `+0x2b4`, `& 0x4000000`), the second any hero. Otherwise one, gov-only with `p4`.
+- **The walk**: slot `(start + 1 + i) % count` over the owner's slots, alive, on the map, `is_hero`. A single pick
+  clears the selection, adds the hero, and when `GroupsData::find_group_const` finds a group of the player (`0..46`)
+  whose list holds it, `SelectGroups::select_group` takes that group; the camera goes to the selection with `p3`
+  (`zoom_to` with `p2`). `p1` adds each.
+
+**`,`, not built**: `do_cycle_military` takes a unit alive, on the map, not carried (`is_captain`, `o_up <
+0`), and, when its type's `attack` (`+0x1e8`) is 0 or it has objmask 4 (`CIVILIAN`), `is(GENERAL)` or
+`is(SUPPLYWAGON)`; an air type (`domain` `+0x218` 2) must be `is(HELICOPTER)`; a sea type is never added by `p1`.
+A single pick takes only a unit whose `group` (`+0x80`) is −1. When the leader has a group, the groups after it
+(`0..0x2e`) come first, the first one not holding the leader whose normalized copy counts `COUNT_MILITARY` becoming
+the selection; then the units, then the groups before. That group half is the next word.
+
+### 53.3 What is built
+
+`playfeel::GENERAL_CYCLES`, `general_cycle_mode` and `cycle_general`, with two pub reads in `crates/sim`
+(`ai/transport.rs`): `Sim::unit_cycle_hero` (`is_hero`, and `is_gov_hero` as `Sim::type_is_hero`) and
+`Sim::unit_cycle_group` (the first pool record, by index, whose list holds the unit: an army's, then a pushed
+slot's). Held by `playfeel::tests::the_general_cycles_walk_as_the_original_s` and the keys test's check of the five
+entries' keys and options.
+
+### 53.4 Ours, not the original's
+
+- The camera goes to the picked hero, not to `GroupData::get_loc` of the group; no zoom, no sound, no ping. The
+  selection's leader is its first member, as §49.4.
+
+### 53.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the five entries' keys and options. **One reading**: the arguments (off the
+  listing) and the walk.
+- **Not read**: what `SelectGroups::select_group` does beyond making the group the selection.
+  `unit_cycle_group` takes an army's list or a pushed slot's as the original's group list, by the pool index; a stale
+  seat beside a live one on an index (`docs/GROUPS.md` §23) is not distinguished.
+- **Not wired, not played**: no key in the window runs the walk; no capture presses these keys.
+
+## 54. Peace, war and alliance in the window: the wiring (item 5333, `docs/PLAY.md` P26)
+
+§50.4's step 2, its second half: §52's screen wired into the window. **No score moved**: P26's cell and
+`play::PLAY_ROWS` move at step 3's playback, which needs a take of the original (§54.4).
+
+### 54.1 What the window does
+
+- **F9 opens and shuts the screen.** F9 is the original's default key for `KEYMAP_OPTION_DIPLO` (entry 100,
+  virtual key `0x78`, option 163), read from `default_keys` and `keymap_options` in the install's executable
+  at the linker map's addresses, as `play::keys::default_tables` reads them. Escape, while the screen is open,
+  answers no to an open confirmation and otherwise shuts the screen. It does not open the menu.
+- **The panel** is `Diplomacy::drawn`: `Diplomacy::lines`, then `Diplomacy::buttons`, each line with an
+  `Act` (negotiate, back, close, a `Click` on one leader, yes, no). It is drawn over the HUD by
+  `overlay::triangles_at` at `diplomacy::origin`, scale 2. A left press inside the panel is its line's act,
+  read back by `overlay::line_at`, and the press's release is the panel's too. A press off the panel goes to
+  the game.
+- **A give or a demand takes the press's shift and alt** (`input::Mods`), as the original reads
+  `GetKeyState` at the click (§52.1).
+- **The order** (`Diplomacy::act`, an `Outcome::Order`) goes through `App::issue_minted`: into the
+  recording's turn (`Recording::order`, the input layer's `accept`, so it is in the menu's save and in a
+  `--record` file), then `FreeRunner::issue`. It is not `hud::event`'s path, because no input event mints it.
+- A new game from the page shuts the screen (`forget_the_last_game`).
+
+### 54.2 The tests, and their red
+
+`driven::a_diplomacy_click_in_the_window_mints_the_handler_s_order` runs the harness game through the window's
+own event path (`Driver`). F9 is pressed, then presses at the centres of the drawn lines: the negotiate line
+for the first other leader, the peace check, and the food give with shift held. The two orders issued are
+compared with §52.1's handlers, written in the test from that reading (treaty 1 when peace is not the ask;
+500, clamped to the stock less what is on the table). Next, the console's record is read after the next frame
+stepped: `(treaty, offers[food])` is `(1, 200)` on the harness game, from `(−1, 0)`, with a stock of 200 food.
+Last, the recording is saved and read back, and the file carries both orders in their turn's one package.
+Two mutations were run, each restored from a copy (`grep -c MUTATION` 0):
+
+- **The issue removed** (`self.world.runner.issue(&order)` commented out): red at the record, `left: (-1, 0)`,
+  `right: (1, 200)`.
+- **The recording's take removed** (`&& false` before `rec.order`): red at the file, `left: []`,
+  `right: [(5, 0, [Treaty { who: 0, whom: 1, treaty: 1 }, Tribute { who: 0, whom: 1, good: 0, amount: 200 }])]`.
+
+`diplomacy::tests::the_buttons_act_as_their_clicks` (no install): the overview's buttons, the give's shift
+taken at the press, and an open confirmation's yes and no alone, the yes minting `declare(whom, 0)`.
+
+### 54.3 Ours, not the original's
+
+The key's toggle (F9 shuts the screen as well as opening it), Escape's answer, the panel's place, scale and
+button wording, and a leader named `Player N` (the slot counted from one). The press inside the panel is
+taken by the panel, and the game under it gets none. The original's screens are full windows with their own
+art. F9 is the original's key. **It is not yet in `play::keys::WINDOW_ENTRIES`**: P21's count is item 5332's.
+
+### 54.4 Confidence, and what is not established
+
+The wiring is held by the test above, through the window's own event path. Each order's values rest on
+§52.1's one reading. **Step 3 is not done.** The file now carries the orders, but the original has not played
+them: a take on the click-free lane (`tools/explore/unattended_capture.py`) of a recording the window minted,
+with a diplomacy order in it, read against ours on the diplomacy lines, is the next word, and it needs a
+reserved run. Not established: whether the original's F9 also shuts the screen (`IFaceDiploBase::on_key_click`
+tests `KEYMAP_OPTION_DIPLO`, not read past that test), and a computer's answer on its next
+`Leader::diplomacy` pass as the window shows it.
 
 ## 55. Reserved for the next item on the client track
 
@@ -6154,6 +6265,48 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 56. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 57. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 58. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 59. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 60. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 61. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 62. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

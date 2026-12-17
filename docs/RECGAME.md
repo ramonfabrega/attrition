@@ -15350,9 +15350,9 @@ rescaled to 24 hits at 2 health, is open past its hits. `gather_rares` pays it t
 **Coverage.** *Diff-backed*: the walk's admission of the open boat on 23,591, by row 157's leaders line, and
 the seven lines it closes. *One reading*: `is_on_map` is ours' `on_map`, unchanged here.
 
-**What is not established.** The world line's parting on 23,634: who 2's `seen` bit (`0x04`) on a block of
+**What is not established.** ~~The world line's parting on 23,634: who 2's `seen` bit (`0x04`) on a block of
 tiles (`seen` bytes from 22,681, `wcoord_seen` from 5,670) is set in theirs and clear in ours. It was there
-before this item. The leaders line's 23,751 is who 2's record again (bytes 2,356 to 3,806 of the range), not
+before this item.~~ The open boat's sight on the 23,633 resync, by the open bit (§177). The leaders line's 23,751 is who 2's record again (bytes 2,356 to 3,806 of the range), not
 read here.
 
 ## 176. Row 57 of the thirty-first from 11,965: a unit's army is the linked one on its record (item 5328)
@@ -15420,12 +15420,56 @@ ahead of it, so no line parts on it through 15,844. Whether it is what
 parts on 15,845 is not known. Row 57's next parting is groups on 15,845,
 and no take reaches it.
 
-## 177. Reserved for the next item on the parity track
+## 177. Parity held out, thirty-first: row 157 from 23,634, the open boat still sees (item 5330)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157's first parting moves
+23,634 → 23,751**, onto the leaders line, which parted there before this item too. The world line agrees to
+the game's end (24,001); every line but leaders is now whole.
+
+**The value diff on 23,634.** `print_ranges … run2518/map-18 23630 23634`: world range 8125, `seen`
+(`World +0x15c`), bit `0x04` (who 2) at fog cells x 0..6, y 126..132 (bytes from 22,681, the grid 180 wide),
+`0x04` in theirs and `0x00` in ours; range 8128, `wcoord_seen` (`+0x168`), the same bit on cells x 0..3,
+y 63..66 (bytes from 5,670). On 23,633 both sides hold that block lit (2,370 cells of who 2's bit each). On
+23,634 both clear and relight: theirs keeps 2,157 cells and ours 2,112, and the difference is exactly the
+block. Tick 23,633 is `23,633 % 100 == 0x21`, the resync (`GameDaemon::update_all_seen`).
+
+**Whose sight.** Off run2518's units line on 23,633 (`--rec units:-1`), the disc's centre is who 2's
+Fishermen (`TypeIndex` 317, sea domain) `2/98` (uid 256, `flags` 9 on both sides), at (1176, 49560): fog cell (3, 129) at 384 units a fog
+cell. `mylos` is 6, a radius of 3 fog cells, and that covers exactly x 0..6, y 126..132. It holds `myhits` 170
+under `damage` 182, the same on both sides. It is §173's open boat.
+
+**The rule.** `GameDaemon::update_all_seen@00732840`'s unit loop admits an object by vslot `+0x8`,
+`SubObjectData::is_active` (`flags & 1`), and vslot `+0xbc`, `UnitData::is_on_map` (`vtables.txt`,
+`Unit::vftable`), then calls vslot `+0x174`, `Object::update_seen@00651b80`. That function reads `los`
+(`+0x128`, `UnitData::los@006100c0`) and no hit points. Ours gated `update_seen` on `alive()`. It now gates on
+[`Unit::open`] (`vision.rs`, `update_seen`), which differs from `alive()` only on a slot open past its hits.
+The movement callers (`moved_to`) take the same gate. The original's `set_new_location` calls the same
+function with no hits test either.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| world | 23,634 | 24,001 |
+| leaders | 23,751 | 23,751 |
+| the other ten | 24,001 | 24,001 |
+
+**The next word, on 23,751.** `print_ranges … 23630 23833` reads 83 ranges, all on the leaders line, who 2's
+record. On 23,751: `active[0]` (`+0x93c`) 80 in ours against 81, `sea_combat[0]` (`+0x94c`) 15 against 16,
+`naval[0]` (`+0x960`) 150 against 160, `fishermen[0]` (`+0x970`) 1 against 2, `reg_active[65]` (`+0xb6a`) 15
+against 16, and `reg_naval[2]` (`+0xee6`) 150 against 160. Ours counts one boat fewer, again on the open bit,
+and this time in a census walk. Not read here.
+
+**Killer.** `an_open_boat_past_its_hits_still_sees_on_the_resync` (`economy/rares/tests.rs`). A boat
+rescaled to 24 hits at 2 health, `mylos` 6, open past its hits, lights its own fog cell and the one three to
+the east on `update_all_seen`; the same boat with its open bit cleared lights neither. Put back on `alive()`
+through `tools/mutate.py`, it fails at `:1496`, exit 101.
+
+**Coverage.** *Diff-backed*: the resync's admission of the open boat on 23,633, by row 157's world line to
+24,001. *One reading*: the movement callers' gate, which no capture separates on an open slot past its hits
+(a boat past its hits that moves).
+
+**What is not established.** The leaders line's 23,751: who 2's census (`active`, `fishermen`, `naval`,
+`sea_combat` and their regional twins) counts the open boat in theirs and not in ours. The walk and its
+admission are not read here.
 
 ## 178. Row 57 of the thirty-first from 15,845: a closed army's emptied group defers to another army's newer clear (item 5331)
 

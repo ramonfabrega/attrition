@@ -187,10 +187,20 @@ pub fn line_height(scale: i32) -> i32 {
 /// `size` screen: a dark panel in the top-left corner and the text over
 /// it, each lit font pixel a `scale`-pixel square.
 pub fn triangles(lines: &[String], size: (i32, i32), scale: i32) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
+    triangles_at(lines, size, scale, (8, 8))
+}
+
+/// [`triangles`]' panel with its top-left corner at `(px, py)`: the
+/// diplomacy screen's (item 5333), which [`line_at`] reads back.
+pub fn triangles_at(
+    lines: &[String],
+    size: (i32, i32),
+    scale: i32,
+    (px, py): (i32, i32),
+) -> (Vec<[f32; 3]>, Vec<[f32; 3]>) {
     let mut p = Painter::new(size);
     let (cw, ch) = (advance(scale), line_height(scale));
     let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as i32;
-    let (px, py) = (8, 8);
     p.rect(
         px,
         py,
@@ -208,6 +218,35 @@ pub fn triangles(lines: &[String], size: (i32, i32), scale: i32) -> (Vec<[f32; 3
         );
     }
     (p.pos, p.col)
+}
+
+/// The line of a [`triangles_at`] panel under pixel `(x, y)`: inside the
+/// panel's box, the row whose text band holds `y`; `None` off the box.
+pub fn line_at(
+    lines: &[String],
+    scale: i32,
+    (px, py): (i32, i32),
+    (x, y): (i32, i32),
+) -> Option<usize> {
+    let (cw, ch) = (advance(scale), line_height(scale));
+    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as i32;
+    let top = py + 2 * scale;
+    if x < px || x >= px + longest * cw + 4 * scale || y < top {
+        return None;
+    }
+    let row = ((y - top) / ch) as usize;
+    (row < lines.len()).then_some(row)
+}
+
+/// The centre of row `row`'s text in a [`triangles_at`] panel: where a
+/// click on that line lands (the inverse of [`line_at`]).
+#[cfg(test)]
+pub fn line_centre(scale: i32, (px, py): (i32, i32), row: usize) -> (i32, i32) {
+    let ch = line_height(scale);
+    (
+        px + 2 * scale + advance(scale),
+        py + 2 * scale + row as i32 * ch + ch / 2,
+    )
 }
 
 #[cfg(test)]

@@ -217,6 +217,56 @@ impl Sim {
         u < self.units.len() && self.unit_is(u, t)
     }
 
+    /// The general cycle's two tests (`Options::do_cycle_general`, item
+    /// 5332, `docs/CLIENT_INPUT.md` §53): `UnitData::is_hero`,
+    /// the type's `unit_flags2 & 0x20`, and `UnitData::is_gov_hero`, its
+    /// `unit_flags & 0x4000000` ([`Sim::type_is_hero`]); `(false, false)`
+    /// for a typeless unit or an index past the list.
+    pub fn unit_cycle_hero(&self, u: usize) -> (bool, bool) {
+        self.units
+            .get(u)
+            .and_then(|x| x.ty)
+            .map_or((false, false), |t| {
+                let flags2 = self.tables.unit_types[t].cols.unit_flags2;
+                (
+                    flags2 & crate::ai::ai_load::uflags2::FLAG2_GENERAL != 0,
+                    self.type_is_hero(t),
+                )
+            })
+    }
+
+    /// `GroupsData::find_group_const` for the general cycle (item 5332):
+    /// the first of `u`'s owner's pool records, by index, whose list holds
+    /// `u` (an army's ahead of a pushed slot on the same index), as its
+    /// live members; `None` when no record lists it.
+    pub fn unit_cycle_group(&self, u: usize) -> Option<Vec<usize>> {
+        let who = self.units.get(u)?.owner;
+        let armies = self
+            .ai
+            .armies
+            .get(who as usize)
+            .into_iter()
+            .flat_map(|a| a.list.iter())
+            .filter(|a| a.valid)
+            .filter_map(|a| Some((a.group.pool?, &a.units)));
+        let pushed = self
+            .orders
+            .pushed
+            .iter()
+            .filter(|x| x.who == who)
+            .filter_map(|x| Some((x.state.pool?, &x.list)));
+        let (_, list) = armies
+            .chain(pushed)
+            .filter(|(_, l)| l.contains(&u))
+            .min_by_key(|(p, _)| *p)?;
+        Some(
+            list.iter()
+                .copied()
+                .filter(|&m| m < self.units.len() && self.units[m].alive())
+                .collect(),
+        )
+    }
+
     /// The unit type's domain; a typeless unit is what its kind says.
     pub(crate) fn unit_domain_of(&self, u: usize) -> Domain {
         self.units[u].ty.map_or(self.units[u].kind.domain, |t| {

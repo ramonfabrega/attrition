@@ -922,3 +922,138 @@ fn a_game_saved_from_the_menu_loads_on_its_frame() {
         "the loaded game is the saved one on its frame"
     );
 }
+
+/// A press on the diplomacy screen's line whose button is `act`, at the
+/// centre of its text as the panel is drawn (item 5333).
+fn press_line(d: &mut Driver, act: diplomacy::Act) {
+    let size = d.app.size().expect("the driver has a size");
+    let drawn = d.app.diplomacy.drawn(
+        d.app.world.runner.sim(),
+        d.app.input.player,
+        &diplomacy::name,
+    );
+    let row = drawn
+        .iter()
+        .position(|(_, a)| *a == Some(act))
+        .unwrap_or_else(|| panic!("no line for {act:?}: {drawn:?}"));
+    let (x, y) = overlay::line_centre(DIPLOMACY_SCALE, diplomacy::origin(size), row);
+    d.click(MouseButton::Left, x, y);
+}
+
+/// Ticks of 10 ms until the sim has stepped a frame past `f`.
+fn step_past(d: &mut Driver, f: i64) {
+    let mut at = d.app.bare.map_or(0, |b| b.ms);
+    while d.app.world.runner.frame() <= f {
+        at += 10;
+        d.tick(at);
+        assert!(at < 60_000, "a minute of ticks stepped no frame past {f}");
+    }
+}
+
+/// **P26: peace and a tribute offered in the window** (item 5333,
+/// `docs/CLIENT_INPUT.md` §54): F9 opens the screen, a press on its
+/// negotiate line opens one leader's table, and presses on its peace check
+/// and on its food give with shift held mint the orders
+/// `IFaceDiploNeg::on_check_clicked` and `on_button_clicked` mint (§52.1:
+/// treaty 1 when peace is not the ask; 500 with shift, clamped by
+/// `LeaderOut::issue_tribute` to the stock less what is on the table),
+/// written here from that reading. Issued through the runner, they move
+/// the console's leader's record on the next frame stepped.
+#[test]
+fn a_diplomacy_click_in_the_window_mints_the_handler_s_order() {
+    use diplomacy::{Act, Click, Diplomacy, Mods};
+    use rondata::commands::Command;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    play_a_while(&mut d);
+    d.key(named(NamedKey::F9));
+    assert!(d.app.diplomacy.open, "F9 opened no diplomacy screen");
+    let me = d.app.input.player;
+    let whom = *Diplomacy::others(d.app.world.runner.sim(), me)
+        .first()
+        .expect("the harness game has another leader");
+    press_line(&mut d, Act::Negotiate(whom));
+    assert_eq!(d.app.diplomacy.whom, Some(whom), "the negotiate line");
+    let (m, w) = (me as usize, whom as usize);
+    let food = sim::economy::Resource::Food.index();
+    let sim = d.app.world.runner.sim();
+    let before = sim.leaders.tribute[m].dip[w];
+    let stock = sim.economy.ledgers[m].bucket[food];
+    let frame = d.app.world.runner.frame();
+    press_line(&mut d, Act::Do(whom, Click::Peace));
+    d.app.input.mods.shift = true;
+    press_line(
+        &mut d,
+        Act::Do(
+            whom,
+            Click::Give(sim::economy::Resource::Food, Mods::default()),
+        ),
+    );
+    d.app.input.mods.shift = false;
+    let treaty = if before.treaty == 1 { -1 } else { 1 };
+    let left = stock - before.offers[food];
+    let amount = if left < 0 { 0 } else { left.min(500) };
+    let (who, w32) = (i32::from(me), i32::from(whom));
+    let ask = Command::Treaty {
+        who,
+        whom: w32,
+        treaty,
+    };
+    let give = Command::Tribute {
+        who,
+        whom: w32,
+        good: food as i32,
+        amount,
+    };
+    assert_eq!(
+        d.app.issued,
+        vec![
+            (frame as i32, who, vec![ask.clone()]),
+            (frame as i32, who, vec![give.clone()]),
+        ],
+        "the screen's presses minted the handlers' orders"
+    );
+    assert!(d.app.diplomacy.open, "the presses shut the screen");
+    step_past(&mut d, frame);
+    let after = &d.app.world.runner.sim().leaders.tribute[m].dip[w];
+    assert_eq!(
+        (after.treaty, after.offers[food]),
+        (treaty, before.offers[food] + amount),
+        "the console's record after the frame the orders were issued on \
+         (before: treaty {}, food {})",
+        before.treaty,
+        before.offers[food]
+    );
+    // The file (§50.4's step 3, its first half): the recording every
+    // game keeps takes the two orders into the turn's one package
+    // (`recgame::minted_packages`), and the file read back carries them.
+    let path = fresh_path("diplomacy");
+    let last = d.app.world.runner.frame();
+    d.app
+        .recording
+        .as_ref()
+        .expect("every game is recorded")
+        .save_to(&path, last)
+        .expect("the recording saves");
+    let rec = rondata::recgame::read(path.to_str().unwrap()).expect("the file reads back");
+    let _ = std::fs::remove_file(&path);
+    let carried: Vec<rondata::recgame::Order> = rec
+        .packages
+        .iter()
+        .filter_map(|p| {
+            let cmds = rondata::commands::decode(&p.data).ok()?;
+            cmds.iter()
+                .any(|c| matches!(c, Command::Treaty { .. } | Command::Tribute { .. }))
+                .then_some((p.frame, p.play, cmds))
+        })
+        .collect();
+    assert_eq!(
+        carried,
+        vec![(frame as i32, who, vec![ask, give])],
+        "the file carries the screen's orders in their turn"
+    );
+    // Escape shuts the screen.
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.diplomacy.open && !d.app.input.menu);
+}

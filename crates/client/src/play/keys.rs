@@ -25,6 +25,8 @@
 //! entry's key).
 
 use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
+#[cfg(test)]
+use crate::playfeel::GENERAL_CYCLES;
 use crate::playfeel::{
     CYCLE_KEYS, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
 };
@@ -304,6 +306,23 @@ mod tests {
                 options[c.entry],
                 (c.option as i16, -1),
                 "unit cycle entry {}'s option",
+                c.entry
+            );
+        }
+        // A general cycle's entry (item 5332): the original's key, for any
+        // selection, and the option whose arm the arguments are. Not in
+        // [`answered`] until the window runs it (`main.rs`, item 5333's).
+        for c in GENERAL_CYCLES {
+            assert_eq!(
+                (map[c.entry].0, map[c.entry].1),
+                (c.key, -1),
+                "general cycle entry {}'s key and kind",
+                c.entry
+            );
+            assert_eq!(
+                options[c.entry],
+                (c.option as i16, -1),
+                "general cycle entry {}'s option",
                 c.entry
             );
         }

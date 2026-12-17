@@ -395,6 +395,176 @@ impl Diplomacy {
     }
 }
 
+/// **What a line of the drawn screen does** (item 5333, `docs/CLIENT_INPUT.md`
+/// §54; ours, the layout): the overview's and the negotiation screen's
+/// buttons, each a line under [`Diplomacy::lines`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    /// The overview's row button: that leader's negotiation screen.
+    Negotiate(Player),
+    /// The negotiation screen's back to the overview.
+    Back,
+    /// The screen shut.
+    Close,
+    /// A [`Click`] on leader `whom`'s row or screen. A give's or a
+    /// demand's modifiers are the press's, read at [`Diplomacy::act`].
+    Do(Player, Click),
+    /// The confirmation's yes.
+    Yes,
+    /// The confirmation's no.
+    No,
+}
+
+/// A leader's name on the screen (ours): the slot, counted from one.
+pub fn name(p: Player) -> String {
+    format!("Player {}", i32::from(p) + 1)
+}
+
+/// The panel's top-left corner on a window of `size` (ours): a third of
+/// the way across and an eighth down, clear of the console's top bar.
+pub fn origin(size: (i32, i32)) -> (i32, i32) {
+    (size.0 / 3, size.1 / 8)
+}
+
+impl Diplomacy {
+    /// The screen's buttons, ours: the confirmation's yes and no while it
+    /// is open; else the overview's negotiate and declaration per other
+    /// leader, or the negotiation screen's checks, goods, attacks, answers
+    /// and declaration; and the way back and out.
+    pub fn buttons(
+        &self,
+        sim: &Sim,
+        me: Player,
+        name: &dyn Fn(Player) -> String,
+    ) -> Vec<(String, Act)> {
+        if !self.open {
+            return Vec::new();
+        }
+        if self.confirm.is_some() {
+            return vec![("[Yes]".into(), Act::Yes), ("[No]".into(), Act::No)];
+        }
+        let declare = |whom: Player| -> Option<String> {
+            match Self::row(sim, me, whom)?.relation {
+                0 => None,
+                2 => Some(format!("[Break the alliance with {}]", name(whom))),
+                _ => Some(format!("[Declare war on {}]", name(whom))),
+            }
+        };
+        let mut out = Vec::new();
+        match self.whom {
+            None => {
+                for whom in Self::others(sim, me) {
+                    out.push((
+                        format!("[Negotiate with {}]", name(whom)),
+                        Act::Negotiate(whom),
+                    ));
+                    if let Some(label) = declare(whom) {
+                        out.push((label, Act::Do(whom, Click::Declare)));
+                    }
+                }
+            }
+            Some(whom) => {
+                let row = Self::row(sim, me, whom);
+                let none = Mods::default();
+                out.push(("[Ask peace]".into(), Act::Do(whom, Click::Peace)));
+                out.push(("[Ask an alliance]".into(), Act::Do(whom, Click::Alliance)));
+                out.push(("[Withdraw the ask]".into(), Act::Do(whom, Click::Spot(0))));
+                for g in Resource::ALL {
+                    out.push((format!("[Give {g:?}]"), Act::Do(whom, Click::Give(g, none))));
+                }
+                for g in Resource::ALL {
+                    out.push((
+                        format!("[Demand {g:?}]"),
+                        Act::Do(whom, Click::Demand(g, none)),
+                    ));
+                }
+                for s in Self::others(sim, me).into_iter().filter(|&s| s != whom) {
+                    let on = row.as_ref().is_some_and(|r| r.attacks.contains(&s));
+                    out.push((
+                        format!(
+                            "[{} them to attack {}]",
+                            if on { "Stop asking" } else { "Ask" },
+                            name(s)
+                        ),
+                        Act::Do(whom, Click::Attack(s)),
+                    ));
+                }
+                out.push(("[Accept]".into(), Act::Do(whom, Click::Accept)));
+                out.push(("[Reject]".into(), Act::Do(whom, Click::Reject)));
+                out.push((
+                    "[Clear the tributes]".into(),
+                    Act::Do(whom, Click::ClearTributes),
+                ));
+                if let Some(label) = declare(whom) {
+                    out.push((label, Act::Do(whom, Click::Declare)));
+                }
+                out.push(("[Back]".into(), Act::Back));
+            }
+        }
+        out.push(("[Close]".into(), Act::Close));
+        out
+    }
+
+    /// The screen as drawn: [`Diplomacy::lines`], then [`Diplomacy::buttons`],
+    /// each line with what a click on it does.
+    pub fn drawn(
+        &self,
+        sim: &Sim,
+        me: Player,
+        name: &dyn Fn(Player) -> String,
+    ) -> Vec<(String, Option<Act>)> {
+        self.lines(sim, me, name)
+            .into_iter()
+            .map(|l| (l, None))
+            .chain(
+                self.buttons(sim, me, name)
+                    .into_iter()
+                    .map(|(l, a)| (l, Some(a))),
+            )
+            .collect()
+    }
+
+    /// A button pressed, by the console's leader `me` on `frame`, with the
+    /// press's modifiers: the screen moved, or the order its click mints,
+    /// to be issued through the runner.
+    pub fn act(
+        &mut self,
+        sim: &Sim,
+        me: Player,
+        frame: i32,
+        act: Act,
+        mods: Mods,
+    ) -> Option<Order> {
+        match act {
+            Act::Negotiate(whom) => {
+                self.negotiate(whom);
+                None
+            }
+            Act::Back => {
+                self.back();
+                None
+            }
+            Act::Close => {
+                self.close();
+                None
+            }
+            Act::Yes => self.answer(sim, me, frame, true),
+            Act::No => self.answer(sim, me, frame, false),
+            Act::Do(whom, click) => {
+                let click = match click {
+                    Click::Give(g, _) => Click::Give(g, mods),
+                    Click::Demand(g, _) => Click::Demand(g, mods),
+                    c => c,
+                };
+                match self.click(sim, me, whom, frame, click) {
+                    Outcome::Order(o) => Some(o),
+                    _ => None,
+                }
+            }
+        }
+    }
+}
+
 /// `LeaderData::is_peace`: another leader, neither side at war, and not
 /// allied both ways.
 fn is_peace(sim: &Sim, me: Player, whom: Player) -> bool {
