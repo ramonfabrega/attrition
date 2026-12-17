@@ -1790,6 +1790,49 @@ fn a_closed_army_s_emptied_group_keeps_its_record_on_its_index() {
     );
 }
 
+/// **A closed army's emptied group defers to another army's newer seat on
+/// its index** (item 5331, `docs/RECGAME.md` §178). Row 57's who=5 army 4,
+/// unlinked and empty on index 4 since 12004, closes on 15844; army 0's push
+/// cleared the index's one record on 15840. Run2522's record 324 keeps that
+/// clear (`stamp` 15840, `order_num` 0); ours imaged army 4's 12004. Here
+/// on who=1's index 4, record 68.
+#[test]
+fn a_closed_army_s_emptied_group_defers_to_another_army_s_newer_clear() {
+    let (mut sim, c) = sim_with_city();
+    let a = sim.init_army(1, Some(c));
+    let b = sim.init_army(1, Some(c));
+    sim.frame = 15844;
+    {
+        let g = &mut sim.ai.armies[1].list[a].group;
+        g.pool = Some(4);
+        g.clear(15840);
+        g.unlinked = true;
+    }
+    {
+        let g = &mut sim.ai.armies[1].list[b].group;
+        g.pool = Some(4);
+        g.stamp = 12004;
+        g.order_num = 51;
+        g.unlinked = true;
+    }
+    sim.close_army(1, b);
+    assert!(!sim.ai.armies[1].list[b].valid);
+    let (entry, rec) = sim.pool_record(1, 4);
+    assert!(entry.is_none(), "no seat for the closed army's stale state");
+    assert_eq!(rec.stamp, 15840, "the record is army 0's clear");
+    let line = sim.checksum_groups();
+    let r = line
+        .ranges
+        .iter()
+        .find(|r| r.record == 68 && r.field == "id..march")
+        .expect("record 68");
+    assert_eq!(
+        i32::from_le_bytes(r.bytes[0x10..0x14].try_into().unwrap()),
+        15840,
+        "the groups line prints the clear's stamp"
+    );
+}
+
 /// **`Army::close` halts only a record that still names the army** (item
 /// 5222, `docs/RECGAME.md` §98). `Army::close@006f8ea0` asks
 /// `groups[i].army == this->+0x2` before `Group::action_halt`, whose first
