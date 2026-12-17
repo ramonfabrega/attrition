@@ -51809,3 +51809,18 @@ the pool), `away.sh` exit 0 before the launch.
   `rontrace.log`, 894,350,016 bytes, SHA-256 `84fdfa6165f7003752edc0ce41a07672b948c6556fc4f90333c2b02193e9af08`.
 
 **What it holds**: scored by `held_twenty_ninth::`, pinned as found by item 5272.
+
+## run2501 — parity held out, twenty-ninth, row 61's ranges from 8,404 to 8,658, fast (2026-12-16, item 5295, `att-5295`)
+
+The file: run2485's, `~/ron-golden/recordings/item5272-row061-24000.rcx` (SHA-256
+`ed7ff0a4baed08ece229137e58b2e2823c11cfdcfa570c7a7daea9fbe6f2cb85`). run2490's ranges ended on 7,627, short of the
+word's 8,408, so the disk could not name the parting. The take: `tools/pass_takes.sh` on one row
+(`run2501`, end 8,658, first parting 8,408), the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`,
+`RNG_FROM=8404` and `RON_IGNORE_BROKEN_REPLAY`, at the runner's fast pace; `away.sh` exit 0 before the launch.
+- **The run**: launched 21:13:07 −05:00 through `RonDriver.app`, waiter exit 0 at 21:18:31 (324 s), last frame
+  8,658. `takes_agree.py`: against run2485, 8,659 frames shared, agree on every one; against run2490, 7,628, agree.
+  `split.py`: one piece. In place, `~/ron-golden/run2501/map-18/`: `gamelog_p.txt`, SHA-256
+  `68edcc8ba664b0b9e034a1b2d8080aff9bc8a57a53437ced6ac6166bbb355b49`; `rontrace.ranges`, 1,187,522,784 bytes.
+
+**What it holds**: the ranges `print_ranges` reads on 8,404 to 8,658. They named row 61's parting on 8,408
+(`docs/RECGAME.md` §158), and after item 5295's rule they read 0 ranges differ.

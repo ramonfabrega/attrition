@@ -23990,7 +23990,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// The twenty-eighth joined when item 5274 built row 36's leaf (a closed
 /// army's record holds its index against an unlinked army stamped alike:
 /// who=7's Catapult `7/193`'s push passes index 6 by on 10978), all eight
-/// pinned as found by items 5256 and 5273.
+/// pinned as found by items 5256 and 5273. The twenty-ninth joined when
+/// item 5295 made row 61 whole (a leader's retry wait answers 0, so who 6's
+/// group 398 leader `6/179` degrades its `GROUP_ATTACK_TO` on 8408), all
+/// eight pinned as found by item 5272.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24020,6 +24023,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_sixth::TWENTY_SIXTH,
     &super::held_twenty_seventh::TWENTY_SEVENTH,
     &super::held_twenty_eighth::TWENTY_EIGHTH,
+    &super::held_twenty_ninth::TWENTY_NINTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

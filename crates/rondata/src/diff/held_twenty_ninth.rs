@@ -1460,24 +1460,15 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Moved by item 5289 (`docs/RECGAME.md` §154): deaths 7377 -> 8431.
         // The Fire Ship `5/15`'s ram leaves guy 0's point, so the Transport
         // Galleon `4/150`'s death record reads its impact at 289, as theirs.
+        // Moved by item 5295 (`docs/RECGAME.md` §158): units and groups
+        // 8408 -> whole, every line to 10190 and ours' over on 9905 gone.
+        // `Unit::do_move`'s retry wait answers 0, so group 398's leader
+        // `6/179` degrades its `GROUP_ATTACK_TO` to `ATTACK_TO`, as theirs.
         moved: Some(super::held_out::Score {
             states: 10190,
-            agreed: [
-                8408, 8436, 10190, 8432, 8431, 8410, 8431, 8433, 8436, 10190, 8738, 8433,
-            ],
-            first: &[
-                ("units", (8408, Some(1379241928), 1915456856)),
-                ("builds", (8436, Some(2680930150), 3820732494)),
-                ("ammo", (8432, Some(617808812), 1176044537)),
-                ("deaths", (8431, Some(1308351650), 1381555363)),
-                ("groups", (8408, Some(3089267584), 2192472953)),
-                ("guys", (8431, Some(1243393732), 4258966254)),
-                ("leaders", (8433, Some(1586768352), 3769576752)),
-                ("cities", (8436, Some(1726638591), 2732288255)),
-                ("goods", (8738, Some(2802598642), 1560101490)),
-                ("world", (8433, Some(419137538), 2648015534)),
-            ],
-            over: Some(9905),
+            agreed: [10190; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2486: row 81
