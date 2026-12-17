@@ -52024,3 +52024,30 @@ word's 8,408, so the disk could not name the parting. The take: `tools/pass_take
 
 **What it holds**: the ranges `print_ranges` reads on 8,404 to 8,658. They named row 61's parting on 8,408
 (`docs/RECGAME.md` §158), and after item 5295's rule they read 0 ranges differ.
+
+## run2504 — parity held out, thirtieth, row 31's ranges from 5,781 to 6,035, fast (2026-12-17, the pass of 2026-12-17; filed by item 5301, `att-5301`)
+
+The file: run2494's, `~/ron-golden/recordings/item5288-row031-24000.rcx` (SHA-256
+`0a0f7ce73828b00bca278335efdefeee47ce0f0ab0d38d9174cc3e0e6f69dbc2`). The take: the pass's, one of its five ranges
+takes from the open rows' words (`~/Library/Caches/attrition/pass-1217/takes.log`), the defines `RON_CHECKSUMS`,
+`RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=5781` and `RON_IGNORE_BROKEN_REPLAY`, at the runner's fast pace.
+- **The run**: launched 00:46:50 −05:00 through `RonDriver.app`, waiter exit 0 at 00:48:30, last frame 6,035.
+  `takes_agree.py`: against run2494, 6,036 frames shared, agree on every one. `split.py`: one piece. In place,
+  `~/ron-golden/run2504/map-7/`: `gamelog_p.txt`, SHA-256
+  `2ee98f16317ad7631a82940536d0d5b704c520c56493ea0c295efe9a64827ab5`; `rontrace.ranges`, 985,403,396 bytes.
+
+**What it holds**: the ranges `print_ranges` reads on 5,781 to 6,035. They named row 31's parting on 5,785, leader
+1's `make_list` slot 3 (`docs/RECGAME.md` §160), and after item 5301's rule they read 0 ranges differ.
+
+## run2505 — parity held out, twenty-ninth, row 21's ranges from 13,952 to 14,206, fast (2026-12-17, the pass of 2026-12-17; filed by item 5301, `att-5301`)
+
+The file: run2483's, `~/ron-golden/recordings/item5272-row021-24000.rcx` (SHA-256
+`76d153bb05ad8e64ed8553a7327460b9db2e802256edb58e6ec0304160100ab4`). The take: the pass's, as run2504, with
+`RNG_FROM=13952`.
+- **The run**: launched 00:48:31 −05:00 through `RonDriver.app`, waiter exit 0 at 00:53:12, last frame 14,206.
+  `takes_agree.py`: against run2483, 14,207 frames shared, agree on every one; against run2491, 12,254, agree.
+  `split.py`: one piece. In place, `~/ron-golden/run2505/map-17/`: `gamelog_p.txt`, SHA-256
+  `1e6642a52d15eb012bd55c8465bf5650bd867520ead2dbf005764b39572527c1`; `rontrace.ranges`, 491,585,112 bytes.
+
+**What it holds**: the ranges `print_ranges` reads on 13,952 to 14,206. Row 21's parting is on 13,956, leader 2's
+`make_list` slots 1 to 3; `tools/make_list.py entries … 13955 13956 2` prints it (item 5297's).
