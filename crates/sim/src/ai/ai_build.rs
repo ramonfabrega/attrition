@@ -334,7 +334,37 @@ impl Sim {
                     continue;
                 };
                 for rec in 0..self.tables.build_types.len() {
-                    let Some(l) = self.building_value(who, &f, rec, pass) else {
+                    let probe_l = self.building_value(who, &f, rec, pass);
+                    if std::env::var("RON_PROBE_5301").is_ok_and(|v| v.split(',').any(|x| x == self.frame.to_string()))
+                        && is_enhancer(self.tables.build_types[rec].ident)
+                    {
+                        let bt = &self.tables.build_types[rec];
+                        let g = enhancing_good(bt.ident).unwrap_or(9);
+                        let gg = g.min(RESOURCES - 1);
+                        let n = (bt.x_size.max(bt.y_size) - 2).clamp(0, 2) as usize;
+                        eprintln!(
+                            "PROBE5301 frame {} who {who} pass {pass} city {c} ci {ci} rec {rec} tree {:?} {:?} g {g} avail_t {:?} slots {:?} open_slots {:?} open {} fit {} income {} cap {} infra {} econ {} onepc {} peasant_dist {} free {} busy {} gatherers {} -> {:?}",
+                            self.frame,
+                            bt.tree,
+                            bt.ident,
+                            bt.tree.map(|t| self.type_avail(who, t)),
+                            f.slots,
+                            f.open_slots,
+                            f.open,
+                            f.space[n],
+                            self.economy.ledgers[w].income[gg],
+                            self.mod_resource_cap(who, gg),
+                            self.ai.ai[w].infra_mod,
+                            self.ai.ai[w].econ[gg],
+                            self.city_count_line(f.c, rec, false),
+                            f.peasant_dist,
+                            f.free,
+                            f.busy,
+                            f.gatherers,
+                            probe_l.as_ref().map(|l| (l.val, l.cat, l.escrow, l.mult)),
+                        );
+                    }
+                    let Some(l) = probe_l else {
                         continue;
                     };
                     let Some(t) = self.tables.build_types[rec].tree else {
