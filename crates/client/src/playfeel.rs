@@ -1054,6 +1054,145 @@ pub fn cycle_university(
     (vec![b.id], look)
 }
 
+/// One unit cycle's key: an entry of the original's key map whose option
+/// `Options::exec@007188c0` sends to `Options::do_cycle_unittype@0071f8a0`
+/// (item 5324, `docs/CLIENT_INPUT.md` §49), with the arguments the
+/// listing pushes for it. The modifier states `exec` reads with
+/// `GetKeyState` (ctrl, shift, alt) are the entry's own bits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnitCycle {
+    /// The `KEYMAP_OPTION_*` entry.
+    pub entry: usize,
+    /// Its resolved key: the virtual key with `0x10000` shift, `0x20000`
+    /// ctrl and `0x40000` alt.
+    pub key: i32,
+    /// `keymap_options`' option for the entry (param -1).
+    pub option: u16,
+    /// The unit type, `param_1`.
+    pub ty: i32,
+    /// `param_5`: the press asks `get_cycle_level`, and a level-1 press
+    /// puts the camera on the pick.
+    pub look: bool,
+    /// `param_6`: only idle units (`UnitData::order_type` none).
+    pub idle: bool,
+    /// `param_8`: every one, without asking the level.
+    pub every: bool,
+}
+
+/// The Citizen (`0x32`), the Scout (`0x45`) and the Spy (`0x3a`), the
+/// types `exec` hands `do_cycle_unittype` on these keys.
+pub const CITIZEN: i32 = 0x32;
+pub const SCOUT: i32 = 0x45;
+pub const SPY: i32 = 0x3a;
+
+const fn unit_cycle(
+    entry: usize,
+    key: i32,
+    option: u16,
+    ty: i32,
+    [look, idle, every]: [bool; 3],
+) -> UnitCycle {
+    UnitCycle {
+        entry,
+        key,
+        option,
+        ty,
+        look,
+        idle,
+        every,
+    }
+}
+
+/// **The unit cycles** (item 5324): `.` (0xbe), `'` (0xde) and `;`
+/// (0xba) with their twins, each as the listing pushes it. The plain `.`
+/// (255, item 5298) is here too, its levels now the original's.
+pub const UNIT_CYCLES: [UnitCycle; 12] = [
+    unit_cycle(255, 0xbe, 95, CITIZEN, [true, true, false]),
+    unit_cycle(256, 0x2_00be, 110, CITIZEN, [false, true, false]),
+    unit_cycle(257, 0x1_00be, 103, CITIZEN, [true, true, true]),
+    unit_cycle(261, 0xde, 96, SCOUT, [true, false, false]),
+    unit_cycle(262, 0x2_00de, 111, SCOUT, [false, false, false]),
+    unit_cycle(263, 0x1_00de, 104, SCOUT, [true, false, true]),
+    unit_cycle(264, 0xba, 99, SPY, [true, false, false]),
+    unit_cycle(265, 0x2_00ba, 114, SPY, [false, false, false]),
+    unit_cycle(266, 0x1_00ba, 107, SPY, [true, false, true]),
+    unit_cycle(270, 0x4_00be, 117, CITIZEN, [true, false, false]),
+    unit_cycle(271, 0x5_00be, 118, CITIZEN, [false, false, true]),
+    unit_cycle(272, 0x6_00be, 119, CITIZEN, [false, false, false]),
+];
+
+/// What a unit cycle's press does: `(every, idle, look)`. `local_14` is
+/// 1 for `every`; else, with `look`, the level asked: 2 is 1 (every one,
+/// the idle test kept), 3 and on is 2 (every one, the idle test dropped).
+/// The camera moves only on a single pick with `look`.
+pub fn unit_cycle_mode(c: &UnitCycle, level: impl FnOnce() -> u32) -> (bool, bool, bool) {
+    let mode = if c.every {
+        1
+    } else if c.look {
+        match level() {
+            0 | 1 => 0,
+            2 => 1,
+            _ => 2,
+        }
+    } else {
+        0
+    };
+    (mode > 0, c.idle && mode < 2, c.look && mode == 0)
+}
+
+/// **`Options::do_cycle_unittype@0071f8a0`** (item 5324,
+/// `docs/CLIENT_INPUT.md` §49): the walk of `player`'s own slots by index,
+/// units first, starting after the selection's leader (a unit's own
+/// index; a building's puts every unit after it, so the walk wraps to the
+/// first; no leader, slot 0, which is then walked last). A unit is taken
+/// when alive and on the map, `is(ty, 0)` (`is`, the lineage test on the
+/// list's index) and, with `idle`, idle. `every` clears the selection and
+/// adds each in the walk's order, cut at the group's cap; otherwise the
+/// first is the selection, the camera on it with `look`, or `None` where
+/// the original leaves both.
+pub fn cycle_unittype(
+    sim: &sim::Sim,
+    player: sim::Player,
+    selection: &[ObjId],
+    building: bool,
+    (every, idle, look): (bool, bool, bool),
+    is: impl Fn(usize) -> bool,
+) -> Option<Cycled> {
+    let start = match selection.first().filter(|id| id.who == player) {
+        Some(_) if building => i32::MAX,
+        Some(id) => id.o as i32,
+        None => 0,
+    };
+    let mut walk: Vec<(i16, sim::Pos)> = sim
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(i, u)| {
+            u.owner == player
+                && u.health > 0
+                && u.on_map
+                && u.inside.is_none()
+                && is(*i)
+                && (!idle || u.orders.is_empty())
+        })
+        .map(|(_, u)| (u.index, u.pos))
+        .collect();
+    walk.sort_by_key(|(o, _)| *o);
+    let after = walk
+        .iter()
+        .position(|(o, _)| *o as i32 > start)
+        .unwrap_or(0);
+    walk.rotate_left(after);
+    let id = |o| ObjId { who: player, o };
+    if every {
+        let mut all: Vec<ObjId> = walk.iter().map(|&(o, _)| id(o)).collect();
+        all.truncate(crate::input::SELECT_CAP);
+        return Some((all, None));
+    }
+    let &(o, pos) = walk.first()?;
+    Some((vec![id(o)], look.then_some((pos.x as f32, pos.y as f32))))
+}
+
 /// **Home, `KEYMAP_OPTION_ALL_CURRENT`** (220, option 120;
 /// `Options::do_all_current@00721190`, item 5299): the selection becomes
 /// every one of `player`'s own, alive and on the map (vslot `+0xbc`,
@@ -1231,36 +1370,21 @@ pub fn paint_escape_menu(
     }
 }
 
-/// Find the next idle on-map citizen owned by `player`, cycling round-robin
-/// past the currently selected citizen.
+/// `.` at level 1 on a selection of units: the next idle on-map citizen
+/// of `player` after the selection's leader, the camera on it. The window
+/// runs [`cycle_unittype`] with [`UNIT_CYCLES`]' entry 255 (item 5324);
+/// this is that call, for the tests that hold P19's walk.
+#[cfg(test)]
 pub fn next_idle_citizen(
     sim: &sim::Sim,
     player: sim::Player,
     selection: &[ObjId],
-) -> Option<(ObjId, sim::Pos)> {
-    let mut idle: Vec<(i16, sim::Pos)> = sim
-        .units
-        .iter()
-        .filter(|u| {
-            u.owner == player
-                && u.health > 0
-                && u.on_map
-                && u.inside.is_none()
-                && u.ty == Some(0)
-                && u.orders.is_empty()
-        })
-        .map(|u| (u.index, u.pos))
-        .collect();
-    if idle.is_empty() {
-        return None;
-    }
-    idle.sort_by_key(|(idx, _)| *idx);
-    let cur = (selection.len() == 1 && selection[0].who == player).then(|| selection[0].o);
-    let pick = cur
-        .and_then(|o| idle.iter().position(|(idx, _)| *idx > o))
-        .unwrap_or(0);
-    let (o, pos) = idle[pick];
-    Some((ObjId { who: player, o }, pos))
+) -> Option<(ObjId, (f32, f32))> {
+    let mode = unit_cycle_mode(&UNIT_CYCLES[0], || 1);
+    let (ids, look) = cycle_unittype(sim, player, selection, false, mode, |i| {
+        sim.units[i].ty == Some(0)
+    })?;
+    Some((*ids.first()?, look?))
 }
 
 /// Map a physical screen pixel `py` on the lobby overlay (`scale = 2`)
@@ -1587,6 +1711,128 @@ mod tests {
         assert_eq!(second.0, ObjId { who: 0, o: 20 });
         let wrap = next_idle_citizen(&sim, 0, &[second.0]).expect("wraps back");
         assert_eq!(wrap.0, ObjId { who: 0, o: 10 });
+    }
+
+    /// **The unit cycles walk as `do_cycle_unittype` does** (item 5324):
+    /// the twelve entries' arguments, the level's three modes, the idle
+    /// test, the lineage, the leader's place and the wrap.
+    #[test]
+    fn the_unit_cycles_walk_as_the_original_s() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let mut unit = |o: i16, ty: usize, at: i32| {
+            let u = sim.add_unit(sim::Unit::new(0, o, sim::Pos::new(at, at), 100));
+            sim.units[u].ty = Some(ty);
+            u
+        };
+        // Citizens 10, 20 and 30 (30 busy), a scout 15, and another
+        // player's citizen 5.
+        unit(10, 0, 100);
+        unit(20, 0, 200);
+        let busy = unit(30, 0, 300);
+        unit(15, 0x13, 150);
+        let theirs = sim.add_unit(sim::Unit::new(1, 5, sim::Pos::new(50, 50), 100));
+        sim.units[theirs].ty = Some(0);
+        sim.units[busy].orders.push_back(sim::orders::Order {
+            flags: 0,
+            body: sim::orders::Body::Build(0),
+        });
+        let citizen = |i: usize| sim.units[i].ty == Some(0);
+        let id = |o| ObjId { who: 0, o };
+        let at = |e: usize| UNIT_CYCLES.iter().find(|c| c.entry == e).copied().unwrap();
+        // `.` at level 1: the next idle citizen, the camera on it.
+        let dot = unit_cycle_mode(&at(255), || 1);
+        assert_eq!(dot, (false, true, true));
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[], false, dot, citizen),
+            Some((vec![id(10)], Some((100.0, 100.0))))
+        );
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(10)], false, dot, citizen).map(|c| c.0),
+            Some(vec![id(20)]),
+        );
+        // After 20 the busy 30 is skipped and the walk wraps to 10.
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(20)], false, dot, citizen).map(|c| c.0),
+            Some(vec![id(10)]),
+            "the busy citizen is skipped"
+        );
+        // A building leader puts every unit after it.
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(2003)], true, dot, citizen).map(|c| c.0),
+            Some(vec![id(10)]),
+        );
+        // `.` at level 2: every idle citizen, after the leader; level 3,
+        // every citizen, busy or not; no camera either way.
+        let two = unit_cycle_mode(&at(255), || 2);
+        assert_eq!(two, (true, true, false));
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(10)], false, two, citizen),
+            Some((vec![id(20), id(10)], None))
+        );
+        let three = unit_cycle_mode(&at(255), || 3);
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(10)], false, three, citizen).map(|c| c.0),
+            Some(vec![id(20), id(30), id(10)]),
+            "level 3 drops the idle test"
+        );
+        // Shift `.` is every idle citizen without asking the level; ctrl
+        // `.` the next idle one, the camera left.
+        assert_eq!(
+            unit_cycle_mode(&at(257), || panic!("shift asks no level")),
+            (true, true, false)
+        );
+        assert_eq!(unit_cycle_mode(&at(256), || 2), (false, true, false));
+        // Alt `.` is any citizen, busy too: after 20 comes 30.
+        let alt = unit_cycle_mode(&at(270), || 1);
+        assert_eq!(alt, (false, false, true));
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(20)], false, alt, citizen).map(|c| c.0),
+            Some(vec![id(30)]),
+        );
+        assert_eq!(unit_cycle_mode(&at(271), || 1), (true, false, false));
+        assert_eq!(unit_cycle_mode(&at(272), || 1), (false, false, false));
+        // `'`: the scouts, idle or not; a type with none leaves the
+        // selection (`Next`) or clears it (`Every`).
+        let scout = |i: usize| sim.units[i].ty == Some(0x13);
+        let tick = unit_cycle_mode(&at(261), || 1);
+        assert_eq!(tick, (false, false, true));
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[id(10)], false, tick, scout).map(|c| c.0),
+            Some(vec![id(15)]),
+        );
+        assert_eq!(cycle_unittype(&sim, 0, &[], false, tick, |_| false), None);
+        assert_eq!(
+            cycle_unittype(&sim, 0, &[], false, (true, false, false), |_| false),
+            Some((vec![], None))
+        );
+        assert_eq!(unit_cycle_mode(&at(263), || 1), (true, false, false));
+        assert_eq!(unit_cycle_mode(&at(265), || 1), (false, false, false));
+        // Slot 0: with no leader the walk starts after it, so it comes
+        // last; a building leader puts it first.
+        let mut zero = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        for o in [0, 10] {
+            let u = zero.add_unit(sim::Unit::new(0, o, sim::Pos::new(10, 10), 100));
+            zero.units[u].ty = Some(0);
+        }
+        let any = |_: usize| true;
+        assert_eq!(
+            cycle_unittype(&zero, 0, &[], false, dot, any).map(|c| c.0),
+            Some(vec![id(10)]),
+            "no leader: slot 0 is walked last"
+        );
+        assert_eq!(
+            cycle_unittype(&zero, 0, &[id(2003)], true, dot, any).map(|c| c.0),
+            Some(vec![id(0)]),
+            "a building leader: the units from the first"
+        );
+        // The table: the Citizen, Scout and Spy types, and each twin's key
+        // its plain entry's with the twin's bit.
+        for c in UNIT_CYCLES {
+            let plain = UNIT_CYCLES
+                .iter()
+                .find(|p| p.ty == c.ty && p.key & 0xffff == c.key & 0xffff && p.key >> 16 & 3 == 0);
+            assert!(plain.is_some(), "entry {} has a plain entry", c.entry);
+        }
     }
 
     #[test]

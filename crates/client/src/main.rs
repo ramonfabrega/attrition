@@ -985,6 +985,10 @@ struct App {
     epoch: Instant,
     /// The building cycles' levels (item 5309).
     cycle_clock: playfeel::CycleClock,
+    /// The pressed key's character without its modifiers (winit's
+    /// `key_without_modifiers`): shift `.` is `>` and alt `.` another
+    /// glyph, and the unit cycles key on the bare key (item 5324).
+    bare_key: Option<char>,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,
@@ -1066,6 +1070,7 @@ impl App {
             clock: pace::PlayClock::new(pace::speed_of(opened.as_ref()), 0),
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
+            bare_key: None,
             running: false,
             recording: None,
             args,
@@ -1526,22 +1531,9 @@ impl App {
                 self.input(input::Event::SpeedUp)
             }
             Key::Character(c) if c.as_str() == "-" => self.input(input::Event::SpeedDown),
-            // `.` cycles through idle citizens and centres the camera on them.
-            Key::Character(c) if c.as_str() == "." => {
-                if let Some((obj, pos)) = playfeel::next_idle_citizen(
-                    self.world.runner.sim(),
-                    self.input.player,
-                    &self.input.selection,
-                ) {
-                    self.input.selection = vec![obj];
-                    self.input.building = false;
-                    self.camera.loc_x = pos.x as f32;
-                    self.camera.loc_y = pos.y as f32;
-                    if let Some(ext) = self.map_extent() {
-                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
-                    }
-                }
-            }
+            // `.`, `'` and `;` with their twins are the unit cycles
+            // (items 5298 and 5324, `docs/CLIENT_INPUT.md` §49).
+            Key::Character(_) if self.unit_cycle() => {}
             // Home is `KEYMAP_OPTION_ALL_CURRENT` (220, option 120):
             // `Options::do_all_current@00721190` selects every one of the
             // player's own on the map of a type the selection holds (item
@@ -1631,6 +1623,56 @@ impl App {
         if let Some((selection, look)) = cycled {
             self.input.selection = selection;
             self.input.building = true;
+            self.input.placing = None;
+            if let Some((x, y)) = look {
+                self.camera.loc_x = x;
+                self.camera.loc_y = y;
+                if let Some(ext) = self.map_extent() {
+                    playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                }
+            }
+        }
+        true
+    }
+
+    /// **A unit cycle's key** (item 5324, `docs/CLIENT_INPUT.md` §49):
+    /// the bare key `.`, `'` or `;` with the held modifiers, looked up in
+    /// [`playfeel::UNIT_CYCLES`] as `KeyMap::lookup` matches the whole
+    /// key, and run through `Options::do_cycle_unittype@0071f8a0`'s walk.
+    /// A combination the map binds to none does nothing. Whether the key
+    /// was one of the three.
+    fn unit_cycle(&mut self) -> bool {
+        let vk = match self.bare_key {
+            Some('.') => 0xbe,
+            Some('\'') => 0xde,
+            Some(';') => 0xba,
+            _ => return false,
+        };
+        let m = self.input.mods;
+        let key = vk
+            | if m.shift { 0x1_0000 } else { 0 }
+            | if m.ctrl { 0x2_0000 } else { 0 }
+            | if m.alt { 0x4_0000 } else { 0 };
+        let Some(c) = playfeel::UNIT_CYCLES.iter().find(|c| c.key == key).copied() else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 for
+        // every unit cycle.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::unit_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let cycled = playfeel::cycle_unittype(
+            sim,
+            self.input.player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            |i| sim.unit_cycle_is(i, c.ty as usize),
+        );
+        if let Some((selection, look)) = cycled {
+            self.input.selection = selection;
+            self.input.building = false;
             self.input.placing = None;
             if let Some((x, y)) = look {
                 self.camera.loc_x = x;
@@ -2094,12 +2136,17 @@ impl ApplicationHandler for App {
                     playfeel::CameraFeel::zoom_pixels(&mut self.camera, pos.y as f32);
                 }
             },
-            WindowEvent::KeyboardInput {
-                event: KeyEvent {
+            WindowEvent::KeyboardInput { event, .. } => {
+                use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+                self.bare_key = match event.key_without_modifiers() {
+                    Key::Character(c) => c.chars().next(),
+                    _ => None,
+                };
+                let KeyEvent {
                     logical_key, state, ..
-                },
-                ..
-            } => self.on_key(&logical_key, state == ElementState::Pressed),
+                } = event;
+                self.on_key(&logical_key, state == ElementState::Pressed)
+            }
             WindowEvent::ModifiersChanged(m) => {
                 let m = m.state();
                 self.ctrl = m.control_key();

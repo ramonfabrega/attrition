@@ -210,6 +210,13 @@ impl Sim {
             })
     }
 
+    /// The lineage test above for the client's unit cycles
+    /// (`Options::do_cycle_unittype`, item 5324): unit `u`'s
+    /// `is(t, 0)`, and no for an index past the list.
+    pub fn unit_cycle_is(&self, u: usize, t: TypeId) -> bool {
+        u < self.units.len() && self.unit_is(u, t)
+    }
+
     /// The unit type's domain; a typeless unit is what its kind says.
     pub(crate) fn unit_domain_of(&self, u: usize) -> Domain {
         self.units[u].ty.map_or(self.units[u].kind.domain, |t| {

@@ -25,7 +25,9 @@
 //! entry's key).
 
 use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
-use crate::playfeel::{CYCLE_KEYS, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM};
+use crate::playfeel::{
+    CYCLE_KEYS, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
+};
 
 /// The `KEYMAP_OPTION_*` enum's entries: each static table's length
 /// (item 4868, `docs/RENDERER.md` §6.28).
@@ -37,7 +39,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (56, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (67, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -81,15 +83,13 @@ pub const CTRL: i32 = 0x2_0000;
 /// line, item 4250); and, item 5298, `_MENU` on F10 (the menu), `_QUIT` on
 /// ctrl Q (asked, then the game left for the page), `_PAUSE2` on P (the
 /// Pause key's toggle), `_ZOOM_IN` and `_ZOOM_OUT` on PageDown and PageUp
-/// (a step of the camera), and `_CYCLE_PEASANT` on `.` (the next idle
-/// Citizen after the one selected, by index, wrapping, the camera on it:
-/// `Options::do_cycle_unittype@0071f8a0`'s walk with shift and ctrl up);
-/// and, item 5299, `_FASTER` on `=` and `_FASTER2` on the keypad's `+`,
+/// (a step of the camera); `_CYCLE_PEASANT` on `.` is
+/// [`UNIT_CYCLES`]' since item 5324; and, item 5299, `_FASTER` on `=` and `_FASTER2` on the keypad's `+`,
 /// `_SLOWER` on `-` and `_SLOWER2` on the keypad's `-` (a `speed_up` or
 /// `speed_down` order, the speed as `CommandPackage::process_speed_up`
 /// clamps it), and `_ALL_CURRENT` on Home (every one of the selection's
 /// types, `Options::do_all_current@00721190`).
-pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
+pub const WINDOW_ENTRIES: [(usize, i32); 13] = [
     (107, 0x1b),
     (89, 0x13),
     (96, 0x0d),
@@ -98,7 +98,6 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
     (90, 0x50),
     (141, 0x22),
     (142, 0x21),
-    (255, 0xbe),
     (93, 0xbb),
     (94, 0x6b),
     (91, 0xbd),
@@ -228,6 +227,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         )
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
+        .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
         .collect()
 }
 
@@ -294,6 +294,17 @@ mod tests {
                 options[entry],
                 (option as i16, ty as i16),
                 "cycle entry {entry}'s option and type"
+            );
+        }
+        // A unit cycle's entry is for any selection, and its option is
+        // the one whose arm the window's arguments are (item 5324).
+        for c in UNIT_CYCLES {
+            assert_eq!(map[c.entry].1, -1, "unit cycle entry {}'s kind", c.entry);
+            assert_eq!(
+                options[c.entry],
+                (c.option as i16, -1),
+                "unit cycle entry {}'s option",
+                c.entry
             );
         }
         // A key ours in one selection may be the original's in another (a
