@@ -5803,12 +5803,105 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 50. Reserved for the next item on the client track
+## 50. Peace, war and alliance: the reading (item 5325, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The first act of P26, a reading and no code. **It finds the row is more than one landing** (§50.4): the
+window offers nothing, and the turn pump our window issues through maps none of the nine diplomacy orders.
+
+### 50.1 What the original offers, and which orders it mints
+
+Two screens, read from their click handlers to the `CommandManager::issue_*` call each one reaches.
+
+- **The overview** (`IFaceDiplo`, one row per other leader). Its button handler (`IFaceDiplo::on_button_clicked`)
+  routes a row's buttons four ways: one opens the negotiation screen for that leader
+  (`Options::set_mode(DIPLO_NEGOTIATE_OPTIONS, whom)`); two reach `Options::do_declare_war(whom)`; one sets the chat
+  target (`CommandManager::issue_chat_set`, code `0x45`, an order already in our vocabulary); the rest fall to
+  `IFaceDiploBase` (chat and cancel).
+- **`Options::do_declare_war` mints nothing itself.** It refuses (a feedback line, no order) when a scenario blocks
+  the war, when the lobby's team style forbids it against a non-neutral leader, when an alliance is younger than
+  `ally_to_war_delay` frames, or when the game does not yet allow war (`Game::war_allowed`); it warns when the cost
+  (`LeaderData::afford_dow`) cannot be paid. Otherwise it opens a confirmation popup, one kind for breaking a mutual
+  alliance and one for declaring war, the target in `extra_data`. **The popup's yes is `Options::exec`'s
+  `OPTION_DECLARE` arm**: `issue_declare(whom, 1)` when the two are allies (the alliance broken to peace),
+  `issue_declare(whom, 0)` when they are at peace (war). The route from the popup's yes to that arm is inferred
+  from the arm's shape and not traced call by call.
+- **The negotiation screen** (`IFaceDiploNeg`, one other leader `whom`):
+  - its treaty spots and checks (`on_spot_left_click`, `on_check_clicked`) mint `issue_treaty(whom, w)` with `w`
+    1 (peace), 2 (alliance) or −1 (the ask withdrawn); `Options::exec`'s `OPTION_TREATY` arm mints the same, −1
+    when the treaty clicked is the one already asked;
+  - its mutual-attack checks mint `issue_propose_attack(whom, whose, onoff)`, the toggle's new state;
+  - its goods buttons mint `issue_tribute(whom, good, amount)` and `issue_demand_tribute(whom, good, amount)`
+    (`Options::exec` passes 100);
+  - its three buttons mint `issue_accept(whom)`, `issue_reject(whom)` and `issue_clear_all(whom)`;
+    `issue_clear_tributes(whom)` is minted by `Options::exec` alone.
+
+**The nine orders, as the wire carries them** (`CommandManager::issue_*`, each checked against
+`rondata::commands`' decoder, which already carries all nine and round-trips them by `encode`):
+
+| order | code | payload (after the code byte) | ours' decoder |
+|---|---|---|---|
+| treaty | `0x25` | who, whom, treaty (`i32` each; 13 bytes in all) | `Command::Treaty` |
+| declare | `0x26` | who, whom, treaty (13 bytes) | `Command::Declare` |
+| clear_tributes | `0x27` | who, whom (9 bytes) | `Command::ClearTributes` |
+| clear_all | `0x28` | who, whom (9 bytes) | `Command::ClearAll` |
+| accept | `0x29` | who, whom (9 bytes) | `Command::Accept` |
+| reject | `0x2a` | who, whom (9 bytes) | `Command::Reject` |
+| tribute | `0x2b` | who, whom, good, amount (17 bytes) | `Command::Tribute` |
+| demand_tribute | `0x2c` | who, whom, good, amount | `Command::DemandTribute` |
+| propose_attack | `0x2d` | who, whom, whose, onoff (17 bytes) | `Command::ProposeAttack` |
+
+The codes of treaty, declare, clear_tributes, clear_all, accept and reject, and every size the table gives, were
+read off the issuers' own `command_type` (printed as a character: `'%'`, `'&'`, `'\''`, `'('`, `')'`, `'*'`) and
+`add_command` length; the codes of tribute, demand_tribute and propose_attack, and demand_tribute's size, are ours'
+decoder's, which has read the original's packages since item 4249, and were not re-derived here. The issuers check
+both leaders are live and refuse (an `Error::report`, no order) otherwise.
+
+### 50.2 What ours' sim takes
+
+The leader-level actions exist and are diff-backed by the diplomacy takes, which apply the original's own
+`process_*` lines straight to them (`rondata::diff::diplomacy_take`, run1078 and the coverage pair; items 4159,
+4206, 4298): `Sim::action_declare` (`leaders/declare.rs`), `Sim::action_treaty` and `Sim::action_attack`
+(`leaders/diplomacy/offers.rs`), `Sim::action_offer`, `Sim::action_clear_all` and `Sim::action_respond`
+(`leaders/tribute.rs`). `action_treaty(me, p, w)` writes `w` into both leaders' records and withdraws both
+agreements; `action_attack(me, p, whose, onoff)` writes `onoff` into both records' `attacks[whose]`. Which code
+`process_reject` hands `action_respond`, and whether `demand_tribute` is `action_offer` with a negative amount as
+`command.rs`' note says, are not re-read here.
+
+**The order stream does not reach them.** `rondata::input::Stream::one`, the turn pump `FreeRunner::issue`
+feeds, has no arm for any of the nine: each falls to `done.skip(…, "not mapped")`. So an order the window minted
+today would be written to the file, played by the original, and skipped by ours.
+
+### 50.3 What the recordings on disk carry
+
+None of the nine. The corpus census (`rondata::input::KINDS_ON_DISK`, the bottle's 49 and the 2017 sample, held
+to the disk by `the_order_kinds_on_disk`) counts 26 kinds and no diplomacy kind among them. The diplomacy that the
+diffs hold comes from gamelog dumps (the `process_declare`, `process_treaty`, `process_accept` and
+`process_propose_attack` lines), not from a recording's packages. The other recordings under
+`~/ron-golden/recordings/` (ours, minted and played) were not scanned.
+
+### 50.4 The row is more than one landing
+
+What P26 needs, in the order the method takes it (§1's six steps):
+
+1. **The stream's arms**: the nine orders mapped in `Stream::one` to the sim's actions, with a test that a minted
+   treaty, declare and accept move the leaders' records as the diplomacy take's lines do. A `crates/rondata`
+   change, no `main.rs`.
+2. **The window**: a diplomacy screen that offers war, peace and alliance per leader, and accept and reject on an
+   offer, minting the orders of §50.1. `main.rs`, so after 5312's landing.
+3. **The file and the playback**: the minted orders round-tripped by `recgame::minted_packages` and played on the
+   click-free lane, each order's effect equal on both sides.
+
+**Ours, not the original's**: the screen's layout, look and wording will be our own; only the orders it mints
+and the refusals of `do_declare_war` (§50.1) are the original's. The refusals' order of checks and the cost of a
+declaration (`afford_dow`) are named here and not read.
+
+### 50.5 Confidence, and what is not established
+
+One reading at the address, no diff. The order codes and payloads are checked twice (the issuers and ours'
+decoder agree); the screens' routing is one reading of their handlers. Not established: the popup's yes to
+`OPTION_DECLARE` (inferred), `afford_dow`'s cost, `process_reject`'s code to `action_respond`, the help and
+feedback text, and whether a computer answers within the frame or on its next `Leader::diplomacy` pass in the
+window (the offers arm's note says the latter for an accept).
 
 ## 51. Reserved for the next item on the client track
 
