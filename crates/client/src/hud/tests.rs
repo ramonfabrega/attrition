@@ -18,7 +18,7 @@ const SIZE: (i32, i32) = (1920, 1080);
 
 /// **Where the buttons stand**, pinned as pixels at [`SIZE`]: each key's
 /// button's centre. Both are the first of their row, so one pixel.
-const BUTTONS_AT: [(char, (i32, i32)); 2] = [('c', (128, 1054)), ('f', (128, 1054))];
+const BUTTONS_AT: [(char, (i32, i32)); 2] = [('v', (128, 1054)), ('f', (128, 1054))];
 
 fn units_selected() -> Input {
     let mut i = Input::new(0);
@@ -343,13 +343,14 @@ fn the_panel_s_values_are_the_dump_s() {
         .collect();
     // Item 4195 widened both rows: The Art of War and the Slingers on a
     // building, the Barracks on units (seen red first as `a TYPE 572`,
-    // before the names took the technologies).
+    // before the names took the technologies). Item 5307: the train
+    // rows are the original's keys, V, W and G.
     assert_eq!(
         labels,
         [
-            "c Citizen",
-            "a The Art of War",
-            "s Slingers",
+            "v Citizen",
+            "w The Art of War",
+            "g Slingers",
             "f Farm",
             "b Barracks"
         ]

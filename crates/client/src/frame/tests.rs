@@ -1314,12 +1314,12 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         keys,
         menu.iter()
             .copied()
-            .filter(|&k| k != 'c')
+            .filter(|&k| k != 'v')
             .collect::<Vec<_>>()
     );
     // Item 4864: with the walk, a row shows only where the original's
-    // panel offers its type. The capital's offers neither the menu's `A`
-    // nor its `S` row, so none stands beside the cells; each keeps its
+    // panel offers its type. The capital's offers neither the menu's `W`
+    // nor its `G` row, so none stands beside the cells; each keeps its
     // key, and with no cells the Citizen's row stands as before.
     let offered: Vec<char> = hud::menu_beside(&input, &scene, Some(sim), size, &cells)
         .iter()
@@ -1334,13 +1334,15 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         .iter()
         .map(|b| b.key)
         .collect();
-    assert_eq!(boxed, vec!['c'], "with no cells, the Citizen's row alone");
-    // Item 4868: `a` on the capital is now the keymap's gather-all, which
-    // orders too; `s` stays the menu's.
+    assert_eq!(boxed, vec!['v'], "with no cells, the Citizen's row alone");
+    // Item 5307: the menu's rows are the original's typed train keys. `w`
+    // on the capital is the keymap's gather of wood, which orders; `g` is
+    // a Barracks' alone, and the capital is none.
     for k in keys {
-        assert!(
+        assert_eq!(
             fresh().event(frame, Event::Key(k), &boxes).is_some(),
-            "the {k:?} row's key still orders"
+            k != 'g',
+            "the {k:?} row's key on the capital"
         );
     }
     assert!(
