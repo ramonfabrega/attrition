@@ -14244,12 +14244,65 @@ A squad of more than one aimed figure would fire one round per figure,
 but `guy_mark` is 1 for every type this crate builds
 (`anim::SQUAD_SIZE`), so no loop is built.
 
-## 155. Reserved for the next item on the parity track
+## 155. Row 101 from 12,628: an unbuilt Forbidden City is no city to the count, so who 7's human cap holds (item 5290)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2492/map-7 12626 12628`, 139
+ranges, all on 12,628; 12,626 and 12,627 whole): ours' builds line holds
+38 ranges the original's does not, at its tail, which is who 7's object
+2032, a Small City site (TypeIndex 414, `orig_type` 414) the original
+never places (its builds count stands at 10,520 to 10,560 ranges through
+12,878). Leader 7 differs in `flags` byte 3 (`0x02` against `0x00`) and
+five bytes of `who..ally_mask`: `buildings_built[0]` 35 against 34,
+`defense[0]` 1 against 0, `gatherers[0]` 26 against 27,
+`reg_gatherers[1]` one lower, and `num_queued[414]` 1 against 0; two
+`encrypt` words part (the price, 73 food and 73 timber). City record 9
+reads 13 gatherers against 14. Ours' Citizen `7/520` (TypeIndex 50,
+land) holds a path and a build order theirs does not, and the unit
+records past it shift by one. Four guys' `end_time` and `cur_anim` part
+beside them (who 4 record 18, who 5 records 16, 90 and 113). **The
+direction is ours**: leader 7 placed the building, the original did not.
+
+**The chain.** `RON_DEBUG_MAKE` names ours' purchase: on 12,627 who 7's
+make-list head is `t` 414 (Small City), paid. A probe on `found_cities`
+(two commits behind `RON_PROBE_5290`, reverted whole) printed its gates
+on who 7's two passes before the word. On 12,427 `total_cities` 2,
+`city_limit` 6, `max_human_cities` 2, difficulty 0: `human_capped` (2 ≤
+2), no offer. On 12,627 `max_human_cities` reads **3**, the cap lifts,
+and the ten sites go to the make list. The human (who 0) holds two
+active cities and one unbuilt building of record 117 at cell (65, 17),
+TypeIndex `0x19e + 117 = 0x213`, `FORBIDDENCITY`, whose `FROM` is Small
+City, so this crate's `is_city` lineage test counted it.
+
+**The original counts the Small City's own sites alone.**
+`LeaderData::get_total_cities@006d6060` takes `city_mine` (`+0x400`)
+plus `num_queued[0x19e]`, and adds `get_queued` for each type whose
+`from` (`TypeData +0x3c`, graft-resolved) is `0x19e`, but only inside
+`if (types[0x19e]->vslot +0xc ())`. That slot is
+`TypeData::is_unit_type@004707e0` (`Type::vftable`, and the PDB's
+`LF_ONEMETHOD` at vftable offset 12), which answers 1 only on
+`0x32..0x19d`. For the Small City it answers 0, so the walk never runs.
+`Leaders::max_human_cities@006b8580` repeats the walk under the same
+gate. Neither counts an unbuilt Forbidden City, so theirs' human reads
+two cities and the cap holds on 12,627.
+
+**Built** (`cities/place.rs` `total_cities`): the unbuilt sites counted
+are those whose record is the Small City's own. `max_human_cities`,
+`human_capped`, `at_city_limit`, `offer_site` and the script's
+`place_city_with_cost` all read it. `print_ranges … 12626 12878` reads
+**0 ranges differ**. The killer,
+`ai::ai_sites::tests::an_unbuilt_forbidden_city_is_no_city_to_the_count`,
+fails 3 against 2 under `tools/mutate.py` with the filter removed.
+
+**The score.** Row 101 moves from 12,628 to **19,584** (builds first,
+ours 3181524411 against 209663371). Units, groups, guys and world part
+from 20,213, and items now agree whole. The ranges record ends at
+12,878, so 19,584's value diff needs a ranges take from 19,580.
+
+**What is not established.** `unbuilt_cities` keeps the lineage test for
+its two other readers, the `UnbuiltCity` lists that `cities/location.rs`
+and `cities/tcoord.rs` walk. Only `total_cities` follows the original's
+count here. Whether the original's unbuilt-city list holds a Forbidden
+City site is unread.
 
 ## 156. Reserved for the next item on the parity track
 
