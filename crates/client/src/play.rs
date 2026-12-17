@@ -21,7 +21,9 @@ pub struct Row {
 
 /// The rows of a play list's text, in the table's order. A line is a row
 /// when its first cell is `P<n>`; its last two cells are the state and the
-/// test, the test in backticks. Anything else in a state cell is an error.
+/// test, the test in backticks. A table's row (`docs/PLAY.md` §1) carries
+/// its count while open, `open, K of M`, and names its lister's test.
+/// Anything else in a state cell is an error.
 pub fn rows(text: &str) -> Result<Vec<Row>, String> {
     let mut out = Vec::new();
     for line in text.lines() {
@@ -33,9 +35,15 @@ pub fn rows(text: &str) -> Result<Vec<Row>, String> {
         let Ok(number) = cells[1][1..].parse::<usize>() else {
             continue;
         };
+        // A table's open row, `open, K of M` (item 5298).
+        let counted = cells[4]
+            .strip_prefix("open, ")
+            .and_then(|c| c.split_once(" of "))
+            .is_some_and(|(k, m)| k.parse::<usize>().is_ok() && m.parse::<usize>().is_ok());
         let held = match cells[4] {
             "held" => true,
             "open" => false,
+            _ if counted => false,
             other => {
                 return Err(format!(
                     "P{number}: state `{other}` is neither held nor open"
@@ -46,7 +54,10 @@ pub fn rows(text: &str) -> Result<Vec<Row>, String> {
         if held && test.is_empty() {
             return Err(format!("P{number}: held, and names no test"));
         }
-        if !held && !test.is_empty() {
+        if counted && test.is_empty() {
+            return Err(format!("P{number}: counted, and names no lister"));
+        }
+        if !held && !counted && !test.is_empty() {
             return Err(format!("P{number}: open, and names a test"));
         }
         out.push(Row { number, held, test });
@@ -162,6 +173,24 @@ mod tests {
             rows("| P1 | a | R1 | open | `t` |\n")
                 .unwrap_err()
                 .contains("names a test")
+        );
+        assert_eq!(
+            rows("| P1 | a | O | open, 10 of 416 | `k` |\n").unwrap(),
+            [Row {
+                number: 1,
+                held: false,
+                test: "k".into()
+            }]
+        );
+        assert!(
+            rows("| P1 | a | O | open, 10 of 416 | |\n")
+                .unwrap_err()
+                .contains("no lister")
+        );
+        assert!(
+            rows("| P1 | a | O | open, ten of 416 | `k` |\n")
+                .unwrap_err()
+                .contains("neither")
         );
         assert!(
             rows("| P1 | a | R1 | done | `t` |\n")
