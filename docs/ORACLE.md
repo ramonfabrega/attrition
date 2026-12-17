@@ -3251,6 +3251,18 @@ three windows come to about 39.
   A coverage score still reads a fast take as "not entered by this game's
   state walk", never as "not reachable". The blind list's union holds every
   real-time take to run2489, so no row of it moves today.
+  **Settled by the pass of 2026-12-17** (entry 190 §2, the pass's reader): the
+  paragraph above argues from the original's callers alone, and two of its
+  four are ported here and run on a tick: the temple's range ladder
+  (`crates/sim/src/tech.rs`, read on a building's range in
+  `combat/build_family.rs`) and the population check
+  (`crates/sim/src/economy/cost.rs`, asked by the training queue). The
+  original entered both on row 141 from a redraw alone; ours asks them
+  from the state walk whenever a range or a cap is wanted. Whether ours
+  entered them on that game is not measured, and which of the original's
+  two population checks ours mirrors was not read. The 74 names and the 14
+  are kept in no file: the counts re-add (6,801 less 74 plus 14 is 6,741)
+  and stand on their author's re-derivation.
 - **The call proxies' records.** The window is closed, and row 141's log
   lost its 23.4 million call and return records (853 MB to 115 MB). A probe
   that reads a proxied call names its `--callwin`.

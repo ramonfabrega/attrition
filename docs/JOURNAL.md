@@ -23948,3 +23948,32 @@ a line to book against that counts tests seen red, because the last time
 it had seats nothing it did moved a number.
 
 `docs/DECISIONS.md` entry 189; `docs/audit/2026-12-16-fable-pass-twenty-seventh.md`.
+
+## 2026-12-17 — the pass: two side branches, each settled on a diff, and five leaves on one desk (Fable 5.2, steering)
+
+The tranche was the best in a week, eight landings and a battery declared,
+and it left nothing for the pass to mend in the sim. What stood waiting was
+beside it: Astra had rewritten the parser inside the tracer, and Neon had
+cut the gate's reservations and made the scorers quieter. Both said
+nothing they touched changed what was measured.
+
+Astra's claim held, and the pass can say how it knows. A reader went
+through every hunk; then the same recording was played through the tracer
+as it was and as it is, and the two records agree on fifteen million
+ranges. The first comparison failed on byte 137. It was a heap address:
+the one field of a range no scorer reads. A check that fails once on
+something real is easier to believe the second time.
+
+Neon's claim held less cleanly. Its faster reader went on past a
+malformed range where the old one stopped, under a heading that said zero
+change to what any gate proves. Its proposal for the tier's anchors cites a
+file that is nowhere. The code is in, with the test it owed; the proposal
+waits for its evidence. It also ran its measures beside the drain's gate,
+which lost an hour of admission to them.
+
+The five open rows each have a leaf now, and two of them, from different
+batteries, are the same field of a computer's make list. That is one seat,
+not two. And the lanes spent 74 minutes of every 87 waiting, half of that
+in a gate's queue: tier 1 cut the work and four lanes building ate the cut.
+
+`docs/DECISIONS.md` entry 190; `docs/audit/2026-12-17-fable-pass-twenty-eighth.md`.

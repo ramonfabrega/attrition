@@ -1459,7 +1459,30 @@ lanes.~~ Both measured on 2026-12-16 in the two sections below.
   - `the_sample_s_ranges_from_11501_to_19001`: `43.2 → 24.84 s` (**1.74×**), RSS `190 → 74.3 MiB`
   - Combined 3-test run: `82.19 → 52.68 s` (`1.56×`).
 
+**Settled by the pass of 2026-12-17** (`docs/DECISIONS.md` entry 190 §2; one Opus 5.5 reader,
+`~/Library/Caches/attrition/pass-1217/neon-lab-review.md`). What a file on disk shows: the two gates' wait
+totals, every single wait and peak quoted but two (the reader found 4,472 MiB where this reads 4,702, and 4,762
+where it reads 4,902), the "before" memory of the three tests, the 262 call sites. What stands on its author's
+word: the "after" timings, and "seen red on mutation". **"Zero change to what any gate proves" named no
+comparison, and one thing had changed**: `ranges_by_line` dropped a range on a line past the fifteen where the
+reader it replaced stopped on it. The pass made it an error again, added the differential walk the change to
+`recording_start` did not have (`a_recording_walks_the_same_states_traced_and_untraced`: row 111's game, traced and
+untraced, the twelve sums equal on 6,001 states; red on state 1 with `guys_inc_time`'s filter changed) and the
+assert that holds the fast walk's line pairing (`the_state_lines_are_the_checksum_lines_first_twelve_in_order`).
+`guard.sh`'s `--lib` drops only binaries that ran no test under those filters (`gate-book-5290.log`'s guard
+step), so the guard step no longer builds the sweeps' test binaries and the release step's `--no-run` build
+does: **that build's peak on this tree is not measured**, and its reservation, 8 GiB, was read off gates that
+ran the old guard. The `--doc` reservation in `release_gate.py` is reached by no command, and `--combined`
+reserves 8 GiB for a suite `memcap.sh` lets reach 20 or 32. Both are the lab's to mend. The 127 rows and 7
+peaks added to the two audit files came from a measurement their headers do not name.
+
 ## Tier-1 core coverage by measure (2026-12-16, `neon/lab-1217`)
+
+**Not ratified** (the pass of 2026-12-17, entry 190 §2): `scratch/tier1-cov/summary.json` is in no tree and no
+cache the pass's reader could find, so every line count below stands on its author's word; the tables' sums
+re-add and nothing else of them was checked. The section counts 111 closed tests, its `game_end` line 110 closed
+games and the gate's own line 105 closed score tests left to tier 2: three counts, unreconciled.
+`TIER1_CORE_HELD_OUT` stands as it is until the summary is filed where a reader can open it.
 
 Measured with item 5009's `-C instrument-coverage` (`llvm-cov export -format=lcov` over `crates/sim/src`, `RUSTFLAGS='-C instrument-coverage'`) across all **127** `held_out_games_score_as_pinned` tests (all **232** held-out games, batteries 1–29) plus the **8** always-run headline games (`mesa_game`, `demand` run1691, 4 live windows, minted run1578, 2017 sample run1662): **135 of 135 passed**, 0 skips, `3,292.8 s` across 4 single-slot workers (`scratch/tier1-cov/summary.json`; plain CPU seconds from `gate-pass-1216`).
 

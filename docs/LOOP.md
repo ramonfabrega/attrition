@@ -929,7 +929,11 @@ the tree is removed, DECISIONS 151 §7).
    the listing off that gate's lister rows and the draws measure's, then
    `freeze.py --logs`, which leaves a log changed inside 24 hours.
 13. **The gate lane's branch settled** (DECISIONS 188 §2): merged, gated
-   whole, read by one reader, pushed, its next opener written.
+   whole, read by one reader, pushed, its next opener written. **A branch
+   that touches `tracer.c` is held to a take against a take**, one file
+   before and after, the ranges compared less their addresses (190 §1);
+   **a table a gate's list would move on is filed where a reader can
+   open it** (190 §2).
 
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish
@@ -944,23 +948,19 @@ commit. The user's silence is consent to nothing on the fenced list.
 
 **A pass that designs a render step looks first**: it draws the client's
 still at each photograph's camera (`client --frame N --still`) and sets it
-beside the photograph before it reads a score. The pass of 2026-11-12
-found washed figures, untextured trees and a mountain a third as bright
-under rows that read whole (DECISIONS 127). **It uploads the pairs it
-drew** (DECISIONS 140 §6): one folder, `share <dir> attrition/pass-<date>/`,
-the same cameras and file names each pass, the link in the record's "For
-Ramon". No lane uploads, and nothing of it enters the repo. **A pass that
-names the client's word draws the binary's own still with a selection**
-(`client --lobby --headless --frame N --select 2000 --still`, `--logs`
-empty), which carries the HUD the window's draw composes, beside the
-still the rows score (DECISIONS 164 §3: three passes wrote that `--still`
-drew no HUD, and the draw a person gets had the debug lines and the plain
-HUD's text boxes over the art under rows that read whole), **and it draws
-more than the selection the photograph holds**: a Citizen, a military
-unit, a box of several and a building that is not the capital (`--select
-1`, `0`, `0,1,2,3`, `2001` on the harness's lobby; DECISIONS 166 §5: two
-passes drew the capital alone and wrote that the window was close, while
-a Citizen's selection laid the plain HUD's rows over the minimap).
+beside the photograph before it reads a score (DECISIONS 127: washed
+figures and bare trees under rows that read whole). **It uploads
+the pairs it drew** (DECISIONS 140 §6): one folder, `share <dir>
+attrition/pass-<date>/`, the link in the record's "For Ramon". No lane uploads, and nothing of it enters the repo. **A pass that
+names the client's word draws the binary's own stills with a selection,
+through `zsh tools/pass_look.sh <pass dir> --upload attrition/pass-<date>/`**
+(DECISIONS 190 §5): they carry the HUD the window's draw composes (164 §3:
+three passes wrote that `--still` drew no HUD, and the draw a person gets
+had the debug lines and the plain HUD's boxes over the art under rows that
+read whole), **and more than the selection the photograph holds**: the
+capital, a Citizen, a military unit, a box of several and a building that
+is not the capital (166 §5: two passes drew the capital alone, while a
+Citizen's selection laid the plain HUD's rows over the minimap).
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,

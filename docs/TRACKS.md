@@ -123,6 +123,18 @@ fourteen passes with none; Neon's playfeel and audio landed on one reader's repo
 batteries' score tests wait for the drain's whole gate), every score test is one row, the suite's file reads 13,223 s from 24,205,
 and a tier-1 gate is never read as a whole one by the reap.
 
+**At the pass of 2026-12-17** (entry 190): **checksum** — parity 238 of 240, held out 230 of 232: eight landings took the
+twenty-ninth from 5 to 6 of 8 (row 61 whole in two; rows 101 and 21 moved 6,956 and 1,953 states) and declared the thirtieth,
+5 of 8 whole as found (items 5288 to 5298); the pass took the five open rows' ranges (runs 2502 to 2506) and read the leaves
+against each other: rows 31 and 21 are one field, a computer's `make_list`, row 101 two bits of one building's
+`build_masks`, row 131 a leader's flag beside 500 of another's stores, row 111 a blow a tick sooner in theirs; the
+thirty-first waits behind them; **play** — 18 of 26: the tranche held P2 to P6 and P8 to P19 and answered 16 of the
+original's 416 keys; the second seat takes the help text and the cursor, and saving and diplomacy in the window have no
+seat; **renderer** — no seat; seven stills drawn and two read; **the loop** — Astra's tracer branch settled on a take
+against a take (15,663,920 ranges equal) and Neon's lab on a reader with three mends; Neon's tier-1 table is not ratified,
+its summary in no file; a lane waited 73.8 of 86.9 minutes a landing and a booking gate took 23 to 26 minutes beside four
+lanes against 13.8 alone; a mutant killed in the budget's queue has no verdict.
+
 **At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
 1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two
 batteries; twenty landings closed the twenty-first (rows 45, 65, 85 and 105 in nine) and the twenty-second, declared 6 of 8 (rows 95

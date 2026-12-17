@@ -213,6 +213,7 @@ is append-only and amended in place, as it always was.
 - 187 standing — The pass of 2026-12-14: a pass deletes the archive's dead ranges records on its own whole gate's proof (`archive_reap.py`) and a push deletes the lanes' merged branches on origin (`prune_origin.py --lanes`), each Ramon's word made a tool; a slice test's freeze held 1,107 MiB of `zstd` under the offline step's 1,024 and is held to level 3; rows 26 and 106 take one seat on one field, and a human who fights is booked as an instrument (item 5266); the gate ran 886 of the tranche's 994 minutes, half the suite the Huge batteries, and its mend is put to a fresh reader; no `commander` was spawned off the pass, on Ramon's word
 - 188 standing — The pass of 2026-12-15: a fighting battery's war starts on round 1 (`held_fought::WAR_FROM_START`; measured on the twenty-eighth's drafts, 201 marches against 33 and 94 against a live AI against 9) and its human toggles the AI off and on in one round, where every battery since the tenth had it off for 11,400 of 24,000 frames; the original's `broken replay` report is ignored by the tracer as a person's click would (item 5273), so a parted row's take runs to its end; Neon's passes 2 to 4 are settled on an Opus review, and the gate lane is a standing side lane; a battery's takes run two at a time; `gates.py` reads an unfinished log as unfinished
 - 189 standing — The pass of 2026-12-16: a recording's state take plays at the original's own Very Fast by default (`--pace`; seven takes equal to real-time takes of their files on every frame's seed and checksum record, 6.8 to 9.3 times the rate); a booking gate is tier 1 and a tier-1 gate is never read as whole; Neon's four branches settled on one gate and one Opus reader's report, one blocking finding mended; the client's track has a line, `Play:`, a row held only by a test seen red; four seats, two of them the client's.
+- 190 standing — The pass of 2026-12-17: a branch that changes the tracer is settled by a take against a take (run2507 against run2502, 15,663,920 ranges equal, the ranges' heap addresses left out) beside its reader; `codex/tracer-hygiene` and `neon/lab-1217` to `141073774` settled, the second with three mends each seen red, and Neon's tier-1 table not ratified, its summary in no file; the five open rows' leaves read against each other, rows 31 and 21 one field and one seat; four seats as 189 §5, the second client seat on the help text and the cursor; `mutate.py`'s timeout is of the run and a mutant never admitted has no verdict, a brief's reservation ends with its lane, the reflex runs the client's play list; a lane waited 73.8 of 86.9 minutes a landing
 
 ## 1. Fidelity before divergence
 
@@ -23103,3 +23104,122 @@ whatever the real game does". The keys follow the original's own bindings,
 read by item 5293's lister at test time, and `docs/CLIENT_INPUT.md` is
 amended to them, not the reverse. Neon is his to start for row P7
 (`audio.rs`, its charter's item 5).
+
+## 190. A tracer is settled by a take against a take, a gate's list does not move on a table nobody else can open, two rows that name one field take one seat, and a mutant killed in the queue has no verdict (2026-12-17)
+
+**What happened.** `commander` (Opus 5.5) booked eight landings and the
+thirtieth's declaration off the pass of 2026-12-16 and drained whole
+(`gate-drain-1217.log`, exit 0 on `6148c9ec3`, 43.2 minutes, the fixture
+audit 273,240 requests and none missing): `Parity:` 232 of 232 → 238 of
+240 whole, the twenty-ninth 6 of 8, the thirtieth declared 5 of 8 whole as
+found, and `Play:` 1 → 18 of 26. Two side branches stood beside it: Astra's
+`codex/tracer-hygiene`, eleven commits on the tracer and its readers, and
+Neon's `neon/lab-1217`, three commits on the gate's reservations and the
+scorers. Ramon wrote on the steer row at the pass's start that the first
+was done and the second's banked commits could be settled while it worked
+on. The tables are in `docs/audit/2026-12-17-fable-pass-twenty-eighth.md`;
+`pass-1217/` is `~/Library/Caches/attrition/pass-1217/`.
+
+**§1. A branch that changes the tracer is settled by a take against a take.**
+
+- **The branch rewrote the parser of every script line** in
+  `tools/trace/tracer.c`, the instrument each take of the original is made
+  with, and the record readers beside it. Its own evidence was two
+  compile-and-compare harnesses kept in the cache and three gates.
+- **One Opus 5.5 reader** read every hunk, re-ran the harnesses, perturbed
+  them, and ran about 2,700 randomized cases of the old readers against
+  the new: nothing blocks, two faults stay green in the committed tests.
+- **The pass did not stop at the reading.** A take builds its tracer from
+  the tree, so the merge changed the instrument of every take after it.
+  The pass's five ranges takes ran on the tracer before the merge; it took
+  row 111's file once more on the tracer after (run2507) and compared the
+  two ranges records field by field: 256 sets, 15,663,920 ranges and
+  445,726,322 bytes equal, the frames' seeds and checksum records equal.
+  The comparison first ran as `cmp` and failed on byte 137, a range's
+  address in the game's heap: the records are not byte-comparable across
+  runs, and the field that differs is the one the scorers never read.
+- **Ruled**: a branch that touches `tools/trace/tracer.c` or a header it
+  includes is settled by one file taken before and after, the records
+  compared less the ranges' addresses, beside its reader. A parser held
+  equal by a harness is a reading; the game is the diff.
+
+**§2. `neon/lab-1217` is settled to `141073774`, and its table is not ratified.**
+
+- **What landed**: the gate's phases reserve near their measured peaks
+  where they reserved 8 slots and 32 GiB for half a second of work;
+  `guard.sh`'s filters run on the library; `recording_start` hands a walk
+  over untraced; the sample's range walk allocates nothing a range.
+- **One Opus 5.5 reader**: nothing blocks. Three things the pass mended in
+  the merge, each seen red under one mutation: `ranges_by_line` dropped a
+  range whose line byte is past the fifteen where the reader it replaced
+  stopped (the branch's document said "zero change to what any gate
+  proves"); the untraced walk had no differential test, which is the
+  lane's own rule, and the flag steers `guys_inc_time`'s filter; and the
+  fast walk pairs a line byte with `STATE_LINES`, which nothing held to
+  `CHECKSUM_LINES`.
+- **Not ratified**: the tier-1 coverage section. Its table cites
+  `scratch/tier1-cov/summary.json`, which is in no tree and no cache, so a
+  proposal to change which tests a booking gate keeps stands on its
+  author's word. **A table a gate's list would move on is filed where a
+  reader can open it**; `TIER1_CORE_HELD_OUT` stands until it is.
+- **Neon's measures ran beside the drain's whole gate**: 43.2 minutes and
+  4,037 s of admission at a load of 36 to 40 with no lane out. Its charter
+  said never beside a gate; its next note names the gate's lock to read.
+- What Neon committed after `141073774` is the next pass's.
+
+**§3. The leaves are read against each other before they are seated.**
+
+- The pass took the five open rows' ranges from their words (runs 2502 to
+  2506) and printed each leaf. Rows 31 and 21, of two batteries, part on
+  one field: a computer's `make_list`, an entry ours lacks and three
+  entries in another order. They take one seat, row 31 first, and the lane
+  opens on a lister of the list's writers before it builds one (152 §2,
+  165 §4).
+- Row 101 is two bits of one building's `build_masks`; row 131 a leader's
+  flag and 500 of four of another's stores; row 111 a blow that lands a
+  tick sooner in the original. Four of five are a computer's own state.
+- No item books a take: every open row's ranges at its word are on disk.
+
+**§4. Four seats, as entry 189 §5.**
+
+- Parity: 5294 (row 101) and 5301 (row 31); 5297 (row 21) takes row 31's
+  seat after it, 5302 and 5303 a parity seat as one frees, and the
+  thirty-first (5300) waits behind the rows (172 §4).
+- The client: 5299 (the original's keys, P21) and 5304, new: the help text
+  and the cursor (P23, P22), read from the install as the keys are.
+  **P25 and P26 have no seat**, and both are on the finish line; their
+  order is Ramon's. P7, P20 and P24 are `audio.rs`, Neon's when he starts
+  it (189 §7).
+
+**§5. The loop's tools.**
+
+- **`mutate.py`: the timeout is of the run, never of the queue.** A
+  batch's timeout counted the host budget's admission wait, so a mutant
+  queued behind another worktree's reservation was killed there and
+  "counted as held": 4 of 11 breaks of item 5298's batch, each a false
+  green. The supervisor prints its admission; the clock stands until it
+  does; a mutant never admitted in an hour has no verdict and the batch is
+  red.
+- **`brief.py`: a reservation ends with its lane.** A brief whose item has
+  a journal on the tree reserves no run.
+- **`guard.sh`: the driver's reflex runs the client's play list.** A cell
+  of `docs/PLAY.md` passed the reflex and turned a booking gate red 34
+  minutes in.
+- **`pass_look.sh`**: the seven stills, typed by hand at two passes.
+
+**§6. What the tranche cost, and what is not changed.**
+
+- A lane waited 73.8 of its 86.9 minutes a landing, 35.3 of them in its
+  own gate. A booking gate took 23.2 to 25.9 minutes beside four lanes and
+  9.6 and 16.3 beside two; the one tier-1 gate measured alone took 13.8.
+  The tier cut the work and the queue ate the cut.
+- Neon's reservations are the first change aimed at the queue itself. The
+  next tranche's table is their measure. **The seats' count is unmoved**:
+  it is Ramon's, and the pass recommends reading that table before a
+  fifth.
+
+**§7. What rests.**
+
+- **Not done**: Astra's two fix-afters; the `--no-run` build's peak on the
+  new guard; Neon's side-by-side rates as a write-up; the Wine page fault
+  of item 5288; act 8's scan; a person's game.
