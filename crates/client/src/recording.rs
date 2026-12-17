@@ -129,6 +129,12 @@ impl Recording {
         Ok(())
     }
 
+    /// `--record`'s file, when the recording has one.
+    #[cfg(test)]
+    pub fn file(&self) -> Option<&Path> {
+        self.path.as_deref()
+    }
+
     pub fn pending(&self, frame: i64) -> bool {
         self.orders.last().is_some_and(|o| i64::from(o.0) == frame)
     }
