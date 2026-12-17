@@ -922,3 +922,5 @@ fn a_game_saved_from_the_menu_loads_on_its_frame() {
         "the loaded game is the saved one on its frame"
     );
 }
+
+mod controls;

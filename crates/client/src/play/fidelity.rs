@@ -1,0 +1,65 @@
+//! Independent of Play's coverage count. The table pins evidence states,
+//! including unknowns, so an omitted row cannot improve the inventory.
+use std::path::Path;
+
+const STATES: [&str; 5] = [
+    "Verified",
+    "Provisional",
+    "Divergent",
+    "Unverified",
+    "Missing",
+];
+const COUNTS: [usize; 5] = [4, 4, 9, 13, 6];
+
+fn inventory(text: &str) -> Result<[usize; 5], String> {
+    let mut counts = [0; 5];
+    let mut next = 1;
+    for line in text.lines().filter(|l| l.starts_with("| F")) {
+        let cols: Vec<_> = line.split('|').map(str::trim).collect();
+        if cols.len() != 6
+            || cols[1] != format!("F{next:02}")
+            || cols[2].is_empty()
+            || cols[4].is_empty()
+        {
+            return Err(format!("expected F{next:02} and evidence in {line}"));
+        }
+        let i = STATES
+            .iter()
+            .position(|s| *s == cols[3])
+            .ok_or_else(|| format!("unknown evidence state in {line}"))?;
+        counts[i] += 1;
+        next += 1;
+    }
+    Ok(counts)
+}
+
+#[test]
+fn fidelity_inventory_matches_the_queue() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let read = |name: &str| std::fs::read_to_string(docs.join(name)).unwrap();
+    let counts = inventory(&read("CLIENT_FIDELITY.md")).unwrap();
+    assert_eq!(counts, COUNTS);
+    let expected = counts
+        .iter()
+        .zip(STATES)
+        .map(|(n, s)| format!("{n} {}", s.to_lowercase()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let queue = read("QUEUE.md");
+    let lines: Vec<_> = queue
+        .lines()
+        .filter_map(|s| s.strip_prefix("Client fidelity: "))
+        .collect();
+    assert_eq!(lines, [expected]);
+}
+
+#[test]
+fn reject_inventory_gaps_and_unlabelled_evidence() {
+    for bad in [
+        "| F02 | box | Verified | test |",
+        "| F01 | box | Done | test |",
+        "| F01 | box | Verified | |",
+    ] {
+        assert!(inventory(bad).is_err(), "{bad}");
+    }
+}

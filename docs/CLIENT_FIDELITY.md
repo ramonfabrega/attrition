@@ -1,0 +1,104 @@
+# Client fidelity
+
+## 1. What counts
+
+Ramon's direction, 2026-12-17. Reproduce observable behaviour first, including bugs.
+Keep differences open until demonstrated against the original. Improvements belong
+after that baseline. Other projects can suggest a counterexample. Their patched
+behaviour cannot supply the expected result.
+
+This is the first inventory at `f6bbf114a` plus the changes in §3. It covers all 28
+[play checks](PLAY.md) on that tip and separates several decisions those checks
+cannot see. Each row asks one bounded question. This count has no denominator for
+undiscovered behaviours. It cannot certify a whole client or change `Play:` or
+`Parity:`. The rendering and simulation suites retain their own scopes.
+
+- **Verified** requires a direct comparison against the original's observed data
+  or behaviour for the stated domain. A table check covers only that table.
+- **Provisional** rests on a reading and needs independent review. All claims
+  about original behaviour below without an executable or data comparison are
+  reading-only, including explanations of divergences.
+- **Divergent** has a known counterexample or a documented implementation difference.
+- **Unverified** lacks an adequate comparison. A client-only test can still pass.
+- **Missing** has no corresponding client path for the named action.
+
+## 2. Inventory
+
+| ID | Observable or question | State | Evidence or next comparison |
+|---|---|---|---|
+| F01 | Left map click versus box, default thresholds | Verified | §3, 108 releases |
+| F02 | Right map click versus drag, default threshold | Verified | §3, 108 releases |
+| F03 | Continuous key and edge scroll composition | Verified | §3, 480 final positions at fixed speed |
+| F04 | Loading custom mouse thresholds | Missing | `input::Stroke` uses defaults. Vary one profile field at a time |
+| F05 | Which object a click picks | Divergent | `input::PICK_RADIUS` uses a 24 px radius. Compare overlapping silhouettes at two zooms |
+| F06 | Which units a box includes | Divergent | CLIENT_INPUT §7, projected anchors versus figure centres. Try a tall unit crossing one side |
+| F07 | One-pixel placement with a building armed | Provisional | CLIENT_INPUT §§30.3, 38.2. Order bytes agree, original gestures absent from recordings |
+| F08 | Repeated Shift placement and right cancellation | Unverified | Check suppression time and target preference separately on the unmodified game |
+| F09 | Left click during a right drag cycles formation | Missing | CLIENT_INPUT §34.4. Record both buttons and the following order |
+| F10 | Aircraft and trader right drags | Divergent | CLIENT_INPUT §§34.4–5. Test a patrol and an ineligible market separately |
+| F11 | Absolute pan rate and stall response | Divergent | `CameraFeel::advance` scales by view distance, caps at 100 ms. Compare the original's zoom speeds and clock before §3's entry |
+| F12 | Side scrolling starts over the lower panel | Divergent | §3, initial suppression when coming from rest. Client has no matching delay |
+| F13 | Wheel zoom steps and focus (P11) | Unverified | `zoom_lines` uses 1.12 and limits 3200–28000. Measure look point, tilt and distance per notch |
+| F14 | Middle-button pan | Unverified | `middle_moved` scales by screen height. Try the same stroke at two zooms |
+| F15 | Modifier and modal gates on scrolling (P5, P12, P13) | Divergent | `on_key` and `advance` lack the original's Ctrl and Alt checks. Separate keys from edges |
+| F16 | Double-click recognition (P2, P10) | Unverified | `DoubleClick` uses 380 ms and 8 px. Sweep time, drift and a different intervening target |
+| F17 | Held inputs across menu and new game (P3–5) | Unverified | `driven` tests cleanup locally. Record press, menu, release and resume |
+| F18 | Marquee paint (P14) | Unverified | The latch is shared with F01. Compare pixels and lifetime on return to origin |
+| F19 | Original key assignment coverage (P6, P19, P21) | Missing | CLIENT_INPUT §47.5, 56 of 403 pressable entries answered at base. Keep the key lane's denominator |
+| F20 | Selection and camera after building cycles (P19) | Provisional | CLIENT_INPUT §§43, 45, 47. Compare tied weights, repeated presses and absence of a city |
+| F21 | Tree, mountain and enemy cursor decisions (P22) | Provisional | `cursor.rs` tests 7 and 10 cases against branch constants. Exercise the dispatch itself |
+| F22 | Enemy reach and oil cursor branches (P22) | Missing | CLIENT_INPUT §§42, 44. Reserved for the cursor work |
+| F23 | Minimap click and drag coordinates | Unverified | `minimap.rs` assumes the window rectangle. Compare all corners and a press released outside |
+| F24 | Hover names, prices and text layout (P1, P23) | Unverified | The help key table covers 1813 entries. Compare visible text and costs under discounts |
+| F25 | Rally line following a moving unit (P8) | Unverified | Compare endpoints after motion, disappearance and reselection |
+| F26 | Confirmation pulse (P15) | Unverified | `PING_DURATION_MS` is 450. Check presence, colour and duration by order |
+| F27 | Figure and overlay motion between ticks (P9, P16) | Unverified | `MAX_INTERP_STEP` is 1536. Record consecutive presents, including a reused slot |
+| F28 | Victory and defeat banner (P17) | Unverified | Compare onset and dismissal, including spectator and pause |
+| F29 | Lobby presentation and interaction (P6, P18) | Divergent | `lobby.rs` describes a custom page. Equivalent start data cannot establish menu parity |
+| F30 | Diplomacy controls (P26) | Missing | LEADERS §7 and runs 1628–1629 cover staged commands. Exercise actual controls, reserved for diplomacy work |
+| F31 | Native save and restore (P25) | Missing | CLIENT_INPUT §46. Replaying the client's recorded orders does not read a retail save |
+| F32 | Order, age and music playback (P7, P20, P24) | Unverified | Compare actual voice, throttling, overlap, music order and exit. File resolution alone is insufficient |
+| F33 | Audibility by visibility and distance (P27) | Divergent | PLAY §2, sound review F3. Compare unseen and distant fights. Neon owns the work |
+| F34 | Voice selected for a mixed group (P28) | Divergent | PLAY §2, sound review F5. Compare active and inactive leaders. Neon owns the work |
+| F35 | Solo frame timing table | Verified | `pace::tests::the_timings_are_the_executable_s`, five entries. Scheduling under load is separate |
+| F36 | Pause, speed changes and stall rebasing | Provisional | CLIENT_INPUT §40 and `pace.rs`. Diff the same elapsed times and pauses against the turn controller |
+
+## 3. Measurements on the original input path
+
+`tools/recomp/client_controls.py` uses the existing emulator on the owned executable,
+checked by SHA-256. It runs two bounded decisions with synthetic inputs. The test
+`driven::controls::client_controls_against_the_installed_image` compares every row.
+No emulator, image or packet is needed by the running client.
+
+**Mouse.** Runs 1236, 1600, 1652 and 1653 all hold the four values 5, 20, 64, 6
+at Console +0x1cf4 through +0x1d00. The local rise2.ini agrees. Reading only for the
+fallbacks in System::init, listing 599807–5998ab. The probe runs the movement decision
+in Console::on_mouse_move from 7cf111 to 7cf1a1, including vector_dist. It reads
+the click flag on the outbound move and again after a return. Distances of 6, 7,
+20, 21, 64 and 65 along X, negative Y and a diagonal, at elapsed graphic ticks 0,
+5 and 6, give 54 paths per button. Each path is released both ways through the
+headless window driver. The comparison is the event kind entering the HUD. On the
+old left path an Event::Drag could still be rejected later by the four-pixel test.
+
+A move must strictly exceed 64 through tick 5, then 20 for the left button, or 6
+for the right. The first crossing lasts until release. Waiting alone cannot turn
+a click into a drag. The window uses the existing graphics clock. For an armed
+pick both endpoints still travel together. The latter is a client regression
+check, outside the unarmed classification sweep. Custom profiles, simultaneous
+buttons, hit testing, OS event delivery and release outcomes are outside F01–02.
+
+**Scroll.** Each of the four packets has edge width 2 at Camera +0x2e4. The probe
+enters Camera::check_scroll at 8442e5 and stops at 8444dc after the real scroll_dir
+and loc_bounds calls. It sets prior scrolling active and a 100-unit axial step
+on both sides. All 16 arrow masks cross six X and five Y positions at 1920×1080,
+heading 45°, from (10000,10000) inside a 24576-square extent. Compare both
+coordinates within 0.002 world units (about two single-precision steps there).
+At the inclusive edges (≤2 or ≥size−2) each axis gets a full step. A diagonal
+retains both components. A key and the same edge add. This measures composition,
+not the rate, map limits, or which windows enable scrolling.
+
+**Counterexample kept open.** With prior scrolling clear, a synthetic panel
+boundary of 900, frame 0 and no keys, (0,1077) leaves (10000,10000) unchanged.
+With prior scrolling active it moves to (9929.289,10070.711). F12 needs the
+window's real panel boundary and a sequence across frames. The initial observation
+does not establish the duration. See the [journal](journal/2026-12-17-client-fidelity.md).

@@ -181,3 +181,6 @@ mod tests {
         assert_eq!(queue_line("Play: three of 26\n"), None);
     }
 }
+
+#[cfg(test)]
+mod fidelity;

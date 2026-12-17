@@ -9,7 +9,7 @@
 
 use crate::frame::slots::{OPTION_BUY, OPTION_DISBAND, OPTION_SELL};
 use crate::hud::{self, Cell, GOODS, Names};
-use crate::input::DRAG_SLOP;
+use crate::input::Stroke;
 use crate::overlay::{self, Painter};
 use render::draw::Placed;
 use rondata::commands::Command;
@@ -28,7 +28,7 @@ pub const ZOOM_PIXEL_DIVISOR: f32 = 60.0;
 /// Pan speed in world units per second, as a fraction of `parallel_distance`.
 pub const PAN_SPEED_FACTOR: f32 = 0.70;
 /// Screen-edge scroll margin in physical pixels.
-pub const EDGE_MARGIN_PX: i32 = 14;
+pub const EDGE_MARGIN_PX: i32 = 2;
 /// Upper bound on per-frame `dt` so window stalls never teleport the camera.
 pub const MAX_DT_S: f32 = 0.1;
 
@@ -57,12 +57,6 @@ pub struct HeldArrows {
 impl HeldArrows {
     pub fn clear(&mut self) {
         *self = Self::default();
-    }
-
-    pub fn axis(&self) -> (f32, f32) {
-        let x = f32::from(i8::from(self.right) - i8::from(self.left));
-        let y = f32::from(i8::from(self.down) - i8::from(self.up));
-        (x, y)
     }
 }
 
@@ -172,22 +166,18 @@ impl CameraFeel {
         if screen.0 <= 2 * EDGE_MARGIN_PX || screen.1 <= 2 * EDGE_MARGIN_PX {
             return (0.0, 0.0);
         }
-        let m = EDGE_MARGIN_PX as f32;
-        let x = if cursor.0 < EDGE_MARGIN_PX {
-            -((EDGE_MARGIN_PX - cursor.0).min(EDGE_MARGIN_PX) as f32) / m
-        } else if cursor.0 >= screen.0 - EDGE_MARGIN_PX {
-            ((cursor.0 - (screen.0 - EDGE_MARGIN_PX) + 1).min(EDGE_MARGIN_PX) as f32) / m
-        } else {
-            0.0
+        // The low edge includes coordinate 2 and the high edge begins
+        // at size - 2. Each active edge gives a full step.
+        let axis = |p, size| {
+            if p <= EDGE_MARGIN_PX {
+                -1.0
+            } else if p >= size - EDGE_MARGIN_PX {
+                1.0
+            } else {
+                0.0
+            }
         };
-        let y = if cursor.1 < EDGE_MARGIN_PX {
-            -((EDGE_MARGIN_PX - cursor.1).min(EDGE_MARGIN_PX) as f32) / m
-        } else if cursor.1 >= screen.1 - EDGE_MARGIN_PX {
-            ((cursor.1 - (screen.1 - EDGE_MARGIN_PX) + 1).min(EDGE_MARGIN_PX) as f32) / m
-        } else {
-            0.0
-        };
-        (x, y)
+        (axis(cursor.0, screen.0), axis(cursor.1, screen.1))
     }
 
     /// Integrate continuous held-key and edge-scroll motion for the current present.
@@ -208,20 +198,28 @@ impl CameraFeel {
         if dt_s <= 0.0 {
             return;
         }
-        let (mut ax, mut ay) = self.arrows.axis();
-        if allow_edge && self.edge_scroll && self.focused && self.cursor_inside {
-            let (ex, ey) = Self::edge_axis(cursor, screen);
-            ax = (ax + ex).clamp(-1.0, 1.0);
-            ay = (ay + ey).clamp(-1.0, 1.0);
-        }
-        let len = (ax * ax + ay * ay).sqrt();
-        if len == 0.0 {
-            return;
-        }
-        // Normalize diagonals so diagonal panning isn't 1.41× faster.
-        let norm = len.max(1.0);
+        // Each direction is a separate step with its own bounds check.
+        // The edges follow the keys, even along the same axis. See
+        // docs/CLIENT_FIDELITY.md for the scope of the comparison.
         let speed = camera.parallel_distance * PAN_SPEED_FACTOR * dt_s;
-        Self::pan(camera, (ax / norm) * speed, (ay / norm) * speed, extent);
+        let mut step = |x: f32, y: f32| Self::pan(camera, x * speed, y * speed, extent);
+        if self.arrows.left {
+            step(-1.0, 0.0);
+        }
+        if self.arrows.right {
+            step(1.0, 0.0);
+        }
+        if self.arrows.up {
+            step(0.0, -1.0);
+        }
+        if self.arrows.down {
+            step(0.0, 1.0);
+        }
+        if allow_edge && self.edge_scroll && self.focused && self.cursor_inside {
+            let (x, y) = Self::edge_axis(cursor, screen);
+            step(x, 0.0);
+            step(0.0, y);
+        }
     }
 }
 
@@ -235,12 +233,9 @@ pub struct Marquee {
 }
 
 impl Marquee {
-    /// Returns a visible marquee once the left-drag exceeds [`DRAG_SLOP`].
-    pub fn active(down: Option<(i32, i32)>, cursor: (i32, i32)) -> Option<Self> {
-        let (ax, ay) = down?;
-        if (cursor.0 - ax).abs() <= DRAG_SLOP && (cursor.1 - ay).abs() <= DRAG_SLOP {
-            return None;
-        }
+    /// The same gesture that will select the box on release.
+    pub fn active(down: Option<Stroke>, cursor: (i32, i32)) -> Option<Self> {
+        let (ax, ay) = down.filter(|s| s.dragged)?.origin;
         Some(Self {
             x0: ax.min(cursor.0),
             y0: ay.min(cursor.1),
@@ -1394,8 +1389,13 @@ mod tests {
     #[test]
     fn marquee_respects_slop_normalizes_and_paints() {
         assert_eq!(Marquee::active(None, (100, 100)), None);
-        assert_eq!(Marquee::active(Some((100, 100)), (104, 104)), None);
-        let m = Marquee::active(Some((200, 150)), (100, 50)).expect("past slop");
+        assert_eq!(
+            Marquee::active(Some(Stroke::new((100, 100), 0)), (104, 104)),
+            None
+        );
+        let mut stroke = Stroke::new((200, 150), 0);
+        stroke.move_left((100, 50), 0);
+        let m = Marquee::active(Some(stroke), (100, 50)).expect("past slop");
         assert_eq!(
             m,
             Marquee {
@@ -1739,8 +1739,8 @@ mod tests {
 
     /// **P12, a held arrow pans at one rate**: the distance is
     /// `parallel_distance × PAN_SPEED_FACTOR` a second, the same in one
-    /// present of 100 ms as in two of 50 ms or four of 25 ms, a diagonal no
-    /// faster than an axis, and a stall past [`MAX_DT_S`] no further.
+    /// present of 100 ms as in two of 50 ms or four of 25 ms, a full step
+    /// per axis on a diagonal, and a stall past [`MAX_DT_S`] no further.
     #[test]
     fn a_held_arrow_pans_at_one_rate_whatever_the_presents() {
         let moved = |steps: &[u64], right: bool, down: bool| {
@@ -1760,7 +1760,13 @@ mod tests {
         assert!(close(one, want), "{one} against {want}");
         assert!(close(moved(&[0, 50, 100], true, false), want));
         assert!(close(moved(&[0, 25, 50, 75, 100], true, false), want));
-        assert!(close(moved(&[0, 100], true, true), want), "a diagonal");
+        assert!(
+            close(
+                moved(&[0, 100], true, true),
+                want * std::f32::consts::SQRT_2
+            ),
+            "a diagonal"
+        );
         assert!(close(moved(&[0, 1_000], true, false), want), "a stall");
     }
 
@@ -1775,7 +1781,8 @@ mod tests {
         assert_eq!(CameraFeel::edge_axis((960, 0), s), (0.0, -1.0));
         assert_eq!(CameraFeel::edge_axis((960, 1079), s), (0.0, 1.0));
         assert_eq!(CameraFeel::edge_axis((960, 540), s), (0.0, 0.0));
-        assert_eq!(CameraFeel::edge_axis((EDGE_MARGIN_PX, 540), s), (0.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((2, 540), s), (-1.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((3, 540), s), (0.0, 0.0));
         assert_eq!(CameraFeel::edge_axis((1919, 1079), s), (1.0, 1.0));
         let mut cam = test_camera();
         cam.dir_angle = 0.0;
@@ -1804,7 +1811,9 @@ mod tests {
     #[test]
     fn the_dragged_box_is_drawn_on_its_four_sides() {
         let size = (1920, 1080);
-        let m = Marquee::active(Some((200, 150)), (500, 400)).expect("past slop");
+        let mut stroke = Stroke::new((200, 150), 0);
+        stroke.move_left((500, 400), 0);
+        let m = Marquee::active(Some(stroke), (500, 400)).expect("past slop");
         let mut p = Painter::new(size);
         paint_marquee(&mut p, m);
         let bright: Vec<_> = quads(&p, size)

@@ -31,9 +31,8 @@ file is the count.
   `play::PLAY_ROWS` by `the_play_list_is_as_pinned` in the client crate. A
   landing that holds a row moves all three.
 
-What the list is not: a parity score. Nothing here is diffed against the
-original but the table rows. It is a punch list with teeth, and the feel of
-the window is still a person's to say.
+The separate [fidelity inventory](CLIENT_FIDELITY.md) records what has been
+compared with the original. A held play check can still differ from the game.
 
 ## 2. The rows
 

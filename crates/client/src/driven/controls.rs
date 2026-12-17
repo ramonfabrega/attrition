@@ -1,0 +1,157 @@
+//! Compare the window with decisions run in the installed image. See
+//! docs/CLIENT_FIDELITY.md for the exact inputs and what the slices omit.
+use super::*;
+use input::Event;
+
+#[test]
+fn client_controls_against_the_installed_image() {
+    let Some(root) = install() else {
+        assert!(
+            std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_none(),
+            "missing control comparison install"
+        );
+        return;
+    };
+    let exe = root.join("riseofnations.exe");
+    if !exe.exists() && std::env::var_os("RON_FIXTURE_AUDIT_DIR").is_none() {
+        println!("skipping: no executable at {}", exe.display());
+        return;
+    }
+    let tools = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tools");
+    let output = std::process::Command::new("uv")
+        .args(["run", "--locked", "--project"])
+        .arg(tools.join("emu"))
+        .arg("python")
+        .arg(tools.join("recomp/client_controls.py"))
+        .arg(exe)
+        .output()
+        .expect("run the client control comparison");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let mut d = Driver::game().unwrap();
+    let mut drag = [0; 2];
+    let mut pan = 0;
+    let mut seen = std::collections::HashSet::new();
+    let mut first_drag = None;
+    let mut first_pan = None;
+    for line in std::str::from_utf8(&output.stdout).unwrap().lines() {
+        let mut words = line.split_whitespace();
+        match words.next().unwrap() {
+            "drag" => {
+                let [button, tick, dx, dy, out, back]: [i32; 6] = words
+                    .map(|w| w.parse().unwrap())
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap();
+                assert!(matches!(button, 1 | 2) && matches!(out, 0 | 1) && matches!(back, 0 | 1));
+                assert!(seen.insert((button, tick, dx, dy)));
+                let b = if button == 1 {
+                    MouseButton::Left
+                } else {
+                    MouseButton::Right
+                };
+                for (returning, click) in [(false, out), (true, back)] {
+                    d.app.input.selection.clear();
+                    d.app.bare.as_mut().unwrap().ms = 0;
+                    d.move_to(500, 500);
+                    d.press(b);
+                    d.app.bare.as_mut().unwrap().ms = tick as u64 * 66;
+                    d.move_to(500 + dx, 500 + dy);
+                    if returning {
+                        d.move_to(500, 500);
+                    }
+                    d.app.fed.clear();
+                    d.release(b);
+                    let got = match (b, d.app.fed.as_slice()) {
+                        (MouseButton::Left, [Event::Press { .. }])
+                        | (MouseButton::Right, [Event::RightPress { .. }]) => true,
+                        (MouseButton::Left, [Event::Drag { .. }])
+                        | (MouseButton::Right, [Event::RightDrag { .. }]) => false,
+                        _ => panic!("unexpected release for {line}: {:?}", d.app.fed),
+                    };
+                    if got == (click == 1) {
+                        drag[button as usize - 1] += 1;
+                    } else {
+                        first_drag.get_or_insert((line, returning, got));
+                    }
+                }
+            }
+            "pan" => {
+                let mask: u8 = words.next().unwrap().parse().unwrap();
+                let x = words.next().unwrap().parse().unwrap();
+                let y = words.next().unwrap().parse().unwrap();
+                assert!(mask < 16 && seen.insert((0, i32::from(mask), x, y)));
+                let want: [f32; 2] = words
+                    .map(|w| w.parse().unwrap())
+                    .collect::<Vec<_>>()
+                    .try_into()
+                    .unwrap();
+                let mut cam = pinned_camera();
+                cam.loc_x = 10000.;
+                cam.loc_y = 10000.;
+                // Same 100-unit axial step as the oracle. Absolute speed is open.
+                cam.parallel_distance = 100. / (playfeel::PAN_SPEED_FACTOR * 0.1);
+                let mut feel = playfeel::CameraFeel::default();
+                feel.cursor_inside = true;
+                feel.arrows = playfeel::HeldArrows {
+                    left: mask & 1 != 0,
+                    right: mask & 2 != 0,
+                    up: mask & 4 != 0,
+                    down: mask & 8 != 0,
+                };
+                for t in [0, 100] {
+                    feel.advance(
+                        &mut cam,
+                        t,
+                        (x, y),
+                        (1920, 1080),
+                        true,
+                        Some((24576, 24576)),
+                    );
+                }
+                let got = [cam.loc_x, cam.loc_y];
+                if got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 0.002) {
+                    pan += 1;
+                } else {
+                    first_pan.get_or_insert((line, got));
+                }
+            }
+            _ => panic!("unexpected comparison row {line}"),
+        }
+    }
+    println!("left and right classifications {drag:?}, continuous scroll vectors {pan}");
+    assert_eq!(
+        (drag, pan),
+        ([108, 108], 480),
+        "first differences {first_drag:?} {first_pan:?}"
+    );
+}
+
+/// Waiting without moving never tests the distance again. With a build
+/// armed, even a one-pixel move still carries both points to picked_spot.
+#[test]
+fn waiting_does_not_box_and_a_moved_build_keeps_both_points() {
+    let Some(mut d) = Driver::game() else { return };
+    d.move_to(500, 500);
+    d.press(MouseButton::Left);
+    d.move_to(530, 500);
+    d.app.bare.as_mut().unwrap().ms = 396;
+    d.release(MouseButton::Left);
+    assert!(matches!(d.app.fed.last(), Some(Event::Press { .. })));
+    d.app.input.placing = Some(424);
+    d.press(MouseButton::Left);
+    d.move_to(531, 500);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed.last(),
+        Some(&Event::Drag {
+            x0: 530,
+            y0: 500,
+            x1: 531,
+            y1: 500
+        })
+    );
+}

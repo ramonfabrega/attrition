@@ -996,17 +996,12 @@ struct App {
     /// The pointer's cursor (P22, item 5308): the install's table, read
     /// once, each image made once, and the number shown.
     pointer: cursor::Pointer,
-    /// Where the left button went down, until it comes up: a release
-    /// elsewhere is a drag, which the layer boxes past
-    /// [`input::DRAG_SLOP`] (items 4180, 4318), else a press.
-    left_down: Option<(i32, i32)>,
+    /// Map presses remember whether any move crossed the threshold.
+    left_down: Option<input::Stroke>,
+    right_down: Option<input::Stroke>,
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,
-    /// Where the right button went down, until it comes up: a release
-    /// past [`input::right_dragged`]'s slop is a right drag (item 4295),
-    /// else a right press.
-    right_down: Option<(i32, i32)>,
     /// The lobby page while it is up (item 4184), and the choices the
     /// world was opened from.
     page: Option<lobby::Page>,
@@ -1842,6 +1837,14 @@ impl App {
         self.cursor = at;
         self.feel.cursor_inside = true;
         self.input.hover = Some(self.cursor);
+        if self.page.is_none() && !self.input.menu {
+            let tick = frame::left::graphic_tick(self.now_ms());
+            if let Some(right) = &mut self.right_down {
+                right.move_right(at);
+            } else if let Some(left) = &mut self.left_down {
+                left.move_left(at, tick);
+            }
+        }
         if self.minimap_held {
             self.minimap_look(self.cursor);
         } else if self.feel.middle_drag.is_some() && self.page.is_none() && !self.input.menu {
@@ -1973,43 +1976,53 @@ impl App {
             (MouseButton::Left, false) if self.minimap_held => {
                 self.minimap_held = false;
             }
-            (MouseButton::Left, true) => self.left_down = Some((x, y)),
-            (MouseButton::Left, false) => {
-                // A release that moved at all is a drag: the
-                // layer asks the slop after an armed pick, which
-                // takes both points (item 4318).
-                let (x0, y0) = self.left_down.take().unwrap_or((x, y));
-                self.input(if (x, y) != (x0, y0) {
-                    input::Event::Drag {
-                        x0,
-                        y0,
-                        x1: x,
-                        y1: y,
-                    }
-                } else {
-                    input::Event::Press { x: x0, y: y0 }
-                });
+            (MouseButton::Left, true) => {
+                self.left_down = Some(input::Stroke::new(
+                    self.cursor,
+                    frame::left::graphic_tick(self.now_ms()),
+                ));
             }
-            // The original issues a right press on the release
-            // too (`Console::on_right_up@007cd3c0`): a click at
-            // the release, or a drag from the press (item 4295).
-            (MouseButton::Right, true) => self.right_down = Some((x, y)),
+            (MouseButton::Left, false) => {
+                let stroke = self
+                    .left_down
+                    .take()
+                    .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
+                let (x0, y0) = stroke.origin;
+                // An armed pick needs the release and press even for one pixel (§38).
+                self.input(
+                    if stroke.dragged || (self.input.armed() && self.cursor != stroke.origin) {
+                        input::Event::Drag {
+                            x0,
+                            y0,
+                            x1: x,
+                            y1: y,
+                        }
+                    } else {
+                        input::Event::Press { x: x0, y: y0 }
+                    },
+                );
+            }
+            (MouseButton::Right, true) => {
+                self.right_down = Some(input::Stroke::new(
+                    self.cursor,
+                    frame::left::graphic_tick(self.now_ms()),
+                ));
+            }
             (MouseButton::Right, false) => {
-                let (x0, y0) = self.right_down.take().unwrap_or((x, y));
-                // Item 4581: a right press on the minimap is the
-                // minimap's (`WorldMap::on_right_up`), at its point.
-                let on_map = self.minimap_point(x, y);
-                if let (Some((mx, my)), false) = (on_map, input::right_dragged((x0, y0), (x, y))) {
-                    self.input(input::Event::MapRightPress { x: mx, y: my });
-                    return;
-                }
-                self.input(if input::right_dragged((x0, y0), (x, y)) {
+                let stroke = self
+                    .right_down
+                    .take()
+                    .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
+                let (x0, y0) = stroke.origin;
+                self.input(if stroke.dragged {
                     input::Event::RightDrag {
                         x0,
                         y0,
                         x1: x,
                         y1: y,
                     }
+                } else if let Some((mx, my)) = self.minimap_point(x, y) {
+                    input::Event::MapRightPress { x: mx, y: my }
                 } else {
                     input::Event::RightPress { x, y }
                 });
