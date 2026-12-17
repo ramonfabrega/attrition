@@ -5488,8 +5488,9 @@ so the ctrl twin does what the plain press does; it differs only in its option, 
 - **The order**: indices `(start − 3999 + k) mod (n − 2000) + 2000` for `k` from 2000 to `n − 1`: the one after
   the start first, wrapping, the start itself last. With no start the first is 2001 and 2000 is last.
 - **A member**: `is_active_build` again, then the type (vslot `+0xb8` of the type data, or a `Build`'s own at
-  `+0x60`), then a Library, Market or Temple (`0x1b3` to `0x1b5`) in a city (`+0x72 ≥ 0`) only if that city is the
-  console's own (`+0x5f`).
+  `+0x60`), then a Library, Market or Temple (`0x1b3` to `0x1b5`) in a city (`+0x72 ≥ 0`) only if ~~that city is the
+  console's own (`+0x5f`)~~ that city's `race` (`+0x5f`) is the console's: a captured city not yet assimilated is
+  skipped (item 5320, §47).
 - **Level 1** (`param_4` 0, `get_cycle_level` 1): clear, add the first member, no camera. **Level 2**: the same,
   and `Camera::set_loc` to the group's place. **Level 3 and on, or the shift twin**: clear, then add every member
   in the walk's order. A level 1 or 2 that finds no member leaves the selection as it was; the shift's clear stands.
@@ -5529,9 +5530,9 @@ so the ctrl twin does what the plain press does; it differs only in its option, 
 - **One reading**: the walk, the levels and the twins' arguments (`exec`, `do_cycle_buildtype`, `get_cycle_level`).
   No score but P21's count and P19's half rests on them.
 - **Not established**: the type check's vslot (`+0xb8`) against a graft or a city's size: ours takes the type's
-  index, and the city by `village`, as `holds_type` does. The Library, Market and Temple's own-city check: not
+  index, and the city by `village`, as `holds_type` does. ~~The Library, Market and Temple's own-city check: not
   built, since our scene does not carry a building's city; a building of one's own in another's city is the case
-  it would answer. ~~The University's cycle, which orders by scholars (`do_cycle_university`, 5309a).~~ Built in
+  it would answer.~~ Built in item 5320 (§47), and it is the city's race, not its owner. ~~The University's cycle, which orders by scholars (`do_cycle_university`, 5309a).~~ Built in
   item 5313 (§45). Whether the
   group's cap cuts `Every` where ours does.
 - **Not played**: no capture presses a cycle key.
@@ -5713,12 +5714,57 @@ the original plays.
 - **A load's cost grows with the game**: every frame is replayed. A 150-frame
   game loads in well under a second; a two-hour game has not been timed.
 
-## 47. Reserved for the next item on the client track
+## 47. The Library, Market and Temple's city test (item 5320)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Parked 5309b: §43.2 read the walk's third test as "a Library, Market or Temple in a city only if that city is the
+console's own", and §43.5 left it unbuilt. Read again to the field, it is **not an owner test: it is the city's
+race**, and our scene now carries it.
+
+### 47.1 The test, read
+
+In `do_cycle_buildtype@0071f440`, after the type test, a member passes when any of three holds:
+
+- its `BuildData::city` (`+0x72`, a `short`, named by the type record) is negative: a building in no city is walked;
+- the cycle's type (`param_1`, the option's param, not the member's lineage) is none of `0x1b3`, `0x1b4` and `0x1b5`,
+  the Library, Market and Temple;
+- `(char) city[+0x5f] == console->who`, where the city is `citiesc->lists[who].list[city]` (`CitiesData` is
+  `PtrArray<City>[8]`, stride `0x1c`, its `list` at `+0x10`; the decompile's `field_0x10 + who * 0x1c`).
+
+`CityData +0x5f` is **`race`** in the type record (`+0x5e` is `who`, `+0x60` `founder`). The same two loads, the
+owner's list and `+0x5f` against the owner, are `BuildData::is_unassimilated@0062d470`'s; `IFaceLibrary::
+options_disabled@00806b50` compares `+0x5f` against `+0x5e` of the same record. The list is the console's own and the
+walk's members are the console's own buildings, so the record is the member's own city's: a city is in its owner's
+list. **So a Library, Market or Temple standing in a city whose race is not its owner's, a captured city not yet
+assimilated, is skipped**; in one's own founded or assimilated city it is walked. "Another player's city" in §43.2
+was the reading of `+0x5f` as an owner; a building of one's own in a city another player owns does not occur, since
+the city's buildings change hands with it.
+
+What it does not test: the city's `city_flags & 1` (a dead record is read as it stands), the member's own
+`flags & 0x20` and the leader's tech bit that `is_unassimilated` adds, and anything for a type outside the three.
+No default key reaches the Temple's arm: entry 447 (`KEYMAP_OPTION_CYCLE_TEMPLE`, option 101, 437) is unbound, so
+only a rebound key would. L (225 to 227) and N (228 to 230) reach the Library's and the Market's.
+
+### 47.2 What the window does now
+
+- `sim::observe::BuildingScene::city_race_own` (new): in a city whose `race` is `Some(owner)`
+  (`Sim::cities.cities[c].race`, the field `building_unassimilated` reads). False in no city.
+- `playfeel::cycle_buildtype` keeps a member of type `0x1b3`, `0x1b4` or `0x1b5` only when it is in no city or
+  `city_race_own`, keyed on the cycle's `ty` as the original keys on `param_1`. `Every` passes the same test, since the
+  original's walk applies it before the level's branch.
+- Held by `playfeel::tests::a_library_in_an_unassimilated_city_is_not_cycled`.
+
+### 47.3 Ours, not the original's
+
+- None new: the race is the sim's own field, read as `building_unassimilated` reads it.
+
+### 47.4 Confidence, and what is not established
+
+- **One reading**, the field named by the type record and the loads matched against two other readers of the same
+  field. No score rests on it but P21's count, which it does not move: L and N were counted at item 5309.
+- **Not established**: whether our `race` ever stays `Some(other)` past a capture long enough for a person to press L
+  in that window (`docs/CITIES.md` owns the assimilation clock); a city record that has died with a building still
+  naming it.
+- **Not played**: no capture presses L or N in a captured city.
 
 ## 48. Reserved for the next item on the client track
 

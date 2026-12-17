@@ -15719,6 +15719,42 @@ fn a_city_s_own_race_takes_the_recapture_bonus_on_it() {
     assert_eq!(blow(&sim, centre), 22, "a city of another race");
 }
 
+/// **A building's scene says whether its city's race is its owner**
+/// (item 5320, `docs/CLIENT_INPUT.md` §47): `city_race_own` is
+/// `CityData +0x5f` against the owner, the field
+/// `Options::do_cycle_buildtype@0071f440` reads of a Library, Market or
+/// Temple in a city. A Library in its owner's founded city: yes; the same
+/// city's race another player's (captured, not yet assimilated): no; a
+/// building in no city: no.
+#[test]
+fn a_building_s_scene_carries_its_city_s_race() {
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let (_, c) = city_at(&mut sim, &t, 0, 32, 32);
+    let library = sim.place_building(0, t.library, tile_pos(40, 32)).unwrap();
+    finish(&mut sim, library);
+    assert_eq!(
+        sim.buildings[library].city,
+        Some(c),
+        "the Library is the city's"
+    );
+    let own = |sim: &Sim, b: usize| {
+        let o = sim.buildings[b].index;
+        let scene = sim.observe(None);
+        let s = scene
+            .buildings
+            .iter()
+            .find(|s| s.id.o == o)
+            .expect("in the scene");
+        (s.in_city, s.city_race_own)
+    };
+    assert_eq!(own(&sim, library), (true, true), "its own race");
+    sim.cities.cities[c].race = Some(1);
+    assert_eq!(own(&sim, library), (true, false), "a city of another race");
+    sim.buildings[library].city = None;
+    assert_eq!(own(&sim, library), (false, false), "in no city");
+}
+
 /// **A Redoubt's kill is `dtype` 3** (item 4659, `docs/RECGAME.md` §13.5):
 /// `get_damage@00644130`'s building arm writes 3 when
 /// `BuildData::get_shot@0062dd90` answers 4, which it does for the
