@@ -1109,7 +1109,7 @@ fn calc_unit_stats_re_caches_every_unit_s_speed() {
 }
 
 /// **A rescale under a captain's damage leaves its slot open** (item 5319,
-/// `docs/RECGAME.md` §171): `Unit::update_hits@0060e930` writes `myhits`
+/// `docs/RECGAME.md` §171): `Unit::update_hits` writes `myhits`
 /// alone, so a captain whose new hits fall at or under its damage keeps
 /// `flags & 1` and is walked by the units and guys lines at `myhits` under
 /// `damage`. Row 157's 23,583: who 2's Fishermen `2/98` at `damage` 182,
