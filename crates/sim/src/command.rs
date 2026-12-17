@@ -475,6 +475,20 @@ impl Command<'_> {
         self.sim.action_respond(t, p, code)
     }
 
+    /// [`Sim::action_clear_all`] (`leaders/tribute.rs`): a `clear_all`
+    /// command's (`CommandPackage::process_clear_all@009470b0`, `who`
+    /// withdrawing everything asked of `whom`; item 5326).
+    pub fn action_clear_all(&mut self, me: Player, p: Player) {
+        self.sim.action_clear_all(me, p)
+    }
+
+    /// [`Sim::action_clear_tributes`] (`leaders/tribute.rs`): a
+    /// `clear_tributes` command's
+    /// (`CommandPackage::process_clear_tributes@009471b0`; item 5326).
+    pub fn action_clear_tributes(&mut self, me: Player, p: Player) {
+        self.sim.action_clear_tributes(me, p)
+    }
+
     /// [`Sim::receive_taunt`] (`leaders/taunt.rs`): a chat command's taunt
     /// delivered to `r` (`CommandPackage::process_chat@009454f0`'s
     /// `Leader::receive_taunt`, sender `s`).
