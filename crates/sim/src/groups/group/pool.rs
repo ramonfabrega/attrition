@@ -391,7 +391,63 @@ impl Sim {
     /// joined to army 1 there on 6079, left a second copy the groups line
     /// printed once `WOUND_FRAME`'s push killed the army's three on 6920:
     /// record 65 `num` 3, `stamp` 6079, where run1914 reads 0 and 6920.
+    /// Probe 5331: who 5's pool slot 4, its armies and pushed seats.
+    pub(crate) fn probe5331(&self, tag: &str) {
+        if std::env::var("RON_PROBE_5331").is_err() || !(15836..=15846).contains(&self.frame) {
+            return;
+        }
+        for (i, a) in self.ai.armies[5].list.iter().enumerate() {
+            if a.group.pool == Some(4) || a.group.stamp == 12004 {
+                let us: Vec<_> = a.units.iter().map(|&u| self.units[u].index).collect();
+                eprintln!(
+                    "P5331 f{} {tag} army 5/{i} valid {} army {} status {:#x} pool {:?} unlinked {} names {:?} stamp {} order_num {} units {:?}",
+                    self.frame,
+                    a.valid,
+                    a.army,
+                    a.status,
+                    a.group.pool,
+                    a.group.unlinked,
+                    a.group.names,
+                    a.group.stamp,
+                    a.group.order_num,
+                    us
+                );
+            }
+        }
+        for (i, p) in self.orders.pushed.iter().enumerate() {
+            if p.who == 5 && (p.state.pool == Some(4) || p.state.stamp >= 15838) {
+                let us: Vec<_> = p.list.iter().map(|&u| self.units[u].index).collect();
+                eprintln!(
+                    "P5331 f{} {tag} pushed #{i} pool {:?} stamp {} names {:?} order_num {} units {:?} builds {}",
+                    self.frame,
+                    p.state.pool,
+                    p.state.stamp,
+                    p.state.names,
+                    p.state.order_num,
+                    us,
+                    p.builds.len()
+                );
+            }
+        }
+        eprintln!(
+            "P5331 f{} {tag} pool_army(5,4) {:?}",
+            self.frame,
+            self.pool_army(5, 4)
+        );
+    }
+
     pub(crate) fn retire_pushed_on(&mut self, who: Player, s: u8) {
+        if std::env::var("RON_PROBE_5331").is_ok()
+            && (15836..=15846).contains(&self.frame)
+            && who == 5
+            && s == 4
+        {
+            eprintln!(
+                "P5331 f{} retire_pushed_on 5/4\n{}",
+                self.frame,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         if let Some(e) = self
             .orders
             .pushed
