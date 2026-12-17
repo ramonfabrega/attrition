@@ -2,6 +2,7 @@
  "schema": 1,
  "tree": "f1c07a48",
  "source": "tools/suite_groups.py --from attrition-gate-x8attlgd: 2433 tests' fixture requests",
+ "supplemental_source": "7 memory_mib peaks (game:run1577.log.sums, run1598, run1617, run1629, run1645, run1663, sweep:diff) added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from 2026-12-16 isolated gate measurements under ~/Library/Caches/attrition/gates/",
  "groups": {
   "sweep:diff": [
    "diff::coverage::every_key_the_dump_prints_is_read_or_pinned",

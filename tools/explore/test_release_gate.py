@@ -216,8 +216,10 @@ class IsolatedGate(MockGateCase):
         self.assertEqual(gate.phase_budget(['sh', 'tools/source_pins.sh']), (2, 1024))
         self.assertEqual(gate.phase_budget(['cargo', 'run', '-p', 'rondata', '--', '/game']), (2, 2048))
         self.assertEqual(gate.phase_limit(['cargo', 'run', '-p', 'rondata', '--', '/game']), 16384)
-        self.assertEqual(gate.phase_budget(['cargo', 'test', '--workspace', '--release', '--doc']), (4, 2048))
-        self.assertEqual(gate.phase_limit(['cargo', 'test', '--workspace', '--release', '--doc']), 16384)
+        # `--combined` runs under `memcap.sh <cap_gib>` and reserves its full cap.
+        self.assertEqual(gate.phase_budget(['zsh', 'tools/memcap.sh', '20', 'cargo', 'test', '--release']), (8, 20480))
+        self.assertEqual(gate.phase_budget(['zsh', 'tools/memcap.sh', '32', 'cargo', 'test', '--release']), (8, 32768))
+        self.assertIsNone(gate.phase_limit(['zsh', 'tools/memcap.sh', '20', 'cargo', 'test', '--release']))
         # Builds reserve measured peaks (8 GiB) while keeping their 32 GiB ceiling;
         # a guard that is not `--built` keeps the reflex's reservation and 16 GiB ceiling.
         self.assertEqual(gate.phase_budget(['zsh', 'tools/guard.sh', '--built']), (8, 8192))

@@ -130,10 +130,13 @@ def phase_budget(command, *, drain=False):
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 2, 2048  # install survey: 115–1,007 MiB measured (waited 21.1 s at 32 GiB on gate-book-5290)
-    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
-        return 4, 2048  # doc-tests: 19–440 MiB measured
-    # Measured peaks on `gate-tier1-measure-1216b` / `gate-book-5290` / `gate-pass-1216`:
-    # clippy 10–1,983 MiB, guard --built 3,444–5,173 MiB, merge pins 4,202–4,762 MiB.
+    # `--combined` runs `zsh tools/memcap.sh <cap_gib> cargo test --release ...`:
+    # reserve the full cap `memcap.sh` allows instead of falling through to 8 GiB.
+    for i, a in enumerate(command):
+        if str(a).endswith('memcap.sh') and i + 1 < len(command) and str(command[i + 1]).isdigit():
+            return 8, int(command[i + 1]) * 1024
+    # Measured peaks on `gate-tier1-measure-1216b` / `gate-book-5290` / `gate-book-5289-5292` / `gate-pass-1216`:
+    # clippy 10–1,983 MiB, guard --built 3,444–5,173 MiB, merge pins 4,202–4,902 MiB.
     # Reserve 8 GiB with a 32 GiB ceiling in `phase_limit`.
     return 8, 8192
 
@@ -146,8 +149,8 @@ def phase_limit(command, *, drain=False):
         return 16384
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 16384
-    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
-        return 16384
+    if any(str(a).endswith('memcap.sh') for a in command):
+        return None
     if (not is_clock(command)
             and not any(str(a).endswith(('offline_tests.py', 'source_pins.sh')) for a in command)
             and 'fmt' not in command):
@@ -1580,10 +1583,12 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # a comparison that takes a second. `pins` is that comparison with
     # nothing built (`tools/source_pins.sh`, never forgiven, a worker's
     # half), and the guard step — the blind list, the paperwork guards, the
-    # structure pin itself — runs before the release step, where it builds
-    # the release binaries the release step then runs. A pin that only the
-    # release step held was a pin only minute 49 held. The release step
-    # still runs every one of them.
+    # structure pin itself — runs before the release step, where `--lib`
+    # builds the release `sim` and `rondata` library test binaries (the
+    # remaining integration/client binaries build in the release step's
+    # `--no-run`, measured 3,693 MiB on `gate-drain-1219.log`). A pin that
+    # only the release step held was a pin only minute 49 held. The release
+    # step still runs every one of them.
     commands = [
         ['sh', 'tools/source_pins.sh'],
         [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
@@ -1592,10 +1597,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         ['cargo', 'run', '-p', 'rondata', '--', str(install)],
         # The reflex script on the release profile (the thirty-fifth steer: a
         # debug build a gate was three minutes, forty-four gates a tranche);
-        # before the release step since Loop 4070, so its build is the
-        # release step's and its reds come before the suite's fifty minutes.
-        # It also runs the sim's library in debug (item 5096, DECISIONS 177
-        # §6), the one place a `debug_assert` a fixture trips is a red.
+        # before the release step since Loop 4070, so its library build is
+        # reused by the release step and its reds come before the suite's
+        # release run. It also runs the sim's library in debug (item 5096,
+        # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
+        # a red.
         ['zsh', 'tools/guard.sh', '--built'],
     ]
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves

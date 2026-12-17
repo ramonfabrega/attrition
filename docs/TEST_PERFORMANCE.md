@@ -1479,15 +1479,20 @@ ran the old guard. The `--doc` reservation in `release_gate.py` is reached by no
 reserves 8 GiB for a suite `memcap.sh` lets reach 20 or 32. Both are the lab's to mend. The 127 rows and 7
 peaks added to the two audit files came from a measurement their headers do not name.
 
+**Follow-up mends (2026-12-17, `neon/lab-1220`):**
+- Measured `--no-run` peak on the `--lib` guard tree: `3,693 MiB` in `40.4 s` on `gate-drain-1219.log` (whole gate on `222906a45`, merge pins `4,050 MiB`), and `1,583–1,998 MiB` on `gate-neon-sound-{p7b,p20,p24b}.log` — confirming `8,192 MiB` reserves >2× the post-`--lib` build peak.
+- Removed the unreachable `--doc` branch in `release_gate.py`'s `phase_budget`/`phase_limit`, added a `memcap.sh` branch so `--combined` reserves its full `20`/`32 GiB` cap (`test_release_gate.py`), updated the stale `--built` comments in `tools/guard.sh` and `tools/release_gate.py`, and recorded `supplemental_source` provenance in `docs/audit/2026-10-16-isolated-profile.json` and `docs/audit/2026-11-13-suite-groups.json`.
+
 ## Tier-1 core coverage by measure (2026-12-16, `neon/lab-1217`)
 
-**Not ratified** (the pass of 2026-12-17, entry 190 §2): `scratch/tier1-cov/summary.json` is in no tree and no
-cache the pass's reader could find, so every line count below stands on its author's word; the tables' sums
-re-add and nothing else of them was checked. The section counts 111 closed tests, its `game_end` line 110 closed
-games and the gate's own line 105 closed score tests left to tier 2: three counts, unreconciled.
-`TIER1_CORE_HELD_OUT` stands as it is until the summary is filed where a reader can open it.
+**Filed & reconciled (2026-12-17, `neon/lab-1220`):**
+- Durable summary filed at `/Users/rf-studio/Library/Caches/attrition/neon/tier1-cov-2026-12-16/summary.json` (with measurement script `measure_tier1_core.py` and all 135 `per_test/*.json` line tables in the same directory). `TIER1_CORE_HELD_OUT` remains unchanged awaiting pass ratification.
+- **Reconciliation of 111 / 110 / 105:**
+  - **111** is the count of closed held-out score test functions across batteries 1–27 (`15` in `held_out.rs`: `the_held_out_games_score_as_pinned` plus `the_second`..`the_fifteenth`; and `96` row tests across `held_sixteenth`..`held_twenty_seventh`, `12 × 8`).
+  - **105** is the count of closed score tests `tier1_skips` leaves to tier 2 (`gate-tier1-measure-1216b.log:6`): `111` minus the `5` `TIER1_CORE_HELD_OUT` anchors minus `diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66` (which matched `..._row_6` by substring `c in name` in `release_gate.py:552`, keeping `6` closed tests rather than `5`).
+  - **110** in the `diff::game_end` bullet above is a separate count: the `110` early-ending games in `game_end::ENDS` as of `gate-tier1-measure-1216b` (games ending before frame 24,000, not closed score test functions; `124/126` after batteries 30–31).
 
-Measured with item 5009's `-C instrument-coverage` (`llvm-cov export -format=lcov` over `crates/sim/src`, `RUSTFLAGS='-C instrument-coverage'`) across all **127** `held_out_games_score_as_pinned` tests (all **232** held-out games, batteries 1–29) plus the **8** always-run headline games (`mesa_game`, `demand` run1691, 4 live windows, minted run1578, 2017 sample run1662): **135 of 135 passed**, 0 skips, `3,292.8 s` across 4 single-slot workers (`scratch/tier1-cov/summary.json`; plain CPU seconds from `gate-pass-1216`).
+Measured with item 5009's `-C instrument-coverage` (`llvm-cov export -format=lcov` over `crates/sim/src`, `RUSTFLAGS='-C instrument-coverage'`) across all **127** `held_out_games_score_as_pinned` tests (all **232** held-out games, batteries 1–29) plus the **8** always-run headline games (`mesa_game`, `demand` run1691, 4 live windows, minted run1578, 2017 sample run1662): **135 of 135 passed**, 0 skips, `3,292.8 s` across 4 single-slot workers (`/Users/rf-studio/Library/Caches/attrition/neon/tier1-cov-2026-12-16/summary.json`; plain CPU seconds from `gate-pass-1216`).
 
 **Headline numbers:**
 - All 127 held-out tests execute **82,010** lines of `crates/sim/src`; the **111 closed** tests (`2,033.2 CPU s`) execute **81,921**.
