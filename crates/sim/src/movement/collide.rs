@@ -2169,6 +2169,16 @@ impl Sim {
     /// `Unit::set_new_location` with `param_4` as `turn` ([`Sim::set_new_location_turning`]).
     pub(crate) fn set_location_with(&mut self, u: usize, to: Pos, guys: bool, turn: bool) -> bool {
         let from = self.units[u].pos;
+        if std::env::var_os("RON_PROBE_5316").is_some()
+            && self.frame == 9309
+            && self.units[u].owner == 5
+            && self.units[u].index == 134
+        {
+            eprintln!(
+                "P5316 set_location {from:?} -> {to:?} guys {guys} turn {turn}\n{}",
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // **A move onto the point the unit already stands on is not a
         // no-op**, and the early return that used to sit here made it
         // one. `005f8d20` has no such return: an unchanged point makes
