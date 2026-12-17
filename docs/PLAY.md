@@ -91,6 +91,7 @@ unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
   the window plays every hit and death on the map, the computers' fights in the fog among them.
 - **P21's M is 403**, the entries a key press reaches (`docs/CLIENT_INPUT.md` §47.5); what the wheel and the fifth
   button do against the original's three mouse entries is not read.
-- **P26 is an absence nobody has probed**: no screen, and no reading yet of what the original offers.
+- **P26 is read, not built** (item 5325, `docs/CLIENT_INPUT.md` §50): the original's two screens mint nine orders
+  ours' decoder already carries; ours' order stream maps none of them, and the window offers none.
 - **No person has played the client since 2026-11-25.** Every row here was found by reading. The rows a game
   finds are not on this list yet.
