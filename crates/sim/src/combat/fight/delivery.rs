@@ -1943,8 +1943,8 @@ impl Sim {
                 None => "none".into(),
             };
             eprintln!(
-                "PROBE5289 frame {} close {}/{} ty {:?} dtype {} turn {} fig0 pos ({}, {}) angle {} unit facing {} :: {}",
-                self.frame, u.owner, u.index, u.ty, dtype, turn, figures.place[0].pos.x, figures.place[0].pos.y,
+                "PROBE5289 frame {} close {}/{} ty {:?} ti {:?} domain {:?} dtype {} turn {} fig0 pos ({}, {}) angle {} unit facing {} :: {}",
+                self.frame, u.owner, u.index, u.ty, u.type_index, u.kind.domain, dtype, turn, figures.place[0].pos.x, figures.place[0].pos.y,
                 figures.place[0].angle.0, u.movement.facing.0, src
             );
         }
