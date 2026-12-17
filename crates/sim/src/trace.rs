@@ -25,7 +25,7 @@ impl Sim {
                 .iter()
                 .enumerate()
                 .filter(|(_, e)| e.who as usize == 3)
-                .map(|(i, e)| format!("{i}:{:?}:u{}:b{:?}", e.state.pool, e.list.len(), e.builds))
+                .map(|(i, e)| format!("{i}:{:?}:u{}:b{:?}", e.state.pool, e.list.len(), e.builds.iter().map(|&b| (b, self.buildings[b].owner, self.buildings[b].index, self.buildings[b].alive)).collect::<Vec<_>>()))
                 .collect();
             let sig = sig.join(" ");
             let mut l = LAST.lock().unwrap();
