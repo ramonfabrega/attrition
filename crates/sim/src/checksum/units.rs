@@ -265,7 +265,9 @@ impl Sim {
             std::array::from_fn(|_| Vec::new());
         let mut any = false;
         for (u, unit) in self.units.iter().enumerate() {
-            if unit.alive() && unit.owner < WALKED_SLOTS {
+            // `flags & 1`, not hit points: a slot held open past its hits
+            // is walked (item 5319, `docs/RECGAME.md` §171).
+            if unit.open() && unit.owner < WALKED_SLOTS {
                 buckets[unit.owner as usize].push((unit.index, u));
                 any = true;
             }

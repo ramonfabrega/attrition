@@ -1554,7 +1554,30 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5319 (`docs/RECGAME.md` §171): who 2's Fishermen `2/98`,
+        // rescaled to 170 hits under 182 damage on 23,583, stays an open
+        // slot, so the units and guys lines walk it. Guys 23,583 -> 23,591;
+        // units still parts on 23,583, on `2/98`'s `idle` (`+0xb0`), ours
+        // -81, theirs -80; builds 23,613 -> 23,618, deaths 23,686 -> 23,687,
+        // cities 23,641 -> 23,666.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23583, 23618, 24001, 23605, 23687, 23591, 23591, 23591, 23679, 24001, 24001, 23591,
+            ],
+            first: &[
+                ("units", (23583, Some(2411056056), 1283836857)),
+                ("builds", (23618, Some(1970586923), 2675360649)),
+                ("ammo", (23605, Some(3901565585), 975907569)),
+                ("deaths", (23687, Some(2409519677), 2738182720)),
+                ("groups", (23591, Some(2482142429), 2335603937)),
+                ("guys", (23591, Some(272516423), 2564048203)),
+                ("leaders", (23591, Some(2895008670), 856379989)),
+                ("cities", (23666, Some(2485584475), 380043822)),
+                ("world", (23591, Some(1510707091), 430018845)),
+            ],
+            over: None,
+        }),
     }),
 ];
 
