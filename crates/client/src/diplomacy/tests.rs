@@ -383,3 +383,76 @@ fn the_lines_read_the_records() {
     screen.close();
     assert_eq!(screen, Diplomacy::default());
 }
+
+/// **The drawn screen's buttons** (item 5333, §54; ours): the overview
+/// offers each other leader's negotiation and declaration, the table's
+/// give takes the press's modifiers, and an open confirmation offers its
+/// yes and no alone, the yes the declaration's order.
+#[test]
+fn the_buttons_act_as_their_clicks() {
+    let s = fixture();
+    let mut screen = Diplomacy::default();
+    assert!(screen.drawn(&s, 0, &name).is_empty());
+    screen.open();
+    let acts: Vec<Act> = screen
+        .buttons(&s, 0, &name)
+        .into_iter()
+        .map(|(_, a)| a)
+        .collect();
+    assert_eq!(
+        acts,
+        vec![
+            Act::Negotiate(1),
+            Act::Do(1, Click::Declare),
+            Act::Negotiate(2),
+            Act::Do(2, Click::Declare),
+            Act::Close,
+        ]
+    );
+    assert_eq!(
+        screen.act(&s, 0, 7, Act::Negotiate(2), Mods::default()),
+        None
+    );
+    assert_eq!(screen.whom, Some(2));
+    // The give's button carries no modifier; the press's shift is 500.
+    let give = Act::Do(2, Click::Give(Resource::Food, Mods::default()));
+    assert!(screen.buttons(&s, 0, &name).iter().any(|(_, a)| *a == give));
+    assert_eq!(
+        screen.act(&s, 0, 7, give, SHIFT),
+        Some((
+            7,
+            0,
+            vec![Command::Tribute {
+                who: 0,
+                whom: 2,
+                good: Resource::Food.index() as i32,
+                amount: 500,
+            }]
+        ))
+    );
+    // The declaration at peace opens its confirmation: yes and no alone.
+    assert_eq!(
+        screen.act(&s, 0, 7, Act::Do(2, Click::Declare), Mods::default()),
+        None
+    );
+    let acts: Vec<Act> = screen
+        .buttons(&s, 0, &name)
+        .into_iter()
+        .map(|(_, a)| a)
+        .collect();
+    assert_eq!(acts, vec![Act::Yes, Act::No]);
+    assert_eq!(
+        screen.act(&s, 0, 7, Act::Yes, Mods::default()),
+        Some((
+            7,
+            0,
+            vec![Command::Declare {
+                who: 0,
+                whom: 2,
+                treaty: 0,
+            }]
+        ))
+    );
+    assert_eq!(screen.act(&s, 0, 7, Act::Close, Mods::default()), None);
+    assert_eq!(screen, Diplomacy::default());
+}

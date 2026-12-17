@@ -6139,12 +6139,64 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 54. Reserved for the next item on the client track
+## 54. Peace, war and alliance in the window: the wiring (item 5333, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§50.4's step 2, its second half: §52's screen wired into the window. **No score moved**: P26's cell and
+`play::PLAY_ROWS` move at step 3's playback, which needs a take of the original (§54.4).
+
+### 54.1 What the window does
+
+- **F9 opens and shuts the screen.** F9 is the original's default key for `KEYMAP_OPTION_DIPLO` (entry 100,
+  virtual key `0x78`, option 163), read from `default_keys` and `keymap_options` in the install's executable
+  at the linker map's addresses, as `play::keys::default_tables` reads them. Escape, while the screen is open,
+  answers no to an open confirmation and otherwise shuts the screen. It does not open the menu.
+- **The panel** is `Diplomacy::drawn`: `Diplomacy::lines`, then `Diplomacy::buttons`, each line with an
+  `Act` (negotiate, back, close, a `Click` on one leader, yes, no). It is drawn over the HUD by
+  `overlay::triangles_at` at `diplomacy::origin`, scale 2. A left press inside the panel is its line's act,
+  read back by `overlay::line_at`, and the press's release is the panel's too. A press off the panel goes to
+  the game.
+- **A give or a demand takes the press's shift and alt** (`input::Mods`), as the original reads
+  `GetKeyState` at the click (§52.1).
+- **The order** (`Diplomacy::act`, an `Outcome::Order`) goes through `App::issue_minted`: into the
+  recording's turn (`Recording::order`, the input layer's `accept`, so it is in the menu's save and in a
+  `--record` file), then `FreeRunner::issue`. It is not `hud::event`'s path, because no input event mints it.
+- A new game from the page shuts the screen (`forget_the_last_game`).
+
+### 54.2 The tests, and their red
+
+`driven::a_diplomacy_click_in_the_window_mints_the_handler_s_order` runs the harness game through the window's
+own event path (`Driver`). F9 is pressed, then presses at the centres of the drawn lines: the negotiate line
+for the first other leader, the peace check, and the food give with shift held. The two orders issued are
+compared with §52.1's handlers, written in the test from that reading (treaty 1 when peace is not the ask;
+500, clamped to the stock less what is on the table). Next, the console's record is read after the next frame
+stepped: `(treaty, offers[food])` is `(1, 200)` on the harness game, from `(−1, 0)`, with a stock of 200 food.
+Last, the recording is saved and read back, and the file carries both orders in their turn's one package.
+Two mutations were run, each restored from a copy (`grep -c MUTATION` 0):
+
+- **The issue removed** (`self.world.runner.issue(&order)` commented out): red at the record, `left: (-1, 0)`,
+  `right: (1, 200)`.
+- **The recording's take removed** (`&& false` before `rec.order`): red at the file, `left: []`,
+  `right: [(5, 0, [Treaty { who: 0, whom: 1, treaty: 1 }, Tribute { who: 0, whom: 1, good: 0, amount: 200 }])]`.
+
+`diplomacy::tests::the_buttons_act_as_their_clicks` (no install): the overview's buttons, the give's shift
+taken at the press, and an open confirmation's yes and no alone, the yes minting `declare(whom, 0)`.
+
+### 54.3 Ours, not the original's
+
+The key's toggle (F9 shuts the screen as well as opening it), Escape's answer, the panel's place, scale and
+button wording, and a leader named `Player N` (the slot counted from one). The press inside the panel is
+taken by the panel, and the game under it gets none. The original's screens are full windows with their own
+art. F9 is the original's key. **It is not yet in `play::keys::WINDOW_ENTRIES`**: P21's count is item 5332's.
+
+### 54.4 Confidence, and what is not established
+
+The wiring is held by the test above, through the window's own event path. Each order's values rest on
+§52.1's one reading. **Step 3 is not done.** The file now carries the orders, but the original has not played
+them: a take on the click-free lane (`tools/explore/unattended_capture.py`) of a recording the window minted,
+with a diplomacy order in it, read against ours on the diplomacy lines, is the next word, and it needs a
+reserved run. Not established: whether the original's F9 also shuts the screen (`IFaceDiploBase::on_key_click`
+tests `KEYMAP_OPTION_DIPLO`, not read past that test), and a computer's answer on its next
+`Leader::diplomacy` pass as the window shows it.
 
 ## 55. Reserved for the next item on the client track
 
