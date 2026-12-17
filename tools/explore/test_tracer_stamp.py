@@ -12,6 +12,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('stamp', ROOT / 'tools/trace/stamp.py')
@@ -61,9 +62,11 @@ class TracerStamp(unittest.TestCase):
         # run314's first take.
         stamp.write(self.install, self.source, defs='')
         self.source.write_text('/* the verbs as of the build, and @gatherpoint */\n')
-        ok, lines = self.check()
+        with patch.object(stamp, 'sha256', wraps=stamp.sha256) as digest:
+            ok, lines = self.check()
+        self.assertEqual(digest.call_args_list.count(call(self.source)), 1)
         self.assertTrue(ok, 'without an `@` line the difference is said, not refused')
-        self.assertIn('differs from this tree', '\n'.join(lines))
+        self.assertIn(f"differs from this tree's ({stamp.sha256(self.source)})", '\n'.join(lines))
         ok, lines = self.check(issuer=True)
         self.assertFalse(ok)
 

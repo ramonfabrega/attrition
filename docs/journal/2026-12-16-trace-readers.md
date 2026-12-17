@@ -26,3 +26,16 @@ The first harness used a symlink that zstd refused. The measured runs
 read the actual paths. Ending the pipe at the high bound can still
 produce a zstd broken-pipe diagnostic. The comparison covers the output
 files and normalized stdout. No installed or archived file changed.
+The committed window test passed and failed on a temporary unsigned
+decode (`cut-test.log`, `cut-red.log`, `fault.py` with `PYTHONPATH=.`).
+
+## stamp.py
+
+Reuse the digest that decided a mismatch in the diagnostic. The old
+check read the source twice on that path (`stamp-red.log`, 2 vs 1).
+With stable files, `python3 "$D/stamp_cases.py" <old> tools/trace/stamp.py`
+matched all 26 outcomes including complete messages or exceptions in
+both issuer modes (`stamps.log`). All five stamp tests passed. If a file
+changes during the check, the diagnostic now identifies the compared
+contents. The check still reads the DLL first and refuses a changed DLL
+before reading the source.
