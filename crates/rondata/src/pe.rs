@@ -219,6 +219,12 @@ impl Pe {
             .collect()
     }
 
+    /// `n` bytes of the image at `va`, `None` off its sections.
+    pub fn bytes_at(&self, va: u32, n: usize) -> Option<&[u8]> {
+        let o = self.offset_of(va)?;
+        self.bytes.get(o..o + n)
+    }
+
     /// `n` little-endian `i32`s at a virtual address.
     pub fn i32s(&self, va: u32, n: usize) -> Option<Vec<i32>> {
         let o = self.offset_of(va)?;

@@ -16,7 +16,7 @@
 //! binds `M` of its entries, and the client answers `K` of those with the
 //! original's key: [`ORIGINAL_KEYS`].
 
-use crate::input::{DELETE, KEYMAP_DEFAULTS};
+use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
 
 /// The `KEYMAP_OPTION_*` enum's entries: each static table's length
 /// (item 4868, `docs/RENDERER.md` §6.28).
@@ -28,12 +28,19 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (21, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (24, 416);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
 /// `_VILLAGE_GATHER_FARM`, `_WOOD`, `_MINE`, `_ALL`.
 pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
+
+/// The entries [`TRAIN_KEYS`] answers, in its order, each on a building of
+/// [`TRAIN_KEY_TYPES`]' type (item 5307, `docs/CLIENT_INPUT.md` §41):
+/// `KEYMAP_OPTION_VILLAGE_PEASANT` (V, a city's Citizen),
+/// `_LIBRARY_MILITARY` (W, The Art of War) and `_ARMORY_LIGHT` (G, the
+/// Barracks' Slingers).
+pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -69,13 +76,13 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
-/// train and build keys (`docs/CLIENT_INPUT.md` §8: `a`, `s` and `b` are
-/// ours, and `c` and `f` beside them), F3 for the pause, the arrows for
-/// the camera, Space for the viewer's play and `~` for the console. Two of them (`a`, `f`) are also the
+/// build keys (`docs/CLIENT_INPUT.md` §8: `b` and `f`), F3 for the pause, the arrows for
+/// the camera, Space for the viewer's play and `~` for the console. One of them (`f`) is also the
 /// original's on an entry scoped to a selection kind the client answers as
-/// the original does. Q is no longer ours (item 5298): it quits nothing;
+/// the original does. The train keys `c`, `a` and `s` are no longer ours
+/// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`.
-pub const OURS: [i32; 10] = [0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
+pub const OURS: [i32; 7] = [0x42, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
 
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital, and
 /// [`DELETE`] the Delete key's `0x2e`.
@@ -138,6 +145,12 @@ pub fn answered() -> Vec<(usize, i32)> {
         .iter()
         .zip(KEYMAP_DEFAULTS)
         .map(|(&e, (key, shift, _))| (e, virtual_key(key, shift)))
+        .chain(
+            TRAIN_ENTRIES
+                .iter()
+                .zip(TRAIN_KEYS)
+                .map(|(&e, &(key, _))| (e, virtual_key(key, false))),
+        )
         .chain(WINDOW_ENTRIES)
         .collect()
 }
@@ -175,6 +188,9 @@ mod tests {
         }
         for (&entry, &(_, _, kind)) in DEFAULT_ENTRIES.iter().zip(&KEYMAP_DEFAULTS) {
             assert_eq!(map[entry].1, kind, "entry {entry}'s selection kind");
+        }
+        for (&entry, &ty) in TRAIN_ENTRIES.iter().zip(&TRAIN_KEY_TYPES) {
+            assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
         }
         // A key ours in one selection may be the original's in another (a
         // city's A gathers, a building's a trains); never on an entry the
