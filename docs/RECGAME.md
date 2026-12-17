@@ -14843,7 +14843,40 @@ after it (to 8,420, 23,420 and 19,220): our walk is over and the file's orders a
 all eight files, seen red on row 137's count perturbed (93 → 92). **Not established**: what the original does with any
 of it; the table is our walk.
 
-TAKES_PENDING
+**The takes** (runs 2509 to 2516, `docs/RUNS.md`): each with `RON_CHECKSUMS` and §152's `RON_IGNORE_BROKEN_REPLAY`,
+at the runner's fast pace, **as two chains side by side** (`take.sh 2509:017 … 2512:077` and `2513:097 … 2516:157`,
+launched together at 07:26:28; `away.sh` exit 0 before every launch, no hold). On every take the definition set its
+byte at attach, both sites matching, and skipped no slot. Two takes were relaunched by the pool, neither on the
+thirtieth's Wine page fault: run2509's first attempt stalled and the watchdog killed it at 600.7 s, and run2515's
+exited before frame zero 18.7 s in; each ran clean after. Each take is its file's only one (`takes_agree.py --of`).
+Scored by `held_thirty_first::` and pinned as found:
+
+| run | row | states | whole | first parting, ours then theirs |
+|---|---|---|---|---|
+| 2509 | 17 | 24,001 | 12 | none |
+| 2510 | 37 | 18,539 (closed on 18538) | 1 (walls) | units, groups, guys, leaders and world 11513 (2609791624, 2562349289); ammo 11516; builds 11518; deaths 11583; cities 11660; goods 11782; items 12311 |
+| 2511 | 57 | 24,001 | 1 (walls) | units and guys 9310 (525320301, 424853399); groups 10983; builds 11965; ammo 11966; leaders 11968; world 11969; deaths 11972; cities 11986; goods 12131; items 15914 |
+| 2512 | 77 | 8,381 (closed on 8380) | 12 | none |
+| 2513 | 97 | 6,929 (closed on 6928) | 12 | none |
+| 2514 | 117 | 24,001 | 12 | none |
+| 2515 | 137 | 19,062 (closed on 19061) | 12 | none |
+| 2516 | 157 | 24,001 | 3 (walls, items, goods) | units and guys 23583 (3254619367, 1283836857); groups, leaders and world 23591; ammo 23605; builds 23613; cities 23641; deaths 23686 |
+
+**5 of 8 whole, as found**, the thirtieth's and the twenty-ninth's count. Rows 17 and 117 are whole to 24,000 with
+139 and 137 war packages; rows 77, 97 and 137 are whole to the original's close, each over in ours on its tick (77 and
+137 with the human defeated, 97 with every slot defeated, `ENDS` (0, 0xff, −1, 8)). Row 37 (age 1) parts on 11,513
+and is not over in ours where the original closes on 18,538. Row 57 (age 3) parts on 9,310, units and guys first.
+Row 157 (first age) parts on 23,583, 417 states from the end, past both toggle pairs. **Every take is whole through
+its first 6,001 states**, as the twenty-ninth's were (its first parting 7,377); the thirtieth's three parted rows
+all parted before 6,001. `GAME_END` (121, 122) → (124, 126); `ENDS` takes runs 2510, 2512, 2513 and 2515;
+`AS_FOUND_BY_START_AGE` first-age (62, 87) → (65, 91), later-age (38, 97) → (40, 101). **Not established**: why any of
+the three parts; no leaf was read.
+
+**The pace, measured** (`tools/gamelog/lanes.py --since 86033e800`): two pool lanes held at once, no wait at the cap,
+a median of 71.2 frames a second over the eight (36.8 to 99.6). The eight played 148,915 frames in 33.3 minutes of
+wall (07:26:28 to 07:59:45), 600 s of it run2509's stalled first attempt; the thirtieth's eight, one at a time,
+played 142,155 frames in 80 minutes of wall less its 25-minute `away.sh` hold. The host ran no gate of this item
+beside them; other lanes' work on the host was not measured.
 
 ## 166. Reserved for the next item on the parity track
 

@@ -52268,7 +52268,7 @@ side by side), `away.sh` exit 0 before the launch. **Its pace is the runner's de
 defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call window is closed (`1-0`).
 - **The run**: pool lane 1, launched 07:37:05 −05:00, exited 07:40:51
   (226 s, 84.5 frames a second), exit 0, `success` true,
-  relaunched: [{'reason': 'exit_before_frame_zero', 'after_seconds': 18.651444167131558, 'log': 'wine-died.log', 'exit_code': 9, 'wineserver_k': 0}], page faults 0. 19,062 frames, closed by the original on 19,061. Map 14.
+  relaunched once: the first attempt's Wine exited before frame zero 18.7 s in (exit 9, `wine-died.log`), page faults 0. 19,062 frames, closed by the original on 19,061. Map 14.
   The seats' tribes: 4, 18, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
   1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
@@ -52318,7 +52318,7 @@ side by side), `away.sh` exit 0 before the launch. **Its pace is the runner's de
 defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call window is closed (`1-0`).
 - **The run**: pool lane 2, launched 07:36:38 −05:00, exited 07:41:18
   (280 s, 85.8 frames a second), exit 0, `success` true,
-  relaunched: [{'reason': 'stall', 'after_seconds': 600.7445290840697, 'log': 'wine-stalled.log', 'wineserver_k': 0}], page faults 0. 24,001 frames, to 24,000. Map 12.
+  relaunched once: the first attempt stalled and the watchdog killed it at 600.7 s (`wine-stalled.log`), page faults 0. 24,001 frames, to 24,000. Map 12.
   The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
   1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
