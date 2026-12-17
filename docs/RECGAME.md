@@ -15076,12 +15076,71 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 172. Reserved for the next item on the parity track
+## 172. Row 57 of the thirty-first from 10,983: a building group on a slot an emptied army names is open (item 5321)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2521/map-18 10979 10985 --all`;
+run2521 is every line from 10,979 to 12,000). 10,979 to 10,982 agree. On
+10,983 the groups line parts on who 2's records from 146 on. Record 146
+(who 2's slot 18) is, through 10,982 on both sides, a one-building group:
+`list` [2000], `num` 1, `buildings` 1, `form` −1, stamp 10979. On 10,983
+ours still holds it. The original's record 146 is re-seated: `num` 0,
+`form` 0, stamp 10982, `o_angle` 1477967872, `order_num` 1, `form_num`
+1, `buildings` 0. The original's 147 is the group ours seats on 148
+(`num` 1, `ox`/`oy` (18936, 63720), `o_angle` 1163722752), and ours'
+147 is the original's 146 with `order_num` 3, its slot's earlier count
+plus one. `last_group` reads 148 in ours against 147. Ours holds one
+record more (1,492 ranges against 1,486).
+
+**The pushes** (a probe behind `RON_PROBE_5321` in `open_slot`,
+`pool_slot_for` and `push_buildings_group`; `d4b45e26c`, reverted whole
+as `6c6b60edf`). On 10979 `peasant_alarm`'s push of building 2000 finds
+slot 18 open (`get_num` 0). Army 8 holds the slot there, empty, and it
+takes it. `last_group` is 18. On 10982 who 2 pushes three groups: an
+`army_add_unit` stack group of `[2882]` (slot 6) and two `go_to_unit`
+groups, `[2935]` and `[2828]`. With `last_group` 6, ours' walk reads slot
+18 as no building group and not open, and seats the two on 19 and 20.
+
+**The reading.** `Groups::get_open_slot@006fa460`'s walk calls `get_num`
+(vslot `+4`) on each record and takes the first slot that is not
+`last_group[who]` whose answer is 0 **or whose record's `+0x49`
+(`buildings`) is set**. It reads the byte straight off the groups table,
+`groups._16_4_ + who·0x27500 + s·0x9d4 + 0x49`, and asks no army. This
+crate's `pool_is_building_group` answered no whenever a valid army named
+the slot, so army 8, emptied and unlinked but still valid, closed the
+slot. The record the slot holds is the one `pool_army` and the checksum
+image resolve, and that record is the building group: the dump prints it
+with `army` −1 and `buildings` 1.
+
+**The build** (`crates/sim/src/checksum/groups.rs`,
+`crates/sim/src/groups/group/pool.rs`). `Sim::group_slot_record` is the
+choice `group_slot_image` made inline: which of the slot's army and
+pushed entries holds its record, with its units and buildings, or none.
+`pool_is_building_group` answers that record's `buildings`. The open test
+and `get_open_slot`'s tail (a building slot's units keep their `+0x80`)
+both read it.
+
+**The score.** Row 57's first parting is 10,983 → 11,912 (groups). The
+groups line agrees on 10,983 → 11,912 states, and every other line is
+unmoved: units 11,965, guys 11,966. The pin is
+`THIRTY_FIRST_SCORES[2].moved`. The next parting is groups on 11,912:
+who 2's record 128 (`ox`/`oy` (31224, 37416) in ours against (29976,
+38232), `o_angle` −1675558912 against −1469775872, `order_num` 1 against
+2, `facing` 0 against 1). On 11,965 unit record 62's orders follow it
+(`orders_x`/`orders_y` (29160, 32424) against (29976, 38232), `group` 132
+against 128).
+
+**Coverage.** *Diff-backed*: the slot choice, by row 57's groups line on
+10,983 (records 146 to 149 and `last_group`, to the original's). *One
+reading*: `get_open_slot`'s tail now leaves a building-held slot's units
+their `+0x80` on such a slot too; no dump on disk tells the two apart.
+The test `a_building_group_on_a_slot_an_emptied_army_names_is_open` holds
+the open test. With the old any-army answer restored (`mutate.py`), it
+was the one failure of 146 in `groups::group::tests::`.
+
+**What is not established.** Whether `Sim::pool_building_group`
+(`units/garrison.rs`), which the hotkeys and the widenings read, should
+take the same record. It still refuses any slot a valid army names. No
+row parts on it.
 
 ## 173. Reserved for the next item on the parity track
 
