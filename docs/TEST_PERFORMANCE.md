@@ -1458,6 +1458,9 @@ lanes.~~ Both measured on 2026-12-16 in the two sections below.
   - `the_sample_s_ranges_to_8000`: `29.8 → 13.31 s` (**2.24×**), RSS `107 → 70.4 MiB`
   - `the_sample_s_ranges_from_11501_to_19001`: `43.2 → 24.84 s` (**1.74×**), RSS `190 → 74.3 MiB`
   - Combined 3-test run: `82.19 → 52.68 s` (`1.56×`).
+- **Additional tranche-1217 observations for `steer` (not changed here):**
+  - Across all 6 completed booking gates since `gate-pass-1216.log` (`gate-book-5290`, `5289-5292`, `5291-5293`, `5291-5293b`, `5296`, `5295`), summed `Admission wait:` reached **9,400.9 s** (longest **411.9 s**); `gate-book-5295` (quietest, 16.3 m, `81.9 s` wait, load `12.8 → 24.6`) confirms the pre-fix floor under light contention.
+  - **Whole-gate lock bypass & unbudgeted `emu` fan-out (`load 278.87`):** `tools/gate_run.sh` takes `<git-common-dir>/gate-run.lock`, not `tools/release_gate.py` and not a host-wide path under `~/Library/Caches/attrition/`. During tranche 1217's drain, a direct `python3 tools/release_gate.py --require-fixtures` from a separate Codex worktree (`~/.codex/worktrees/4d4f`) ran simultaneously with `gate-drain-1217.log` (`14` concurrent `rondata` release binaries + unbudgeted `uv run ... tools/emu/sweep_obj.py` side-lane workers), driving `uptime` load to **`278.87`** and stretching `gate-drain-1217.log` past `43 m`. Moving whole-gate locking into `release_gate.py` (host-wide under `~/Library/Caches/attrition/`, with an env handoff from `gate_run.sh`) and budgeting `sweep_obj.py` workers would prevent two whole gates from ever colliding.
 
 **Settled by the pass of 2026-12-17** (`docs/DECISIONS.md` entry 190 §2; one Opus 5.5 reader,
 `~/Library/Caches/attrition/pass-1217/neon-lab-review.md`). What a file on disk shows: the two gates' wait

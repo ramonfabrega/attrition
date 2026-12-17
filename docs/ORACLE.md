@@ -3275,6 +3275,45 @@ three windows come to about 39.
   was not read. One of them draws before frame 0 in multiples of 14 that
   vary from take to take at either pace (224 to 294 over ten takes).
 
-**Not established.** Two fast takes side by side on the pool, and what the
-rate does then. A fast take past 24,001 frames. A recording whose human is
-a person's (the sample): every file compared is a minted battery's.
+**Side-by-side fast takes on the pool (2026-12-16/17, `neon/lab-1217`).**
+Measured with `RON_CHECKSUMS` (plus `RON_IGNORE_BROKEN_REPLAY` on rows 141 and
+36), `--cover cover=1 --log-window 0 31 --detail end:MISC`, `staged.pace = fast`
+(`RON_FAST_PLAYBACK` + `RON_FAST_PLAYBACK_NO_SCENE`, `--callwin 1 0`), and
+every quiet-host take verified against its on-disk real-time take with
+`python3 tools/takes_agree.py --of <take>` (after building `rontrace.log.sums`
+with `tools/trace/sums.py`). The pool has 3 admitted Wine prefixes
+(`tools/gamelog/lanes.sh`, `RON_LANES_MAX=3`, ~3.3 GiB per extra prefix), so
+4× was not run to avoid minting a 4th prefix unasked.
+
+| arm & host load | take (lane) | launch -> exit | game s | fps | vs 1× solo | faults / relaunches | `takes_agree.py` |
+|---|---|---|---|---|---|---|---|
+| 1× solo (quiet, above) | row 12 / 141 / 36 | — | 188 / 206 / 252 | 127.7 / 116.5 / 95.2 | 1.00× | — | agree (above) |
+| **2× quiet** (`5.28 -> 13.59`, `242 s` wall) | row 12 (lane 1) | `23:47:41 -> 23:51:14` | 213.0 | **112.68** | 0.88× | 0 / 0 | 24,001/24,001 (`run2205`), 12,531/12,531 (`run2227`) |
+| **2× quiet** (`5.28 -> 13.59`, `242 s` wall) | row 141 (lane 2) | `23:47:41 -> 23:51:30` | 229.0 | **104.81** | 0.90× | 0 / 0 | 24,001/24,001 (`run2489`) |
+| 2× beside gates (`34.69 -> 103.92`, `626 s` wall) | row 12 (lane 1) | `22:44:17 -> 22:54:30` | 613.0 | 39.15 | 0.31× | 0 / 0 | not run (`neon-par-*` prefix) |
+| 2× beside gates (`34.69 -> 103.92`, `626 s` wall) | row 141 (lane 2) | `22:44:24 -> 22:54:13` | 589.0 | 40.75 | 0.35× | 1 / 1 | not run (`neon-par-*` prefix) |
+| **3× simultaneous quiet** (`12.98 -> 4.95`, `925 s` wall) | row 12 (lane 1) | `00:40:27 -> 00:44:14` | 227.0 | 105.73 | 0.83× | 0 / 0 | 24,001/24,001 (`run2205`), 12,531/12,531 (`run2227`) |
+| **3× simultaneous quiet** (`12.98 -> 4.95`, `925 s` wall) | row 141 (lane 2) | `00:40:27 -> 00:44:25` | 238.0 | 100.84 | 0.87× | 0 / 0 | 24,001/24,001 (`run2489`) |
+| **3× simultaneous quiet** (`12.98 -> 4.95`, `925 s` wall) | row 36 (lane 3) | `00:50:32 -> 00:55:25` | 293.3 | 81.91 | 0.86× | 0 / **2** | 24,001/24,001 (`run2481`) |
+
+- **2× on a quiet host is the sweet spot (`1.79×` aggregate throughput):** two
+  24,001-frame fast takes launched at the exact same second (`23:47:41`, 93%
+  overlap) held `112.68` and `104.81 fps` (`217.5` combined fps, `242 s` wall
+  vs `394 s` sequential) with zero page faults, zero relaunches, and 100%
+  `takes_agree.py` agreement.
+- **Simultaneous 3× launch hits a lane-3 startup hazard:** launching all three
+  takes in the same second (`00:40:19`) caused lane 3 (`row 36`) to exit before
+  frame 0 (`exit_code: 5` at `4.18 s`), then stall (`600.6 s` watchdog kill)
+  while lanes 1–2 ran; its third attempt ran solo at `00:50:32` (`81.91 fps`,
+  `0 faults`, 24,001/24,001 agree), making un-staggered 3× (`925 s` wall)
+  slower than 2× + 1× sequentially (`~494 s`). Lanes 1–2 themselves ran clean
+  at `105.73` and `100.84 fps`.
+- **Never capture beside a gate:** running 2× while gates drove host load to
+  `103.92` cut throughput by 65% (`39.2`–`40.8 fps`) and induced a page-fault
+  relaunch on lane 2.
+
+**Not established.** Three fast takes with staggered launches (e.g. 10–15 s
+apart so lane 3 clears Wine startup cleanly). Four fast takes (requires minting
+a 4th Wine prefix above `RON_LANES_MAX=3`). A fast take past 24,001 frames. A
+recording whose human is a person's (the sample): every file compared is a
+minted battery's.
