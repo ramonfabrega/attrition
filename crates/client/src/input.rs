@@ -137,6 +137,8 @@ pub const MINTS: &[&str] = &[
     "halt",
     "alarm",
     "set_transport",
+    "speed_up",
+    "speed_down",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
