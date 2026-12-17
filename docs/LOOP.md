@@ -783,8 +783,7 @@ the pass re-pins it with the move's reason, 168 §3):
    fails, and the pass's acts and the tool's own log ended with nothing
    said; the tool refuses a run whose output is a file under its trees).
 2. **The suite's re-timing beside it** — `python3 tools/suite_timings.py
-   <install> --stale-only`, committed (DECISIONS 132 §6: on 2026-11-13
-   the file was four days old and 189 tests were untimed, so every lane
+   <install> --stale-only`, committed (DECISIONS 132 §6: 189 tests stood untimed and every lane
    gate ran them).
 3. **The integration tree's debug profile cleaned beside it, when `df -g
    ~` reads under the last pass's figure** — `cargo clean --profile dev`
@@ -832,7 +831,7 @@ the tree is removed, DECISIONS 151 §7).
    some** (168 §11, 183 §4), **each take read against the row's others as it
    is filed** (`takes_agree.py --of`, 183 §2), one game at a time behind the
    compressor, each waited on and **filed in `docs/RUNS.md` by the pass**
-   (191 §1), **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
+   (191 §1; `tools/runs_section.py`, 192 §4), **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
    run, file, end frame and word; the record starts four states before the
    word, the original's own close is allowed, and **nothing is
    launched while `tools/gamelog/away.sh` reads a person at the console**,

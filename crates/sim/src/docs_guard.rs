@@ -2798,12 +2798,18 @@ fn a_seam_that_cites_the_disk_names_its_scan() {
 /// rows' lanes each appended a section at its end, and three merges of
 /// twenty conflicted there (items 5197, 5215 and 5217) with the numbers
 /// reserved by message. Seen red on the file before its stubs landed.
+/// **`docs/CLIENT_INPUT.md` joined on 2026-12-17** (DECISIONS 192 §3):
+/// items 5307 and 5308 each appended a §41 at its end, 5308's merge
+/// conflicted there, and so did 5309's on §43 against 5310's §44, the
+/// numbers again reserved by message. Seen red on the file before its
+/// stubs landed.
 #[test]
 fn a_track_s_stub_pool_holds_two_unassigned_sections() {
     for (name, track) in [
         ("AI.md", "AI"),
         ("GOLDEN.md", "rules"),
         ("RECGAME.md", "parity"),
+        ("CLIENT_INPUT.md", "client"),
     ] {
         let text = read(name);
         let mark = format!("Reserved for the next item on the {track} track");

@@ -24008,3 +24008,36 @@ kept: the landing that answers the original's own key to the city takes
 the capital off Home.
 
 `docs/DECISIONS.md` entry 191; `docs/audit/2026-12-17-fable-pass-twenty-ninth.md`.
+
+## 2026-12-17 — the pass, third: four leaves on four desks, and Ramon on the row (Fable 5.2, steering)
+
+The tranche closed one row and opened a battery, so the open list went
+from two rows to four. None of the four had a ranges take at its word.
+The pass took them, eleven minutes for four games at the fast pace, and
+read what each one parts on.
+
+They are four different things. One unit a little slower for one state.
+A fishing boat the original builds a few hundred states before the end
+and ours never does. One computer's army given a formed march where ours
+orders its units one by one. An infantryman the original still has. Two
+of them read alike at first, a unit the original holds and ours does
+not, and the deaths line says they are not: in one it is whole.
+
+Ramon came by while the takes ran, and two things that had sat under
+"yours" for three passes were settled in a few lines. Saving from the
+menu takes the client's second seat. Neon comes back for about two runs,
+and the pass chose sound for the first, because if only one run happens
+it should be the one that moves a row on the finish line.
+
+Two small things were built, both for a fault the tranche met twice. The
+client's document had no reserved sections, so four client landings made
+two merge conflicts; it has eight now and the guard that holds the other
+three documents holds it. And a lane filing eight takes looped a script
+from the shell, the harness refused the loop, and the row told a person
+it was blocked when nothing was. Filing a battery's takes is one call
+now, and the pass's own four were its first use.
+
+The stills came out identical to the last pass's, to the byte. The
+tranche changed keys and a cursor. Nobody has yet seen that cursor.
+
+`docs/DECISIONS.md` entry 192; `docs/audit/2026-12-17-fable-pass-thirtieth.md`.
