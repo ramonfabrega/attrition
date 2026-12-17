@@ -333,6 +333,59 @@ impl Record {
         }
         Ok(out)
     }
+
+    /// Reads `set`'s ranges into caller-owned reusable buffers, grouping
+    /// `(site, byte_range)` slices by `check_all` line index (`0..15`) with
+    /// zero per-range heap allocations. Fires the same `body` fixture-audit
+    /// row and validation checks as [`Record::ranges`].
+    pub fn ranges_by_line(
+        &mut self,
+        set: &RangeSet,
+        ents: &mut Vec<u8>,
+        data: &mut Vec<u8>,
+        by_line: &mut [Vec<(u32, std::ops::Range<usize>)>; 15],
+    ) -> std::io::Result<()> {
+        #[cfg(test)]
+        crate::testenv::set_row("body", &self.path, self.index_of(set));
+        if !set.kept {
+            return Err(std::io::Error::other(format!(
+                "{}: the slice keeps trace frame {} ordinal {} as its header only; \
+                 thaw the record and re-slice it (tools/trace/slice.py, item 5036)",
+                self.path.display(),
+                set.frame,
+                set.ordinal
+            )));
+        }
+        self.file
+            .seek(SeekFrom::Start(set.offset + (SET_WORDS * 4) as u64))?;
+        ents.resize(set.nranges as usize * ENTRY_BYTES, 0);
+        self.file.read_exact(ents)?;
+        data.resize(set.nbytes as usize, 0);
+        self.file.read_exact(data)?;
+        for bucket in by_line.iter_mut() {
+            bucket.clear();
+        }
+        let mut k = 0usize;
+        for e in ents.as_chunks::<ENTRY_BYTES>().0 {
+            let w: [u32; 4] = words(e);
+            let n = w[3] as usize;
+            if k + n > data.len() {
+                return Err(std::io::Error::other("a set's ranges run past its bytes"));
+            }
+            let line = e[0] as usize;
+            if line < by_line.len() {
+                let site = w[1].wrapping_sub(self.base).wrapping_add(super::IMAGE_BASE);
+                by_line[line].push((site, k..k + n));
+            }
+            k += n;
+        }
+        if k != data.len() {
+            return Err(std::io::Error::other(
+                "range lengths do not cover the set's bytes",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// Adler-32 over a line's ranges, as the fold sums them.
@@ -544,5 +597,57 @@ mod tests {
         let _ = std::fs::remove_file(&p);
         assert!(r.truncated);
         assert_eq!(r.sets().len(), 1, "the whole set before the cut is read");
+    }
+
+    #[test]
+    fn ranges_by_line_matches_ranges_and_refuses_header_only_slice() {
+        let p = record(0);
+        let whole = std::fs::read(&p).unwrap();
+        let mut r = Record::open(&p).unwrap();
+        let sets = r.sets().to_vec();
+        let mut ents = Vec::new();
+        let mut data = Vec::new();
+        let mut by_line: [Vec<(u32, std::ops::Range<usize>)>; 15] = Default::default();
+        for s in &sets {
+            let expected = r.ranges(s).unwrap();
+            r.ranges_by_line(s, &mut ents, &mut data, &mut by_line)
+                .unwrap();
+            let mut got = Vec::new();
+            for (line, bucket) in by_line.iter().enumerate() {
+                for (site, span) in bucket {
+                    got.push((line as u8, *site, data[span.clone()].to_vec()));
+                }
+            }
+            let want: Vec<(u8, u32, Vec<u8>)> = expected
+                .iter()
+                .map(|x| (x.line, x.site, x.bytes.clone()))
+                .collect();
+            assert_eq!(
+                got, want,
+                "ranges_by_line matches ranges on frame {}",
+                s.frame
+            );
+        }
+        let _ = std::fs::remove_file(&p);
+
+        // Header-only slice set must fail just like `ranges()`.
+        let mut b = whole[..32].to_vec();
+        b[16..24].copy_from_slice(&[0x53, 0x4c, 0x43, 0x45, 0, 0, 0, 0]);
+        let mut first = whole[32..32 + 96].to_vec();
+        first[20] |= HEADER_ONLY as u8;
+        first[24..32].fill(0);
+        b.extend_from_slice(&first);
+        b.extend_from_slice(&whole[32 + 116..]);
+        let s =
+            std::env::temp_dir().join(format!("ranges-{}-byline-slice.bin", std::process::id()));
+        std::fs::write(&s, &b).unwrap();
+        let mut sr = Record::open(&s).unwrap();
+        let s0 = sr.first_of(-1).cloned().unwrap();
+        let err = sr
+            .ranges_by_line(&s0, &mut ents, &mut data, &mut by_line)
+            .unwrap_err()
+            .to_string();
+        let _ = std::fs::remove_file(&s);
+        assert!(err.contains("header only"), "{err}");
     }
 }

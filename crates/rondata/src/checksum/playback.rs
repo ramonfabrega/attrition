@@ -56,7 +56,9 @@ pub(crate) fn recording_start(
     let lobby = crate::lobby::Lobby { info, players };
     let (info, players) = lobby.borrowed();
     let start = from_lobby(loaded, &info, &players, sim::Tuning::RON);
-    built_from_lobby(loaded, start).0
+    let mut built = built_from_lobby(loaded, start).0;
+    built.sim.trace.trace_phases = false;
+    built
 }
 
 pub fn compare(install: &Path, recording: &Path, trace: &Path) -> Result<Score, String> {
