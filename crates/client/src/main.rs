@@ -1880,8 +1880,15 @@ impl App {
         } else {
             self.world.blend = world::Blend::Current;
         }
+        let listener =
+            audio::AudioListener::from_camera(&self.camera, self.world.sprite_zoom.0, self.size());
         if let Some(a) = &mut self.audio {
-            a.poll(self.world.runner.sim(), self.input.player, running);
+            a.poll_in(
+                self.world.runner.sim(),
+                self.input.player,
+                running,
+                listener,
+            );
         }
         if self.page.is_none()
             && let Some(size) = self.size()
