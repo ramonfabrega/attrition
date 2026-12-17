@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """stamp.py — which `rontrace.dll` is in the install, and is it this tree's?
 
-    stamp.py write <install> [defs]      build.sh's last act
+    stamp.py write <install> [defs]      build.sh, after linking the DLL
     stamp.py check <install> [--issuer]  longtrace.sh's, before the launch
 
 The queue lane runs whatever `build.sh` last wrote into the install, from
@@ -13,17 +13,11 @@ whichever branch last ran it (parked 936). `write` leaves
     defs    <TRACER_DEFS, or ->
     dll     <sha256 of rontrace.dll>
 
-`check` prints the stamp and three verdicts, so the capture's log is the
-receipt: the DLL is the one the stamp describes (or it was copied in by
-hand — refused); the stamp's source is this tree's `tracer.c` (or the build
-is another branch's — said, and refused for a stanza with `@` lines, whose
-verbs are the thing that differs); and a DLL with no stamp at all is named
-as one, and refused for an `@` stanza. The remedy is one line and the
-refusal prints it.
-
-The source is compared by content, never by commit: a worktree's build is
-often of an uncommitted `tracer.c`, and two branches with the same file are
-the same build.
+`check` refuses a missing DLL or one whose hash differs from the stamp.
+It reports a missing stamp or a source mismatch and refuses either for
+`--issuer` captures, whose `@` lines depend on this tree's command names.
+The source hash covers uncommitted edits and matches across branches
+with identical `tracer.c` files.
 """
 import hashlib
 import sys
@@ -72,14 +66,16 @@ def check(install, source=SOURCE, issuer=False):
         if issuer:
             lines.append(f'tracer: REFUSED — the stanza has `@` lines and the build is unknown; {REMEDY}')
         return not issuer, lines
-    lines.append('tracer: built {built}, defs {defs}, source {source}'.format(
-        built=stamp.get('built', '?'), defs=stamp.get('defs', '?').strip(),
-        source=stamp.get('source', '?').strip()))
+    built = stamp.get('built', '?')
+    defs = stamp.get('defs', '?').strip()
+    stamped_source = stamp.get('source', '?').strip()
+    lines.append(f'tracer: built {built}, defs {defs}, source {stamped_source}')
     if stamp.get('dll', '').strip() != actual:
         lines.append(f'tracer: REFUSED — the DLL is not the build its stamp describes; {REMEDY}')
         return False, lines
-    if stamp.get('source', '').strip() != sha256(source):
-        lines.append(f"tracer: the build's tracer.c differs from this tree's ({sha256(source)})")
+    current_source = sha256(source)
+    if stamped_source != current_source:
+        lines.append(f"tracer: the build's tracer.c differs from this tree's ({current_source})")
         if issuer:
             lines.append(f'tracer: REFUSED — the stanza has `@` lines, and the verbs are what differs; {REMEDY}')
             return False, lines

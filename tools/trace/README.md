@@ -1,97 +1,94 @@
 # `tools/trace/` — the draw-site trace and function coverage of the original
 
-An in-process instrument for `riseofnations.exe` under Wine. It answers
-three questions the loggers cannot:
+`rontrace.dll` runs inside `riseofnations.exe` under Wine. Choose the
+record that answers your question.
 
-- **Which function drew?** Every step of the game's LCG, with the caller's
-  return address and two more frames of the `ebp` chain, the RNG it hit, the
-  seed before the step, and the sim-frame. The dumps show a draw's *outcome*;
-  this shows its *site*, which is the only way to place the draws that leave
-  no outcome (`docs/SYNC.md` §6).
-- **Which functions ran?** Function-entry coverage of the whole executable —
-  every one of the 48,233 functions in the Ghidra export — cumulative over
-  the run, and per frame inside a chosen window. Against the addresses the
-  documents cite, that is the list of **mechanics no run has ever
-  exercised**, i.e. the claims that rest on the reading alone.
-- **What did a function answer?** A chosen function's arguments *and its
-  return value*, over a window of frames. The dumps print state, a draw
-  record prints a seed, an `int 3` prints that something ran; a function
-  that computes a number and hands it back leaves none of the three.
-  `PathFinder::calc_cost` is the first, and the reason this exists: a
-  per-step cost dump the `PATHFINDER` gamelog category has no line for
-  (`docs/PATHFINDER.md` §10).
+- **Which function drew?** A draw records the RNG, seed before the step,
+  sim-frame, return address and two more frames of the `ebp` chain. This
+  identifies the site even when the dump shows no outcome (`docs/SYNC.md` §6).
+- **Which functions ran?** Coverage starts from the 48,233 entries in
+  the Ghidra export. Check exclusions before interpreting a missing hit.
+  Use a window for per-frame coverage.
+- **What did a function return?** Call proxies pair arguments and results.
+  For example, `PathFinder::calc_cost` gives the per-step price missing
+  from `PATHFINDER` dumps (`docs/PATHFINDER.md` §10).
 
-How it is established, how it works and what it found is in
-`docs/ORACLE.md`, "The draw-site trace and function coverage"; this file is
-the how-to.
+For the evidence see `docs/ORACLE.md`, “The draw-site trace and function coverage”.
 
 ## Pieces
 
-| file | role |
+| Task | Start here |
 | --- | --- |
-| `tracer.c` | `rontrace.dll`: freestanding 32-bit, kernel32 only, no CRT, no floats. Trampolines `Random::get` (both), `MathUtilFuncSet::rand_real`, `Random::reseed` and `Game::do_frame`; plants a `jmp` on every function entry to a stub of its own that records the entry and runs a copy of the displaced prologue (no exception, no restore — the entries are written once, at attach, and never again); **proxies** the `CALLS` sites so their arguments and answers are logged; runs `rontrace.cmd`'s cheat lines at the top of their frames through `ConsoleWin::parse_cmd`. |
-| `kernel32.def` | the fourteen imports, stdcall-decorated for `llvm-dlltool -k` |
-| `build.sh <install>` | clang (Homebrew LLVM) → `llvm-dlltool` → the pinned toolchain's `rust-lld -flavor link`; then `funcs.py` and `patch_exe.py`. Nothing to install. |
-| `issue_guard.h` | the `@` issuer lines' table — each verb's `CommandManager::issue_*`, its shipped prologue — and the guard `tracer.c` runs before calling one. Under `cover=1` the guard reads the bytes the coverage `jmp` displaced from the table's copy, when that `jmp` lands on the entry's own stub, so issuer chapters record coverage (item 934; run314 refused all six with code 2 before it). `issue_guard_test.c` is its host test, run by `rondata::blind`. |
-| `click.h` | the `@click`, `@rclick` and `@cursor` lines (item 3437): a mouse click through the game's own `SysMessageHandler` slots at the top of the line's frame, with the renderer's cached cursor pinned and the window procedure's own mouse events dropped (both by vftable copies, installed at the first frame only when a click line or `rontrace.cfg`'s `cursor=X,Y` asks). The click layer on the click-free pool: run1050 and run1051 are run1032's and run1033's driven games draw for draw. `INFO 21` is the pin, `INFO 20` each line. |
-| `key.h` | the `@key <vk>` and `@char <c>` lines (item 3442): a keystroke through `SysMessageHandler::OnKey` (+0xc, down then up) or `OnChar` (+0x10), called from the shipped vftable at the top of the line's frame; no pin, nothing installed. Before the press it asks `KeyMap::lookup` (read-only, `on_key_down`'s own call) which action the key reaches in the options' mode. A key is bound per take by `unattended_capture.py --bindkey ACTION=VK` in the lane's staged profile. Modifiers are not sent (`GetKeyState` reads the untouched keyboard: none held). run1057: three formation keys, `process_form` on each. `INFO 22` each line. |
-| `hold.h` | the `@hold <vk> <until-frame>` line (item 3502, parked 3442a): the key reads as down — `GetKeyState` answers 0x8000 — from the line's frame through `until-frame`. The executable's own USER32 `GetKeyState` import (IAT VA 0xac53e8, checked by name in its import directory) is pointed at the hook by the first `@hold` line and asks the real function outside a span; a capture with no `@hold` line never touches the slot. Every modifier the exe reads is that import (`OnKey`, `Options::exec`, `do_formation`, `do_rotate`, `Console::execute_at_cursor`). `INFO 31` each line, `INFO 32` the first held answer of a frame. |
-| `tracer.c`'s `@dumpall` | (item 3445) the line's logger block is a whole dump: `game_log.do_dump_all` (+0x54, VA 0xeb13b4, the argument `begin_frame`/`end_frame` pass to `full_dump`) set at the top of the line's `do_frame` and put back at the next frame's top. Records it `I_DUMPALL` 23. The `dump_all` records no `[End Frame]` level prints: `HOTKEYGROUPS`, the leader options. run1065: the block it names and the next one's opening dump are whole (`groupdata_frames` 700, 701, 712, 713 in the receipt); two lines took its dump from run1063's 102.9 MB to 224.9 MB on the same window, about 30 MB a whole dump, and rngcmp against run864 finds no frame differing. |
-| `tracer.c`'s `@aim` | (item 3871) `@aim <cx> <cy>` stores land cell (cx, cy)'s centre, 768 c + 384, into `ConsoleWin` `mouse_coord_x/y` (+0x518, +0x51c) at the top of the line's `do_frame`, so a `!` line after it on the same frame aims there: a `.cmd` line runs `parse_cmd` with `no_mouse` 1 and leaves the cursor stale, and `weather`, `river` and `road` read the cell as `div_3_table[coord >> 6] >> 2`. Records it `I_AIM` 33. |
-| `tracer.c`'s `@logdetail` | (item 3874) `@logdetail <mode> <type> <level>` writes `game_log.details[mode][type]` (`game_log` +0xc0 + 36·mode + type, the byte `GameLog::check_accept@009309a0` reads) at the top of the line's `do_frame`, until a later line writes it again. A `say` outside the two dumps runs at `current_mode` 0, so mode 0 (`[Misc Logging]`) is the row a `.cmd` line's own `say`s are read against, and the console's `loglevel` writes row 3 only. `type` is the `GameLogType` (`GLOG_TERRAIN` 0x1c). Records `I_LOGDETAIL` 34 with the byte before. run1495: `TERRAIN` 40 on 620 alone. |
-| `tracer.c`'s `@after <ms> <line>` | (item 3445) `<line>` (any `@` line, without its `@`) run from `Game::loop@00591570`'s entry the first time `<ms>` milliseconds have passed since its frame. In a solo game `Game::loop` skips `do_frame` while a modal window is up (the Game Menu, the Options window, a popup), so a frame-keyed line cannot reach a window its own click opened. The `Game::loop` hook (`K_LOOP`) is installed only when a command file has an `@after` line, so every other capture runs the instrument as before. Records `I_AFTER` 24 when it is queued and when it runs. run1065: the Game Menu → Options → a checkbox → OK → Return to Game. |
-| `tracer.c`'s `@buildadd`, `@attackadd` | (item 3448) `@build` and `@attack` at QUEUE_LAST (1), the shift-click's queue: `Options::picked_spot@00721c40:527` for a site, `Console::execute_at_cursor`'s `local_3c` for an attack. run1069 queues a second site behind a builder's first; run1070 queues an attack behind the group move `Group::action_gather` gives soldiers. |
-| `queue.h`, `queue_test.c`, `tracer.c`'s `@repairins` | (item 3504) `@repair` at QUEUE_FIRST (0), the ctrl-click's insert: `issue_swarm_around@009416b0` copies the byte, and `Group::action_swarm_around@0070fbe0:95-108` sets the leader's action-bit orders aside, walks the members that cannot repair with no action bit, and re-queues them behind the walk (`finish_insert`). `queue.h` is the `QueuePos` choice every queued verb takes, tested on the host by `tools/explore/test_issue_queue.py`. |
-| `card.h` | (item 4165) `RON_CARD_PROBE`: the device's state at each draw. At the first `do_frame` it asks the loader for `d3dgl.dll`'s base, checks each site's prologue and hooks `D3D11GLSys::render` (both), `begin_drawing`/`end_drawing` (a pass) and `D3D11GLGraphicCard::get_internal_stream`/`release_internal_stream` (the streamed vertices, dumped at release). Over `RON_CARD_LO..RON_CARD_HI` (3260–3300) and `RON_CARD_PASSES` passes each draw writes `K_CARD` (40) records: the `RenderState`, the four constant buffers, `mShaderOptions`, the card's arrays, the exe's frames and both stages' texture names. `rondata::trace::card` reads them. run1566b. Under `RON_CARD_STREAMS` (item 4386, run1681) each draw also keeps its bound buffer over the drawn range, its indices and, with no stream bound, the card's arrays (records 14–19). Under `RON_CARD_POST` (item 4393, run1688) a logged pass arms five more hooks (`D3D11ToneMapper::do_run`, `do_blur`, `do_blend`, `D3D11AntiAlias::run`, `D3D11GLSys::flip`), each copying its buffers back off the GPU (a staging texture, `CopyResource`, `Map`) into `post-NN.raw` beside the exe: the HDR buffer, the toned buffer, the bloom's ping and pong, the screen before FXAA and the screen presented (records 20–21). |
-| `checksums.h`, `checksums_test.c` | (item 4214, step H) `RON_CHECKSUMS`: the original's fifteen checksums every frame. An entry hook on `SyncLogger::logToMemory<unsigned_long_&>@00463930` (its stub passes the entry's esp where the others pass arg0) keeps the calls whose return address is inside `CheckSums::check_all@00936560`, keys each by its `line` argument (0x1a units to 0x60 `script_run_time`, 99 `total`), and writes a set of four `K_CSUM` (13) records whenever the frame or any of the sixteen words moved; `I_CSUM` (35) at detach counts the sets and the torn ones. A set tagged trace frame `f` is logger block `f + 1`'s end record (run1577: 15 of 15 against records 3201 and 3202). `rondata::trace::checksums` reads it; `checksums_test.c` is its host test, run by `rondata::blind`. Staged with `--tracer-def RON_CHECKSUMS`; absent, nothing is hooked. |
-| `ranges.h`, `ranges_test.c`, `ranges.py` | (item 4248, step R) `RON_RANGES`, beside `RON_CHECKSUMS`: every range the checksum's fold takes on lines 0 to 7 (units to leaders), every due set. Entry stubs on `CheckSums::check_all@00936560` (opens a set), `CheckSum::walk_function@00936ff0` and zlib's `adler32@005089d0` from `check_groups` (both pass the entry's esp) copy each range's site, start, length and bytes into the set's buffer; the checksum hook's due set writes it to `rontrace.ranges` beside the exe, capped at `RON_RANGES_CAP_MB` (20,480); `I_RNG` (36) at detach. `ranges.py` reads it (`summary`, `check`, `slice` to a packet's `stream.tsv`/`values.tsv`, `compare`); `rondata::trace::ranges` is the Rust reader; `ranges_test.c` is its host test, run by `rondata::blind`. run1597: 5.7 GB for 24,000 frames (`docs/CHECKSUM.md` §25). `RNG_MASK` picks the lines; `RNG_FROM=<frame>` writes no set before that frame (state S's set is frame S − 1), so a take that asks what parted on S starts at S − 4 (`docs/DECISIONS.md` entry 173 §4). |
-| `split.py` | (DECISIONS 149 §1) a record past two billion bytes kept as `rontrace.ranges`, `.1`, `.2`, …, a gigabyte each, so the archive's `afsctool` compression takes it (it skips a file of 2^31 bytes). The pieces are written as `.part` files, compressed, read back, and renamed into place only when their concatenation has the record's length and SHA-256; `--check` prints those, `--join` is the undo, `--archive` takes every record under `~/ron-golden`. Both readers open the pieces as one; `tools/gamelog/filerun.py` runs it at filing. **`--dumps`** (item 5034) takes every text dump past the line in `Logs` and the takes, the first piece under the dump's name and each second name linked to the same pieces; `rondata::capture` and `tools/rubric_states.py` read them as one. Tests: `tools/explore/test_split.py`. |
-| `tracer.c`'s `@formadd`, `@patroladd` | (item 3932) `@form` and `@patrol` at QUEUE_LAST (1), the shift-click: `issue_form@00941580` and `issue_patrol@00941800` take the byte last. `Group::action_form`'s QUEUE_LAST arm skips the insert and appends its move, with `0x04` clear, at `get_loc_to`, the leader's newest destination. |
-| `dumptime.h`, `dumptime.py` | (item 3483) the dump clock: `rontrace.cfg`'s `dumptime=1` (every frame timed) or `2` (even frames, the odd ones running the same stubs with the clock off), `dumpsites=MASK` (hex, which sites). It times the gamelog's writers by a stub on each code site and a swapped pointer on each import, with a shadow return stack and `rdtsc` stamps; QPC is read once a frame. Records `I_DUMPCLOCK` 25, `I_DUMPTIME` 26 and `I_DUMPEXCL` 27 a site a frame, `I_DUMPSITE` 28 at attach and `I_DUMPCAL` 29 (the probe's price). Absent, nothing is installed. `dumptime.py <rontrace.log> [<gamelog>]` prints the split. The runner stages it with `--dumptime N[,MASK]`, and its default `--console-log 0` (item 3497; `1` opts out) writes rise.ini `AllowLogs_ToConsole=0`, which removes `Log::say`'s `OutputDebugStringW` mirror: 95 % of a dumped frame (run1101, run1101k). |
-| `funcs.py` | `INDEX.tsv` + the executable → `rontrace.funcs`, the coverage table: one 52-byte record per entry with the displaced prologue (capstone, via `uv run`), its branches rewritten to rel32 with fixups for the DLL, and `rontrace.funcs.excluded.txt` beside it naming every entry coverage cannot take and why |
-| `patch_exe.py` | `riseofnations.exe` → `riseofnations_trace.exe`: a copy with one added section carrying a copy of the import table plus one descriptor for `rontrace.dll`. The install's own exe is never modified. |
-| `wow64bop.c`, `.def`, `.sh` | **not part of a trace** — the standalone that reproduced `cover=1`'s fault and, shape by shape, found what it is: a thread running `popad`/`popfd` or writing code while another thread is mid-syscall breaks that thread's 32→64 switch under free Wine on Apple Silicon. Its header lists every shape and its verdict; `docs/ORACLE.md`, "Coverage is back". |
-| `report.py` | the reader: `summary`, `draws`, `sites`, `coverage`, `functions`, `blind`, and `refs`, which reads the executable instead of a trace: every `rel32`, `rel8` and embedded-address reference to a function, each jump site confirmed against llvm-objdump's listing, `dead` when there is none (`report.py <exe> refs - < addresses`; item 940). `draws` prints **the value each draw returned**: the record carries the seed *before* the step, so stepping the LCG once and applying `Random::get`'s scaling recovers an outcome no dump holds — a setup coin, a direction. `frames NAME|ADDR` (item 3973) prints every frame the trace holds one function on, and which source says so: a coverage record is the run's **first entry only** outside a `window=` (none of the 196 `cover=1` `rontrace.cfg`s under `~/ron-golden` and `~/ron-data` sets one on 2026-11-07 — run1542b's header reads `-1..-2`), every frame entered inside it; a hooked or proxied function's own records are every call; a draw made from it, or with it on the ebp chain, dates a frame it ran — a lower bound. "The frames a function ran" for a stub-only function that draws nothing needs a capture with `window=` over those frames. |
+| Build and check the DLL | [Running a trace](#running-a-trace) · `build.sh`, `tracer.c`, `stamp.py` |
+| Choose functions to trace | [The call proxies](#the-call-proxies) · `CALLS` in `tracer.c` |
+| Stage input or request a dump | [Frame commands](#frame-commands) · `rontrace.cmd` |
+| Check orders and modifiers | [Order commands](#order-commands) · `issue_guard.h`, `queue.h` |
+| Inspect a log or cut a window | [Reading it](#reading-it) · `report.py`, `cut.py` |
+| Compare state | [Checksums and ranges](#checksums-and-ranges) · `checksums.h`, `ranges.h`, `ranges.py` |
+| Inspect rendering or time a dump | [Optional probes](#optional-probes) · `card.h`, `dumptime.h`, `dumptime.py` |
+| Read split archives | [Large files](#large-files) · `split.py` |
 
-Everything staged lands in the install directory (`/game`, gitignored):
-`rontrace.dll`, `rontrace.funcs`, `rontrace.cfg`, `riseofnations_trace.exe`,
-and the output `rontrace.log`. None of it enters the repo — a trace is a list
-of the user's executable's addresses.
+Keep `rontrace.dll`, `rontrace.funcs`, `rontrace.cfg`,
+`riseofnations_trace.exe` and `rontrace.log` out of git. A trace contains
+executable addresses. The capture pool stages files in a fresh directory.
+A manual build writes into the supplied install (`/game` is gitignored).
 
 ## Running a trace
 
-```sh
-tools/trace/build.sh /path/to/game            # once, or after editing tracer.c
-printf 'window=0-3\ncover=1\n' > /path/to/game/rontrace.cfg
-wine --bottle ron --workdir /path/to/game --wait-children \
-     /path/to/game/riseofnations_trace.exe -config check.ini -automation
-```
+Use the click-free pool described in [the oracle runbook](../../docs/ORACLE.md),
+“The click-free lanes are a pool”. It needs RonDriver's GUI session.
+The pool selects the install and profile and holds the lane lock through
+`tools/gamelog/winelaunch.sh`. WineHQ replaced CrossOver. The mouse queue
+retired in item 3485.
 
-Then the usual drive (`docs/ORACLE.md`, "Running a check: the recipe in one
-place"): Solo Game → Quick Battle → Start, play the frames wanted, quit
-through the in-game menu. The log flushes at every frame boundary, so a kill
-loses at most the current frame.
+1. Choose a fresh absolute output path. Pass the scenario and options to
+   `zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh <out> …`.
+2. Wait with `zsh tools/gamelog/waitrun.sh <viadriver-log>` using the log
+   path it prints. Check the receipt for the selected map and trace.
+3. [Read the trace](#reading-it) from that map's directory. The logger
+   flushes at frame boundaries, so interruption can lose the current frame.
 
-`rontrace.cfg`:
+### Coverage settings
 
-- `window=LO-HI` — sim-frames (inclusive) at whose start every function is
-  re-armed, giving a per-frame entered set for each. Outside the window the
-  arming is one-shot from attach, so the cumulative set is still complete;
-  each function's record carries the frame it was first entered on — so a
-  trace with no window cannot say which later frames a function ran
-  (`report.py frames` says which of its sources can).
-- `cover=0` — draws only, no coverage stubs. Fast; use it when the question
-  is only the stream. `cover=1` runs again on this machine since 2026-09-08
-  (`docs/ORACLE.md`, "Coverage is back"): the stubs write nothing after
-  attach and use no `popad`/`popfd`, the two things the falsifier showed
-  break another thread's mode switch under free Wine. Every function call
-  passes through its stub — a two-instruction fast path once the function
-  is recorded and no window is open — so a coverage run is slower than a
-  `cover=0` one; budget the frames.
-- `callwin=LO-HI` — sim-frames over which the **proxied** sites log a record
-  a call. Absent, nothing is patched and the run is byte-for-byte the
-  instrument every capture up to run54 used, so leaving it out is how an
-  earlier capture is reproduced.
+For the first four frames pass `--cover "cover=1 window=0-3"`. The
+runner writes each key on its own line in `rontrace.cfg`.
+
+- `cover=0` skips coverage stubs. Use it to follow the draw stream.
+- `cover=1` records each function's first entry. Every covered call pays
+  for a stub, with a two-instruction fast path after the first hit outside
+  a window. Coverage works under Wine again since 2026-09-08
+  (`docs/ORACLE.md`, “Coverage is back”).
+- `window=LO-HI` re-arms coverage at the start of each sim-frame in the
+  inclusive range. Outside it the cumulative record remains available.
+  `report.py frames` explains which sources can place later calls.
+- `callwin=LO-HI` selects the sim-frames to log at proxied sites. Use
+  `--callwin LO HI` to set the window explicitly. Without the config key
+  the DLL leaves those sites alone, as in captures through run54.
+
+### Build files
+
+`build.sh <install>` compiles `tracer.c` with Homebrew LLVM's clang,
+`llvm-dlltool` and the pinned toolchain's `rust-lld -flavor link`.
+`kernel32.def` lists the stdcall imports for `llvm-dlltool -k`.
+The freestanding 32-bit DLL uses kernel32 only, with no CRT or floats.
+
+- `stamp.py` records the DLL and source hashes after linking. Rebuild
+  after editing `tracer.c`, especially before running commands with `@`.
+- `funcs.py` reads `INDEX.tsv` and the executable with Capstone via `uv run`.
+  Each 52-byte coverage entry holds the displaced prologue and rel32
+  branch fixups. `rontrace.funcs.excluded.txt` explains each omission.
+- `patch_exe.py` adds a section with a copy of the import table and a
+  descriptor for `rontrace.dll` to `riseofnations_trace.exe`. The original
+  `riseofnations.exe` stays intact.
+
+The DLL traces both `Random::get` overloads, `MathUtilFuncSet::rand_real`,
+`Random::reseed` and `Game::do_frame`. At attach, coverage places a `jmp`
+at each included entry. Its stub records the hit and runs the displaced
+instructions without `int 3` exceptions or restores. The separate `wow64bop.c`,
+`.def` and `.sh` reproduce the Wine fault described in `docs/ORACLE.md`,
+“Coverage is back”. On Apple Silicon, a code write or `popad`/`popfd`
+during another thread's syscall broke its 32→64 switch. The stubs avoid both operations after attach.
+The C header comment lists each case and verdict.
 
 ## The call proxies
 
@@ -207,55 +204,228 @@ recorded, no-window fast path is a flag test, and inside a window frame the
 C callback runs once per function per frame. The draw hooks are plain jumps
 and cost nothing measurable.
 
+### Frame commands
+
+In a `.cmd` file, each `@` line runs at the start of its frame unless
+delayed with `@after`. For `@hold`, `until-frame` is inclusive.
+
+| Command | Effect | Trace record |
+| --- | --- | --- |
+| `@click`, `@rclick`, `@cursor` | Set the pinned cursor and optionally click | `INFO 21` pin, `INFO 20` per line |
+| `@key <vk>`, `@char <c>` | Send key down and up, or a character | `INFO 22` |
+| `@hold <vk> <until-frame>` | Keep the given key down | `INFO 31` per line, `INFO 32` first held answer each frame |
+| `@after <ms> <line>` | Run another `@` command after a wall-clock delay. Omit its leading `@`. | `I_AFTER` 24 at queue and execution |
+| `@dumpall` | Request a full logger block for this frame | `I_DUMPALL` 23 |
+| `@aim <cx> <cy>` | Aim the next `!` command at a land cell on this frame | `I_AIM` 33 |
+| `@logdetail <mode> <type> <level>` | Set one logging detail until changed | `I_LOGDETAIL` 34 includes the previous byte |
+
+**Input.** `click.h` uses `SysMessageHandler`. A click line or
+`cursor=X,Y` in `rontrace.cfg` enables the pin on the first frame. The
+vftable copies pin the renderer's cached cursor and drop mouse events
+from the window procedure. In item 3437, run1050 and run1051 matched
+run1032 and run1033 draw for draw.
+
+`key.h` calls `SysMessageHandler::OnKey` (+0xc) or `OnChar` (+0x10)
+directly through the shipped vftable. No cursor pin or modifier is sent.
+Before the press, `KeyMap::lookup` reads the action for the current mode,
+as in `on_key_down`. Bind a key in the staged profile with
+`unattended_capture.py --bindkey ACTION=VK`. In run1057 all
+three formation keys reached `process_form` (item 3442).
+
+The first `@hold` activates `hold.h`. It checks the USER32 `GetKeyState`
+import by name (IAT VA 0xac53e8) and returns 0x8000 during the span,
+delegating otherwise. Without `@hold` the slot stays untouched.
+`OnKey`, `Options::exec`, `do_formation`, `do_rotate` and
+`Console::execute_at_cursor` all read modifiers here (item 3502, parked 3442a).
+
+**Modal windows.** In solo play a menu or popup suspends `do_frame`.
+Only files with `@after` enable `K_LOOP` at `Game::loop@00591570`.
+The first `Game::loop` entry after `<ms>` runs `<line>`. In run1065 this
+reached Game Menu → Options → checkbox → OK → Return to Game (item 3445).
+
+**Dumps and console commands.** `@dumpall` sets `game_log.do_dump_all`
+(+0x54, VA 0xeb13b4) until the next frame starts. `begin_frame` and
+`end_frame` pass it to `full_dump`. The `dump_all` records include
+`HOTKEYGROUPS` and leader options unavailable through `[End Frame]`
+levels. In run1065 two requests
+covered `groupdata_frames` 700, 701, 712 and 713. The same window grew
+from 102.9 MB in run1063 to 224.9 MB, about 30 MB per full dump. The
+draws matched run864 under rngcmp (item 3445).
+
+With `no_mouse` set, `parse_cmd` leaves the cursor stale. `@aim` puts
+the cell centre (768 c + 384) in `ConsoleWin` `mouse_coord_x/y`
+(+0x518, +0x51c). `weather`, `river` and `road` read
+`div_3_table[coord >> 6] >> 2` (item 3871).
+
+For `say` outside the two dumps use mode 0 (`current_mode`,
+`[Misc Logging]`). The console's `loglevel` changes only row 3.
+`@logdetail` writes `game_log.details[mode][type]` at offset
+`0xc0 + 36·mode + type` in `game_log`, the byte read by
+`GameLog::check_accept@009309a0`. Use the `GameLogType` number for `type`,
+e.g. `GLOG_TERRAIN` 0x1c. In run1495 the log showed `TERRAIN` 40 on frame 620
+alone (item 3874).
+
+### Order commands
+
+`ISSUE_COMMANDS` in `tracer.c` pairs 30 plain names with byte counts by
+`issue_guard.h` index. `issue_command` accepts 12 aliases with one
+modifier each. The trailing space is required. Keep names in `tracer.c`
+so `stamp.py` detects changes.
+
+`issue_guard.h` checks each `CommandManager::issue_*` prologue. Under
+`cover=1` it accepts the saved bytes only if the `jmp` targets the entry's
+own stub. Before item 934, run314 refused all six orders with code 2.
+`rondata::blind` runs `issue_guard_test.c`.
+
+Plain orders use QUEUE_NEW (2) where a queue byte applies.
+`tools/explore/test_issue_queue.py` checks the parser and runs
+`queue_test.c` against `queue.h`.
+
+- `@buildadd` and `@attackadd` append `@build` and `@attack` with
+  QUEUE_LAST (1). See `Options::picked_spot@00721c40:527` for a site
+  and `Console::execute_at_cursor`'s `local_3c` for an attack. In item 3448,
+  run1069 queued a second site and run1070 queued an attack after
+  `Group::action_gather`'s group move.
+- `@formadd` and `@patroladd` append `@form` and `@patrol`.
+  `issue_form@00941580` and `issue_patrol@00941800` take QUEUE_LAST as the final byte.
+  `Group::action_form` skips insertion and appends a move to `get_loc_to`,
+  the leader's newest destination, with `0x04` clear (item 3932).
+- `@repairins` inserts at QUEUE_FIRST (0, item 3504).
+  `@gatherpointadd` sets a separate append flag.
+
 ## Reading it
 
 ```sh
-tools/trace/report.py game/rontrace.log summary
-tools/trace/report.py game/rontrace.log draws 0          # every draw of sim-frame 0, named
-tools/trace/report.py game/rontrace.log sites setup 0 1  # folded by site, with counts
-tools/trace/report.py game/rontrace.log coverage 0 1 2 3 # functions entered per frame
-tools/trace/report.py game/rontrace.log calls 1477       # the proxied calls of one frame
-tools/trace/report.py game/rontrace.log functions        # every function, first frame
-tools/trace/report.py game/rontrace.log when Guy::init_real 2   # frames with >= 2 units born
-tools/trace/report.py game/rontrace.log blind docs/ [more logs...]
+python3 tools/trace/report.py game/rontrace.log summary
+python3 tools/trace/report.py game/rontrace.log draws 0          # every draw of sim-frame 0, named
+python3 tools/trace/report.py game/rontrace.log sites setup 0 1  # folded by site, with counts
+python3 tools/trace/report.py game/rontrace.log coverage 0 1 2 3 # functions entered per frame
+python3 tools/trace/report.py game/rontrace.log calls 1477       # the proxied calls of one frame
+python3 tools/trace/report.py game/rontrace.log functions        # every function, first frame
+python3 tools/trace/report.py game/rontrace.log when Guy::init_real 2   # frames with >= 2 matching draws
+python3 tools/trace/report.py game/rontrace.log blind docs/  # append more log paths as needed
 ```
 
-There is a **second reader** since 2026-08-26, in Rust:
-`rondata::trace` parses the same file, and `rondata --trace <log>` prints
-the per-frame fold by site. It exists so a `#[test]` can assert a
-mechanic's draw *sequence* against the original's without shelling out
-(`docs/SYNC.md` §5, `docs/SCOUT.md` §12). It cannot name an address —
-that needs `INDEX.tsv`, which is outside the repo — so `report.py` stays
-the reader for anything a human is reading.
+For a large or compressed log, cut an inclusive frame window first.
+Use a fresh output directory. `cut.py` streams `rontrace.log` or
+`rontrace.log.zst` and links `rontrace.funcs` when available.
 
-`when` is the verb for **dating an event across a whole run**, and it is
-cheaper than any capture — `when 'Guy::init_real<Unit::init<Objects::init_unit'`
-lists every frame on which something was created. Two things about it were
-measured against dumps rather than assumed, and both cost a capture to learn
-(`docs/ORACLE.md`, run77 and run78):
+```sh
+python3 tools/trace/cut.py TAKE_DIR 614 616 OUT_DIR
+python3 tools/trace/report.py OUT_DIR/rontrace.log draws 614-616
+```
 
-- **Give it the chain, not the site.** `Guy::init_real` alone fires three
-  times on Great Lakes 6736, where no object count moves at all — an
-  existing unit's guy being re-initialised. The two callers are what make
-  the count mean a birth.
-- **It counts guys, not units.** One draw at Great Lakes 6762 is one unit;
-  three draws at East Indies 15782 are *also* one unit, with three models.
-  So a count of three is a three-Archer squad on one map and a single unit
-  on the other. The verb dates a birth; only a dump counts one.
+- `summary` lists record counts. `sites` groups draws by caller.
+  `coverage` lists entries by frame and `functions` lists first entries.
+- `draws` recovers `Random::get` results from the pre-step seed by
+  advancing the LCG once and applying the draw's scaling.
+- `frames NAME|ADDR` (item 3973) identifies the evidence for each frame.
+  Coverage gives **first entry only** outside `window=` and every entered
+  frame inside. Hooks and proxies record every call while enabled. A draw
+  site or caller on the ebp chain gives a lower bound. For a function
+  with only a coverage stub and no draws, request a window. None of 196
+  `cover=1` configs in `~/ron-golden` and `~/ron-data` on 2026-11-07 set
+  one (run1542b header `-1..-2`).
+- `refs` reads the executable (`report.py <exe> refs - < addresses`). It lists
+  `rel32`, `rel8` and embedded addresses, checks jump sites against
+  llvm-objdump and reports `dead` when none exist (item 940).
 
-Grep the trace before booking a run — and then check what the number means.
+**Dating births.** Use `when` with a caller chain.
+`when 'Guy::init_real<Unit::init<Objects::init_unit'`
+lists candidate frames. Include the callers. On Great Lakes 6736,
+`Guy::init_real` alone fires three times when an existing unit's guy
+is re-initialised. The count is guys. One draw on Great Lakes 6762
+and three draws on East Indies 15782 each correspond to **one unit**.
+Confirm unit counts against the dump (`docs/ORACLE.md`, run77 and run78).
 
-`blind` collects every `name@00xxxxxx` the documents cite, and lists the
-ones no given trace entered. A cited function that no run has driven is a
-claim with no behavioural check behind it — the list is the queue for the
-next checks, not a verdict on the reading.
+**Checking evidence.** `blind` lists cited `name@00xxxxxx` entries that
+no supplied trace entered. Use these to plan behavioural checks.
+The Rust reader `rondata::trace` (2026-08-26) checks draw sequences in
+`#[test]` and `rondata --trace <log>` prints per-frame counts by site
+(`docs/SYNC.md` §5, `docs/SCOUT.md` §12). Use `report.py` with the
+external `INDEX.tsv` for address names.
 
-Frames are the original's `Game::frame` read at `do_frame` entry — sim-frames
-as `docs/SYNC.md` counts them, not the log's `FRAME n` labels (which are
-one ahead; `docs/ORACLE.md`, "The frame label, settled"). Records before the
-first frame are the setup path (`setup`, frame −1). Every FRAME record also
-carries `game_random`'s word at that moment, which is how a trace is aligned
-with a dump's checksum trace (`tools/gamelog/rngtrace.py`).
+**Matching frames.** `Game::frame` at `do_frame` entry is the sim-frame
+in `docs/SYNC.md`. Log labels `FRAME n` are one ahead (`docs/ORACLE.md`,
+“The frame label, settled”). Use `setup` for frame −1. Each FRAME
+record contains the `game_random` word that `tools/gamelog/rngtrace.py`
+uses to align the dump's checksum trace.
+
+### Checksums and ranges
+
+Set `RON_CHECKSUMS` with `--tracer-def RON_CHECKSUMS` to enable `checksums.h` (step H, item 4214).
+The hook at `SyncLogger::logToMemory<unsigned_long_&>@00463930` takes
+entry esp in place of arg0 and keeps returns inside
+`CheckSums::check_all@00936560`. The `line` argument identifies 15 checksums
+(0x1a units through 0x60 `script_run_time`) and 99 `total`. A frame or
+value change writes four `K_CSUM` (13) records. `I_CSUM` (35) counts sets
+and torn sets at detach. Trace frame `f` maps to logger block `f + 1`'s end
+(run1577, 15/15 against records 3201 and 3202).
+
+Add `RON_RANGES` for `rontrace.ranges` beside the executable (`ranges.h`,
+step R, item 4248). `RNG_MASK` defaults to lines 0–7, units through leaders.
+`RNG_FROM=<frame>` skips earlier sets. State S uses frame S − 1, so
+start at S − 4 to investigate a difference at S (`docs/DECISIONS.md` entry 173 §4).
+`RON_RANGES_CAP_MB` defaults to 20,480. In run1597, 24,000 frames used
+5.7 GB (`docs/CHECKSUM.md` §25).
+
+`check_all` opens a set. `CheckSum::walk_function@00936ff0` and zlib's
+`adler32@005089d0` from `check_groups` pass entry esp to collect each
+range's site, start, length and bytes. The checksum hook writes due sets.
+`I_RNG` (36) reports at detach. `ranges.py` supports `summary`, `check`,
+`slice` (packet `stream.tsv` and `values.tsv`) and `compare`. Rust readers
+are `rondata::trace::checksums` and `rondata::trace::ranges`.
+`rondata::blind` runs `checksums_test.c` and `ranges_test.c`.
+
+### Optional probes
+
+**Rendering.** `RON_CARD_PROBE` in `card.h` records `K_CARD` (40) over
+`RON_CARD_LO..RON_CARD_HI` (3260–3300) for `RON_CARD_PASSES` passes.
+`rondata::trace::card` reads each draw's `RenderState`, four constant
+buffers, `mShaderOptions`, card arrays, executable frames and both texture
+names (item 4165, run1566b).
+
+At the first `do_frame` the probe resolves `d3dgl.dll` and checks prologues
+for both `D3D11GLSys::render` sites, `begin_drawing` and `end_drawing`,
+and `D3D11GLGraphicCard::get_internal_stream` and `release_internal_stream`.
+Streamed vertices are dumped at release.
+
+- `RON_CARD_STREAMS` keeps the drawn buffer range, indices and unbound
+  draws' arrays (records 14–19, item 4386, run1681).
+- `RON_CARD_POST` adds `D3D11ToneMapper::do_run`, `do_blur`, `do_blend`,
+  `D3D11AntiAlias::run` and `D3D11GLSys::flip` during a logged pass.
+  `CopyResource` and `Map` read staging textures into `post-NN.raw` beside
+  the executable. Records 20–21 cover HDR, tone mapping, bloom ping and
+  pong, pre-FXAA and presentation (item 4393, run1688).
+
+**Dump timing.** Use `--dumptime N[,MASK]` or set `dumptime=1` in
+`rontrace.cfg` for every frame, `2` for even frames (same stubs on odd
+frames, clock off). `dumpsites=MASK` selects sites in hex. Without timing
+enabled no timing stubs are installed. `dumptime.py <rontrace.log> [<gamelog>]`
+prints the breakdown (item 3483).
+
+`dumptime.h` uses code stubs, swapped import pointers, a shadow return
+stack and `rdtsc` timestamps, with QPC once per frame. `I_DUMPCLOCK` 25
+times the frame, `I_DUMPTIME` 26 and `I_DUMPEXCL` 27 time each site,
+`I_DUMPSITE` 28 lists sites at attach and `I_DUMPCAL` 29 measures overhead.
+The runner defaults to `--console-log 0` (`AllowLogs_ToConsole=0` in
+rise.ini). Set `1` to restore `Log::say`'s `OutputDebugStringW` mirror,
+which took 95% of a dumped frame (item 3497, run1101 and run1101k).
+
+### Large files
+
+`tools/gamelog/filerun.py` runs `split.py` at filing (DECISIONS 149 §1).
+Above two billion bytes it splits `rontrace.ranges` into gigabyte pieces
+with suffixes `.1`, `.2`, … after the first. `afsctool` skips files at
+2^31 bytes. The script compresses `.part` files and verifies the combined
+length and SHA-256 before renaming. Both range readers open them as one.
+
+- `--check` prints length and digest. `--join` restores a single file.
+- `--archive` processes records under `~/ron-golden`.
+- `--dumps` applies the same rule to text dumps in `Logs` and the takes.
+  The first piece keeps the dump name. Aliases link to the same pieces.
+  `rondata::capture` and `tools/rubric_states.py` read them together
+  (item 5034, `tools/explore/test_split.py`).
 
 ## Log format
 

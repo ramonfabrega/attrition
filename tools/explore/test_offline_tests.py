@@ -22,6 +22,14 @@ spec.loader.exec_module(offline)
 
 
 class EverySuiteIsRunOrNamed(unittest.TestCase):
+    def test_each_suite_name_selects_one_file(self):
+        # Other suites can change sys.path before this worker imports a name.
+        tools = ROOT / 'tools'
+        for name in offline.SUITES:
+            paths = [d / f'{name}.py' for d in (tools, tools / 'explore', tools / 'viewer')]
+            matches = [p for p in paths if p.is_file()]
+            self.assertEqual(len(matches), 1, (name, matches))
+
     def test_every_explore_suite_is_run_or_named(self):
         here = {p.stem for p in (ROOT / 'tools/explore').glob('test_*.py')}
         run = set(offline.SUITES)

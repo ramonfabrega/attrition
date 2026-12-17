@@ -1044,6 +1044,84 @@ static int issue_verb(const u16 **t, const char *verb) {
     return 1;
 }
 
+/* The index is the verb in issue_guard.h. The space is part of the
+ * spelling, so "move " cannot consume the start of "moveadd ". */
+static const struct {
+    const char *name;
+    u32 size;
+} ISSUE_COMMANDS[] = {
+    [0]  = {"move ",            0x16},
+    [1]  = {"patrol ",          0x0a},
+    [2]  = {"guard ",           0x0d},
+    [3]  = {"follow ",          0x0d},
+    [4]  = {"garrison ",        0x0d},
+    [5]  = {"eject ",           0x11},
+    [6]  = {"form ",            0x0d},
+    [7]  = {"attack ",          0x11},
+    [8]  = {"amove ",           0x16},
+    [9]  = {"explore ",         0x16},
+    [10] = {"flee ",            0x16},
+    [11] = {"flight ",          0x19},
+    [12] = {"strike ",          0x19},
+    [13] = {"build ",           0x19},
+    [14] = {"spell ",           0x15},
+    [15] = {"settransport ",    0x05},
+    [16] = {"repair ",          0x11},
+    [17] = {"buildmask ",       0x09},
+    [18] = {"queueup ",         0x09},
+    [19] = {"unqueue ",         0x0f},
+    [20] = {"gatherpoint ",     0x11},
+    [21] = {"launchpatrol ",    0x19},
+    [22] = {"launchpatrolall ", 0x19},
+    [23] = {"launchstrike ",    0x19},
+    [24] = {"alarm ",           0x01},
+    [25] = {"gather ",          0x09},
+    [26] = {"stance ",          0x05},
+    [27] = {"attackground ",    0x0a},
+    [28] = {"comeout ",         0x0b},
+    [29] = {"unqueueunit ",     0x0f},
+};
+
+_Static_assert(sizeof ISSUE_COMMANDS / sizeof ISSUE_COMMANDS[0] == ISSUE_VERBS, "missing issuer spelling");
+
+enum IssueModifier { ISSUE_PLAIN, ISSUE_ADD, ISSUE_INSERT, ISSUE_CTRL, ISSUE_ALT, ISSUE_MOVE };
+
+/* Each alternate spelling shares the plain verb's size and changes one
+ * argument. Only these combinations are valid. The queue byte is last
+ * for patrol and form (item 3932), and also changes on attack and build
+ * (item 3448). Repair inserts at the front (item 3504, queue.h).
+ * Gather points use add_to_end instead of a queue byte (item 955). */
+static i32 issue_command(const u16 **t, enum IssueModifier *modifier) {
+    static const struct {
+        const char *name;
+        i32 verb;
+        enum IssueModifier modifier;
+    } aliases[] = {
+        {"moveadd ",           0, ISSUE_ADD},
+        {"patroladd ",         1, ISSUE_ADD},
+        {"formadd ",           6, ISSUE_ADD},
+        {"attackadd ",         7, ISSUE_ADD},
+        {"buildadd ",         13, ISSUE_ADD},
+        {"repairins ",        16, ISSUE_INSERT},
+        {"gatherpointadd ",   20, ISSUE_ADD},
+        {"launchpatrolctrl ", 21, ISSUE_CTRL},
+        {"launchpatrolalt ",  21, ISSUE_ALT},
+        {"launchstrikectrl ", 23, ISSUE_CTRL},
+        {"launchstrikealt ",  23, ISSUE_ALT},
+        {"launchmove ",       23, ISSUE_MOVE},
+    };
+    *modifier = ISSUE_PLAIN;
+    for (i32 verb = 0; verb < ISSUE_VERBS; verb++)
+        if (issue_verb(t, ISSUE_COMMANDS[verb].name)) return verb;
+    for (u32 i = 0; i < sizeof aliases / sizeof aliases[0]; i++) {
+        if (issue_verb(t, aliases[i].name)) {
+            *modifier = aliases[i].modifier;
+            return aliases[i].verb;
+        }
+    }
+    return -1;
+}
+
 void *memcpy(void *d, const void *s, unsigned n);
 /* `hover.h`'s state: the key, a click line has moved the pin, the records. */
 static i32 g_hover_want, g_hover_moved, g_hover_frame = -1;
@@ -1336,75 +1414,9 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
         group_out_line(frame, idx, t, RVA_GROUPOUT_ISSUE_DISBAND, GDISBAND_PROLOGUE, before, pkg_size);
         return;
     }
-    /* 0 `move`, 1 `patrol`, 2 `guard`, 3 `follow`, 4 `garrison`, 5
-     * `eject`, 6 `form`, 7 `attack`, 8 `amove`, 9 `explore`, 10 `flee`,
-     * 11 `flight`, 12 `strike`, 13 `build`, 14 `spell`, 15
-     * `settransport`, 16 `repair`, 17 `buildmask`, 18 `queueup`, 19
-     * `unqueue`, 20 `gatherpoint`, 21 `launchpatrol`, 22 `launchpatrolall`,
-     * 23 `launchstrike`, 24 `alarm`, 25 `gather`, 26 `stance`, 27
-     * `attackground`, 28 `comeout`, 29 `unqueueunit`:
-     * the issuer and its prologue (`issue_guard.h`)
-     * and its command's size. A guard's two numbers are the charge's `ox`
-     * and `whom`, a follow's the leader's, a garrison's the building's, an
-     * attack's and a repair's the target's, a form's the formation and
-     * the rotation; an eject has none. `@gatherpointadd` is verb 20 with
-     * `add_to_end` 1 (item 955), the shift-click that appends a point. */
-    i32 gather_add = 0, launch_ctrl = 0, launch_alt = 0, launch_move = 0, move_add = 0;
-    /* `@attackadd` and `@buildadd` (item 3448): verbs 7 and 13 at QUEUE_LAST,
-     * the shift-click's queue (`Options::picked_spot@00721c40:527` for a
-     * site, `Console::execute_at_cursor`'s `local_3c` for an attack). */
-    i32 queue_add = 0;
-    /* `@repairins` (item 3504): verb 16 at QUEUE_FIRST, the insert
-     * `Group::action_swarm_around@0070fbe0:95-108` runs (`queue.h`). */
-    i32 queue_first = 0;
-    /* `@patroladd` and `@formadd` (item 3932): verbs 1 and 6 at QUEUE_LAST,
-     * the shift-click's queue; `issue_patrol@00941800` and
-     * `issue_form@00941580` take the byte last, and `Group::action_form`'s
-     * QUEUE_LAST arm skips the insert and appends its move with bit 4 clear. */
-    i32 shift_add = 0;
-    i32 verb = issue_verb(&t, "move ")       ? 0
-               : issue_verb(&t, "moveadd ")  ? (move_add = 1, 0)
-               : issue_verb(&t, "patrol ")   ? 1
-               : issue_verb(&t, "patroladd ") ? (shift_add = 1, 1)
-               : issue_verb(&t, "guard ")    ? 2
-               : issue_verb(&t, "follow ")   ? 3
-               : issue_verb(&t, "garrison ") ? 4
-               : issue_verb(&t, "eject ")    ? 5
-               : issue_verb(&t, "form ")     ? 6
-               : issue_verb(&t, "formadd ")  ? (shift_add = 1, 6)
-               : issue_verb(&t, "attack ")   ? 7
-               : issue_verb(&t, "attackadd ") ? (queue_add = 1, 7)
-               : issue_verb(&t, "amove ")    ? 8
-               : issue_verb(&t, "explore ")  ? 9
-               : issue_verb(&t, "flee ")     ? 10
-               : issue_verb(&t, "flight ")   ? 11
-               : issue_verb(&t, "strike ")   ? 12
-               : issue_verb(&t, "build ")    ? 13
-               : issue_verb(&t, "buildadd ") ? (queue_add = 1, 13)
-               : issue_verb(&t, "spell ")    ? 14
-               : issue_verb(&t, "settransport ") ? 15
-               : issue_verb(&t, "repair ")   ? 16
-               : issue_verb(&t, "repairins ") ? (queue_first = 1, 16)
-               : issue_verb(&t, "buildmask ") ? 17
-               : issue_verb(&t, "queueup ")  ? 18
-               : issue_verb(&t, "unqueueunit ") ? 29
-               : issue_verb(&t, "unqueue ")  ? 19
-               : issue_verb(&t, "gatherpointadd ") ? (gather_add = 1, 20)
-               : issue_verb(&t, "gatherpoint ") ? 20
-               : issue_verb(&t, "launchpatrolall ") ? 22
-               : issue_verb(&t, "launchpatrolctrl ") ? (launch_ctrl = 1, 21)
-               : issue_verb(&t, "launchpatrolalt ") ? (launch_alt = 1, 21)
-               : issue_verb(&t, "launchpatrol ") ? 21
-               : issue_verb(&t, "launchstrikectrl ") ? (launch_ctrl = 1, 23)
-               : issue_verb(&t, "launchstrikealt ") ? (launch_alt = 1, 23)
-               : issue_verb(&t, "launchstrike ") ? 23
-               : issue_verb(&t, "launchmove ") ? (launch_move = 1, 23)
-               : issue_verb(&t, "alarm ")    ? 24
-               : issue_verb(&t, "gather ")   ? 25
-               : issue_verb(&t, "stance ")   ? 26
-               : issue_verb(&t, "attackground ") ? 27
-               : issue_verb(&t, "comeout ")  ? 28
-                                             : -1;
+    enum IssueModifier modifier;
+    i32 verb = issue_command(&t, &modifier);
+    i32 queued = issue_queue(modifier == ISSUE_ADD, modifier == ISSUE_INSERT);
     if (verb < 0) { emit(K_INFO, I_ISSUE, (u32)frame, idx | ((u32)(5) << 16), before, before, 0); return; }
     i32 who, x = 0, y = 0, type = 0, ox = 0, whom = 0, ids[ISSUE_MAX];
     u32 n = 0;
@@ -1436,26 +1448,7 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
     /* 8, 9 and 10 are issue_move_to with another `orders` byte. */
     i32 move_kind = verb == 8 ? 2 : verb == 9 ? 3 : verb == 10 ? 4 : 1;
     u32 rva = ISSUER_RVA[verb];
-    u32 size = verb == 29  ? 0x0f
-               : verb == 28  ? 0x0b
-               : verb == 27  ? 0x0a
-               : verb == 26  ? 0x05
-               : verb == 25  ? 0x09
-               : verb == 24  ? 0x01
-               : verb >= 21  ? 0x19
-               : verb == 20  ? 0x11
-               : verb == 19  ? 0x0f
-               : verb >= 17  ? 0x09
-               : verb == 16  ? 0x11
-               : verb == 15  ? 0x05
-               : verb == 14  ? 0x15
-               : verb >= 11 ? 0x19
-               : verb >= 8 ? 0x16
-               : verb == 7 ? 0x11
-               : verb == 5 ? 0x11
-               : verb >= 2 ? 0x0d
-               : verb      ? 0x0a
-                           : 0x16; /* 6 is 0x0d */
+    u32 size = ISSUE_COMMANDS[verb].size;
     /* Under `cover=1` the issuer's entry is `arm_all`'s jmp to its stub,
      * and the guard reads the displaced bytes from the table's copy
      * (`issue_guard.h`). */
@@ -1539,16 +1532,20 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
          * 976); ctrl or alt 1 for the `ctrl`/`alt` spellings, and MOVE_TO
          * for `@launchmove` (item 1009). */
         typedef void(__thiscall *launch_fn)(void *, void *, i32, i32, i32, i32, i32, i32);
+        i32 order;
+        if (verb == 23)
+            order = modifier == ISSUE_MOVE ? 1 : 10;
+        else
+            order = verb == 22 ? QUEUE_LAST : QUEUE_NEW;
         ((launch_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y,
-                                    verb == 23 ? (launch_move ? 1 : 10) : verb == 22 ? 1 : 2, verb == 22,
-                                    launch_ctrl, launch_alt);
+                                    order, verb == 22, modifier == ISSUE_CTRL, modifier == ISSUE_ALT);
     } else if (verb == 20) {
-        /* issue_gather_point(group, x, y, action, add_to_end 0): a
+        /* issue_gather_point(group, x, y, action, add_to_end): a
          * right-click with a selection of buildings, or the Clear
-         * button's −1, −1, 0, 0. */
+         * button's −1, −1, 0, 0. `@gatherpointadd` appends (item 955). */
         typedef void(__thiscall *gather_point_fn)(void *, void *, i32, i32, i32, i32);
         ((gather_point_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y,
-                                          type, gather_add);
+                                          type, modifier == ISSUE_ADD);
     } else if (verb == 19) {
         /* issue_unqueue(b, p) once per building: the cancel on a
          * selection of buildings, no group. */
@@ -1570,7 +1567,7 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
          * right-click on a damaged friendly building; QUEUE_FIRST 0 for
          * `@repairins`. */
         typedef void(__thiscall *swarm_fn)(void *, void *, i32, i32, i32, i32);
-        ((swarm_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, issue_queue(0, queue_first), 13);
+        ((swarm_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, queued, 13);
     } else if (verb == 15) {
         /* issue_set_transport(group, flag): the transport button's
          * toggle, or OPTION_DISEMBARK's 1. */
@@ -1587,7 +1584,7 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
          * an unmodified drop with no drag; QUEUE_LAST 1 for `@buildadd`. */
         typedef void(__thiscall *build_fn)(void *, void *, i32, i32, i32, i32, i32, i32);
         ((build_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, x, y,
-                                   type, queue_add ? 1 : 2);
+                                   type, queued);
     } else if (verb >= 11) {
         /* issue_flight(group, ox, whom, orders, shift 0, ctrl 0, alt 0):
          * MOVE_TO (1) for `@flight`, ATTACK (10) for `@strike`. */
@@ -1604,7 +1601,7 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
          * right-click on an enemy; QUEUE_LAST 1 for `@attackadd`. */
         typedef void(__thiscall *attack_fn)(void *, void *, i32, i32, i32, i32);
         ((attack_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, 0,
-                                    queue_add ? 1 : 2);
+                                    queued);
     } else if (verb && verb < 8) {
         /* issue_patrol(group, x, y, queue), issue_guard(group, ox, whom,
          * queue), issue_follow(group, ox, whom, queue) and
@@ -1613,14 +1610,14 @@ static void issue_line(i32 frame, u32 idx, const u16 *text) {
          * `@patroladd` and `@formadd` pass QUEUE_LAST. */
         typedef void(__thiscall *patrol_fn)(void *, void *, i32, i32, i32);
         ((patrol_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y,
-                                    issue_queue(shift_add, 0));
+                                    queued);
     } else {
         typedef void(__thiscall *issue_fn)(void *, void *, i32, i32, i32, i32, i32, i32, i32, i32, i32);
         /* `@move` passes MOVE_TO (1), `@amove` ATTACK_TO (2), `@explore`
          * EXPLORE_TO (3), `@flee` FLEE_TO (4). `@moveadd` is `@move` at
          * QUEUE_LAST (1), what `WorldMap::on_right_up@008c7050:88` takes
          * with shift held (item 2131). */
-        ((issue_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, move_add ? 1 : 2,
+        ((issue_fn)(g_base + rva))((void *)(g_base + RVA_COMMAND_MANAGER), g_groupout, x, y, queued,
                                    0, 0, move_kind, -1, -1, 0);
     }
     u32 after = *pkg_size;

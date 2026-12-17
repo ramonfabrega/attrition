@@ -5,8 +5,14 @@ every call, and 2460's loop over two hundred frames ran out the foreground
 limit. A window is one argument, `lo-hi`, read in one pass.
 """
 import importlib.util
+import io
 import os
+import struct
+import subprocess
+import sys
+import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -19,7 +25,6 @@ class FrameArguments(unittest.TestCase):
     def test_a_cold_log_names_its_thaw(self):
         # A take's log goes cold at its booking (DECISIONS 186 §2), and this
         # tool reads draws and coverage, which a sums file does not keep.
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / 'rontrace.log'
             (Path(d) / 'rontrace.log.zst').write_bytes(b'')
@@ -34,6 +39,16 @@ class FrameArguments(unittest.TestCase):
         self.assertEqual(report.frame_args(['4859-4859']), {4859})
         with self.assertRaises(ValueError):
             report.frame_args(['9-7'])
+
+    def test_address_sort_preserves_alias_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'INDEX.tsv'
+            path.write_text('00500000\tz\n00400000\tentry\n00500000\ta\tmore\n')
+            index = report.Index(path)
+        self.assertEqual(index.addrs, [0x400000, 0x500000, 0x500000])
+        self.assertEqual(index.names, ['entry', 'z', 'a'])
+        self.assertEqual(index.by_addr[0x500000], 'a')
+        self.assertEqual(index.name(0x500001), 'a+0x1')
 
 
 def frame(f):
@@ -58,6 +73,58 @@ STARTS = [0x500000, 0x500100, 0x500200]
 
 def start_of(va):
     return max((a for a in STARTS if a <= va), default=None)
+
+
+class TraceWindow(unittest.TestCase):
+    def test_signed_window_and_unsigned_records_ignore_partial_tail(self):
+        header = struct.pack('<6Iii', 0x544E4F52, 1, 0x400000, 0x1000, 0, 3, -1, -2)
+        records = [hit(0x500000, -1), frame(0)]
+        data = header + b''.join(struct.pack('<8I', *r) for r in records)
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'rontrace.log'
+            for tail in (b'', b'x', bytes(31)):
+                log.write_bytes(data + tail)
+                self.assertEqual(report.read_log(log), (head(), records))
+
+    def test_cut_keeps_setup_and_both_window_edges(self):
+        header = struct.pack('<8I', 0x544E4F52, 1, 0x400000, 0, 0, 0, 0xFFFFFFFF, 0xFFFFFFFE)
+        records = [struct.pack('<8I', *hit(0x500000 + i, f))
+                   for i, f in enumerate((-2, -1, 0, 1, 1, 2))]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'cut'
+            (Path(d) / 'rontrace.log').write_bytes(header + b''.join(records))
+            subprocess.run([sys.executable, ROOT / 'tools/trace/cut.py', d, '-1', '1', out],
+                           check=True, stdout=subprocess.PIPE)
+            self.assertEqual((out / 'rontrace.log').read_bytes(), header + b''.join(records[1:5]))
+
+
+class CallReport(unittest.TestCase):
+    def test_mismatched_return_leaves_the_inner_call_open(self):
+        records = [
+            (8, 90, 0xFFFFFFFF, 0, 0, 0, 0, 1),
+            (7, 91, 0xAB, 1, 2, 3, 4, 2),
+            (7, 92, 0xCD, 5, 6, 7, 8, 3),
+            (8, 91, 99, 0, 0, 0, 0, 3),
+            (8, 92, 1, 0, 0, 0, 0xFFFFFFFF, 4),
+            (8, 91, 2, 0, 0, 0, 0xFFFFFFFF, 5),
+        ]
+        with redirect_stdout(io.StringIO()) as out:
+            report.print_calls(records, {1, 2, 3, 4})
+        self.assertEqual(out.getvalue().splitlines(), [
+            'f1     site90 = -1  (no matching CALL)',
+            'f3       site92  this=0xcd = 1',
+            'f2     site91  this=0xab [1, 2, 3, 4] = ?',
+        ])
+
+    def test_output_byte_is_not_the_eighth_argument(self):
+        records = [
+            (5, 12, 0x282540, 0, 0, 9, 0, 0),
+            (7, 9, 0xAB, 1, 2, 3, 4, 1),
+            (8, 9, 1, 5, 6, 7, 8, 1),
+        ]
+        with redirect_stdout(io.StringIO()) as out:
+            report.print_calls(records, {1})
+        self.assertIn('hit_x*=6  hit_y*=7  nocoll=? = 1  out 8', out.getvalue())
 
 
 class FramesAFunctionRan(unittest.TestCase):
@@ -89,10 +156,6 @@ class FramesAFunctionRan(unittest.TestCase):
         self.assertEqual(dict(got['chain']), {1: 1, 2: 1})
 
     def test_the_verb_says_what_a_frame_list_cannot_hold(self):
-        import struct
-        import subprocess
-        import sys
-        import tempfile
         recs = [frame(0), hit(0x500100, 0), draw(0x500120, 0), frame(1), draw(0x500130, 1), frame(2)]
         h = head()
         with tempfile.TemporaryDirectory() as d:
@@ -130,8 +193,6 @@ class FramesOnACoverTrace(unittest.TestCase):
                           'indexing the trace peaks past the offline step\'s 1024 MiB cap')
 
     def run_frames(self, name):
-        import subprocess
-        import sys
         return subprocess.run([sys.executable, str(ROOT / 'tools/trace/report.py'), str(GOLDEN),
                                'frames', name], capture_output=True, text=True, check=True).stdout
 

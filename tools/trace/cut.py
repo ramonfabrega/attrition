@@ -6,7 +6,7 @@
 
 `report.py` loads a whole log as tuples, so an 8 GB take's log is too large
 for it. The log is 32-byte records after a 32-byte header, and a record's
-word 7 is its frame; records run in frame order. This writes `OUT_DIR/
+last word is its signed frame. Records run in frame order. This writes `OUT_DIR/
 rontrace.log`, the header and every record whose frame falls in `LO..=HI`,
 and links the take's `rontrace.funcs` beside it, so `report.py
 OUT_DIR/rontrace.log draws …` reads the window at once.
@@ -21,8 +21,7 @@ import subprocess
 import sys
 
 
-def s32(u):
-    return u - (1 << 32) if u >= (1 << 31) else u
+RECORD_BYTES = 32
 
 
 def records(take):
@@ -43,16 +42,13 @@ def records(take):
         p.wait()
 
 
-def chunks(f, size=32 << 16):
+def chunks(f, size=RECORD_BYTES << 16):
     tail = b""
-    while True:
-        buf = f.read(size)
-        if not buf:
-            return
-        buf = tail + buf
-        whole = len(buf) - len(buf) % 32
-        for i in range(0, whole, 32):
-            yield buf[i:i + 32]
+    while block := f.read(size):
+        buf = tail + block
+        whole = len(buf) - len(buf) % RECORD_BYTES
+        for i in range(0, whole, RECORD_BYTES):
+            yield buf[i:i + RECORD_BYTES]
         tail = buf[whole:]
 
 
@@ -69,10 +65,10 @@ def main():
     with open(os.path.join(out, "rontrace.log"), "wb") as w:
         w.write(head)
         for rec in it:
-            f = s32(struct.unpack_from("<I", rec, 28)[0])
-            if f > hi:
+            frame = struct.unpack_from("<i", rec, -4)[0]
+            if frame > hi:
                 break
-            if f >= lo:
+            if frame >= lo:
                 w.write(rec)
                 kept += 1
     funcs = os.path.join(take, "rontrace.funcs")
