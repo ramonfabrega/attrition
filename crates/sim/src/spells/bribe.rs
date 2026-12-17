@@ -139,13 +139,6 @@ impl Sim {
         let (idle_latch, cant_reach, attacking) = (old.idle_latch, old.cant_reach, old.attacking);
         let (on_map, at, active, body) = (old.on_map, old.pos, old.open(), old.movement.body.pos);
         let guys: Vec<_> = old.guys.iter().map(|g| (g.stopped, g.turret)).collect();
-        if std::env::var_os("RON_PROBE_5316").is_some() {
-            eprintln!(
-                "P5316 copy_figure frame {} old {}/{} ty {} pos {:?} body {:?} active {active} on_map {on_map} z {:?} -> new {}/{}",
-                self.frame, old.owner, old.index, old.type_index, at, old.movement.body,
-                self.guy_stored_z(o, 0), self.units[m].owner, self.units[m].index
-            );
-        }
         let n = &mut self.units[m];
         n.health = n.max_health - damage;
         // **A copy past its hits is open all the same** (item 5247,
