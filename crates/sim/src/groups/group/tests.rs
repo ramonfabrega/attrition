@@ -7014,3 +7014,42 @@ fn of_two_armies_listing_a_unit_on_one_slot_the_linked_one_holds_the_record() {
     assert_eq!(g.army, Some(new), "the equal push is the record's army");
     assert_eq!(s.units[a].group_ptr, Some(p));
 }
+
+/// **Of two armies on one slot, the unit's army is the linked one** (item
+/// 5328, `docs/RECGAME.md` §176): `Object::get_army@00649d70` reads the
+/// `army` of the one record on the unit's `+0x80`, which the linked army's
+/// push wrote. Row 57's who 2: armies 8 (unlinked) and 9 (linked) both list
+/// `2/62` on record 128, and 62's idle on 11,964 asks `add_to_army`; the
+/// original's answers army 9 and adds nothing, and ours, asking army 8's
+/// `names` first, answered none and joined it to army 10.
+///
+/// **Made to fail on purpose**: with the first army listing the unit
+/// answering (the old `find`), `army_of` is `None` and the join takes a
+/// third army.
+#[test]
+fn of_two_armies_listing_a_unit_on_one_slot_the_unit_s_army_is_the_linked_one() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    let new = s.init_army(1, None);
+    assert!(new > old, "the linked army sits after the unlinked one");
+    let mut st = s.ai.armies[1].list[old].group.clone();
+    st.unlinked = false;
+    s.ai.armies[1].list[new].group = st;
+    s.ai.armies[1].list[new].units = vec![a];
+    s.ai.armies[1].list[new].num_units = 1;
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.ai.armies[1].list[old].group.names = None;
+    s.units[a].group_ptr = Some(p);
+    assert_eq!(s.pool_army(1, p), Some(new));
+    assert_eq!(s.army_of(a), Some(new), "the record's army");
+    assert_eq!(
+        s.add_to_army(a),
+        Some(new),
+        "an idle unit in an army joins none"
+    );
+    assert_eq!(s.units[a].group_ptr, Some(p), "and keeps its record");
+}
