@@ -1296,10 +1296,10 @@ impl Sim {
     /// join names the new one, which is in use and stays. This crate holds
     /// a [`Sim::buildings`] index, so a closed member whose number has gone
     /// to a live building of its owner is rebound to that building. Row 31
-    /// of the thirtieth: who 3's Farm `3/2115` joins slot 2 (record 194) on
-    /// 10,760, closes on 10,905, and a new Farm takes 2115 on 10,935; the
-    /// slot's turn on 10,946 keeps it in run2508 (`num` 1, `list[0]` 2115),
-    /// where the index's prune read 0.
+    /// of the thirtieth: who 3's Small City `3/2115` (VILLAGE, TI 414) joins
+    /// slot 2 (record 194) on 10,760 and closes on 10,905, and a Farm (TI
+    /// 417) takes 2115 on 10,935; the slot's turn on 10,946 keeps it in
+    /// run2508 (`num` 1, `list[0]` 2115), where the index's prune read 0.
     pub(crate) fn seat_prune_builds(&mut self, seat: Seat) {
         let Seat::Pushed(p) = seat else { return };
         let base = self.orders.pushed[p].list.len();

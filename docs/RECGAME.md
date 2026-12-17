@@ -14738,12 +14738,61 @@ been read for that case (parked 5297a, `docs/journal/2026-12-17-item-5297.md`).
 It fails when the skip is put back (`(3, 2)` against `(3, 1)`), and so does
 row 21's score test (back to 13,956, leaders).
 
-## 163. Reserved for the next item on the parity track
+## 163. Row 31 of the thirtieth from 10,947: a building group's member is its number, so a Farm that takes a closed city's number stays (item 5306)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2508/map-7 10944 10948 --rec
+groups:194`; run2508 is the pass's ranges take from 10,943). Through 10,946
+the two sides agree on record 194: `id` 194, `army` −1, `num` 1, `stamp`
+10,760, `order_num` 30, `think_frame` 10,681, `buildings` 1, `who` 3,
+`list[0]` 2115, and every per-member array 0. On 10,947 ours reads `num` 0
+and theirs keeps `num` 1, so `Group::walk_data@00708400` walks the
+member's six ranges in theirs alone (`[67, 8]` is `list[0]` 2115 at
+`0x70843a`, then `off_x`, `off_y`, `curr_x`, `curr_y` and `angles`). Nothing
+joined the group in the original. **Ours dropped a member that theirs kept.**
+
+**The member.** Builds record 2115 agrees on 10,945 to 10,948, unchanged:
+who 3, type 417 (`0x1a1`, FARM), `flags` 1. The builds line is whole to the
+game's end, so both sides share the building's history. From a probe on
+ours (one commit, reverted whole): pool slot 2 of who 3 (`3·64 + 2 = 194`)
+took building index 808 as its one member on 10,760. That building was
+`3/2115`, type 414 (`0x19e`, VILLAGE, a Small City). It closed on 10,905.
+On 10,935 a new building, index 836, took the number 2115: the Farm. On
+10,946, the slot's `Groups::process` turn (`10946 mod 64 = 2`),
+`seat_prune_builds` found index 808 not alive and removed it.
+
+**The rule.** `Group::normalize@00711540` reads a member as
+`objects[who][list[i]]`, where `who` is `+0x4a` and the list at `+0x8cc` is
+a short per member. It drops the member when that object's `+8 & 1` (in
+use) is clear, and it checks no uid. So the group names whatever object
+holds the number when the prune runs. On 10,946 that is the Farm, in use,
+and it stays. No prune ran between the close on 10,905 and the reuse on
+10,935: the slot's turns fall on 10,882 and 10,946.
+
+**The rule built**: `Sim::seat_prune_builds`
+(`crates/sim/src/groups/group/pool.rs`). A member whose building is no
+longer alive is rebound to `building_by_o(owner, number)`, the live
+building of the same owner with the same number, and stays. With none, it
+leaves as before. `print_ranges … run2508/map-7 10943 11197` reads **0
+ranges differ**.
+
+**Score**: row 31 of the thirtieth moves **10,947 → whole**, 12,136 of
+12,136 states on all twelve checksums (`THIRTIETH_SCORES[1].moved`,
+re-pinned with `repin_held.py --row 31 --write`). Groups on 10,947:
+2,411,068,392 → 2,228,681,780, theirs' sum.
+
+**Confidence**: the diff backs it on 10,943 to 11,197 (run2508's ranges),
+and the row's score holds it to the end. The by-number read is in the
+decompile of `normalize` and in theirs' record keeping the Farm.
+**Not established**: the same identity holds for a group of units
+(`list` against [`crate::Unit::group_ptr`]), where this crate also holds
+`Sim::units` indices. Whether a unit's number can be reused under a group
+before its slot's turn has not been read on any capture. `equals_group`'s
+`x.builds == list` compares indices too. It follows a normalize of the same
+slot (`push_equals_last`), which now rebinds first, so the two agree.
+
+**Test**: `groups::group::tests::a_building_group_keeps_a_member_whose_number_a_new_building_took`.
+It fails when the rebind is taken out (`left: []`, `right: [1]`), and so
+does row 31's score test (back to 10,947, groups).
 
 ## 164. Reserved for the next item on the parity track
 

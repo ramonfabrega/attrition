@@ -5624,10 +5624,10 @@ fn a_dead_building_leaves_its_group_on_the_next_push() {
 /// **A building group's member is its number, and a later building that
 /// takes the number stays** (item 5306, `docs/RECGAME.md` §163):
 /// `Group::normalize@00711540` reads `objects[who][list[i]]` and tests its
-/// `+8 & 1`, with no uid. Row 31 of the thirtieth: who 3's Farm `3/2115`
-/// joins slot 2 (record 194) on 10,760, closes on 10,905, a new Farm takes
-/// 2115 on 10,935, and run2508's record keeps `num` 1 past the slot's turn
-/// on 10,946.
+/// `+8 & 1`, with no uid. Row 31 of the thirtieth: who 3's Small City
+/// `3/2115` (VILLAGE, TI 414) joins slot 2 (record 194) on 10,760 and
+/// closes on 10,905, a Farm (TI 417) takes 2115 on 10,935, and run2508's
+/// record keeps `num` 1 past the slot's turn on 10,946.
 ///
 /// Made to fail with the rebind removed: the slot empties.
 #[test]

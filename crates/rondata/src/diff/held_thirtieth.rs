@@ -1450,9 +1450,10 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // unclamp) 8840 (builds) -> 10947 (groups), every other line whole
         // to 12136 (`gate-book-5299-5301-5305.log`).
         // Item 5306: 10947 (groups) -> whole. `Group::normalize@00711540`
-        // reads a member as `objects[who][list[i]]`, by number: who=3's Farm
-        // 3/2115 joined slot 2 (record 194) on 10760, closed on 10905, and a
-        // new Farm took 2115 on 10935, so the slot's turn on 10946 keeps it.
+        // reads a member as `objects[who][list[i]]`, by number: who=3's Small
+        // City 3/2115 (TI 414) joined slot 2 (record 194) on 10760 and closed
+        // on 10905, and a Farm (TI 417) took 2115 on 10935, so the slot's turn
+        // on 10946 keeps it.
         // Record 194's `num` on 10947 is 1 in both, `list[0]` 2115, where
         // ours' index prune read 0 (`docs/RECGAME.md` §163); groups
         // 2411068392 → 2228681780 on 10947, theirs' sum.

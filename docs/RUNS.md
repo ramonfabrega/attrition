@@ -52198,3 +52198,8 @@ in ours and 1 in the original, and the original holds the member's six ranges th
 `[67, 8]` (call site 0x70843a) and four four-byte zeros and a one-byte zero after it (call sites 0x70844b to
 0x7084ae). 772 ranges in ours on that line against 778. Every other line is whole to the game's end on 12,135; the
 groups line agrees on 11,378 of 12,136 states. Item 5306's leaf.
+
+**Read by item 5306**: record 194 is who 3's pool slot 2, a building group whose one member is `3/2115`. That number
+was a Small City (TI 414) until 10,905 and is a Farm (TI 417) from 10,935, and the original keeps the Farm on the
+slot's turn on 10,946. Built (`docs/RECGAME.md` §163): `print_ranges … 10943 11197` reads 0 ranges differ, and row 31
+is whole.
