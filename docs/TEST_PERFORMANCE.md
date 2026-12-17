@@ -1417,7 +1417,90 @@ test (both seen red). `tools/gates.py` reads a tier-1 gate's first line as
 `scoped, tier 1, N left`: before the pass it matched nothing and the row
 said `whole`, which `tools/archive_reap.py` takes as proof for a deletion.
 
-**Not established.** That the five anchors enter what the closed batteries
+**Not established.** ~~That the five anchors enter what the closed batteries
 enter: they were chosen by hand. What a tier-1 gate costs beside four
-lanes.
+lanes.~~ Both measured on 2026-12-16 in the two sections below.
+
+## Tier-1 booking gate floor, admission starvation, and sample/trace cuts (2026-12-16, `neon/lab-1217`)
+
+**What a tier-1 booking gate cost beside four lanes** (`python3 tools/gates.py ~/Library/Caches/attrition/gates --since gate-pass-1216.log`, read off the isolated reports of `gate-tier1-measure-1216b.log`, `gate-book-5290.log`, `gate-book-5289-5292.log`, and `gate-pass-1216.log`):
+
+| gate | scope | wall | release | guard | merge pins | clock | admission wait (longest) | host load | `rondata` CPU s |
+|---|---|---:|---:|---:|---:|---:|---:|---|---:|
+| `gate-tier1-measure-1216b` | tier 1, quiet | 13.8 m | 9.8 m | 2.3 m | 0.5 m | 0.2 m | 4.9 s (0.1 s) | 3.2 → 9.1 | 4,059.9 s (`513` procs) |
+| `gate-book-5290` | tier 1, 4 lanes | 25.0 m | 17.5 m | 2.7 m | 0.5 m | 2.4 m | **1,547.6 s (411.9 s)** | 11.4 → 9.9 | 4,217.5 s (`513` procs) |
+| `gate-book-5289-5292` | tier 1, 4 lanes | 23.9 m | 15.5 m | 2.7 m | 3.5 m | 0.7 m | **1,885.6 s (205.5 s)** | 21.5 → 14.1 | — |
+| `gate-pass-1216` | whole, quiet | 24.8 m | 21.5 m | 1.9 m | 0.5 m | 0.2 m | 7.5 s (0.2 s) | 4.2 → 9.5 | 9,702.0 s (`616` procs) |
+
+**Two causes held the tier-1 floor:**
+
+1. **Admission over-reservation and 8-slot cliff starvation under load.** On `gate-book-5290` and `gate-book-5289-5292`, small and medium phases reserved `8 CPU / 32,768 MiB` while peaking at `0–5,173 MiB`, and 134 newly-split/unprofiled `rondata` processes (44 in tier 1) fell back to `UNKNOWN_MIB = 8,192 MiB` while using `95–827 MiB`:
+   - `cargo test --workspace --release --no-run`: reserved `8 CPU / 32,768 MiB` (sampled peak `3,329–4,702 MiB`), waited **282.6 s** on `gate-book-5290` and **48.3 s** on `gate-book-5289-5292`.
+   - `merge pins`: reserved `8 CPU / 32,768 MiB` (peak `4,202–4,902 MiB`), waited **176.3 s** on `gate-book-5289-5292`.
+   - Side-lane `clock` (`0.3–0.4 s`, `0 MiB`) and `rondata` bin (`0.1–0.3 s`, `0 MiB`) fell through to `8 CPU / 32,768 MiB` (waited **58.8 s**, **98.2 s**, and **87.9 s**).
+   - Side-lane `sweep_*` requested `8 CPU` beside `rondata`'s 8-slot pool on the 20-slot host, starving behind active lanes (**411.9 s** wait on an `8.2 s` `sweep_p_t` in `gate-book-5290`, pushing `client` past `library`'s end `639.5 → 723.4 s`; **205.5 s** + **74.8 s** in `gate-book-5289-5292`).
+   - `doc-tests` (`1.7 s`, `18–440 MiB`) waited **68.3 s** at `8 CPU / 32,768 MiB`; `survey` (`2.6–6.7 s`, `115–1,007 MiB`) waited **21.1 s**.
+2. **Where tier 1's `4,059.9 CPU s` (`548.6 s` quiet wall, `98.7 %` 8-slot utilization) actually goes** (`gate-tier1-measure-1216b` `measurements.jsonl`):
+   - `diff::game_end`: **565.7 CPU s (13.9 %)** — 1 test re-walking all 110 closed games on every tier-1 gate (and duplicating them on whole gates).
+   - `held_* score_as_pinned`: **444.8 CPU s (11.0 %)** — 22 kept score tests (28th, 29th, 5 anchors, etc.).
+   - `held_*` non-score: **419.0 CPU s (10.3 %)** — 397 tests; 228 of 243 `held_*.rs` tests calling `recording_start()` left `trace_phases = true` and accumulated `600–815 MiB` of unread RNG trace strings (e.g. `held_eighteenth::row_132_*`).
+   - `diff::coverage`: **367.5 CPU s (9.1 % of tier 1)**, jumping to **1,803.2 CPU s (18.6 % of whole)** under `RON_VERIFY_ORACLE=1`.
+   - `diff::sample`: **223.7 CPU s (5.5 %)** — 11 `the_sample_s_ranges_*` tests walked with `trace_phases = true`, calling `stream_at` (`format!("{:08x}")` + `BTreeMap<String>` per range) and materializing all 12 lines even for partial `kept` masks.
+   - `diff::golden` (`166.4`) + `diff::harness` (`151.7`) + `diff::checksum_lines` (`147.1`) + `diff::audit` (`141.5`) + `mapgen::tests` (`100.6`) + `diff::diplomacy_take` (`94.3`) + `diff::start` (`93.0`) + `free::ages` (`92.9`): **987.5 CPU s (24.3 %)**.
+   - Fixed non-release steps (`pins`, `offline`, `clippy`, `fmt`, `survey`, `guard`, `merge pins`, `clock`): **3.8–4.0 m** quiet.
+
+**Fixes landed on `neon/lab-1217` (zero change to what any gate proves, zero `crates/sim` edits):**
+
+- **Profile & group-peak refresh (`7c7a7da1b`):** added `127` unprofiled solo tests to `docs/audit/2026-10-16-isolated-profile.json` (`989 → 1,116`) and `7` missing `memory_mib` group peaks to `docs/audit/2026-11-13-suite-groups.json` (`393 → 400`), eliminating all `134` `8,192 MiB` fallback reservations.
+- **Measured reservations with high ceilings (`7c7a7da1b`):** in `tools/isolated_tests.py`, gave `clock`/`rondata` bin/`fixed` `(1, 512, 4096)`, `client` `(min(t, 4), 6144, 16384)`, capped side-lane `sweep_*` and `sim` at `4` CPU slots so `library (8) + side (4) = 12/20` coexists with active lanes, and reserved `8,192 MiB` (ceiling `32,768`) for `--no-run`. In `tools/release_gate.py`, reserved `(2, 2048)` (ceiling `16,384`) for `survey`, `(4, 2048)` (ceiling `16,384`) for `--doc`, and `(8, 8192)` (ceiling `32,768`) for `clippy`/`guard --built`/`merge pins`. In `tools/guard.sh`, added `--lib` to `docs_guard`, `no_float`, `blind`, and `the_handoff successor`. Verified `201/201` ok (`test_guard_reflex`, `test_isolated_tests`, `test_release_gate`).
+- **Quiet `recording_start` and zero-alloc `diff::sample` range checks (`d471605f8`):** `checksum::playback::recording_start` now sets `trace_phases = false` (all 7 of 262 call sites touching trace/draws already toggle it explicitly); `trace::ranges::Record::ranges_by_line` reuses caller buffers (same `body` fixture-audit row and header-only slice refusal); `diff::sample::walk_kept_ranges` disables `trace_phases`, skips unkept lines via `our_line_at`, and compares every range byte-for-byte via `compare_raw_line` without per-range `String`/`BTreeMap`/`Vec<u8>` allocations. Both new unit tests seen red on mutation. Standalone measurements (`--test-threads=1`):
+  - `row_132_s_army_3_5`: `18.2 → 15.80 s`, RSS **`815 → 89.5 MiB` (9.1× less RAM)**
+  - `the_sample_s_ranges_to_8000`: `29.8 → 13.31 s` (**2.24×**), RSS `107 → 70.4 MiB`
+  - `the_sample_s_ranges_from_11501_to_19001`: `43.2 → 24.84 s` (**1.74×**), RSS `190 → 74.3 MiB`
+  - Combined 3-test run: `82.19 → 52.68 s` (`1.56×`).
+
+## Tier-1 core coverage by measure (2026-12-16, `neon/lab-1217`)
+
+Measured with item 5009's `-C instrument-coverage` (`llvm-cov export -format=lcov` over `crates/sim/src`, `RUSTFLAGS='-C instrument-coverage'`) across all **127** `held_out_games_score_as_pinned` tests (all **232** held-out games, batteries 1–29) plus the **8** always-run headline games (`mesa_game`, `demand` run1691, 4 live windows, minted run1578, 2017 sample run1662): **135 of 135 passed**, 0 skips, `3,292.8 s` across 4 single-slot workers (`scratch/tier1-cov/summary.json`; plain CPU seconds from `gate-pass-1216`).
+
+**Headline numbers:**
+- All 127 held-out tests execute **82,010** lines of `crates/sim/src`; the **111 closed** tests (`2,033.2 CPU s`) execute **81,921**.
+- **Kept batteries 28 & 29 + the 8 always-run headline games** already execute **79,125** of those `81,921` closed lines (**96.59 %**), leaving a gap of **2,796** lines.
+- **71 of the 111 closed tests (64.0 %)** execute **0 unique lines** not entered by at least one other held-out test (`69` against closed tests alone). Full 100 % cover of the closed union requires `51` tests unweighted (`55` CPU-weighted over the gap).
+
+**Current 5 hand-picked anchors (`TIER1_CORE_HELD_OUT`, `138.8 CPU s`):**
+
+| anchor | plain CPU | total lines | gap lines hit | unique (of 127) |
+|---|---:|---:|---:|---:|
+| `held_out::the_fifteenth_...` | 27.9 s | 74,516 | 289 | 132 |
+| `held_seventeenth::..._row_29` | 6.8 s | 68,391 | 287 | 0 |
+| `held_seventeenth::..._row_109` | 4.0 s | 56,627 | 169 | 0 |
+| `held_twenty_seventh::..._row_6` | 13.3 s | 64,033 | **4** | 0 |
+| `held_twenty_seventh::..._row_26` | **86.9 s** | 73,550 | 848 | 11 |
+| **Combined (with 28/29 + 8 headline)** | **138.8 s** | **80,423 / 81,921** | **1,298 / 2,796** | **98.171 %** (`1,498` left) |
+
+**Top 10 closed tests by unique lines (not entered by any other held-out test):**
+`the_fifteenth` (132, 27.9 s), `the_thirteenth` (132, 56.3 s), `held_eighteenth::row_12` (68, 12.9 s), `held_twentieth::row_10` (50, 37.2 s), `held_nineteenth::row_120` (37, 19.4 s), `held_twenty_third::row_103` (27, 39.7 s), `the_ninth` (25, 25.2 s), `the_eleventh` (21, 61.5 s), `held_twenty_seventh::row_26` (11, 86.9 s), `held_nineteenth::row_40` (10, 32.9 s).
+
+**Proposed CPU-weighted greedy set cover over the `2,796`-line gap (`closed \ (28/29 ∪ 8 headline)`):**
+
+| rank | test | +gap lines | cum % of closed (81,921) | left | CPU s | cum CPU s |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | `held_sixteenth::..._row_27` | +569 | 97.282 % | 2,227 | 3.1 s | 3.1 s |
+| 2 | `held_twenty_second::..._row_95` | +224 | 97.555 % | 2,003 | 5.1 s | 8.2 s |
+| 3 | `held_out::the_second_...` | +255 | 97.866 % | 1,748 | 10.0 s | 18.2 s |
+| 4 | `held_out::the_fifth_...` | +241 | 98.160 % | 1,507 | 10.8 s | 29.0 s |
+| 5 | `held_out::the_held_out_...` | +115 | **98.301 %** | **1,392** | 7.3 s | **36.3 s** |
+| 6 | `held_seventeenth::..._row_9` | +25 | 98.331 % | 1,367 | 2.0 s | 38.3 s |
+| 7 | `held_seventeenth::..._row_29` | +79 | 98.428 % | 1,288 | 6.8 s | 45.1 s |
+| 8 | `held_twenty_sixth::..._row_18` | +103 | 98.553 % | 1,185 | 11.4 s | 56.5 s |
+| 9 | `held_twentieth::..._row_130` | +135 | 98.718 % | 1,050 | 16.6 s | 73.1 s |
+| 10 | `held_out::the_fifteenth_...` | +227 | **98.995 %** | **823** | 27.9 s | **101.0 s** |
+| 11 | `held_sixteenth::..._row_67` | +25 | 99.026 % | 798 | 4.0 s | 105.0 s |
+| 12 | `held_eighteenth::..._row_12` | +70 | **99.111 %** | **728** | 12.9 s | **117.9 s** |
+| 13 | `held_nineteenth::..._row_100` | +30 | 99.148 % | 698 | 6.7 s | 124.6 s |
+| 14 | `held_out::the_thirteenth_...` | +213 | **99.408 %** | **485** | 56.3 s | **180.9 s** |
+
+**Recommendation for the next pass** (left unchanged in `tools/release_gate.py` per charter): replacing the 5 hand-picked anchors (`138.8 CPU s`, `98.17 %`, `1,498` left) with the **top-12 measured anchors** (`117.9 CPU s`, **`99.11 %`**, `728` left) cuts uncovered closed-battery sim lines in half while saving `20.9 CPU s` (and drops the `86.9 s` single-test `row_26` tail). If the pass also wants `99.41 %` (`485` left), take top-14 (`180.9 CPU s`); if it wants a tighter budget, top-5 beats the current 5 on coverage (`98.30 %` vs `98.17 %`) at **3.8× lower CPU** (`36.3 s` vs `138.8 s`). Separately, `diff::game_end` (`565.7 CPU s`, `13.9 %` of tier 1) currently re-walks all 110 closed games on every tier-1 booking gate; scoping it to tier-1 kept/anchor games is a separate pass/Ramon decision.
+
 
