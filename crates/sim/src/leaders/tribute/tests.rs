@@ -79,6 +79,30 @@ fn a_two_way_deal_waits_for_the_partner() {
     assert_eq!((a.tributes, b.tributes), ([0; 6], [0; 6]));
 }
 
+/// `Leader::action_clear_tributes` (item 5326): a committed give is
+/// withdrawn to the bucket (`clear_agree` each way) and both records'
+/// offers are zeroed; the treaty asked and the attack requests stand, which
+/// is where it parts from `action_clear_all`.
+#[test]
+fn clearing_tributes_keeps_the_treaty_and_the_attacks() {
+    let mut sim = two();
+    sim.action_offer(0, 1, Resource::Food, 1_000);
+    sim.action_treaty(0, 1, 2);
+    sim.action_attack(0, 1, 0, 1);
+    sim.action_respond(0, 1, 1);
+    assert_eq!(sim.economy.ledgers[0].bucket[FOOD], 4_000, "committed");
+    sim.action_clear_tributes(0, 1);
+    assert_eq!(sim.economy.ledgers[0].bucket[FOOD], 5_000, "withdrawn");
+    assert_eq!(sim.leaders.tribute[0].tributes[FOOD], 0);
+    for (m, x) in [(0, 1), (1, 0)] {
+        let d = sim.leaders.tribute[m].dip[x];
+        assert_eq!((d.offers, d.agree, d.any_offer), ([0; 6], 0, 0), "{m}");
+        assert_eq!((d.treaty, d.attacks[0]), (2, 1), "{m}");
+    }
+    sim.action_clear_all(0, 1);
+    assert_eq!(sim.leaders.tribute[0].dip[1], super::Diplomacy::default());
+}
+
 /// The purse test refuses the whole answer: nothing moves.
 #[test]
 fn a_short_purse_refuses_the_commit() {
