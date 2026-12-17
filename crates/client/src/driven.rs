@@ -1,0 +1,517 @@
+//! **The headless driver** (item 5292, `docs/PLAY.md`): the window's own
+//! event path with no window. A key, a press, a release, a move and a tick
+//! go through `App`'s `on_key`, `on_mouse`, `on_moved` and `tick`, the
+//! methods `window_event` calls, so a row of the play list that lives in
+//! the event path is reachable from a test. Nothing is drawn: the driver
+//! answers the window's size and wall clock itself (`Bare`).
+//!
+//! The game is the harness lobby's (`Choices::harness`), opened on the page
+//! as `--lobby` opens it and started by the page's own keys at frame 1, so
+//! a test reads nothing under `--logs`. Without an install every test here
+//! prints `skipping:` and passes (set `RON_INSTALL`).
+
+use super::*;
+use winit::keyboard::SmolStr;
+
+/// The install the tests read, or `None` with a `skipping:` line.
+fn install() -> Option<PathBuf> {
+    let root = std::env::var_os("RON_INSTALL")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("../../game"));
+    if root.join("data").is_dir() {
+        Some(root)
+    } else {
+        println!(
+            "skipping: no install at {} (set RON_INSTALL)",
+            root.display()
+        );
+        None
+    }
+}
+
+/// A key by its character, as winit names it.
+pub fn ch(c: &str) -> Key {
+    Key::Character(SmolStr::new(c))
+}
+
+/// A named key.
+pub fn named(k: NamedKey) -> Key {
+    Key::Named(k)
+}
+
+pub struct Driver {
+    pub app: App,
+}
+
+impl Driver {
+    /// The client on the harness lobby's page, as a window under `--lobby`
+    /// opens, at the pinned screen's size and a clock at 0 ms.
+    pub fn page() -> Option<Driver> {
+        Driver::page_with(&[])
+    }
+
+    /// [`Driver::page`] with more arguments, as the command line gives them.
+    pub fn page_with(extra: &[&str]) -> Option<Driver> {
+        let root = install()?;
+        let mut argv: Vec<String> = [
+            "--install",
+            root.to_str().expect("a UTF-8 install path"),
+            "--lobby",
+            "--no-audio",
+            "--frame",
+            "1",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        argv.extend(extra.iter().map(|s| s.to_string()));
+        let args = parse_from(argv).expect("the driver's arguments parse");
+        let roster = rondata::lobby::Roster::read(&args.install).expect("the roster");
+        let page = lobby::Page::new(roster).expect("the harness page");
+        let choices = page.choices.clone();
+        let world = World::open_game(
+            &args.install,
+            &args.logs,
+            world::Game::Page(Box::new(choices.clone())),
+        )
+        .expect("the harness game opens");
+        let camera = opening::camera(&world.runner.scene(Some(0)), &world.runner.terrain());
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let mut app = App::new(
+            Session::start(),
+            world,
+            args,
+            camera,
+            instance,
+            Some(page),
+            Some(choices),
+            None,
+        );
+        app.bare = Some(Bare {
+            size: (1920, 1080),
+            ms: 0,
+        });
+        Some(Driver { app })
+    }
+
+    /// The harness game started from its page: Up wraps to Start, Enter.
+    pub fn game() -> Option<Driver> {
+        let mut d = Driver::page()?;
+        d.start();
+        Some(d)
+    }
+
+    /// Start from the page: Up to its last row, Enter.
+    pub fn start(&mut self) {
+        assert!(self.app.page.is_some(), "no page to start from");
+        self.key(named(NamedKey::ArrowUp));
+        self.key(named(NamedKey::Enter));
+        assert!(self.app.page.is_none(), "the page's Start left the page up");
+    }
+
+    /// A key pressed and let go.
+    pub fn key(&mut self, k: Key) {
+        self.down(k.clone());
+        self.up(k);
+    }
+
+    pub fn down(&mut self, k: Key) {
+        self.app.on_key(&k, true);
+    }
+
+    pub fn up(&mut self, k: Key) {
+        self.app.on_key(&k, false);
+    }
+
+    pub fn move_to(&mut self, x: i32, y: i32) {
+        self.app.on_moved((x, y));
+    }
+
+    pub fn press(&mut self, b: MouseButton) {
+        self.app.on_mouse(b, true);
+    }
+
+    pub fn release(&mut self, b: MouseButton) {
+        self.app.on_mouse(b, false);
+    }
+
+    /// A button pressed and let go at `(x, y)`.
+    pub fn click(&mut self, b: MouseButton, x: i32, y: i32) {
+        self.move_to(x, y);
+        self.press(b);
+        self.release(b);
+    }
+
+    /// The wall clock to `ms`, and the present's sim half at it.
+    pub fn tick(&mut self, ms: u64) {
+        if let Some(b) = &mut self.app.bare {
+            b.ms = ms;
+        }
+        self.app.tick(ms);
+    }
+
+    /// The centre of the menu's button for `action`, at the driver's size.
+    pub fn menu_button(&self, action: playfeel::MenuAction) -> (i32, i32) {
+        let size = self.app.size().expect("the driver has a size");
+        let b = playfeel::escape_menu_buttons(size, self.app.input.paused)
+            .into_iter()
+            .find(|b| b.action == action)
+            .expect("the menu has the button");
+        (b.rect.x + b.rect.w / 2, b.rect.y + b.rect.h / 2)
+    }
+
+    /// Open the menu with Escape on an empty selection.
+    pub fn open_menu(&mut self) {
+        self.app.input.selection.clear();
+        self.app.input.building = false;
+        self.key(named(NamedKey::Escape));
+        assert!(self.app.input.menu, "Escape on no selection opens the menu");
+    }
+}
+
+/// **The driver drives**: the page starts a game by its keys, a tick at
+/// the lobby's speed steps it, Escape opens the menu and its QUIT asks the
+/// window to close, all with no window.
+#[test]
+fn the_driver_starts_steps_and_quits() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    assert!(d.app.playing && !d.app.quit);
+    let f0 = d.app.world.runner.frame();
+    d.tick(0);
+    d.tick(2_000);
+    assert!(
+        d.app.world.runner.frame() > f0,
+        "two seconds of ticks stepped no frame (at {f0})"
+    );
+    d.open_menu();
+    let (x, y) = d.menu_button(playfeel::MenuAction::Quit);
+    d.click(MouseButton::Left, x, y);
+    assert!(
+        d.app.quit,
+        "the menu's QUIT did not ask the window to close"
+    );
+}
+
+/// **P5**: an arrow let go under the console stops the pan. Right held, `~`
+/// opens the console's line, Right let go: the camera no longer pans.
+#[test]
+fn an_arrow_let_go_under_the_console_stops() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.down(named(NamedKey::ArrowRight));
+    assert!(d.app.feel.arrows.right);
+    d.key(ch("~"));
+    assert!(d.app.input.line.is_some(), "`~` opens the console's line");
+    d.up(named(NamedKey::ArrowRight));
+    assert!(
+        !d.app.feel.arrows.right,
+        "Right let go under the console still pans"
+    );
+    // The same under the page: held in the game, let go on the page.
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.down(named(NamedKey::ArrowLeft));
+    d.app.page =
+        Some(lobby::Page::new(rondata::lobby::Roster::read(&d.app.args.install).unwrap()).unwrap());
+    d.up(named(NamedKey::ArrowLeft));
+    assert!(
+        !d.app.feel.arrows.left,
+        "Left let go on the page still pans"
+    );
+}
+
+/// **P4**: a press on a button of the menu leaves no click, no drag and no
+/// box behind it. RESUME closes the menu on the press; its release reaches
+/// no layer as a press, leaves no marquee's anchor, and a middle button
+/// let go under the menu leaves no drag that pans the camera after.
+#[test]
+fn a_menu_press_leaves_nothing_behind() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    // A middle drag begun in the game, its release under the menu.
+    d.move_to(500, 500);
+    d.press(MouseButton::Middle);
+    d.open_menu();
+    d.release(MouseButton::Middle);
+    let fed = d.app.fed.len();
+    let (x, y) = d.menu_button(playfeel::MenuAction::Resume);
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    assert!(!d.app.input.menu, "RESUME closes the menu on the press");
+    d.release(MouseButton::Left);
+    assert_eq!(
+        &d.app.fed[fed..],
+        &[],
+        "the menu's press reached the game as a click"
+    );
+    assert_eq!(d.app.left_down, None, "a marquee's anchor stands");
+    assert_eq!(
+        d.app.feel.middle_drag, None,
+        "a middle drag let go under the menu still pans"
+    );
+    let cam = (d.app.camera.loc_x, d.app.camera.loc_y);
+    d.move_to(900, 700);
+    assert_eq!(
+        (d.app.camera.loc_x, d.app.camera.loc_y),
+        cam,
+        "a move with no button held panned the camera"
+    );
+}
+
+/// A recording path no file holds, beside nothing the trace names.
+fn fresh_path(tag: &str) -> PathBuf {
+    let p = std::env::temp_dir().join(format!(
+        "attrition-5292-{tag}-{}-{:?}.rcx",
+        std::process::id(),
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_file(&p);
+    p
+}
+
+/// The game run on from its start: two seconds of ticks.
+fn play_a_while(d: &mut Driver) {
+    let at = d.app.bare.map_or(0, |b| b.ms);
+    d.tick(at + 1);
+    d.tick(at + 2_000);
+}
+
+/// **P3**: a second game from the menu opens unpaused, with nothing
+/// selected. Paused by F3, a unit selected, RETURN TO LOBBY, Start on the
+/// same choices: the game is a new one at its first frame, not the old one
+/// resumed, its pause is the sim's, and its selection is empty.
+#[test]
+fn a_second_game_from_the_menu_opens_fresh() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    play_a_while(&mut d);
+    let played = d.app.world.runner.frame();
+    assert!(played > 1);
+    d.key(named(NamedKey::F3));
+    assert!(d.app.input.paused, "F3 pauses");
+    d.open_menu();
+    let own = d
+        .app
+        .world
+        .runner
+        .scene(Some(0))
+        .units
+        .iter()
+        .find(|u| u.owner == 0)
+        .expect("slot 0 has a unit")
+        .id;
+    d.app.input.selection = vec![own];
+    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
+    d.click(MouseButton::Left, x, y);
+    assert!(d.app.page.is_some(), "RETURN TO LOBBY opens the page");
+    d.start();
+    assert_eq!(
+        d.app.world.runner.frame(),
+        1,
+        "Start on the same choices resumed the old game at {played}"
+    );
+    assert!(!d.app.input.paused, "the second game opens paused");
+    assert!(
+        d.app.input.selection.is_empty(),
+        "the old game's selection {:?} carried into the new one",
+        d.app.input.selection
+    );
+    play_a_while(&mut d);
+    let f = d.app.world.runner.frame();
+    assert!(f > 1, "the second game is frozen at {f}");
+    // F3 now pauses both the client and the sim.
+    d.key(named(NamedKey::F3));
+    assert!(d.app.input.paused);
+    play_a_while(&mut d);
+    play_a_while(&mut d);
+    let held = d.app.world.runner.frame();
+    play_a_while(&mut d);
+    assert_eq!(d.app.world.runner.frame(), held, "F3 left the sim running");
+}
+
+/// **P3**: a recording is closed before another is opened. Under
+/// `--record`, RETURN TO LOBBY saves the first game's file, and the second
+/// game's Start opens no recording over it.
+#[test]
+fn a_recording_is_closed_at_the_lobby() {
+    let path = fresh_path("lobby");
+    let Some(mut d) = Driver::page_with(&["--record", path.to_str().unwrap()]) else {
+        return;
+    };
+    d.start();
+    assert!(d.app.recording.is_some(), "Start under --record records");
+    play_a_while(&mut d);
+    d.key(named(NamedKey::F3));
+    d.open_menu();
+    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
+    d.click(MouseButton::Left, x, y);
+    assert!(
+        d.app.recording.is_none() && path.exists(),
+        "RETURN TO LOBBY left the recording open, unsaved"
+    );
+    let saved = std::fs::read(&path).unwrap();
+    d.start();
+    assert!(
+        d.app.recording.is_none(),
+        "the second game opened a recording"
+    );
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        saved,
+        "the first game's file changed"
+    );
+    let _ = std::fs::remove_file(&path);
+}
+
+/// **P2**: a double click takes the visible units of one type, never more
+/// than a selection holds. The harness scene's first unit of slot 0 and
+/// three hundred more of its type, all on screen: the take is
+/// [`input::SELECT_CAP`] long, the anchor first.
+#[test]
+fn a_double_click_takes_no_more_than_a_selection_holds() {
+    let Some(d) = Driver::game() else {
+        return;
+    };
+    let mut scene = d.app.world.runner.scene(Some(0));
+    let u = scene
+        .units
+        .iter()
+        .find(|u| u.owner == 0 && u.ty.is_some() && u.health > 0)
+        .expect("slot 0 has a typed unit")
+        .clone();
+    for k in 0..300 {
+        let mut c = u.clone();
+        c.id.o = 10_000 + k;
+        scene.units.push(c);
+    }
+    let all = playfeel::visible_same_type(u.id, 0, &scene, (1920, 1080), &|_, _, _| Some((5, 5)));
+    assert_eq!(all.first(), Some(&u.id), "the anchor is first");
+    assert_eq!(
+        all.len(),
+        input::SELECT_CAP,
+        "a double click took {} of 301",
+        all.len()
+    );
+}
+
+/// Slot 0's units on the opening screen with another of their type on it
+/// too, each with the pixel a press selects it at (its own pick, never a
+/// neighbour's): the double click's material.
+fn pairable(d: &Driver) -> Vec<(sim::observe::ObjId, (i32, i32))> {
+    let scene = d.app.world.runner.scene(Some(0));
+    let m = d.app.camera.to_screen_matrix();
+    let size = d.app.size().unwrap();
+    let px = |x, y, z| {
+        let a = render::camera::world_to_screen(&m, &pinned_screen(), x, y, z, Some(size));
+        (!a.off_screen).then_some((a.x, a.y))
+    };
+    let on: Vec<_> = scene
+        .units
+        .iter()
+        .filter(|u| u.owner == 0 && u.health > 0 && u.ty.is_some())
+        .filter_map(|u| Some((u, px(u.pos.x, u.pos.y, u.z)?)))
+        .filter(|(_, (x, y))| (100..size.0 - 100).contains(x) && (100..size.1 - 300).contains(y))
+        .collect();
+    on.iter()
+        .filter(|(u, _)| on.iter().any(|(v, _)| v.id != u.id && v.ty == u.ty))
+        .map(|(u, p)| (u.id, *p))
+        .collect()
+}
+
+/// A pixel `(x, y)` of the opening screen a press selects nothing at.
+fn bare_ground(d: &mut Driver) -> (i32, i32) {
+    for y in (200..700).step_by(37) {
+        for x in (200..1700).step_by(41) {
+            d.app.input.selection.clear();
+            d.click(MouseButton::Left, x, y);
+            if d.app.input.selection.is_empty() {
+                return (x, y);
+            }
+        }
+    }
+    panic!("no bare ground on the opening screen");
+}
+
+/// **P10**: two clicks on one unit take its type; a unit, the ground and
+/// the unit again select the unit alone.
+#[test]
+fn a_unit_the_ground_and_a_unit_is_no_double_click() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, (x, y)) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    let (gx, gy) = bare_ground(&mut d);
+    // The control: a true double click on `u` takes more than `u`.
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(
+        d.app.input.selection,
+        [u],
+        "a press at its pixel selects it"
+    );
+    d.click(MouseButton::Left, x, y);
+    assert!(
+        d.app.input.selection.len() > 1,
+        "a double click on {u:?} took {:?}",
+        d.app.input.selection
+    );
+    // Apart in time, then unit, ground, unit.
+    d.tick(10_000);
+    d.click(MouseButton::Left, x, y);
+    d.click(MouseButton::Left, gx, gy);
+    assert!(d.app.input.selection.is_empty());
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(
+        d.app.input.selection,
+        [u],
+        "unit, ground, unit was taken as a double click"
+    );
+}
+
+/// **P10**: two clicks on a button of the panel, one unit selected, take
+/// nothing more: the unit stays the selection.
+#[test]
+fn two_clicks_on_a_button_select_nothing_more() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, (x, y)) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(d.app.input.selection, [u]);
+    d.tick(10_000);
+    let size = d.app.size().unwrap();
+    let cells = frame::bar_cells(&d.app.world, 0, d.app.input.bar_selection(), size);
+    // A cell whose press leaves the selection as it was.
+    let mut tried = 0;
+    for c in &cells {
+        let (cx, cy) = (c.rect.x + c.rect.w / 2, c.rect.y + c.rect.h / 2);
+        d.app.input.selection = vec![u];
+        d.app.input.building = false;
+        d.key(named(NamedKey::Escape));
+        d.app.input.selection = vec![u];
+        d.app.input.menu = false;
+        let at = d.app.bare.unwrap().ms + 1_000;
+        d.tick(at);
+        d.click(MouseButton::Left, cx, cy);
+        if d.app.input.selection != [u] {
+            continue;
+        }
+        tried += 1;
+        d.click(MouseButton::Left, cx, cy);
+        assert!(
+            d.app.input.selection.len() <= 1,
+            "two clicks on the cell at ({cx}, {cy}) took a double click: {:?}",
+            d.app.input.selection
+        );
+    }
+    assert!(tried > 0, "no cell of {} left the selection", cells.len());
+}

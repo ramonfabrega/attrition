@@ -653,16 +653,20 @@ pub struct DoubleClick {
 }
 
 impl DoubleClick {
-    /// Record a clean single click at `(now_ms, pos)` that resulted in `selected`
-    /// (empty if nothing or multiple units selected). Returns `Some(obj)` when
-    /// it forms a double-click on the same unit.
+    /// Record a clean single click at `(now_ms, pos)` that picked the unit
+    /// `selected`, or none. Returns `Some(obj)` when it forms a double-click
+    /// on the same unit; a click that picked none ends any pair
+    /// (`docs/PLAY.md` P10: a unit, the ground and the unit is no double).
     pub fn record(
         &mut self,
         now_ms: u64,
         pos: (i32, i32),
         selected: Option<ObjId>,
     ) -> Option<ObjId> {
-        let obj = selected?;
+        let Some(obj) = selected else {
+            self.last = None;
+            return None;
+        };
         let hit = self.last.and_then(|(t, p, prev)| {
             let close_time = now_ms.saturating_sub(t) <= DOUBLE_CLICK_MS;
             let close_pos = (pos.0 - p.0).abs() <= DOUBLE_CLICK_SLOP

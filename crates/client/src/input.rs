@@ -1406,6 +1406,11 @@ pub struct Input {
     /// The modifiers held (item 4293, `docs/CLIENT_INPUT.md` §33), as the
     /// window last saw them.
     pub mods: Mods,
+    /// The unit a press selected under it ([`Input::press_select`]'s
+    /// pick), until the window clears it for the next event: what the
+    /// window's double click keys on (ours, `docs/PLAY.md` P10), never a
+    /// selection a press on the panel left standing.
+    pub picked: Option<ObjId>,
 }
 
 /// **The panel's roster** (item 4290, `docs/CLIENT_INPUT.md` §32): the
@@ -2500,6 +2505,7 @@ impl Input {
             }
             None => self.selection.clear(),
         }
+        self.picked = hit.filter(|&(_, _, b)| !b).map(|(_, id, _)| id);
         self.page = None;
     }
 

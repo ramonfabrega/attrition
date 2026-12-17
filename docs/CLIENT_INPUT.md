@@ -5274,6 +5274,13 @@ line (red with the arm's Escape clearing the selection).
 - The rebase on a resume. The original's pause path (`toggle_pause@00957ab0`) is not read.
 - The menu is a notice. The original opens its menu window (option 89, not read), and whether that pauses a solo
   game is not read. Q quits at once, which the original's Q does not.
+- The clickable menu's buttons (Neon's, 2026-12-16) take the release of the press that hit them. A button let go
+  under the menu ends what its press began: no box, no right drag, no middle pan. RETURN TO LOBBY ends the game:
+  a live recording is settled and saved then, `--record` is spent and the page says so, and Start opens a new
+  world even on the same choices, with the person's input forgotten (selection, groups, pause, arms). A key let
+  go under the console, the chat line or the page still stops its arrow's pan. The double click keys on the unit
+  the press picked (`Input::picked`), never a selection a press on the panel left standing, and a press that
+  picks nothing ends the pair (item 5292; `docs/PLAY.md` P2 to P5 and P10, the tests in `driven`).
 - `--headless` still steps once a drawn frame. It is a measurement of the frame, not a game.
 
 ### 40.4 Confidence, and what is not established
