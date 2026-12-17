@@ -57,3 +57,45 @@ Run on committed tree `efa6bd4df` with `RON_INSTALL=/Users/rf-studio/code/fun/at
     Gate steps: 7 of 8 ran (pins, offline, clippy, fmt, survey, guard, release); not reached: clock
 
 The single red is `the_play_list_is_as_pinned` at `crates/client/src/play.rs:129` (`docs/QUEUE.md`'s `Play: 19 of 26` against `PLAY_ROWS = (20, 26)`), expected per `opener-neon-1220.md` until the pass moves `docs/QUEUE.md` at merge. All 6 `audio::tests::*` tests (including `no_sound_outlives_the_client`) and all 395 other `client` tests passed.
+
+---
+
+## Row P20: An order is heard, and an age reached
+
+**State:** `held` by `audio::tests::an_order_is_heard_and_an_age_reached` (`PLAY_ROWS` 20 → 21 of 26).
+
+### Design
+The order and age-advance audio playback in `AudioEngine::on_order` and `AudioEngine::poll` was already merged, but had never been tested end-to-end through the player sink or seen red on either fault.
+
+`an_order_is_heard_and_an_age_reached` attaches a recording mock player script to `AudioEngine` (backed by the install's `SoundBank` when `RON_INSTALL` is present, or a synthetic bank otherwise):
+1. Drives the headless window (`Driver::game()`), right-clicks open ground with a player-0 unit (`MoveTo` → `FOLLOW_ACK`) and with player-0's city (`GatherPoint` → `RALLY_POINT`), and asserts the player binary received the resolved `.wav` paths from the install's `soundglobals.xml` + `soundfiles.xml`.
+2. Drives `AudioEngine::poll` over a `sim::Sim`, asserting silence on initial poll and repeated polls at age 0, then asserting `AGE_ADVANCE_PLAYER` (`ageadvanceplayer.wav`) is invoked once on `0 → 1`, stays silent on repeat at age 1, and invokes once more on `1 → 2`.
+
+Zero edits to `crates/client/src/main.rs`.
+
+### Modules touched
+- `crates/client/src/audio.rs`: `RecordingPlayerFixture` and `an_order_is_heard_and_an_age_reached`.
+- `docs/PLAY.md`: row P20 marked `held` by `an_order_is_heard_and_an_age_reached`.
+- `crates/client/src/play.rs`: `PLAY_ROWS` moved `(20, 26)` → `(21, 26)`.
+
+### Seen red
+Run on committed tree `92d39b1e4` with `RON_INSTALL=/Users/rf-studio/code/fun/attrition/game`:
+
+1. **Silence `AudioEngine::on_order` (`self.play_key(key);` → `let _ = key;`):**
+   ```
+   thread 'audio::tests::an_order_is_heard_and_an_age_reached' panicked at crates/client/src/audio.rs:1404:13:
+   MoveTo order did not invoke player with /Users/rf-studio/code/fun/attrition/game/sounds/targetack.wav (got [])
+   mutation: held — cargo exited 101
+   ```
+
+2. **Silence `AGE_ADVANCE_PLAYER` in `AudioEngine::poll` (`self.play_key("AGE_ADVANCE_PLAYER");` → `let _ = prev;`):**
+   ```
+   thread 'audio::tests::an_order_is_heard_and_an_age_reached' panicked at crates/client/src/audio.rs:1491:9:
+   assertion `left == right` failed: expected 1 age sound, got []
+     left: 0
+    right: 1
+   mutation: held — cargo exited 101
+   ```
+
+### P20 lane gate
+Pending `gate-neon-sound-p20.log`.
