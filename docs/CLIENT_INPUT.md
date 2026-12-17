@@ -5410,3 +5410,38 @@ the console's own. The press plays `S_CONTROL_GROUP_ACTIVATED`, and pings the bu
   its key; ours matches the index, and the city by `village`. What vslots `+0x20` and `+0x4c` of the cycle's walk
   check.
 - **Not played**: no capture presses V, W, G or a cycle key.
+
+## 42. The pointer's cursor (item 5308)
+
+`docs/PLAY.md` P22. **The original chooses its cursor with the right press's own dispatch.** `Console::on_mouse_move
+@007cef20` calls `Console::execute_at_cursor@007c6630` with `param_1` 1 when no pick is pending, the left button is
+not dragging, and the profile's `prefs & 0x400` is clear or alt is held; otherwise it shows −1. In that preview each
+arm sets a cursor where a press would issue, through `Cursors::set@007d06e0`, which shows `max(n, 0)`.
+
+**The table** is the one file `Cursors::init@007d0270` reads, every element in file order, so a cursor's number is
+its position. The file, element and attribute names are `internal_strings.xml` slots 2602, 2603, 201, 743 and
+359, 360, 2604 to 2609, and a negative first or second number is rewritten `1 − (size + 1)·n`. `Cursor::init
+@00526a30` makes the pointer from the element's image (`Texture::init`); the `.cur` files beside the executable are
+not what it shows. `rondata::cursors` reads it by those slots.
+
+**The arms answered** (`client::cursor::chosen`):
+
+- the ground, and one's own unit: no arm sets a cursor in the preview (the guard and follow arms issue only at
+  `param_1` 0), so the dispatch reaches `LAB_007cb347`, −1;
+- ctrl: the attack-move's arm returns at once in the preview, −1;
+- an enemy, under a selection with `COUNT_ATTACK`: `0xe` (`LAB_007c71b0`) when a member's `ObjectData::is_in_range`
+  answers yes, else `0x1b` (`LAB_007c9dae`); an ally skips the arm, −1;
+- a selection that cannot attack, or none: −1.
+
+**The count, `INPUT_CURSOR` (7, 7)** (`the_pointer_s_cursor_is_the_original_s_k_of_m`): seven cases of selection and
+pointer, each cursor ours shows equal to the arm's. The expected number is read off the executable: the `push imm8`
+before each `call Cursors::set` at the three labels, checked to call `0x7d06e0`. Each image is the table's, on
+disk. Seen red: the enemy arm answering −1 gives (5, 7); every other answering `0xe` gives (3, 7).
+
+**Ours, not the original's**: `is_in_range` is not read (a member that attacks counts as in reach); another slot is
+an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
+
+**Not established**: the gatherers' resource arms (a tree is `0x13` when a friendly Lumber Mill, type `0x1a2`, within
+`0x600` has room, else `0x2d`; metal and oil the same way: `0x15`/`0x2e`, `0x16`/`0x2f`), a building selection's
+gather arm, one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
+the counts read the executable's bytes, not a played pointer.

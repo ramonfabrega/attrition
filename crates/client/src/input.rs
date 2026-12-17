@@ -6769,7 +6769,14 @@ pub(crate) mod tests {
 
     /// A unit for the walk-free box tests: slot `who`'s `o` of type `ti`,
     /// standing at `(x, 0)` with its formation bytes.
-    fn unit(who: u8, o: i16, ti: i32, x: i32, form: i8, width: i8) -> sim::observe::UnitScene {
+    pub(crate) fn unit(
+        who: u8,
+        o: i16,
+        ti: i32,
+        x: i32,
+        form: i8,
+        width: i8,
+    ) -> sim::observe::UnitScene {
         sim::observe::UnitScene {
             id: ObjId { who, o },
             owner: who,
