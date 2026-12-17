@@ -33,7 +33,7 @@ fn probe_5291() {
         stream.apply(built.sim.frame as i32, &mut built);
         built.sim.command().tick();
         if built.sim.frame >= lo {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
+            crate::diff::debug_watch(&built, built.sim.frame);
         }
     }
 }
