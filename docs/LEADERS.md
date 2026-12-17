@@ -2379,7 +2379,7 @@ forts and wonders loops (`Object::do_launch` `650150..65052c`), so on 5517
 `crates/sim/src/leaders/tribute.rs` (item 4159's step VII-b2):
 `Diplomacy`, `dip[8]` and the seven leaves per leader
 (`LeadersState::tribute`); `Sim::action_offer`, `action_clear_all`,
-`clear_agree`, `action_respond` (withdraw, accept, reject; the commit, the
+`action_clear_tributes` (item 5326, `docs/CLIENT_INPUT.md` §51), `clear_agree`, `action_respond` (withdraw, accept, reject; the commit, the
 wait and the exchange), `consider_tribute`, `scale_tribute` (`Tuning`'s
 `base_tribute` 51 and `commerce_tribute` 7, loaded and checked against
 `rules.xml`) and `is_tribute_period`. Its fixture tests are
