@@ -107,3 +107,64 @@ Run on committed tree `92d39b1e4` with `RON_INSTALL=/Users/rf-studio/code/fun/at
     Gate steps: 7 of 8 ran (pins, offline, clippy, fmt, survey, guard, release); not reached: clock
 
 The single red is `the_play_list_is_as_pinned` at `crates/client/src/play.rs:129` (`docs/QUEUE.md`'s `Play: 19 of 26` against `PLAY_ROWS = (21, 26)`), expected until the pass moves `docs/QUEUE.md` at merge. All 7 `audio::tests::*` tests and all 396 other `client` tests passed.
+
+---
+
+## Row P24: A unit answers an order in its own voice, and a fight is heard
+
+**State:** `held` by `audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard` (`PLAY_ROWS` 21 → 22 of 26).
+
+### Reading and format specification
+Read from `~/ghidra-projects/decomp` (`riseofnations.exe` private PDB symbols) and documented in `docs/FORMATS.md`, "The sound tables — `soundfiles.xml`, `soundglobals.xml`, `soundtypes.xml` and `sound.xml` (2026-12-17)":
+- `SoundFileLookup::init@0097eb60` + `find_index@0097e9f0`: 597 `<SOUNDFILE>` elements (595 unique lowercase tags; first match wins), resolving basenames under `CAT_SOUNDS` (`sounds/`), which resolves the three bare `elephant*.wav` filenames.
+- `SoundType::init_def_sound_types@00980770`, `Types::load_sound_tables@00668b90`, `SoundType::init_sound_type@00980040`, `lookup_cat_index@0097fef0`, `play@009805b0`: strips XML comments (the nine `DEF_*` blocks are commented out in the shipped file), binds each `UnitType` / `BuildType` via `<GRAPH>` (`UnitType::init@0061ab50` / `BuildType::init@00632340` field `+0x9c`), and loads 23 `SoundTypeCat` categories per top-level tag (339 unique top-level tags; first match wins on duplicate `SCHWARZENBERG`).
+- Order voice selection: `GroupData::play_sound@0070d060` → `GroupData::find_leader@0070ccb0` (two-pass scan over alive members, movable first, lowest `FormData::type_cat@0072dfc0`, using `sim::groups::form::type_cat`), choosing uniformly among the category's `<FILE>` entries via a dedicated non-sim PRNG (`VoiceRng`, mirroring `SoundType::random`).
+- Combat sounds: `Object::do_damage@0064a480` (`S_DO_DAMAGE_SIEGE` / `S_DO_DAMAGE_UNIT` / `S_DO_DAMAGE_CITY` / `S_DO_DAMAGE_BUILDING`), falling back to `Object::fire_ammo@0064c8b0` / `Guy::execute_events@005d99c0` (`S_ATTACK`), and `Objects::kill_guy@00659410` / `Unit::close@0060ee50` (`S_DEATH`), observed cleanly from `sim.combat.hits` and `sim.combat.deaths` in `AudioEngine::poll` with zero edits under `crates/sim`.
+
+### Table lister counts
+Verified at test time against `RON_INSTALL` (`docs/PLAY.md` §1):
+- `SOUND_ORDER_VOICES`: **284 of 284** unit types with order-ack entries resolve to existing `.wav` files.
+- `SOUND_COMBAT_VOICES`: **292 of 292** unit types with combat/death entries resolve to existing `.wav` files.
+- `SOUND_BUILDING_VOICES`: **57 of 57** building types in `soundtypes.xml` resolve to existing `.wav` files.
+- `SOUND_FILE_REFS`: **8,277 of 8,277** `<FILE file="..."/>` references in `soundtypes.xml` resolve through `soundfiles.xml` to existing `.wav` files on disk.
+
+### Modules touched
+- `docs/FORMATS.md`: added "The sound tables — `soundfiles.xml`, `soundglobals.xml`, `soundtypes.xml` and `sound.xml` (2026-12-17)".
+- `crates/client/src/audio.rs`: XML comment stripping, `SoundTypeCat`, `parse_soundtypes`, `parse_rules_graphs`, `sounds/` basename fallback in `resolve_sound_path`, `VoiceRng`, `group_leader_unit_ty`, `AudioEngine::on_order_in`, `AudioEngine::poll_combat`, pinned table counts, P24 test `a_unit_answers_in_its_own_voice_and_a_fight_is_heard`, and P20 `Driver` check aligned with unit-specific `MOVE_ACK`.
+- `crates/client/src/main.rs` (**isolated 1-line commit `4da753cc9`**): line 1658 changed `a.on_order(&order);` → `a.on_order_in(&order, self.world.runner.sim());`.
+- `docs/PLAY.md`: row P24 marked `held` by `a_unit_answers_in_its_own_voice_and_a_fight_is_heard`.
+- `crates/client/src/play.rs`: `PLAY_ROWS` moved `(21, 26)` → `(22, 26)`.
+
+### Seen red
+Run on committed tree `aae7264fa` with `RON_INSTALL=/Users/rf-studio/code/fun/attrition/game`:
+
+1. **Disable unit-voice dispatch in `on_order_in` (`if self.play_tags(&tags)` → `if false && self.play_tags(&tags)`):**
+   ```
+   thread 'audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard' panicked at crates/client/src/audio.rs:2284:13:
+   Citizen did not answer in its own voice: expected one of ["/Users/rf-studio/code/fun/attrition/game/sounds/unit_sel_early_scout.wav"], got "-v\t0.75\t/Users/rf-studio/code/fun/attrition/game/sounds/targetack.wav"
+   mutation: held — cargo exited 101
+   ```
+
+2. **Invert group-leader selection in `group_leader_unit_ty` (`cat < best_cat` → `cat > best_cat`):**
+   ```
+   thread 'audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard' panicked at crates/client/src/audio.rs:2329:13:
+   Mixed group did not answer in leader's voice: expected one of ["/Users/rf-studio/code/fun/attrition/game/sounds/militarybiped.wav"], got "-v\t0.75\t/Users/rf-studio/code/fun/attrition/game/sounds/unit_sel_early_scout.wav"
+   mutation: held — cargo exited 101
+   ```
+
+3. **Silence combat polling (`self.poll_combat(sim);` → `// self.poll_combat(sim);`):**
+   ```
+   thread 'audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard' panicked at crates/client/src/audio.rs:2384:46:
+   index out of bounds: the len is 4 but the index is 4
+   mutation: held — cargo exited 101
+   ```
+
+4. **Silence death sound on fatal hit (`if !death_played && hit.killed` → `if false && !death_played && hit.killed`):**
+   ```
+   thread 'audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard' panicked at crates/client/src/audio.rs:2401:22:
+   range end index 7 out of range for slice of length 6
+   mutation: held — cargo exited 101
+   ```
+
+### P24 lane gate
+Pending `gate-neon-sound-p24.log`.
