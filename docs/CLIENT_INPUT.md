@@ -5438,7 +5438,8 @@ pointer, each cursor ours shows equal to the arm's. The expected number is read 
 before each `call Cursors::set` at the three labels, checked to call `0x7d06e0`. Each image is the table's, on
 disk. Seen red: the enemy arm answering −1 gives (5, 7); every other answering `0xe` gives (3, 7).
 
-**Ours, not the original's**: `is_in_range` is not read (a member that attacks counts as in reach); another slot is
+**Ours, not the original's**: ~~`is_in_range` is not read (a member that attacks counts as in reach)~~ (read off the
+walk in §48; a scene built by hand still counts it in reach); another slot is
 an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
 
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
@@ -5570,12 +5571,11 @@ Each expected number is the site's `push imm8`, read off the executable at test 
 **Ours, not the original's**: the building's own TypeIndex (`0x19e + ty`) stands for `is`'s lineage; the nearest
 camp's tie goes to the lower object, where `find_building`'s `<=` keeps the last found; `num_gatherers` is the
 scene's gather chain (§6's `room`); the oil well on the point's tile stands for `find_building_at`'s footprint walk,
-and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available`, and false in
-a scene built by hand, so the oil arm is not counted; `CIVILIANSPELL` is not read.
+and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available` (~~false in
+a scene built by hand, so the oil arm is not counted~~: `LeaderScene::available` since §48); `CIVILIANSPELL` is not read.
 
-**Not established**: the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`): its loop calls
-`is_in_range@00648d70` (not `@006486b0`) per member whose `flags & 1` and vslot `+0x120` (`UnitData::attack`) are set,
-which is the simulation's `is_in_range_struck`, not yet in a scene a client reads. No capture.
+**Not established**: ~~the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`)~~ (both answered in §48:
+`INPUT_CURSOR_RESOURCE` 14 of 14, `INPUT_CURSOR_REACH` 8 of 8). No capture.
 
 
 ## 45. The University's cycle (item 5313)
@@ -5789,12 +5789,48 @@ The lister's unit test holds the rule (a bare-modifier twin of an unbound entry 
 seen red with `pressable` put back to `key > 0`: `left: (2, 3)`, `right: (1, 1)`, and the install's count `(56, 416)` against the pin. **One reading at the address
 beside the tables' bytes**; the entries' names for 102, 145 and 146 were not looked up.
 
-## 48. Reserved for the next item on the client track
+## 48. The enemy arm's reach and the oil arm's count (item 5312)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`docs/PLAY.md` P22, held. **Read from the listing** (`execute_at_cursor@007c6630`, `0x7c70d1` to `0x7c71b0`): with
+an enemy under the pointer and `COUNT_ATTACK` nonzero, the arm walks every member of the group (`+0xc` the count,
+the member's slot index at `+0x8cc`, the object off the owner's table at `0xc0ab84`). A member whose `flags & 1` is
+set and whose vslot `+0x120` (`UnitData::attack`) answers nonzero is asked `ObjectData::is_in_range@00648d70` on
+itself, with the target's `o` and `who`: that function passes its own position (the `^ 0x63637` coordinates at
+`+0x10`, `+0x14`) to the eight-argument overload with no margin, so the member is measured from where it stands.
+Any yes pushes `0xe` (`0x7c71b0`); none, or an empty group, jumps to `0x1b` (`0x7c9dae`).
+
+That is the simulation's `is_in_range_struck` (the slot, not the health; `docs/COMBAT.md` §13.2). **The client
+reads it through `sim::Sim::reaches(attacker, target)`** (`crates/sim/src/observe.rs`, a `&self` read that changes
+no state): the attacker a unit on the map of that owner and index whose type's `attack` is nonzero, the target a
+live unit or building; `client::cursor::reach` asks it of every member behind `View::sim`.
+
+**The oil arm's count**: `LeaderData::type_avail(OIL, 1)` is now `LeaderScene::available`, the walk's holdings
+written into the leader's record by `Sim::observe`, so a scene built by hand can say it. The arm itself is §44's.
+
+**The counts** (`client::cursor`): `INPUT_CURSOR_REACH` (8, 8), `the_enemy_arm_s_reach_is_the_original_s_k_of_m`:
+a walk of two slots at war on open land, ours an archer (`max_range` 5, so a reach of `5 · 0xc0 + 6` = 966), a melee
+soldier (`0x66`) and a citizen that does not attack, against enemies a tile, six tiles and 60 units away; each
+selection and pointer gives the arm's number by the geometry, read off the `push imm8` at each site.
+`INPUT_CURSOR_RESOURCE` (10, 10) → (14, 14): an Oil Well on the oil tile with room, full, none, and the same well
+with oil not available (the plain ground's −1).
+
+**Seen red** (`tools/mutate.py --timeout 1500 --edit … -- zsh tools/check.sh test -p client --release -- cursor::`),
+each exit 101:
+
+| mutation | count |
+|---|---|
+| `reach` asks no member: `.any(\|&m\| sim.reaches(m, target))` → `.any(\|&_m\| true)` | `INPUT_CURSOR_REACH` (4, 8) |
+| `Sim::reaches` skips the attack test: `.is_none_or(\|t\| … attack == 0)` → `.is_none_or(\|_t\| false)` | `INPUT_CURSOR_REACH` (7, 8) |
+| oil always available: `.is_some_and(\|l\| l.available[OIL_GOOD])` → `true` | `INPUT_CURSOR_RESOURCE` (13, 14) |
+
+**Ours, not the original's**: a scene with no walk behind it (`View::sim` `None`) answers in reach, as §42 did; the
+member's test is its type's `attack` field where the original calls vslot `+0x120`; a member not on the map is
+not asked (the original's `flags & 1` is the slot's own, and the struck test then asks `is_on_map` of a unit
+target only).
+
+**Not established**: the forest under a member (the world-cell test answers no) is not among the cases; an enemy
+building as the target is resolved and not counted; no capture: the counts read the executable's bytes and the
+walk's own `is_in_range_struck`, which the parity batteries hold, not a played pointer.
 
 ## 49. Reserved for the next item on the client track
 
@@ -5803,12 +5839,105 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 50. Reserved for the next item on the client track
+## 50. Peace, war and alliance: the reading (item 5325, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The first act of P26, a reading and no code. **It finds the row is more than one landing** (§50.4): the
+window offers nothing, and the turn pump our window issues through maps none of the nine diplomacy orders.
+
+### 50.1 What the original offers, and which orders it mints
+
+Two screens, read from their click handlers to the `CommandManager::issue_*` call each one reaches.
+
+- **The overview** (`IFaceDiplo`, one row per other leader). Its button handler (`IFaceDiplo::on_button_clicked`)
+  routes a row's buttons four ways: one opens the negotiation screen for that leader
+  (`Options::set_mode(DIPLO_NEGOTIATE_OPTIONS, whom)`); two reach `Options::do_declare_war(whom)`; one sets the chat
+  target (`CommandManager::issue_chat_set`, code `0x45`, an order already in our vocabulary); the rest fall to
+  `IFaceDiploBase` (chat and cancel).
+- **`Options::do_declare_war` mints nothing itself.** It refuses (a feedback line, no order) when a scenario blocks
+  the war, when the lobby's team style forbids it against a non-neutral leader, when an alliance is younger than
+  `ally_to_war_delay` frames, or when the game does not yet allow war (`Game::war_allowed`); it warns when the cost
+  (`LeaderData::afford_dow`) cannot be paid. Otherwise it opens a confirmation popup, one kind for breaking a mutual
+  alliance and one for declaring war, the target in `extra_data`. **The popup's yes is `Options::exec`'s
+  `OPTION_DECLARE` arm**: `issue_declare(whom, 1)` when the two are allies (the alliance broken to peace),
+  `issue_declare(whom, 0)` when they are at peace (war). The route from the popup's yes to that arm is inferred
+  from the arm's shape and not traced call by call.
+- **The negotiation screen** (`IFaceDiploNeg`, one other leader `whom`):
+  - its treaty spots and checks (`on_spot_left_click`, `on_check_clicked`) mint `issue_treaty(whom, w)` with `w`
+    1 (peace), 2 (alliance) or −1 (the ask withdrawn); `Options::exec`'s `OPTION_TREATY` arm mints the same, −1
+    when the treaty clicked is the one already asked;
+  - its mutual-attack checks mint `issue_propose_attack(whom, whose, onoff)`, the toggle's new state;
+  - its goods buttons mint `issue_tribute(whom, good, amount)` and `issue_demand_tribute(whom, good, amount)`
+    (`Options::exec` passes 100);
+  - its three buttons mint `issue_accept(whom)`, `issue_reject(whom)` and `issue_clear_all(whom)`;
+    `issue_clear_tributes(whom)` is minted by `Options::exec` alone.
+
+**The nine orders, as the wire carries them** (`CommandManager::issue_*`, each checked against
+`rondata::commands`' decoder, which already carries all nine and round-trips them by `encode`):
+
+| order | code | payload (after the code byte) | ours' decoder |
+|---|---|---|---|
+| treaty | `0x25` | who, whom, treaty (`i32` each; 13 bytes in all) | `Command::Treaty` |
+| declare | `0x26` | who, whom, treaty (13 bytes) | `Command::Declare` |
+| clear_tributes | `0x27` | who, whom (9 bytes) | `Command::ClearTributes` |
+| clear_all | `0x28` | who, whom (9 bytes) | `Command::ClearAll` |
+| accept | `0x29` | who, whom (9 bytes) | `Command::Accept` |
+| reject | `0x2a` | who, whom (9 bytes) | `Command::Reject` |
+| tribute | `0x2b` | who, whom, good, amount (17 bytes) | `Command::Tribute` |
+| demand_tribute | `0x2c` | who, whom, good, amount | `Command::DemandTribute` |
+| propose_attack | `0x2d` | who, whom, whose, onoff (17 bytes) | `Command::ProposeAttack` |
+
+The codes of treaty, declare, clear_tributes, clear_all, accept and reject, and every size the table gives, were
+read off the issuers' own `command_type` (printed as a character: `'%'`, `'&'`, `'\''`, `'('`, `')'`, `'*'`) and
+`add_command` length; the codes of tribute, demand_tribute and propose_attack, and demand_tribute's size, are ours'
+decoder's, which has read the original's packages since item 4249, and were not re-derived here. The issuers check
+both leaders are live and refuse (an `Error::report`, no order) otherwise.
+
+### 50.2 What ours' sim takes
+
+The leader-level actions exist and are diff-backed by the diplomacy takes, which apply the original's own
+`process_*` lines straight to them (`rondata::diff::diplomacy_take`, run1078 and the coverage pair; items 4159,
+4206, 4298): `Sim::action_declare` (`leaders/declare.rs`), `Sim::action_treaty` and `Sim::action_attack`
+(`leaders/diplomacy/offers.rs`), `Sim::action_offer`, `Sim::action_clear_all` and `Sim::action_respond`
+(`leaders/tribute.rs`). `action_treaty(me, p, w)` writes `w` into both leaders' records and withdraws both
+agreements; `action_attack(me, p, whose, onoff)` writes `onoff` into both records' `attacks[whose]`. Which code
+`process_reject` hands `action_respond`, and whether `demand_tribute` is `action_offer` with a negative amount as
+`command.rs`' note says, are not re-read here.
+
+**The order stream does not reach them.** `rondata::input::Stream::one`, the turn pump `FreeRunner::issue`
+feeds, has no arm for any of the nine: each falls to `done.skip(…, "not mapped")`. So an order the window minted
+today would be written to the file, played by the original, and skipped by ours.
+
+### 50.3 What the recordings on disk carry
+
+None of the nine. The corpus census (`rondata::input::KINDS_ON_DISK`, the bottle's 49 and the 2017 sample, held
+to the disk by `the_order_kinds_on_disk`) counts 26 kinds and no diplomacy kind among them. The diplomacy that the
+diffs hold comes from gamelog dumps (the `process_declare`, `process_treaty`, `process_accept` and
+`process_propose_attack` lines), not from a recording's packages. The other recordings under
+`~/ron-golden/recordings/` (ours, minted and played) were not scanned.
+
+### 50.4 The row is more than one landing
+
+What P26 needs, in the order the method takes it (§1's six steps):
+
+1. **The stream's arms**: the nine orders mapped in `Stream::one` to the sim's actions, with a test that a minted
+   treaty, declare and accept move the leaders' records as the diplomacy take's lines do. A `crates/rondata`
+   change, no `main.rs`.
+2. **The window**: a diplomacy screen that offers war, peace and alliance per leader, and accept and reject on an
+   offer, minting the orders of §50.1. `main.rs`, so after 5312's landing.
+3. **The file and the playback**: the minted orders round-tripped by `recgame::minted_packages` and played on the
+   click-free lane, each order's effect equal on both sides.
+
+**Ours, not the original's**: the screen's layout, look and wording will be our own; only the orders it mints
+and the refusals of `do_declare_war` (§50.1) are the original's. The refusals' order of checks and the cost of a
+declaration (`afford_dow`) are named here and not read.
+
+### 50.5 Confidence, and what is not established
+
+One reading at the address, no diff. The order codes and payloads are checked twice (the issuers and ours'
+decoder agree); the screens' routing is one reading of their handlers. Not established: the popup's yes to
+`OPTION_DECLARE` (inferred), `afford_dow`'s cost, `process_reject`'s code to `action_respond`, the help and
+feedback text, and whether a computer answers within the frame or on its next `Leader::diplomacy` pass in the
+window (the offers arm's note says the latter for an accept).
 
 ## 51. Reserved for the next item on the client track
 

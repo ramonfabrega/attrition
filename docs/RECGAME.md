@@ -15110,8 +15110,8 @@ at 24 hits and 22 damage loses its bonus, rescales to 20 hits at −2, and is wa
 `damage` 22, and by the guys line. Three mutations through `tools/mutate.py` each made it fail: the open bit never
 set (`:1128`), `walk_units` back on `alive()` (`:1133`), and `walk_guys`'s first gate back on `alive()` (`:1136`).
 
-**What is not established.** Which arm of `Unit::process` writes theirs' `idle` +1 on 23,583, and why it writes once
-rather than on a phase. Whether the deaths line's 23,687 is this boat's close. What took who 2's hits bonus on
+**What is not established.** ~~Which arm of `Unit::process` writes theirs' `idle` +1 on 23,583, and why it writes once
+rather than on a phase.~~ The phased `check_idle`, on tick 23,582 (§173). Whether the deaths line's 23,687 is this boat's close. What took who 2's hits bonus on
 23,582 (§167). The other 300-odd readers of `alive()` are unchanged, and none has been read against an open slot
 past its hits.
 
@@ -15181,12 +15181,62 @@ was the one failure of 146 in `groups::group::tests::`.
 take the same record. It still refuses any slot a valid army names. No
 row parts on it.
 
-## 173. Reserved for the next item on the parity track
+## 173. Parity held out, thirty-first: row 157 from 23,583, the open boat is processed and its number held (item 5322)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157's first parting moves
+23,583 → 23,591**, now on the leaders line, which parted there before this item too. Every other line moves
+to 23,634 or later.
+
+**The writer of the `idle` step is the phased `check_idle`.** §171 ruled it out on `23,583 + 98`, which is
+1 mod 16. That used the wrong frame. A state is printed after the tick numbered one less than it: the draws
+`report.py … draws 23582` prints are the ones that make state 23,583. The tick is 23,582, and `23,582 + 98 =
+23,680` is 0 mod 16. So `Unit::check_idle`'s `(frame + o) & 15 == 0` arm is the writer. It reaches the boat
+through `do_idle` because the boat holds no order (`orders.count` 0 on both sides). Theirs' next step falls on
+the state 23,599, past §171's window. With this build, ours steps it there too.
+
+**The rule.** `Objects::process_all` and `Objects::find_free` both test the slot's `flags & 1`, never hit
+points. §167's boat keeps that bit at 170 hits under 182 damage, so both readers take it as open
+([`Unit::open`]). Ours now reads `open()` in four places:
+
+- the object walk's slot table, its `hold_frames` arm, and its newborn re-read (`core/frame.rs`, `tick`);
+- `process_unit`'s three exits (`units/process.rs`), at the head, after the decoy's close, and after the
+  attrition;
+- `find_free`'s reuse test (`units/store.rs`).
+
+§171's step moved the walk alone and was reverted for moving nothing. That trial moved the first two of these
+but not `process_unit`'s third exit, which stands between the attrition and `work`, so `do_idle` was never
+reached.
+
+**The value diff.** Before the build, `print_ranges … run2518/map-18 23583 23600` printed `2/98`'s `idle`
+(`+0xb0`) at −81 in ours against −80 in theirs on every state from 23,583 to 23,590. On 23,591, ours seated who
+2's new unit (uid 306, type 98) on `o` 98 beside the boat (uid 256), two records on one number. Theirs seated
+it on `o` 101, with uid 289 on 99. After the build, the units line agrees on every state from 23,583 to 23,960.
+The first range is the leaders line's on 23,591: who 2's record, `escrow[0]` (`+0x468`) 6 in ours against 7,
+`escrow[2]` (`+0x470`) 6 against 5, `rares_collected[0]` (`+0x6d8`) 1 against 2, and the encrypted stock.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| units | 23,583 | 23,961 |
+| guys | 23,591 | 23,961 |
+| builds | 23,618 | 23,961 |
+| groups | 23,591 | 23,965 |
+| ammo | 23,605 | 23,964 |
+| deaths | 23,687 | 23,995 |
+| cities | 23,679 | 23,999 |
+| world | 23,591 | 23,634 |
+| leaders | 23,591 | 23,591 |
+
+**Killer.** `an_open_slot_past_its_hits_is_processed_and_never_reused` (`economy/rares/tests.rs`). A boat
+rescaled to 20 hits at −2 health, ticked on its phase frame, steps `idle` 20 → 21. `find_free` from its own
+number does not return that number.
+
+**Coverage.** *Diff-backed*: the `idle` step on 23,583 and the slot choice on 23,591, both by row 157's units
+line. *One reading*: the other `alive()` readers inside `Unit::process`, such as `show_jam` and the figures'
+tail. They are unchanged, and no dump on disk separates them on an open slot past its hits.
+
+**What is not established.** What parts the leaders line on 23,591. It is who 2's economy (escrow, one rare's
+count and the stock), and it is a candidate for the open boat's fishing through `Leader::calc_gather` step 6,
+whose walk this item did not read. Whether the deaths line's 23,995 is this boat's close.
 
 ## 174. Row 57 of the thirty-first from 11,912: of two armies on one slot, the linked one holds the record (item 5323)
 

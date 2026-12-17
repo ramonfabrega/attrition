@@ -67,7 +67,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_c_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | held | `an_order_is_heard_and_an_age_reached` |
 | P21 | The original's keys do here what they do there: 56 of 403 answered (`the_original_s_keys_are_answered_k_of_m`); thirteen more entries are a bare modifier on an unbound entry and answer no input, and three are bound to the wheel and an extra button, counted in neither (`docs/CLIENT_INPUT.md` §47.5) | O | open | |
-| P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
+| P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy (`INPUT_CURSOR` 7 of 7, item 5308), a tree, a mountain and oil (`INPUT_CURSOR_RESOURCE` 14 of 14, items 5310 and 5312), and the enemy's reach, a member's `is_in_range` read off the walk (`INPUT_CURSOR_REACH` 8 of 8, item 5312; `docs/CLIENT_INPUT.md` §48); the three counts are `client::cursor`'s three tests | O | held | `the_enemy_arm_s_reach_is_the_original_s_k_of_m` |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
 | P24 | A unit answers an order in its own voice, and a fight is heard: 284 of 284 order-voice units, 292 of 292 combat/death units, 57 of 57 buildings, 8,277 of 8,277 `<FILE>` refs (`SOUND_ORDER_VOICES`, `SOUND_COMBAT_VOICES`, `SOUND_BUILDING_VOICES`, `SOUND_FILE_REFS`) | O | held | `a_unit_answers_in_its_own_voice_and_a_fight_is_heard` |
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
@@ -91,6 +91,7 @@ unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
   the window plays every hit and death on the map, the computers' fights in the fog among them.
 - **P21's M is 403**, the entries a key press reaches (`docs/CLIENT_INPUT.md` §47.5); what the wheel and the fifth
   button do against the original's three mouse entries is not read.
-- **P26 is an absence nobody has probed**: no screen, and no reading yet of what the original offers.
+- **P26 is read, not built** (item 5325, `docs/CLIENT_INPUT.md` §50): the original's two screens mint nine orders
+  ours' decoder already carries; ours' order stream maps none of them, and the window offers none.
 - **No person has played the client since 2026-11-25.** Every row here was found by reading. The rows a game
   finds are not on this list yet.
