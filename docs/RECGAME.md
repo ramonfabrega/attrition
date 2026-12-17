@@ -15069,12 +15069,51 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 171. Reserved for the next item on the parity track
+## 171. Parity held out, thirty-first: row 157 from 23,583, a rescale under a captain's damage leaves its slot open, built (item 5319)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+The build of §167's leaf, scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157's
+first parting stays on 23,583, now in the units line alone.** Guys moves 23,583 → 23,591. No line's count is whole.
+
+**The rule.** `Leader::calc_unit_stats@006cf970` walks the slots whose `flags & 1` is set and calls the type's
+`update_hits` (`+0x15c`) on each captain. `update_hits` writes `myhits` and nothing else (§167.2). Ours'
+`Sim::calc_unit_stats` (`economy/rares.rs`) now:
+
+- walks [`Unit::open`] rather than `alive()`, which is the loop's own `flags & 1`;
+- sets `open_past_hits` in the captain arm when the rescaled `health` is at or under zero.
+
+The units walk (`checksum/units.rs`, `walk_units`) and both of the guys walk's gates (`checksum/guys.rs`,
+`walk_guys`) read `open()`. §126's bit now has two writers: `copy_figure` and this arm.
+
+**The value diff, 23,583.** Before the build, the units and guys lines both parted on 23,583, because ours dropped
+`2/98` from both walks. After it, `print_ranges … run2518/map-18 23583 23583` prints **one range**: units range 7,127,
+record 98, `collide_frame..play`, `idle` (`+0xb0`), ours −81, theirs −80. `--rec units:98` over 23,580 to 23,590
+prints who 2's boat at `idle` −81 on both sides through 23,582. Theirs steps it once to −80 on 23,583 and holds it
+there through 23,590. Ours holds −81.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| units | 23,583 | 23,583 (on `2/98`'s `idle`) |
+| guys | 23,583 | 23,591 |
+| builds | 23,613 | 23,618 |
+| deaths | 23,686 | 23,687 |
+| cities | 23,685 | 23,679 (first 23,641 → 23,666) |
+
+**Theirs' boat keeps processing (§126's 5244a, in part).** The `idle` step is a write on the open slot during
+23,583's frame. Ours' `check_idle` adds one only on the first two counts or when `(frame + o) & 15 == 0`, and
+`23,583 + 98` is 1 mod 16. So the write is not the phased count, and it comes from an arm of `Unit::process` that runs
+on the slot. Moving ours' process walk to `open()` (`core/frame.rs`'s slot table, the `hold_frames` arm, the newborn
+re-read, and `process_unit`'s two head gates) left the score **unchanged on every line**. The arms inside still read
+`alive()`, so that step was not kept (5319a).
+
+**Killer.** `a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked` (`economy/rares/tests.rs`): a boat
+at 24 hits and 22 damage loses its bonus, rescales to 20 hits at −2, and is walked by the units line at `myhits` 20,
+`damage` 22, and by the guys line. Three mutations through `tools/mutate.py` each made it fail: the open bit never
+set (`:1128`), `walk_units` back on `alive()` (`:1133`), and `walk_guys`'s first gate back on `alive()` (`:1136`).
+
+**What is not established.** Which arm of `Unit::process` writes theirs' `idle` +1 on 23,583, and why it writes once
+rather than on a phase. Whether the deaths line's 23,687 is this boat's close. What took who 2's hits bonus on
+23,582 (§167). The other 300-odd readers of `alive()` are unchanged, and none has been read against an open slot
+past its hits.
 
 ## 172. Row 57 of the thirty-first from 10,983: a building group on a slot an emptied army names is open (item 5321)
 

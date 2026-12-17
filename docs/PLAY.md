@@ -69,7 +69,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
 | P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
-| P25 | A game is saved and loaded from the menu | F | open | |
+| P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
 | P26 | Peace, war and alliance are offered and answered in the window | F | open | |
 
 ## 3. Confidence, and what is not established
