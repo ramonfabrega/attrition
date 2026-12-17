@@ -51,7 +51,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | held | `a_menu_press_leaves_nothing_behind` |
 | P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | held | `an_arrow_let_go_under_the_console_stops` |
 | P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | held | `q_and_start_do_what_the_original_s_keys_do` |
-| P7 | No sound outlives the client, whichever way it exits | R6 | open | |
+| P7 | No sound outlives the client, whichever way it exits | R6 | held | `no_sound_outlives_the_client` |
 | P8 | A gather point set on a unit is drawn to the unit | R8 | held | `a_gather_point_on_a_unit_is_drawn_to_the_unit` |
 | P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | held | `a_ring_stands_on_the_figure_as_drawn` |
 | P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | held | `a_unit_the_ground_and_a_unit_is_no_double_click` |
@@ -64,11 +64,11 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P17 | The end of a game is said on screen | N | held | `the_end_of_a_game_is_said_to_each_side` |
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_c_finds_the_city` |
-| P20 | An order is heard, and an age reached | N | open | |
+| P20 | An order is heard, and an age reached | N | held | `an_order_is_heard_and_an_age_reached` |
 | P21 | The original's keys do here what they do there: 56 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
-| P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
+| P24 | A unit answers an order in its own voice, and a fight is heard: 284 of 284 order-voice units, 292 of 292 combat/death units, 57 of 57 buildings, 8,277 of 8,277 `<FILE>` refs (`SOUND_ORDER_VOICES`, `SOUND_COMBAT_VOICES`, `SOUND_BUILDING_VOICES`, `SOUND_FILE_REFS`) | O | held | `a_unit_answers_in_its_own_voice_and_a_fight_is_heard` |
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
 | P26 | Peace, war and alliance are offered and answered in the window | F | open | |
 

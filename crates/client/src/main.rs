@@ -1737,7 +1737,7 @@ impl App {
                 self.order_pings.push(ping);
             }
             if let Some(a) = &mut self.audio {
-                a.on_order(&order);
+                a.on_order_in(&order, self.world.runner.sim());
             }
             println!("ORDER {order:?}");
             self.world.runner.issue(&order);
