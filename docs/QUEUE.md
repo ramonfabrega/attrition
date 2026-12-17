@@ -30,9 +30,9 @@ Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · 
 Blind: never 344 · residue 337 · open 7
 Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
-Parity: 232 of 232 whole · held out 224 of 224 · the sample whole
+Parity: 238 of 240 whole · held out 230 of 232 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth · 224 of 224 whole · lines 1706 of 2688 as found, 2688 now · reach 68 % of states as found, 100 % now
-Parity held out, twenty-ninth: 5 of 8 whole · 8 taken · lines 64 of 96 as found, 65 now · first partings whole 12003 whole 7377 whole 12628 whole whole as found, whole 13956 whole 8408 whole 19584 whole whole now · reach 82 % of states as found, 89 % now · reach in the first 6,001 states 100 % as found, 100 % now
+Parity held out, twenty-ninth: 6 of 8 whole · 8 taken · lines 64 of 96 as found, 75 now · first partings whole 12003 whole 7377 whole 12628 whole whole as found, whole 13956 whole whole whole 19584 whole whole now · reach 82 % of states as found, 90 % now · reach in the first 6,001 states 100 % as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3744
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -60,13 +60,6 @@ past its trigger. The row rule's next at the Huge map is residue 11 (`a_battery_
 teams of two, to 24,000, on the twenty-ninth's recipe (RECGAME §151: the war from round 1, the toggle a pair,
 `RON_IGNORE_BROKEN_REPLAY`), its takes at the runner's fast pace, one at a time until two side by side are measured. Its
 module joins `TIER1_KEPT_HELD_OUT_MODULES` at its declaration. Its count is its line as found.
-
-5295. **Parity held out, twenty-ninth: row 61 from 8,408** (a rules item, scoped; the second seat, freed by
-5291; RECGAME the pool's next stub; run2485 the score's take, run2490 the ranges from 7,373). Item 5289 moved deaths
-7,377 → 8,431 (a unit's shot leaves from guy 0's place, `Sim::unit_fire_point`); the row now first parts on units and groups
-on 8,408 (units ours 1379241928, theirs 1915456856; groups 3089267584, 2192472953), guys 8,431, ammo 8,432, leaders and world
-8,433, builds and cities 8,436, goods 8,738, ours over on 9,905 against the original's close on 10,189. It opens on run2490's
-ranges at 8,408 if they reach it, a ranges take from 8,404 if not. Its count is row 61's first parting.
 
 5294. **Parity held out, twenty-ninth: row 101 from 19,584** (a rules item, scoped; unseated, the parity seat after the thirtieth's;
 RECGAME the pool's next stub; run2487 the score's take). Item 5290 moved the row 12,628 → 19,584: builds part first on
