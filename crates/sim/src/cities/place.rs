@@ -1038,10 +1038,31 @@ impl Sim {
         limit
     }
 
-    /// `LeaderData::get_total_cities`: cities owned plus cities placed and not
-    /// yet finished, less one for the Forbidden City.
+    /// `LeaderData::get_total_cities@006d6060`: cities owned (`city_mine`,
+    /// `+0x400`) plus `num_queued[SMALLCITY]` — the placed, unfinished Small
+    /// City sites — less one for the Forbidden City.
+    ///
+    /// **Only the Small City's own sites count** (item 5290,
+    /// `docs/RECGAME.md` §155). The function's walk over every type whose
+    /// `from` (`TypeData +0x3c`) is the Small City, which would add an
+    /// unbuilt Forbidden City (`FROM Small City`), is gated on
+    /// `types[0x19e]`'s vslot `+0xc`, `TypeData::is_unit_type@004707e0`,
+    /// which answers 1 only on `0x32..0x19d`: never for the Small City. So
+    /// an unbuilt Forbidden City is no city here, and
+    /// `Leaders::max_human_cities@006b8580` (the same walk, the same gate)
+    /// does not count one either. Row 101's who 0 holds one at (65, 17)
+    /// from before 12,627; counted, it lifted who 7's human cap there.
     pub fn total_cities(&self, who: Player) -> i32 {
-        let mut n = self.city_num(who) + self.unbuilt_cities(who).count() as i32;
+        let small_city = self
+            .tables
+            .build_types
+            .iter()
+            .position(|b| b.ident == Ident::Village);
+        let queued = self
+            .unbuilt_cities(who)
+            .filter(|&i| self.buildings[i].ty == small_city)
+            .count();
+        let mut n = self.city_num(who) + queued as i32;
         if self.cities.cities.iter().any(|c| {
             c.alive && c.owner == who && self.building_ident(c.building) == Ident::ForbiddenCity
         }) {
