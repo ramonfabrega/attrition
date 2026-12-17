@@ -852,7 +852,7 @@ impl Sim {
             // raiders it pushes out of the army on 8186 are `group 65` in
             // the dump and held no group at all here (`docs/ORDERS.md`
             // §16).
-            let grouped = self.gstate(g).is_some()
+            let grouped = (self.gstate(g).is_some() || self.seat_of(u).is_some())
                 && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
                 && !self.is_modern_infantry(u)
                 && !(self.units[u].ty.is_some_and(|t| {
