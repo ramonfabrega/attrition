@@ -1508,24 +1508,14 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Item 5290 (`docs/RECGAME.md` §155): an unbuilt Forbidden City is no
         // city to `get_total_cities` or `max_human_cities`, so who 7's human cap
         // holds on 12,627 and no Small City is founded; 12,628 -> 19,584, builds
-        // first, the rest from 20,213; items whole.
+        // first, the rest from 20,213; items whole. Item 5294 (§159): a Citizen
+        // or Militia marks a struck building under attack only from its own
+        // territory, so who 0's Citizen 0/83 leaves who 3's Large City's
+        // `build_masks` at 0x1000 on 19,583; 19,584 -> whole, 24,001 states.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                20213, 19584, 24001, 20246, 20238, 20213, 20213, 20233, 20276, 24001, 20529, 20213,
-            ],
-            first: &[
-                ("units", (20213, Some(3033000977), 3054830642)),
-                ("builds", (19584, Some(3181524411), 209663371)),
-                ("ammo", (20217, Some(3930114632), 3450259962)),
-                ("deaths", (20238, Some(1169719278), 4056117970)),
-                ("groups", (20213, Some(1378727568), 1737012245)),
-                ("guys", (20213, Some(1360933657), 4185604404)),
-                ("leaders", (20233, Some(1312602650), 2390668876)),
-                ("cities", (20276, Some(2921398651), 3004563836)),
-                ("goods", (20478, Some(3607148291), 2453714659)),
-                ("world", (20213, Some(607765460), 3782460414)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
