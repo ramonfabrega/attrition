@@ -6975,3 +6975,42 @@ fn a_building_group_on_a_slot_an_emptied_army_names_is_open() {
     assert!(s.push_group(&mut ge, true));
     assert_eq!(s.units[e].group_ptr, Some(p), "+0x49 opens the slot");
 }
+
+/// **Of two armies on one slot, the record is the linked one** (item 5323,
+/// `docs/RECGAME.md` §174): the pool index holds one record, and an army
+/// whose own push took it (linked) owns it over the unlinked army that still
+/// lists the same unit. Row 57's who 2: armies 8 (unlinked) and 9 (pushed on
+/// 11910) both list `2/62` on slot 0, record 128; the sea strike's equal push
+/// on 11911 and the leader's facing toggle land on army 9's record.
+///
+/// **Made to fail on purpose**: with the first army on the slot answering
+/// (the old `position`/`find`), the push and the seat are army `old`'s.
+#[test]
+fn of_two_armies_listing_a_unit_on_one_slot_the_linked_one_holds_the_record() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    let new = s.init_army(1, None);
+    assert!(new > old, "the linked army sits after the unlinked one");
+    let mut st = s.ai.armies[1].list[old].group.clone();
+    st.unlinked = false;
+    s.ai.armies[1].list[new].group = st;
+    s.ai.armies[1].list[new].units = vec![a];
+    s.ai.armies[1].list[new].num_units = 1;
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.units[a].group_ptr = Some(p);
+    s.orders.last_group[1] = p;
+    assert_eq!(s.pool_army(1, p), Some(new));
+    assert_eq!(
+        s.seat_of(a),
+        Some(Seat::Army(1, new)),
+        "the seat is the record's"
+    );
+    let mut g = group_of(1, &[a]);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(g.army, Some(new), "the equal push is the record's army");
+    assert_eq!(s.units[a].group_ptr, Some(p));
+}
