@@ -1505,9 +1505,43 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         moved: None,
     }),
     // run2499: row 131
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(9535),
+        found: super::held_out::Score {
+            states: 9536,
+            agreed: [
+                4661, 4661, 9536, 4662, 4683, 4690, 4661, 3766, 4703, 5160, 4733, 4661,
+            ],
+            first: &[
+                ("units", (4661, Some(1658634952), 4026108388)),
+                ("builds", (4661, Some(2542647165), 2175842439)),
+                ("ammo", (4662, Some(611979505), 1140789652)),
+                ("deaths", (4683, Some(1283094268), 1336637181)),
+                ("groups", (4686, Some(1975470995), 2938129301)),
+                ("guys", (4661, Some(675386287), 1182700101)),
+                ("leaders", (3766, Some(810030384), 2495943940)),
+                ("cities", (4684, Some(3531515530), 975021722)),
+                ("items", (5055, Some(2606893992), 2519207635)),
+                ("goods", (4733, Some(4143229175), 3724847348)),
+                ("world", (4661, Some(3512079118), 2921730934)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2500: row 151
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirtieth's line**: the games whole of those taken, and the

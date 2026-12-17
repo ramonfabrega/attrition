@@ -51960,3 +51960,53 @@ defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call w
   `rontrace.log`, 269,044,256 bytes, SHA-256 `a88b73910219036592b6552acd2a72ec92f2c844c5de29cee24cd36a816b4613`.
 
 **What it holds**: scored by `held_thirtieth::`, pinned as found by item 5288.
+
+## run2499 — parity held out, thirtieth, row 131 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000, at the runner's fast pace (2026-12-16, item 5288, `att-5288`)
+
+DECISIONS 179 §4, 188 §3, §4, 189 §1; item 5288 declared residue 11's eight rows at the Huge size before any file
+(`45a3254c8`, `docs/RECGAME.md` §157). The file: `~/ron-golden/recordings/item5288-row131-24000.rcx`, 62,695 bytes, SHA-256
+`012c5b24d508e833c7fe31a3df20e4f1e6874625cb1b8838d81ef94ef59d15c1`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run675-greatsahara-persian-alltech-start.txt --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by
+`the_thirtieth_s_files_are_minted` with the row's orders (`THIRTIETH_HUMANS`' building orders with the toggle a
+pair and `held_fought::fought_orders`' war from round 1 walked on the draft: 187 war packages), closing on 24,000.
+
+The take: `~/Library/Caches/attrition/gates/item-5288/take.sh` (item 5272's line, `--tracer-def RON_CHECKSUMS
+--tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 24000 --allow-early-end --stall-seconds 600`, one runner, one take
+at a time), `away.sh` exit 0 before the launch. **Its pace is the runner's default** (DECISIONS 189 §1): the receipt's
+defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call window is closed (`1-0`).
+- **The run**: pool lane 3, launched 22:44:49 −05:00, exited 22:52:14
+  (445 s, 21.4 frames a second), exit 0, `success` true,
+  **relaunched once**: a Wine page fault 5 s in (read of `0x4ECD` at `0x7BF21139`, run2494's); the second launch ran clean. page faults 1. 9,536 frames, closed by the original on 9,535. Map 7.
+  The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
+  1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
+  `INFO fast-playback`: 4 records.
+- Filed with `filerun.py run2499 heldout30-row131-24000` (linked); compressed by `archive_compress.py`. In place,
+  `~/ron-golden/run2499/map-7/`: `gamelog_p.txt`, 5,041 bytes, SHA-256 `f339d31c0a2a7bb04e01d56d697365c1d2d5aef30308374e9945e1078a566a3f`;
+  `rontrace.log`, 384,571,840 bytes, SHA-256 `2eda887ac788eac54fbcbd4f9f1c5b6e2885c883a41ddcaea2c4a0b502cc1d18`.
+
+**What it holds**: scored by `held_thirtieth::`, pinned as found by item 5288.
+
+## run2500 — parity held out, thirtieth, row 151 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000, at the runner's fast pace (2026-12-16, item 5288, `att-5288`)
+
+DECISIONS 179 §4, 188 §3, §4, 189 §1; item 5288 declared residue 11's eight rows at the Huge size before any file
+(`45a3254c8`, `docs/RECGAME.md` §157). The file: `~/ron-golden/recordings/item5288-row151-24000.rcx`, 62,499 bytes, SHA-256
+`9e710fd030da64ad3bfc05765af3db83f09ec5eeededec905a05fe08dc0e8763`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run979-greatlakes-persian-diff2-start.txt --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by
+`the_thirtieth_s_files_are_minted` with the row's orders (`THIRTIETH_HUMANS`' building orders with the toggle a
+pair and `held_fought::fought_orders`' war from round 1 walked on the draft: 127 war packages), closing on 24,000.
+
+The take: `~/Library/Caches/attrition/gates/item-5288/take.sh` (item 5272's line, `--tracer-def RON_CHECKSUMS
+--tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 24000 --allow-early-end --stall-seconds 600`, one runner, one take
+at a time), `away.sh` exit 0 before the launch. **Its pace is the runner's default** (DECISIONS 189 §1): the receipt's
+defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call window is closed (`1-0`).
+- **The run**: pool lane 3, launched 22:53:38 −05:00, exited 23:00:34
+  (416 s, 57.7 frames a second), exit 0, `success` true,
+  **relaunched once**: a Wine page fault 60 s in (read of `0x4ECD` at `0x7BF21139`, run2494's); the second launch ran clean. page faults 1. 24,001 frames, to 24,000. Map 14.
+  The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
+  1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
+  `INFO fast-playback`: 4 records.
+- Filed with `filerun.py run2500 heldout30-row151-24000` (linked); compressed by `archive_compress.py`. In place,
+  `~/ron-golden/run2500/map-14/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `bbc07b00327f978e7bf42d04dcdd716aaceead04eff64507b2d6e03673c019ab`;
+  `rontrace.log`, 129,122,624 bytes, SHA-256 `86bd4cded2f7ec6f342ff01be47aa8e1d01beedb11b067ce361d9f3ac7649e88`.
+
+**What it holds**: scored by `held_thirtieth::`, pinned as found by item 5288.
