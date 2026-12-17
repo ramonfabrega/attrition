@@ -428,6 +428,55 @@ fn an_enhancer_needs_three_filled_slots_of_its_own_good() {
     assert_eq!(g.val, 1000 * 4 / 3 * 9);
 }
 
+/// **A gatherer over its slots reads a negative open count** (item 5301,
+/// `docs/RECGAME.md` §160): `City::count_gather_slots@00737dc0` writes
+/// `param_2[g] += gather_max − BuildData::num_gatherers(0, 0)` with no
+/// clamp, so a Farm of three slots with four at work reads −1 open and the
+/// enhancer's `nfilled` is 3 − (−1) = 4. Row 31 of the thirtieth, who=1's
+/// Smelter for city 4 on 5785: 16 · 2400 = 38400 in theirs, where a clamp at
+/// zero gave 9 · 2400 = 21600 and the entry never reached the ranked list.
+#[test]
+fn a_gatherer_over_its_slots_counts_every_worker_as_filled() {
+    let (mut sim, t) = sim();
+    let c = city(&mut sim, &t, 0, 40, 40);
+    let citizen = sim.add_unit_type(crate::UnitType {
+        worker: crate::orders::Worker::Citizen,
+        hits: 40,
+        ..crate::UnitType::default()
+    });
+    let b = sim
+        .place_building(0, t.farm, tile_pos(48, 40))
+        .expect("a farm places");
+    finish(&mut sim, b);
+    sim.buildings[b].gather_max = Some(3);
+    for _ in 0..4 {
+        let index = i16::try_from(sim.units.len()).unwrap();
+        let mut u = crate::Unit::new(0, index, tile_pos(48, 40), 40);
+        u.ty = Some(citizen);
+        u.orders.push_back(crate::orders::Order {
+            flags: crate::orders::flag::ACTION,
+            body: crate::orders::Body::Gather(crate::orders::GatherOrder {
+                building: b,
+                tile: None,
+                wait: 0,
+                goto_build: false,
+                dist_mod: 0,
+                been_there: true,
+            }),
+        });
+        let u = sim.add_unit(u);
+        match sim.gather_chain(b).last() {
+            Some(&t) => sim.units[t].gather_down = Some(u),
+            None => sim.buildings[b].gather_head = Some(u),
+        }
+    }
+    let (_, slots, open) = sim.count_gather_slots(c);
+    assert_eq!((slots[0], open[0]), (3, -1), "four at work on three slots");
+    let g = value(&mut sim, 0, c, t.granary).expect("four filled slots want a granary");
+    // v = 1000 (level) × 4/3 (open ground) × n² with n = 3 − (−1) = 4.
+    assert_eq!(g.val, 1000 * 4 / 3 * 16);
+}
+
 #[test]
 fn a_market_takes_the_civic_multiplier_and_the_infrastructure_mod() {
     let (mut sim, t) = sim();
