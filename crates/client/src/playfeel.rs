@@ -35,7 +35,7 @@ pub const MAX_DT_S: f32 = 0.1;
 /// Lifetime of a ground order confirmation pulse, in milliseconds.
 pub const PING_DURATION_MS: u64 = 450;
 
-/// Maximum per-tick displacement (two tiles = 1,536 world units) interpolated
+/// Maximum per-tick displacement (eight tiles of 192 = 1,536 world units) interpolated
 /// between `last` and current positions; larger jumps (teleports, garrison
 /// exits, slot reuse) snap cleanly to the current position.
 pub const MAX_INTERP_STEP: i32 = 1_536;
@@ -363,7 +363,22 @@ pub fn ping_for_order(
                     });
                 }
             }
-            Command::GatherPoint { x, y, .. } => {
+            // Action 3 names `(o, who)` in `(x, y)` (item 5296, P8): the
+            // ping is at the object; an "inside" point has no ground.
+            Command::GatherPoint {
+                x, y, action: 3, ..
+            } => {
+                if let Some((x, y, z)) = object_pos(scene, y, x) {
+                    return Some(OrderPing {
+                        x,
+                        y,
+                        z,
+                        started_ms: now_ms,
+                        kind: PingKind::Gather,
+                    });
+                }
+            }
+            Command::GatherPoint { x, y, .. } if x >= 0 && y >= 0 => {
                 return Some(OrderPing {
                     x,
                     y,
@@ -582,16 +597,41 @@ pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
     }
 }
 
-/// Draw rally-point lines and diamond flags for selected own buildings.
-pub fn paint_rally_points(
-    p: &mut Painter,
+/// **Where a gather point is drawn** (`docs/PLAY.md` P8, item 5296), from
+/// the building it belongs to at `home`. The sim's `GatherPoint` holds
+/// `(o, who)` in `pos` under action 3 (`docs/PRODUCTION.md`, "The gather
+/// point"; `sim::cities::rally`), so that point is the object it names, at
+/// its place in `scene`, and `None` when the scene holds no such object.
+/// `(−1, −1)` under any other action is "inside" (`GatherPoint::is_inside
+/// @00730400`): the building's own point. Any other point is the ground's,
+/// at the terrain's height there.
+pub fn gather_point_at(
+    p: &sim::cities::rally::GatherPoint,
+    home: (i32, i32, i32),
+    scene: &Scene,
+    terrain: &TerrainScene,
+) -> Option<(i32, i32, i32)> {
+    if p.action == 3 {
+        return object_pos(scene, p.pos.y, p.pos.x);
+    }
+    if p.pos.x < 0 || p.pos.y < 0 {
+        return Some(home);
+    }
+    Some((p.pos.x, p.pos.y, terrain_height(terrain, p.pos.x, p.pos.y)))
+}
+
+/// **The rally lines of the selection's own buildings** (item 5296): each
+/// a polyline in world points, from the building through its gather
+/// points in order ([`gather_point_at`]). A point naming an object the
+/// scene does not hold breaks the line there.
+pub fn rally_lines(
     selection: &[ObjId],
     player: sim::Player,
     sim: &sim::Sim,
+    scene: &Scene,
     terrain: &TerrainScene,
-    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
-) {
-    let col = [0.98, 0.85, 0.30];
+) -> Vec<Vec<Option<(i32, i32, i32)>>> {
+    let mut out = Vec::new();
     for b in &sim.buildings {
         if b.owner != player || b.gather.is_empty() {
             continue;
@@ -603,10 +643,34 @@ pub fn paint_rally_points(
         if !selection.contains(&id) {
             continue;
         }
-        let mut prev = project(b.pos.x, b.pos.y, b.z);
-        for gp in &b.gather {
-            let z = terrain_height(terrain, gp.pos.x, gp.pos.y);
-            let next = project(gp.pos.x, gp.pos.y, z);
+        let home = (b.pos.x, b.pos.y, b.z);
+        let mut line = vec![Some(home)];
+        line.extend(
+            b.gather
+                .iter()
+                .map(|gp| gather_point_at(gp, home, scene, terrain)),
+        );
+        out.push(line);
+    }
+    out
+}
+
+/// Draw rally-point lines and diamond flags for selected own buildings
+/// ([`rally_lines`]).
+pub fn paint_rally_points(
+    p: &mut Painter,
+    selection: &[ObjId],
+    player: sim::Player,
+    sim: &sim::Sim,
+    scene: &Scene,
+    terrain: &TerrainScene,
+    project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
+) {
+    let col = [0.98, 0.85, 0.30];
+    for line in rally_lines(selection, player, sim, scene, terrain) {
+        let mut prev = line[0].and_then(|(x, y, z)| project(x, y, z));
+        for at in &line[1..] {
+            let next = at.and_then(|(x, y, z)| project(x, y, z));
             if let (Some(a), Some(c)) = (prev, next) {
                 p.line(a, c, 2, col);
             }
