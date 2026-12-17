@@ -203,8 +203,11 @@
 /// 5396 and 12167, the human defeated (0, 1, -1, 0). Row 61 (run2485) is
 /// over in ours on 9905 against the original's close on 10189 (parted on
 /// 7377), the human defeated (0, 1, -1, 0).
-/// Item 5288, the thirtieth (`docs/RECGAME.md` §157): (116, 117) ->
-/// (119, 122). Rows 71 and 91 (run2496, run2497) are over on their ticks,
+/// Item 5295 (`docs/RECGAME.md` §158): (116, 117) -> (117, 117). Row 61
+/// (run2485) is over in ours on its tick, 10190, as the original closes it
+/// on 10189.
+/// Item 5288, the thirtieth (`docs/RECGAME.md` §157): (117, 117) ->
+/// (120, 122). Rows 71 and 91 (run2496, run2497) are over on their ticks,
 /// 9068 and 9223, the human defeated (0, 1, -1, 0); row 31 (run2494) on
 /// its tick, 12136, parted on 5785, a team's victory: won `0xa0`, defeated
 /// `0x5f` (1, 5). Row 111 (run2498) is over in ours on 17183 against the
@@ -212,7 +215,7 @@
 /// (1, 5). Row 131 (run2499) is not over in ours against the original's
 /// close on 9535 (parted on 3766): no slot won or defeated (0, 0, -1, -1).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (119, 122);
+pub(crate) const GAME_END: (usize, usize) = (120, 122);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

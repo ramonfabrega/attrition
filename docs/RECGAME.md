@@ -14304,12 +14304,59 @@ and `cities/tcoord.rs` walk. Only `total_cities` follows the original's
 count here. Whether the original's unbuilt-city list holds a Forbidden
 City site is unread.
 
-## 156. Reserved for the next item on the parity track
+## 156. Row 21 from 12,003: a gather's seated movers walk a group move (item 5291)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2491/map-17 12001 12003`, 32
+ranges, all on 12,003): the human's Slingers `0/1`, `0/21` and `0/50`
+(record slots 580 to 582, TypeIndex 82, land) read `order.type` 1 in
+ours and 19 (`GROUP_MOVE`) in theirs. Theirs' followers' `order.move`
+`dest` is the leader `0/1`'s own place (58560, 43882) where ours' go to
+their own slots ((57720, 43512) for `0/21`); theirs carry the group
+order's extra 20-byte record (call site `0x48561a`) on each; positions,
+angles and guys part one step on. Group record 4's `new_speed` reads 0
+against 28; one Hoplite guy's `end_time` and a world block follow.
+**Both sides acted**, to different order kinds.
+
+**The chain.** No package names the three: 12,000's is a train and a
+walk of object 0, and 12,002's is the kinded `Group [1]; Gather { ox:
+2001 }`, whose object 1 is by then a Slinger. A probe (two commits
+behind `RON_PROBE_5291`, reverted whole) printed the three idle on
+12,002 and each holding a plain `MOVE_TO` on 12,003 with one formation
+origin and its own offset: `Group::action_gather`'s tail sends its
+**movers** (a non-gatherer is one) `action_move_near(b, 0xc0,
+QUEUE_NEW, MOVE_TO)` on a stack group (§26.5), and ours' gate at
+`action_move_near@00704990`'s `705f00`–`705f61` exempted a group with
+no seat from the `GroupMoveOrder`.
+
+**The original asks no seat.** The gate tests the kind (`MOVE_TO` or
+`ATTACK_TO`), modern infantry, a non-AI `role & 0x10` type, a group of
+fewer than two, `unit_masks & 4`, a sea type and form 9, and calls
+`Unit::add_group_move_order` with the id `(this->id + frame·10)·100 +
+order_num` — `this->id` −1 for `action_gather`'s `local_a14`. This
+crate's seat test stood for `do_group_move@005e79a0`'s head (`this->group
+== −1` ungroups at once), and that reads the **member's** own `group`:
+the stand-in holds only for a member with no seat. The three Slingers sit
+in a pool record, so theirs' order survives, `0/1` leads, and its
+`leader_report` writes record 4's `new_speed` 28.
+
+**The rule built**: a member whose own seat is set takes the
+`GroupMoveOrder` arm whatever group carries the move
+(`Sim::group_action_move_near`, `crates/sim/src/groups/group/actions.rs`).
+`print_ranges … 12001 12250` reads **0 ranges differ**.
+
+**Score**: row 21 of the twenty-ninth moves **12,003 → 13,956**, leaders
+first (ours 3160065252, theirs 2564540343); units and guys 13,958, world
+and ammo 13,961, builds 13,964, groups 13,968; the rest later.
+
+**Confidence**: diff-backed on 12,003 to 12,250 (run2491's ranges) and
+by the row's score to 13,955. **Not established**: the `GroupMoveOrder`
+of a seated member carried by a stack group whose own record differs
+from the member's — the follower arm reads the member's record, as
+ours does — beyond this one game's 250 states.
+
+**Test**: `cities_tests::a_gather_s_seated_movers_walk_a_group_move`,
+held by the mutation that restores the seat-only gate (`[1]` against
+`[19]`).
 
 ## 157. Parity held out, thirtieth: residue 11 on the Huge map with eight seats, on the twenty-ninth's recipe at the runner's fast pace: declared, taken and pinned as found (item 5288)
 
@@ -14387,12 +14434,54 @@ windows overlap Neon's two- and three-side-by-side measures (`neon-par-2x-*`, `n
 second) on the same pool, and run2495 opened at 0.9 frames a second. Not measured here: a take of this item beside
 another of its own.
 
-## 158. Reserved for the next item on the parity track
+## 158. Row 61 from 8,408: a leader's retry wait answers 0, so its group order degrades (item 5295)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2501/map-18 8404 8409 --all`; run2501
+is the ranges take from 8,404, item 5295's): 8,404 to 8,407 agree, and 8,408
+parts on one unit and one group. Units record 179 of who 6, `6/179` (TypeIndex
+229 `ELITEKNIGHT`, land): `order.type` ours 21 (`GROUP_ATTACK_TO`), theirs 2
+(`ATTACK_TO`); `order.move` `orig` ours (35650, 14391), the group's origin,
+theirs (35832, 14472), the order's own point; the group order's flag byte,
+its 20-byte record and `in_group` in ours alone. Every other field agrees,
+`retry` 5 on both sides. Groups record 398 (army 9, 49 members): `speed` ours
+32, theirs 25.
+
+**The frame before.** On 8,407 the army re-issued group 398's move
+(`order_num` 27 → 28, `form_num` 52 → 49, `speed` 32 → 25, both sides), and
+`6/179` took `GROUP_ATTACK_TO` as the Form's leader (`oxx` 179) with `retry`
+6, stopped behind a blocker (`collide` 2, `collide_frame` 8405). On 8,408 both
+sides' `do_move` counted the wait down to 5. **Theirs acted**: the leader's
+order lost its group record and its `orig` became its own point, which is
+`Unit::ungroup_move_order`'s output. With no `leader_report`, the record's
+`speed` stayed 25.
+
+**The rule.** `Unit::do_move@005f7b30`'s retry branch (`:348`–`:355`) returns
+0. The listing shows `xor eax, eax` at `5f82d4` before the `ret`, and the
+modern-infantry pack's return at `5f8381` is the same. `do_group_move@005e79a0`
+reads the answer (`:85`): when it is non-zero the leader reports its speed and
+lays out the group's positions. When it is zero the leader takes the gave-up
+arm: the attack hand-off, then, for a `GROUP_MOVE` or `GROUP_ATTACK_TO` still
+current, `ungroup_move_order` (`5e7c50`). Ours answered `Did::Something` on
+both branches, so a waiting leader kept its group order and reported. No
+other caller of ours' `do_move` reads the answer (`think.rs`'s three calls
+drop it).
+
+**The rule built**: the retry wait and the pack answer `Did::Nothing`
+(`crates/sim/src/orders/moving.rs`). `print_ranges … 8404 8658` reads **0
+ranges differ**.
+
+**Score**: row 61 of the twenty-ninth moves **8,408 → whole**. All twelve
+lines agree to 10,190, and the over on 9,905 is gone: ours ends with the
+original's close on 10,189.
+
+**Confidence**: diff-backed on 8,404 to 8,658 (run2501's ranges) and by the
+row's score to the game's end. **Not established**: the pack arm's answer is
+built from the listing alone. No capture yet holds a modern-infantry leader
+of a group move packing on its own phase.
+
+**Test**: `orders::retry_wait_tests::a_leader_whose_step_waits_on_its_retry_drops_the_group_order`.
+It fails when the retry branch answers `Something` again (`[21]` against
+`[2]`), and so does row 61's score test (back to 8,408).
 
 ## 159. Reserved for the next item on the parity track
 

@@ -847,12 +847,20 @@ impl Sim {
             // still N independent moves (`docs/ORDERS.md` §8.4); an
             // army's group and a **pushed** one are not.
             //
+            // **And a member with a seat of its own is not exempt** (item
+            // 5291, `docs/RECGAME.md` §156): the original's gate asks no
+            // seat at all, and `do_group_move` ungroups on the *member's*
+            // `group`, so the stand-in holds only for a member with none.
+            // `action_gather`'s movers are a stack group, and run2483's
+            // Slingers `0/1`, `0/21`, `0/50`, seated in a pool record, walk
+            // a GROUP_MOVE on 12,003 whose leader reports `new_speed` 28.
+            //
             // ~~`g.army.is_some()`~~ until item 465, which cost Great
             // Lakes' probe its `GroupMoveOrder` for four months: the six
             // raiders it pushes out of the army on 8186 are `group 65` in
             // the dump and held no group at all here (`docs/ORDERS.md`
             // §16).
-            let grouped = self.gstate(g).is_some()
+            let grouped = (self.gstate(g).is_some() || self.seat_of(u).is_some())
                 && matches!(kind, MoveKind::MoveTo | MoveKind::AttackTo)
                 && !self.is_modern_infantry(u)
                 && !(self.units[u].ty.is_some_and(|t| {

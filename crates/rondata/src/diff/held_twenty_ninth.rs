@@ -1399,7 +1399,30 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5291 (`docs/RECGAME.md` §156): a stack group's member that sits
+        // in a pool record takes `action_move_near`'s `GroupMoveOrder`, so the
+        // Slingers `0/1`, `0/21`, `0/50` that `action_gather` sends on 12,002
+        // walk a GROUP_MOVE; 12,003 -> 13,956, leaders first.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                13958, 13978, 24001, 13998, 14223, 13968, 13958, 13956, 13994, 14259, 14151, 13961,
+            ],
+            first: &[
+                ("units", (13958, Some(433328390), 1926173286)),
+                ("builds", (13964, Some(2442046610), 1143516298)),
+                ("ammo", (13961, Some(190995190), 323378215)),
+                ("deaths", (14029, Some(3129333198), 3061044685)),
+                ("groups", (13968, Some(2314747290), 3221372183)),
+                ("guys", (13958, Some(214597519), 27623249)),
+                ("leaders", (13956, Some(3160065252), 2564540343)),
+                ("cities", (13994, Some(2853677485), 1699588510)),
+                ("items", (14129, Some(3574545498), 3436133450)),
+                ("goods", (14151, Some(2633312673), 211102033)),
+                ("world", (13961, Some(1239790391), 4279546343)),
+            ],
+            over: None,
+        }),
     }),
     // run2484: row 41
     Some(super::held_out::FirstScore {
@@ -1437,24 +1460,15 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Moved by item 5289 (`docs/RECGAME.md` §154): deaths 7377 -> 8431.
         // The Fire Ship `5/15`'s ram leaves guy 0's point, so the Transport
         // Galleon `4/150`'s death record reads its impact at 289, as theirs.
+        // Moved by item 5295 (`docs/RECGAME.md` §158): units and groups
+        // 8408 -> whole, every line to 10190 and ours' over on 9905 gone.
+        // `Unit::do_move`'s retry wait answers 0, so group 398's leader
+        // `6/179` degrades its `GROUP_ATTACK_TO` to `ATTACK_TO`, as theirs.
         moved: Some(super::held_out::Score {
             states: 10190,
-            agreed: [
-                8408, 8436, 10190, 8432, 8431, 8410, 8431, 8433, 8436, 10190, 8738, 8433,
-            ],
-            first: &[
-                ("units", (8408, Some(1379241928), 1915456856)),
-                ("builds", (8436, Some(2680930150), 3820732494)),
-                ("ammo", (8432, Some(617808812), 1176044537)),
-                ("deaths", (8431, Some(1308351650), 1381555363)),
-                ("groups", (8408, Some(3089267584), 2192472953)),
-                ("guys", (8431, Some(1243393732), 4258966254)),
-                ("leaders", (8433, Some(1586768352), 3769576752)),
-                ("cities", (8436, Some(1726638591), 2732288255)),
-                ("goods", (8738, Some(2802598642), 1560101490)),
-                ("world", (8433, Some(419137538), 2648015534)),
-            ],
-            over: Some(9905),
+            agreed: [10190; 12],
+            first: &[],
+            over: None,
         }),
     }),
     // run2486: row 81

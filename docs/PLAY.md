@@ -52,20 +52,20 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | held | `an_arrow_let_go_under_the_console_stops` |
 | P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | open | |
 | P7 | No sound outlives the client, whichever way it exits | R6 | open | |
-| P8 | A gather point set on a unit is drawn to the unit | R8 | open | |
-| P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | open | |
+| P8 | A gather point set on a unit is drawn to the unit | R8 | held | `a_gather_point_on_a_unit_is_drawn_to_the_unit` |
+| P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | held | `a_ring_stands_on_the_figure_as_drawn` |
 | P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | held | `a_unit_the_ground_and_a_unit_is_no_double_click` |
-| P11 | The wheel zooms inside its bounds, and a window opened outside them does not jump | N, R5 | open | |
-| P12 | A held arrow pans at one rate, whatever the key's repeat | N | open | |
-| P13 | The pointer at the window's edge scrolls, and the camera stops at the map's edge | N | open | |
-| P14 | A drag draws its box while it is dragged | N | open | |
-| P15 | An order leaves a mark on the ground where it was given | N | open | |
-| P16 | A figure moves between ticks, and a figure that jumped is not slid | N | open | |
-| P17 | The end of a game is said on screen | N | open | |
-| P18 | The page's rows answer the mouse | N | open | |
-| P19 | A key finds the next idle Citizen, and another the capital | N | open | |
+| P11 | The wheel zooms inside its bounds, and a window opened outside them does not jump | N, R5 | held | `a_camera_outside_the_zoom_bounds_moves_a_notch_and_never_jumps` |
+| P12 | A held arrow pans at one rate, whatever the key's repeat | N | held | `a_held_arrow_pans_at_one_rate_whatever_the_presents` |
+| P13 | The pointer at the window's edge scrolls, and the camera stops at the map's edge | N | held | `the_pointer_at_each_edge_scrolls_that_way_and_stops_at_the_map` |
+| P14 | A drag draws its box while it is dragged | N | held | `the_dragged_box_is_drawn_on_its_four_sides` |
+| P15 | An order leaves a mark on the ground where it was given | N | held | `an_order_s_mark_stands_at_its_point_and_height` |
+| P16 | A figure moves between ticks, and a figure that jumped is not slid | N | held | `a_figure_whose_piece_changed_is_not_slid` |
+| P17 | The end of a game is said on screen | N | held | `the_end_of_a_game_is_said_to_each_side` |
+| P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
+| P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | open | |
-| P21 | The original's keys do here what they do there | O | open | |
+| P21 | The original's keys do here what they do there: 10 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over | O | open | |
 | P23 | A button's help is the original's text | O | open | |
 | P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
