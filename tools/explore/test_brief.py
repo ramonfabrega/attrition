@@ -494,6 +494,26 @@ class ABriefIsComposed(unittest.TestCase):
         self.compose(1133, briefs={'brief1133.md': '- **Run numbers**: run423, run424.\n'})  # its own earlier brief
         self.compose(1133, briefs={'brief1127.md': '- **Run numbers**: run500.\n'})
 
+    def test_a_reservation_ends_with_its_lane(self):
+        # The tranche of 2026-12-17: item 5289's brief named run2490, the
+        # item landed, and the file stayed in the driver's directory, so
+        # item 5295's spawn was refused on a number no lane held. A brief
+        # whose item has a journal on the tree reserves nothing; one whose
+        # lane is out still does. Red first: `standing` returning every
+        # brief refused the first compose.
+        others = {'brief1127.md': '- **Run numbers**: run424.\n', 'brief-1131.md': '- **Run numbers**: run423.\n'}
+        landed = brief.landed_items(['2026-12-16-item-1127.md', '2026-12-16-item-1131.md', '2026-12-16-neon-audio.md'])
+        self.assertEqual(landed, {'1127', '1131'})
+        self.assertEqual(brief.standing(others, landed), {})
+        self.compose(1133, briefs=brief.standing(others, landed))
+        out = brief.standing(others, brief.landed_items(['2026-12-16-item-1131.md']))
+        self.assertEqual(sorted(out), ['brief1127.md'])
+        with self.assertRaises(ValueError) as e:
+            self.compose(1133, briefs=out)
+        self.assertIn('run424 is reserved by brief1127.md', str(e.exception))
+        # A journal of item 11 lands no brief of item 1127.
+        self.assertEqual(sorted(brief.standing(others, {'11', '27'})), ['brief-1131.md', 'brief1127.md'])
+
     def test_a_filed_run_is_a_reference_and_never_a_reservation(self):
         # The pass of 2026-11-14, second. Items 4231 and 4234's notes named
         # run1578 and run1587, captures already filed, as what to read from;

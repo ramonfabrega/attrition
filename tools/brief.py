@@ -489,6 +489,23 @@ def reserved_once(item, runs, note, briefs, filed=()):
                                  "a run number is reserved once (Loop 3176)")
 
 
+def landed_items(journals):
+    """The items whose story is written: `docs/journal/<date>-item-<N>.md`
+    reaches this tree at the lane's merge and at nothing sooner."""
+    return {m.group(1) for name in journals for m in [re.search(r'-item-(\d+)\.md$', name)] if m}
+
+
+def standing(briefs, landed):
+    """The briefs whose lanes are still out. **A reservation ends with its
+    lane** (the pass of 2026-12-17): the driver's directory keeps every
+    `brief*.md` it ever composed, so item 5289's brief held run2490 after
+    5289 had landed and refused item 5295's spawn until the driver moved
+    the file aside by hand. A brief that names no item in its file name
+    stands, as before."""
+    return {name: text for name, text in (briefs or {}).items()
+            if not set(re.findall(r'\d+', name)) & set(landed)}
+
+
 LANE_FLAG = re.compile(r'(?<![\w-])--lane(?![\w-])')
 
 
@@ -731,6 +748,7 @@ def main():
         print(f'brief.py: {line}', file=sys.stderr)
         sys.exit(2)
     briefs = {f.name: f.read_text() for f in sorted(args.briefs.glob('brief*.md'))} if args.briefs and args.briefs.is_dir() else {}
+    briefs = standing(briefs, landed_items(f.name for f in (ROOT / 'docs/journal').glob('*-item-*.md')))
     import ledger as readings
     base = subprocess.run(['git', 'rev-parse', '--short=8', 'HEAD'], cwd=ROOT,
                           capture_output=True, text=True, check=True).stdout.strip()
