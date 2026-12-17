@@ -610,6 +610,11 @@ impl Sim {
     /// it, as `remove_group`'s arm reads (item 5022). Row 57's who=1 army 0,
     /// emptied by `Group::kill` on 12832, closes on 13053, and run2062's
     /// record 66 keeps `stamp` 12832 where ours printed `Groups::clear`'s 0.
+    ///
+    /// **And to another army's seat stamped at or after it** (item 5331,
+    /// `docs/RECGAME.md` §178): that army's push or clear wrote the one
+    /// record. Row 57's who=5 army 4, unlinked on index 4 since 12004,
+    /// closes on 15844 after army 0's push cleared the record on 15840.
     pub(crate) fn seat_closed_group(
         &mut self,
         who: Player,
@@ -620,10 +625,17 @@ impl Sim {
             return;
         }
         let live = list.iter().any(|&u| self.units[u].alive());
+        let newer = |pool, stamp| pool == state.pool && stamp >= state.stamp;
         let pushed = !live
-            && self.orders.pushed.iter().any(|x| {
-                x.who == who && x.state.pool == state.pool && x.state.stamp >= state.stamp
-            });
+            && (self
+                .orders
+                .pushed
+                .iter()
+                .any(|x| x.who == who && newer(x.state.pool, x.state.stamp))
+                || self.ai.armies[who as usize]
+                    .list
+                    .iter()
+                    .any(|a| a.valid && newer(a.group.pool, a.group.stamp)));
         if !pushed {
             self.seat_orphan(who, list, state);
         }
