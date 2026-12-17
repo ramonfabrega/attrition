@@ -627,7 +627,7 @@ pub(crate) fn install_art(sim: &mut Sim, loaded: &Loaded, notes: &mut Vec<String
     // And the gaia types' whole slot lists, from the install rather than
     // the dump — which is what gives a bird a length at all
     // (`crate::artdata`, `docs/SYNC.md` §3.9).
-    sim.roster.art.gaia_lengths = loaded.gaia_lengths.clone();
+    sim.roster.art.set_gaia_lengths(loaded.gaia_lengths.clone());
     // And which variant's piece each gaia figure plays, so a built start's
     // herds carry the piece a dump would print (item 4208).
     sim.roster.art.gaia_variants = loaded.gaia_variants.clone();
@@ -640,7 +640,9 @@ pub(crate) fn install_art(sim: &mut Sim, loaded: &Loaded, notes: &mut Vec<String
     // And every player unit piece's whole slot list, from the same three
     // files — which is what stops an idle variant nothing has played from
     // being handed the default's length (`docs/ANIM.md` §3.2).
-    sim.roster.art.piece_lengths = loaded.piece_lengths.clone();
+    sim.roster
+        .art
+        .set_piece_lengths(loaded.piece_lengths.clone());
     sim.roster
         .art
         .casualty_attachments
@@ -3590,7 +3592,7 @@ mod tests {
                 let theirs = sim
                     .roster
                     .art
-                    .gaia_lengths
+                    .gaia_lengths()
                     .get(&(index, sub, slot))
                     .copied();
                 assert_eq!(

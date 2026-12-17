@@ -34,8 +34,7 @@ fn an_unpack_puts_a_trackless_crew_figure_on_its_leader() {
         for gender in [false, true] {
             s.roster
                 .art
-                .piece_lengths
-                .insert(piece(guy, gender), BTreeMap::new());
+                .insert_piece_lengths(piece(guy, gender), BTreeMap::new());
         }
     }
     s.roster.art.tracks.insert(piece(1, true), (67, -100));
@@ -97,8 +96,7 @@ fn a_crew_figure_whose_track_is_dropped_keeps_its_point() {
         for gender in [false, true] {
             s.roster
                 .art
-                .piece_lengths
-                .insert(piece(guy, gender), BTreeMap::new());
+                .insert_piece_lengths(piece(guy, gender), BTreeMap::new());
         }
     }
     s.roster.art.tracks.insert(piece(1, true), (-96, 144));
@@ -169,8 +167,7 @@ fn an_unpack_puts_a_tracked_crew_figure_on_its_new_offset() {
         for gender in [false, true] {
             s.roster
                 .art
-                .piece_lengths
-                .insert(piece(guy, gender), BTreeMap::new());
+                .insert_piece_lengths(piece(guy, gender), BTreeMap::new());
         }
     }
     s.roster.art.tracks.insert(piece(1, true), (67, -100));
@@ -554,8 +551,7 @@ fn a_known_piece_s_missing_slot_is_three_frames_and_not_a_variant() {
     // The install names it: `CHAR_DEFAULT` and `CHAR_IDLE1` only.
     s.roster
         .art
-        .piece_lengths
-        .insert(7, [(DEFAULT, 61u32), (IDLE1, 76)].into_iter().collect());
+        .insert_piece_lengths(7, [(DEFAULT, 61u32), (IDLE1, 76)].into_iter().collect());
     assert_eq!(s.slot_length(u, 7, IDLE1), Some(76));
     assert!(s.packet_has(u, 7, IDLE1));
     assert_eq!(s.slot_length(u, 7, IDLE2), Some(MISSING));
@@ -592,8 +588,7 @@ fn a_rolled_attack_the_packet_lacks_plays_attack2() {
         }
         s.roster
             .art
-            .piece_lengths
-            .insert(290, slots.into_iter().collect());
+            .insert_piece_lengths(290, slots.into_iter().collect());
         s.guy_set_anim(u, 0, ATTACK1, false, true);
         assert_eq!(s.rng.seed, stepped(seed, 1), "the attack roll is one draw");
         let g = s.units[u].guys[0];
@@ -623,7 +618,7 @@ fn the_scout_s_idle1_runs_seventy_six_frames_not_the_default_s_sixty_one() {
         let u = animal(&mut s, 0, 0, 371, DEFAULT, 61, 61);
         s.roster.art.lengths.insert((371, DEFAULT), 61);
         if known {
-            s.roster.art.piece_lengths.insert(
+            s.roster.art.insert_piece_lengths(
                 371,
                 [(DEFAULT, 61u32), (IDLE1, 76), (IDLE2, 41), (IDLE3, 190)]
                     .into_iter()

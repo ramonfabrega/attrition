@@ -108,6 +108,11 @@ from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
 WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
+# Set by `tools/gate_run.sh` once it holds `<git-common-dir>/gate-run.lock` via
+# `lockf -k` (and exported to child steps of a bare gate once `bare_gate_lock`
+# acquires the same file).
+GATE_RUN_LOCKED = 'GATE_RUN_LOCKED'
+BARE_GATE_LOCK_FALLBACK = Path.home() / 'Library/Caches/attrition/gate-run.lock'
 
 RUNNING = re.compile(r'^\s*Running (?:unittests )?\S+ \((\S+)\)$')
 DOC_TESTS = re.compile(r'^\s*Doc-tests (\S+)$')
@@ -130,10 +135,13 @@ def phase_budget(command, *, drain=False):
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 2, 2048  # install survey: 115–1,007 MiB measured (waited 21.1 s at 32 GiB on gate-book-5290)
-    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
-        return 4, 2048  # doc-tests: 19–440 MiB measured
-    # Measured peaks on `gate-tier1-measure-1216b` / `gate-book-5290` / `gate-pass-1216`:
-    # clippy 10–1,983 MiB, guard --built 3,444–5,173 MiB, merge pins 4,202–4,762 MiB.
+    # `--combined` runs `zsh tools/memcap.sh <cap_gib> cargo test --release ...`:
+    # reserve the full cap `memcap.sh` allows instead of falling through to 8 GiB.
+    for i, a in enumerate(command):
+        if str(a).endswith('memcap.sh') and i + 1 < len(command) and str(command[i + 1]).isdigit():
+            return 8, int(command[i + 1]) * 1024
+    # Measured peaks on `gate-tier1-measure-1216b` / `gate-book-5290` / `gate-book-5289-5292` / `gate-pass-1216`:
+    # clippy 10–1,983 MiB, guard --built 3,444–5,173 MiB, merge pins 4,202–4,902 MiB.
     # Reserve 8 GiB with a 32 GiB ceiling in `phase_limit`.
     return 8, 8192
 
@@ -146,8 +154,8 @@ def phase_limit(command, *, drain=False):
         return 16384
     if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
         return 16384
-    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
-        return 16384
+    if any(str(a).endswith('memcap.sh') for a in command):
+        return None
     if (not is_clock(command)
             and not any(str(a).endswith(('offline_tests.py', 'source_pins.sh')) for a in command)
             and 'fmt' not in command):
@@ -187,6 +195,13 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
     if check:
         completed.check_returncode()
     return completed
+
+
+# Identity sentinel for `gate()` so a real invocation (`run=None` resolving to
+# the unmodified `run_logged`) acquires `bare_gate_lock`, while a mock gate in
+# `test_release_gate.py` (whether passed a mock `run=` or patching `run_logged`
+# and invoking `main()`) never waits on the real lock.
+_REAL_RUN = run_logged
 
 
 def summarize_tests(log, *, release_completed):
@@ -1381,10 +1396,13 @@ def check_whole(*, lane, tests, whole, no_widen):
                          'skip them (Loop 3489)')
 
 
-def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=run_logged,
+def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=None,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
-         no_widen=False, whole=False, git=subprocess.run, whole_lock=None, shadow_from=None,
-         library_slots=DEFAULT_LIBRARY_SLOTS, tier=2):
+         no_widen=False, whole=False, git=subprocess.run, whole_lock=None, gate_lock=None,
+         shadow_from=None, library_slots=DEFAULT_LIBRARY_SLOTS, tier=2):
+    if run is None:
+        run = run_logged
+    mock_run = run is not _REAL_RUN
     # `git` runs the gate's own reads of the tree (`branch_paths`,
     # `base_moved`); the offline cases hand it a fixture so none reads the
     # tree the gate runs in (item 3366).
@@ -1580,10 +1598,12 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     # a comparison that takes a second. `pins` is that comparison with
     # nothing built (`tools/source_pins.sh`, never forgiven, a worker's
     # half), and the guard step — the blind list, the paperwork guards, the
-    # structure pin itself — runs before the release step, where it builds
-    # the release binaries the release step then runs. A pin that only the
-    # release step held was a pin only minute 49 held. The release step
-    # still runs every one of them.
+    # structure pin itself — runs before the release step, where `--lib`
+    # builds the release `sim` and `rondata` library test binaries (the
+    # remaining integration/client binaries build in the release step's
+    # `--no-run`, measured 3,693 MiB on `gate-drain-1219.log`). A pin that
+    # only the release step held was a pin only minute 49 held. The release
+    # step still runs every one of them.
     commands = [
         ['sh', 'tools/source_pins.sh'],
         [sys.executable, 'tools/offline_tests.py', '--jobs', '6'],
@@ -1592,10 +1612,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         ['cargo', 'run', '-p', 'rondata', '--', str(install)],
         # The reflex script on the release profile (the thirty-fifth steer: a
         # debug build a gate was three minutes, forty-four gates a tranche);
-        # before the release step since Loop 4070, so its build is the
-        # release step's and its reds come before the suite's fifty minutes.
-        # It also runs the sim's library in debug (item 5096, DECISIONS 177
-        # §6), the one place a `debug_assert` a fixture trips is a red.
+        # before the release step since Loop 4070, so its library build is
+        # reused by the release step and its reds come before the suite's
+        # release run. It also runs the sim's library in debug (item 5096,
+        # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
+        # a red.
         ['zsh', 'tools/guard.sh', '--built'],
     ]
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves
@@ -1660,6 +1681,10 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     seconds = []
     verdicts = []
     held = whole_lane_lock(lane=lane, whole=whole, item=item, path=whole_lock)
+    gate_held = (None if (mock_run and gate_lock is None)
+                 else bare_gate_lock(lane=lane, env=os.environ, path=gate_lock))
+    if gate_held is not None:
+        env[GATE_RUN_LOCKED] = '1'
     load_at_start = host_load()
     top_at_start = host_top()
     try:
@@ -1685,9 +1710,66 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         print(admission_line(admission_summary(report_dir)), flush=True)
         print(load_line(load_at_start, host_load(), os.cpu_count() or 0), flush=True)
         print(top_line(host_top(), top_at_start), flush=True)
+        if gate_held is not None:
+            os.close(gate_held)
         if held is not None:
             os.close(held)
     return report_dir
+
+
+def gate_run_lock_path(root=ROOT):
+    """The shared gate lock `<git-common-dir>/gate-run.lock`, matching
+    `tools/gate_run.sh` so a bare `release_gate.py` and `gate_run.sh` serialize
+    on the same file across every worktree of the repository."""
+    try:
+        done = subprocess.run(['git', 'rev-parse', '--git-common-dir'],
+                              cwd=root, capture_output=True, text=True, check=True)
+        common = Path(done.stdout.strip())
+        if not common.is_absolute():
+            common = (Path(root) / common).resolve()
+        return common / 'gate-run.lock'
+    except (OSError, subprocess.SubprocessError):
+        return BARE_GATE_LOCK_FALLBACK
+
+
+def bare_gate_lock(*, lane, env=None, path=None, clock=time.monotonic):
+    """Serialize any non-lane gate not already handed the lock by `gate_run.sh`
+    (`GATE_RUN_LOCKED`) on `<git-common-dir>/gate-run.lock`.
+
+    Tranche 1217 collision (2026-12-16/17): a bare `release_gate.py` from a
+    Codex worktree (`trace-records/gate.log`, pid 11756, ~23:50:45–00:29:03)
+    overlapped `gate-drain-1217.log` (pid 14402, 23:55:46–00:38:57) for 33m17s
+    because `refuse_a_bare_booking_gate` only checks `CLAUDE_CODE_SESSION_ID`.
+    Taking an exclusive flock on the same `gate-run.lock` (verified against
+    inode replacement in case an older `lockf` without `-k` unlinked it) makes
+    bare gates and `gate_run.sh` queue cleanly without touching mock gates.
+    Returns the held fd, or None."""
+    if lane:
+        return None
+    env = os.environ if env is None else env
+    if env.get(GATE_RUN_LOCKED):
+        return None
+    path = Path(path or gate_run_lock_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            holder = os.pread(fd, 512, 0).decode(errors='replace').strip() or str(path)
+            print(f"Gate lock: waiting on {holder}", flush=True)
+            started = clock()
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            print(f"Gate lock: waited {clock() - started:.0f} s", flush=True)
+        try:
+            if os.stat(path).st_ino == os.fstat(fd).st_ino:
+                break
+        except FileNotFoundError:
+            pass
+        os.close(fd)
+    os.ftruncate(fd, 0)
+    os.pwrite(fd, f"pid {os.getpid()} started {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n".encode(), 0)
+    return fd
 
 
 def whole_lane_lock(*, lane, whole, item=None, path=None, off=None, clock=time.monotonic):

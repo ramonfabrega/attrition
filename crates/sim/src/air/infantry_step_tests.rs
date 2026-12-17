@@ -70,10 +70,7 @@ fn a_walking_modern_infantry_packs_on_its_own_phase() {
         s.units[u].guys.push(crate::units::anim::Guy::fresh(PIECE));
         s.roster
             .art
-            .piece_lengths
-            .entry(PIECE)
-            .or_default()
-            .insert(crate::units::anim::ANIM_PACK, 22);
+            .insert_piece_slot(PIECE, crate::units::anim::ANIM_PACK, 22);
         let from = s.units[u].pos;
         s.order_move(u, Pos::new(from.x + 0x60 * 60, from.y));
         let mut seen = Vec::new();

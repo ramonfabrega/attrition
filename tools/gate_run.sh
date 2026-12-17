@@ -26,7 +26,7 @@ if [ $# -lt 2 ]; then echo "usage: gate_run.sh <sha> <log> [gate flags…]" >&2;
 # when the holder dies) rather than refusing: the driver queues gates.
 if [ -z "${GATE_RUN_LOCKED:-}" ] && [ -z "${GATE_RUN_PRINT_FLAGS:-}" ]; then
   lock="$(cd "$(dirname "$0")" && cd "$(git rev-parse --git-common-dir)" && pwd)/gate-run.lock" || exit 98
-  GATE_RUN_LOCKED=1 exec /usr/bin/lockf "$lock" /bin/zsh "$0" "$@"
+  GATE_RUN_LOCKED=1 exec /usr/bin/lockf -k "$lock" /bin/zsh "$0" "$@"
 fi
 sha="$1"; log="$2"; shift 2
 # The commit is named in the caller's tree and gated in the gate's: `HEAD`

@@ -3263,6 +3263,24 @@ three windows come to about 39.
   two population checks ours mirrors was not read. The 74 names and the 14
   are kept in no file: the counts re-add (6,801 less 74 plus 14 is 6,741)
   and stand on their author's re-derivation.
+  **Follow-up (2026-12-17, `neon/lab-1220`):** the full 74 real-only and 14
+  fast-only VA/name tables re-derived from `run2489` and
+  `neon-lab-a-full24k-row141` (`6,801 − 74 + 14 = 6,741`) are filed at
+  `/Users/rf-studio/Library/Caches/attrition/neon/fast-take-74-audit-2026-12-16.json`.
+  Reading both `LeaderData::check_population` overloads in
+  `~/ghidra-projects/decomp` (`0x0046eda0`, `int`, `real_only`; `0x006e1330`,
+  `TypeIndex`, hit in both real and fast takes) shows identical bodies
+  (`pop_cap < unittypes[param_1]->pop + control`), mirrored by
+  `exceeds_population` (`crates/sim/src/economy/cost.rs:1459`). Measured on
+  our sim's coverage walk of row 141
+  (`/Users/rf-studio/Library/Caches/attrition/neon/tier1-cov-2026-12-16/per_test/090.json`,
+  `the_twenty_ninth_held_out_games_score_as_pinned_row_141`): `exceeds_population`
+  **is** entered (`cost.rs:1459–1461`, via `cities/queue.rs:1820` and
+  `cities/nations.rs:817`), while the temple range ladder in
+  `building_range_terms` (`crates/sim/src/combat/build_family.rs:234–240`,
+  `temple_range_preq`) is **not** entered (lines 221–232 and 245–247 executed;
+  lines 233–244 did not), matching `LeaderData::get_temple_range` (`0x006db4a0`)
+  being absent from the fast take.
 - **The call proxies' records.** The window is closed, and row 141's log
   lost its 23.4 million call and return records (853 MB to 115 MB). A probe
   that reads a proxied call names its `--callwin`.

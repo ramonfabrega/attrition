@@ -27,9 +27,9 @@ if [ "$RON_GUARD_ADMITTED" != "1" ]; then
     env RON_GUARD_ADMITTED=1 zsh tools/guard.sh "$@"
 fi
 # `--built` (the gate's guard step, the thirty-fifth steer): the guards on the
-# release profile, the binary the release step then runs, instead of a debug
-# build. Since Loop 4070 the gate runs this step before the release step, so
-# it is where the release test binaries are built.
+# release profile, using `--lib` so the `sim` and `rondata` library test
+# binaries are built here and reused by the release step (the sweep integration
+# targets, `rondata` bin, and `client` build in the release step's `--no-run`).
 PROFILE=()
 BUILT=
 if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi

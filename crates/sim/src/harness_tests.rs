@@ -1754,7 +1754,7 @@ fn an_age_that_crosses_a_bracket_re_pieces_the_figures_and_keeps_their_turn_bit(
     });
     let old = t - 0x32;
     let new = old + 0x840;
-    sim.roster.art.piece_lengths.insert(
+    sim.roster.art.insert_piece_lengths(
         old,
         [
             (crate::units::anim::DEFAULT, 31u32),
@@ -1763,7 +1763,7 @@ fn an_age_that_crosses_a_bracket_re_pieces_the_figures_and_keeps_their_turn_bit(
         .into_iter()
         .collect(),
     );
-    sim.roster.art.piece_lengths.insert(
+    sim.roster.art.insert_piece_lengths(
         new,
         [
             (crate::units::anim::DEFAULT, 31u32),

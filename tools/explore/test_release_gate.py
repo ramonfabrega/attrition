@@ -216,8 +216,10 @@ class IsolatedGate(MockGateCase):
         self.assertEqual(gate.phase_budget(['sh', 'tools/source_pins.sh']), (2, 1024))
         self.assertEqual(gate.phase_budget(['cargo', 'run', '-p', 'rondata', '--', '/game']), (2, 2048))
         self.assertEqual(gate.phase_limit(['cargo', 'run', '-p', 'rondata', '--', '/game']), 16384)
-        self.assertEqual(gate.phase_budget(['cargo', 'test', '--workspace', '--release', '--doc']), (4, 2048))
-        self.assertEqual(gate.phase_limit(['cargo', 'test', '--workspace', '--release', '--doc']), 16384)
+        # `--combined` runs under `memcap.sh <cap_gib>` and reserves its full cap.
+        self.assertEqual(gate.phase_budget(['zsh', 'tools/memcap.sh', '20', 'cargo', 'test', '--release']), (8, 20480))
+        self.assertEqual(gate.phase_budget(['zsh', 'tools/memcap.sh', '32', 'cargo', 'test', '--release']), (8, 32768))
+        self.assertIsNone(gate.phase_limit(['zsh', 'tools/memcap.sh', '20', 'cargo', 'test', '--release']))
         # Builds reserve measured peaks (8 GiB) while keeping their 32 GiB ceiling;
         # a guard that is not `--built` keeps the reflex's reservation and 16 GiB ceiling.
         self.assertEqual(gate.phase_budget(['zsh', 'tools/guard.sh', '--built']), (8, 8192))
@@ -2529,6 +2531,129 @@ class WholeLaneLock(unittest.TestCase):
             # The kill switch skips it too.
             self.assertIsNone(gate.whole_lane_lock(lane=True, whole=True, item=1, path=lock, off=True))
             self.assertFalse(lock.exists())
+
+
+BARE_HOLDER = """import importlib.util, sys
+spec = importlib.util.spec_from_file_location('release_gate', sys.argv[1])
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+fd = gate.bare_gate_lock(lane=False, env={}, path=sys.argv[2])
+print('held', fd is not None, flush=True)
+sys.stdin.read()
+"""
+
+MOCK_MAIN_UNDER_HELD_LOCK = """import importlib.util, subprocess, sys
+from pathlib import Path
+from unittest.mock import patch
+spec = importlib.util.spec_from_file_location('release_gate', sys.argv[1])
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+from explore.gate_fixtures import CLOCK_LOG, merge_pins_log, write_check_log
+install, report, lock = Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+
+def fake_run(command, *, cwd, env, check, log=None, drain=False):
+    name = gate.step_name(command)
+    if name == 'offline':
+        write_check_log(gate, command, {'log': log})
+    elif name == 'merge pins' and log is not None:
+        Path(log).write_text(merge_pins_log(gate.MERGE_PINS))
+    elif name == 'clock' and log is not None:
+        Path(log).write_text(CLOCK_LOG)
+    elif log is not None:
+        if name == 'release' and env.get('RON_FIXTURE_AUDIT_DIR'):
+            (Path(env['RON_FIXTURE_AUDIT_DIR']) / '1.tsv').write_text(
+                f"1\\t{'fixture'.encode().hex()}\\t{'test'.encode().hex()}\\n"
+            )
+        Path(log).write_text(
+            'Running unittests src/lib.rs (target/release/deps/sim-1)\\n'
+            'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\\n'
+        )
+    return subprocess.CompletedProcess(command, 0)
+
+with patch.object(gate, 'gate_run_lock_path', return_value=lock), \\
+     patch.object(gate, 'run_logged', side_effect=fake_run), \\
+     patch.object(gate, 'stale_agent_worktrees_now', return_value=[]), \\
+     patch.object(sys, 'argv', ['release_gate.py', str(install), '--report-dir', str(report)]):
+    gate.main()
+print('mock_main_done', flush=True)
+"""
+
+
+class BareGateLock(unittest.TestCase):
+    """Tranche 1217 collision (2026-12-16/17): a bare whole gate bypassed
+    `tools/gate_run.sh`'s `gate-run.lock` and overlapped `gate-drain-1217.log`
+    for 33m17s (`trace-records/gate.log` pid 11756 vs `gate-drain-1217.log` pid
+    14402). A non-lane gate not handed `GATE_RUN_LOCKED` takes the same lock
+    file inside `release_gate.py`, while mock gates through `gate()` or `main()`
+    never wait on it."""
+
+    def holder(self, lock):
+        p = subprocess.Popen([sys.executable, '-c', BARE_HOLDER, str(Path(gate.__file__)), str(lock)],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (p.kill(), p.wait(), p.stdout.close(), p.stdin.close()))
+        return p
+
+    def readable(self, p, seconds):
+        import select
+        return bool(select.select([p.stdout], [], [], seconds)[0])
+
+    def test_a_bare_gate_waits_on_gate_run_lock_and_interoperates_with_lockf(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = Path(d) / 'gate-run.lock'
+            # Interop with macOS `/usr/bin/lockf -k` used by `tools/gate_run.sh`.
+            lockf_holder = subprocess.Popen(
+                ['/usr/bin/lockf', '-k', str(lock), sys.executable, '-c',
+                 'import sys; print("lockf_ready", flush=True); sys.stdin.read()'],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            self.addCleanup(lambda: (lockf_holder.kill(), lockf_holder.wait(),
+                                     lockf_holder.stdout.close(), lockf_holder.stdin.close()))
+            self.assertEqual(lockf_holder.stdout.readline(), 'lockf_ready\n')
+            second = self.holder(lock)
+            waiting = second.stdout.readline()
+            self.assertTrue(waiting.startswith('Gate lock: waiting on '), waiting)
+            self.assertFalse(self.readable(second, 1.0), 'bare gate took the lock while lockf held it')
+            self.assertIsNone(second.poll())
+            lockf_holder.stdin.close()
+            lockf_holder.wait(timeout=15)
+            waited = second.stdout.readline()
+            self.assertRegex(waited, r'^Gate lock: waited \d+ s\n$')
+            self.assertEqual(second.stdout.readline(), 'held True\n')
+            self.assertTrue(lock.read_text().startswith(f'pid {second.pid} started '), lock.read_text())
+            second.stdin.close()
+            second.wait(timeout=15)
+            self.assertTrue(lock.exists(), 'the lock file is never unlinked')
+        self.assertIn('lockf -k', (Path(gate.__file__).parent / 'gate_run.sh').read_text())
+
+    def test_lane_and_gate_run_locked_skip_the_bare_gate_lock(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = Path(d) / 'gate-run.lock'
+            first = self.holder(lock)
+            self.assertEqual(first.stdout.readline(), 'held True\n')
+            self.assertIsNone(gate.bare_gate_lock(lane=True, env={}, path=lock))
+            self.assertIsNone(gate.bare_gate_lock(lane=False, env={gate.GATE_RUN_LOCKED: '1'}, path=lock))
+            first.stdin.close()
+            first.wait(timeout=15)
+
+    def test_a_mock_gate_through_main_returns_at_once_while_the_lock_is_held(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            lock = tmp / 'gate-run.lock'
+            install = tmp / 'install'
+            (install / 'Data').mkdir(parents=True)
+            (install / 'Data' / 'rules.xml').touch()
+            first = self.holder(lock)
+            self.assertEqual(first.stdout.readline(), 'held True\n')
+            env = {k: v for k, v in os.environ.items()
+                   if k not in (gate.GATE_RUN_LOCKED, gate.GATE_RUN, 'CLAUDE_CODE_SESSION_ID')}
+            done = subprocess.run(
+                [sys.executable, '-c', MOCK_MAIN_UNDER_HELD_LOCK,
+                 str(Path(gate.__file__)), str(install), str(tmp / 'report'), str(lock)],
+                env=env, capture_output=True, text=True, timeout=5)
+            self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+            self.assertIn('mock_main_done', done.stdout)
+            self.assertNotIn('Gate lock: waiting on', done.stdout)
+            first.stdin.close()
+            first.wait(timeout=15)
 
 
 def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,

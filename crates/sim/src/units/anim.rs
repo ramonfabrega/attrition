@@ -739,7 +739,11 @@ pub struct Art {
     /// (`docs/ANIM.md` §3.2). A piece here has its **whole** slot list, so
     /// a slot it omits is the packet's own missing slot: [`MISSING`]
     /// frames, and a variant the roll must fall back from.
-    pub piece_lengths: BTreeMap<i32, BTreeMap<i8, u32>>,
+    piece_lengths: BTreeMap<i32, BTreeMap<i8, u32>>,
+    /// Deterministic FNV-1a content digest of [`Self::piece_lengths`], kept
+    /// up to date by every mutator so [`crate::units::slots::PieceCache`]
+    /// catches same-length replacements both in and out of `Sim::tick`.
+    piece_hash: u64,
     /// `(TypeIndex, variant, slot) → frames` for the gaia types, read from
     /// the install's own `unit_graphics.xml` rather than from a dump
     /// (`rondata::artdata`, §3.1). It is the stronger of the two sources
@@ -752,7 +756,9 @@ pub struct Art {
     /// so its piece is unknown and every `lengths` lookup fails; the
     /// install says `WILDBIRD` plays *Bird Soar* for `CHAR_WALK` and
     /// *Bird Flap* for `CHAR_JOG`, 31 frames and 23 (`docs/SYNC.md` §3.9).
-    pub gaia_lengths: BTreeMap<(i32, u8, i8), u32>,
+    gaia_lengths: BTreeMap<(i32, u8, i8), u32>,
+    /// Deterministic FNV-1a content digest of [`Self::gaia_lengths`].
+    gaia_hash: u64,
     /// `(TypeIndex, (seed + o) % 3) → the variant whose piece loads`, for
     /// the gaia types (`rondata::artdata::GaiaVariants`, item 4208):
     /// `GraphicPieces::get_unit_gpiece@0090c030`'s gaia arm walks the
@@ -832,6 +838,100 @@ pub struct Art {
 }
 
 impl Art {
+    const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+    const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
+
+    #[inline]
+    fn fnv_u64(mut h: u64, x: u64) -> u64 {
+        h ^= x;
+        h.wrapping_mul(Self::FNV_PRIME)
+    }
+
+    fn hash_piece_lengths(map: &BTreeMap<i32, BTreeMap<i8, u32>>) -> u64 {
+        if map.is_empty() {
+            return 0;
+        }
+        let mut h = Self::FNV_OFFSET;
+        for (&gpiece, slots) in map {
+            h = Self::fnv_u64(h, gpiece as u32 as u64);
+            h = Self::fnv_u64(h, slots.len() as u64);
+            for (&anim, &frames) in slots {
+                h = Self::fnv_u64(h, (anim as u8 as u64) | ((frames as u64) << 8));
+            }
+        }
+        h
+    }
+
+    fn hash_gaia_lengths(map: &BTreeMap<(i32, u8, i8), u32>) -> u64 {
+        if map.is_empty() {
+            return 0;
+        }
+        let mut h = Self::FNV_OFFSET;
+        for (&(ty, variant, anim), &frames) in map {
+            h = Self::fnv_u64(h, ty as u32 as u64);
+            h = Self::fnv_u64(
+                h,
+                (variant as u64) | ((anim as u8 as u64) << 8) | ((frames as u64) << 16),
+            );
+        }
+        h
+    }
+
+    /// Read-only view of the install's `gpiece → (slot → frames)` map.
+    #[inline]
+    pub fn piece_lengths(&self) -> &BTreeMap<i32, BTreeMap<i8, u32>> {
+        &self.piece_lengths
+    }
+
+    /// Replace the install's `piece_lengths` map and recompute its content digest.
+    pub fn set_piece_lengths(&mut self, map: BTreeMap<i32, BTreeMap<i8, u32>>) {
+        self.piece_hash = Self::hash_piece_lengths(&map);
+        self.piece_lengths = map;
+    }
+
+    /// Insert or replace one piece's slot table and recompute the digest.
+    pub fn insert_piece_lengths(&mut self, gpiece: i32, slots: BTreeMap<i8, u32>) {
+        self.piece_lengths.insert(gpiece, slots);
+        self.piece_hash = Self::hash_piece_lengths(&self.piece_lengths);
+    }
+
+    /// Insert or overwrite one `(gpiece, anim) → frames` slot and recompute the digest.
+    pub fn insert_piece_slot(&mut self, gpiece: i32, anim: i8, frames: u32) {
+        self.piece_lengths
+            .entry(gpiece)
+            .or_default()
+            .insert(anim, frames);
+        self.piece_hash = Self::hash_piece_lengths(&self.piece_lengths);
+    }
+
+    /// Read-only view of the install's `(type, variant, slot) → frames` gaia map.
+    #[inline]
+    pub fn gaia_lengths(&self) -> &BTreeMap<(i32, u8, i8), u32> {
+        &self.gaia_lengths
+    }
+
+    /// Replace the install's `gaia_lengths` map and recompute its content digest.
+    pub fn set_gaia_lengths(&mut self, map: BTreeMap<(i32, u8, i8), u32>) {
+        self.gaia_hash = Self::hash_gaia_lengths(&map);
+        self.gaia_lengths = map;
+    }
+
+    /// Insert or overwrite one `(type, variant, slot) → frames` gaia entry and recompute the digest.
+    pub fn insert_gaia_length(&mut self, key: (i32, u8, i8), frames: u32) {
+        self.gaia_lengths.insert(key, frames);
+        self.gaia_hash = Self::hash_gaia_lengths(&self.gaia_lengths);
+    }
+
+    #[inline]
+    pub(crate) fn piece_hash(&self) -> u64 {
+        self.piece_hash
+    }
+
+    #[inline]
+    pub(crate) fn gaia_hash(&self) -> u64 {
+        self.gaia_hash
+    }
+
     /// The length of `anim` on `gpiece`, if the table has it.
     pub fn length(&self, gpiece: i32, anim: i8) -> Option<u32> {
         self.lengths.get(&(gpiece, anim)).copied()
@@ -1248,9 +1348,7 @@ impl Sim {
     pub(crate) fn slot_length(&self, u: usize, gpiece: i32, anim: i8) -> Option<u32> {
         let ty = self.units[u].type_index;
         let cache = &self.roster.piece_cache;
-        let synced = cache.ready
-            && cache.piece_len == self.roster.art.piece_lengths.len()
-            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        let synced = cache.is_synced(&self.roster.art);
         if !synced || cache.maybe_gaia(ty) {
             let v = self.gaia_variant(u);
             if self.roster.art.knows_gaia(ty, v) {
@@ -1295,9 +1393,7 @@ impl Sim {
     pub(crate) fn packet_has(&self, u: usize, gpiece: i32, anim: i8) -> bool {
         let ty = self.units[u].type_index;
         let cache = &self.roster.piece_cache;
-        let synced = cache.ready
-            && cache.piece_len == self.roster.art.piece_lengths.len()
-            && cache.gaia_len == self.roster.art.gaia_lengths.len();
+        let synced = cache.is_synced(&self.roster.art);
         if !synced || cache.maybe_gaia(ty) {
             let v = self.gaia_variant(u);
             if self.roster.art.knows_gaia(ty, v) {

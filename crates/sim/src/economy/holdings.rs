@@ -753,22 +753,19 @@ impl Sim {
     /// cleared by `close_wonder` from `Build::close`, and it holds when its
     /// object is of the asked type and stands in a city (`city >= 0`,
     /// Synchronize the incremental wonder-building index at `Sim::tick` entry.
+    /// Rebuilt unconditionally each tick (reusing vector capacity) so any
+    /// between-tick in-place edit to `buildings[i].ty` at unchanged length
+    /// cannot leave the index stale.
     pub(crate) fn sync_wonder_index(&mut self) {
-        if self.cities.wonder_index.ready
-            && self.cities.wonder_index.tracked_len == self.buildings.len()
-        {
-            return;
-        }
         let line = &self.tables.tech_tree.roles.wonder_line;
-        let mut indices = Vec::new();
+        self.cities.wonder_index.indices.clear();
         for (i, b) in self.buildings.iter().enumerate() {
             if let Some(tree) = b.ty.and_then(|t| self.tables.build_types.get(t)?.tree)
                 && line.contains(&tree)
             {
-                indices.push(i);
+                self.cities.wonder_index.indices.push(i);
             }
         }
-        self.cities.wonder_index.indices = indices;
         self.cities.wonder_index.tracked_len = self.buildings.len();
         self.cities.wonder_index.ready = true;
     }

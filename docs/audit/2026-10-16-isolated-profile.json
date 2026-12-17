@@ -1,6 +1,7 @@
 {
   "tree": "2d61d180529c0b57a40362f40622f94b83b628d8",
   "source": "/tmp/attrition-replay-batch-20261016-01/isolated-experiment-8/measurements.jsonl",
+  "supplemental_source": "127 diff::held_* rows added on neon/lab-1217 (7c7a7da1b, 2026-12-16) from ~/Library/Caches/attrition/gates/{gate-pass-1216,gate-tier1-measure-1216b,item-5275..5287,trace-readers,trace-records,tracer-hygiene} measurements.jsonl (256 MiB ceiling floor where peak < 125 MiB)",
   "tests": {
     "artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused": {
       "elapsed": 0.004668833003961481,

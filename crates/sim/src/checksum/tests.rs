@@ -1347,13 +1347,8 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     assert_eq!(sim.unit_by_o(1, 0), Some(u_foot));
 
     // Verify PieceCache matches BTreeMap lookups for present, absent, and unmapped pieces.
-    sim.roster
-        .art
-        .piece_lengths
-        .entry(77)
-        .or_default()
-        .insert(3, 19);
-    sim.roster.art.gaia_lengths.insert((0x192, 0, 1), 11);
+    sim.roster.art.insert_piece_slot(77, 3, 19);
+    sim.roster.art.insert_gaia_length((0x192, 0, 1), 11);
     sim.tick();
     assert!(sim.packet_has(u_foot, 77, 3));
     assert!(!sim.packet_has(u_foot, 77, 4));
