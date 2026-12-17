@@ -1227,13 +1227,21 @@ impl Sim {
         // move does nothing at all — no plan, no waypoint, no step. The
         // frame it runs out, `attempts` gains 3, which is what stops a unit
         // wedged against a neighbour buying delay after delay for ever.
+        //
+        // **And the wait answers 0** (item 5295, `docs/RECGAME.md` §158;
+        // `5f82d4`: `xor eax, eax` before the `ret`), as the pack below
+        // does (`5f8381`). `do_group_move` reads the answer: a leader whose
+        // step bought a wait takes the gave-up arm, and its group order
+        // degrades to a plain one (`5e7c50`). Row 61's leader `6/179`
+        // (TypeIndex 229) on 8,408 held `GROUP_ATTACK_TO` with `retry` 5
+        // in ours and `ATTACK_TO` in theirs.
         if mo.retry != 0 {
             mo.retry -= 1;
             if mo.retry == 0 {
                 mo.attempts += 3;
             }
             self.store_move(u, mo, flags);
-            return Did::Something;
+            return Did::Nothing;
         }
         // **The modern-infantry pack** (`5f82df`-`5f8390`, `docs/ORDERS.md`
         // §3.2's `retry` row, `docs/GROUPS.md` §34): once every 128 frames,
@@ -1271,7 +1279,7 @@ impl Sim {
                 .map_or(0, |g| g.end_time as i32);
             mo.attempts = -3;
             self.store_move(u, mo, flags);
-            return Did::Something;
+            return Did::Nothing;
         }
         // And the decay, on every frame that reaches the planner
         // (`005f7b30:369`).
