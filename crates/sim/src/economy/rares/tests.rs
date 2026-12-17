@@ -1459,3 +1459,40 @@ fn update_all_seen_meets_rares_by_seat_then_object_number() {
     );
     assert_eq!(s.ai.ai[0].new_rares, s.ai.ai[1].new_rares, "one list each");
 }
+
+/// **An open boat past its hits still sees** (item 5330, `docs/RECGAME.md`
+/// §177): `GameDaemon::update_all_seen@00732840`'s unit arm admits by vslots
+/// `+0x8` (`SubObjectData::is_active`, the slot's `flags & 1`) and `+0xbc`
+/// (`UnitData::is_on_map`), and `Object::update_seen@00651b80` reads no hit
+/// points. Row 157's boat `2/98` at (1176, 49560), open at 170 hits under 182
+/// damage with `mylos` 6, relights who 2's `seen` `0x04` over fog cells
+/// (0..6, 126..132) on the 23,633 resync in the original, and ours dropped
+/// them. A closed slot lights nothing.
+#[test]
+fn an_open_boat_past_its_hits_still_sees_on_the_resync() {
+    let lit = |open: bool| {
+        let (mut s, u) = sea_sim();
+        assert!(s.world.set_fog(vec![0; 40 * 40 * 4]), "the fog grid");
+        let who = s.units[u].owner;
+        s.units[u].max_health = 24;
+        s.units[u].health = 2;
+        s.calc_unit_stats(who);
+        // The rescale re-caches `mylos` from the fixture's type, which has none.
+        s.units[u].mylos = 6;
+        if !open {
+            s.units[u].open_past_hits = false;
+        }
+        assert!(!s.units[u].alive(), "past its hits");
+        assert_eq!(s.units[u].open(), open);
+        s.update_all_seen();
+        let p = s.units[u].pos;
+        let (fx, fy) = (crate::vision::fog_of(p.x), crate::vision::fog_of(p.y));
+        let mask = 1u8 << who;
+        (
+            s.world.seen(fx, fy).unwrap() & mask != 0,
+            s.world.seen(fx + 3, fy).unwrap() & mask != 0,
+        )
+    };
+    assert_eq!(lit(true), (true, true), "the open boat lights its disc");
+    assert_eq!(lit(false), (false, false), "a closed slot lights nothing");
+}
