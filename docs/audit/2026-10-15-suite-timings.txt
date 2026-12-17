@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 1128dff0).
+# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 222906a4).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 13,468 s over 3212 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7323; 1324 tests under 1 s.
+# Sum 13,648 s over 3227 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7390; 1330 tests under 1 s.
 # By module: held_out 4190 s / 311 tests, held_eighteenth 1010 s / 26 tests, mapgen 687 s / 134 tests, sample 512 s / 54 tests, golden 363 s / 346 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -32,6 +32,7 @@
 64.26	diff::held_eighteenth::tests::row_112_s_bribed_decoy_s_round_strikes_5_122_on_run2236
 63.21	diff::held_eighteenth::tests::row_112_s_a7v_names_the_wreck_above_its_neighbour_on_the_whole_chain_on_run2236
 61.42	diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236
+60.70	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_57
 55.97	checksum::playback::combat::the_combat_window_a_matches_every_line_through_closing
 54.95	diff::start::tests::every_lobby_s_start_built_from_its_choices
 52.74	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_41
@@ -46,6 +47,7 @@
 41.54	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_53
 39.59	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_35
 39.35	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_28
+38.29	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37
 37.17	diff::mesa_game::tests::the_mesa_game_scores_as_pinned
 36.23	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45
 35.68	diff::held_eighteenth::tests::row_132_s_army_6_7_counts_and_stances_army_6_10_s_shared_group_on_5338
@@ -94,6 +96,7 @@
 18.78	diff::start::by_size::tests::a_built_lobby_is_the_size_s_extent_and_seats
 18.77	diff::held_out::tests::row_86_s_army_on_a_shared_index_walks_and_normalizes_the_record_on_run2466_s_ranges
 18.74	diff::checksum_lines::candidates::word_packets_3
+18.51	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_157
 18.34	diff::start::by_size::tests::the_census_of_the_fifteen_maps_at_the_six_sizes
 17.91	diff::checksum_lines::candidates::word_packets_5
 17.72	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_101
@@ -123,10 +126,12 @@
 13.97	diff::held_out::tests::row_57_s_patriot_drops_its_ambush_on_the_first_cast_s_end_on_run2052
 13.89	mapgen::tests::great_sahara_s_heights_are_the_start_dump_s_grid
 13.75	diff::roman_word::run899b_s_road_search_on_18026_holds_node_for_node
+13.66	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_117
 13.63	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_11
 13.63	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_130
 13.58	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
 13.51	diff::russian_modern_pair::russian_modern_pair_s_road_search_on_4207_holds_node_for_node
+13.44	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_77
 13.24	diff::held_eighteenth::tests::row_132_s_citizen_6_36_leaves_the_oil_platform_aboard_a_new_freighter_on_3464
 13.05	diff::sample::tests::the_sample_s_ranges_to_4500_name_each_first_parting
 12.98	diff::greek_classical_pair::greek_classical_pair_the_long_s_stride_walks_back_from_7865
@@ -148,6 +153,7 @@
 11.36	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_20
 11.34	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_12
 11.32	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_108
+11.25	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_137
 11.18	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_153
 11.18	diff::held_out::tests::row_93_s_nation_state_costs_half_the_food_under_versailles_on_run1799_s_ranges
 11.18	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_21
@@ -172,6 +178,7 @@
 10.21	mapgen::tests::great_lakes_s_group_tail_is_the_traced_stream_and_7861_to_7870
 10.09	diff::checksum_lines::candidates::word_packets_4
 9.93	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_18
+9.92	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_17
 9.87	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66
 9.82	diff::held_out::tests::row_93_s_howitzer_fires_on_at_a_site_past_its_hit_points_on_run1799_s_ranges
 9.78	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_116
@@ -181,6 +188,7 @@
 9.66	diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_15
 9.64	diff::held_out::tests::row_86_s_army_musters_off_its_dock_s_sea_region_on_run2466_s_ranges
 9.61	diff::persian_classical_pair::persian_classical_pair_run1318_s_closing_state
+9.57	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_97
 9.54	diff::dutch_word::run963d_s_word_frame_is_widened_whole
 9.48	diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_158
 9.45	diff::second::tests::run594_s_word_frame_is_widened_whole
@@ -468,6 +476,7 @@
 4.23	diff::sample::tests::the_sample_s_reused_group_keeps_the_new_copy_stamp
 4.22	mapgen::tests::sea_power_s_troughs_are_894_and_the_start_dump_s_grid
 4.21	diff::harness::tests::run125_s_word_frame_is_widened_whole
+4.21	diff::held_thirty_first::tests::the_thirty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.20	mapgen::tests::nile_delta_s_resources_are_7877_to_7927
 4.20	mapgen::tests::mediterranean_s_values_and_make_stream_are_the_trace_s
 4.20	diff::held_out::tests::row_93_s_city_repair_beside_its_president_takes_the_long_clock_on_run1799_s_ranges
@@ -2667,6 +2676,7 @@
 0.03	diff::held_twenty_sixth::tests::the_twenty_sixth_s_files_carry_the_declared_lobby_and_orders
 0.03	diff::held_twenty_fifth::tests::the_twenty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.03	diff::held_twenty_fourth::tests::the_twenty_fourth_s_files_carry_the_declared_lobby_and_orders
+0.02	diff::held_thirty_first::tests::the_thirty_first_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_second::tests::the_twenty_second_s_files_carry_the_declared_lobby_and_orders
@@ -2703,6 +2713,7 @@
 0.02	diff::held_nineteenth::tests::the_nineteenth_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_third::tests::the_twenty_third_s_files_carry_the_declared_lobby_and_orders
 0.02	diff::held_twenty_seventh::tests::the_twenty_seventh_s_files_carry_the_declared_lobby_and_orders
+0.02	cursors::tests::the_cursor_table_reads_from_the_install
 0.01	trace::ranges::tests::ranges_by_line_matches_ranges_and_refuses_header_only_slice
 0.01	diff::sample::tests::compare_raw_line_matches_packet_compare_on_all_mismatch_shapes
 0.01	diff::held_thirtieth::tests::the_thirtieth_s_files_are_minted
@@ -3087,6 +3098,10 @@
 0.01	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_line_reads_as_pinned
 0.01	diff::held_thirtieth::tests::the_thirtieth_s_war_is_measured_on_the_drafts
 0.01	help::tests::a_help_key_reads_three_entries_by_path
+0.01	diff::held_thirty_first::tests::residue_17_s_eight_are_the_thirty_first_s_rows
+0.01	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
+0.00	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
+0.00	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_are_minted
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_war_is_measured_on_the_drafts
 0.00	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_are_minted

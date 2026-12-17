@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 1128dff0).
+# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 222906a4).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 7229	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_36
 5580	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_41
@@ -837,6 +837,7 @@
 499	diff::german_word::german_word_first_parting
 499	diff::indian_sahara_word::indian_sahara_word_first_parting
 499	diff::held_eighteenth::tests::row_132_s_shipyard_5_2028_defers_its_ejection_under_the_mig_1_117_s_crash_on_3152
+499	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_57
 498	diff::chinese_industrial_pair::chinese_industrial_pair_first_parting
 498	diff::german_ancient_pair::german_ancient_pair_first_parting
 497	diff::golden::chapter_eighteen_s_word_frame_is_widened_whole
@@ -1717,6 +1718,7 @@
 315	diff::aztec_alltech_pair::aztec_alltech_pair_captures_say_their_lobby
 315	diff::bantu_modern_pair::bantu_modern_pair_captures_say_their_lobby
 315	diff::checksum_lines::packets::french_word_packets
+314	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37
 314	mapgen::tests::find_all_relabels_every_start_grid
 314	diff::bantu_medieval_pair::bantu_medieval_pair_captures_say_their_lobby
 314	diff::roman_gunpowder_pair::roman_gunpowder_pair_captures_say_their_lobby
@@ -1827,6 +1829,7 @@
 274	diff::second::tests::run421_s_gap_is_walked_whole
 273	diff::second::tests::run414_s_word_frame_is_widened_whole
 273	diff::second::tests::run420_s_word_frame_is_widened_whole
+272	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_77
 272	diff::second::tests::run419_s_word_frame_is_widened_whole
 271	diff::checksum_lines::packets::chinese_industrial_pair_packets
 271	diff::second::tests::run357_s_word_frame_is_widened_whole
@@ -1913,6 +1916,7 @@
 244	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_91
 243	diff::checksum_lines::packets::lakota_gunpowder_pair_packets
 241	diff::checksum_lines::packets::chinese_enlightenment_pair_packets
+238	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_157
 238	diff::harness::tests::run79_s_window_is_the_half_step_s_second_sample
 237	diff::audit::great_sahara_long_word_corrections_change_nothing
 237	diff::audit::great_sahara_toughest_corrections_change_nothing
@@ -1969,13 +1973,16 @@
 189	diff::held_eighteenth::tests::row_72_s_greyhound_finds_itself_when_its_target_has_gone_on_5253
 188	diff::checksum_lines::every_building_s_recharging_is_the_original_s_on_every_frame_of_the_playback
 188	diff::minted::our_walk_with_one_order_withheld_parts_at_that_order_s_frame
+186	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_97
 184	diff::minted::the_minimap_s_clicked_file_against_the_main_view_playback
 183	diff::shutdown::tests::a_closing_dump_and_its_own_block_are_one_state
 182	diff::sample::tests::the_sample_s_start_built_from_its_header
 179	diff::minted::the_original_s_playback_of_the_boxed_file_walks_in_lockstep
 179	diff::minted::what_the_auto_explore_does_on_both_sides
+178	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_137
 176	diff::sahara_toughest::tests::run666_s_decoy_rounds_strike_nothing
 175	gamelog::tests::the_lazy_tree_is_the_eager_tree
+173	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_117
 173	diff::harness::tests::observing_a_replay_preserves_the_complete_report
 173	diff::minted::what_the_disband_does_on_our_walk
 172	diff::minted::what_the_transport_press_does_on_both_sides
@@ -2075,6 +2082,7 @@
 122	diff::start_walk::recording::the_demand_s_game_to_its_end_on_run1691
 122	checksum::playback::combat::the_combat_window_a_matches_every_line_through_closing
 122	diff::minted::the_right_pressed_minted_packages_round_trip
+121	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_17
 120	artdata::tests::the_turreted_pieces_with_no_node_are_counted
 120	diff::build::tests::run9_s_camps_get_the_original_s_gatherer_counts
 120	diff::minted::the_attacked_minted_packages_round_trip
@@ -2252,6 +2260,7 @@
 78	diff::held_eighteenth::tests::row_112_s_airbase_skips_a_wonder_an_air_defense_gun_three_cells_off_guards_on_run2236
 78	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_47
 78	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_109
+77	diff::held_thirty_first::tests::the_thirty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 77	diff::turkish_enlightenment_pair::turkish_enlightenment_pair_is_no_other_lobby
 77	diff::held_twenty_ninth::tests::the_twenty_ninth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 76	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_9
@@ -2627,6 +2636,7 @@
 11	capture::indexed::tests::streamed_records_equal_full_parse_with_siblings_and_duplicate_frames
 11	diff::diplomacy_take::run1628_s_window_diplomacy_is_read_off_its_record
 11	diff::mesa_game::tests::the_mesa_file_is_row_115_s_reclosed_on_24000
+10	cursors::tests::the_cursor_table_reads_from_the_install
 10	diff::held_out::tests::the_fourth_held_out_eight_are_the_rows_the_rule_names
 10	diff::held_out::tests::the_third_held_out_eight_are_the_rows_the_rule_names
 10	diff::held_out::tests::the_second_held_out_eight_are_the_rows_the_rule_names
@@ -2644,6 +2654,7 @@
 10	diff::oracle::civilian_modes_do_not_alias_and_keep_every_observation
 10	gamelog::tests::a_group_move_order_carries_both_bases_and_names_its_leader
 10	diff::held_thirtieth::tests::the_thirtieth_s_files_carry_the_declared_lobby_and_orders
+9	diff::held_thirty_first::tests::the_thirty_first_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_carry_the_declared_lobby_and_orders
 9	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders
 9	diff::oracle::cache_path_carries_the_schema_directory_and_ignores_the_flat_layout
@@ -2770,6 +2781,10 @@
 6	diff::held_thirtieth::tests::the_thirtieth_held_out_line_reads_as_pinned
 6	diff::sample::tests::the_state_lines_are_the_checksum_lines_first_twelve_in_order
 6	help::tests::a_help_key_reads_three_entries_by_path
+6	diff::held_thirty_first::tests::residue_17_s_eight_are_the_thirty_first_s_rows
+6	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
+6	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
+6	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
 5	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_line_reads_as_pinned
 5	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_line_reads_as_pinned
 5	diff::held_twenty_fifth::tests::residue_8_s_eight_are_the_twenty_fifth_s_rows

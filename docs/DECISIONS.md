@@ -215,6 +215,7 @@ is append-only and amended in place, as it always was.
 - 189 standing — The pass of 2026-12-16: a recording's state take plays at the original's own Very Fast by default (`--pace`; seven takes equal to real-time takes of their files on every frame's seed and checksum record, 6.8 to 9.3 times the rate); a booking gate is tier 1 and a tier-1 gate is never read as whole; Neon's four branches settled on one gate and one Opus reader's report, one blocking finding mended; the client's track has a line, `Play:`, a row held only by a test seen red; four seats, two of them the client's.
 - 190 standing — The pass of 2026-12-17: a branch that changes the tracer is settled by a take against a take (run2507 against run2502, 15,663,920 ranges equal, the ranges' heap addresses left out) beside its reader; `codex/tracer-hygiene` and `neon/lab-1217` to `141073774` settled, the second with three mends each seen red, and Neon's tier-1 table not ratified, its summary in no file; the five open rows' leaves read against each other, rows 31 and 21 one field and one seat; four seats as 189 §5, the second client seat on the help text and the cursor; `mutate.py`'s timeout is of the run and a mutant never admitted has no verdict, a brief's reservation ends with its lane, the reflex runs the client's play list; a lane waited 73.8 of 86.9 minutes a landing
 - 191 standing — The pass of 2026-12-17, second: a run the queue names is a filed run (`queueledger.py`; three passes had filed none of nine takes, run2490 to run2492 and run2502 to run2508, and `brief.py` refused the next tranche's first notes on them); row 31 moved 8,840 → 10,947 on the merged tree and in no lane, its leaf one group record (run2508), and one booking gate of 78 since 2026-12-10 went red on a row's score pin, so no step is built for it; `neon/lab-1217` settled to `afdabad73` on the pass's own reading, its tier-1 table still in no file; Home on an empty selection is the original's, nothing, from the landing that answers the original's own key to the city; act 8's scan read 0 of 15 open rows dead; a lane waited 26.3 of 37.3 minutes a landing against 73.8 of 86.9
+- 192 standing — The pass of 2026-12-17, third: the four open rows taken and read against each other (runs 2517 to 2520), four leaves and four seats: row 57 one unit's speed (25 against 40), row 157 a Fishermen the original makes, row 37 one computer's march, row 111 an Assault Infantry the original holds; row 57 seats first on entry 162 §2 and the thirty-second waits until two rows or fewer stand open; `docs/CLIENT_INPUT.md` has a stub pool after two conflicts in four landings; a take's section is one call of `tools/runs_section.py`, after a lane's shell loop read as blocked to a person; Ramon's words: saving from the menu (P25) takes the client's second seat, a save being the recording so far, and Neon is restarted for about two runs, sound first; seven landings at 5.14 USD a landing, a lane waiting 31.7 of 43.7 minutes, no booking gate red.
 
 ## 1. Fidelity before divergence
 
@@ -23380,3 +23381,149 @@ rows stand open, both the thirtieth's. The tables are in
 - **Not done**: the lock for a bare whole gate (§3); Astra's two
   fix-afters of entry 190 §1; the Wine page fault of item 5288, which no
   take of this pass or this tranche met; a person's game.
+
+## 192. Four leaves are four seats, a client document has a stub pool, a take's section is one call, and saving takes the client's second seat (2026-12-17, third)
+
+**What happened.** `commander` (Opus 5.5) booked seven landings off the
+pass of 2026-12-17, second, and drained whole (`gate-drain-1219.log`, exit
+0 on `222906a45`, 27.1 minutes, the fixture audit 274,426 requests and
+none missing): `Parity:` 246 → 247 of 248 whole, the thirtieth 6 → 7 of 8,
+the thirty-first declared and pinned 5 of 8 as found, `Play:` 19 of 26
+unmoved with P21 at 53 of 416 keys. Four rows stand open. Ramon was on the
+row for part of the pass; §5 and §6 are his words. The tables are in
+`docs/audit/2026-12-17-fable-pass-thirtieth.md`; `pass-1219/` is
+`~/Library/Caches/attrition/pass-1219/`.
+
+**§1. The four open rows were taken and read against each other.**
+
+- **No open row held ranges at its word.** Row 111 moved past run2502 at
+  item 5303, and the thirty-first's three rows were pinned as found on
+  state takes. The pass took all four, one game at a time (run2517 to
+  run2520, 10.8 minutes from the first launch to the last exit, no page
+  fault), each from four states before its word for 254 states. Each
+  agrees with every other take of its file on every shared frame.
+- **Row 57, from 9,310**: 2 ranges, one record on each of units and guys.
+  One unit of who 5 (slot 4652, type 98) reads `last_speed` 25 in ours and
+  40 in the original, `avg_speed` 6 against 10, and its last point ten
+  short on x and on y. The units line agrees on 11,954 of 24,001 states,
+  2,644 of them past this parting: one leaf, not the game's drift.
+- **Row 157, from 23,583**: 51 ranges. The original holds one more unit, a
+  Fishermen (type 317), eighteen ranges ours has none of, and its guy.
+  Deaths are whole there until 23,686, so nothing died in ours: the
+  original made a unit and ours did not.
+- **Row 37, from 11,513**: 1,876 ranges. Groups record 134 holds a march
+  in the original (an origin, a distance, 111 formed places) and zeros in
+  ours; who 2's leader record differs in one byte; 124 of who 2's units
+  carry other orders and paths. One decision of one computer.
+- **Row 111, from 4,554**: 38 ranges. The original holds one more unit, an
+  Assault Infantry (type 104), where ours holds other death records and
+  two leaders' counts one higher. That reads as a unit dead in ours and
+  alive in theirs; it is the print's reading, not a traced death.
+- **No two share a field.** Rows 157 and 111 both read "a unit the
+  original holds and ours does not", and they are not one seat: one is a
+  unit made with the deaths line whole, the other a unit killed. Four
+  seats' worth of leaves. The pass named no mechanism for any.
+
+**§2. The seats' order.**
+
+- **Row 57 (5316) seats first.** By the order it stands last, 14,690
+  states short of its end. Its leaf is one field with both sides' values
+  on disk, which entry 162 §2 seats ahead of the order.
+- **Row 157 (5314) takes the second parity seat**, 417 states short.
+- **A freed parity seat takes row 37 (5315), then row 111 (5311).**
+- **The thirty-second (5317) takes a seat when two rows or fewer stand
+  open.** It is owed and in the queue, which is what the trigger's guard
+  asks. The thirty-first read 5 of 8 as found; at that rate a battery
+  taken while four rows stand puts seven on two seats. At the pass before, the
+  thirty-first took the seat of the first row to land with two open, and
+  this is that rule stated with its number.
+
+**§3. `docs/CLIENT_INPUT.md` has a stub pool.**
+
+- **What happened**: items 5307 and 5308 each appended a §41 at the
+  document's end and 5308's merge conflicted there. 5309's §43 and 5310's
+  §44 conflicted the same way, with the numbers reserved by message.
+  Four client landings, two conflicts.
+- **Built**: §45 to §52, `## N. Reserved for the next item on the client
+  track`, and the file joins `a_track_s_stub_pool_holds_two_unassigned_sections`.
+  Seen red on the file with no stub (`holds 0 unassigned stub(s)`), green
+  with eight. The queue assigns §45 to item 5313 and §46 to 5318, in its
+  own words, as it does a row's section in `docs/RECGAME.md` (184 §5).
+
+**§4. A take's section is one call.**
+
+- **What happened**: lane 5300 filed its eight takes by looping a script
+  from its gate's cache over the runs in the shell. The harness refused
+  the loop, the lane's row read `blocked`, the driver pushed Ramon, and
+  the lane had by then re-run the script eight times by hand. Nothing was
+  blocked. The script was item 5288's, copied by 5300 with that item's
+  prose inside it; the passes typed their sections by hand.
+- **Built**: `tools/runs_section.py`. A spec names each run with its
+  title, its lead and what it holds; the file and its hash, the defines,
+  the lane, the clock, the last frame, the seats and what stands in place
+  are read from the receipt, and `takes_agree.py`'s lines from the log.
+  Every run is one call, and `--write` appends all or none. Five tests
+  (`tools/test_runs_section.py`), three mutants each killed by one. The
+  pass filed run2517 to run2520 with it.
+- **Ruled**: a battery's lane files its takes with it. Item 5317 says so.
+
+**§5. Saving takes the client's second seat (Ramon, 2026-12-17).**
+
+- **Ramon's word**, on this row: the pass's suggestion stands. The
+  cursor's seat moves to saving from the menu (`docs/PLAY.md` row P25).
+  The cursor's next word (5312, the enemy's reach and oil) waits behind
+  it. Diplomacy in the window (P26) has no seat until saving lands.
+- **The shape, the pass's**: a save is the recording so far, the start
+  and every order to the frame, written from the Escape menu. A load
+  replays that file to its last frame and hands the window back. So a
+  saved game is a file the original plays, which is the finish line's
+  sentence, and no second format is made. Item 5318 opens on what the
+  menu and the recording hold today.
+- **The seats**: 5313 (the keys, P21) owns `main.rs` first; 5318 takes it
+  after 5313's first landing.
+
+**§6. Neon is restarted for about two runs, sound first (Ramon, 2026-12-17).**
+
+- **Ramon's word**: Neon may take sound, he will restart it at least once
+  more, the tokens are there for about two runs, and what it does is the
+  pass's to say.
+- **Ruled**: run 1 is the sound rows of `docs/PLAY.md` (P7, P20, P24), in
+  that order, pushed after each. They are on the play line, in a file Neon
+  wrote, off `crates/sim`. Run 2 is its open items of the note before
+  (the tier-1 table's summary in a file, the lock for a bare whole gate)
+  and one the pass adds: the tick caches of its pass 2 are validated by
+  vector length alone (the reader's latent finding of 2026-12-15), to be
+  held by a differential test seen red. That one is under `crates/sim`
+  and is the exception to Neon's fence, because the code is Neon's.
+- **`main.rs` is not Neon's.** A call site a sound row needs is one
+  commit that touches that file alone, named first in its note, merged by
+  the pass round the client seats.
+- **Its branch did not move** past `afdabad73`; nothing was settled. Its
+  note is `~/Library/Caches/attrition/handover/opener-neon-1220.md`.
+
+**§7. What the tranche cost.**
+
+- Seven landings, 35.95 USD at list, 5.14 a landing (5.12 the tranche
+  before). A lane's clock read 43.7 minutes a landing, 12.0 working and
+  31.7 waiting, 19.6 of them in its own gate (37.3, 11.0, 26.3 and 16.3
+  the tranche before; 86.9, 13.2, 73.8 and 35.3 the one before that).
+- The booking gates, tier 1, all green on their first run: 22.7 minutes
+  beside four building lanes (admission 349 s summed), 17.7 beside two or
+  three (273 s), 8.0 beside one (20 s). The tranche before read 27.1,
+  19.4 and 17.7.
+- **A battery's eight takes ran two side by side for the first time**:
+  33 minutes of wall, a median 71.2 frames a second (item 5300). At the
+  pass of 2026-12-15 a battery, one take at a time at the original's own
+  pace, was 3 hours 54 minutes (entry 188).
+- **The seats' count is unmoved**, and is Ramon's.
+
+**§8. What rests.**
+
+- **The seven stills are byte for byte the pass before's.** The tranche
+  moved keys and the pointer's cursor, and no still draws either. Nobody
+  has seen the cursor of P22 on a screen; its numbers are held by tests.
+  Ramon plays after this pass's push.
+- **Not done**: the lock for a bare whole gate (Neon's run 2); Astra's
+  two fix-afters of entry 190 §1, its branch unmoved; the Wine page fault
+  of item 5288, which no take of this pass or this tranche met; the four
+  rows of the disk's inventory over budget, the same four.

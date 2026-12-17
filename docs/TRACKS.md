@@ -74,17 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-12, are in their records under `docs/audit/` and in entries 152 to 184.
-
-**At the pass of 2026-12-13** (entry 186): **checksum** — parity 206 of 208, held out 198 of 200: twenty-two landings closed the
-twenty-fourth, declared 6 of 8 (rows 53 and 133 in six), took the twenty-third from 5 to 7 (rows 63 and 123 in four; row 103 took eight
-and stands on 15898, the defeat's walk), and declared the twenty-fifth and the twenty-sixth, 7 of 8 each (items 5218 to 5241); the pass
-took rows 98 and 28 (runs 2455, 2456): row 28 is one group's `stamp`, row 98 a shot ours fires beside a death theirs holds; two games
-the headline counts whole do not end on their ticks (item 5246, `GAME_END` 102 of 105, the first seat that frees); the twenty-seventh
-is seated, its shape Ramon's (item 5245); **renderer** — nothing drawn and no seat, a fourteenth pass; **the loop** — a take's trace log goes cold at its
-booking and a pass off a drain freezes at two hours (82.2 GiB freed, 109 → 191 GB), the unread ranges records stand in quarantine
-(50.0 GiB, the deletion Ramon's), the splitter refuses a trace log, a probe asks the binary's own sources, and the handoff's closed
-chapters moved to the section below.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-13, are in their records under `docs/audit/` and in entries 152 to 186.
 
 **At the pass of 2026-12-14** (entry 187): **checksum** — parity 221 of 224, held out 213 of 216: twenty landings closed the
 twenty-third (row 103 in seven, fifteen over two tranches), the twenty-fifth and the twenty-sixth, declared the twenty-seventh, 4 of 8
@@ -145,6 +135,19 @@ the original's nothing in the landing that answers the original's key to the cit
 seat; **renderer** — no seat; **the loop** — a run the queue names is a filed run (three passes had filed none of nine takes);
 Neon's lab settled to `afdabad73`, its tier-1 table still in no file; a lane waited 26.3 of 37.3 minutes a landing against 73.8
 of 86.9, and a booking gate beside four building lanes lost 819 s of admission against 1,440 to 2,894.
+
+**At the pass of 2026-12-17, third** (entry 192): **checksum** — parity 247 of 248, held out 239 of 240: seven landings closed
+row 31 (a building group's member is its number, so a Farm that takes a closed city's number stays in the group), moved row 111
+3,415 → 4,554 (Spain halves the Sniper's hold) and declared the thirty-first, 5 of 8 whole as found, its eight takes two side by
+side in 33 minutes (items 5300 to 5310); the pass took the four open rows' ranges (runs 2517 to 2520) and read the leaves against
+each other, four seats: row 57 one unit's speed on one state, row 157 a Fishermen the original makes and ours does not, row 37
+one computer's march, row 111 an Assault Infantry the original holds; the thirty-second waits until two rows or fewer stand
+open; **play** — 19 of 26: 53 of the original's 416 keys answered and the cursor's first two words (the ground, one's own unit,
+an enemy, a tree, a mountain); **saving from the menu takes the client's second seat, Ramon's word**, a save being the recording
+so far, and diplomacy waits on it; **renderer** — no seat; seven stills, each the pass before's to the byte; **the loop** — the
+client's document has a stub pool after two conflicts in four landings; a take's section is one call of a tool, after a lane's
+shell loop read as blocked to a person; Neon is restarted for about two runs, sound first; a lane waited 31.7 of 43.7 minutes a
+landing and no booking gate went red.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
