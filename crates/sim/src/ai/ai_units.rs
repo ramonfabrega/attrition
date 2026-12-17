@@ -350,13 +350,12 @@ impl Sim {
     /// has the Missile Shield queued at its `1/2005`, so theirs lists a
     /// Jet Fighter where ours had listed the ICBM.
     ///
-    /// SEAM: the loop's seat test is `leader_flags & 1`, read here as
-    /// not defeated.
-    ///
     /// `Leader::defeat` keeps `& 1`, and the warship arm's loop counts a
     /// defeated leader for that reason (item 5297, `docs/RECGAME.md`
-    /// §162). This loop is left as it was: no capture on disk has been read
-    /// for a defeated enemy in reach of the nuke arm (parked 5297a).
+    /// §162); this loop is left as it was (parked 5297a).
+    ///
+    /// SEAM: the loop's seat test is `leader_flags & 1`, read here as
+    /// not defeated.
     fn nuke_standing(&self, who: Player) -> (i32, i32, bool) {
         let mine = self.get_nukes(who);
         let shield = self.missile_shield();
