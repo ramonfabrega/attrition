@@ -2,8 +2,8 @@
 
 *2026-12-16 · GPT-6 · `codex/tracer-hygiene` from `4cb83febf`*
 
-Two trace readers and their offline checks for steer. Each checkpoint
-awaits the same required-fixture branch gate. No simulation or pin change.
+Two trace readers and their offline checks for steer. The checkpoints
+share one required-fixture branch gate. No simulation or pin change.
 Baseline parity 232/232, held out 224/224, Play 6/26.
 
 Evidence in `D=~/Library/Caches/attrition/gates/trace-records`.
@@ -51,3 +51,49 @@ made the new test fail on 10 instead of 30 seconds (`times-red.log`).
   Check hard links and missing files before consolidating the reads.
 - `slice.py` repeats header widths in `scan` and `write_slice`. Try a
   shared struct and compare exact slice bytes and truncation flags.
+
+## Branch gate and test discovery
+
+The range checkpoint `14e85bf27` and timing checkpoint `9c050d48e`
+passed the source pins. With `RON_INSTALL=~/code/fun/attrition/game`
+exported, `zsh tools/guard.sh` passed. On the frozen `9c050d48e`,
+`python3 tools/release_gate.py "$RON_INSTALL" --test-threads 4 --require-fixtures --report-dir "$D/report"`
+exited 0 on all nine steps (`gate.log`, isolated revision matched).
+93 merge pins and 8,072 release tests passed. The clock exceeded 22 ms
+p99 under load twice (40.57 and 41.08 ms, exit 101), then passed alone.
+
+The automatic retry blocked new admissions for about three minutes
+(38.7 s draining, 141.1 s holding all 20 slots, `report/clock-drained.log`).
+Eight jobs of the concurrent `6148c9ec3` gate waited 143–178 s and
+started within 0.2 s of release. These waits overlap. Estimate from
+`$TMPDIR/attrition-gate-agvsdcr0/isolated/rondata/measurements.jsonl`
+using each test log's mtime less its run time.
+
+The offline count hid an omission. Registering `test_trace_records`
+changed the four-suite groups. The six cases in `tools/test_adler_solve.py`
+gave way to four in `tools/explore/test_adler_solve.py`, plus the two new
+trace cases. Each gate reported 1,381 tests. The new name check failed
+on the two paths (`offline-red.log`). The explore file moved unchanged
+to `test_adler_take.py` and both are registered. The focused suites passed
+19 tests, and a worker with the Adler order reversed passed all 12
+reader and Adler tests (`offline-focus.log`, `adler-check.json`).
+
+Combined validation for the test discovery correction on 2026-12-17.
+The release results above apply to unchanged readers, simulation and
+fixture comparisons. To avoid another exclusive clock reservation,
+run the affected checks with two shared slots. No second full gate.
+
+- `python3 tools/offline_tests.py --jobs 2` passed 1,388 cases including
+  six skips (`offline-two.log`). The three affected groups from
+  `worker_batches(6)` passed separately in sequence, 17, 39 and 63
+  cases (`group-*.json`, via `--worker-summary <fresh.json> <suites...>`).
+- `python3 "$D/coverage.py"` compared each case with the prior batch.
+  Zero lost, four take cases restored, two reader cases and the new
+  name check added. The release counts by binary match. Identical
+  fixture audits cover 272,054 requests for 4,312 fixtures, none
+  missing. No score or value changed.
+- `CARGO_BUILD_JOBS=2 cargo clippy --all-targets -- -D warnings` passed
+  (`clippy-two.log`). The standalone guard includes format and pins.
+
+Lane verdict: direct branch, no lane gate.
+Gate minutes: pins 0.0, offline 0.6, clippy 0.0, fmt 0.1, survey 0.0, guard 1.9, merge pins 0.6, release 31.1, clock 4.0
