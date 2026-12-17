@@ -5438,7 +5438,8 @@ pointer, each cursor ours shows equal to the arm's. The expected number is read 
 before each `call Cursors::set` at the three labels, checked to call `0x7d06e0`. Each image is the table's, on
 disk. Seen red: the enemy arm answering −1 gives (5, 7); every other answering `0xe` gives (3, 7).
 
-**Ours, not the original's**: `is_in_range` is not read (a member that attacks counts as in reach); another slot is
+**Ours, not the original's**: ~~`is_in_range` is not read (a member that attacks counts as in reach)~~ (read off the
+walk in §48; a scene built by hand still counts it in reach); another slot is
 an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
 
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
@@ -5570,12 +5571,11 @@ Each expected number is the site's `push imm8`, read off the executable at test 
 **Ours, not the original's**: the building's own TypeIndex (`0x19e + ty`) stands for `is`'s lineage; the nearest
 camp's tie goes to the lower object, where `find_building`'s `<=` keeps the last found; `num_gatherers` is the
 scene's gather chain (§6's `room`); the oil well on the point's tile stands for `find_building_at`'s footprint walk,
-and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available`, and false in
-a scene built by hand, so the oil arm is not counted; `CIVILIANSPELL` is not read.
+and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available` (~~false in
+a scene built by hand, so the oil arm is not counted~~: `LeaderScene::available` since §48); `CIVILIANSPELL` is not read.
 
-**Not established**: the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`): its loop calls
-`is_in_range@00648d70` (not `@006486b0`) per member whose `flags & 1` and vslot `+0x120` (`UnitData::attack`) are set,
-which is the simulation's `is_in_range_struck`, not yet in a scene a client reads. No capture.
+**Not established**: ~~the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`)~~ (both answered in §48:
+`INPUT_CURSOR_RESOURCE` 14 of 14, `INPUT_CURSOR_REACH` 8 of 8). No capture.
 
 
 ## 45. The University's cycle (item 5313)
@@ -5789,12 +5789,48 @@ The lister's unit test holds the rule (a bare-modifier twin of an unbound entry 
 seen red with `pressable` put back to `key > 0`: `left: (2, 3)`, `right: (1, 1)`, and the install's count `(56, 416)` against the pin. **One reading at the address
 beside the tables' bytes**; the entries' names for 102, 145 and 146 were not looked up.
 
-## 48. Reserved for the next item on the client track
+## 48. The enemy arm's reach and the oil arm's count (item 5312)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`docs/PLAY.md` P22, held. **Read from the listing** (`execute_at_cursor@007c6630`, `0x7c70d1` to `0x7c71b0`): with
+an enemy under the pointer and `COUNT_ATTACK` nonzero, the arm walks every member of the group (`+0xc` the count,
+the member's slot index at `+0x8cc`, the object off the owner's table at `0xc0ab84`). A member whose `flags & 1` is
+set and whose vslot `+0x120` (`UnitData::attack`) answers nonzero is asked `ObjectData::is_in_range@00648d70` on
+itself, with the target's `o` and `who`: that function passes its own position (the `^ 0x63637` coordinates at
+`+0x10`, `+0x14`) to the eight-argument overload with no margin, so the member is measured from where it stands.
+Any yes pushes `0xe` (`0x7c71b0`); none, or an empty group, jumps to `0x1b` (`0x7c9dae`).
+
+That is the simulation's `is_in_range_struck` (the slot, not the health; `docs/COMBAT.md` §13.2). **The client
+reads it through `sim::Sim::reaches(attacker, target)`** (`crates/sim/src/observe.rs`, a `&self` read that changes
+no state): the attacker a unit on the map of that owner and index whose type's `attack` is nonzero, the target a
+live unit or building; `client::cursor::reach` asks it of every member behind `View::sim`.
+
+**The oil arm's count**: `LeaderData::type_avail(OIL, 1)` is now `LeaderScene::available`, the walk's holdings
+written into the leader's record by `Sim::observe`, so a scene built by hand can say it. The arm itself is §44's.
+
+**The counts** (`client::cursor`): `INPUT_CURSOR_REACH` (8, 8), `the_enemy_arm_s_reach_is_the_original_s_k_of_m`:
+a walk of two slots at war on open land, ours an archer (`max_range` 5, so a reach of `5 · 0xc0 + 6` = 966), a melee
+soldier (`0x66`) and a citizen that does not attack, against enemies a tile, six tiles and 60 units away; each
+selection and pointer gives the arm's number by the geometry, read off the `push imm8` at each site.
+`INPUT_CURSOR_RESOURCE` (10, 10) → (14, 14): an Oil Well on the oil tile with room, full, none, and the same well
+with oil not available (the plain ground's −1).
+
+**Seen red** (`tools/mutate.py --timeout 1500 --edit … -- zsh tools/check.sh test -p client --release -- cursor::`),
+each exit 101:
+
+| mutation | count |
+|---|---|
+| `reach` asks no member: `.any(\|&m\| sim.reaches(m, target))` → `.any(\|&_m\| true)` | `INPUT_CURSOR_REACH` (4, 8) |
+| `Sim::reaches` skips the attack test: `.is_none_or(\|t\| … attack == 0)` → `.is_none_or(\|_t\| false)` | `INPUT_CURSOR_REACH` (7, 8) |
+| oil always available: `.is_some_and(\|l\| l.available[OIL_GOOD])` → `true` | `INPUT_CURSOR_RESOURCE` (13, 14) |
+
+**Ours, not the original's**: a scene with no walk behind it (`View::sim` `None`) answers in reach, as §42 did; the
+member's test is its type's `attack` field where the original calls vslot `+0x120`; a member not on the map is
+not asked (the original's `flags & 1` is the slot's own, and the struck test then asks `is_on_map` of a unit
+target only).
+
+**Not established**: the forest under a member (the world-cell test answers no) is not among the cases; an enemy
+building as the target is resolved and not counted; no capture: the counts read the executable's bytes and the
+walk's own `is_in_range_struck`, which the parity batteries hold, not a played pointer.
 
 ## 49. Reserved for the next item on the client track
 

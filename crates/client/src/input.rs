@@ -6447,6 +6447,7 @@ pub(crate) mod tests {
                 pop_cap: 0,
                 market,
                 enemies: vec![],
+                available: [false; 6],
             }],
             buildings: vec![b],
             ..Scene::default()
@@ -6699,6 +6700,7 @@ pub(crate) mod tests {
             pop_cap: 0,
             market: [None; 6],
             enemies: vec![],
+            available: [false; 6],
         };
         let terrain = TerrainScene::default();
         let c = crate::pinned_camera();
@@ -11568,6 +11570,7 @@ pub(crate) mod tests {
             pop_cap: 0,
             market: [None; 6],
             enemies: vec![],
+            available: [false; 6],
         }
     }
 
