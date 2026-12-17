@@ -837,7 +837,7 @@ pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
             },
         ),
         (MenuAction::Lobby, "RETURN TO LOBBY"),
-        (MenuAction::Quit, "QUIT  (Q)"),
+        (MenuAction::Quit, "QUIT"),
     ];
     let mut out = [MenuButton {
         action: MenuAction::Resume,

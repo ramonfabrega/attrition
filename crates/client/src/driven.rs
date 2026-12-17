@@ -522,6 +522,60 @@ fn two_clicks_on_a_button_select_nothing_more() {
     assert!(tried > 0, "no cell of {} left the selection", cells.len());
 }
 
+/// **P6**: Q, and Start on the page, do what the original's bindings do
+/// (`docs/CLIENT_INPUT.md` §40.2, item 5298). Start runs the game with no
+/// `--play`. Q quits nothing, in play or in the menu: the original binds no
+/// quit to it. Ctrl Q (`KEYMAP_OPTION_QUIT`) asks; Escape stays in the game
+/// and Enter leaves it for the page. F10 (`_MENU`) opens the menu, and P
+/// (`_PAUSE2`) pauses.
+#[test]
+fn q_and_start_do_what_the_original_s_keys_do() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    assert!(d.app.playing, "Start left the game standing");
+    d.app.input.selection.clear();
+    d.app.input.building = false;
+    d.key(ch("q"));
+    assert!(
+        !d.app.quit && !d.app.input.quitting,
+        "Q quit a game in play"
+    );
+    d.key(named(NamedKey::F10));
+    assert!(d.app.input.menu, "F10 did not open the menu");
+    d.key(ch("q"));
+    assert!(!d.app.quit, "Q quit from the menu");
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.input.menu);
+    let far = d.app.camera.parallel_distance;
+    d.key(named(NamedKey::PageDown));
+    let near = d.app.camera.parallel_distance;
+    assert!(near < far, "PageDown did not zoom in: {far} to {near}");
+    d.key(named(NamedKey::PageUp));
+    assert!(
+        d.app.camera.parallel_distance > near,
+        "PageUp did not zoom out"
+    );
+    d.key(ch("p"));
+    assert!(d.app.input.paused, "P did not pause");
+    d.key(ch("p"));
+    assert!(!d.app.input.paused, "P did not resume");
+    d.app.ctrl = true;
+    d.key(ch("q"));
+    d.app.ctrl = false;
+    assert!(d.app.input.quitting, "ctrl Q asked nothing");
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.input.quitting && d.app.page.is_none() && !d.app.quit);
+    d.app.ctrl = true;
+    d.key(ch("q"));
+    d.app.ctrl = false;
+    d.key(named(NamedKey::Enter));
+    assert!(
+        d.app.page.is_some() && !d.app.playing && !d.app.quit,
+        "ctrl Q answered did not leave the game for the page"
+    );
+}
+
 /// Slot 0's live, typed units on the opening screen, each with the pixel
 /// its point projects to, inside the playfield's margins.
 fn own_on_screen(d: &Driver) -> Vec<(sim::observe::ObjId, (i32, i32))> {
