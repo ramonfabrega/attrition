@@ -533,24 +533,6 @@ impl Sim {
     /// counts move as the original's do, `num_units` by the list's change
     /// and `num_captains` by one.
     pub fn army_add_unit(&mut self, who: Player, slot: usize, u: usize) {
-        if std::env::var("RON_PROBE_5328").is_ok()
-            && (11955..=11965).contains(&self.frame)
-            && who == 2
-        {
-            let us: Vec<_> = self.ai.armies[2].list[slot]
-                .units
-                .iter()
-                .map(|&m| self.units[m].index)
-                .collect();
-            eprintln!(
-                "P5328 f{} add_unit 2/{slot} unit {} army units {:?} pool {:?}\n{}",
-                self.frame,
-                self.units[u].index,
-                us,
-                self.ai.armies[2].list[slot].group.pool,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if !self.units[u].alive() {
             return;
         }
@@ -1241,34 +1223,6 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
-        if std::env::var("RON_PROBE_5328").is_ok()
-            && (11955..=11965).contains(&self.frame)
-            && who == 2
-        {
-            let a = &self.ai.armies[2].list[slot];
-            let us: Vec<_> = a.units.iter().map(|&u| self.units[u].index).collect();
-            let mem: Vec<_> = self
-                .army_members(2, slot)
-                .into_iter()
-                .map(|u| self.units[u].index)
-                .collect();
-            eprintln!(
-                "P5328 f{} process 2/{slot} bypass {bypass} status {:#x} pool {:?} unlinked {} names {:?} adopted {} reg {:?} num_units {} captains {} standard {} decoys {} units {:?} members {:?}",
-                self.frame,
-                a.status,
-                a.group.pool,
-                a.group.unlinked,
-                a.group.names,
-                a.adopted,
-                a.reg,
-                a.num_units,
-                a.num_captains,
-                a.num_standard,
-                a.num_decoys,
-                us,
-                mem
-            );
-        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
