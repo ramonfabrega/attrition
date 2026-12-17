@@ -12917,6 +12917,44 @@ fn bell_group_seated(sim: &Sim, who: crate::Player, b: usize) -> bool {
         .any(|x| x.who == who && x.state.pool == Some(s) && x.state.buildings && x.builds == [b])
 }
 
+/// **A Citizen or a Militia marks a struck building under attack only from
+/// its own territory** (item 5294, `docs/RECGAME.md` §159;
+/// `Object::take_damage@00652020:217`–`:243`): row 101 of the twenty-ninth,
+/// where who 0's Citizen 0/83 strikes who 3's Large City 3/2000 on 19,583
+/// in who 3's land and the original leaves `build_masks` at 0x1000. A
+/// Citizen (type 0x32) or a unit that `is(MILITIA 0x42)` sets `+0x60 |=
+/// 0x30` only when the cell under the building is its own player's; any
+/// other attacker sets it wherever it stands. The city's `0xe` is written
+/// either way.
+///
+/// Made to fail with the arm cut away: every foreign blow latched.
+#[test]
+fn a_citizen_or_militia_marks_a_struck_building_only_from_its_own_territory() {
+    use crate::world::Owner;
+    let blow = combat::Sixteenths { whole: 1, frac: 0 };
+    let struck = |attacker: usize, land: Player| {
+        let (mut sim, kinds, _) = untargeted_sim();
+        let t = install_types(&mut sim);
+        let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+        let cell = sim.buildings[b].pos.cell();
+        sim.world.set_owner(cell, Owner::Player(land), Owner::None);
+        let att = sim.init_unit(1, kinds[attacker], tile_pos(40, 40));
+        sim.damage_building(b, blow, Some(Obj::Unit(att)), 100, false);
+        let cd = &sim.cities.cities[c];
+        assert!(
+            cd.no_heal && cd.attacking && cd.ever_attacked,
+            "the city's 0xe is written either way"
+        );
+        sim.buildings[b].under_attack
+    };
+    let (citizen, militia, foot) = (0, 1, 3);
+    assert_eq!(struck(citizen, 0), 0, "a Citizen in the victim's land");
+    assert_eq!(struck(militia, 0), 0, "a Militia in the victim's land");
+    assert_eq!(struck(citizen, 1), 0x3, "a Citizen in its own land");
+    assert_eq!(struck(militia, 1), 0x3, "a Militia in its own land");
+    assert_eq!(struck(foot, 0), 0x3, "any other attacker, anywhere");
+}
+
 /// **A city struck rings its own bell, a computer's, once** (item 4359,
 /// `Object::take_damage@00652020:255`-`:282`, [`Sim::city_struck_alarm`]):
 /// the 2017 sample's 2887, where the person's units strike computer 4's
