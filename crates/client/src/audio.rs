@@ -123,6 +123,95 @@ pub fn decode_wav(bytes: &[u8]) -> Option<SoundClip> {
     Some(SoundClip { samples })
 }
 
+/// Pinned table lister counts for `docs/PLAY.md` row P24 against the shipped
+/// Rise of Nations install (`docs/FORMATS.md`, "The sound tables").
+#[cfg_attr(not(test), allow(dead_code))]
+pub const SOUND_ORDER_VOICES: (usize, usize) = (284, 284);
+#[cfg_attr(not(test), allow(dead_code))]
+pub const SOUND_COMBAT_VOICES: (usize, usize) = (292, 292);
+#[cfg_attr(not(test), allow(dead_code))]
+pub const SOUND_BUILDING_VOICES: (usize, usize) = (57, 57);
+#[cfg_attr(not(test), allow(dead_code))]
+pub const SOUND_FILE_REFS: (usize, usize) = (8277, 8277);
+
+/// The 23 `SoundTypeCat` categories matched by `SoundType::lookup_cat_index@0097fef0`
+/// (`sound_type_cat_names`, `_dynamic_initializer_for__sound_type_cat_names__@00412bb0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SoundTypeCat {
+    Created,
+    Select,
+    MoveAck,
+    AttackAck,
+    PatrolAck,
+    GarrisonAck,
+    BuildAck,
+    RepairAck,
+    CastAck,
+    FormAck,
+    TransferAck,
+    Attack,
+    DoDamageUnit,
+    DoDamageSiege,
+    DoDamageBuilding,
+    DoDamageCity,
+    DoMissLand,
+    DoMissOcean,
+    Death,
+    BuildOrRepair,
+    ChopWood,
+    MineOre,
+    CarrierLanding,
+}
+
+impl SoundTypeCat {
+    fn from_tag(tag: &str) -> Option<Self> {
+        match tag.to_ascii_uppercase().as_str() {
+            "CREATED" => Some(Self::Created),
+            "SELECT" => Some(Self::Select),
+            "MOVE_ACK" => Some(Self::MoveAck),
+            "ATTACK_ACK" => Some(Self::AttackAck),
+            "PATROL_ACK" => Some(Self::PatrolAck),
+            "GARRISON_ACK" => Some(Self::GarrisonAck),
+            "BUILD_ACK" => Some(Self::BuildAck),
+            "REPAIR_ACK" => Some(Self::RepairAck),
+            "CAST_ACK" => Some(Self::CastAck),
+            "FORM_ACK" => Some(Self::FormAck),
+            "TRANSFER_ACK" => Some(Self::TransferAck),
+            "ATTACK" => Some(Self::Attack),
+            "DO_DAMAGE_UNIT" => Some(Self::DoDamageUnit),
+            "DO_DAMAGE_SIEGE" => Some(Self::DoDamageSiege),
+            "DO_DAMAGE_BUILDING" => Some(Self::DoDamageBuilding),
+            "DO_DAMAGE_CITY" => Some(Self::DoDamageCity),
+            "DO_MISS_LAND" => Some(Self::DoMissLand),
+            "DO_MISS_OCEAN" => Some(Self::DoMissOcean),
+            "DEATH" => Some(Self::Death),
+            "BUILD_OR_REPAIR" => Some(Self::BuildOrRepair),
+            "CHOP_WOOD" => Some(Self::ChopWood),
+            "MINE_ORE" => Some(Self::MineOre),
+            "CARRIER_LANDING" => Some(Self::CarrierLanding),
+            _ => None,
+        }
+    }
+}
+
+/// Remove `<!-- ... -->` XML comments so commented legacy blocks (such as the
+/// nine `DEF_*` blocks in `soundtypes.xml` and the second `<TRACKS>` in
+/// `sound.xml`) are ignored.
+fn strip_xml_comments(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("<!--") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 4..];
+        let Some(end) = after.find("-->") else {
+            return out;
+        };
+        rest = &after[end + 3..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Extract the value of an XML attribute `name="..."` from an opening tag slice.
 fn xml_attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     let needle = format!("{name}=\"");
@@ -141,9 +230,115 @@ fn xml_elem<'a>(s: &'a str, name: &str) -> Option<&'a str> {
     Some(s[start..start + end].trim())
 }
 
+/// Extract each record's `<GRAPH>` column in file order (`unitrules.xml`
+/// `<UNIT>` or `buildingrules.xml` `<BUILDING>`), matching `UnitType::init`
+/// (`0061ab50`) and `BuildType::init` (`00632340`) field `+0x9c`.
+fn parse_rules_graphs(text: &str, record_tag: &str) -> Vec<String> {
+    let clean = strip_xml_comments(text);
+    let open = format!("<{record_tag}>");
+    let close = format!("</{record_tag}>");
+    let mut out = Vec::new();
+    for chunk in clean.split(&open).skip(1) {
+        let body = chunk.split(&close).next().unwrap_or(chunk);
+        let graph = xml_elem(body, "GRAPH").unwrap_or("").trim();
+        out.push(graph.to_ascii_uppercase());
+    }
+    out
+}
+
+/// Per-`<GRAPH>` map from `SoundTypeCat` to lowercase `SOUNDFILE` tags.
+type SoundTypeMap = HashMap<String, HashMap<SoundTypeCat, Vec<String>>>;
+
+/// Parse `Data/soundtypes.xml` top-level type entries (first match wins, as in
+/// `XMLNode::get_element` called by `SoundType::init_sound_type@00980040`) and
+/// collect every `<FILE file="..."/>` tag referenced anywhere in the file.
+fn parse_soundtypes(text: &str) -> (SoundTypeMap, Vec<String>) {
+    let clean = strip_xml_comments(text);
+    let mut types: SoundTypeMap = HashMap::new();
+    let mut all_refs: Vec<String> = Vec::new();
+    let mut depth: usize = 0;
+    let mut cur_type: Option<(String, bool)> = None;
+    let mut cur_cat: Option<SoundTypeCat> = None;
+
+    let bytes = clean.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let Some(rel_lt) = clean[i..].find('<') else {
+            break;
+        };
+        let lt = i + rel_lt;
+        let Some(rel_gt) = clean[lt + 1..].find('>') else {
+            break;
+        };
+        let gt = lt + 1 + rel_gt;
+        i = gt + 1;
+
+        let inner = clean[lt + 1..gt].trim();
+        if inner.is_empty() || inner.starts_with('?') || inner.starts_with('!') {
+            continue;
+        }
+        if inner.starts_with('/') {
+            depth = depth.saturating_sub(1);
+            if depth < 3 {
+                cur_cat = None;
+            }
+            if depth < 2 {
+                cur_type = None;
+            }
+            continue;
+        }
+        let self_closing = inner.ends_with('/');
+        let tag_name = inner
+            .trim_end_matches('/')
+            .split_whitespace()
+            .next()
+            .unwrap_or("");
+        if tag_name.is_empty() {
+            continue;
+        }
+
+        if self_closing {
+            if tag_name.eq_ignore_ascii_case("FILE")
+                && let Some(file_tag) = xml_attr(inner, "file")
+            {
+                let lower = file_tag.trim().to_ascii_lowercase();
+                if !lower.is_empty() {
+                    all_refs.push(lower.clone());
+                    if depth == 3
+                        && let (Some((ty_key, true)), Some(cat)) = (&cur_type, cur_cat)
+                        && let Some(entry) = types.get_mut(ty_key)
+                    {
+                        entry.entry(cat).or_default().push(lower);
+                    }
+                }
+            }
+            continue;
+        }
+
+        depth += 1;
+        match depth {
+            2 => {
+                let key = tag_name.to_ascii_uppercase();
+                let is_first = !types.contains_key(&key);
+                if is_first {
+                    types.insert(key.clone(), HashMap::new());
+                }
+                cur_type = Some((key, is_first));
+                cur_cat = None;
+            }
+            3 => {
+                cur_cat = SoundTypeCat::from_tag(tag_name);
+            }
+            _ => {}
+        }
+    }
+    (types, all_refs)
+}
+
 /// Convert a Windows-style install-relative path (`.\sounds\foo.wav`) to a
 /// real path under `install`, falling back to case-insensitive directory
-/// matching so mixed-case files resolve reliably on case-sensitive volumes.
+/// matching and — as in `SoundFileLookup::init@0097eb60` (`String::get_file`
+/// under `CAT_SOUNDS`) — looking up bare filenames under `sounds/`.
 fn resolve_sound_path(install: &Path, raw: &str) -> Option<PathBuf> {
     let clean = raw
         .trim()
@@ -153,35 +348,53 @@ fn resolve_sound_path(install: &Path, raw: &str) -> Option<PathBuf> {
     if clean.is_empty() {
         return None;
     }
-    let direct = install.join(&clean);
-    if direct.is_file() {
-        return Some(direct);
-    }
-    let mut cur = install.to_path_buf();
-    for part in clean.split('/') {
-        let candidate = cur.join(part);
-        if candidate.exists() {
-            cur = candidate;
-            continue;
+    let resolve_rel = |rel: &str| -> Option<PathBuf> {
+        let direct = install.join(rel);
+        if direct.is_file() {
+            return Some(direct);
         }
-        let lower = part.to_ascii_lowercase();
-        let found = std::fs::read_dir(&cur).ok()?.find_map(|e| {
-            let e = e.ok()?;
-            (e.file_name().to_string_lossy().to_ascii_lowercase() == lower).then(|| e.path())
-        })?;
-        cur = found;
+        let mut cur = install.to_path_buf();
+        for part in rel.split('/') {
+            let candidate = cur.join(part);
+            if candidate.exists() {
+                cur = candidate;
+                continue;
+            }
+            let lower = part.to_ascii_lowercase();
+            let found = std::fs::read_dir(&cur).ok()?.find_map(|e| {
+                let e = e.ok()?;
+                (e.file_name().to_string_lossy().to_ascii_lowercase() == lower).then(|| e.path())
+            })?;
+            cur = found;
+        }
+        cur.is_file().then_some(cur)
+    };
+    if let Some(found) = resolve_rel(&clean) {
+        return Some(found);
     }
-    cur.is_file().then_some(cur)
+    // `SoundFileLookup::init@0097eb60` strips to basename and looks under `sounds/`.
+    let base = clean.rsplit('/').next().unwrap_or(&clean);
+    resolve_rel(&format!("sounds/{base}"))
 }
 
 /// Sound-bank manifest parsed from the user's Rise of Nations install.
 #[derive(Clone, Debug, Default)]
 pub struct SoundBank {
     install: PathBuf,
-    /// Lowercase `SOUNDFILE` tag -> raw install-relative path.
+    /// Lowercase `SOUNDFILE` tag -> raw install-relative path (first entry wins).
     files: HashMap<String, String>,
     /// Uppercase `GLOBAL` key -> lowercase `SOUNDFILE` tag.
     globals: HashMap<String, String>,
+    /// Uppercase `<GRAPH>` tag -> per-category lowercase `SOUNDFILE` tags from
+    /// `Data/soundtypes.xml` (`Types::load_sound_tables@00668b90`).
+    sound_types: SoundTypeMap,
+    /// Unit record index (`Unit.ty`) -> uppercase `<GRAPH>` from `Data/unitrules.xml`.
+    unit_graphs: Vec<String>,
+    /// Building record index (`Building.ty`) -> uppercase `<GRAPH>` from `Data/buildingrules.xml`.
+    build_graphs: Vec<String>,
+    /// Every `<FILE file="..."/>` tag encountered in `Data/soundtypes.xml` (for table lister).
+    #[cfg_attr(not(test), allow(dead_code))]
+    soundtype_file_refs: Vec<String>,
     /// Full soundtrack playlist (`<TRACKS><FULLINTROS>`).
     pub music_tracks: Vec<String>,
     pub win_track: Option<String>,
@@ -191,33 +404,40 @@ pub struct SoundBank {
 }
 
 impl SoundBank {
-    /// Parse `Data/soundfiles.xml`, `Data/soundglobals.xml`, and `Data/sound.xml`
+    /// Parse `Data/soundfiles.xml`, `Data/soundglobals.xml`, `Data/sound.xml`,
+    /// `Data/soundtypes.xml`, `Data/unitrules.xml`, and `Data/buildingrules.xml`
     /// under `install`. Missing files degrade cleanly to an empty bank.
     pub fn load(install: &Path) -> Self {
         let mut bank = Self {
             install: install.to_path_buf(),
             ..Default::default()
         };
-        if let Ok(text) = std::fs::read_to_string(install.join("Data/soundfiles.xml")) {
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/soundfiles.xml")) {
+            let text = strip_xml_comments(&raw);
             for line in text.lines() {
                 if line.contains("<SOUNDFILE")
                     && let (Some(tag), Some(file)) = (xml_attr(line, "tag"), xml_attr(line, "file"))
                 {
+                    // `SoundFileLookup::find_index@0097e9f0` scans in order; first match wins.
                     bank.files
-                        .insert(tag.trim().to_ascii_lowercase(), file.trim().to_string());
+                        .entry(tag.trim().to_ascii_lowercase())
+                        .or_insert_with(|| file.trim().to_string());
                 }
             }
         }
-        if let Ok(text) = std::fs::read_to_string(install.join("Data/soundglobals.xml")) {
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/soundglobals.xml")) {
+            let text = strip_xml_comments(&raw);
             for chunk in text.split("<GLOBAL>").skip(1) {
                 if let (Some(key), Some(sound)) = (xml_elem(chunk, "KEY"), xml_elem(chunk, "SOUND"))
                 {
                     bank.globals
-                        .insert(key.to_ascii_uppercase(), sound.to_ascii_lowercase());
+                        .entry(key.to_ascii_uppercase())
+                        .or_insert_with(|| sound.to_ascii_lowercase());
                 }
             }
         }
-        if let Ok(text) = std::fs::read_to_string(install.join("Data/sound.xml")) {
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/sound.xml")) {
+            let text = strip_xml_comments(&raw);
             let parse_section = |section: &str| -> Vec<String> {
                 let open = format!("<{section}>");
                 let close = format!("</{section}>");
@@ -236,6 +456,17 @@ impl SoundBank {
             bank.music_tracks = parse_section("FULLINTROS");
             bank.win_track = parse_section("WIN").into_iter().next();
             bank.lose_track = parse_section("LOSE").into_iter().next();
+        }
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/soundtypes.xml")) {
+            let (types, refs) = parse_soundtypes(&raw);
+            bank.sound_types = types;
+            bank.soundtype_file_refs = refs;
+        }
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/unitrules.xml")) {
+            bank.unit_graphs = parse_rules_graphs(&raw, "UNIT");
+        }
+        if let Ok(raw) = std::fs::read_to_string(install.join("Data/buildingrules.xml")) {
+            bank.build_graphs = parse_rules_graphs(&raw, "BUILDING");
         }
         bank
     }
@@ -259,6 +490,39 @@ impl SoundBank {
             .unwrap_or_else(|| key_or_tag.to_ascii_lowercase());
         let rel = self.files.get(&tag)?;
         resolve_sound_path(&self.install, rel)
+    }
+
+    /// Resolve a direct lowercase `SOUNDFILE` tag to its `.wav` path on disk.
+    pub fn resolve_tag(&self, tag: &str) -> Option<PathBuf> {
+        let rel = self.files.get(&tag.to_ascii_lowercase())?;
+        resolve_sound_path(&self.install, rel)
+    }
+
+    /// `SOUNDFILE` tags registered for `unit_ty` (`Unit.ty`) under `cat` in
+    /// `Data/soundtypes.xml`.
+    pub fn unit_sound_tags(&self, unit_ty: usize, cat: SoundTypeCat) -> &[String] {
+        let Some(graph) = self.unit_graphs.get(unit_ty) else {
+            return &[];
+        };
+        self.type_sound_tags(graph, cat)
+    }
+
+    /// `SOUNDFILE` tags registered for `build_ty` (`Building.ty`) under `cat`
+    /// in `Data/soundtypes.xml`.
+    pub fn build_sound_tags(&self, build_ty: usize, cat: SoundTypeCat) -> &[String] {
+        let Some(graph) = self.build_graphs.get(build_ty) else {
+            return &[];
+        };
+        self.type_sound_tags(graph, cat)
+    }
+
+    /// `SOUNDFILE` tags registered for `<GRAPH>` name under `cat`.
+    pub fn type_sound_tags(&self, graph: &str, cat: SoundTypeCat) -> &[String] {
+        self.sound_types
+            .get(&graph.to_ascii_uppercase())
+            .and_then(|cats| cats.get(&cat))
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
     }
 
     /// Resolve a raw install-relative track path (for music/victory/defeat).
@@ -730,10 +994,109 @@ impl Drop for AfplaySink {
     }
 }
 
+/// Independent PRNG for picking among multi-line voice/combat entries in
+/// `SoundType::play@009805b0` (mirrors `SoundType::random`, completely isolated
+/// from `sim::Sim::rng`).
+struct VoiceRng(u64);
+
+impl VoiceRng {
+    const fn new() -> Self {
+        Self(0x534f_554e_4454_5950)
+    }
+
+    fn next_usize(&mut self, len: usize) -> usize {
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        self.0 = x;
+        (x as usize) % len
+    }
+
+    fn pick<'a>(&mut self, tags: &'a [String]) -> Option<&'a str> {
+        if tags.is_empty() {
+            return None;
+        }
+        let idx = self.next_usize(tags.len());
+        Some(tags[idx].as_str())
+    }
+}
+
+/// Map a unit order command to its `SoundTypeCat` voice acknowledgment
+/// (`Console::execute_at_cursor@007c6630`, `Options::picked_spot@00721c40`,
+/// `Options::exec@007188c0`, `Console::on_right_up@007cd3c0`).
+fn voice_cat_for_order(order: &Order) -> Option<SoundTypeCat> {
+    for cmd in &order.2 {
+        match cmd {
+            Command::MoveTo { .. }
+            | Command::MoveNear { .. }
+            | Command::Follow { .. }
+            | Command::Gather { .. }
+            | Command::CityGather { .. } => return Some(SoundTypeCat::MoveAck),
+            Command::Attack { .. }
+            | Command::SiegeAttack { .. }
+            | Command::AttackGround { .. }
+            | Command::Guard { .. } => return Some(SoundTypeCat::AttackAck),
+            Command::Patrol { .. } => return Some(SoundTypeCat::PatrolAck),
+            Command::Garrison { .. } => return Some(SoundTypeCat::GarrisonAck),
+            Command::Build { .. } => return Some(SoundTypeCat::BuildAck),
+            Command::Repair { .. } => return Some(SoundTypeCat::RepairAck),
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Choose the speaking unit's `Unit.ty` for a group order, following
+/// `GroupData::play_sound@0070d060` → `GroupData::find_leader@0070ccb0`
+/// (two passes over alive units: movable units first, then any alive unit,
+/// selecting the lowest `FormData::type_cat@0072dfc0`, first on tie).
+fn group_leader_unit_ty(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<usize> {
+    let owner = u8::try_from(who).ok()?;
+    for pass in 0..2 {
+        let mut best: Option<(usize, usize)> = None;
+        for &obj in objects {
+            let Some(u) = sim
+                .units
+                .iter()
+                .find(|u| u.owner == owner && u.index == obj && u.health > 0)
+            else {
+                continue;
+            };
+            let Some(ty) = u.ty else {
+                continue;
+            };
+            let Some(ut) = sim.tables.unit_types.get(ty) else {
+                continue;
+            };
+            if pass == 0 && ut.moves <= 0 {
+                continue;
+            }
+            let cat = sim::groups::form::type_cat(ut, ty, true);
+            if best.is_none_or(|(best_cat, _)| cat < best_cat) {
+                best = Some((cat, ty));
+            }
+        }
+        if let Some((_, ty)) = best {
+            return Some(ty);
+        }
+    }
+    None
+}
+
+/// `UnitTypeData::unit_flags` bit `0x40000` (siege), checked by
+/// `Object::do_damage@0064a480:217` to choose `S_DO_DAMAGE_SIEGE` over
+/// `S_DO_DAMAGE_UNIT`.
+const UFLAG_SIEGE: u32 = 0x40000;
+
 /// High-level live audio engine owned by the windowed client.
 pub struct AudioEngine {
     bank: SoundBank,
     sink: AfplaySink,
+    voice_rng: VoiceRng,
+    last_group: Option<(i8, Vec<i16>)>,
+    last_hits_len: Option<usize>,
+    last_death_frame: Option<i64>,
     track_idx: usize,
     last_ages: Option<i32>,
     endgame_played: bool,
@@ -754,6 +1117,10 @@ impl AudioEngine {
         Some(Self {
             bank,
             sink,
+            voice_rng: VoiceRng::new(),
+            last_group: None,
+            last_hits_len: None,
+            last_death_frame: None,
             track_idx: 0,
             last_ages: None,
             endgame_played: false,
@@ -766,6 +1133,10 @@ impl AudioEngine {
         Some(Self {
             bank,
             sink,
+            voice_rng: VoiceRng::new(),
+            last_group: None,
+            last_hits_len: None,
+            last_death_frame: None,
             track_idx: 0,
             last_ages: None,
             endgame_played: false,
@@ -778,7 +1149,70 @@ impl AudioEngine {
         }
     }
 
+    fn play_tag(&mut self, tag: &str) -> bool {
+        if let Some(path) = self.bank.resolve_tag(tag) {
+            self.sink.play_sfx(&path);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn play_tags(&mut self, tags: &[String]) -> bool {
+        let Some(tag) = self.voice_rng.pick(tags).map(str::to_string) else {
+            return false;
+        };
+        self.play_tag(&tag)
+    }
+
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn on_order(&mut self, order: &Order) {
+        if let Some(key) = key_for_order(order) {
+            self.play_key(key);
+        }
+    }
+
+    /// Answer a freshly issued gameplay order with the speaking unit's own
+    /// voice from `Data/soundtypes.xml` (`GroupData::play_sound@0070d060` +
+    /// `GroupData::find_leader@0070ccb0`), falling back to the global order
+    /// acknowledgment key when the order targets a building, UI command, or a
+    /// unit type with no voice entry.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn on_order_in(&mut self, order: &Order, sim: &sim::Sim) {
+        let mut active_group: Option<(i8, Vec<i16>)> = None;
+        for cmd in &order.2 {
+            if let Command::Group { who, objects } = cmd {
+                if !objects.is_empty() {
+                    let g = (*who, objects.clone());
+                    self.last_group = Some(g.clone());
+                    active_group = Some(g);
+                } else if let Some((prev_who, prev_objs)) = &self.last_group
+                    && *prev_who == *who
+                {
+                    active_group = Some((*prev_who, prev_objs.clone()));
+                }
+            }
+        }
+        if let Some(cat) = voice_cat_for_order(order)
+            && let Some((who, objects)) = active_group
+            && let Some(ty) = group_leader_unit_ty(sim, who, &objects)
+        {
+            let tags: Vec<String> = {
+                let primary = self.bank.unit_sound_tags(ty, cat);
+                if !primary.is_empty() {
+                    primary.to_vec()
+                } else if cat != SoundTypeCat::MoveAck {
+                    self.bank
+                        .unit_sound_tags(ty, SoundTypeCat::MoveAck)
+                        .to_vec()
+                } else {
+                    Vec::new()
+                }
+            };
+            if self.play_tags(&tags) {
+                return;
+            }
+        }
         if let Some(key) = key_for_order(order) {
             self.play_key(key);
         }
@@ -789,8 +1223,123 @@ impl AudioEngine {
         self.sink.toggle_mute()
     }
 
-    /// Poll gameplay state transitions (age advance, victory/defeat, next music
-    /// track) once per rendered frame.
+    fn combat_tags_for_obj(
+        &self,
+        sim: &sim::Sim,
+        obj: sim::combat::Obj,
+        cat: SoundTypeCat,
+    ) -> Vec<String> {
+        match obj {
+            sim::combat::Obj::Unit(idx) => sim
+                .units
+                .get(idx)
+                .and_then(|u| u.ty)
+                .map(|ty| self.bank.unit_sound_tags(ty, cat).to_vec())
+                .unwrap_or_default(),
+            sim::combat::Obj::Building(idx) => sim
+                .buildings
+                .get(idx)
+                .and_then(|b| b.ty)
+                .map(|ty| self.bank.build_sound_tags(ty, cat).to_vec())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn poll_combat(&mut self, sim: &sim::Sim) {
+        let hits_len = sim.combat.hits.len();
+        let prev_hits = match self.last_hits_len {
+            Some(prev) if prev <= hits_len => prev,
+            Some(_) => 0,
+            None => {
+                self.last_hits_len = Some(hits_len);
+                let max_death = sim
+                    .combat
+                    .deaths
+                    .iter()
+                    .map(|d| d.first_frame)
+                    .max()
+                    .unwrap_or(-1);
+                self.last_death_frame = Some(max_death);
+                return;
+            }
+        };
+        self.last_hits_len = Some(hits_len);
+
+        let mut attack_played = false;
+        let mut death_played = false;
+
+        for hit in &sim.combat.hits[prev_hits..hits_len] {
+            if !attack_played {
+                // Target category per `Object::do_damage@0064a480:200-227`.
+                let dmg_cat = match hit.target {
+                    sim::combat::Obj::Unit(idx) => {
+                        let is_siege = sim
+                            .units
+                            .get(idx)
+                            .and_then(|u| u.ty)
+                            .and_then(|ty| sim.tables.unit_types.get(ty))
+                            .is_some_and(|ut| (ut.cols.unit_flags & UFLAG_SIEGE) != 0);
+                        if is_siege {
+                            SoundTypeCat::DoDamageSiege
+                        } else {
+                            SoundTypeCat::DoDamageUnit
+                        }
+                    }
+                    sim::combat::Obj::Building(idx) => {
+                        let is_city = sim.buildings.get(idx).is_some_and(|b| b.city.is_some());
+                        if is_city {
+                            SoundTypeCat::DoDamageCity
+                        } else {
+                            SoundTypeCat::DoDamageBuilding
+                        }
+                    }
+                };
+                let mut tags = self.combat_tags_for_obj(sim, hit.attacker, dmg_cat);
+                if tags.is_empty() {
+                    tags = self.combat_tags_for_obj(sim, hit.attacker, SoundTypeCat::Attack);
+                }
+                if self.play_tags(&tags) {
+                    attack_played = true;
+                }
+            }
+            if !death_played && hit.killed {
+                let tags = self.combat_tags_for_obj(sim, hit.target, SoundTypeCat::Death);
+                if self.play_tags(&tags) {
+                    death_played = true;
+                }
+            }
+            if attack_played && death_played {
+                break;
+            }
+        }
+
+        let prev_death_frame = self.last_death_frame.unwrap_or(-1);
+        let mut max_death_frame = prev_death_frame;
+        for d in &sim.combat.deaths {
+            if d.first_frame > max_death_frame {
+                max_death_frame = d.first_frame;
+            }
+            if !death_played
+                && d.first_frame > prev_death_frame
+                && let Ok(owner) = u8::try_from(d.who)
+                && let Ok(o) = i16::try_from(d.o)
+                && let Some(ty) = sim
+                    .units
+                    .iter()
+                    .find(|u| u.owner == owner && u.index == o)
+                    .and_then(|u| u.ty)
+            {
+                let tags = self.bank.unit_sound_tags(ty, SoundTypeCat::Death).to_vec();
+                if self.play_tags(&tags) {
+                    death_played = true;
+                }
+            }
+        }
+        self.last_death_frame = Some(max_death_frame);
+    }
+
+    /// Poll gameplay state transitions (combat hits/deaths, age advance,
+    /// victory/defeat, next music track) once per rendered frame.
     pub fn poll(&mut self, sim: &sim::Sim, player: sim::Player, playing: bool) {
         let end = sim.leader_endgame(player);
         if !self.endgame_played && (end.won || end.defeated_by >= 0) {
@@ -807,6 +1356,7 @@ impl AudioEngine {
             }
             return;
         }
+        self.poll_combat(sim);
         if let Some(tech) = sim.tech.get(player as usize) {
             if let Some(prev) = self.last_ages
                 && tech.ages > prev
@@ -1070,7 +1620,7 @@ mod tests {
                 music_tracks: vec!["silence.wav".into()],
                 win_track: Some("silence.wav".into()),
                 lose_track: Some("silence.wav".into()),
-                cache: HashMap::new(),
+                ..Default::default()
             }
         }
     }
@@ -1112,9 +1662,7 @@ mod tests {
             files,
             globals,
             music_tracks: vec!["silence.wav".into()],
-            win_track: None,
-            lose_track: None,
-            cache: HashMap::new(),
+            ..Default::default()
         };
         let mut engine = AudioEngine::with_bank_and_bin(bank, player).expect("open audio engine");
         engine.play_key("FOLLOW_ACK");
@@ -1339,10 +1887,7 @@ mod tests {
                 install: self.wav_dir.clone(),
                 files,
                 globals,
-                music_tracks: Vec::new(),
-                win_track: None,
-                lose_track: None,
-                cache: HashMap::new(),
+                ..Default::default()
             }
         }
 
@@ -1512,5 +2057,438 @@ mod tests {
             want_age.display(),
             lines[1]
         );
+    }
+
+    /// **P24** (`docs/PLAY.md`): a unit answers an order in its own voice from
+    /// `Data/soundtypes.xml` (`Types::load_sound_tables@00668b90`,
+    /// `GroupData::play_sound@0070d060`, `GroupData::find_leader@0070ccb0`),
+    /// and a fight is heard (`Object::do_damage@0064a480`,
+    /// `Object::fire_ammo@0064c8b0`, `Objects::kill_guy@00659410`).
+    #[test]
+    fn a_unit_answers_in_its_own_voice_and_a_fight_is_heard() {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let has_install = root.join("Data/soundtypes.xml").is_file();
+
+        // 1. Table lister against the shipped install (`docs/FORMATS.md`,
+        //    "The sound tables"): every declared voice/combat/building entry
+        //    and every `<FILE>` ref resolves to an existing `.wav` on disk.
+        if has_install {
+            let bank = SoundBank::load(&root);
+            assert_eq!(bank.unit_graphs.len(), 364, "unitrules.xml unit count");
+            assert_eq!(
+                bank.build_graphs.len(),
+                129,
+                "buildingrules.xml building count"
+            );
+            assert_eq!(bank.sound_types.len(), 339, "unique top-level soundtypes");
+
+            let order_cats = [
+                SoundTypeCat::MoveAck,
+                SoundTypeCat::AttackAck,
+                SoundTypeCat::PatrolAck,
+                SoundTypeCat::GarrisonAck,
+                SoundTypeCat::BuildAck,
+                SoundTypeCat::RepairAck,
+            ];
+            let combat_cats = [
+                SoundTypeCat::Attack,
+                SoundTypeCat::DoDamageUnit,
+                SoundTypeCat::DoDamageBuilding,
+                SoundTypeCat::DoDamageSiege,
+                SoundTypeCat::DoDamageCity,
+                SoundTypeCat::Death,
+            ];
+
+            let mut order_total = 0usize;
+            let mut order_ok = 0usize;
+            let mut combat_total = 0usize;
+            let mut combat_ok = 0usize;
+            for ty in 0..bank.unit_graphs.len() {
+                let acks: Vec<&str> = order_cats
+                    .iter()
+                    .flat_map(|&c| bank.unit_sound_tags(ty, c))
+                    .map(String::as_str)
+                    .collect();
+                if !acks.is_empty() {
+                    order_total += 1;
+                    if acks.iter().all(|t| bank.resolve_tag(t).is_some()) {
+                        order_ok += 1;
+                    }
+                }
+                let fights: Vec<&str> = combat_cats
+                    .iter()
+                    .flat_map(|&c| bank.unit_sound_tags(ty, c))
+                    .map(String::as_str)
+                    .collect();
+                if !fights.is_empty() {
+                    combat_total += 1;
+                    if fights.iter().all(|t| bank.resolve_tag(t).is_some()) {
+                        combat_ok += 1;
+                    }
+                }
+            }
+            assert_eq!(
+                (order_ok, order_total),
+                SOUND_ORDER_VOICES,
+                "unit order voices resolved against soundtypes.xml"
+            );
+            assert_eq!(
+                (combat_ok, combat_total),
+                SOUND_COMBAT_VOICES,
+                "unit combat/death voices resolved against soundtypes.xml"
+            );
+
+            let mut bldg_total = 0usize;
+            let mut bldg_ok = 0usize;
+            for ty in 0..bank.build_graphs.len() {
+                let g = &bank.build_graphs[ty];
+                if let Some(cats) = bank.sound_types.get(g) {
+                    bldg_total += 1;
+                    if cats
+                        .values()
+                        .flatten()
+                        .all(|t| bank.resolve_tag(t).is_some())
+                    {
+                        bldg_ok += 1;
+                    }
+                }
+            }
+            assert_eq!(
+                (bldg_ok, bldg_total),
+                SOUND_BUILDING_VOICES,
+                "building soundtypes resolved against soundtypes.xml"
+            );
+
+            let refs_total = bank.soundtype_file_refs.len();
+            let refs_ok = bank
+                .soundtype_file_refs
+                .iter()
+                .filter(|t| bank.resolve_tag(t).is_some())
+                .count();
+            assert_eq!(
+                (refs_ok, refs_total),
+                SOUND_FILE_REFS,
+                "every <FILE> reference in soundtypes.xml resolves to a wav on disk"
+            );
+
+            // 2. Distinct unit voices on orders + mixed-group leader selection
+            //    (`GroupData::find_leader@0070ccb0`) + combat hits & deaths.
+            let fix = RecordingPlayerFixture::new("p24-install");
+            let loaded =
+                rondata::load::load(&rondata::Install::new(&root)).expect("load install rules");
+            let mut sim = loaded.sim(sim::Tuning::RON, sim::World::new(8, 8), 2);
+
+            let citizen_ty = bank
+                .unit_graphs
+                .iter()
+                .position(|g| g == "CITIZENS")
+                .expect("CITIZENS in unitrules");
+            let horse_ty = (0..bank.unit_graphs.len())
+                .find(|&ty| {
+                    bank.unit_sound_tags(ty, SoundTypeCat::MoveAck)
+                        .iter()
+                        .any(|t| t == "horsemove")
+                })
+                .expect("mounted unit with horsemove");
+            let foot_ty = (0..bank.unit_graphs.len())
+                .find(|&ty| {
+                    !bank
+                        .unit_sound_tags(ty, SoundTypeCat::DoDamageUnit)
+                        .is_empty()
+                        && !bank.unit_sound_tags(ty, SoundTypeCat::MoveAck).is_empty()
+                        && sim::groups::form::type_cat(&sim.tables.unit_types[ty], ty, true)
+                            < sim::groups::form::type_cat(
+                                &sim.tables.unit_types[citizen_ty],
+                                citizen_ty,
+                                true,
+                            )
+                })
+                .expect("melee combat foot unit");
+
+            let resolve_set = |ty: usize, cat: SoundTypeCat| -> Vec<String> {
+                bank.unit_sound_tags(ty, cat)
+                    .iter()
+                    .filter_map(|t| bank.resolve_tag(t))
+                    .map(|p| p.to_string_lossy().to_string())
+                    .collect()
+            };
+            let citizen_moves = resolve_set(citizen_ty, SoundTypeCat::MoveAck);
+            let horse_moves = resolve_set(horse_ty, SoundTypeCat::MoveAck);
+            let foot_moves = resolve_set(foot_ty, SoundTypeCat::MoveAck);
+            let foot_attacks = resolve_set(foot_ty, SoundTypeCat::AttackAck);
+            let foot_dmg = resolve_set(foot_ty, SoundTypeCat::DoDamageUnit);
+            let citizen_deaths = resolve_set(citizen_ty, SoundTypeCat::Death);
+            assert_ne!(
+                citizen_moves, horse_moves,
+                "Citizen and mounted unit must have distinct voices"
+            );
+            assert_ne!(
+                citizen_moves, foot_moves,
+                "Citizen and foot soldier must have distinct voices"
+            );
+
+            let u_cit = sim.add_unit(sim::Unit::new(0, 0, sim::Pos::new(100, 100), 40));
+            sim.units[u_cit].ty = Some(citizen_ty);
+            let u_horse = sim.add_unit(sim::Unit::new(0, 1, sim::Pos::new(120, 100), 100));
+            sim.units[u_horse].ty = Some(horse_ty);
+            let u_foot = sim.add_unit(sim::Unit::new(0, 2, sim::Pos::new(140, 100), 100));
+            sim.units[u_foot].ty = Some(foot_ty);
+            let u_enemy = sim.add_unit(sim::Unit::new(1, 0, sim::Pos::new(160, 100), 40));
+            sim.units[u_enemy].ty = Some(citizen_ty);
+
+            let mut engine =
+                AudioEngine::with_bank_and_bin(bank, fix.player.clone()).expect("open p24 engine");
+            let move_cmd = || Command::MoveTo {
+                to_x: 300,
+                to_y: 300,
+                set_angle: 0,
+                angle: 0,
+                orders: 0,
+                queued: 0,
+                form: 0,
+                width: 0,
+                disembark: 0,
+            };
+
+            // Citizen answers in Citizen's voice.
+            engine.on_order_in(
+                &(
+                    10,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![0],
+                        },
+                        move_cmd(),
+                    ],
+                ),
+                &sim,
+            );
+            let lines = fix.wait_lines(1, Duration::from_secs(3));
+            assert!(
+                citizen_moves.iter().any(|p| lines[0].ends_with(p)),
+                "Citizen did not answer in its own voice: expected one of {citizen_moves:?}, got {:?}",
+                lines[0]
+            );
+
+            // Mounted unit answers in its own (horse) voice.
+            engine.on_order_in(
+                &(
+                    11,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![1],
+                        },
+                        move_cmd(),
+                    ],
+                ),
+                &sim,
+            );
+            let lines = fix.wait_lines(2, Duration::from_secs(3));
+            assert!(
+                horse_moves.iter().any(|p| lines[1].ends_with(p)),
+                "Mounted unit did not answer in its own voice: expected one of {horse_moves:?}, got {:?}",
+                lines[1]
+            );
+
+            // Mixed group [Citizen, Foot Soldier]: `find_leader` picks the
+            // combat unit over the civilian.
+            engine.on_order_in(
+                &(
+                    12,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![0, 2],
+                        },
+                        move_cmd(),
+                    ],
+                ),
+                &sim,
+            );
+            let lines = fix.wait_lines(3, Duration::from_secs(3));
+            assert!(
+                foot_moves.iter().any(|p| lines[2].ends_with(p)),
+                "Mixed group did not answer in leader's voice: expected one of {foot_moves:?}, got {:?}",
+                lines[2]
+            );
+
+            // Repeated group (`objects: []`) + Attack uses `last_group` leader's ATTACK_ACK.
+            engine.on_order_in(
+                &(
+                    13,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![],
+                        },
+                        Command::Attack {
+                            ox: 0,
+                            whom: 1,
+                            ignore: 0,
+                            queued: 0,
+                        },
+                    ],
+                ),
+                &sim,
+            );
+            let lines = fix.wait_lines(4, Duration::from_secs(3));
+            assert!(
+                foot_attacks.iter().any(|p| lines[3].ends_with(p)),
+                "Attack order on repeated group did not play leader ATTACK_ACK: expected one of {foot_attacks:?}, got {:?}",
+                lines[3]
+            );
+
+            // Fight: initial poll silent; non-fatal hit plays attacker's DO_DAMAGE_UNIT;
+            // fatal hit plays attacker's damage sound + dying unit's DEATH.
+            engine.poll(&sim, 0, false);
+            std::thread::sleep(Duration::from_millis(60));
+            assert_eq!(
+                fix.wait_lines(5, Duration::from_millis(20)).len(),
+                4,
+                "spurious combat sound before any hit"
+            );
+
+            sim.combat.hits.push(sim::combat::Hit {
+                frame: 20,
+                attacker: sim::combat::Obj::Unit(u_foot),
+                target: sim::combat::Obj::Unit(u_enemy),
+                damage: 10,
+                dealt: sim::combat::Sixteenths { whole: 10, frac: 0 },
+                splash: false,
+                killed: false,
+            });
+            engine.poll(&sim, 0, false);
+            let lines = fix.wait_lines(5, Duration::from_secs(3));
+            assert!(
+                foot_dmg.iter().any(|p| lines[4].ends_with(p)),
+                "combat hit did not play attacker DO_DAMAGE_UNIT: expected one of {foot_dmg:?}, got {:?}",
+                lines[4]
+            );
+
+            sim.combat.hits.push(sim::combat::Hit {
+                frame: 25,
+                attacker: sim::combat::Obj::Unit(u_foot),
+                target: sim::combat::Obj::Unit(u_enemy),
+                damage: 40,
+                dealt: sim::combat::Sixteenths { whole: 40, frac: 0 },
+                splash: false,
+                killed: true,
+            });
+            engine.poll(&sim, 0, false);
+            let lines = fix.wait_lines(7, Duration::from_secs(3));
+            assert!(
+                lines[5..7]
+                    .iter()
+                    .any(|l| foot_dmg.iter().any(|p| l.ends_with(p))),
+                "fatal blow did not play attacker damage sound: got {:?}",
+                &lines[5..]
+            );
+            assert!(
+                lines[5..7]
+                    .iter()
+                    .any(|l| citizen_deaths.iter().any(|p| l.ends_with(p))),
+                "fatal blow did not play target DEATH sound: expected one of {citizen_deaths:?}, got {:?}",
+                &lines[5..]
+            );
+        } else {
+            println!(
+                "skipping: no install at {} (set RON_INSTALL) — running synthetic P24 check",
+                root.display()
+            );
+            let fix = RecordingPlayerFixture::new("p24-synth");
+            for name in ["cit_move.wav", "horse_move.wav", "sword_hit.wav", "die.wav"] {
+                std::fs::write(fix.wav_dir.join(name), make_wav(1, 8_000, &[0; 32]))
+                    .expect("write synth wav");
+            }
+            let mut bank = fix.synthetic_bank();
+            bank.files.insert("cit_move".into(), "cit_move.wav".into());
+            bank.files
+                .insert("horse_move".into(), "horse_move.wav".into());
+            bank.files
+                .insert("sword_hit".into(), "sword_hit.wav".into());
+            bank.files.insert("die".into(), "die.wav".into());
+            bank.unit_graphs = vec!["CITIZENS".into(), "HORSE".into()];
+            let mut cit_cats = HashMap::new();
+            cit_cats.insert(SoundTypeCat::MoveAck, vec!["cit_move".into()]);
+            cit_cats.insert(SoundTypeCat::Death, vec!["die".into()]);
+            let mut horse_cats = HashMap::new();
+            horse_cats.insert(SoundTypeCat::MoveAck, vec!["horse_move".into()]);
+            horse_cats.insert(SoundTypeCat::DoDamageUnit, vec!["sword_hit".into()]);
+            bank.sound_types.insert("CITIZENS".into(), cit_cats);
+            bank.sound_types.insert("HORSE".into(), horse_cats);
+
+            let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+            sim.tables.unit_types = vec![
+                sim::UnitType {
+                    moves: 25,
+                    ..Default::default()
+                },
+                sim::UnitType {
+                    moves: 40,
+                    ..Default::default()
+                },
+            ];
+            let u0 = sim.add_unit(sim::Unit::new(0, 0, sim::Pos::new(100, 100), 40));
+            sim.units[u0].ty = Some(0);
+            let u1 = sim.add_unit(sim::Unit::new(0, 1, sim::Pos::new(120, 100), 100));
+            sim.units[u1].ty = Some(1);
+            let u2 = sim.add_unit(sim::Unit::new(1, 0, sim::Pos::new(140, 100), 40));
+            sim.units[u2].ty = Some(0);
+
+            let mut engine = AudioEngine::with_bank_and_bin(bank, fix.player.clone())
+                .expect("open synth p24 engine");
+            engine.on_order_in(
+                &(
+                    10,
+                    0,
+                    vec![
+                        Command::Group {
+                            who: 0,
+                            objects: vec![1],
+                        },
+                        Command::MoveTo {
+                            to_x: 200,
+                            to_y: 200,
+                            set_angle: 0,
+                            angle: 0,
+                            orders: 0,
+                            queued: 0,
+                            form: 0,
+                            width: 0,
+                            disembark: 0,
+                        },
+                    ],
+                ),
+                &sim,
+            );
+            let lines = fix.wait_lines(1, Duration::from_secs(3));
+            assert!(
+                lines[0].ends_with("horse_move.wav"),
+                "expected horse_move.wav, got {:?}",
+                lines[0]
+            );
+            engine.poll(&sim, 0, false);
+            sim.combat.hits.push(sim::combat::Hit {
+                frame: 15,
+                attacker: sim::combat::Obj::Unit(u1),
+                target: sim::combat::Obj::Unit(u2),
+                damage: 40,
+                dealt: sim::combat::Sixteenths { whole: 40, frac: 0 },
+                splash: false,
+                killed: true,
+            });
+            engine.poll(&sim, 0, false);
+            let lines = fix.wait_lines(3, Duration::from_secs(3));
+            assert!(lines[1..3].iter().any(|l| l.ends_with("sword_hit.wav")));
+            assert!(lines[1..3].iter().any(|l| l.ends_with("die.wav")));
+        }
     }
 }

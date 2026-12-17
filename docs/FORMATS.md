@@ -1380,3 +1380,111 @@ generator's placements in a `DUMP_ALL` head, after the tribes and before
 - the generator's own placement search (`verify_template` and its
   siblings). This crate reads the placements from the dump and does not
   place mountains itself.
+
+## The sound tables — `soundfiles.xml`, `soundglobals.xml`, `soundtypes.xml` and `sound.xml` (2026-12-17)
+
+The client reads four XML manifests from `<install>/Data/` at runtime (nothing
+from the install enters the repo). Each file contains XML comments
+(`<!-- ... -->`) that hide legacy blocks (`DEF_*` defaults in `soundtypes.xml`,
+an older `<TRACKS>` block in `sound.xml`), so comments must be stripped before
+tag scanning.
+
+**1. `Data/soundfiles.xml`** (`SoundFileLookup::init@0097eb60`,
+`SoundFileLookup::find_index@0097e9f0`). Under `<ROOT><SOUNDFILES>`, each
+`<SOUNDFILE priority="N" tag="…" file="…"/>` binds a case-insensitive tag to a
+`.wav` file. `SoundFileLookup::init` extracts the basename (`String::get_file`)
+and resolves it under `CAT_SOUNDS` (`sounds/`), which is why the three bare
+filenames `elephant.wav`, `elephantdeath.wav` and `elephantmove.wav` (lacking a
+`.\sounds\` prefix) resolve to `sounds/elephant*.wav`. `find_index` scans the
+table in load order, so on the two duplicate tags among the shipped 597
+elements (595 unique lowercase tags), the first entry wins.
+
+**2. `Data/soundglobals.xml`** (`SoundGlobal::init@0097f390`,
+`SoundGlobal::play@0097f340` / `@0097f770`). Under `<ROOT>`, each `<GLOBAL>`
+holds `<KEY>` and one or more `<SOUND>` tags resolved via `SoundFileLookup`.
+The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
+`<SOUND>` elements exist for a key, `SoundGlobal::play` chooses uniformly using
+`SoundGlobal::random` (independent of `game_random`).
+
+**3. `Data/soundtypes.xml`** (`SoundType::init_def_sound_types@00980770`,
+`Types::load_sound_tables@00668b90`, `SoundType::init_sound_type@00980040`,
+`SoundType::lookup_cat_index@0097fef0`, `SoundType::get_file_index@0097fdf0`,
+`SoundType::play@009805b0` / `@00980620`).
+
+- **Defaults:** `init_def_sound_types` loads nine `DEF_*_SOUND` blocks from
+  `soundtypes.xml` (`internal_strings.xml` slots 6179–6187). In the shipped
+  file all nine are commented out, so `def_types` are empty.
+- **Type binding:** `UnitType::init@0061ab50` (pass 2) and
+  `BuildType::init@00632340` copy each record's `<GRAPH>` into `Type +0x9c`.
+  `Types::load_sound_tables@00668b90` passes that `<GRAPH>` name to
+  `SoundType::init_sound_type`, which looks up the first matching top-level
+  element under `<ROOT>` (`XMLNode::get_element`). The shipped file has 340
+  top-level elements (339 unique tags; `SCHWARZENBERG` appears twice) and 239
+  graphic-piece sub-variant elements (`{GRAPH}-{STYLE}-AGE{n}[-FEMALE]`,
+  attached per graphic piece by `GraphicPieces::init_unit_data@008f4290` and
+  `GraphicPieces::init_build_data@008f2f20`). Of the shipped rules records, 293
+  of 364 unit records (280 unique `<GRAPH>` tags; 284 with order-ack entries,
+  292 with combat/death entries) and 57 of 129 building records (14 with
+  `ATTACK`, 57 with `DEATH`) match top-level entries; two top-level tags
+  (`TANKDESTROYER`, `TANKKILLER`) match no rules record.
+- **Categories:** `SoundType::lookup_cat_index` matches 23 category tags
+  (`sound_type_cat_names`, `_dynamic_initializer_for__sound_type_cat_names__
+  @00412bb0`): `CREATED`, `SELECT`, `MOVE_ACK`, `ATTACK_ACK`, `PATROL_ACK`,
+  `GARRISON_ACK`, `BUILD_ACK`, `REPAIR_ACK`, `CAST_ACK`, `FORM_ACK`,
+  `TRANSFER_ACK`, `ATTACK`, `DO_DAMAGE_UNIT`, `DO_DAMAGE_SIEGE`,
+  `DO_DAMAGE_BUILDING`, `DO_DAMAGE_CITY`, `DO_MISS_LAND`, `DO_MISS_OCEAN`,
+  `DEATH`, `BUILD_OR_REPAIR`, `CHOP_WOOD`, `MINE_ORE`, and `CARRIER_LANDING`.
+  Each category holds `<FILE file="…"/>` tags resolved through `soundfiles.xml`.
+  `SoundType::play` picks uniformly from the category's file list via
+  `SoundType::random` (independent of `game_random`).
+
+**4. `Data/sound.xml`**. Under `<ROOT><TRACKS>`, lists `<INTROS>`,
+`<FULLINTROS>`, `<WIN>`, `<LOSE>`, and `<TRIBE><AGE><MOOD>` music playlists as
+`<SOUND file="…"/>` install-relative `.wav` paths.
+
+**5. Executable voice and combat selection:**
+
+- **Order voices:** `Console::execute_at_cursor@007c6630`,
+  `Options::picked_spot@00721c40`, `Options::exec@007188c0` and
+  `Console::on_right_up@007cd3c0` invoke `GroupData::play_sound@0070d060` with
+  the command's acknowledgment category (`S_MOVE_ACK`, `S_ATTACK_ACK`,
+  `S_PATROL_ACK`, `S_GARRISON_ACK`, `S_BUILD_ACK`, `S_REPAIR_ACK`). For a unit
+  group, `GroupData::play_sound` calls `GroupData::find_leader@0070ccb0`, which
+  scans the alive members in two passes (movable units first, then any alive
+  unit) and chooses the member with the lowest `FormData::type_cat@0072dfc0`
+  (first on tie), then calls `SubObjectData::play_sound_nonlocal@00662600`.
+- **Combat sounds:** Ranged and animation attacks play `S_ATTACK`
+  (`Object::fire_ammo@0064c8b0`, `Guy::execute_events@005d99c0` via
+  `GraphicEventsOut::play_sound_if_seen@008e3bd0`); direct hits play
+  `S_DO_DAMAGE_SIEGE`, `S_DO_DAMAGE_UNIT`, `S_DO_DAMAGE_CITY` or
+  `S_DO_DAMAGE_BUILDING` (`Object::do_damage@0064a480`); unit deaths play
+  `S_DEATH` (`Objects::kill_guy@00659410`, `Unit::close@0060ee50`). Localized
+  calls pass through `SoundRef::localize_sound@0097f7e0`.
+
+**How it is established:**
+
+- **The lister** (`audio::tests::a_unit_answers_in_its_own_voice_and_a_fight_is_heard`,
+  `crates/client/src/audio.rs`): reads `Data/soundfiles.xml`,
+  `Data/soundglobals.xml`, `Data/soundtypes.xml`, `Data/unitrules.xml` and
+  `Data/buildingrules.xml` from `RON_INSTALL` and pins `SOUND_ORDER_VOICES`
+  (284 of 284 unit types with order-ack entries), `SOUND_COMBAT_VOICES`
+  (292 of 292 unit types with combat/death entries), `SOUND_BUILDING_VOICES`
+  (57 of 57 building types), and `SOUND_FILE_REFS` (8,277 of 8,277 `<FILE>`
+  references resolving through `soundfiles.xml` to existing `.wav` files on
+  disk).
+- **The executable readings:** every address above was read directly from
+  `~/ghidra-projects/decomp` (`riseofnations.exe` private PDB symbols).
+
+**Not established:**
+
+- Per-graphic-piece age/tribe/gender sub-variant overrides (the 239 nested
+  elements under `soundtypes.xml`, e.g. female citizen death voices attached in
+  `GraphicPieces::init_unit_data@008f4290`); the client currently resolves the
+  unit/building type's top-level `SoundType`.
+- `SoundRef::localize_sound@0097f7e0` stereo pan, distance attenuation and
+  camera-frustum culling (`afplay` plays full-pan without per-voice spatial
+  filtering).
+- `S_DO_MISS_LAND` / `S_DO_MISS_OCEAN` (`Ammo::check_hit@00678d90`), selection
+  voices (`SelectGroup::selection_sound@007162c0`), creation voices
+  (`Build::train@0062f9b0`), and gathering/building loops (`BUILD_OR_REPAIR`,
+  `CHOP_WOOD`, `MINE_ORE`).
