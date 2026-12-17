@@ -89,6 +89,48 @@ pub struct Names {
     pub tech_tree: Vec<usize>,
     /// The panel's roster (item 4290), which the window hands the layer.
     pub roster: std::sync::Arc<crate::input::Roster>,
+    /// **Each typed button's help** (`docs/PLAY.md` P23): by `TypeIndex`,
+    /// the lines `Scene::load_help_key` reads from `Data/help.xml` for the
+    /// key `Scene::set_help_type` builds, at a new profile's verbosity
+    /// ([`help_by_type`]). Empty when loaded from tables alone.
+    pub help: std::sync::Arc<std::collections::HashMap<i32, Vec<String>>>,
+}
+
+/// **The original's help for every typed button** (item 5305): each unit
+/// and building record keyed by its `GRAPH` (its `help_name`, `TypeData
+/// +0x9c`), each technology by its index, read through
+/// [`rondata::help::Help`] at [`rondata::help::DEFAULT_VERBOSITY`]. A type
+/// whose key names no entry is absent.
+pub fn help_by_type(install: &std::path::Path) -> std::collections::HashMap<i32, Vec<String>> {
+    use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+    let mut out = std::collections::HashMap::new();
+    let Some(help) = rondata::help::Help::load(install) else {
+        return out;
+    };
+    let tables = rondata::Install::new(install);
+    let mut put = |ty: i32, graph: &str| {
+        if let Some(key) = help.type_key(ty, graph) {
+            let lines = help.lines(&key, rondata::help::DEFAULT_VERBOSITY);
+            if !lines.is_empty() {
+                out.insert(ty, lines);
+            }
+        }
+    };
+    for (base, table) in [
+        (BASE_UNITTYPES, tables.units()),
+        (BASE_BUILDTYPES, tables.buildings()),
+    ] {
+        let Ok(table) = table else { continue };
+        for (i, r) in table.iter() {
+            put(base + i as i32, r.text("GRAPH").map_or("", str::trim));
+        }
+    }
+    if let Ok(techs) = tables.techs() {
+        for (i, _) in techs.iter() {
+            put(BASE_TECHTYPES + i as i32, "");
+        }
+    }
+    out
 }
 
 impl Names {
@@ -111,6 +153,13 @@ impl Names {
             build_tree: loaded.build_tree.clone(),
             tech_tree: loaded.tech_tree.clone(),
             roster: std::sync::Arc::new(crate::input::Roster::new(loaded)),
+            help: std::sync::Arc::new(
+                loaded
+                    .install_root
+                    .as_deref()
+                    .map(help_by_type)
+                    .unwrap_or_default(),
+            ),
         }
     }
 

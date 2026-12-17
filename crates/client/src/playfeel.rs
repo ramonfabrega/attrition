@@ -491,6 +491,31 @@ pub struct Tooltip {
     pub cost_line: Option<String>,
     pub affordable: bool,
     pub anchor: hud::Rect,
+    /// **The original's help for the button** (`docs/PLAY.md` P23): the
+    /// lines `Scene::load_help_key` reads for its type
+    /// ([`hud::help_by_type`]), empty for a button with none.
+    pub help: Vec<String>,
+}
+
+/// The widest a help row is drawn, in characters; a longer line wraps at
+/// its words. Ours: the original's help window is not read.
+pub const HELP_COLUMNS: usize = 56;
+
+/// A help line cut into rows of at most `cols` characters at its words.
+pub fn wrap(line: &str, cols: usize) -> Vec<String> {
+    let mut rows = vec![String::new()];
+    for w in line.split_whitespace() {
+        let last = rows.last_mut().expect("one row at least");
+        if !last.is_empty() && last.chars().count() + 1 + w.chars().count() > cols {
+            rows.push(w.to_string());
+        } else {
+            if !last.is_empty() {
+                last.push(' ');
+            }
+            last.push_str(w);
+        }
+    }
+    rows
 }
 
 fn option_title(option: i32) -> Option<&'static str> {
@@ -556,11 +581,17 @@ pub fn tooltip_for_hover(
                 .all(|(i, &c)| c <= 0 || leader.bucket[i] >= c);
         }
     }
+    let help = if cell.slot.ty >= 0 {
+        names.help.get(&cell.slot.ty).cloned().unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     Some(Tooltip {
         title,
         cost_line,
         affordable,
         anchor: cell.rect,
+        help,
     })
 }
 
@@ -569,12 +600,19 @@ pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
     let scale = hud::SCALE;
     let cw = overlay::advance(scale);
     let lh = overlay::line_height(scale);
+    let help: Vec<String> = tip
+        .help
+        .iter()
+        .flat_map(|l| wrap(l, HELP_COLUMNS))
+        .collect();
     let max_chars = tip
         .title
         .chars()
         .count()
-        .max(tip.cost_line.as_ref().map_or(0, |s| s.chars().count())) as i32;
-    let rows = if tip.cost_line.is_some() { 2 } else { 1 };
+        .max(tip.cost_line.as_ref().map_or(0, |s| s.chars().count()))
+        .max(help.iter().map(|l| l.chars().count()).max().unwrap_or(0)) as i32;
+    let head = if tip.cost_line.is_some() { 2 } else { 1 };
+    let rows = head + help.len() as i32;
     let pad = 3 * scale;
     let w = max_chars * cw + 2 * pad;
     let h = rows * lh + 2 * pad;
@@ -594,6 +632,10 @@ pub fn paint_tooltip(p: &mut Painter, tip: &Tooltip, screen: (i32, i32)) {
             [0.98, 0.42, 0.38]
         };
         p.text(x + pad, y + pad + lh, cost, scale, col);
+    }
+    for (i, line) in help.iter().enumerate() {
+        let row = head + i as i32;
+        p.text(x + pad, y + pad + row * lh, line, scale, overlay::INK);
     }
 }
 
@@ -1215,6 +1257,7 @@ mod tests {
             title: "HOPLITE".into(),
             cost_line: Some("FOOD 50  METAL 15".into()),
             affordable: false,
+            help: Vec::new(),
             anchor: hud::Rect {
                 x: 1850,
                 y: 950,
