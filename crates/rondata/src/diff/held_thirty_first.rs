@@ -1374,7 +1374,16 @@ pub(crate) const THIRTY_FIRST_HUMANS: [Builds; 8] = [
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
 /// mint's walk (`RON_THIRTY_FIRST_OUT`, item 5300's drafts of 2026-12-17)
 /// and held against each file. Every row carries one.
-pub(crate) const THIRTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const THIRTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [
+    Some((139, 0x9e1b1f7c44a01a6b)),
+    Some((153, 0x3d80caceb8254fa8)),
+    Some((151, 0x4cd5fe6a1a85c66f)),
+    Some((35, 0x63a15205e6bcebe7)),
+    Some((177, 0x7333649096b9c85f)),
+    Some((137, 0xef3ee998165105c4)),
+    Some((93, 0x9b56707cbda4363e)),
+    Some((137, 0x7457f8da00ba025e)),
+];
 
 /// **The thirty-first's pins**, row for row with [`THIRTY_FIRST_ROWS`]:
 /// `None` while a row is untaken (item 5300's declaration).
