@@ -135,6 +135,31 @@ impl Sim {
     pub(crate) fn group_slot_image(&self, id: usize) -> SlotImage {
         let who = (id / SLOTS_PER_PLAYER) as Player;
         let s = (id % SLOTS_PER_PLAYER) as u8;
+        let Some((st, units, builds)) = self.group_slot_record(who, s) else {
+            // `Groups::clear@00713f20`: `Group::clear(id)` — `army`
+            // and `form` −1, every other field 0 — and then `stamp`
+            // and `priority` zeroed again.
+            let mut f = [0i64; 21];
+            f[0] = id as i64;
+            f[1] = -1;
+            f[3] = -1;
+            return (f, Vec::new());
+        };
+        self.group_slot_fields(id, st, units, builds)
+    }
+
+    /// **The record on `who`'s pool slot `s`**: the one seat of the slot's
+    /// army and pushed entries that the groups table holds there, with its
+    /// units and its buildings, or `None` for a cleared slot. It is what
+    /// the dump prints for the slot, and what every reader of the slot's
+    /// record bytes reads — `Groups::get_open_slot@006fa460`'s `+0x49`
+    /// among them ([`Sim::pool_is_building_group`], item 5321,
+    /// `docs/RECGAME.md` §172).
+    pub(crate) fn group_slot_record(
+        &self,
+        who: Player,
+        s: u8,
+    ) -> Option<(&GroupState, &[usize], &[usize])> {
         let w = who as usize;
         let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
         let pushed = self
@@ -157,17 +182,28 @@ impl Sim {
             (Some(a), _) if !a.units.is_empty() || pushed.is_none() => (&a.group, &a.units, &[]),
             (_, Some(p)) => (&p.state, &p.list, &p.builds),
             (Some(a), None) => (&a.group, &a.units, &[]),
-            (None, None) => {
-                // `Groups::clear@00713f20`: `Group::clear(id)` — `army`
-                // and `form` −1, every other field 0 — and then `stamp`
-                // and `priority` zeroed again.
-                let mut f = [0i64; 21];
-                f[0] = id as i64;
-                f[1] = -1;
-                f[3] = -1;
-                return (f, Vec::new());
-            }
+            (None, None) => return None,
         };
+        Some((st, units, builds))
+    }
+
+    /// The image of slot `id` from its record ([`Sim::group_slot_record`]).
+    fn group_slot_fields(
+        &self,
+        id: usize,
+        st: &GroupState,
+        units: &[usize],
+        builds: &[usize],
+    ) -> SlotImage {
+        let who = (id / SLOTS_PER_PLAYER) as Player;
+        let s = (id % SLOTS_PER_PLAYER) as u8;
+        let w = who as usize;
+        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
+        let pushed = self
+            .orders
+            .pushed
+            .iter()
+            .find(|p| p.who == who && p.state.pool == Some(s));
         let num = units.len() + builds.len();
         // `army` (`+0x8`): `Army::add_group@006f8c00` writes the army's
         // number; `Group::clear` −1, and `copy_group` leaves it.
