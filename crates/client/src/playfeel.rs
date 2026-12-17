@@ -1912,6 +1912,11 @@ mod tests {
             Some(vec![city, barracks]),
             "every one, in the walk's order"
         );
+        // A building of another type is not walked: a Stable is no K's.
+        let barracks_ty = scene.buildings[0].ty;
+        scene.buildings[0].ty = Some((0x1ac - rondata::load::BASE_BUILDTYPES) as usize);
+        assert_eq!(next(&scene, &[city], CycleMode::Next), Some(vec![city]));
+        scene.buildings[0].ty = barracks_ty;
         // A selection of units walks from 2000; another player's leader too.
         let other = ObjId { who: 1, o: city.o };
         assert_eq!(next(&scene, &[other], CycleMode::Next), Some(vec![city]));
