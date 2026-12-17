@@ -15355,12 +15355,70 @@ tiles (`seen` bytes from 22,681, `wcoord_seen` from 5,670) is set in theirs and 
 before this item. The leaders line's 23,751 is who 2's record again (bytes 2,356 to 3,806 of the range), not
 read here.
 
-## 176. Reserved for the next item on the parity track
+## 176. Row 57 of the thirty-first from 11,965: a unit's army is the linked one on its record (item 5328)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2521/map-18 11962 11965`; 11,962
+to 11,964 agree). On 11,965 ours' unit `2/62` (type 229, at (29976,
+38232) on both sides) reads `group` 132 against the original's 128,
+`orders_x`/`orders_y` (29160, 32424) against (29976, 38232), `near_o`/
+`near_who` −1/−1 against 2072/5, `unit_masks` `0x85108c` against
+`0x851088`, `path.length` 7 against 0, and an order list the original
+does not hold. Group 132 (army 10) reads `num` 4 against 3, stamp 11964
+against 11756, with 62 its fourth member. Record 141, empty on both
+sides on 11,964, reads ours `[62]`, stamp 11964, `ox`/`oy` (29160,
+32424), `order_num` 3; `last_group` 141 against 134. Record 134 (`[93]`)
+reads `num` 0 and `ox`/`oy` (0, 0) in ours. Record 128 reads ours' army 8
+image (`army` −1, `order_num` 1). The original wrote none of these on
+tick 11,964.
+
+**Ours' side** (a probe behind `RON_PROBE_5328` in `army_add_unit` and
+`army_process`, `5eeff8fa7`, reverted whole as `b8698fdc8`). Through
+11,964 who 2's army 8 (unlinked, slot 0) and army 9 (linked, slot 0)
+both list `[62]`. The one join on the window is on 11,964:
+`process_unit → work → do_idle → add_to_army → army_add_unit(2/10, 62)`.
+62 has reached the move §174 gave it and is idle on both sides.
+`add_to_army` asks `army_of(62)` first. Ours' `army_of` took the **first**
+valid army on 62's index whose list holds 62, army 8; army 8 is unlinked
+and names no other army, so the answer was none, and the idle unit went
+to look for an army. It found army 10: `go_to_unit` pushed `[62]` into
+the open record 141 with a move to army 10's first member (29160,
+32424), its equal test normalizing the last pushed record 134 on the
+way, and the add listed 62 in group 132.
+
+**The rule.** `Object::get_army@00649d70` reads the `army` of the one
+record on the unit's `+0x80`, after `GroupData::member` says the record
+lists the unit. Record 128's `army` is 9, written by army 9's push on
+11,910 (§174), so the original's 62 is in army 9 and `do_idle` adds it
+to nothing. In this crate the record on a slot is the army
+`Sim::pool_army` answers, the linked one first. §174 applied that to
+`push_group_slot` and `seat_of`. `army_of` is the third place: the army
+`pool_army` answers is taken when it lists the unit, else the first
+army listing it, as before. The `adopted` and `names` arms stand.
+
+**The build** (`crates/sim/src/ai/army.rs`, `army_of`). With it,
+`print_ranges … 11960 12000` reads 0 ranges differ.
+
+**The score.** Row 57's first parting is 11,965 → 15,845 (groups).
+Units agree 11,965 → 23,759 and groups 11,965 → 23,224. Builds, ammo,
+deaths, guys, leaders, cities, items, goods and world are whole, and
+walls already were. The pin is `THIRTY_FIRST_SCORES[2].moved`. No ranges
+on disk reach 15,845: run2511 holds sums alone and run2521 ends at
+12,000.
+
+**Coverage.** *Diff-backed*: 62's army on 11,964, by row 57's units and
+groups lines on 11,965 (unit 62's `group`, orders and `near_o`; records
+132, 134 and 141 to the original's). *One reading*: none. The rule is the
+one-record-per-index identity §39, §172 and §174 rest on. The test
+`of_two_armies_listing_a_unit_on_one_slot_the_unit_s_army_is_the_linked_one`
+holds it. Run through `tools/mutate.py` with `army_of`'s `pool_army`
+answer refused, it was the one failure of 148 in `groups::group::tests::`.
+
+**What is not established.** §174's question still stands: whether army 8,
+unlinked, should drop 62 from its list when army 9's push takes the
+record. `seat_of`, the equal push and `army_of` now read the linked army
+ahead of it, so no line parts on it through 15,844. Whether it is what
+parts on 15,845 is not known. Row 57's next parting is groups on 15,845,
+and no take reaches it.
 
 ## 177. Reserved for the next item on the parity track
 

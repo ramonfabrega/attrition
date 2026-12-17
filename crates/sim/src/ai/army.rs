@@ -655,11 +655,17 @@ impl Sim {
         }
         let s = self.units[u].group_ptr?;
         let who = self.units[u].owner as usize;
-        self.ai
-            .armies
-            .get(who)?
-            .valid()
-            .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
+        let armies = self.ai.armies.get(who)?;
+        // The record's army is [`Self::pool_army`]'s when it lists `u`, as
+        // in [`Self::seat_of`] (item 5328, `docs/RECGAME.md` §176).
+        self.pool_army(self.units[u].owner, s)
+            .filter(|&a| armies.list[a].units.contains(&u))
+            .map(|a| (a, &armies.list[a]))
+            .or_else(|| {
+                armies
+                    .valid()
+                    .find(|(_, a)| a.group.pool == Some(s) && a.units.contains(&u))
+            })
             .filter(|(_, a)| !a.adopted)
             // `get_army` reads the record's `army` only when `>= 0` (item
             // 4906, `docs/RECGAME.md` §9.5): a `kill`-emptied link is none,

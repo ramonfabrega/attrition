@@ -1473,23 +1473,22 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // and the leader's facing toggle land on army 9's record, `order_num`
         // 2 at (29976, 38232). Groups 11912 -> 11965; the first parting
         // 11912 -> 11965 (builds, groups, units).
+        // Item 5328 (`docs/RECGAME.md` §176): `army_of` takes the same
+        // linked army, so `2/62`'s idle on 11964 finds army 9 (the original's
+        // `get_army` off record 128's `army`) and joins nothing, where the
+        // first match (army 8, unlinked) answered none and joined it to army
+        // 10 (group 132, `num` 4 against 3). Units 11965 -> 23759, groups
+        // 11965 -> 23224, builds, ammo, deaths, guys, leaders, cities,
+        // items, goods and world whole; the first parting 11965 -> 15845
+        // (groups).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11965, 11977, 24001, 11966, 11972, 11965, 11966, 11972, 11986, 15914, 12131, 11969,
+                23759, 24001, 24001, 24001, 24001, 23224, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
             first: &[
-                ("units", (11965, Some(3873077912), 3865400991)),
-                ("builds", (11965, Some(19410334), 4015140255)),
-                ("ammo", (11966, Some(612017773), 3299190255)),
-                ("deaths", (11972, Some(804532114), 1177563027)),
-                ("groups", (11965, Some(2806200779), 2638755392)),
-                ("guys", (11966, Some(1573987711), 91366738)),
-                ("leaders", (11968, Some(1206917671), 984160809)),
-                ("cities", (11986, Some(576498978), 1606659365)),
-                ("items", (15914, Some(1119814820), 1165952196)),
-                ("goods", (12131, Some(442780382), 657410942)),
-                ("world", (11969, Some(3311796591), 3651076577)),
+                ("units", (20382, Some(2213676018), 563875674)),
+                ("groups", (15845, Some(1560680827), 2613123558)),
             ],
             over: None,
         }),
