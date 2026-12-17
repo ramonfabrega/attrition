@@ -13,8 +13,8 @@ const COUNTS: [usize; 5] = [4, 4, 9, 13, 6];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
-    let mut next = 1;
-    for line in text.lines().filter(|l| l.starts_with("| F")) {
+    let rows = text.lines().filter(|line| line.starts_with("| F"));
+    for (next, line) in (1..).zip(rows) {
         let cols: Vec<_> = line.split('|').map(str::trim).collect();
         if cols.len() != 6
             || cols[1] != format!("F{next:02}")
@@ -28,7 +28,6 @@ fn inventory(text: &str) -> Result<[usize; 5], String> {
             .position(|s| *s == cols[3])
             .ok_or_else(|| format!("unknown evidence state in {line}"))?;
         counts[i] += 1;
-        next += 1;
     }
     Ok(counts)
 }
