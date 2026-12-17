@@ -15467,9 +15467,9 @@ through `tools/mutate.py`, it fails at `:1496`, exit 101.
 24,001. *One reading*: the movement callers' gate, which no capture separates on an open slot past its hits
 (a boat past its hits that moves).
 
-**What is not established.** The leaders line's 23,751: who 2's census (`active`, `fishermen`, `naval`,
+**What is not established.** ~~The leaders line's 23,751: who 2's census (`active`, `fishermen`, `naval`,
 `sea_combat` and their regional twins) counts the open boat in theirs and not in ours. The walk and its
-admission are not read here.
+admission are not read here.~~ Answered in §179: step 10 admits by `flags & 1`, and ours now does too.
 
 ## 178. Reserved for the next item on the parity track
 
@@ -15478,12 +15478,52 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 179. Reserved for the next item on the parity track
+## 179. Parity held out, thirty-first: row 157 from 23,751, the census counts the open boat (item 5334)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157 is whole**: the
+leaders line moves 23,751 → 24,001, and all twelve lines agree to the game's end. No take, no packet.
+
+**The rule.** `Leader::plan_strategy@006b9620`'s step 10 (the unit census, decompile `:374`–`:392`) walks
+the leader's object list by index. It admits an object by its `flags & 1` (`+0x8`, `SubObjectData::is_active`),
+then by `is_captain` (vslot `+0xe8`), the decoy bit (`+0x68 & 1`) and a non-zero `control_cost` (type
+`+0x2f0`). It reads no hit points. Ours' `census_units` gated on `alive()`. It now gates on [`Unit::open`]
+(`ai/ai_census.rs`), which differs from `alive()` only on a slot open past its hits. That slot is §173's boat
+`2/98`, Fishermen (`TypeIndex` 317, sea), open at 170 hits under 182 damage.
+
+**The value diff on 23,751.** `print_ranges … run2518/map-18 23750 23751 --rec leaders:2`, who 2's record,
+range `who..ally_mask` (which opens at `+0x8`). Ours is given before → after; theirs is the same on both runs:
+
+| field | ours before | ours after | theirs |
+|---|---|---|---|
+| `active[0]` (`+0x93c`) | 80 | 81 | 81 |
+| `sea_combat[0]` (`+0x94c`) | 15 | 16 | 16 |
+| `naval[0]` (`+0x960`) | 150 | 160 | 160 |
+| `fishermen[0]` (`+0x970`) | 1 | 2 | 2 |
+| `reg_active[65]` (`+0xb6a`) | 15 | 16 | 16 |
+| `reg_naval[2]` (`+0xee6`) | 150 | 160 | 160 |
+
+The window now prints `0 ranges differ on states 23750..=23751`. A boat counts 10 in `naval` and 1 in
+`sea_combat` whatever its hits (the flat 10 of a unit off the ground), so the one admission accounts for all
+six fields.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| leaders | 23,751 | 24,001 |
+| the other eleven | 24,001 | 24,001 |
+
+**Killer.** `an_open_boat_past_its_hits_is_counted_by_the_census` (`ai/ai_census/tests.rs`). A sea unit with
+the fisherman flag, at 0 health and open past its hits, counts `(active, naval, sea_combat, fishermen)` =
+`(1, 10, 1, 1)`. The same unit with its open bit cleared counts `(0, 0, 0, 0)`. With the gate put back on
+`alive()` through `tools/mutate.py`, it fails at `:1122`, exit 101.
+
+**Coverage.** *Diff-backed*: step 10's admission of an open slot past its hits, in the six fields above, by
+row 157's leaders line to 24,001. *One reading*: the step's other arms on such a slot (`transports`,
+`idle_fishermen`, `invaders`, the land and citizen arms). The boat reaches none of them, and no capture
+holds a land unit open past its hits on a census frame.
+
+**What is not established.** Whether any other per-player walk of ours still gates on `alive()` where its
+original admits by `flags & 1`. The census is the fourth such walk this boat has reached (§175, §177 and
+the object walk before them), and each was found by its own parting rather than by a sweep.
 
 ## 180. Reserved for the next item on the parity track
 
