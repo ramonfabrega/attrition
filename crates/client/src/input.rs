@@ -26,7 +26,7 @@
 //!   build one's own site, gather at one's own camp with room, repair, or
 //!   attack another slot's object.
 //! - **A key** with a building selected trains the unit [`TRAIN_KEYS`]
-//!   binds it to; with units selected it chooses the building
+//!   binds it to on a building of its type; with units selected it chooses the building
 //!   [`BUILD_KEYS`] binds, which the next press places.
 //!
 //! **The ground under a pixel** ([`ground_at`]) is the camera's inverse
@@ -55,11 +55,20 @@ pub(crate) const TILES_PER_CELL: i32 = 4;
 pub const PICK_RADIUS: i32 = 24;
 
 /// The keys that train or research, and what — each a `queue_up` of the
-/// `TypeIndex` on the selected building: the Citizen (50); The Art of War
-/// (572), the attacked script's research at the Library; the Slingers
-/// (82), its soldier at the Barracks (item 4195). Ours, not the original's
-/// hotkeys.
-pub const TRAIN_KEYS: &[(char, i32)] = &[('c', 50), ('a', 572), ('s', 82)];
+/// `TypeIndex` on the selected building of [`TRAIN_KEY_TYPES`]' type: the
+/// Citizen (50) on V at a city, `KEYMAP_OPTION_VILLAGE_PEASANT` (273);
+/// The Art of War (572) on W at a Library, `_LIBRARY_MILITARY` (184), the
+/// attacked script's research; the Slingers (82) on G at a Barracks,
+/// `_ARMORY_LIGHT` (283), its soldier (item 4195). **The original's
+/// defaults** (item 5307, `docs/CLIENT_INPUT.md` §41): until then C, A
+/// and S were ours, and C and S are the original's building cycles.
+pub const TRAIN_KEYS: &[(char, i32)] = &[('v', 50), ('w', 572), ('g', 82)];
+/// The building type each [`TRAIN_KEYS`] row is scoped to, the entry's
+/// `default_types`: the city (`0x19e`, any of the scene's `village`
+/// buildings), the Library (`0x1b3`) and the Barracks (`0x1ab`).
+/// `KeyMap::lookup@007d4780` answers a typed entry only when the
+/// selection holds one of its type.
+pub const TRAIN_KEY_TYPES: [i32; 3] = [0x19e, 0x1b3, 0x1ab];
 /// The keys that choose a building to place: the Farm (`TypeIndex` 417)
 /// and the Barracks (427, item 4195). Ours, not the original's hotkeys.
 pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
@@ -629,6 +638,23 @@ pub fn come_out(g: &sim::observe::GarrisonScene) -> Command {
 /// (`GroupData::buildings`) of which one takes a gather point
 /// (`COUNT_GATHER_POINT`, its training arm as [`View::takes_gather_point`]
 /// reads it) and one is a `VILLAGE` (`COUNT_TYPE` 0x19e).
+/// **The selection holds a building of `ty`** (a `TypeIndex`), as
+/// `KeyMap::lookup@007d4780`'s typed arm asks it (`GroupData::count` of
+/// `COUNT_TYPE`): the city (`0x19e`) is any `village` building, whatever
+/// its size; any other type its own index.
+pub fn holds_type(scene: &Scene, selection: &[ObjId], ty: i32) -> bool {
+    selection.iter().any(|id| {
+        scene.buildings.iter().any(|b| {
+            b.id == *id
+                && if ty == 0x19e {
+                    b.village
+                } else {
+                    b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(ty)
+                }
+        })
+    })
+}
+
 pub fn city_gathers(scene: &Scene, selection: &[ObjId]) -> bool {
     let of = |id: &ObjId| scene.buildings.iter().find(|b| b.id == *id);
     !selection.is_empty()
@@ -3698,7 +3724,11 @@ impl Input {
                     return self.event(frame, ev, view);
                 }
                 if self.building {
-                    let &(_, unit) = TRAIN_KEYS.iter().find(|(c, _)| *c == k)?;
+                    let row = TRAIN_KEYS.iter().position(|(c, _)| *c == k)?;
+                    if !holds_type(view.scene, &self.selection, TRAIN_KEY_TYPES[row]) {
+                        return None;
+                    }
+                    let unit = TRAIN_KEYS[row].1;
                     let cmd = Command::QueueUp { unit, num: 1 };
                     Some((frame, play, vec![self.group(view.scene), cmd]))
                 } else {
@@ -3945,7 +3975,7 @@ pub(crate) mod tests {
                     y: o(1).1,
                 },
             ),
-            (60, None, Event::Key('c')),
+            (60, None, Event::Key('v')),
             (
                 90,
                 None,
@@ -4615,7 +4645,7 @@ pub(crate) mod tests {
         let (fa, _, (ax, ay)) = ATTACK_ANCHORS[4];
         e.extend([
             press(0),
-            (script::ATTACK_RESEARCH_FRAME, None, Event::Key('a')),
+            (script::ATTACK_RESEARCH_FRAME, None, Event::Key('w')),
             press(1),
             (script::BARRACKS_FRAME, None, Event::Key('b')),
             (
@@ -4627,7 +4657,7 @@ pub(crate) mod tests {
                 },
             ),
             press(2),
-            (script::TRAIN_FRAME, None, Event::Key('s')),
+            (script::TRAIN_FRAME, None, Event::Key('g')),
             press(3),
             (fa, None, Event::RightPress { x: ax, y: ay }),
         ]);
@@ -4912,7 +4942,7 @@ pub(crate) mod tests {
 
     /// The followed events and the capital's three: on
     /// [`script::GATHER_FRAME`] a press on it and a right press on the
-    /// ground; on [`script::GATHER_TRAIN_FRAME`] the key `c`.
+    /// ground; on [`script::GATHER_TRAIN_FRAME`] the key `v`.
     fn gather_events() -> Vec<Scripted> {
         let mut e = follow_events();
         let (f, _, (cx, cy)) = GATHER_ANCHORS[0];
@@ -4920,7 +4950,7 @@ pub(crate) mod tests {
         e.extend([
             (f, None, Event::Press { x: cx, y: cy }),
             (f, None, Event::RightPress { x: gx, y: gy }),
-            (script::GATHER_TRAIN_FRAME, None, Event::Key('c')),
+            (script::GATHER_TRAIN_FRAME, None, Event::Key('v')),
         ]);
         e
     }
@@ -7581,8 +7611,66 @@ pub(crate) mod tests {
             None
         );
         assert_eq!(input.event(1, Event::Key('x'), &v), None);
-        let order = input.event(1, Event::Key('c'), &v).unwrap();
-        assert_eq!(order.2[1], Command::QueueUp { unit: 50, num: 1 });
+        // A train key on a building the scene does not hold is no city's.
+        assert_eq!(input.event(1, Event::Key('v'), &v), None);
+    }
+
+    /// **The original's train keys, typed** (item 5307,
+    /// `docs/CLIENT_INPUT.md` §41): V trains a Citizen at a city, W
+    /// researches The Art of War at a Library, G trains the Slingers at a
+    /// Barracks; each on its own type alone (`KeyMap::lookup@007d4780`'s
+    /// typed arm), and C, A and S, ours until now, train nothing. W on a
+    /// city is the city's gather (entry 278), A its gather-all (280).
+    #[test]
+    fn the_original_s_train_keys_are_typed() {
+        if lobby().is_err() {
+            println!("skipping: no lobby");
+            return;
+        }
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let id = ObjId { who: 0, o: 2000 };
+        let city = city_building(0, 2000);
+        let of = |ty: i32| sim::observe::BuildingScene {
+            village: false,
+            city: false,
+            trains: false,
+            ty: Some((ty - rondata::load::BASE_BUILDTYPES) as usize),
+            ..city
+        };
+        let key = |b: sim::observe::BuildingScene, k: char| {
+            let scene = Scene {
+                buildings: vec![b],
+                ..Scene::default()
+            };
+            let v = view(&c, &scene, &terrain);
+            let mut input = Input::new(0);
+            input.selection = vec![id];
+            input.building = true;
+            input.event(6718, Event::Key(k), &v).map(|o| o.2[1].clone())
+        };
+        let q = |unit| Some(Command::QueueUp { unit, num: 1 });
+        let (library, barracks) = (of(0x1b3), of(0x1ab));
+        assert_eq!(key(city, 'v'), q(50));
+        assert_eq!(key(library, 'w'), q(572));
+        assert_eq!(key(barracks, 'g'), q(82));
+        for (b, k) in [
+            (library, 'v'),
+            (barracks, 'v'),
+            (city, 'g'),
+            (library, 'g'),
+            (barracks, 'w'),
+        ] {
+            assert_eq!(key(b, k), None, "{k} on a building not its type");
+        }
+        assert!(matches!(key(city, 'w'), Some(Command::CityGather { .. })));
+        assert!(matches!(key(city, 'a'), Some(Command::CityGather { .. })));
+        for b in [city, library, barracks] {
+            for k in ['c', 's'] {
+                assert_eq!(key(b, k), None, "{k} is the original's cycle, no train");
+            }
+        }
+        assert_eq!(key(library, 'a'), None, "A at a Library is no entry");
     }
 
     /// **The rename's button** (item 4268, `docs/CLIENT_INPUT.md` §21):

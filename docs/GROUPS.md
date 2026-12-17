@@ -449,6 +449,15 @@ emptied this way is a record of `num` 0 with its byte set. *Diff-backed*
 `3/2008` (deleted on 915) and reads `num` 0 on 927 after 926's push. Ours
 pruned `builds` only on the slot's `Groups::process` turn.
 
+**The member is its number** (item 5306, `docs/RECGAME.md` §163): the
+object tested is `objects[who][list[i]]`, with no uid. A number that a later
+building has taken since the join names that building, and if it is in use
+it stays. *Diff-backed* on row 31 of the thirtieth: who 3's Small City
+`3/2115` closes on 10,905 and a Farm takes 2115 on 10,935, so slot 2 keeps
+its one member on 10,946 (run2508). This crate rebinds the held index.
+Units are held by index too, and whether a unit's number is ever reused
+under a group is not established.
+
 `get_num_cap` is the same backwards walk, dropping only invalid objects,
 and counts the members for which `is_captain` holds — `docs/ARMY.md` §3.3's
 `num_captains`. It calls `normalize` first only when `num < 4 && id >= 0`.

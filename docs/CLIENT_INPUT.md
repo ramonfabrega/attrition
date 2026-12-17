@@ -5336,6 +5336,81 @@ line (red with the arm's Escape clearing the selection).
 - **Not played**: no capture. Escape mints nothing, and the clock changes when frames are stepped, not what they
   hold.
 
+## 41. The original's train keys, and the building cycles (item 5307)
+
+Item 5299 parked the building cycles (5299b): the original binds C, S and nine more keys to `_CYCLE_*`, and C, A
+and S were our train keys. This section answers which wins in which selection, and moves the train keys to the
+original's.
+
+### 41.1 Which entry a key reaches
+
+`Console::on_key_down@007cc210` calls `KeyMap::lookup@007d4780` with the panel's mode (`Options::mode`) whatever the
+selection holds, an empty one included, and `exec_keymap` runs what it answers. `lookup` walks the 461 entries in
+enum order and returns the first whose `active_mode` is the mode, whose key (with a `dependent`'s key or'd in) is the
+key pressed, and whose `type_selected` the selection passes: −1 any selection; −3 units (−3 with option 34,
+`ATTACK_GROUND`, also asks the group's leader `can_attack_ground`); −4 buildings; −5 and −6 units by domain; a
+`TypeIndex` a selection member holds (`GroupData::count(COUNT_TYPE, …)` of the tribe's graft). In a mode other than
+0 that finds nothing, it walks the mode-0 entries again.
+
+The tables (`default_keys`, `default_types`, `default_modes` and `keymap_options`, read off the executable by a
+scratch probe; nothing of its output is in the repo), on the keys in question:
+
+| key | mode 0, in enum order | mode 1 (the build page) |
+|---|---|---|
+| C | 222 `_CYCLE_VILLAGE` (−1, option 101, 414) | 208 `_BUILD_VILLAGE` |
+| L, N, K, S, O, D, I, X, U, `[` | 225, 228, 231, 234, 237, 240, 243, 246, 249, 445: the cycles of the Library, Market, Barracks, Stable, Siege Factory, Dock, Airbase, Silo, University, Senate (−1, option 101) | 211, 204, 205, 206, 207, 215, 214, 216, 199, 217: their `_BUILD_*` |
+| V | 273 `_VILLAGE_PEASANT` (414, option 47, the Citizen 50) | — |
+| G | 283 `_ARMORY_LIGHT` (427, option 47, 82) | — |
+| W | 184 `_LIBRARY_MILITARY` (435, option 48, 572); 278 `_VILLAGE_GATHER_WOOD` (414) | — |
+| A | 155 `_ATTACK_TO` (−6), 160 `_AIRSTRIKE` (−5), 280 `_VILLAGE_GATHER_ALL` (414), then typed upgrades and trains; none of the Library's | 194 `_BUILD_AIRDEFENSE` |
+| F | 156 `_FORWARD` (−3), 277 `_VILLAGE_GATHER_FARM` (414), … | 195 `_BUILD_FARM` |
+| B | 159 `_ATTACK_GROUND` (−3), …, 387 `_BUILD` (the Citizen, 50) | 218 `_NEXT` |
+
+**So in the panel's standard mode every cycle key wins in every selection**, an empty one too: no mode-0 entry
+comes before the cycle on any of the eleven keys, and the only earlier entry on each is the build page's. Each cycle
+has a ctrl twin (`_NOZOOM`, option 116) and a shift twin (`_ALL`, option 109), keyed `0x20000` and `0x10000` with
+the plain entry as `dependent`. **Our C and S, which trained at any building, were the original's cycles.** The
+original trains a city's Citizen on V, the Barracks' light infantry on G and the Library's The Art of War on W, each
+only on a selection holding its type. Our A, on a Library, was nothing of the original's: no Library entry is on A.
+**Our F and B on units are still ours**: the original's F on units is `_FORWARD`, and its B is the attack on the
+ground for a leader that can, else the Citizen's build page, on which F is the Farm and K the Barracks.
+
+### 41.2 What the cycle does (read; not built)
+
+`Options::exec@007188c0` reads ctrl, shift and alt with `GetKeyState` and calls
+`Options::do_cycle_buildtype@0071f440(type, 0, !ctrl, shift)` for option 101, `(type, 0, 0, 1)` for 109 and
+`(type, 0, 0, 0)` for 116. With shift up the press level is `get_cycle_level@00721120`'s: 1, or one more than the
+last when the last cycle press was under 400 ms ago (`timeGetTime`) on the same option and object. Level 1 selects
+the next building of the type and leaves the camera; level 2 selects the next and puts the camera on it
+(`Camera::set_loc`); level 3 and on, and the shift, select every one. The walk starts after the selection's leader
+when it is the console's own and an active build, else after index 2000, so with nothing selected the first
+building looked at is 2001 and 2000 is the last. It takes an object active (`+0x8 & 1`), passing two virtual
+checks (`+0x20`, `+0x4c`, not named here) and of the type; a Library, Market or Temple must also stand in a city of
+the console's own. The press plays `S_CONTROL_GROUP_ACTIVATED`, and pings the building when the camera is zoomed in.
+
+### 41.3 What the window does now
+
+- **V, W and G train, typed** (`input::TRAIN_KEYS`, `TRAIN_KEY_TYPES`, `holds_type`): the Citizen at a city (any
+  `village` building), The Art of War at a Library, the Slingers at a Barracks, each a `queue_up` of the same bytes
+  the scripts carry. On a building not of its type the key mints nothing. W on a city stays the gather of wood. The
+  scripts' presses moved with the keys. The menu's buttons show the same rows under the new keys.
+- **C, A and S train nothing**: C and S wait for their cycles (41.2), which put the camera on a building and are
+  the window's to wire. Home keeps the capital on an empty selection until the landing that answers
+  `_CYCLE_VILLAGE` (DECISIONS 191 §4).
+- Held by `input::tests::the_original_s_train_keys_are_typed` and `play::keys::the_original_s_keys_are_answered_k_of_m`
+  (24 of 416, `TRAIN_ENTRIES` 273, 184 and 283).
+
+### 41.4 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the three entries' keys and types, read by the test.
+- **One reading**: `lookup`'s walk and its type arms, `do_cycle_buildtype`'s levels and walk. No score rests on them
+  beyond P21's count.
+- **Not established**: whether a later age's light infantry is queued as 82 or as its upgrade (option 47's param is
+  82; the exec path is not read). Whether a graft (`get_graft`) makes another nation's Barracks or Library answer
+  its key; ours matches the index, and the city by `village`. What vslots `+0x20` and `+0x4c` of the cycle's walk
+  check.
+- **Not played**: no capture presses V, W, G or a cycle key.
+
 ## 42. The pointer's cursor (item 5308)
 
 `docs/PLAY.md` P22. **The original chooses its cursor with the right press's own dispatch.** `Console::on_mouse_move

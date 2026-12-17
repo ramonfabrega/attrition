@@ -5621,6 +5621,37 @@ fn a_dead_building_leaves_its_group_on_the_next_push() {
     assert!(!s.orders.pushed[j].state.buildings, "a unit push clears it");
 }
 
+/// **A building group's member is its number, and a later building that
+/// takes the number stays** (item 5306, `docs/RECGAME.md` §163):
+/// `Group::normalize@00711540` reads `objects[who][list[i]]` and tests its
+/// `+8 & 1`, with no uid. Row 31 of the thirtieth: who 3's Small City
+/// `3/2115` (VILLAGE, TI 414) joins slot 2 (record 194) on 10,760 and
+/// closes on 10,905, a Farm (TI 417) takes 2115 on 10,935, and run2508's
+/// record keeps `num` 1 past the slot's turn on 10,946.
+///
+/// Made to fail with the rebind removed: the slot empties.
+#[test]
+fn a_building_group_keeps_a_member_whose_number_a_new_building_took() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let b = s.add_building(1, Pos::new(0x2000, 0x2000), 0);
+    s.push_buildings_group(1, &[b]);
+    let i = s.orders.pushed.len() - 1;
+    s.buildings[b].alive = false;
+    let nb = s.add_building(1, Pos::new(0x3000, 0x2000), 0);
+    s.buildings[nb].index = s.buildings[b].index;
+    let other = s.add_building(2, Pos::new(0x4000, 0x2000), 0);
+    s.buildings[other].index = s.buildings[b].index;
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let mut g = group_of(1, &[a]);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(
+        s.orders.pushed[i].builds,
+        vec![nb],
+        "the number names its owner's new building"
+    );
+}
+
 /// **`Group::action_unitmask(0x100)`** (item 4291, `docs/CLIENT_INPUT.md`
 /// §31.1): the first live member's bit decides, a member after one that
 /// cleared is cleared too, every member takes the could-not-reach bit, and
