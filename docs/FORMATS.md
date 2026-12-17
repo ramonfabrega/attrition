@@ -1408,8 +1408,8 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
 
 **3. `Data/soundtypes.xml`** (`SoundType::init_def_sound_types@00980770`,
 `Types::load_sound_tables@00668b90`, `SoundType::init_sound_type@00980040`,
-`SoundType::lookup_cat_index@0097fef0`, `SoundType::get_file_index@0097fdf0`,
-`SoundType::play@009805b0` / `@00980620`).
+`SoundType::lookup_cat_index@0097fef0`, `SoundType::play@009805b0` /
+`@00980620`).
 
 - **Defaults:** `init_def_sound_types` loads nine `DEF_*_SOUND` blocks from
   `soundtypes.xml` (`internal_strings.xml` slots 6179–6187). In the shipped
