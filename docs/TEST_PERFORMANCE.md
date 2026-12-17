@@ -1491,6 +1491,18 @@ peaks added to the two audit files came from a measurement their headers do not 
 
 ## Tier-1 core coverage by measure (2026-12-16, `neon/lab-1217`)
 
+~~**Not ratified** (the pass of 2026-12-17, entry 190 §2): `scratch/tier1-cov/summary.json` is in no tree and no
+cache the pass's reader could find, so every line count below stands on its author's word; the tables' sums
+re-add and nothing else of them was checked. The section counts 111 closed tests, its `game_end` line 110 closed
+games and the gate's own line 105 closed score tests left to tier 2: three counts, unreconciled.
+`TIER1_CORE_HELD_OUT` stands as it is until the summary is filed where a reader can open it.~~ Filed, below; the
+paragraph was deleted by `neon/lab-1220` and is put back struck (the pass of 2026-12-17, fourth). **Filed and its
+headline read, not ratified**: the pass opened `summary.json` and its `counts` are the headline's (127 held tests,
+111 closed, 82,010 and 81,921 lines, the gap of 2,796, 138.8 CPU seconds for the five anchors, 51 and 55 tests for
+a full cover), with 135 tables under `per_test/`. No reader re-ran the measure or re-derived a table from the
+per-test lines. `TIER1_CORE_HELD_OUT` is unmoved: a move changes what a booking gate proves, which is a write-up
+for Ramon and not a settlement's to take.
+
 **Filed & reconciled (2026-12-17, `neon/lab-1220`):**
 - Durable summary filed at `/Users/rf-studio/Library/Caches/attrition/neon/tier1-cov-2026-12-16/summary.json` (with measurement script `measure_tier1_core.py` and all 135 `per_test/*.json` line tables in the same directory). `TIER1_CORE_HELD_OUT` remains unchanged awaiting pass ratification.
 - **Reconciliation of 111 / 110 / 105:**

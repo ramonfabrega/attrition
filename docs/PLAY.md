@@ -39,7 +39,8 @@ the window is still a person's to say.
 
 Sources: **R** the reader's report on the settlement
 (`~/Library/Caches/attrition/pass-1216/neon-client-review.md`, finding
-numbers); **N** a feature of `neon/client-playfeel` or `neon/client-audio`
+numbers; P27 and P28 are findings F3 and F5 of the sound rows' reader,
+`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`); **N** a feature of `neon/client-playfeel` or `neon/client-audio`
 whose test nobody has seen red; **O** a table of the original's; **F** the
 finish line's own sentence (`docs/TRACKS.md`).
 
@@ -71,6 +72,8 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P24 | A unit answers an order in its own voice, and a fight is heard: 284 of 284 order-voice units, 292 of 292 combat/death units, 57 of 57 buildings, 8,277 of 8,277 `<FILE>` refs (`SOUND_ORDER_VOICES`, `SOUND_COMBAT_VOICES`, `SOUND_BUILDING_VOICES`, `SOUND_FILE_REFS`) | O | held | `a_unit_answers_in_its_own_voice_and_a_fight_is_heard` |
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
 | P26 | Peace, war and alliance are offered and answered in the window | F | open | |
+| P27 | A fight is heard only where the original lets it be: a hit or a death the player's side sees, near the camera, and never a fight in the fog or across the map | R | open | |
+| P28 | A group answers in the voice of the leader the original picks: the active, top-level members on the map first, then the active, top-level ones | R | open | |
 
 ## 3. Confidence, and what is not established
 

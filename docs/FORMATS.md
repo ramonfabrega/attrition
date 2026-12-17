@@ -1450,9 +1450,17 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   the command's acknowledgment category (`S_MOVE_ACK`, `S_ATTACK_ACK`,
   `S_PATROL_ACK`, `S_GARRISON_ACK`, `S_BUILD_ACK`, `S_REPAIR_ACK`). For a unit
   group, `GroupData::play_sound` calls `GroupData::find_leader@0070ccb0`, which
-  scans the alive members in two passes (movable units first, then any alive
-  unit) and chooses the member with the lowest `FormData::type_cat@0072dfc0`
-  (first on tie), then calls `SubObjectData::play_sound_nonlocal@00662600`.
+  scans the ~~alive members in two passes (movable units first, then any alive
+  unit)~~ members in two passes and chooses the member with the lowest
+  `FormData::type_cat@0072dfc0` (first on tie), then calls
+  `SubObjectData::play_sound_nonlocal@00662600`. **Amended by the pass of
+  2026-12-17, fourth, on its reader's finding, read at the address**: a member
+  passes on three virtual calls, `+0x8`, `+0xe8` and, on the first pass alone,
+  `+0xbc`; `vtables.txt` names the slots of `Unit`'s table `is_active`,
+  `is_captain` and `is_on_map`. So the first pass takes the active, top-level
+  members on the map and the second the active, top-level members; neither
+  asks whether a type moves. The client's pick (`moves <= 0`, `health > 0`)
+  is not this filter: `docs/PLAY.md` row P28.
 - **Combat sounds:** Ranged and animation attacks play `S_ATTACK`
   (`Object::fire_ammo@0064c8b0`, `Guy::execute_events@005d99c0` via
   `GraphicEventsOut::play_sound_if_seen@008e3bd0`); direct hits play
@@ -1481,9 +1489,15 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   elements under `soundtypes.xml`, e.g. female citizen death voices attached in
   `GraphicPieces::init_unit_data@008f4290`); the client currently resolves the
   unit/building type's top-level `SoundType`.
-- `SoundRef::localize_sound@0097f7e0` stereo pan, distance attenuation and
-  camera-frustum culling (`afplay` plays full-pan without per-voice spatial
-  filtering).
+- `SoundRef::localize_sound@0097f7e0` stereo pan and distance attenuation
+  (`afplay` plays full-pan without per-voice spatial filtering). ~~Its
+  camera-frustum culling~~ is established (the pass of 2026-12-17, fourth):
+  the localized `SubObjectData::play_sound`, which a hit, a death and a
+  unit's close all go through, opens on the object's virtual `+0x48`
+  (`is_seen` in `vtables.txt`) for the console's player and plays nothing
+  when it answers 0; the pass's reader read `localize_sound` as playing
+  nothing for a source outside a window round the camera, one reading. The
+  client plays every hit and death on the map: `docs/PLAY.md` row P27.
 - `S_DO_MISS_LAND` / `S_DO_MISS_OCEAN` (`Ammo::check_hit@00678d90`), selection
   voices (`SelectGroup::selection_sound@007162c0`), creation voices
   (`Build::train@0062f9b0`), and gathering/building loops (`BUILD_OR_REPAIR`,
