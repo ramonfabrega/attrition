@@ -182,17 +182,12 @@ fn piece_cache_catches_same_length_art_mutation_in_and_out_of_tick() {
     assert_eq!(sim.slot_length(hu, 77, WALK), Some(30));
     assert_eq!(sim.slot_length(hg, 999, WALK), None);
 
-    // Mutate BOTH maps at the exact same outer & inner lengths without `setup()`:
-    // piece 77 keeps 2 slots (DEFAULT 40->99, WALK removed, IDLE1 55 added);
-    // gaia_lengths keeps 1 entry, moving from type 0x192 to 0x195 (outside old min..=max).
+    // Phase 1: mutate ONLY `piece_lengths` at the exact same outer (1) and inner (2)
+    // lengths without `setup()` (leaving `gaia_lengths` untouched), so `piece_hash`
+    // is tested independently of `gaia_hash`.
     sim.roster
         .art
         .insert_piece_lengths(77, [(DEFAULT, 99u32), (IDLE1, 55)].into_iter().collect());
-    sim.roster.art.set_gaia_lengths(
-        [((0x195, 0, WALK), 23u32)]
-            .into_iter()
-            .collect::<BTreeMap<_, _>>(),
-    );
 
     let uncached_slot_length = |s: &Sim, unit: usize, gpiece: i32, anim: i8| -> Option<u32> {
         let ty = s.units[unit].type_index;
@@ -253,7 +248,7 @@ fn piece_cache_catches_same_length_art_mutation_in_and_out_of_tick() {
 
     // Out of tick (before next `tick()`): stale cache must not be consulted.
     assert!(!sim.roster.piece_cache.is_synced(&sim.roster.art));
-    check_all(&sim, "out-of-tick after same-length mutation");
+    check_all(&sim, "out-of-tick after same-length piece_lengths mutation");
 
     // Next tick rebuilds `PieceCache` despite unchanged outer/inner lengths.
     sim.tick();
@@ -261,8 +256,23 @@ fn piece_cache_catches_same_length_art_mutation_in_and_out_of_tick() {
     assert_eq!(sim.slot_length(hu, 77, DEFAULT), Some(99));
     assert_eq!(sim.slot_length(hu, 77, WALK), Some(MISSING));
     assert_eq!(sim.slot_length(hu, 77, IDLE1), Some(55));
+    check_all(&sim, "post-tick after piece_lengths mutation");
+
+    // Phase 2: mutate ONLY `gaia_lengths` at the same length (1), moving from type
+    // 0x192 to 0x195 (outside old `gaia_min_ty..=gaia_max_ty`), so `gaia_hash` is
+    // tested independently of `piece_hash`.
+    sim.roster.art.set_gaia_lengths(
+        [((0x195, 0, WALK), 23u32)]
+            .into_iter()
+            .collect::<BTreeMap<_, _>>(),
+    );
+    assert!(!sim.roster.piece_cache.is_synced(&sim.roster.art));
+    check_all(&sim, "out-of-tick after same-length gaia_lengths mutation");
+
+    sim.tick();
+    assert!(sim.roster.piece_cache.is_synced(&sim.roster.art));
     assert_eq!(sim.slot_length(hg, 999, WALK), Some(23));
-    check_all(&sim, "post-tick rebuilt cache");
+    check_all(&sim, "post-tick after gaia_lengths mutation");
 }
 
 /// Differential check of `hero_index` and `wonder_index` after same-length
