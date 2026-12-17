@@ -51935,3 +51935,28 @@ defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call w
   `rontrace.log`, 167,925,568 bytes, SHA-256 `aa38baea4bd10d27a3486ffa3e9cb113e1029b76b1f3a8df6d4e0265bdd2e33e`.
 
 **What it holds**: scored by `held_thirtieth::`, pinned as found by item 5288.
+
+## run2498 — parity held out, thirtieth, row 111 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000, at the runner's fast pace (2026-12-16, item 5288, `att-5288`)
+
+DECISIONS 179 §4, 188 §3, §4, 189 §1; item 5288 declared residue 11's eight rows at the Huge size before any file
+(`45a3254c8`, `docs/RECGAME.md` §157). The file: `~/ron-golden/recordings/item5288-row111-24000.rcx`, 62,555 bytes, SHA-256
+`9145657d6cb096434de78d4aef38fcc9208abec564087f862e7b620f63e2b1d1`: the client's idle draft (`client --record <draft> --headless --page-of gamelog-run1488-greatlakes-spanish-information-start.txt --set MAP_SIZE=5 --seat 20 --seat 21 --seat 12 --seat 10 --seat 14 --seat 7 --team 0=0 --team 1=1 --team 2=0 --team 3=1 --team 4=2 --team 5=3 --team 6=2 --team 7=3 --frame 1`) re-minted by
+`the_thirtieth_s_files_are_minted` with the row's orders (`THIRTIETH_HUMANS`' building orders with the toggle a
+pair and `held_fought::fought_orders`' war from round 1 walked on the draft: 175 war packages), closing on 24,000.
+
+The take: `~/Library/Caches/attrition/gates/item-5288/take.sh` (item 5272's line, `--tracer-def RON_CHECKSUMS
+--tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 24000 --allow-early-end --stall-seconds 600`, one runner, one take
+at a time), `away.sh` exit 0 before the launch. **Its pace is the runner's default** (DECISIONS 189 §1): the receipt's
+defines add `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, and the call window is closed (`1-0`).
+- **The run**: pool lane 1, launched 22:14:19 −05:00, exited 22:19:18
+  (300 s, 59.3 frames a second), exit 0, `success` true,
+  relaunched: none, page faults 0. 17,788 frames, closed by the original on 17,787. Map 14.
+  The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **The definition's records** (`INFO` 37 and 38): at attach the byte `0xae12d7` read 0 and was set to
+  1, both sites matching; no null slots skipped; at detach the byte 1, the count 0.
+  `INFO fast-playback`: 4 records.
+- Filed with `filerun.py run2498 heldout30-row111-24000` (linked); compressed by `archive_compress.py`. In place,
+  `~/ron-golden/run2498/map-14/`: `gamelog_p.txt`, 5,040 bytes, SHA-256 `5d774f841c2b8f80e9b7c8f76697a507debeb21b035f522bf95acf5558603efb`;
+  `rontrace.log`, 269,044,256 bytes, SHA-256 `a88b73910219036592b6552acd2a72ec92f2c844c5de29cee24cd36a816b4613`.
+
+**What it holds**: scored by `held_thirtieth::`, pinned as found by item 5288.

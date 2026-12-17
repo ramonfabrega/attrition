@@ -1480,7 +1480,30 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         moved: None,
     }),
     // run2498: row 111
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(17787),
+        found: super::held_out::Score {
+            states: 17788,
+            agreed: [
+                3415, 3435, 17788, 3415, 3415, 3423, 3415, 3420, 3437, 4677, 3450, 3415,
+            ],
+            first: &[
+                ("units", (3415, Some(3271378563), 656343385)),
+                ("builds", (3434, Some(1528197108), 993685446)),
+                ("ammo", (3415, Some(3694619329), 731078266)),
+                ("deaths", (3415, Some(2977829380), 1618288489)),
+                ("groups", (3423, Some(3415830559), 210137082)),
+                ("guys", (3415, Some(3384992074), 3273315514)),
+                ("leaders", (3415, Some(757065256), 73852584)),
+                ("cities", (3437, Some(4139636161), 2366231989)),
+                ("items", (4223, Some(826551342), 988032062)),
+                ("goods", (3450, Some(1308647448), 1484546074)),
+                ("world", (3415, Some(638894629), 3074408976)),
+            ],
+            over: Some(17183),
+        },
+        moved: None,
+    }),
     // run2499: row 131
     None,
     // run2500: row 151
