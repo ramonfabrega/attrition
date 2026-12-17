@@ -1460,17 +1460,23 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // figure at (48900, 37157), ten behind the unit; its `last_speed` on
         // 9310 is 40, where ours read 25. Units 9310 -> 11965 and guys 9310
         // -> 11966; the first parting 9310 -> 10983 (groups).
+        // Item 5321 (`docs/RECGAME.md` §172): `Groups::get_open_slot@006fa460`
+        // reads a slot's record `+0x49` with no army in the question, so who
+        // 2's building group on slot 18 (record 146, building 2000, pushed on
+        // 10979 onto the slot army 8 still names) is open on 10982 and takes
+        // the second of three pushes. Groups 10983 -> 11912; the first
+        // parting 10983 -> 11912 (groups).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11965, 11977, 24001, 11966, 11972, 10983, 11966, 11972, 11986, 15914, 12131, 11969,
+                11965, 11977, 24001, 11966, 11972, 11912, 11966, 11972, 11986, 15914, 12131, 11969,
             ],
             first: &[
                 ("units", (11965, Some(3873077912), 3865400991)),
                 ("builds", (11965, Some(19410334), 4015140255)),
                 ("ammo", (11966, Some(612017773), 3299190255)),
                 ("deaths", (11972, Some(804532114), 1177563027)),
-                ("groups", (10983, Some(4118390976), 1511040825)),
+                ("groups", (11912, Some(1505343484), 1779283869)),
                 ("guys", (11966, Some(1573987711), 91366738)),
                 ("leaders", (11968, Some(1206917671), 984160809)),
                 ("cities", (11986, Some(576498978), 1606659365)),

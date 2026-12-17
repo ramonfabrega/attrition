@@ -1727,19 +1727,21 @@ impl Sim {
         s
     }
 
-    /// Does slot `s` of `who` hold a building group now?
+    /// Does slot `s` of `who` hold a building group now? The record's own
+    /// `buildings` byte (`+0x49`), which `Groups::get_open_slot@006fa460`
+    /// reads off the groups table with no army in the question: the record
+    /// the slot holds is [`Sim::group_slot_record`]'s, the one the dump
+    /// prints.
+    ///
+    /// **A building group pushed onto a slot an army still names is
+    /// open** (item 5321, `docs/RECGAME.md` §172). Row 57's who 2 pushes
+    /// building 2000 onto slot 18 on 10979, whose record army 8 held empty;
+    /// army 8 still names the slot, and this crate asked whether *any*
+    /// valid army named it and answered no. The original's walk read
+    /// `+0x49` = 1 and seated the second of three pushes on 10982 there.
     pub(super) fn pool_is_building_group(&self, who: Player, s: u8) -> bool {
-        let army = self
-            .ai
-            .armies
-            .get(who as usize)
-            .is_some_and(|x| x.list.iter().any(|a| a.valid && a.group.pool == Some(s)));
-        !army
-            && self
-                .orders
-                .pushed
-                .iter()
-                .any(|x| x.who == who && x.state.pool == Some(s) && x.state.buildings)
+        self.group_slot_record(who, s)
+            .is_some_and(|(st, _, _)| st.buildings)
     }
 
     /// `Groups::push_group(who, g, 1)` for the one-building group the AI
