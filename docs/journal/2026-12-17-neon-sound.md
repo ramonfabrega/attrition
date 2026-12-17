@@ -48,4 +48,12 @@ Run on committed tree `efa6bd4df` with `RON_INSTALL=/Users/rf-studio/code/fun/at
    ```
 
 ### P7 lane gate
-Pending `gate-neon-sound-p7.log`.
+`gate-neon-sound-p7b.log` on `39d3a8e06` (`--lane --tests audio:: play:: playfeel:: driven:: --test-threads 4`):
+
+    Test summary: rondata ok 87 passed; clock ok 4 passed; rondata ok 0 passed; camera_packet ok 1 passed; camera_sweep ok 1 passed; render ok 69 passed; fixed ok 13 passed; client FAILED 395 passed / 1 failed; doc-tests fixed ok 0 passed; doc-tests render ok 0 passed; doc-tests rondata ok 3 passed
+      failed: client::play::tests::the_play_list_is_as_pinned
+    Lane verdict: red on the worker's own (1): client::play::tests::the_play_list_is_as_pinned
+    Gate minutes: pins 0.0, offline 0.6, clippy 0.1, fmt 0.1, survey 0.0, guard 1.7, release 2.2; not reached: clock
+    Gate steps: 7 of 8 ran (pins, offline, clippy, fmt, survey, guard, release); not reached: clock
+
+The single red is `the_play_list_is_as_pinned` at `crates/client/src/play.rs:129` (`docs/QUEUE.md`'s `Play: 19 of 26` against `PLAY_ROWS = (20, 26)`), expected per `opener-neon-1220.md` until the pass moves `docs/QUEUE.md` at merge. All 6 `audio::tests::*` tests (including `no_sound_outlives_the_client`) and all 395 other `client` tests passed.
