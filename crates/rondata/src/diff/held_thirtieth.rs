@@ -1445,24 +1445,16 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // val 38400 (16 · 2400) in both, where ours' clamp gave 21600 (9 · 2400)
         // and never displaced the expired 23809 (`docs/RECGAME.md` §160);
         // leaders 2829843072 → 1388509030 on 5785, theirs' sum.
+        // Re-pinned by the driver at the booking of 5301, 5299 and 5305: on
+        // the merged tree (item 5294's under-attack marks beside 5301's
+        // unclamp) 8840 (builds) -> 10947 (groups), every other line whole
+        // to 12136 (`gate-book-5299-5301-5305.log`).
         moved: Some(super::held_out::Score {
             states: 12136,
             agreed: [
-                9508, 9277, 12136, 9510, 9519, 9514, 9509, 9514, 9526, 12038, 10393, 9509,
+                12136, 12136, 12136, 12136, 12136, 11378, 12136, 12136, 12136, 12136, 12136, 12136,
             ],
-            first: &[
-                ("units", (9508, Some(122104268), 1132872241)),
-                ("builds", (8840, Some(1520098089), 999480057)),
-                ("ammo", (9510, Some(626904947), 2303905021)),
-                ("deaths", (9519, Some(1133192909), 1395005396)),
-                ("groups", (9514, Some(3283752981), 4264892583)),
-                ("guys", (9509, Some(204483188), 3639355301)),
-                ("leaders", (9514, Some(3007230436), 2783556070)),
-                ("cities", (9526, Some(840955719), 1396111177)),
-                ("items", (10922, Some(3044345769), 2709064867)),
-                ("goods", (9944, Some(1460775433), 2156046793)),
-                ("world", (9509, Some(3334461869), 3183991213)),
-            ],
+            first: &[("groups", (10947, Some(2411068392), 2228681780))],
             over: None,
         }),
     }),
@@ -1553,7 +1545,17 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5302 (`docs/RECGAME.md` §161): a Persian loser whose second
+        // capital stands takes the plain plunder arm, unmarked, so who 6's
+        // capture of who 1's capital on 3765 pays 225 to one good, not 500
+        // to five, and leaves `leader_flags & 0x400000` clear; 3766 -> whole,
+        // every line to the original's close on 9535.
+        moved: Some(super::held_out::Score {
+            states: 9536,
+            agreed: [9536; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2500: row 151
     Some(super::held_out::FirstScore {
