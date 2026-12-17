@@ -1373,8 +1373,26 @@ pub(crate) const THIRTIETH_HUMANS: [Builds; 8] = [
 /// human's (the toggle pair's included), as `(count, war_digest)`
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
 /// mint's walk (`RON_THIRTIETH_OUT`, item 5288's drafts of 2026-12-16)
-/// and held against each file. Every row carries one.
-pub(crate) const THIRTIETH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+/// and held against each file. Every row carries one; rows 31 and 111 march
+/// on after our walk is over (on 12,136 and 17,183).
+pub(crate) const THIRTIETH_WARS: [Option<(usize, u64)>; 8] = [
+    // row 11: marches idle on 620 to 4,820
+    Some((133, 0x8486f0ef5bc569d4)),
+    // row 31: marches idle on 620 to 1,820 and from 13,220 but 16,820; over on 12,136
+    Some((133, 0x2440f716fd1d5576)),
+    // row 51: marches idle on 620 to 1,820 and 12,020 to 14,420
+    Some((152, 0x68fcd88d0cab2c67)),
+    // row 71: marches idle on 620 to 1,820 and from 7,820 but 9,020; over on 9,068
+    Some((47, 0xc1de5a7b67046c20)),
+    // row 91: marches idle on 620 to 1,820 and from 9,620; over on 9,223
+    Some((55, 0x3912756aebad72ac)),
+    // row 111: marches idle on 620 to 1,820, 4,820, and from 22,220; over on 17,183
+    Some((175, 0x169700a7ca5dc374)),
+    // row 131: marches idle on 620 and 1,220
+    Some((187, 0xcbf62307571a7f31)),
+    // row 151: marches idle on 620 to 4,220, 10,820 to 12,020, 15,020 to 16,220 and from 21,620
+    Some((127, 0x755020ee30668ffe)),
+];
 
 /// **The thirtieth's pins**, row for row with [`THIRTIETH_ROWS`]:
 /// `None` while a row is untaken (item 5288's declaration).
