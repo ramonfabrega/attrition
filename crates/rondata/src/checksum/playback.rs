@@ -206,8 +206,6 @@ fn score(
 
 #[cfg(test)]
 mod combat;
-#[cfg(test)]
-mod probe_5291;
 
 #[cfg(test)]
 mod tests {
