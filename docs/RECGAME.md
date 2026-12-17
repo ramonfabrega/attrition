@@ -14483,12 +14483,62 @@ of a group move packing on its own phase.
 It fails when the retry branch answers `Something` again (`[21]` against
 `[2]`), and so does row 61's score test (back to 8,408).
 
-## 159. Reserved for the next item on the parity track
+## 159. Row 101 from 19,584: a Citizen strikes a city under attack only from its own territory, so row 101 is whole (item 5294)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2506/map-7 19582 19584 --all`,
+one range, on 19,584; 19,582 and 19,583 whole): builds record 2000 of
+who 3, `job_counter..demolition`, `build_masks` ours 4144 (`0x1030`)
+against the original's 4096 (`0x1000`). Every other field of the range
+agrees, `construct_hits` 5000 and `ever_seen` 235 on both. The building
+is who 3's Large City (TypeIndex 415, `0x19f` `TOWN`, a building,
+`orig_type` 414). On 19,584 it reads `damage` 1 and `targeted` 2 on both
+sides, so both took the blow of 19,583. **The direction is ours**: ours
+set `0x10 | 0x20`, the under-attack latch, and the original did not.
+
+**The writer.** `0x10` and `0x20` of `build_masks` are this crate's
+`Building::under_attack` (`checksum/builds.rs` `build_masks_word`). Its
+one setter is `Sim::damage_building`, which latched on every foreign
+blow that was not attrition. A probe there (one commit behind
+`RON_PROBE_5294`, reverted whole) printed one blow from 0 to 19,584 that
+the rule below concerns, on 19,583: who 0's unit 83, TypeIndex `0x32`
+(PEASANTS, the Citizen, land), striking 3/2000, with the cell under the
+city owned by who 3.
+
+**What the original reads there.** `Object::take_damage@00652020:217`–`:243`,
+under `param_5 == 0` (not attrition) and `who != param_8`:
+
+- with no attacker (`param_7 < 0` or `param_8 < 0`), `BuildData +0x60
+  |= 0x30`;
+- otherwise, an attacker that is not `ObjectData::is_peasant@0046d310`
+  (its type itself `0x32` or `0x33`) and not `is(MILITIA 0x42, 0)` takes
+  the same latch;
+- a Citizen or militia attacker takes it only when the owner byte
+  (`+0xf`) of the world cell under the struck object is `param_8`, the
+  attacker's own player.
+
+Whichever way the latch went, a building with a city then takes the
+city's `|= 0xe` (`docs/COMBAT.md` §69.2). The arm stood in that section
+as not established ("This crate latches every foreign hit"), and the
+sweep's walk `combat::take_damage_view::wall_notice` held it without the
+sim asking it.
+
+**Built** (`combat/fight/delivery.rs`, `Sim::struck_marks_under_attack`):
+the latch's test, asked before `under_attack |= 0x3` in
+`damage_building`. A building attacker is no Citizen and no militia, so
+it latches as before. `print_ranges … run2506 19580 19834` reads **0
+ranges differ**. The killer,
+`cities_tests::a_citizen_or_militia_marks_a_struck_building_only_from_its_own_territory`,
+fails 3 against 0 ("a Citizen in the victim's land") under
+`tools/mutate.py` with the test replaced by `true`.
+
+**The score.** Row 101 of the twenty-ninth moves from 19,584 to
+**whole**: twelve lines agree on all 24,001 states of run2487.
+
+**What is not established.** The militia test is this crate's
+`unit_is_index(u, MILITIA)` lineage test. No capture has had a Militia
+strike a foreign building outside its land, so its side of the arm is
+unit-backed only. The Citizen's side is diff-backed by row 101's
+19,584.
 
 ## 160. Reserved for the next item on the parity track
 
