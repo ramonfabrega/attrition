@@ -15004,12 +15004,49 @@ the off-map arm (`on_map` clear on an active copy) ever runs. The copy
 now takes the old figure's point there too, as the loop does, and no
 capture has bribed a unit off the map.
 
-## 167. Reserved for the next item on the parity track
+## 167. Parity held out, thirty-first: row 157 from 23,583, a hits rescale under a unit's damage leaves its slot open (item 5314, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+The thirty-first's row 157, `item5300-row157-24000.rcx`, read off run2518's ranges (23,579 to 23,833). **No build:
+the first act ended at the context cap (DECISIONS 134 §9).** It names the leaf at the address with both sides'
+values, and the build is the next item's.
+
+**167.1 No seat made a Fishermen.** The pass read the original's extra record as a unit made on 23,582. It is not.
+`print_ranges … run2518/map-18 23583 23583 --all`, the original-alone ranges 7,119 to 7,136 decoded by
+`UNIT_FIELDS` and `OBJECT_FIELDS`: `who` 2, `o` 98, `TypeIndex` 317 (`FISHERMEN`, sea), uid 256, `flags` 9,
+`myhits` 170, `damage` 182, `damage_frame` 21,429 (`damage_o` 140, `damage_who` 3), `down` 71 / `down_who` 8 (a
+gaia fish of type 411 at (1,320, 49,656)), at (1,176, 49,560). Who 2's newest uid is 303, so uid 256 is an old
+boat. `--rec units:-1` on 23,582 holds the same boat **on both sides**, paired: `2/98`, uid 256, at (1,176, 49,560),
+`myhits` 204, `damage` 182.
+
+| `2/98`, uid 256 | 23,582 ours | 23,582 theirs | 23,583 ours | 23,583 theirs |
+|---|---|---|---|---|
+| `myhits` (`+0x20`) | 204 | 204 | (not walked) | 170 |
+| `damage` (`+0x24`) | 182 | 182 | (not walked) | 182 |
+| `flags & 1` | walked | walked | `health` −12, `alive()` no | 9, walked |
+
+Who 2's other Fishermen `2/17` reads `myhits` 204 → 170 on both sides on the same state (`damage` 27), so both sides
+rescaled who 2's boats. They part only on what a rescale under the damage does to the slot.
+
+**167.2 The leaf: `update_hits` writes `myhits` and nothing else.** `Unit::update_hits@0060e930` takes
+`Object::update_hits@00647010` (the type's `+0x210`, written to `+0x20`) and the leader's bonuses (the marines',
+`copper_factory_hp`, `bananas_hp_bonus`, the Iroquois'). It writes no `damage`, no `flags`, and closes nothing. So a
+captain whose damage is at or past its new hits stays `flags & 1`, threaded and on the map. Ours'
+`Sim::calc_unit_stats` (`economy/rares.rs`) keeps `damage` as `max_health − health` and writes `health = hits −
+damage`, here −12. The units and guys walks then drop the boat on `alive()`, and every guy behind it reads shifted
+by one (the pass's 8,275 guy ranges against 8,282).
+
+**167.3 The build owed.** `calc_unit_stats`'s captain arm sets `open_past_hits` when an open unit's rescaled
+`health` is at or under zero. This is §126's bit, which so far only `copy_figure` sets. The units and guys walks
+(`checksum/units.rs`, `walk_units`, and the guys line's own gate) then read `open()`, not `alive()`. §126 left
+`Unit::process`'s gates and the units line's print open for such a slot (5244a). This row is the first capture
+that holds one past its birth tick, so the build answers both off run2518: the boat's record on 23,584 onward in
+theirs. The deaths line parts on 23,686, a candidate for this boat's close. Killer: a damaged captain whose
+leader loses a hits bonus is still walked by the units line, and with the open bit never set it is not.
+
+**What is not established.** What took who 2's hits bonus on 23,582 (204 is 170 × 1.2; a rare's `bananas_hp_bonus`
+or `copper_factory_hp` is a guess). Both sides agree on it, so it is no term here. Whether the deaths line's 23,686
+is this boat. Whether theirs' boat keeps fishing, i.e. whether `Unit::process` runs on it: the guy prints `stopped`
+1 and `cur_anim` 0 on 23,583.
 
 ## 168. Reserved for the next item on the parity track
 
