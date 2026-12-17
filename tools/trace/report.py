@@ -159,15 +159,16 @@ def site_table(recs):
 
 class Index:
     def __init__(self, path):
-        self.addrs, self.names = [], []
-        for line in open(path):
-            a, n = line.rstrip("\n").split("\t")[:2]
-            self.addrs.append(int(a, 16))
-            self.names.append(n)
-        order = sorted(range(len(self.addrs)), key=lambda i: self.addrs[i])
-        self.addrs = [self.addrs[i] for i in order]
-        self.names = [self.names[i] for i in order]
-        self.by_addr = dict(zip(self.addrs, self.names))
+        entries = []
+        with open(path) as index:
+            for line in index:
+                addr, name = line.rstrip("\n").split("\t", 2)[:2]
+                entries.append((int(addr, 16), name))
+        # Sort by address alone so the last alias in the file still wins.
+        entries.sort(key=lambda entry: entry[0])
+        self.addrs = [addr for addr, _ in entries]
+        self.names = [name for _, name in entries]
+        self.by_addr = dict(entries)
 
     def name(self, va, base=BASE):
         """`Class::method+0xNN` for the function containing va (an absolute VA)."""
@@ -197,14 +198,16 @@ def read_log(path):
     # in the `.zst` alone.
     if not os.path.exists(path) and os.path.exists(f"{path}.zst"):
         sys.exit(f"{path} is cold: python3 tools/trace/freeze.py --thaw {path}")
-    data = open(path, "rb").read()
-    n = len(data) // 32
-    recs = [struct.unpack_from("<8I", data, i * 32) for i in range(n)]
+    with open(path, "rb") as log:
+        data = log.read()
+    # A stopped trace can end partway through its last record.
+    record = struct.Struct("<8I")
+    whole = len(data) - len(data) % record.size
+    recs = list(record.iter_unpack(memoryview(data)[:whole]))
     hdr = recs[0]
     assert hdr[0] == 0x544E4F52, "not a rontrace.log"
     head = dict(version=hdr[1], base=hdr[2], text_rva=hdr[3], text_size=hdr[4], nfuncs=hdr[5],
-                win_lo=struct.unpack("<i", struct.pack("<I", hdr[6]))[0],
-                win_hi=struct.unpack("<i", struct.pack("<I", hdr[7]))[0])
+                win_lo=s32(hdr[6]), win_hi=s32(hdr[7]))
     return head, recs[1:]
 
 
@@ -255,7 +258,7 @@ def frame_args(rest):
             lo, hi = (int(x) for x in a.split("-"))
             if hi < lo:
                 raise ValueError(f"{a}: an empty window")
-            want |= set(range(lo, hi + 1))
+            want.update(range(lo, hi + 1))
         else:
             want.add(frame_arg(a))
     return want

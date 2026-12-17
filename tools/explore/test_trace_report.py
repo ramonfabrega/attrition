@@ -38,6 +38,16 @@ class FrameArguments(unittest.TestCase):
         with self.assertRaises(ValueError):
             report.frame_args(['9-7'])
 
+    def test_address_sort_preserves_alias_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'INDEX.tsv'
+            path.write_text('00500000\tz\n00400000\tentry\n00500000\ta\tmore\n')
+            index = report.Index(path)
+        self.assertEqual(index.addrs, [0x400000, 0x500000, 0x500000])
+        self.assertEqual(index.names, ['entry', 'z', 'a'])
+        self.assertEqual(index.by_addr[0x500000], 'a')
+        self.assertEqual(index.name(0x500001), 'a+0x1')
+
 
 def frame(f):
     return (2, f & 0xFFFFFFFF, 0, 0, 0, 0, 0, f & 0xFFFFFFFF)
@@ -64,6 +74,16 @@ def start_of(va):
 
 
 class TraceWindow(unittest.TestCase):
+    def test_signed_window_and_unsigned_records_ignore_partial_tail(self):
+        header = struct.pack('<6Iii', 0x544E4F52, 1, 0x400000, 0x1000, 0, 3, -1, -2)
+        records = [hit(0x500000, -1), frame(0)]
+        data = header + b''.join(struct.pack('<8I', *r) for r in records)
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / 'rontrace.log'
+            for tail in (b'', b'x', bytes(31)):
+                log.write_bytes(data + tail)
+                self.assertEqual(report.read_log(log), (head(), records))
+
     def test_cut_keeps_setup_and_both_window_edges(self):
         header = struct.pack('<8I', 0x544E4F52, 1, 0x400000, 0, 0, 0, 0xFFFFFFFF, 0xFFFFFFFE)
         records = [struct.pack('<8I', *hit(0x500000 + i, f))

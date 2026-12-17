@@ -39,3 +39,21 @@ both issuer modes (`stamps.log`). All five stamp tests passed. If a file
 changes during the check, the diagnostic now identifies the compared
 contents. The check still reads the DLL first and refuses a changed DLL
 before reading the source.
+
+## report.py input
+
+Sort address and name pairs together, preserving input order on ties.
+Read complete records with `iter_unpack`, keep the old partial-tail rule,
+and use the existing signed conversion for the window. Frame ranges
+update the set directly.
+
+`python3 "$D/readers.py" <report.py>` gave identical logs
+(`reader-before.log` and `reader-after.log`). Every one of run1542b's
+3,693,449 records repacked to the original bytes. The index digest
+covers 48,233 entries, lookups at and around every address at two
+bases, and three authored indexes. The trace cases also include all
+32 possible trailing lengths, signed extremes, short and invalid headers.
+With `RON_COVER_TRACE_TESTS=1`, `python3 -W error::ResourceWarning -m unittest -v tools.explore.test_trace_report`
+passed 12 tests including the three opt-in cases (`reader-tests.log`).
+The new tests failed for an unsigned lower bound (−1 → 4294967295)
+and alias sorting by name (`header-red.log`, `alias-red.log`).
