@@ -12,9 +12,12 @@
 //!
 //! A key is the Windows virtual key in the low word, with `0x10000` shift
 //! (`KeyMap::get_key_string@007d5430`), `0x20000` ctrl and `0x40000` alt.
-//! An entry is **bound** when its default key is positive; the original
-//! binds `M` of its entries, and the client answers `K` of those with the
-//! original's key: [`ORIGINAL_KEYS`]. A `dependent` entry (the fourth
+//! An entry is **bound** when its default key holds a virtual key (a
+//! positive key whose low word is not zero); the original binds `M` of its
+//! entries, and the client answers `K` of those with the original's key:
+//! [`ORIGINAL_KEYS`]. Thirteen dependents of unbound entries resolve to a
+//! bare modifier bit and answer no key and no button (`docs/CLIENT_INPUT.md`
+//! §47.5), so they are not in `M`. A `dependent` entry (the fourth
 //! table, `default_dependent`, a byte flag) takes the key of the last entry
 //! before it that is not one or'd into its own: `KeyMap::close` sets its
 //! `dependent` to that entry, and `KeyMap::lookup@007d4780` matches the two
@@ -34,7 +37,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (56, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (56, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -193,13 +196,20 @@ pub fn default_tables(install: &std::path::Path) -> Result<Tables, String> {
     Ok((map, options))
 }
 
+/// Whether a resolved key is one a person can press: positive, with a
+/// virtual key in its low word. A bare modifier bit is a dependent of an
+/// unbound entry, and the original's lookup matches it on no press.
+pub fn pressable(key: i32) -> bool {
+    key > 0 && key & 0xffff != 0
+}
+
 /// `(answered, bound)` of a default map: the bound entries, and those of
 /// them `answered` names with the map's own key.
 pub fn count(map: &[(i32, i32)], answered: &[(usize, i32)]) -> (usize, usize) {
-    let bound = map.iter().filter(|(k, _)| *k > 0).count();
+    let bound = map.iter().filter(|(k, _)| pressable(*k)).count();
     let held = answered
         .iter()
-        .filter(|&&(e, vk)| map.get(e).is_some_and(|&(k, _)| k > 0 && k == vk))
+        .filter(|&&(e, vk)| map.get(e).is_some_and(|&(k, _)| pressable(k) && k == vk))
         .count();
     (held, bound)
 }
@@ -330,5 +340,11 @@ mod tests {
         let table = [(0x51, -4), (0, -1), (0x10054, -3)];
         assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)]), (2, 2));
         assert_eq!(count(&table, &[(0, 0x45), (1, 0)]), (0, 2));
+        // The twins of an unbound entry are a bare modifier each: no key
+        // reaches them, so they are neither bound nor answerable.
+        let mut bare = [(0, -1), (CTRL, -1), (SHIFT, -1), (0x51, -1)];
+        resolve_dependents(&mut bare, &[0, 1, 1, 0]);
+        assert_eq!(bare.map(|t| t.0), [0, CTRL, SHIFT, 0x51]);
+        assert_eq!(count(&bare, &[(1, CTRL), (3, 0x51)]), (1, 1));
     }
 }

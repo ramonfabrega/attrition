@@ -5766,6 +5766,29 @@ only a rebound key would. L (225 to 227) and N (228 to 230) reach the Library's 
   naming it.
 - **Not played**: no capture presses L or N in a captured city.
 
+### 47.5 The row's denominator is 403 (the pass of 2026-12-17, fourth; parked 5320a)
+
+Item 5320 parked that thirteen of the 416 entries the lister called bound resolve to a bare `0x10000` or `0x20000`:
+111, 268 and 269, 440 and 441, 443 and 444, 448 and 449, 451 and 452, 454 and 455, each a dependent whose plain
+entry (110, 267, 439, 442, 447, 450, 453) has key 0. The pass read it at the address and against the executable's
+tables, and rules **M is 403: an entry is bound when its resolved key holds a virtual key** (`play::keys::pressable`).
+
+- **No key press reaches them.** `KeyMap::lookup@007d4780` compares the pressed key with the entry's key or'd with
+  its plain entry's, and the mouse argument with the plain entry's `mouse`. `Console::on_key_down` passes the
+  virtual key with its modifier bits and mouse 0; a press has a virtual key, so a bare modifier never equals it.
+- **No button reaches them either.** The mouse handlers (`Console::map_click`, `on_extra_down`, `on_middle_down`)
+  call the same lookup with the modifier bits alone as the key and a button code: 1 and 2 from the wheel, 3 the
+  middle button, 4 and 5 the extra buttons. All thirteen plain entries hold `default_mouse` 0 (read from the
+  executable, as the keys are), and no caller in the export passes 0. `Console::map_mouse`, which passes its
+  argument through, has no caller in the export.
+- **Three entries are bound by the mouse and no key**: 102 (`default_mouse` 5), 145 (1) and 146 (2), each with key
+  0. They are in neither K nor M: the row is the keys'. What the wheel and the fifth button do in the window against
+  these three is not read here.
+
+The lister's unit test holds the rule (a bare-modifier twin of an unbound entry is neither bound nor answered);
+seen red with `pressable` put back to `key > 0`: `left: (2, 3)`, `right: (1, 1)`, and the install's count `(56, 416)` against the pin. **One reading at the address
+beside the tables' bytes**; the entries' names for 102, 145 and 146 were not looked up.
+
 ## 48. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent

@@ -167,7 +167,7 @@ Run on committed tree `aae7264fa` with `RON_INSTALL=/Users/rf-studio/code/fun/at
    ```
 
 ### P24 lane gate
-- First attempt `gate-neon-sound-p24.log` on `b543d1399` stopped in `guard` on `blind::tests::the_blind_list_is_the_pinned_residue` (`SoundType::get_file_index@0097fdf0` was cited in `docs/FORMATS.md` and unreached by TRACES). Dropped that unused helper citation (`SoundType::play@009805b0` covers the same uniform pick and is traced) in `8b0dc1b1a` and merged `worktree-replan-pdb` (`0500e75dc`, items 5316 and 5313) cleanly at `2ffefe9ee`.
+- First attempt `gate-neon-sound-p24.log` on `b543d1399` stopped in `guard` on `blind::tests::the_blind_list_is_the_pinned_residue` (`SoundType::get_file_index` (at `0097fdf0`; the pass took the address out of the name here, since this line cited it again) was cited in `docs/FORMATS.md` and unreached by TRACES). Dropped that unused helper citation (`SoundType::play@009805b0` covers the same uniform pick and is traced) in `8b0dc1b1a` and merged `worktree-replan-pdb` (`0500e75dc`, items 5316 and 5313) cleanly at `2ffefe9ee`.
 - `gate-neon-sound-p24b.log` on `2ffefe9ee` (`--lane --tests audio:: play:: playfeel:: driven:: --test-threads 4`):
 
     Test summary: rondata ok 72 passed; rondata ok 0 passed; clock ok 4 passed; camera_sweep ok 1 passed; camera_packet ok 1 passed; fixed ok 13 passed; render ok 69 passed; client FAILED 398 passed / 1 failed; doc-tests fixed ok 0 passed; doc-tests render ok 0 passed; doc-tests rondata ok 3 passed
