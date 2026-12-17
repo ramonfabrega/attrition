@@ -5,7 +5,7 @@
 Direct maintenance batch for steer, separate from the numbered queue.
 Four files under `tools/trace` plus their tests. The branch keeps the
 same simulation and floors, parity 232/232 and held out 224/224.
-Each checkpoint awaits one full gate at the end of the batch.
+The five checkpoints share one full gate, recorded below.
 
 Evidence in `D=~/Library/Caches/attrition/gates/trace-readers`. Run the
 Python checks below from the repository root under
@@ -109,3 +109,28 @@ this reading. No blind review claimed.
 - `dumptime.py` repeats the same frame and site lookup for inclusive
   and exclusive records. Compare JSON and text, including a missing
   half, before sharing that lookup.
+
+## Branch validation
+
+Review in order on `codex/tracer-hygiene` after `109e709e6`.
+The cutter is `7e0203a5d`, stamp check `97e62e1f3`, input reader
+`ad82038b0`, call report `6730d3ab6` and guide `a8d06d028`.
+Each checkpoint passed the source and paperwork pins (`*-pins.log`).
+
+With `RON_INSTALL=~/code/fun/attrition/game` exported, `zsh tools/guard.sh`
+passed (`guard.log`). On the frozen tip `a8d06d028`,
+`python3 tools/release_gate.py "$RON_INSTALL" --test-threads 4 --require-fixtures --report-dir "$D/report"`
+exited 0, nine of nine steps (`gate.log`). The isolated revision matched.
+The offline suite ran 1,381 cases with six skips. The 93 merge pins
+and 8,072 release tests passed. The Great Lakes clock exceeded 22 ms
+p99 under load twice (27.21 and 24.85 ms, exit 101), then passed on
+the automatic retry alone in 9.90 s (`report/clock-drained.log`).
+
+`cmp "$D/report/fixture-coverage.json" "$D/../tracer-hygiene/report/fixture-coverage.json"`
+exited 0. Both gates observed the same 272,054 requests for 4,312
+fixtures with none missing. The binary results in `test-summary.json`
+match after sorting by name and pass count. No score or value changed.
+The gate covers this branch only. Main advanced during validation.
+
+Lane verdict: direct branch, no lane gate.
+Gate minutes: pins 0.0, offline 0.7, clippy 0.5, fmt 0.1, survey 1.1, guard 2.3, merge pins 0.8, release 28.3, clock 3.2
