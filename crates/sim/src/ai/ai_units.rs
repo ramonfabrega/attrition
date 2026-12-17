@@ -1364,22 +1364,7 @@ impl Sim {
         {
             return None;
         }
-        let mut max_e = 0;
-        let mut sum = 0;
-        let mut count = 0;
-        for j in 0..self.territory.players.len() {
-            let jw = j as Player;
-            if self.leaders.defeated[j] || jw == who || self.is_ally(jw, who) {
-                continue;
-            }
-            let e = Census::reg(&self.ai.ai[j].census.reg_combat, sea_reg);
-            if e > max_e {
-                max_e = e;
-            }
-            sum += e;
-            count += 1;
-        }
-        let avg_e = if count == 0 { 0 } else { sum / count };
+        let (max_e, avg_e) = self.sea_enemies(who, sea_reg);
         if reg_combat > avg_e + 5 || reg_combat > max_e + 3 {
             return None;
         }
@@ -1432,6 +1417,38 @@ impl Sim {
             return None;
         }
         Some((wm(wm(sea_map, avg_e + 1), wm(base, 10) / (n + 1)), 6))
+    }
+
+    /// The enemies' combat in the sea `sea_reg`, `(most, average)` —
+    /// `create_units@006c40a0:775`–`:796`, the warship arm's leader loop
+    /// over all eight slots. A slot enters on `leader_flags & 1` and
+    /// `!is_ally(who)`; the average is the sum over the count of those
+    /// that entered.
+    fn sea_enemies(&self, who: Player, sea_reg: u16) -> (i32, i32) {
+        let mut max_e = 0;
+        let mut sum = 0;
+        let mut count = 0;
+        // **A defeated enemy is counted** (item 5297, `docs/RECGAME.md`
+        // §162): the loop's seat test is `leader_flags & 1`
+        // (`create_units@006c40a0:783`), and `Leader::defeat` clears `& 2`
+        // and keeps it, so a defeated leader's empty sea joins the average.
+        // Row 21 of the twenty-ninth: who 2's 6 in the sea against who 6's 2
+        // and who 7's 3, averaged over six (who 3 defeated) to 0, so `6 >
+        // 0 + 5` refuses the Fire Ship and the Dromon theirs never lists.
+        for j in 0..self.territory.players.len() {
+            let jw = j as Player;
+            if jw == who || self.is_ally(jw, who) {
+                continue;
+            }
+            let e = Census::reg(&self.ai.ai[j].census.reg_combat, sea_reg);
+            if e > max_e {
+                max_e = e;
+            }
+            sum += e;
+            count += 1;
+        }
+        let avg_e = if count == 0 { 0 } else { sum / count };
+        (max_e, avg_e)
     }
 
     /// `ObjectsData::find_building(city.x, city.y, SEARCH_FRIENDLY, who,

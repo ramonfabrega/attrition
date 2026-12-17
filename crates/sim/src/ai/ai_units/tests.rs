@@ -482,6 +482,30 @@ fn the_nuke_arm_skips_an_enemy_under_or_researching_the_shield() {
     );
 }
 
+/// **A defeated enemy joins the warship arm's average** (item 5297,
+/// `docs/RECGAME.md` §162): `create_units@006c40a0:783` enters a slot on
+/// `leader_flags & 1`, which `Leader::defeat` keeps, so a defeated
+/// leader's empty sea is counted. Row 21 of the twenty-ninth in small: my
+/// 6 in the sea against 2 and 3, and a defeated enemy with 0, average
+/// 5 / 3 = 1, where skipping the defeated one reads 5 / 2 = 2.
+#[test]
+fn a_defeated_enemy_joins_the_warship_arm_s_average() {
+    let mut sim = bare();
+    let regions = sim.world.region_count();
+    sim.territory.players = vec![Default::default(); 4];
+    sim.leaders.defeated = vec![false, true, false, false];
+    sim.ai.ai = vec![Leader::new(), Leader::new(), Leader::new(), Leader::new()];
+    for (j, e) in [6, 0, 2, 3].into_iter().enumerate() {
+        sim.ai.ai[j].census.resize(regions, 4);
+        sim.ai.ai[j].census.reg_combat[0] = e;
+    }
+    assert_eq!(sim.sea_enemies(0, 0), (3, 1), "the defeated enemy counted");
+    // Its region count is not what enters: a defeated enemy with ships
+    // left in the sea raises the most and the sum alike.
+    sim.ai.ai[1].census.reg_combat[0] = 4;
+    assert_eq!(sim.sea_enemies(0, 0), (4, 3));
+}
+
 #[test]
 fn create_units_offers_nothing_without_a_tree() {
     let mut sim = bare();
