@@ -18,6 +18,10 @@ const KATYUSHA: tech::TypeId = 0x116;
 
 const MLRS: tech::TypeId = 0x111;
 
+/// `TypeIndex` `PAOLI` — the hero whose Sabotage and Sniper hold is 10
+/// frames flat (`is(0x177, 1)`, [`Sim::cast_job_time`]).
+const PAOLI: tech::TypeId = 0x177;
+
 impl Sim {
     /// `GameAccess::spelltypes[spell]` — the craft's row, or `None` when
     /// the index is not a craft or the table was never loaded.
@@ -34,9 +38,9 @@ impl Sim {
     /// nine of the fifty-five rows. `0x27d` Entrench takes the French
     /// tribe bonus and Antipater's rate; ~~`0x275` Bribe and `0x27f`
     /// Informer halve under `SPIES_CRAFT_FASTER`~~ ([`Sim::cast_job_time`],
-    /// item 3985); `0x280`/`0x281`,
+    /// item 3985); ~~`0x280`/`0x281`,
     /// Sabotage and Sniper, halve under a tribe bonus and flatten to 10 for
-    /// one mask; and the siege pair's Turkish `turk_pack` and Napoleon's
+    /// one mask~~ ([`Sim::cast_job_time`], item 5303); and the siege pair's Turkish `turk_pack` and Napoleon's
     /// `napoleon_pack` — none of them reached, and neither constant loaded.
     /// ~~The siege pair's three lineages and the machine gun's one~~:
     /// [`Sim::cast_job_time`] (item 1608). The fishing boat's `0x292` and
@@ -87,6 +91,13 @@ impl Sim {
     ///   the Advanced Machine Gun in it — takes it halved. 50 is 25: the
     ///   pair's Advanced Machine Gun `1/74` casts on 2868 and stands
     ///   unpacked on block 2894 (`docs/AI.md` §170).
+    /// - **Sabotage and the Sniper** `0x280`/`0x281` (`00675b16`–`00675b8a`,
+    ///   item 5303, `docs/RECGAME.md` §164): the caster's leader
+    ///   `has_tribe_bonus(9)` (the Spanish) halves the row's `JOB_TIME`
+    ///   (`cltd; sub; sar`, toward zero), and then a caster that `is(0x177,
+    ///   1)` (Paoli) takes 10 whatever the nation. The Sniper's 60 is 30 for
+    ///   Spain: row 111's Spanish Elite Special Forces `1/1` shoots `0/36`
+    ///   on frame 3414 with its clock at 30.
     pub(crate) fn cast_job_time(&self, u: usize, spell: i32) -> i16 {
         use orders::spell;
         let t = self.spell_job_time(spell);
@@ -104,6 +115,19 @@ impl Sim {
             }
             spell::ENTRENCH => self.entrench_job_time(u, t),
             spell::BRIBE | spell::INFORMER if self.spies_craft_faster(u) => t / 2,
+            spell::SABOTAGE | spell::SNIPER => {
+                use crate::cities::nations::power::SPANISH;
+                let who = self.units[u].owner as usize;
+                let mut t = t;
+                if self.tables.tech_tree.has_tribe_bonus(
+                    &self.tables.setup,
+                    &self.tech[who],
+                    SPANISH,
+                ) {
+                    t /= 2;
+                }
+                if exactly(PAOLI) { 10 } else { t }
+            }
             _ => t,
         }
     }

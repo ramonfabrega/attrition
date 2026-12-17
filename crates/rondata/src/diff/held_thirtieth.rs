@@ -1526,7 +1526,31 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: Some(17183),
         },
-        moved: None,
+        // Moved by item 5303 (`docs/RECGAME.md` §164): `get_job_time`'s
+        // Spanish arm halves the Sniper's 60 to 30, so the Spanish Elite
+        // Special Forces `1/1` kills `0/36` on frame 3414 as theirs does;
+        // units, ammo, deaths, guys, leaders and world 3415 -> 4554, items
+        // 4223 -> 5842, ours' over 17183 -> 11514.
+        moved: Some(super::held_out::Score {
+            states: 17788,
+            agreed: [
+                4554, 4580, 17788, 4555, 4554, 4566, 4554, 4554, 4583, 5842, 4997, 4554,
+            ],
+            first: &[
+                ("units", (4554, Some(2355974697), 3365308618)),
+                ("builds", (4570, Some(2510663423), 3384848627)),
+                ("ammo", (4555, Some(1613636567), 58729765)),
+                ("deaths", (4554, Some(2735820934), 660426834)),
+                ("groups", (4559, Some(693273751), 2906621084)),
+                ("guys", (4554, Some(2130334620), 550133105)),
+                ("leaders", (4554, Some(1946468430), 2220998732)),
+                ("cities", (4583, Some(1756817269), 1185998706)),
+                ("items", (5842, Some(2217027499), 2159355811)),
+                ("goods", (4981, Some(876962465), 1430610609)),
+                ("world", (4554, Some(342776214), 4031666170)),
+            ],
+            over: Some(11514),
+        }),
     }),
     // run2499: row 131
     Some(super::held_out::FirstScore {

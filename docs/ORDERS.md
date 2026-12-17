@@ -2501,7 +2501,8 @@ Antipater's rate; `0x275` Bribe and `0x27f` Informer halve under
 `SPIES_CRAFT_FASTER`; `0x28b`/`0x28c` take the Turkish bonus, Napoleon's, a
 half for two type masks and a quarter for a third; `0x28d`/`0x28e` halve
 for one mask; `0x280`/`0x281` halve under a tribe bonus and flatten to 10
-for one. `0x28a` and `0x292` are named by no arm, so the record's own field
+for one (built by item 5303, `docs/RECGAME.md` §164: the bonus is the
+Spanish, `has_tribe_bonus(9)`, and the type `is(0x177, 1)`, Paoli). `0x28a` and `0x292` are named by no arm, so the record's own field
 is the answer — which is why run58's deploy is exactly forty frames.
 
 ### The untargeted arm, in the order it spends its frame
