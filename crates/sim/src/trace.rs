@@ -17,7 +17,7 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
-        if std::env::var_os("RON_PROBE_5306").is_some() && (9000..=10947).contains(&self.frame) {
+        if std::env::var_os("RON_PROBE_5306").is_some() && (10940..=10947).contains(&self.frame) {
             static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
             let sig: Vec<String> = self
                 .orders
@@ -27,8 +27,7 @@ impl Sim {
                 .filter(|(_, e)| e.who as usize == 3)
                 .map(|(i, e)| format!("{i}:{:?}:u{}:b{:?}", e.state.pool, e.list.len(), e.builds.iter().map(|&b| (b, self.buildings[b].owner, self.buildings[b].index, self.buildings[b].alive)).collect::<Vec<_>>()))
                 .collect();
-            let twins: Vec<_> = self.buildings.iter().enumerate().filter(|(_, b)| b.owner as usize == 3 && b.index == 2115).map(|(i, b)| (i, b.alive, b.ty)).collect();
-            let sig = format!("{} twins {:?}", sig.join(" "), twins);
+            let sig = sig.join(" ");
             let mut l = LAST.lock().unwrap();
             if *l != sig {
                 eprintln!("P5306 {} {} {}", self.frame, phase, sig);
