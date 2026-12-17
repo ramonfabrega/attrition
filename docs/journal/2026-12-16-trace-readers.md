@@ -57,3 +57,19 @@ With `RON_COVER_TRACE_TESTS=1`, `python3 -W error::ResourceWarning -m unittest -
 passed 12 tests including the three opt-in cases (`reader-tests.log`).
 The new tests failed for an unsigned lower bound (−1 → 4294967295)
 and alias sorting by name (`header-red.log`, `alias-red.log`).
+
+## report.py calls
+
+`print_calls` holds the open CALL records and only pops a matching
+return. `call_arguments` renders special cases before building the
+generic argument list. A missing eighth argument still prints as `?`.
+
+`python3 "$D/calls.py" <report.py>` produced identical exit codes, stdout
+and stderr digests in 13 comparisons (`calls-before.log`, `calls-after.log`).
+Seven window choices cover 4,315 authored records and all 30 named sites.
+The other six use run1542b, including the full calls output (1,555,531
+lines), a window, draws, sites, summary and function frames. All 14
+report tests passed with the opt-in cases enabled (`calls-tests.log`).
+Both new checks failed on temporary faults, popping on a mismatched
+return and printing the output byte as argument 7 (`stack-red.log`,
+`out-red.log`).

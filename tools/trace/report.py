@@ -448,6 +448,82 @@ def refs(exe, targets, idx, vtables_path):
           f"padding.", file=sys.stderr)
 
 
+def call_arguments(name, labels, units, call, ret):
+    # RET holds args 4..6 and the byte behind arg 7. Arg 7 itself is
+    # never logged. Printing zero for it once misreported collide_here's
+    # nocoll flag on two probes (item 566).
+    args = (*call[3:7], *ret[3:6], None)
+    if name == "valid_roadcoord":
+        return [f"tile {args[0] // 0xc0},{args[1] // 0xc0}",
+                f"from {args[2] // 0xc0},{args[3] // 0xc0}"]
+    if name == "calc_cost":
+        step = args[5] or 1
+        return [f"from {args[0]},{args[1]} (c{args[0] // step},{args[1] // step})",
+                f"to {args[2]},{args[3]} (c{args[2] // step},{args[3] // step})",
+                f"dir {args[4]} step {args[5]} depth {args[6]}"]
+    this = call[2]
+    parts = [f"this={units[this]}" if this in units else f"this={this:#x}"]
+    for label, value in zip(labels, args):
+        parts.append(f"{label}=?" if value is None else f"{label}={s32(value)}")
+    return parts
+
+
+def print_calls(recs, want):
+    """Pair nested calls with returns. Print unfinished calls with `= ?`."""
+    stack = []
+    sites = site_table(recs)
+    units = unit_names(recs)
+    half = {}
+    for r in recs:
+        block = r[0] == 5 and r[1] == 16
+        if not block and r[0] not in (7, 8):
+            continue
+        f = frame_of(r)
+        if want is not None and f not in want:
+            continue
+        if block:
+            # RON_COLLIDE_PROBE's INFO 16: the occupancy block the next
+            # `collide_here` reads, live and (when held) the
+            # pathfinder's copy. Printed as the unit cells set in it.
+            cx, cy, src, part = r[2] & 0xFF, (r[2] >> 8) & 0xFF, (r[2] >> 16) & 0xFF, r[2] >> 24
+            pad = '  ' * len(stack)
+            if src == 2:
+                print(f"f{f:<5} {pad}  block ({cx},{cy}) live: none ({r[3]:#x})")
+                continue
+            if part == 0:
+                half[(cx, cy, src)] = r[3:7]
+                continue
+            words = list(half.pop((cx, cy, src), [0, 0, 0, 0])) + list(r[3:7])
+            cells = [(cx * 16 + (i >> 4), cy * 16 + (i & 15))
+                     for i in range(256) if words[i // 32] >> (i % 32) & 1]
+            which = "copy" if src == 1 else "live"
+            print(f"f{f:<5} {pad}  block ({cx},{cy}) {which}: "
+                  + " ".join(f"{x},{y}" for x, y in cells))
+            continue
+        if r[0] == 7:
+            stack.append(r)
+            continue
+        site = r[1]
+        _, name, labels = sites.get(site, (0, f"site{site}", ()))
+        if not stack:
+            print(f"f{f:<5} {name} = {s32(r[2])}  (no matching CALL)")
+            continue
+        if stack[-1][1] != site:  # A different proxy's CALL was outside the window.
+            continue
+        call = stack.pop()
+        parts = call_arguments(name, labels, units, call, r)
+        prefix = f"f{frame_of(call):<5} {'  ' * len(stack)}{name}  {'  '.join(parts)}"
+        if name == "compute_site_stats":
+            print(f"{prefix}  out_wy={s32(r[6])}")
+        else:
+            out = "" if r[6] == 0xFFFFFFFF else f"  out {r[6]}"
+            print(f"{prefix} = {s32(r[2])}{out}")
+    for call in stack:
+        site = call[1]
+        name = sites.get(site, (0, f"site{site}", ()))[1]
+        print(f"f{frame_of(call):<5} {name}  this={call[2]:#x} {list(call[3:7])} = ?")
+
+
 def main():
     args = sys.argv[1:]
     index_path = os.path.expanduser("~/ghidra-projects/decomp/INDEX.tsv")
@@ -619,80 +695,7 @@ def main():
         return
 
     if cmd == "calls":
-        # CALL and RET nest, so one stack pairs them: a RET belongs to the
-        # innermost open CALL. A trace killed mid-search leaves CALLs open;
-        # they print with `= ?` rather than being dropped.
-        stack = []
-        sites = site_table(recs)
-        units = unit_names(recs)
-        half = {}
-        for r in recs:
-            if r[0] == 5 and r[1] == 16:
-                # RON_COLLIDE_PROBE's INFO 16: the occupancy block the next
-                # `collide_here` reads, live and (when held) the
-                # pathfinder's copy. Printed as the unit cells set in it.
-                f = frame_of(r)
-                if want is not None and f not in want:
-                    continue
-                cx, cy, src, part = r[2] & 0xFF, (r[2] >> 8) & 0xFF, (r[2] >> 16) & 0xFF, r[2] >> 24
-                pad = '  ' * len(stack)
-                if src == 2:
-                    print(f"f{f:<5} {pad}  block ({cx},{cy}) live: none ({r[3]:#x})")
-                    continue
-                if part == 0:
-                    half[(cx, cy, src)] = r[3:7]
-                    continue
-                words = list(half.pop((cx, cy, src), [0, 0, 0, 0])) + list(r[3:7])
-                cells = [(cx * 16 + (i >> 4), cy * 16 + (i & 15))
-                         for i in range(256) if words[i // 32] >> (i % 32) & 1]
-                which = "copy" if src == 1 else "live"
-                print(f"f{f:<5} {pad}  block ({cx},{cy}) {which}: "
-                      + " ".join(f"{x},{y}" for x, y in cells))
-                continue
-            if r[0] not in (7, 8):
-                continue
-            f = frame_of(r)
-            if want is not None and f not in want:
-                continue
-            site = r[1]
-            name = sites.get(site, (0, f"site{site}", ()))[1]
-            names = sites.get(site, (0, "", ()))[2]
-            if r[0] == 7:
-                stack.append((f, site, r[2], list(r[3:7])))
-                continue
-            if not stack:
-                print(f"f{f:<5} {'  ' * 0}{name} = {s32(r[2])}  (no matching CALL)")
-                continue
-            cf, csite, this, a03 = stack.pop()
-            if csite != site:  # a proxy whose CALL was outside the window
-                stack.append((cf, csite, this, a03))
-                continue
-            depth = len(stack)
-            # The RET record carries args 4..6 and, in its last slot, the
-            # byte behind arg 7 where the site names one: **arg 7 itself is
-            # never logged**. Its name prints with `?`, never a value — the
-            # `0` this once printed read as `collide_here`'s `nocoll = 0`
-            # inside `nocoll = 1` probes for two items (item 566).
-            args = (a03 + list(r[3:6]) + [None])[:max(len(names), 1)]
-            parts = [f"this={units[this]}" if this in units else f"this={this:#x}"]
-            for n, v in zip(names, args):
-                parts.append(f"{n}=?" if v is None else f"{n}={s32(v)}")
-            if name == "valid_roadcoord":
-                parts = [f"tile {args[0] // 0xc0},{args[1] // 0xc0}",
-                         f"from {args[2] // 0xc0},{args[3] // 0xc0}"]
-            if name == "calc_cost":
-                step = args[5] or 1
-                parts = [f"from {args[0]},{args[1]} (c{args[0] // step},{args[1] // step})",
-                         f"to {args[2]},{args[3]} (c{args[2] // step},{args[3] // step})",
-                         f"dir {args[4]} step {args[5]} depth {args[6]}"]
-            out = "" if r[6] == 0xFFFFFFFF else f"  out {r[6]}"
-            if name == "compute_site_stats":
-                print(f"f{cf:<5} {'  ' * depth}{name}  {'  '.join(parts)}  out_wy={s32(r[6])}")
-                continue
-            print(f"f{cf:<5} {'  ' * depth}{name}  {'  '.join(parts)} = {s32(r[2])}{out}")
-        for cf, csite, this, a03 in stack:
-            name = sites.get(csite, (0, f"site{csite}", ()))[1]
-            print(f"f{cf:<5} {name}  this={this:#x} {a03} = ?")
+        print_calls(recs, want)
         return
 
     if cmd == "coverage":

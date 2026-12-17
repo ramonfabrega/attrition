@@ -5,12 +5,14 @@ every call, and 2460's loop over two hundred frames ran out the foreground
 limit. A window is one argument, `lo-hi`, read in one pass.
 """
 import importlib.util
+import io
 import os
 import struct
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,6 +96,35 @@ class TraceWindow(unittest.TestCase):
             subprocess.run([sys.executable, ROOT / 'tools/trace/cut.py', d, '-1', '1', out],
                            check=True, stdout=subprocess.PIPE)
             self.assertEqual((out / 'rontrace.log').read_bytes(), header + b''.join(records[1:5]))
+
+
+class CallReport(unittest.TestCase):
+    def test_mismatched_return_leaves_the_inner_call_open(self):
+        records = [
+            (8, 90, 0xFFFFFFFF, 0, 0, 0, 0, 1),
+            (7, 91, 0xAB, 1, 2, 3, 4, 2),
+            (7, 92, 0xCD, 5, 6, 7, 8, 3),
+            (8, 91, 99, 0, 0, 0, 0, 3),
+            (8, 92, 1, 0, 0, 0, 0xFFFFFFFF, 4),
+            (8, 91, 2, 0, 0, 0, 0xFFFFFFFF, 5),
+        ]
+        with redirect_stdout(io.StringIO()) as out:
+            report.print_calls(records, {1, 2, 3, 4})
+        self.assertEqual(out.getvalue().splitlines(), [
+            'f1     site90 = -1  (no matching CALL)',
+            'f3       site92  this=0xcd = 1',
+            'f2     site91  this=0xab [1, 2, 3, 4] = ?',
+        ])
+
+    def test_output_byte_is_not_the_eighth_argument(self):
+        records = [
+            (5, 12, 0x282540, 0, 0, 9, 0, 0),
+            (7, 9, 0xAB, 1, 2, 3, 4, 1),
+            (8, 9, 1, 5, 6, 7, 8, 1),
+        ]
+        with redirect_stdout(io.StringIO()) as out:
+            report.print_calls(records, {1})
+        self.assertIn('hit_x*=6  hit_y*=7  nocoll=? = 1  out 8', out.getvalue())
 
 
 class FramesAFunctionRan(unittest.TestCase):
