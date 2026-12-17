@@ -12487,7 +12487,10 @@ fn a_gather_s_seated_movers_walk_a_group_move() {
     sim.group_add(&mut seat, a);
     sim.group_add(&mut seat, c);
     assert!(sim.push_group(&mut seat, true));
-    assert!(sim.seat_of(a).is_some() && sim.seat_of(c).is_some(), "seated");
+    assert!(
+        sim.seat_of(a).is_some() && sim.seat_of(c).is_some(),
+        "seated"
+    );
     let mut g = crate::groups::group::Group::stack(0);
     sim.group_add(&mut g, a);
     sim.group_add(&mut g, c);
@@ -12495,7 +12498,11 @@ fn a_gather_s_seated_movers_walk_a_group_move() {
     sim.group_gather(&g, b, QueuePos::New);
     for u in [a, c] {
         let kinds: Vec<u8> = sim.units[u].orders.iter().map(|o| o.index()).collect();
-        assert_eq!(kinds, vec![index::GROUP_MOVE], "unit {u}: the movers' group move");
+        assert_eq!(
+            kinds,
+            vec![index::GROUP_MOVE],
+            "unit {u}: the movers' group move"
+        );
         let Body::Move(mo) = sim.units[u].orders[0].body else {
             panic!("a move");
         };
