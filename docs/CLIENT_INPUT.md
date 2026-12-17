@@ -5643,12 +5643,75 @@ listing.
   the group's cap on `Every` (cut at ours, as §43).
 - **Not played**: no capture presses U.
 
-## 46. Reserved for the next item on the client track
+## 46. A game saved and loaded from the menu (item 5318, `docs/PLAY.md` P25)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The shape is ruled (DECISIONS 192 §5): a save is the recording so far, the
+start and every order to the frame; a load replays that file to its last
+frame and hands the window back. No second format: a saved game is a file
+the original plays.
+
+### 46.1 What the menu and the recording held before this item (the reading)
+
+- **The Escape menu** (`playfeel::escape_menu_buttons`) is four buttons in
+  a column: RESUME (ESC), PAUSE/UNPAUSE (F3), RETURN TO LOBBY, QUIT.
+  `main.rs` answers a click through `escape_menu_hit`; there is no save and
+  no load, and no file dialog anywhere in the client.
+- **A recording exists only under `--record PATH`** (`recording::Recording`).
+  `Recording::open` builds the header from the install (item 4834: no donor
+  `.rcx`), and refuses a path that exists. Without the flag the window keeps
+  no orders at all, and the leader-options package of frame 0 is issued to
+  the runner only when recording (`main.rs`, the page's Start).
+- **What it carries**: the header (lobby, rules section), the leader's
+  `leader_options` as frame 0's package, then every order the turn pump
+  accepted (`Recording::event` → `accept`: orders between two ticks share one
+  package, up to 0x200 bytes; a paused frame may carry several), and the
+  closing empty package on the last frame (`recgame::minted_packages`).
+- **When it is written**: once, at the end — RETURN TO LOBBY
+  (`close_recording`), the window's close, and `--record --headless`'s idle
+  game. `save` consumes the recording; orders on the unstepped frame are
+  dropped (`finish` keeps `order.0 < last`). Nothing writes mid-game.
+- **What replays one**: nothing in the client. The parts exist apart:
+  `rondata::recgame::read` parses the file, `diff::sample::header_lobby`
+  reads the header back as a `GAMEINFO` block, `lobby::events_for` turns a
+  block into the page's events, `FreeRunner::issue` takes a package as the
+  turn pump does. The original plays our files (`docs/RECGAME.md` §8.3).
+
+### 46.2 What this item builds
+
+- `Recording` keeps the game's orders whatever the command line: a window
+  game is always recorded in memory, and `--record` only names a file to
+  write at the end.
+- `Recording::save_to` writes the recording so far to a new file without
+  ending it: the menu's SAVE GAME. `recording::load` reads a file back:
+  the header's lobby as the page's choices, the world opened on them, every
+  package issued, run to the file's last frame, and a recording that holds
+  the same orders, so a loaded game saved again carries its whole history.
+- **The menu** (`playfeel::escape_menu_buttons`) is six buttons: RESUME,
+  PAUSE, SAVE GAME, LOAD GAME, RETURN TO LOBBY, QUIT. SAVE GAME writes the
+  recording through the current frame (an order on the unstepped frame is
+  not in it) and the game goes on; LOAD GAME replays the newest save and
+  hands the window back on its last frame, the page's choices set to the
+  file's. A `--record` game a load replaces is written to its file first,
+  as RETURN TO LOBBY writes it.
+- **Held by** `recording::tests::a_game_saved_and_loaded_is_the_live_game_on_its_frame`
+  (the file, three worlds) and `driven::a_game_saved_from_the_menu_loads_on_its_frame`
+  (the menu's own clicks through the headless driver), each seen red on a
+  load that drops an order (item 5318's journal).
+- **Ours, not the original's**: the saves' directory (`--saves DIR`, else
+  `$RON_SAVES_DIR`, else `~/Library/Application Support/attrition/saves`)
+  and the file names (`game-NNNN.rcx`, the next free number), LOAD GAME
+  taking the newest file there, and the save's word printed to the console
+  rather than drawn. The original's own load screen is a list; ours is one
+  slot until a person asks for more.
+
+### 46.3 What is not established
+
+- **The original's own saved game is not this file.** Its save writes the
+  game's state, ours the orders that make it; that the original plays our
+  file is `docs/RECGAME.md` §8.3's, and no save written from the menu has
+  been played by the original yet.
+- **A load's cost grows with the game**: every frame is replayed. A 150-frame
+  game loads in well under a second; a two-hour game has not been timed.
 
 ## 47. Reserved for the next item on the client track
 
