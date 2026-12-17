@@ -13,6 +13,7 @@ use crate::checksum::CHECKSUM_LINES;
 use crate::checksum::fields::{differing_fields, range_fields};
 use crate::checksum::state;
 use crate::trace::ranges::{OVER, Record};
+use std::collections::HashMap;
 use std::path::Path;
 
 /// What to print: the states `lo..=hi`, one record's fields on both
@@ -28,6 +29,56 @@ pub struct Window<'a> {
 
 /// How far a lost pairing looks for four ranges running that agree.
 const RESYNC: usize = 40;
+
+/// The fields a record one side alone holds is read by: whose it is,
+/// which, how old, and whether its hits are spent.
+const LONE_FIELDS: [&str; 6] = ["who", "o", "uid", "myhits", "damage", "damage_frame"];
+
+/// **Which of ours' fields each of the original's call sites folds**,
+/// learned from the ranges a window pairs at one length. The original's
+/// ranges carry a call site and no name, so a record the original alone
+/// holds printed as bytes; item 5314's first act read such a record as a
+/// unit made, where its uid and its hits said a slot one side still
+/// walked (parked 5314a). A site that folds several of ours' fields at
+/// one length names none.
+#[derive(Default)]
+pub(crate) struct Sites(HashMap<(usize, u32, usize), Vec<&'static str>>);
+
+impl Sites {
+    pub(crate) fn learn(&mut self, line: usize, site: u32, len: usize, field: &'static str) {
+        let fields = self.0.entry((line, site, len)).or_default();
+        if !fields.contains(&field) {
+            fields.push(field);
+        }
+    }
+
+    /// The one field of ours a site folds at this length.
+    pub(crate) fn field(&self, line: usize, site: u32, len: usize) -> Option<&'static str> {
+        match self.0.get(&(line, site, len))?.as_slice() {
+            [one] => Some(one),
+            _ => None,
+        }
+    }
+
+    /// What follows a lone range's bytes: ours' name for it and its
+    /// [`LONE_FIELDS`], or nothing for a site the window never paired.
+    pub(crate) fn note(&self, line: usize, name: &str, site: u32, bytes: &[u8]) -> String {
+        let Some(field) = self.field(line, site, bytes.len()) else {
+            return String::new();
+        };
+        let read: Vec<String> = range_fields(name, field, bytes)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(n, _)| LONE_FIELDS.contains(&n.as_str()))
+            .map(|(n, v)| format!("{n} {v}"))
+            .collect();
+        if read.is_empty() {
+            format!("; ours' {field}")
+        } else {
+            format!("; ours' {field}: {}", read.join(", "))
+        }
+    }
+}
 
 /// One step of the pairing: a range on both sides, or one a side holds
 /// alone.
@@ -117,6 +168,7 @@ pub fn print_ranges(
     let mut stream = crate::input::Stream::pump(&rec);
     let mut differing = 0u32;
     let mut said = [false; 12];
+    let mut sites = Sites::default();
     for state in w.lo..=w.hi {
         while built.sim.frame < i64::from(state) {
             stream.apply(built.sim.frame as i32, &mut built);
@@ -156,9 +208,18 @@ pub fn print_ranges(
             }
             let a: Vec<&[u8]> = ours.ranges.iter().map(|r| r.bytes.as_slice()).collect();
             let b: Vec<&[u8]> = theirs.iter().map(|r| r.bytes.as_slice()).collect();
+            let steps = pair(&a, &b);
+            for step in &steps {
+                if let Step::Both(i, j) = *step
+                    && ours.ranges[i].bytes.len() == theirs[j].bytes.len()
+                {
+                    let (r, t) = (&ours.ranges[i], theirs[j]);
+                    sites.learn(li, t.site, t.bytes.len(), r.field);
+                }
+            }
             // A units record opens on `who`; the ranges after it are its.
             let mut who = 0u8;
-            for step in pair(&a, &b) {
+            for step in steps {
                 match step {
                     Step::Ours(i) => {
                         differing += 1;
@@ -175,10 +236,11 @@ pub fn print_ranges(
                         let r = theirs[j];
                         out(format!(
                             "{state} {name} original range {j}: {} bytes in the original alone, \
-                             call site {:#x}, {:?}",
+                             call site {:#x}, {:?}{}",
                             r.bytes.len(),
                             r.site,
-                            &r.bytes[..r.bytes.len().min(if w.all { usize::MAX } else { 24 })]
+                            &r.bytes[..r.bytes.len().min(if w.all { usize::MAX } else { 24 })],
+                            sites.note(li, name, r.site, &r.bytes)
                         ));
                     }
                     Step::Both(i, j) => {
@@ -279,6 +341,54 @@ mod tests {
         );
         let short = &same[..7];
         assert_eq!(pair(&same, short).last(), Some(&Step::Ours(7)));
+    }
+
+    /// **A lone range of the original is named by the field its call site
+    /// folds on the paired ranges, and read for its uid and hits** (parked
+    /// 5314a). A site that folds two of ours' fields at one length names
+    /// neither, and a site never paired says nothing. Seen red with
+    /// `field` answering a site's first field whatever else it folds.
+    #[test]
+    fn a_lone_range_is_read_by_its_call_site() {
+        use sim::checksum::builds::OBJECT_FIELDS;
+        let len = OBJECT_FIELDS
+            .iter()
+            .map(|&(_, at, w)| at + w)
+            .max()
+            .unwrap()
+            - 0x20;
+        let mut body = vec![0u8; len];
+        let at = |name: &str| OBJECT_FIELDS.iter().find(|f| f.0 == name).unwrap().1 - 0x20;
+        body[at("uid")..at("uid") + 2].copy_from_slice(&256i16.to_le_bytes());
+        body[at("myhits")..at("myhits") + 4].copy_from_slice(&(-3i32).to_le_bytes());
+        let mut sites = Sites::default();
+        sites.learn(0, 0x60cfcd, len, "myhits..launch_frames");
+        sites.learn(0, 0x46df67, 4, "path.size");
+        sites.learn(0, 0x46df67, 4, "order.kind");
+        let note = sites.note(0, "units", 0x60cfcd, &body);
+        assert!(
+            note.starts_with("; ours' myhits..launch_frames: "),
+            "{note}"
+        );
+        assert!(
+            note.contains("uid 256") && note.contains("myhits -3"),
+            "{note}"
+        );
+        assert_eq!(
+            sites.note(0, "units", 0x46df67, &[1, 0, 0, 0]),
+            "",
+            "two fields, one site"
+        );
+        assert_eq!(
+            sites.note(0, "units", 0x999999, &body),
+            "",
+            "a site never paired"
+        );
+        assert_eq!(
+            sites.note(1, "units", 0x60cfcd, &body),
+            "",
+            "another line's site"
+        );
     }
 
     /// **The printer reads a state's set as the scorer does**: on the
