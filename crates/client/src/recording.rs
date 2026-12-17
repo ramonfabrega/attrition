@@ -103,6 +103,13 @@ impl Recording {
         Ok(order)
     }
 
+    /// An order the window minted outside the input layer (the diplomacy
+    /// screen's, item 5333), taken into the turn's package as an input
+    /// event's is; a refusal leaves the recording as it was.
+    pub fn order(&mut self, order: &Order, paused: bool) -> Result<(), String> {
+        self.accept(order, paused)
+    }
+
     // Events between ticks share the turn's package. While the game is
     // paused, each subsequent turn can carry another package at that frame.
     fn accept(&mut self, order: &Order, paused_after: bool) -> Result<(), String> {

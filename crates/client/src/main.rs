@@ -59,9 +59,8 @@ mod audio;
 mod borders;
 mod cursor;
 mod dead;
-// Item 5329's first act: the diplomacy screen's state and handlers; the
-// window's wiring waits on item 5324's landing (`docs/CLIENT_INPUT.md` §52).
-#[cfg_attr(not(test), allow(dead_code))]
+// The diplomacy screen: its state and handlers (item 5329,
+// `docs/CLIENT_INPUT.md` §52), wired into the window (item 5333, §54).
 mod diplomacy;
 mod edge;
 mod expose;
@@ -429,12 +428,18 @@ struct Built {
     wheat: Option<(farms::WheatMesh, std::sync::Arc<render::silhouette::Mips>)>,
 }
 
+/// The diplomacy screen's text scale: the lobby page's (item 5333).
+const DIPLOMACY_SCALE: i32 = 2;
+
 /// Transient interactive overlays drawn only in live window sessions (never
 /// on `--still`, `--headless`, or `--silhouette`).
 struct LiveOverlay<'a> {
     marquee: Option<playfeel::Marquee>,
     pings: &'a mut Vec<playfeel::OrderPing>,
     now_ms: u64,
+    /// The diplomacy screen's lines while it is open (item 5333), drawn
+    /// over everything at [`diplomacy::origin`].
+    diplomacy: Vec<String>,
 }
 
 #[cfg(test)]
@@ -489,6 +494,8 @@ fn build_live(
     if let Some(input) = hud {
         let screen = (size.0 as i32, size.1 as i32);
         let mut p = overlay::Painter::new(screen);
+        // The diplomacy screen (item 5333), over the HUD.
+        let mut on_top = None;
         let scene = world.runner.scene(None);
         // What stands on a figure stands on it as drawn (`docs/PLAY.md`
         // P9): the rings and the rally lines read the drawn scene; the
@@ -570,9 +577,21 @@ fn build_live(
                 playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
             }
             playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
+            if !live.diplomacy.is_empty() {
+                on_top = Some(overlay::triangles_at(
+                    &live.diplomacy,
+                    screen,
+                    DIPLOMACY_SCALE,
+                    diplomacy::origin(screen),
+                ));
+            }
         }
         overlay.0.extend(p.pos);
         overlay.1.extend(p.col);
+        if let Some((pos, col)) = on_top {
+            overlay.0.extend(pos);
+            overlay.1.extend(col);
+        }
     }
     // Item 4581: the HUD's minimap, under the plates and the bars.
     // Item 4588: its overlays over it, the borders and the view's rectangle.
@@ -1035,8 +1054,15 @@ struct App {
     /// `driven`); `None` under a window, which answers both itself.
     bare: Option<Bare>,
     /// The left button went down on the menu: its release is the menu's
-    /// (`docs/PLAY.md` P4).
+    /// (`docs/PLAY.md` P4); and on the diplomacy screen's panel.
     menu_press: bool,
+    /// The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
+    /// opens it, a press on its lines is its buttons.
+    diplomacy: diplomacy::Diplomacy,
+    /// Every order the diplomacy screen issued, in order: what the
+    /// headless driver reads to say a click minted it (item 5333).
+    #[cfg(test)]
+    issued: Vec<rondata::recgame::Order>,
     /// Every event handed to the input layer, in order: what the headless
     /// driver reads to say a click reached the game (item 5292).
     #[cfg(test)]
@@ -1101,6 +1127,9 @@ impl App {
             quit: false,
             bare: None,
             menu_press: false,
+            diplomacy: diplomacy::Diplomacy::default(),
+            #[cfg(test)]
+            issued: Vec::new(),
             #[cfg(test)]
             fed: Vec::new(),
         }
@@ -1119,6 +1148,7 @@ impl App {
         self.right_down = None;
         self.minimap_held = false;
         self.menu_press = false;
+        self.diplomacy.close();
         self.feel.middle_drag = None;
         self.feel.arrows.clear();
         self.order_pings.clear();
@@ -1492,6 +1522,29 @@ impl App {
             }
             return;
         }
+        // The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
+        // is `KEYMAP_OPTION_DIPLO` (entry 100, option 163), the screen
+        // opened or shut; Escape, while it is open, answers no to an open
+        // confirmation and else shuts it.
+        match key {
+            Key::Named(NamedKey::F9) => {
+                if self.diplomacy.open {
+                    self.diplomacy.close();
+                } else {
+                    self.diplomacy.open();
+                }
+                return;
+            }
+            Key::Named(NamedKey::Escape) if self.diplomacy.open => {
+                if self.diplomacy.confirm.is_some() {
+                    self.diplomacy.confirm = None;
+                } else {
+                    self.diplomacy.close();
+                }
+                return;
+            }
+            _ => {}
+        }
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
@@ -1806,6 +1859,64 @@ impl App {
         }
     }
 
+    /// **A press on the diplomacy screen** (item 5333, `docs/CLIENT_INPUT.md`
+    /// §54): the line under `(x, y)` of the panel drawn, and its button's
+    /// act, with the press's shift and alt; `false` off the panel or with
+    /// the screen shut.
+    fn diplomacy_press(&mut self, at: (i32, i32)) -> bool {
+        if !self.diplomacy.open {
+            return false;
+        }
+        let Some(size) = self.size() else {
+            return false;
+        };
+        let me = self.input.player;
+        let frame = self.world.runner.frame() as i32;
+        let sim = self.world.runner.sim();
+        let drawn = self.diplomacy.drawn(sim, me, &diplomacy::name);
+        let labels: Vec<String> = drawn.iter().map(|(l, _)| l.clone()).collect();
+        let Some(row) = overlay::line_at(&labels, DIPLOMACY_SCALE, diplomacy::origin(size), at)
+        else {
+            return false;
+        };
+        let mods = diplomacy::Mods {
+            shift: self.input.mods.shift,
+            alt: self.input.mods.alt,
+        };
+        let order = drawn[row]
+            .1
+            .and_then(|act| self.diplomacy.act(sim, me, frame, act, mods));
+        if let Some(order) = order {
+            self.issue_minted(order);
+        }
+        true
+    }
+
+    /// An order the window minted outside the input layer, issued as an
+    /// input event's is: into the recording's turn, then the runner.
+    fn issue_minted(&mut self, order: rondata::recgame::Order) {
+        if let Some(rec) = &mut self.recording
+            && let Err(e) = rec.order(&order, self.input.paused)
+        {
+            eprintln!("order refused: {e}");
+            return;
+        }
+        println!("ORDER {order:?}");
+        self.world.runner.issue(&order);
+        #[cfg(test)]
+        self.issued.push(order);
+    }
+
+    /// The diplomacy screen's lines as drawn, empty while it is shut.
+    fn diplomacy_lines(&self) -> Vec<String> {
+        let sim = self.world.runner.sim();
+        self.diplomacy
+            .drawn(sim, self.input.player, &diplomacy::name)
+            .into_iter()
+            .map(|(l, _)| l)
+            .collect()
+    }
+
     /// The world point under pixel `(x, y)` on the minimap, `None` off it
     /// or with no minimap drawn (item 4581).
     fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
@@ -2005,6 +2116,12 @@ impl App {
             }
             return;
         }
+        // A press on the diplomacy screen's panel is its own, and so is
+        // its release (item 5333).
+        if button == MouseButton::Left && down && self.diplomacy_press((x, y)) {
+            self.menu_press = true;
+            return;
+        }
         match (button, down) {
             // The original selects on the release
             // (`Console::on_left_up`), a click or a box.
@@ -2190,10 +2307,12 @@ impl ApplicationHandler for App {
                         let marquee = (!self.minimap_held)
                             .then(|| playfeel::Marquee::active(self.left_down, self.cursor))
                             .flatten();
+                        let diplomacy = self.diplomacy_lines();
                         let live = LiveOverlay {
                             marquee,
                             pings: &mut self.order_pings,
                             now_ms: now,
+                            diplomacy,
                         };
                         draw(
                             &self.session,
