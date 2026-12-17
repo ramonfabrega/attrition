@@ -13058,9 +13058,11 @@ the phase are all printed, and the listing gave the setter and the decay.
 - **`CityData +0x61 plundered`**'s decrement in the same 200-frame block.
 - **The AI owner's alarm push** after the `0xe` (`take_damage`,
   `Group::action_alarm`), and **the AI's repair order** that reads `0x2`.
-- **The latch's peasant arm**: a peasant or `0x42` attacker outside its
+- ~~**The latch's peasant arm**: a peasant or `0x42` attacker outside its
   own territory skips `+0x60 |= 0x30`. This crate latches every foreign
-  hit. The flags are set either way.
+  hit. The flags are set either way.~~ **Built by item 5294
+  (`docs/RECGAME.md` §159)**, diff-backed by row 101 of the twenty-ninth
+  on 19,584.
 - ~~**`1/26`'s one-frame lag** from its second strike (§69.5).~~ **Closed
   by item 1040 (§70.2).**
 
