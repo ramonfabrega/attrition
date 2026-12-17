@@ -551,6 +551,54 @@ mod tests {
         assert_eq!(page.choices, before);
     }
 
+    /// **P18, the page's rows answer the mouse** (`docs/PLAY.md`): a
+    /// click on a drawn line is the row drawn there, scrolled or not, and
+    /// none above the rows or below them; a click on a choice row steps its
+    /// value, a right click steps it back, on the seed it only moves the
+    /// cursor, and on Start it starts.
+    #[test]
+    fn a_click_on_a_page_line_is_the_row_drawn_there() {
+        let Some(root) = install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let mut page = Page::new(Roster::read(&root).unwrap()).unwrap();
+        let rows = page.rows();
+        for room in [5, rows.len()] {
+            for cursor in [0, 10, rows.len() - 1] {
+                page.row = cursor;
+                let lines = page.lines(room);
+                assert_eq!(page.row_at_line(room, 0), None);
+                assert_eq!(page.row_at_line(room, 1), None);
+                assert_eq!(page.row_at_line(room, room.min(rows.len()) + 2), None);
+                for line in 2..room.min(rows.len()) + 2 {
+                    let row = page.row_at_line(room, line).expect("a row line");
+                    assert!(
+                        lines[line].ends_with(&page.text(rows[row])),
+                        "room {room}, cursor {cursor}: line {line} draws {:?}, the click took row {row}",
+                        lines[line]
+                    );
+                    assert_eq!(lines[line].starts_with("> "), row == cursor);
+                }
+            }
+        }
+        let setting = rows
+            .iter()
+            .position(|r| matches!(r, Row::Setting(_)))
+            .expect("a setting row");
+        let before = page.choices.clone();
+        assert!(matches!(page.click_row(setting, false), Outcome::Event(_)));
+        assert_eq!(page.row, setting);
+        assert_ne!(page.choices, before, "a click steps the value");
+        page.click_row(setting, true);
+        assert_eq!(page.choices, before, "a right click steps it back");
+        let seed = rows.iter().position(|r| *r == Row::Seed).expect("the seed");
+        assert_eq!(page.click_row(seed, false), Outcome::Nothing);
+        assert_eq!((page.row, &page.choices), (seed, &before));
+        assert_eq!(page.click_row(rows.len() - 1, false), Outcome::Start);
+        assert_eq!(page.click_row(rows.len(), false), Outcome::Nothing);
+    }
+
     /// **The page's own keys set every lobby on disk** (item 4184): for
     /// each lobby, a blank page is driven by the key presses a person would
     /// make — `keys_for` each of the lobby's events, pressed one by one —

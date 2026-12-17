@@ -103,12 +103,18 @@ impl CameraFeel {
     }
 
     /// Zoom by `lines` scroll notches (positive zooms in, negative zooms out).
+    ///
+    /// The bounds hold a notch from leaving them, never a camera opened
+    /// outside them: `--zoom 4` opens at about 2,607, under
+    /// [`ZOOM_MIN_PDIST`], and a notch out from there is one notch, not a
+    /// jump to the bound (the reader's fifth finding, `docs/PLAY.md` P11).
     pub fn zoom_lines(camera: &mut render::Camera, lines: f32) {
         if lines == 0.0 || !lines.is_finite() {
             return;
         }
-        let next = camera.parallel_distance * ZOOM_WHEEL_FACTOR.powf(-lines);
-        camera.parallel_distance = next.clamp(ZOOM_MIN_PDIST, ZOOM_MAX_PDIST);
+        let now = camera.parallel_distance;
+        let next = now * ZOOM_WHEEL_FACTOR.powf(-lines);
+        camera.parallel_distance = next.clamp(ZOOM_MIN_PDIST.min(now), ZOOM_MAX_PDIST.max(now));
     }
 
     /// Zoom by smooth trackpad pixel scroll delta (positive zooms in).
@@ -615,19 +621,27 @@ pub fn paint_rally_points(
     }
 }
 
-/// Draw a centred Victory / Defeat banner when the match has ended.
-pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
+/// What the end of a game says to `player`, and in what colour: nothing
+/// while it is live.
+pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static str, [f32; 3])> {
     let end = sim.leader_endgame(player);
     let over = sim.game_over() || end.won || end.defeated_by >= 0;
     if !over {
-        return;
+        return None;
     }
-    let (headline, accent) = if end.won {
+    Some(if end.won {
         ("VICTORY", [0.98, 0.85, 0.30])
     } else if end.defeated_by >= 0 {
         ("DEFEAT", [0.98, 0.35, 0.32])
     } else {
         ("GAME OVER", overlay::INK)
+    })
+}
+
+/// Draw a centred Victory / Defeat banner when the match has ended.
+pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
+    let Some((headline, accent)) = endgame_headline(sim, player) else {
+        return;
     };
     let sub = format!("{}  -  ESC MENU  Q QUITS", hud::clock(sim.frame));
     let scale = hud::SCALE;
@@ -1319,5 +1333,253 @@ mod tests {
             units > 100 && builds > 50 && techs > 50,
             "{units} units, {builds} buildings, {techs} technologies hovered"
         );
+    }
+
+    /// The rectangles a painter holds, in pixels, with their colours: a
+    /// `rect` is six vertices, its first the top-left and its fifth the
+    /// bottom-right.
+    fn quads(p: &Painter, size: (i32, i32)) -> Vec<((i32, i32, i32, i32), [f32; 3])> {
+        let px = |v: [f32; 3]| {
+            (
+                ((v[0] + 1.0) / 2.0 * size.0 as f32).round() as i32,
+                ((1.0 - v[1]) / 2.0 * size.1 as f32).round() as i32,
+            )
+        };
+        p.pos
+            .chunks(6)
+            .zip(p.col.chunks(6))
+            .map(|(q, c)| {
+                let (a, b) = (px(q[0]), px(q[4]));
+                ((a.0, a.1, b.0, b.1), c[0])
+            })
+            .collect()
+    }
+
+    /// **P11, a window opened outside the bounds does not jump**: at
+    /// `--zoom 4`'s distance, under the near bound, a notch out is one
+    /// notch and a notch in stays; past the far bound likewise.
+    #[test]
+    fn a_camera_outside_the_zoom_bounds_moves_a_notch_and_never_jumps() {
+        let mut cam = test_camera();
+        cam.parallel_distance = 2_607.0;
+        CameraFeel::zoom_lines(&mut cam, -1.0);
+        assert_eq!(cam.parallel_distance, 2_607.0 * ZOOM_WHEEL_FACTOR);
+        cam.parallel_distance = 2_607.0;
+        CameraFeel::zoom_lines(&mut cam, 1.0);
+        assert_eq!(cam.parallel_distance, 2_607.0, "no further in");
+        cam.parallel_distance = 40_000.0;
+        CameraFeel::zoom_lines(&mut cam, 1.0);
+        assert_eq!(cam.parallel_distance, 40_000.0 / ZOOM_WHEEL_FACTOR);
+        cam.parallel_distance = 40_000.0;
+        CameraFeel::zoom_lines(&mut cam, -1.0);
+        assert_eq!(cam.parallel_distance, 40_000.0, "no further out");
+    }
+
+    /// **P12, a held arrow pans at one rate**: the distance is
+    /// `parallel_distance × PAN_SPEED_FACTOR` a second, the same in one
+    /// present of 100 ms as in two of 50 ms or four of 25 ms, a diagonal no
+    /// faster than an axis, and a stall past [`MAX_DT_S`] no further.
+    #[test]
+    fn a_held_arrow_pans_at_one_rate_whatever_the_presents() {
+        let moved = |steps: &[u64], right: bool, down: bool| {
+            let mut cam = test_camera();
+            let mut feel = CameraFeel::default();
+            feel.arrows.right = right;
+            feel.arrows.down = down;
+            for &t in steps {
+                feel.advance(&mut cam, t, (500, 500), (1920, 1080), false, None);
+            }
+            let (dx, dy) = (cam.loc_x - 10_000.0, cam.loc_y - 10_000.0);
+            (dx * dx + dy * dy).sqrt()
+        };
+        let want = 10_429.4 * PAN_SPEED_FACTOR * 0.1;
+        let close = |a: f32, b: f32| (a - b).abs() < 0.5;
+        let one = moved(&[0, 100], true, false);
+        assert!(close(one, want), "{one} against {want}");
+        assert!(close(moved(&[0, 50, 100], true, false), want));
+        assert!(close(moved(&[0, 25, 50, 75, 100], true, false), want));
+        assert!(close(moved(&[0, 100], true, true), want), "a diagonal");
+        assert!(close(moved(&[0, 1_000], true, false), want), "a stall");
+    }
+
+    /// **P13, the pointer at each edge scrolls that way**, at full rate on
+    /// the outermost pixel, not at all inside the margin, and the camera
+    /// stops at the map's edge.
+    #[test]
+    fn the_pointer_at_each_edge_scrolls_that_way_and_stops_at_the_map() {
+        let s = (1920, 1080);
+        assert_eq!(CameraFeel::edge_axis((0, 540), s), (-1.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((1919, 540), s), (1.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((960, 0), s), (0.0, -1.0));
+        assert_eq!(CameraFeel::edge_axis((960, 1079), s), (0.0, 1.0));
+        assert_eq!(CameraFeel::edge_axis((960, 540), s), (0.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((EDGE_MARGIN_PX, 540), s), (0.0, 0.0));
+        assert_eq!(CameraFeel::edge_axis((1919, 1079), s), (1.0, 1.0));
+        let mut cam = test_camera();
+        cam.dir_angle = 0.0;
+        let mut feel = CameraFeel {
+            cursor_inside: true,
+            ..Default::default()
+        };
+        feel.advance(&mut cam, 0, (1919, 540), s, true, Some((20_000, 20_000)));
+        feel.advance(&mut cam, 100, (1919, 540), s, true, Some((20_000, 20_000)));
+        assert!(cam.loc_x > 10_000.0, "the right edge scrolls right");
+        for t in 2..400 {
+            feel.advance(
+                &mut cam,
+                t * 100,
+                (1919, 540),
+                s,
+                true,
+                Some((20_000, 20_000)),
+            );
+        }
+        assert_eq!(cam.loc_x, 20_000.0, "and stops at the map's edge");
+    }
+
+    /// **P14, the dragged box is drawn on its four sides**: the bright
+    /// quads stand flush on the box's left, right, top and bottom.
+    #[test]
+    fn the_dragged_box_is_drawn_on_its_four_sides() {
+        let size = (1920, 1080);
+        let m = Marquee::active(Some((200, 150)), (500, 400)).expect("past slop");
+        let mut p = Painter::new(size);
+        paint_marquee(&mut p, m);
+        let bright: Vec<_> = quads(&p, size)
+            .into_iter()
+            .filter(|(_, c)| c[1] > 0.5)
+            .map(|(r, _)| r)
+            .collect();
+        assert_eq!(
+            bright,
+            [
+                (200, 150, 500, 152),
+                (200, 398, 500, 400),
+                (200, 150, 202, 400),
+                (498, 150, 500, 400)
+            ]
+        );
+    }
+
+    /// **P15, an order's mark stands on the ground where it was given**:
+    /// a height per tile, so the row and the column of the height table
+    /// cannot be swapped; an attack on a unit marks the unit.
+    #[test]
+    fn an_order_s_mark_stands_at_its_point_and_height() {
+        let (w, h) = (4, 4);
+        let terrain = TerrainScene {
+            width: w,
+            height: h,
+            tile_z: (0..16 * 16).collect(),
+            corners: Vec::new(),
+            land: Vec::new(),
+            land_sub: Vec::new(),
+            flags: Vec::new(),
+            region: Vec::new(),
+            region2: Vec::new(),
+            mountains: Vec::new(),
+            tiles: Vec::new(),
+            version: 0,
+        };
+        let mut world = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 3);
+        world.add_unit(sim::Unit::new(2, 7, sim::Pos::new(1_000, 1_500), 100));
+        let mut scene = world.observe(None);
+        scene.units[0].z = 33;
+        let mv = (
+            12,
+            0,
+            vec![Command::MoveTo {
+                to_x: 3 * 192 + 5,
+                to_y: 5 * 192 + 9,
+                set_angle: 0,
+                angle: 0,
+                orders: 0,
+                queued: 0,
+                form: 0,
+                width: 0,
+                disembark: 0,
+            }],
+        );
+        let p = ping_for_order(&mv, &scene, &terrain, 1000).expect("move ping");
+        assert_eq!((p.x, p.y, p.z), (3 * 192 + 5, 5 * 192 + 9, 5 * 16 + 3));
+        let atk = (
+            12,
+            0,
+            vec![Command::Attack {
+                ox: 7,
+                whom: 2,
+                ignore: 0,
+                queued: 0,
+            }],
+        );
+        let p = ping_for_order(&atk, &scene, &terrain, 1000).expect("attack ping");
+        assert_eq!(
+            (p.x, p.y, p.z, p.kind),
+            (1_000, 1_500, 33, PingKind::Attack)
+        );
+    }
+
+    /// **P16, a recycled slot is not slid**: a figure whose piece changed
+    /// between ticks is drawn where it is.
+    #[test]
+    fn a_figure_whose_piece_changed_is_not_slid() {
+        let last = vec![placed_at(0, 1, 0, 1000, 2000, 100, 0)];
+        let mut now = vec![placed_at(0, 1, 0, 1100, 2000, 100, 0)];
+        now[0].piece = 7;
+        blend_placed(&mut now, &last, 500);
+        assert_eq!(now[0].x, 1100);
+        let mut same = vec![placed_at(0, 1, 0, 1100, 2000, 100, 0)];
+        blend_placed(&mut same, &last, 500);
+        assert_eq!(same[0].x, 1050);
+    }
+
+    /// **P17, the end of a game is said**: nothing while it is live,
+    /// VICTORY to the winner, DEFEAT to the defeated, and the banner drawn
+    /// in the headline's colour.
+    #[test]
+    fn the_end_of_a_game_is_said_to_each_side() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        assert_eq!(endgame_headline(&sim, 0), None);
+        let mut p = Painter::new((1920, 1080));
+        paint_endgame(&mut p, &sim, 0, (1920, 1080));
+        assert!(p.pos.is_empty());
+        sim.leaders.endgame[1].defeated_by = 0;
+        let (said, colour) = endgame_headline(&sim, 1).expect("defeat");
+        assert_eq!(said, "DEFEAT");
+        paint_endgame(&mut p, &sim, 1, (1920, 1080));
+        assert!(p.col.contains(&colour), "drawn in its colour");
+        sim.victory(0, 1);
+        assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));
+    }
+
+    /// **P19, a busy Citizen is not idle, and Home finds the capital**: a
+    /// Citizen with an order is skipped; the capital is the city, not the
+    /// first building.
+    #[test]
+    fn a_busy_citizen_is_skipped_and_home_finds_the_city() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let busy = sim.add_unit(sim::Unit::new(0, 5, sim::Pos::new(50, 50), 100));
+        sim.units[busy].ty = Some(0);
+        sim.units[busy].orders.push_back(sim::orders::Order {
+            flags: 0,
+            body: sim::orders::Body::Build(0),
+        });
+        let idle = sim.add_unit(sim::Unit::new(0, 10, sim::Pos::new(100, 100), 100));
+        sim.units[idle].ty = Some(0);
+        assert_eq!(
+            next_idle_citizen(&sim, 0, &[]).map(|c| c.0),
+            Some(ObjId { who: 0, o: 10 })
+        );
+        let mut bare = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        bare.add_building(0, sim::Pos::new(10, 10), 0);
+        bare.add_building(0, sim::Pos::new(900, 700), 0);
+        let mut scene = bare.observe(None);
+        for b in &mut scene.buildings {
+            b.health = 1;
+        }
+        let at = |scene: &Scene| scene.buildings.iter().position(|b| b.pos.x == 900);
+        let city = at(&scene).expect("the second building");
+        scene.buildings[city].city = true;
+        assert_eq!(capital_pos(&scene, 0), Some((900.0, 700.0)));
     }
 }
