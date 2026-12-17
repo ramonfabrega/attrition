@@ -5832,12 +5832,70 @@ target only).
 building as the target is resolved and not counted; no capture: the counts read the executable's bytes and the
 walk's own `is_in_range_struck`, which the parity batteries hold, not a played pointer.
 
-## 49. Reserved for the next item on the client track
+## 49. The unit cycles: `do_cycle_unittype` (item 5324, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The nineteen entries the queue booked as unit cycles are three functions in the listing, not one:
+`Options::do_cycle_unittype@0071f8a0` takes eleven (256, 257, 261 to 266, 270 to 272), `do_cycle_military`
+takes `,` (252 to 254, options 97, 112, 105) and `do_cycle_general@00720930` takes `/` (258 to 260, options 98, 113,
+106) and the Patriot's `]` (437 and 438, options 325 and 326, its last argument 1). This item builds the first.
+
+### 49.1 The arguments, read off the listing
+
+`Options::exec@007188c0` reads `GetKeyState` for ctrl, shift and alt at its head; the decompile's argument lists at
+these calls are mangled (the two unused arguments are a `sub esp, 8`), so the pushes were read with `llvm-objdump`
+(`0x7194d6` to `0x7196d3`, and the arm table at `0x71bbe8`; options above `0x13f` switch on `option − 0x140` through
+`0x71bd8c`). The arguments that matter are `param_1` the type, `param_5` (ask the level; a level-1 pick moves the
+camera), `param_6` (idle only) and `param_8` (every one). `param_4` (zoom, not set) is 1 only where `param_8` is, and
+`param_7` is unread.
+
+| entry | key | option | type | p5 | p6 | p8 |
+|---|---|---|---|---|---|---|
+| 255 | `.` | 95 | Citizen `0x32` | 1 | 1 | 0 |
+| 256 | ctrl `.` | 110 | `0x32` | 0 | 1 | 0 |
+| 257 | shift `.` | 103 | `0x32` | 1 | 1 | 1 |
+| 261, 262, 263 | `'`, ctrl, shift | 96, 111, 104 | Scout `0x45` | 1, 0, 1 | 0 | 0, 0, 1 |
+| 264, 265, 266 | `;`, ctrl, shift | 99, 114, 107 | Spy `0x3a` | 1, 0, 1 | 0 | 0, 0, 1 |
+| 270, 271, 272 | alt `.`, shift alt, ctrl alt | 117, 118, 119 | `0x32` | 1, 0, 0 | 0 | 0, 1, 0 |
+
+The keys and options are the executable's tables (the keys test). `p6` is the alt state for 96 and 100 and its negation
+for 95 and 110; on its own entry each is the constant above.
+
+### 49.2 The walk, read
+
+- **The mode** (`local_14`): 1 with `p8`; else with `p5`, `get_cycle_level` (the option and its object, -1 here):
+  level 2 is 1, level 3 and on is 2; else 0. The idle test holds only below 2. So `.` twice is every idle Citizen and
+  three times every Citizen.
+- **The start**: the selection's leader when the group is the console's: a unit's own index, a building's placed after
+  every unit slot; none is slot 0, which is then walked last. The walk is the owner's slots, units then buildings,
+  wrapping.
+- **A unit is taken** when active, alive (vslot `+0x8`), on the map (`+0xbc`), `is(type, 0)` and, with the idle test,
+  `order_type` none.
+- **Mode 0** takes the first: the selection becomes it, and with `p5` the camera goes to it. None found leaves both.
+  **Modes 1 and 2** clear the selection first and add each in the walk's order; the camera stays.
+
+### 49.3 What the window does now
+
+`.`, `'` and `;`, read by winit's `key_without_modifiers` with the held modifiers as the map's bits, run
+`playfeel::cycle_unittype` from `UNIT_CYCLES` (`App::unit_cycle`); a combination the map binds to none does nothing.
+The lineage is `Sim::unit_cycle_is` (`crates/sim`, a pub read of the AI's `unit_is`). **P21: 67 of 403**: the eleven
+new entries, and 255 moved from `WINDOW_ENTRIES` to the table, its levels now the original's (it had been level 1
+only). Held by `playfeel::tests::the_unit_cycles_walk_as_the_original_s` and the keys test.
+
+### 49.4 Ours, not the original's
+
+- No sound and no ping, as §43.4. The selection's leader is its first member (`GroupData::find_leader` is not ported
+  here).
+
+### 49.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the twelve entries' keys and options. **One reading**: the arguments (off the
+  listing) and the walk.
+- **Not ported**: the type's `+0x2b8` bit 4, under which an idle unit also needs its own `+0x68` bit `0x80000`; the
+  branch where a unit whose type has `+0x2b4` bit 4 (and the cycle's type `+0x218` zero) is taken by
+  `count_inside(COUNT_TYPE, type)` rather than `is`; and, in mode 0, a building (not a University, not `0x1a6`) holding
+  one of the type (`COUNT_TYPE_SAME_WHO`), which the original picks. None of the three fields is named here by its type
+  record. The selection's cap in modes 1 and 2 is ours.
+- **Not played**: no capture presses these keys.
 
 ## 50. Peace, war and alliance: the reading (item 5325, `docs/PLAY.md` P26)
 
