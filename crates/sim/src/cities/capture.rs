@@ -820,11 +820,12 @@ impl Sim {
         // its `else` from `:833`): the loser's `leader_flags & 0x400000` clear, the
         // city a capital, and **`team_style != 3`**, which sends a capital
         // to the plain arm below unmarked (item 5239, `docs/RECGAME.md`
-        // §118). The Persians' `local_88` is the fourth conjunct and is not
-        // built (`docs/CITIES.md`, "What is not established").
+        // §118), and **no second capital of a Persian loser stands**
+        // (`local_88`, item 5302, `docs/RECGAME.md` §161).
         let first_capital = was_capital
             && !self.cities.city_tally[o as usize].capital_plundered
-            && self.ai.lobby.team_style != 3;
+            && self.ai.lobby.team_style != 3
+            && !self.persian_keeps_a_capital(o, c);
         // Every arm walks the six goods (`BASE_GOODTYPES` while `< 6`) that
         // both leaders can use, **Knowledge skipped** (`capture_city@00733380`
         // lines 672-688, 754-772, 898-910, 982-995; item 4533).
@@ -906,6 +907,34 @@ impl Sim {
 }
 
 impl Sim {
+    /// **`capture_city@00733380`'s `local_88`** (`:153`–`:158`, item 5302,
+    /// `docs/RECGAME.md` §161): written at the head, before the swap, when
+    /// the loser `o` has tribe bonus `0x17` (the Persians) and the captured
+    /// city `c` is a capital (`flags & 0x10`, `local_18`'s high half). It is
+    /// `LeaderData::find_capital(o, skip c)`'s answer naming `o` itself: the
+    /// search's first loop finds one of `o`'s own live (`flags & 1`) capitals
+    /// other than `c` and writes `o`; its second loop — another leader's
+    /// city once `o`'s capital — writes that leader, and finding nothing
+    /// writes city −1, so neither sets it. Set, the capital takes the plain
+    /// arm, and the loser is never marked `0x400000`. Row 131 of the
+    /// thirtieth: who 6 took the Persians' capital on 3765 while their
+    /// second stood, and the original paid 225 to one good and left who 1
+    /// unmarked.
+    pub(crate) fn persian_keeps_a_capital(&self, o: Player, c: usize) -> bool {
+        self.cities.cities[c].capital
+            && self.tables.tech_tree.has_tribe_bonus(
+                &self.tables.setup,
+                &self.tech[o as usize],
+                0x17,
+            )
+            && self
+                .cities
+                .cities
+                .iter()
+                .enumerate()
+                .any(|(k, x)| k != c && x.alive && x.owner == o && x.capital)
+    }
+
     /// The seats whose `leader_flags & 3 == 1`: seated (bit 0) with the live
     /// bit (bit 1) cleared, which `Leader::defeat@006ecb00` alone does
     /// ([`Sim::leader_flag_words`]). An unseated slot holds neither bit.

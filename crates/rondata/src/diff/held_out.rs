@@ -23999,7 +23999,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// pinned as found by items 5256 and 5273. The twenty-ninth joined when
 /// item 5295 made row 61 whole (a leader's retry wait answers 0, so who 6's
 /// group 398 leader `6/179` degrades its `GROUP_ATTACK_TO` on 8408), all
-/// eight pinned as found by item 5272.
+/// eight pinned as found by item 5272. The thirtieth joined when item 5302
+/// made row 131 whole (a Persian loser whose second capital stands is
+/// plundered as a plain city, so who 6's capture of who 1's capital on 3765
+/// pays 225 to one good and leaves who 1 unmarked), all eight pinned as
+/// found by item 5288.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24030,6 +24034,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_seventh::TWENTY_SEVENTH,
     &super::held_twenty_eighth::TWENTY_EIGHTH,
     &super::held_twenty_ninth::TWENTY_NINTH,
+    &super::held_thirtieth::THIRTIETH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

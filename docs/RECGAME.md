@@ -14596,12 +14596,77 @@ take the same count and are held only by the battery scores.
 It fails when the clamp is put back (`(3, 0)` against `(3, −1)`), and so
 does row 31's score test (back to 5,785).
 
-## 161. Reserved for the next item on the parity track
+## 161. Row 131 from 3,766: a Persian loser whose second capital stands is plundered as a plain city, so row 131 is whole (item 5302)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2503/map-7 3763 3767 --all`;
+3,763 to 3,765 whole, six ranges on 3,766, all on the leaders line):
+
+- record 1 (who 1, Cyrus the Great, tribe 23, the Persians), `flags`
+  byte 2: ours `0x44`, the original's `0x04`. Bit `0x40` of byte 2 is
+  `leader_flags & 0x400000`, the "first capital plundered" mark
+  (`docs/CITIES.md` §8.3, item 4466).
+- record 6 (who 6, Emperor Shi Huangdi), `encrypt`, the six goods'
+  buckets read as little-endian words: ranges 892, 901, 910, 928 and 937
+  part, ours 5158, 8251, 17470, 9058, 9659 against the original's 4883,
+  7751, 16970, 8558, 9159. That is 275 more on good 0 and 500 more on
+  goods 1, 2, 4 and 5. Range 919, good 3 (Knowledge), agrees.
+
+On the original's side, who 6's good 0 reads 4,658 on 3,765 and 4,883 on
+3,766, **+225**, and goods 1, 2, 4 and 5 move by the tick's +1 income
+alone. So the original paid 225 to one good and left who 1 unmarked.
+Ours paid `CAPITAL_PLUNDER` (500) to each of the five goods but
+Knowledge and marked who 1: the first capital's arm, team style 1, no
+seat defeated (§118). **Both partings are one event**: who 6 took who 1's
+capital, and the two sides took different arms of
+`Cities::capture_city@00733380`'s plunder. **The direction is ours**:
+ours took the first-capital arm, and the original took the plain arm.
+
+**What the original reads there.** `capture_city:153`–`:158`, at the
+head and before the swap: when the loser (`param_3`) has tribe bonus
+`0x17` (the Persians) and the city is a capital (`flags & 0x10`, the
+high half of `local_18`), it calls `LeaderData::find_capital@006eb930`
+skipping this city (`param_3 = c`, `param_4 = o`), and writes
+`local_88 = (local_2c == param_3)`:
+
+- the search's first loop walks the loser's own cities to `city_mark`
+  for one with `flags & 1` and `& 0x10` other than `c`, and writes the
+  loser's own `who`; so `local_88` is 1;
+- its second loop is a city of another leader once the loser's capital
+  (`+0x68 & (1 << who)`); it writes that leader, and `local_88` stays 0;
+- finding nothing writes city −1, and the `-1 < local_38` gate leaves
+  `local_88` at 0.
+
+`:653` sends a set `local_88` to the plain arm, ahead of the
+`team_style == 3` test, so the loser is never marked `0x400000` and the
+base (225 here) goes to the captor's least good. A Persian's second city
+is a capital (`0x10` alone, `Build::activate`'s city arm, `docs/CITIES.md`
+§5.1). So while the Persians still hold one capital, losing the other
+pays as a plain city.
+
+**Built** (`cities/capture.rs`, `Sim::persian_keeps_a_capital`): a fourth
+conjunct of `plunder_on_capture`'s `first_capital`, over this crate's
+`City::capital` and `alive`, with the tribe bonus asked as
+`persian_second_capital` asks it. `print_ranges … run2503/map-7 3762
+4016` reads **0 ranges differ**. The killer,
+`cities_tests::a_persian_loser_s_standing_second_capital_sends_its_capital_to_the_plain_arm`,
+runs three cases: the Persians with a second capital, the Persians with
+none, and another nation with two. Under `tools/mutate.py` (exit 101,
+`mutation: held` both times) it fails with the conjunct replaced by
+`true` ("tribe 23, a second capital true") and with the `k != c` skip
+dropped ("tribe 23, a second capital false").
+
+**The score.** Row 131 of the thirtieth moves from 3,766 to **whole**:
+twelve lines agree on all 9,536 states of run2499, to the original's
+close on 9,535. Ours is over on its tick, 9,536, with the human defeated
+(`GAME_END` (120, 122) -> (121, 122)). The thirtieth joins `SPENT`.
+
+**What is not established.** `find_capital`'s second loop, another
+leader's former capital of the loser's, writes that leader and so never
+sets `local_88`. That rests on the reading; no capture has a Persian lose
+a capital while a rival holds one of its old ones. `has_tribe_bonus`'s
+own city gate is asked after the head's swap here and before it in the
+original; the loser holds the second capital in every case the
+conjunct can pass, so the two answer alike.
 
 ## 162. Reserved for the next item on the parity track
 

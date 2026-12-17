@@ -2549,8 +2549,12 @@ heal, ejection), then the sites' `construct_hits` refresh.
   `Sim::capture_city` runs `capture_capital_calls` before it. No line
   parts on it on run1724's 3888.
 - **The first capital's plunder arm takes one predicate on reading
-  only** (§8.3, item 4466): the Persians' `find_capital` (`local_88`)
-  sends it to the plain arm, and `plunder_on_capture` does not build it.
+  only** (§8.3, item 4466): ~~the Persians' `find_capital` (`local_88`)
+  sends it to the plain arm, and `plunder_on_capture` does not build it.~~
+  Built (item 5302, `docs/RECGAME.md` §161): a Persian loser whose own
+  second capital stands is plundered as a plain city and left unmarked;
+  diff-backed on run2503's 3766. `find_capital`'s second loop rests on the
+  reading.
   ~~`team_style == 3` and team styles 1, 2 and 9~~ are built (item 5239,
   `docs/RECGAME.md` §118): styles 1, 2 and 9 pay `CAPITAL_PLUNDER_ASSASSIN
   × max(1, defeated seats)` (diff-backed, run2445's 16771; "live nations"

@@ -5224,6 +5224,53 @@ fn a_russian_victim_steals_a_city_s_plunder_and_not_its_capital_s() {
     );
 }
 
+/// **A Persian loser whose second capital stands is plundered as a plain
+/// city, and left unmarked** (item 5302, `docs/RECGAME.md` §161; row 131 of
+/// the thirtieth, run2503's 3766: who 6 took the Persian who 1's capital,
+/// and the original paid who 6 225 of Food alone and left who 1's
+/// `leader_flags & 0x400000` clear, where the crate paid 500 of each good
+/// but Knowledge and marked it). `capture_city@00733380:153`–`:158`: a
+/// loser with tribe bonus `0x17` losing a capital writes `local_88` when
+/// `find_capital`, skipping this city, answers one of its own; `:653`
+/// sends a set `local_88` to the plain arm. With the Persians' first
+/// capital alone, or another nation's two, the first capital's arm stands.
+#[test]
+fn a_persian_loser_s_standing_second_capital_sends_its_capital_to_the_plain_arm() {
+    for (tribe, second, plain) in [(23, true, true), (23, false, false), (11, true, false)] {
+        let mut sim = world_sim();
+        let t = install_types(&mut sim);
+        sim.set_tribe(1, tribe);
+        sim.tech[1].epoch[tech::Line::Civic as usize] = 3;
+        let (_, c) = city_at(&mut sim, &t, 1, 8, 8);
+        let (_, c1) = city_at(&mut sim, &t, 1, 33, 8);
+        // A second capital the tree grants the Persians alone; written by
+        // hand, so the gate under test is the loser's tribe and not the grant.
+        sim.cities.cities[c1].capital = second;
+        for w in [0, 1] {
+            sim.economy.holdings[w].available = [true; economy::RESOURCES];
+            sim.economy.ledgers[w].bucket = [1000; economy::RESOURCES];
+        }
+        sim.ai.lobby.team_style = 1;
+        sim.leaders.defeated = vec![false; sim.economy.ledgers.len()];
+        sim.frame = 1000;
+        sim.plunder_on_capture(0, 1, c, 225, true);
+        let got: Vec<i32> = (0..economy::RESOURCES)
+            .map(|g| sim.economy.ledgers[0].bucket[g] - 1000)
+            .collect();
+        let cap = sim.tables.tuning.capital_plunder;
+        let (want, marked) = if plain {
+            (vec![225, 0, 0, 0, 0, 0], false)
+        } else {
+            (vec![cap, cap, cap, 0, cap, cap], true)
+        };
+        assert_eq!(
+            (got, sim.cities.city_tally[1].capital_plundered),
+            (want, marked),
+            "tribe {tribe}, a second capital {second}"
+        );
+    }
+}
+
 /// **A locked-teams game pays a first capital `CAPITAL_PLUNDER_ASSASSIN` per
 /// defeated seat, and team style 3 pays it as a plain city** (item 5239,
 /// `docs/RECGAME.md` §118; row 133 of the twenty-fourth, run2445's 16771:
