@@ -14358,12 +14358,81 @@ ours does — beyond this one game's 250 states.
 held by the mutation that restores the seat-only gate (`[1]` against
 `[19]`).
 
-## 157. Reserved for the next item on the parity track
+## 157. Parity held out, thirtieth: residue 11 on the Huge map with eight seats, on the twenty-ninth's recipe at the runner's fast pace: declared, taken and pinned as found (item 5288)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 166 §4, 188 §3 to §5, 189 §1): the row rule's next at the Huge size, residue 11's eight
+rows, the twelfth battery's (rows 11, 31, …, 151), on `MAP_SIZE` 5 with §151's recipe unchanged: eight seats, the
+lobby's own and item 5100's Huge additions, four teams of two by place (0, 1, 0, 1, 2, 3, 2, 3), to 24,000, its human
+building by `building_rule` and fighting from round 1 (`held_fought::WAR_FROM_START`), the `toggled` kind's toggle a
+pair (`Toggle::Pair`: 10,202, 10,204, 21,602, 21,604). **One change, the runner's and not the recipe's**: every take
+plays at the original's own Very Fast (DECISIONS 189 §1), one take at a time.
+
+**The declaration is item 5288's first commit** (`45a3254c8`), before any file: `held_thirtieth.rs`, the
+twenty-ninth's declared file copied, its toggle-pair test left with the twenty-ninth; `HELD_OUT_THIRTIETH` and
+`THIRTIETH_HUMANS` printed by `RON_HELD_OUT_PRINT=30` and held by
+`the_thirtieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`. **Every row holds two seats of its own** and
+takes all six additions (the first print, the twenty-ninth's seat counts copied, refused row 111 as `2 seats as it
+stands, not 3`); every row builds at 90 by 90 (no New World) and gives the rule a human, none refused. Every row's
+human is tribe 4. By `MAP_STYLE`: rows 11, 71, 91, 111 and 151 Great Lakes (14), rows 31 and 131 Great Sahara (7),
+row 51 East Indies (18). By `STARTING_TECHNOLOGY`: rows 11, 51 and 151 start in the first age (0), rows 71 and 91 in
+2, row 31 in 5, row 111 in 7 and row 131 in 8. Residue 11 has no ninth (row 171 is past `Start:`'s 164 lobbies). The
+battery `THIRTIETH` is `run2493 + k`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row;
+`a_battery_s_rows_are_the_row_rule_s` holds it to residue 11, and the Huge map's next is residue 17. `held_thirtieth`
+joins `TIER1_KEPT_HELD_OUT_MODULES` (DECISIONS 189 §2), and `repin_held.py` finds its rows by run (`REPLAYED`, 2493
+to 2500).
+
+**The war, measured on the drafts** (`the_thirtieth_s_war_is_measured_on_the_drafts`, `RON_WAR_MEASURE`, our walk
+alone): every row fights; 197 marches of 2,308 soldiers, every one with the AI on.
+
+| row | packages | levies | placed | marches (AI on) | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|
+| 11 | 133 | 96 | 5 | 31 (31) | 525, 36 | 5,420 to 23,420 | 24,000 |
+| 31 | 133 | 108 | 2 | 22 (22) | 159, 15 | 2,420 to 16,820 | 12,136 |
+| 51 | 152 | 119 | 1 | 31 (31) | 415, 31 | 2,420 to 23,420 | 24,000 |
+| 71 | 47 | 33 | 3 | 10 (10) | 76, 18 | 2,420 to 9,020 | 9,068 |
+| 91 | 55 | 39 | 3 | 12 (12) | 166, 23 | 2,420 to 9,020 | 9,223 |
+| 111 | 175 | 140 | 2 | 32 (32) | 267, 21 | 2,420 to 21,620 | 17,183 |
+| 131 | 187 | 148 | 2 | 37 (37) | 540, 30 | 1,820 to 23,420 | 24,000 |
+| 151 | 127 | 99 | 5 | 22 (22) | 160, 15 | 4,820 to 21,020 | 24,000 |
+
+Every row but 131 researches The Art of War once; row 131, which starts in the eighth age, researches nothing. Four
+rows end in our walk before 24,000 (31, 71, 91, 111). Rows 31 and 111 march on after it (to 16,820 and 21,620): our
+walk is over and the file's orders are not. The mint (`the_thirtieth_s_files_are_minted`) pins `THIRTIETH_WARS` equal
+to the measure's packages; the carry test holds all eight files, seen red on row 131's count perturbed.
+**Not established**: what the original does with any of it; the table is our walk.
+
+**The takes** (runs 2493 to 2500, `docs/RUNS.md`): each with `RON_CHECKSUMS` and §152's `RON_IGNORE_BROKEN_REPLAY`,
+**one at a time**, at the runner's fast pace (the receipt adds `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, the
+call window closed). On every take the definition set its byte at attach, both sites matching, and skipped no slot.
+Three takes were relaunched by the pool on one Wine page fault (a read of `0x4ECD` at `0x7BF21139`, 5 to 60 s in):
+run2494 three times (fault, a 600 s stall, fault), runs 2499 and 2500 once; each ran clean after. Each take is its
+file's only one (`takes_agree.py --of`). Scored by `held_thirtieth::` and pinned as found:
+
+| run | row | states | whole | first parting, ours then theirs |
+|---|---|---|---|---|
+| 2493 | 11 | 24,001 | 12 | none |
+| 2494 | 31 | 12,136 (closed on 12135) | 1 (walls) | leaders 5785 (2829843072, 1388509030); units, builds, ammo, guys, cities and world 5786; groups 5803; deaths 5805; items 5938; goods 6019 |
+| 2495 | 51 | 24,001 | 12 | none |
+| 2496 | 71 | 9,068 (closed on 9067) | 12 | none |
+| 2497 | 91 | 9,223 (closed on 9222) | 12 | none |
+| 2498 | 111 | 17,788 (closed on 17787) | 1 (walls) | units, ammo, deaths, guys, leaders and world 3415 (3271378563, 656343385); groups 3423; builds 3434; cities 3437; goods 3450; items 4223 |
+| 2499 | 131 | 9,536 (closed on 9535) | 1 (walls) | leaders 3766 (810030384, 2495943940); units, builds, guys and world 4661; ammo 4662; deaths 4683; cities 4684; groups 4686; goods 4733; items 5055 |
+| 2500 | 151 | 24,001 | 12 | none |
+
+**5 of 8 whole, as found**, the twenty-ninth's count. Rows 11, 51 and 151, the three first-age starts, are whole to
+24,000 with 133, 152 and 127 war packages; rows 71 and 91 are whole to the original's close, each over in ours on its
+tick with the human defeated. Row 31 parts on 5,785 (leaders first) and is over in ours on the original's tick
+(12,136), by a team's victory in ours (`ENDS`: won `0xa0`). Row 111 parts on 3,415 and is over in ours on 17,183, before the original's close on
+17,787. Row 131 parts on 3,766 (leaders first) and is not over in ours where the original closes on 9,535. The three
+parted rows are later-age starts (5, 7 and 8), and all three part before the first toggle pair (10,202).
+`GAME_END` (116, 117) → (119, 122); `ENDS` takes runs 2494 and 2496 to 2499; `AS_FOUND_BY_START_AGE` first-age (59,
+84) → (62, 87), later-age (36, 92) → (38, 97). **Not established**: why any of the three parts; no leaf was read.
+
+**The pace, measured** (`tools/gamelog/lanes.py --since 45a3254c8`): run2493 alone at 65.8 frames a second, a whole
+Huge game in 6.1 minutes; runs 2496 to 2498 and 2500 at 42.6 to 59.3. Runs 2494, 2495 and 2499 at 17.2 to 27.2: their
+windows overlap Neon's two- and three-side-by-side measures (`neon-par-2x-*`, `neon-par-3x-*`, 39.2 to 65.9 frames a
+second) on the same pool, and run2495 opened at 0.9 frames a second. Not measured here: a take of this item beside
+another of its own.
 
 ## 158. Row 61 from 8,408: a leader's retry wait answers 0, so its group order degrades (item 5295)
 

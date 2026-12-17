@@ -20563,7 +20563,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 30] = [
+    const ORDINALS: [&str; 31] = [
         "first",
         "second",
         "third",
@@ -20594,6 +20594,7 @@ pub(crate) mod tests {
         "twenty-eighth",
         "twenty-ninth",
         "thirtieth",
+        "thirty-first",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20737,9 +20738,9 @@ pub(crate) mod tests {
     /// twenty-third (item 5212) residue 3, the twenty-fourth (item 5218)
     /// residue 13, the twenty-fifth (item 5230) residue 8, the
     /// twenty-sixth (item 5241) residue 18, the twenty-seventh (item
-    /// 5245) residue 6, the twenty-eighth (item 5256) residue 16 and the
-    /// twenty-ninth (item 5272) residue 1; past it the Huge map's next is
-    /// residue 11.
+    /// 5245) residue 6, the twenty-eighth (item 5256) residue 16, the
+    /// twenty-ninth (item 5272) residue 1 and the thirtieth (item 5288)
+    /// residue 11; past it the Huge map's next is residue 17.
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20767,17 +20768,17 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            29,
-            "the pins below are the thirtieth's; move them with it"
+            30,
+            "the pins below are the thirty-first's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
-            Some(11),
+            Some(17),
             "the Huge map: the eighteenth played residue 12, the nineteenth residue 0, the \
              twentieth residue 10, the twenty-first residue 5, the twenty-second residue 15, \
              the twenty-third residue 3, the twenty-fourth residue 13, the twenty-fifth \
              residue 8, the twenty-sixth residue 18, the twenty-seventh residue 6, the \
-             twenty-eighth residue 16, the twenty-ninth residue 1"
+             twenty-eighth residue 16, the twenty-ninth residue 1, the thirtieth residue 11"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -21046,7 +21047,12 @@ pub(crate) mod tests {
     /// 12166), whole, and 21 (parted on 12003); later-age (35, 89) -> (36,
     /// 92) with row 81 (ended on 5395), whole, and 61 (ended on 10189,
     /// parted on 7377) and 101 (parted on 12628).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(59, 84), (36, 92)];
+    /// Item 5288, the thirtieth: first-age (59, 84) -> (62, 87) with rows
+    /// 11 and 51, whole to 24,000, and 151, whole to 24,000; later-age (36,
+    /// 92) -> (38, 97) with rows 71 (ended on 9067) and 91 (ended on 9222),
+    /// whole, and 31 (parted on 5785), 111 (parted on 3415) and 131 (parted
+    /// on 3766).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(62, 87), (38, 97)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -25511,6 +25517,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_twenty_seventh::TWENTY_SEVENTH,
     &super::held_twenty_eighth::TWENTY_EIGHTH,
     &super::held_twenty_ninth::TWENTY_NINTH,
+    &super::held_thirtieth::THIRTIETH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

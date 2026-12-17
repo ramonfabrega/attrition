@@ -3151,15 +3151,16 @@ class Tier1Gate(unittest.TestCase):
         self.assertEqual(gate.tier1_unclassified(), [])
         closed = {p.split('::')[1] for p in gate.TIER1_CLOSED_HELD_OUT_PREFIXES}
         self.assertEqual(closed & set(gate.TIER1_KEPT_HELD_OUT_MODULES), set())
-        # A module on neither list is named: the thirtieth's, the day it is declared.
+        # A module on neither list is named: the thirty-first's, the day it is declared
+        # (the thirtieth's is kept since item 5288's declaration).
         with tempfile.TemporaryDirectory() as tmp:
             diff = Path(tmp) / 'crates/rondata/src/diff'
             diff.mkdir(parents=True)
-            (diff / 'held_thirtieth.rs').write_text(
-                'fn the_thirtieth_held_out_games_score_as_pinned_row_10() {}\n')
+            (diff / 'held_thirty_first.rs').write_text(
+                'fn the_thirty_first_held_out_games_score_as_pinned_row_17() {}\n')
             (diff / 'held_twentieth.rs').write_text(
                 'fn the_twentieth_held_out_games_score_as_pinned_row_4() {}\n')
-            self.assertEqual(gate.tier1_unclassified(tmp), ['held_thirtieth'])
+            self.assertEqual(gate.tier1_unclassified(tmp), ['held_thirty_first'])
 
     def test_every_core_anchor_names_a_test_in_source(self):
         declared = gate.held_out_score_tests_in_source()
