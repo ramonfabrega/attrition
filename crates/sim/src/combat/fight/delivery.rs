@@ -1453,6 +1453,19 @@ impl Sim {
         self.add_flock(at, None, n);
     }
 
+    /// `Object::take_damage@00652020`'s test before `BuildData +0x60 |= 0x30`
+    /// (`:217`–`:243`), for a foreign blow `by` on building `b`: an attacker
+    /// that is neither a Citizen nor `is(MILITIA)` marks; one that is marks
+    /// only when the cell under `b` is its player's.
+    fn struck_marks_under_attack(&self, b: usize, by: Obj) -> bool {
+        let Obj::Unit(u) = by else { return true };
+        let citizen = matches!(self.units[u].type_index, 0x32 | 0x33);
+        if !citizen && !self.unit_is_index(u, crate::spells::cast::MILITIA) {
+            return true;
+        }
+        self.world.owner_at(self.buildings[b].pos).player() == Some(self.owner_of(by))
+    }
+
     /// `Object::take_damage` on a building (§7.2): the under-attack latch, a
     /// site's lost progress and the building-on-site quadrupling, the city
     /// clamp — a city never dies, it sits at zero — and death through
@@ -1474,9 +1487,19 @@ impl Sim {
             && let Some(by) = by
             && self.owner_of(by) != owner
         {
-            let bd = &mut self.buildings[b];
-            bd.under_attack |= 0x3;
-            bd.hit_frame = Some(frame);
+            // **The latch's peasant arm** (item 5294, `docs/RECGAME.md`
+            // §159; `00652020:217`–`:243`): a Citizen (`is_peasant`, the
+            // type itself 0x32 or 0x33) or a unit that `is(MILITIA 0x42)`
+            // marks the building under attack only from inside its own
+            // territory — the owner byte of the cell under the struck
+            // building is the attacker's player. Every other attacker, a
+            // building among them, marks it. The city's `0xe` below is
+            // written either way.
+            if self.struck_marks_under_attack(b, by) {
+                let bd = &mut self.buildings[b];
+                bd.under_attack |= 0x3;
+                bd.hit_frame = Some(frame);
+            }
             // **`city_flags |= 0xe`** (`Object::take_damage@00652020`, the
             // `orw $0xe, 0x4(%eax)` at `00652561`; `docs/COMBAT.md` §69):
             // under the same `param_5 == 0 && who != param_8` as the latch,
