@@ -210,6 +210,21 @@ impl Sim {
         self.leaders.tribute[x].dip[m] = Diplomacy::default();
     }
 
+    /// **`Leader::action_clear_tributes@006d1690(me, p)`** (item 5326,
+    /// `docs/CLIENT_INPUT.md` §51): both sides' agreement withdrawn, then
+    /// both records' `offers` zeroed (`Diplomacy::clear_offers@0047dfd0`);
+    /// the treaty, the attack requests and the prices stand. The console's
+    /// "tributes withdrawn" line is the interface's.
+    pub fn action_clear_tributes(&mut self, me: Player, p: Player) {
+        let Some((m, x)) = self.deal_pair(me, p) else {
+            return;
+        };
+        self.clear_agree(m, x);
+        self.clear_agree(x, m);
+        self.leaders.tribute[m].dip[x].offers = [0; RESOURCES];
+        self.leaders.tribute[x].dip[m].offers = [0; RESOURCES];
+    }
+
     /// **`Leader::clear_agree@006d1af0(me, p)`**: when `me` has committed
     /// to `p` (`agree == 1`), what the commit moved into `tributes` goes
     /// back to the bucket, per good — first `min(tributes, dows)`, then, for

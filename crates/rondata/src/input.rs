@@ -1737,6 +1737,23 @@ impl Stream {
                 // on, and the stream applies them in order before its tick.
                 done.skip(&it.cmd, "the turn control's, not the simulation's");
             }
+            // **Diplomacy** (item 5326, `docs/CLIENT_INPUT.md` §51): the
+            // nine orders the two diplomacy screens mint (§50.1), each the
+            // `CommandPackage::process_*` body's one call on the order's
+            // own `who`, the leader it names, as the market's.
+            Command::Treaty { .. }
+            | Command::Declare { .. }
+            | Command::ClearTributes { .. }
+            | Command::ClearAll { .. }
+            | Command::Accept { .. }
+            | Command::Reject { .. }
+            | Command::Tribute { .. }
+            | Command::DemandTribute { .. }
+            | Command::ProposeAttack { .. } => {
+                if let Err(why) = diplomacy(&it.cmd, built) {
+                    done.skip(&it.cmd, why);
+                }
+            }
             _ => done.skip(&it.cmd, "not mapped"),
         }
     }
@@ -1871,6 +1888,114 @@ impl Stream {
     }
 }
 
+/// **A diplomacy order on the simulation** (item 5326,
+/// `docs/CLIENT_INPUT.md` §51): each `CommandPackage::process_*` body's
+/// one `Leader` call, on `leaders[who]` with `whom` its partner.
+///
+/// - `treaty` (`process_treaty@009473c0`): `action_treaty(whom, treaty)`.
+/// - `declare` (`process_declare@009472b0`): `action_declare(whom, treaty,
+///   0, 0)`.
+/// - `clear_tributes` (`process_clear_tributes@009471b0`):
+///   `action_clear_tributes(whom)`.
+/// - `clear_all` (`process_clear_all@009470b0`): `action_clear_all(whom)`.
+/// - `accept` (`process_accept@00946fb0`): `action_respond(whom, 1)`.
+/// - `reject` (`process_reject@00946e90`): `action_respond(whom, 0)` when
+///   `who`'s record of `whom` is committed (`dip[whom].agree == 1`), the
+///   commitment withdrawn; `action_respond(whom, 2)` otherwise, the
+///   proposal refused.
+/// - `tribute` (`process_tribute@00946d70`): `action_offer(whom, good,
+///   amount)`.
+/// - `demand_tribute` (`process_demand_tribute@00946c50`):
+///   `action_offer(whom, good, -amount)`.
+/// - `propose_attack` (`process_propose_attack@00946b30`):
+///   `action_attack(whom, whose, onoff)`.
+///
+/// The original indexes `leaders.list` with the order's `who` unchecked; a
+/// leader or a good out of range is refused here rather than read.
+fn diplomacy(cmd: &Command, built: &mut Built) -> Result<(), &'static str> {
+    let pair = |who: i32, whom: i32| -> Result<(sim::Player, sim::Player), &'static str> {
+        let n = built.sim.leaders.tribute.len();
+        match (usize::try_from(who), usize::try_from(whom)) {
+            (Ok(a), Ok(b)) if a < n && b < n => Ok((a as sim::Player, b as sim::Player)),
+            _ => Err("the leader is out of range"),
+        }
+    };
+    let good = |g: i32| {
+        usize::try_from(g)
+            .ok()
+            .and_then(|g| sim::economy::Resource::ALL.get(g).copied())
+            .ok_or("the good is out of range")
+    };
+    match *cmd {
+        Command::Treaty { who, whom, treaty } => {
+            let (me, p) = pair(who, whom)?;
+            built.sim.command().action_treaty(me, p, treaty);
+        }
+        Command::Declare { who, whom, treaty } => {
+            let (me, p) = pair(who, whom)?;
+            built
+                .sim
+                .command()
+                .action_declare(me, p, treaty, false, false);
+        }
+        Command::ClearTributes { who, whom } => {
+            let (me, p) = pair(who, whom)?;
+            built.sim.command().action_clear_tributes(me, p);
+        }
+        Command::ClearAll { who, whom } => {
+            let (me, p) = pair(who, whom)?;
+            built.sim.command().action_clear_all(me, p);
+        }
+        Command::Accept { who, whom } => {
+            let (me, p) = pair(who, whom)?;
+            built.sim.command().action_respond(me, p, 1);
+        }
+        Command::Reject { who, whom } => {
+            let (me, p) = pair(who, whom)?;
+            let committed = built.sim.leaders.tribute[me as usize]
+                .dip
+                .get(p as usize)
+                .is_some_and(|d| d.agree == 1);
+            let code = if committed { 0 } else { 2 };
+            built.sim.command().action_respond(me, p, code);
+        }
+        Command::Tribute {
+            who,
+            whom,
+            good: g,
+            amount,
+        } => {
+            let (me, p) = pair(who, whom)?;
+            let r = good(g)?;
+            built.sim.command().action_offer(me, p, r, amount);
+        }
+        Command::DemandTribute {
+            who,
+            whom,
+            good: g,
+            amount,
+        } => {
+            let (me, p) = pair(who, whom)?;
+            let r = good(g)?;
+            built
+                .sim
+                .command()
+                .action_offer(me, p, r, amount.wrapping_neg());
+        }
+        Command::ProposeAttack {
+            who,
+            whom,
+            whose,
+            onoff,
+        } => {
+            let (me, p) = pair(who, whom)?;
+            built.sim.command().action_attack(me, p, whose, onoff);
+        }
+        _ => return Err("not a diplomacy order"),
+    }
+    Ok(())
+}
+
 /// **The order kinds the recordings on disk carry** (item 4249,
 /// `docs/CLIENT_INPUT.md` §11): every [`is_input`] command of every
 /// recording `recgame`'s corpus reads (the bottle's 49 and the 2017 sample),
@@ -1958,6 +2083,171 @@ mod tests {
             unit_tree: vec![],
             staged: None,
         }
+    }
+
+    /// **The nine diplomacy orders, minted and pumped, move the leaders'
+    /// records as the diplomacy take's lines do** (item 5326,
+    /// `docs/CLIENT_INPUT.md` §51): each order a window mints (§50.1's
+    /// table) is pushed through [`Stream::pump_empty`] on one fixture, and
+    /// the same `CommandPackage::process_*` call is made straight on a
+    /// twin, as `diff::diplomacy_take` stages the dump's lines (declare,
+    /// treaty, accept, propose_attack and tribute) and as the original's
+    /// other four bodies read (demand_tribute the offer negated, reject
+    /// code 0 on a committed record and 2 otherwise, clear_tributes,
+    /// clear_all). After every order the two sides' leaders and purses are
+    /// equal and the twin's moved: an arm the stream lacks leaves its side
+    /// behind.
+    #[test]
+    fn minted_diplomacy_moves_the_leaders_as_the_take_does() {
+        use crate::commands::Command as C;
+        use sim::economy::Resource;
+        // who=0 the console's human, who=1 and who=2 computers, all at
+        // peace, team style 0, each with 5000 of every good.
+        let mut base = sim::Sim::new(sim::Tuning::RON, sim::World::new(2, 2), 3);
+        base.cities.nation[0].human = true;
+        base.ai.lobby.team_style = 0;
+        base.ai.lobby.difficulty = 0;
+        base.ai.lobby.rush_rules = 0;
+        for (l, h) in base
+            .economy
+            .ledgers
+            .iter_mut()
+            .zip(base.economy.holdings.iter_mut())
+        {
+            l.bucket = [5_000; 6];
+            h.available = [true; 6];
+        }
+        for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+            base.set_diplo(a, b, 1);
+        }
+        base.frame = 5_000;
+        let food = Resource::Food.index() as i32;
+        let wood = Resource::Timber.index() as i32;
+        // The take's mapping (`diplomacy_take::stage`'s match) and the
+        // original's bodies for the four the take never met.
+        let take = |s: &mut sim::Sim, cmd: &C| {
+            let reject = match *cmd {
+                C::Reject { who, whom } => {
+                    if s.leaders.tribute[who as usize].dip[whom as usize].agree == 1 {
+                        0
+                    } else {
+                        2
+                    }
+                }
+                _ => 0,
+            };
+            let mut c = s.command();
+            match *cmd {
+                C::Declare { who, whom, treaty } => {
+                    c.action_declare(who as u8, whom as u8, treaty, false, false)
+                }
+                C::Treaty { who, whom, treaty } => c.action_treaty(who as u8, whom as u8, treaty),
+                C::Accept { who, whom } => c.action_respond(who as u8, whom as u8, 1),
+                C::ProposeAttack {
+                    who,
+                    whom,
+                    whose,
+                    onoff,
+                } => c.action_attack(who as u8, whom as u8, whose, onoff),
+                C::Tribute {
+                    who,
+                    whom,
+                    good,
+                    amount,
+                } => c.action_offer(who as u8, whom as u8, Resource::ALL[good as usize], amount),
+                C::DemandTribute {
+                    who,
+                    whom,
+                    good,
+                    amount,
+                } => c.action_offer(who as u8, whom as u8, Resource::ALL[good as usize], -amount),
+                C::Reject { who, whom } => c.action_respond(who as u8, whom as u8, reject),
+                C::ClearTributes { who, whom } => c.action_clear_tributes(who as u8, whom as u8),
+                C::ClearAll { who, whom } => c.action_clear_all(who as u8, whom as u8),
+                ref other => panic!("not a diplomacy order: {other:?}"),
+            }
+        };
+        let orders = [
+            // run1575's shape: war declared, peace asked and accepted.
+            C::Declare {
+                who: 0,
+                whom: 1,
+                treaty: 0,
+            },
+            C::Treaty {
+                who: 0,
+                whom: 1,
+                treaty: 1,
+            },
+            C::Accept { who: 0, whom: 1 },
+            // The goods and the attack on the third seat.
+            C::Tribute {
+                who: 0,
+                whom: 2,
+                good: food,
+                amount: 100,
+            },
+            C::DemandTribute {
+                who: 0,
+                whom: 2,
+                good: wood,
+                amount: 50,
+            },
+            C::ProposeAttack {
+                who: 0,
+                whom: 2,
+                whose: 1,
+                onoff: 1,
+            },
+            C::Accept { who: 0, whom: 2 },
+            // A committed record withdrawn (code 0), then refused (code 2).
+            C::Reject { who: 0, whom: 2 },
+            C::Tribute {
+                who: 0,
+                whom: 2,
+                good: food,
+                amount: 100,
+            },
+            C::Reject { who: 0, whom: 2 },
+            C::Tribute {
+                who: 0,
+                whom: 2,
+                good: food,
+                amount: 100,
+            },
+            C::ClearTributes { who: 0, whom: 2 },
+            C::Treaty {
+                who: 0,
+                whom: 2,
+                treaty: 2,
+            },
+            C::ClearAll { who: 0, whom: 2 },
+        ];
+        let records = |s: &sim::Sim| format!("{:?} {:?}", s.leaders, s.economy.ledgers);
+        let mut twin = base.clone();
+        let mut built = bare_built(base);
+        let mut stream = Stream::pump_empty();
+        for (k, cmd) in orders.iter().enumerate() {
+            let frame = k as i32 + 1;
+            let before = records(&twin);
+            take(&mut twin, cmd);
+            assert_ne!(records(&twin), before, "{cmd:?} moves the twin");
+            stream.push(&(frame, 0, vec![cmd.clone()]));
+            let done = stream.apply(frame, &mut built);
+            assert!(done.skipped.is_empty(), "{cmd:?}: {:?}", done.skipped);
+            assert_eq!(records(&built.sim), records(&twin), "{cmd:?}");
+        }
+        // The records the orders wrote, read once: war declared on who=1,
+        // the peace asked and committed, its answer waiting on who=1's next
+        // `Leader::diplomacy` pass (a tick, which no order here runs); and
+        // who=2's record cleared by the last order.
+        assert!(twin.is_enemy(0, 1));
+        let asked = twin.leaders.tribute[0].dip[1];
+        assert_eq!((asked.treaty, asked.agree), (1, 1));
+        assert_eq!(
+            twin.leaders.tribute[0].dip[2],
+            sim::leaders::tribute::Diplomacy::default()
+        );
     }
 
     /// `Group::add@00714350`'s first-kind gate (item 4880, the ledger's

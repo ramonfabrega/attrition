@@ -270,11 +270,22 @@ impl Sim {
         // at 732 (before items 4746 and 4906 made an army's slot one
         // record); here the army's own list must be the push's, as the
         // `Pushed` arm above asks of its entry.
+        //
+        // **Of two armies on the slot, the record is the one
+        // [`Self::pool_army`] answers** (item 5323, `docs/RECGAME.md` §174):
+        // an unlinked army still lists the unit a linked army's push took
+        // the record from, and the push's `order_num`, `(ox, oy)` and
+        // `facing` land on that one record.
+        let armies = &self.ai.armies[g.who as usize].list;
+        let holds = |i: usize| {
+            let a = &armies[i];
+            a.valid && a.group.pool == Some(pool) && a.units == g.list
+        };
         if pool == last
-            && let Some(i) = self.ai.armies[g.who as usize]
-                .list
-                .iter()
-                .position(|a| a.valid && a.group.pool == Some(pool) && a.units == g.list)
+            && let Some(i) = self
+                .pool_army(g.who, pool)
+                .filter(|&i| holds(i))
+                .or_else(|| (0..armies.len()).find(|&i| holds(i)))
         {
             g.army = Some(i);
             g.pushed = None;
@@ -1166,6 +1177,15 @@ impl Sim {
                 .enumerate()
                 .filter(|(_, p)| p.who == who && p.state.pool == Some(s))
         };
+        // **Of two armies on the index that both list `u`, the record is
+        // the one [`Self::pool_army`] answers** (item 5323,
+        // `docs/RECGAME.md` §174): the index has one record, and a linked
+        // army's push took it from the unlinked one still listing it.
+        if let Some(a) = self.pool_army(who, s)
+            && self.ai.armies[w].list[a].units.contains(&u)
+        {
+            return Some(Seat::Army(who, a));
+        }
         if let Some((a, _)) = armies().find(|(_, a)| a.units.contains(&u)) {
             return Some(Seat::Army(who, a));
         }

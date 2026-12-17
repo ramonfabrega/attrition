@@ -5957,9 +5957,9 @@ The leader-level actions exist and are diff-backed by the diplomacy takes, which
 4206, 4298): `Sim::action_declare` (`leaders/declare.rs`), `Sim::action_treaty` and `Sim::action_attack`
 (`leaders/diplomacy/offers.rs`), `Sim::action_offer`, `Sim::action_clear_all` and `Sim::action_respond`
 (`leaders/tribute.rs`). `action_treaty(me, p, w)` writes `w` into both leaders' records and withdraws both
-agreements; `action_attack(me, p, whose, onoff)` writes `onoff` into both records' `attacks[whose]`. Which code
+agreements; `action_attack(me, p, whose, onoff)` writes `onoff` into both records' `attacks[whose]`. ~~Which code
 `process_reject` hands `action_respond`, and whether `demand_tribute` is `action_offer` with a negative amount as
-`command.rs`' note says, are not re-read here.
+`command.rs`' note says, are not re-read here.~~ Both read at item 5326 (§51.1).
 
 **The order stream does not reach them.** `rondata::input::Stream::one`, the turn pump `FreeRunner::issue`
 feeds, has no arm for any of the nine: each falls to `done.skip(…, "not mapped")`. So an order the window minted
@@ -5993,16 +5993,83 @@ declaration (`afford_dow`) are named here and not read.
 
 One reading at the address, no diff. The order codes and payloads are checked twice (the issuers and ours'
 decoder agree); the screens' routing is one reading of their handlers. Not established: the popup's yes to
-`OPTION_DECLARE` (inferred), `afford_dow`'s cost, `process_reject`'s code to `action_respond`, the help and
+`OPTION_DECLARE` (inferred), `afford_dow`'s cost, ~~`process_reject`'s code to `action_respond`~~ (§51.1), the help and
 feedback text, and whether a computer answers within the frame or on its next `Leader::diplomacy` pass in the
 window (the offers arm's note says the latter for an accept).
 
-## 51. Reserved for the next item on the client track
+## 51. Peace, war and alliance in the order stream (item 5326, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§50.4's step 1: the nine diplomacy orders are taken by ours' order stream. No window yet, no score moved.
+
+### 51.1 The arms
+
+`rondata::input::Stream::one` hands each of the nine to `input::diplomacy`, which makes the one `Leader` call
+the original's `CommandPackage::process_*` body makes, on `leaders[who]` (the order's own `who`, as the market's
+orders, not the package's slot) with `whom` its partner. Each body was read at its address for this item:
+
+| order | body | call |
+|---|---|---|
+| treaty | `process_treaty@009473c0` | `action_treaty(whom, treaty)` |
+| declare | `process_declare@009472b0` | `action_declare(whom, treaty, 0, 0)` |
+| clear_tributes | `process_clear_tributes@009471b0` | `action_clear_tributes(whom)` |
+| clear_all | `process_clear_all@009470b0` | `action_clear_all(whom)` |
+| accept | `process_accept@00946fb0` | `action_respond(whom, 1)` |
+| reject | `process_reject@00946e90` | `action_respond(whom, 0)` when `dip[whom].agree == 1`, else `action_respond(whom, 2)` |
+| tribute | `process_tribute@00946d70` | `action_offer(whom, good, amount)` |
+| demand_tribute | `process_demand_tribute@00946c50` | `action_offer(whom, good, -amount)` |
+| propose_attack | `process_propose_attack@00946b30` | `action_attack(whom, whose, onoff)` |
+
+This settles two of §50.5's open points: **reject's code** is 0 (the commitment withdrawn) on a record `who` has
+committed and 2 (refused, both records cleared) otherwise, the test at `+0x692c + whom·0x5c`, which the type
+record names `LeaderData::dip[whom].agree`; and **demand_tribute is `action_offer` with the amount negated**, as
+`command.rs`' note said. The original indexes `leaders.list` unchecked; ours refuses a leader or a good out of
+range and counts the order skipped.
+
+**`Leader::action_clear_tributes@006d1690` is new to the sim** (`Sim::action_clear_tributes`,
+`leaders/tribute.rs`): both sides' `clear_agree`, then `Diplomacy::clear_offers@0047dfd0` on both records, which
+zeroes `offers[6]` and nothing else. The treaty, the attack requests and `dows` stand; that is where it parts from
+`action_clear_all`. Its console line ("tributes withdrawn", when any offer stood) is the interface's. The command
+door (`sim::command`) gained `action_clear_all` and `action_clear_tributes`; the other five were on it already.
+**This is a `crates/sim` change.**
+
+### 51.2 The test, and its red
+
+`input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does`: fourteen orders, all nine kinds, on a
+three-seat fixture at peace. Each is pushed through `Stream::pump_empty` (the client's pump), and the same call is
+made straight on a twin as `diff::diplomacy_take` stages the dump's lines (declare, treaty, accept, propose_attack,
+tribute) and as the bodies above read (the other four). After each order the two sides' `LeadersState` and purses
+are equal, the twin's moved, and the stream skipped nothing. The sequence opens on run1575's shape (war declared,
+peace asked, accepted) and closes with who=2's record cleared. Two mutations, each red at its own order: the
+accept arm removed (red at `Accept { who: 0, whom: 1 }`) and the reject's code fixed at 2 (red at
+`Reject { who: 0, whom: 2 }`). `leaders::tribute::tests::clearing_tributes_keeps_the_treaty_and_the_attacks` holds
+the new sim function on its own.
+
+**What this test is and is not.** It compares the stream to the take's own mapping, which is diff-backed for
+declare, treaty, accept, propose_attack and tribute (the diplomacy takes, items 4159, 4206, 4298). For
+demand_tribute, reject, clear_tributes and clear_all no dump has a line, so those four rest on this item's one
+reading of their bodies.
+
+### 51.3 What the disk carries
+
+`KINDS_ON_DISK` stays as it is. It is a census of the recordings on disk, and none carries a diplomacy order
+(§50.3); a kind is added there only when a recording carrying it is filed.
+
+### 51.4 What step 2 (the window) needs
+
+From `main.rs`, after 5312's landing: a screen per other leader that mints §50.1's orders through
+`FreeRunner::issue`. The orders are built with `who` set to the console's own leader, as the stream reads `who`
+from the order. War and peace come from the overview's declare (`declare`, `treaty` 0 from peace and 1 from an
+alliance, behind `do_declare_war`'s refusals, §50.1). Peace and alliance come from the negotiation screen's treaty
+(`treaty` 1 or 2, −1 to withdraw), and an offer is answered by accept or reject. The tribute buttons offer 100
+a click, 500 with shift held, and the whole stock with alt (`IFaceDiploNeg::on_button_clicked`, item 4298). A
+computer's answer arrives on its next `Leader::diplomacy` pass, so the screen shows the outcome on a later tick,
+not on the click. P26's cell moves at step 3, the file and its playback.
+
+### 51.5 Confidence, and what is not established
+
+The nine calls are one reading each at the address. The table's mapping is checked against the take's for five
+of them, and those five are diff-backed. Not established: a diff of demand_tribute, reject, clear_tributes or
+clear_all against a dump that prints them (no capture has one), and `action_clear_tributes`'s console line.
 
 ## 52. Reserved for the next item on the client track
 

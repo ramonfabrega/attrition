@@ -1466,17 +1466,24 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 10979 onto the slot army 8 still names) is open on 10982 and takes
         // the second of three pushes. Groups 10983 -> 11912; the first
         // parting 10983 -> 11912 (groups).
+        // Item 5323 (`docs/RECGAME.md` §174): of two armies on one pool
+        // slot, the record is the linked one `pool_army` answers. Who 2's
+        // `2/62` is listed by army 8 (unlinked) and army 9 (its push of
+        // 11910) on slot 0, record 128; the sea strike's equal push on 11911
+        // and the leader's facing toggle land on army 9's record, `order_num`
+        // 2 at (29976, 38232). Groups 11912 -> 11965; the first parting
+        // 11912 -> 11965 (builds, groups, units).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                11965, 11977, 24001, 11966, 11972, 11912, 11966, 11972, 11986, 15914, 12131, 11969,
+                11965, 11977, 24001, 11966, 11972, 11965, 11966, 11972, 11986, 15914, 12131, 11969,
             ],
             first: &[
                 ("units", (11965, Some(3873077912), 3865400991)),
                 ("builds", (11965, Some(19410334), 4015140255)),
                 ("ammo", (11966, Some(612017773), 3299190255)),
                 ("deaths", (11972, Some(804532114), 1177563027)),
-                ("groups", (11912, Some(1505343484), 1779283869)),
+                ("groups", (11965, Some(2806200779), 2638755392)),
                 ("guys", (11966, Some(1573987711), 91366738)),
                 ("leaders", (11968, Some(1206917671), 984160809)),
                 ("cities", (11986, Some(576498978), 1606659365)),
