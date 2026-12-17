@@ -14608,7 +14608,8 @@ dropped ("tribe 23, a second capital false").
 
 **The score.** Row 131 of the thirtieth moves from 3,766 to **whole**:
 twelve lines agree on all 9,536 states of run2499, to the original's
-close on 9,535.
+close on 9,535. Ours is over on its tick, 9,536, with the human defeated
+(`GAME_END` (120, 122) -> (121, 122)). The thirtieth joins `SPENT`.
 
 **What is not established.** `find_capital`'s second loop, another
 leader's former capital of the loser's, writes that leader and so never
