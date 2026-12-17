@@ -571,14 +571,19 @@ mod tests {
                 assert_eq!(page.row_at_line(room, 0), None);
                 assert_eq!(page.row_at_line(room, 1), None);
                 assert_eq!(page.row_at_line(room, room.min(rows.len()) + 2), None);
-                for line in 2..room.min(rows.len()) + 2 {
+                for (line, drawn) in lines
+                    .iter()
+                    .enumerate()
+                    .take(room.min(rows.len()) + 2)
+                    .skip(2)
+                {
                     let row = page.row_at_line(room, line).expect("a row line");
                     assert!(
-                        lines[line].ends_with(&page.text(rows[row])),
+                        drawn.ends_with(&page.text(rows[row])),
                         "room {room}, cursor {cursor}: line {line} draws {:?}, the click took row {row}",
-                        lines[line]
+                        drawn
                     );
-                    assert_eq!(lines[line].starts_with("> "), row == cursor);
+                    assert_eq!(drawn.starts_with("> "), row == cursor);
                 }
             }
         }

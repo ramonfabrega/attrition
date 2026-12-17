@@ -1338,7 +1338,10 @@ mod tests {
     /// The rectangles a painter holds, in pixels, with their colours: a
     /// `rect` is six vertices, its first the top-left and its fifth the
     /// bottom-right.
-    fn quads(p: &Painter, size: (i32, i32)) -> Vec<((i32, i32, i32, i32), [f32; 3])> {
+    /// A painted rectangle in pixels, `(x0, y0, x1, y1)`, and its colour.
+    type Quad = ((i32, i32, i32, i32), [f32; 3]);
+
+    fn quads(p: &Painter, size: (i32, i32)) -> Vec<Quad> {
         let px = |v: [f32; 3]| {
             (
                 ((v[0] + 1.0) / 2.0 * size.0 as f32).round() as i32,
