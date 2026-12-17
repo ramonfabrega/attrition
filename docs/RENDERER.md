@@ -8234,7 +8234,8 @@ On the capital each earlier entry on F, W, M or A is a unit's (−3, −5,
 −6) or a Library's (W, 184). So A on the capital is the gather-all, not
 the menu's `A` row. `Input::keymapped` is that walk over these seven
 (`input::KEYMAP_DEFAULTS`, Delete `input::DELETE`), ahead of the menu's
-keys. Q quits only with no building selected. Where
+keys. ~~Q quits only with no building selected.~~ Q quits nothing since
+item 5298; the quit is ctrl Q (`docs/CLIENT_INPUT.md` §40.2). Where
 the bar's cells are laid, `hud::keyed_boxes` takes the four gathers,
 `DISBAND`, `STANCE`, `INFINITE` and the market's row off. With no art
 (a script's layer) they stand. On run1814b's 3295 each key mints what its
