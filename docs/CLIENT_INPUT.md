@@ -5312,9 +5312,9 @@ line (red with the arm's Escape clearing the selection).
   `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every
   pick still read the frame's own scene (item 5296; `docs/PLAY.md` P8 and P9, the tests in `driven`).
 - `--headless` still steps once a drawn frame. It is a measurement of the frame, not a game.
-- Home on an empty selection takes the camera to the capital (`playfeel::capital_pos`, `docs/PLAY.md` P19), where
-  the original's `_ALL_CURRENT` selects nothing; the original's way to the city is `_CYCLE_VILLAGE` on C, still
-  ours. `speed_set`'s red message and `S_GAME_SPEED_CHANGE` are not drawn or played; the window prints `SPEED n`
+- ~~Home on an empty selection takes the camera to the capital~~: since item 5309 it selects nothing, as the
+  original's `_ALL_CURRENT`; the way to the city is `_CYCLE_VILLAGE` on C (§43, `docs/PLAY.md` P19).
+  `speed_set`'s red message and `S_GAME_SPEED_CHANGE` are not drawn or played; the window prints `SPEED n`
   (item 5299).
 
 ### 40.4 Confidence, and what is not established
@@ -5387,6 +5387,7 @@ when it is the console's own and an active build, else after index 2000, so with
 building looked at is 2001 and 2000 is the last. It takes an object active (`+0x8 & 1`), passing two virtual
 checks (`+0x20`, `+0x4c`, not named here) and of the type; a Library, Market or Temple must also stand in a city of
 the console's own. The press plays `S_CONTROL_GROUP_ACTIVATED`, and pings the building when the camera is zoomed in.
+Built for every type but the University's in item 5309 (§43).
 
 ### 41.3 What the window does now
 
@@ -5394,9 +5395,8 @@ the console's own. The press plays `S_CONTROL_GROUP_ACTIVATED`, and pings the bu
   `village` building), The Art of War at a Library, the Slingers at a Barracks, each a `queue_up` of the same bytes
   the scripts carry. On a building not of its type the key mints nothing. W on a city stays the gather of wood. The
   scripts' presses moved with the keys. The menu's buttons show the same rows under the new keys.
-- **C, A and S train nothing**: C and S wait for their cycles (41.2), which put the camera on a building and are
-  the window's to wire. Home keeps the capital on an empty selection until the landing that answers
-  `_CYCLE_VILLAGE` (DECISIONS 191 §4).
+- **C, A and S train nothing**: A is nothing of ours; ~~C and S wait for their cycles~~ C and S are their cycles
+  since item 5309 (§43), and Home on an empty selection selects nothing from the same landing (DECISIONS 191 §4).
 - Held by `input::tests::the_original_s_train_keys_are_typed` and `play::keys::the_original_s_keys_are_answered_k_of_m`
   (24 of 416, `TRAIN_ENTRIES` 273, 184 and 283).
 
@@ -5444,6 +5444,96 @@ an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look
 **Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
 Mill), a building selection's gather arm, one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
 the counts read the executable's bytes, not a played pointer.
+
+## 43. The building cycles, and Home on nothing (item 5309)
+
+Parked 5307a: the building cycles waited on the window. This section builds ten of the eleven, their ctrl and
+shift twins, and moves P19's way to the city from Home to C (DECISIONS 191 §4).
+
+### 43.1 The entries
+
+`KeyMap::keymap_options` (a `short[2]` per entry: the option and its param) and `default_dependent` (a byte flag)
+read off the executable beside the three tables §41.1 names. `KeyMap::close@007d5de0` sets a flagged entry's
+`dependent` to the last entry before it that is not flagged, and `lookup` matches the two keys or'd, so a twin's
+key is `0x20000` or `0x10000` on the plain entry's.
+
+| key | plain (101) | ctrl twin | shift twin (109) | type |
+|---|---|---|---|---|
+| C | 222 | 223 (116) | 224 | 414, the city |
+| L | 225 | 226 (116) | 227 | 435, the Library |
+| N | 228 | 229 (116) | 230 | 436, the Market |
+| K | 231 | 232 (116) | 233 | 427, the Barracks |
+| S | 234 | 235 (116) | 236 | 428, the Stable |
+| O | 237 | 238 (116) | 239 | 430, the Siege Factory |
+| D | 240 | 241 (116) | 242 | 432, the Dock |
+| I | 243 | 244 (116) | 245 | 447, the Airbase |
+| X | 246 | 247 (116) | 248 | 520, the Silo |
+| `[` | 445 | 446 (101) | none (447 is unbound, 101 on 437) | 438, the Senate |
+| U | 249 | 250 (116) | 251 | 420, the University: not built |
+
+All are for any selection (`default_types` −1). `Options::exec@007188c0` calls `do_cycle_buildtype(type, 0, !ctrl,
+shift)` for 101, `(type, 0, 0, 1)` for 109 and `(type, 0, 0, 0)` for 116, ctrl and shift read with `GetKeyState`.
+The third argument is read only when the fourth is set, and then only on the branch that never moves the camera,
+so the ctrl twin does what the plain press does; it differs only in its option, which `get_cycle_level` compares.
+
+### 43.2 The walk, read
+
+`do_cycle_buildtype@0071f440` (§41.2), for a type other than the University's (`0x1a4` goes to
+`do_cycle_university@0071ede0`):
+
+- **The start**: the selection's leader (its first member for buildings, `find_leader` for units) when the group
+  is the console's own and the leader is `ObjectData::is_active_build@0046fb40`: active (`+0x8 & 1`), vslot `+0x20`
+  (on a building `Buffer::is_pending_load`, folded; on a unit `Window::get_button`, folded: a unit is never an
+  active build) and vslot `+0x4c`, on a building `WallData::is_active`, finished. Else index 2000.
+- **The order**: indices `(start − 3999 + k) mod (n − 2000) + 2000` for `k` from 2000 to `n − 1`: the one after
+  the start first, wrapping, the start itself last. With no start the first is 2001 and 2000 is last.
+- **A member**: `is_active_build` again, then the type (vslot `+0xb8` of the type data, or a `Build`'s own at
+  `+0x60`), then a Library, Market or Temple (`0x1b3` to `0x1b5`) in a city (`+0x72 ≥ 0`) only if that city is the
+  console's own (`+0x5f`).
+- **Level 1** (`param_4` 0, `get_cycle_level` 1): clear, add the first member, no camera. **Level 2**: the same,
+  and `Camera::set_loc` to the group's place. **Level 3 and on, or the shift twin**: clear, then add every member
+  in the walk's order. A level 1 or 2 that finds no member leaves the selection as it was; the shift's clear stands.
+
+### 43.3 What the window does now
+
+- **C, L, N, K, S, O, D, I, X and `[`**, in any selection, with ctrl or alone, step the level
+  (`playfeel::CycleClock`: under 400 ms after the last press of the same option and type, one more; else 1) and run
+  `playfeel::cycle_buildtype`: the player's own finished, living buildings of the type (`input::is_of_type`, the
+  city any `village` building) by index from 2000, after the selection's first member when it is one of them, and
+  the camera on the one taken at level 2. With shift, every one (`Every`), cut at the group's cap. The press drops
+  the placement in hand and marks the selection a building's. The keys reach the window before the input layer, so
+  in no selection does C, S or any cycle key reach `Event::Key`; none of the layer's keys is one of them.
+- **Home on an empty selection selects nothing**, as the original's (DECISIONS 191 §4). `playfeel::capital_pos` is
+  gone. **P19's second half is C**: `playfeel::tests::a_busy_citizen_is_skipped_and_home_finds_the_city` presses C
+  twice and asserts the city selected, then the camera on it. Its name still says Home: the row's cell is the
+  driver's to rename.
+- **P21: 53 of 416** (`the_original_s_keys_are_answered_k_of_m`, `play::keys::CYCLE_ENTRIES`): the 29 entries
+  above, each checked against the executable for its resolved key, its selection kind (−1) and its option and
+  type (`keymap_options`). The lister now resolves dependents (`resolve_dependents`); no entry counted before is a
+  dependent, and no dependent is unbound, so `M` stays 416.
+- Held by `playfeel::tests::the_building_cycles_walk_as_the_original_s` (the start, the wrap, 2001 first, the
+  unfinished, dead and foreign skipped, `Every`, the levels).
+
+### 43.4 Ours, not the original's
+
+- No sound (`S_CONTROL_GROUP_ACTIVATED`, `S_SELECT`) and no ping: `audio.rs` is not this lane's.
+- Ctrl and shift together is nothing here; in the original no entry is keyed `0x30000` on these keys, and what
+  `lookup` then answers is not read.
+- The level's clock is the window's own milliseconds (`epoch`), not `timeGetTime`; the 400 ms is the original's.
+- The camera goes to the building's own point. The original's is `GroupData::get_loc` of a group of one, not read
+  further.
+
+### 43.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 29 entries' keys, kinds, options and types, read by the test.
+- **One reading**: the walk, the levels and the twins' arguments (`exec`, `do_cycle_buildtype`, `get_cycle_level`).
+  No score but P21's count and P19's half rests on them.
+- **Not established**: the type check's vslot (`+0xb8`) against a graft or a city's size: ours takes the type's
+  index, and the city by `village`, as `holds_type` does. The Library, Market and Temple's own-city check: not
+  built, since our scene does not carry a building's city; a building of one's own in another's city is the case
+  it would answer. The University's cycle, which orders by scholars (`do_cycle_university`, 5309a). Whether the
+  group's cap cuts `Every` where ours does.
+- **Not played**: no capture presses a cycle key.
 
 ## 44. The gatherers' resource cursors (item 5310)
 
