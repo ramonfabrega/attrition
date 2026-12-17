@@ -14,9 +14,15 @@
 //! (`KeyMap::get_key_string@007d5430`), `0x20000` ctrl and `0x40000` alt.
 //! An entry is **bound** when its default key is positive; the original
 //! binds `M` of its entries, and the client answers `K` of those with the
-//! original's key: [`ORIGINAL_KEYS`].
+//! original's key: [`ORIGINAL_KEYS`]. A `dependent` entry (the fourth
+//! table, `default_dependent`, a byte flag) takes the key of the last entry
+//! before it that is not one or'd into its own: `KeyMap::close` sets its
+//! `dependent` to that entry, and `KeyMap::lookup@007d4780` matches the two
+//! keys or'd (item 5309: a cycle's ctrl twin is `0x20000` on the plain
+//! entry's key).
 
 use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
+use crate::playfeel::{CYCLE_KEYS, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM};
 
 /// The `KEYMAP_OPTION_*` enum's entries: each static table's length
 /// (item 4868, `docs/RENDERER.md` §6.28).
@@ -28,7 +34,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (24, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (53, 416);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -41,6 +47,27 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// `_LIBRARY_MILITARY` (W, The Art of War) and `_ARMORY_LIGHT` (G, the
 /// Barracks' Slingers).
 pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
+
+/// The building cycles' entries the window answers (item 5309,
+/// `docs/CLIENT_INPUT.md` §43), in [`CYCLE_KEYS`]' order: `(plain, ctrl,
+/// shift)`, the plain `KEYMAP_OPTION_CYCLE_*` (option 101), its `_NOZOOM`
+/// twin (116) and its `_ALL` twin (109). The Senate's ctrl twin is 446,
+/// option 101; it has no shift twin (447 is unbound).
+pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 10] = [
+    (222, 223, Some(224)),
+    (225, 226, Some(227)),
+    (228, 229, Some(230)),
+    (231, 232, Some(233)),
+    (234, 235, Some(236)),
+    (237, 238, Some(239)),
+    (240, 241, Some(242)),
+    (243, 244, Some(245)),
+    (246, 247, Some(248)),
+    (445, 446, None),
+];
+
+/// The ctrl bit of a key in the map.
+pub const CTRL: i32 = 0x2_0000;
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -108,9 +135,26 @@ pub fn map_address(map: &str, symbol: &str) -> Option<u32> {
     })
 }
 
-/// The original's default key map, `(key, type)` per entry, from the
-/// install's linker map and executable.
-pub fn default_map(install: &std::path::Path) -> Result<Vec<(i32, i32)>, String> {
+/// A dependent entry's key or'd with the key of the last entry before it
+/// that is not a dependent (`KeyMap::close@007d5de0`'s walk).
+pub fn resolve_dependents(keys: &mut [(i32, i32)], dependent: &[u8]) {
+    let mut of = 0;
+    for (e, flag) in dependent.iter().enumerate().take(keys.len()) {
+        if *flag == 0 {
+            of = e;
+        } else {
+            keys[e].0 |= keys[of].0;
+        }
+    }
+}
+
+/// The original's default key map, `(key, type)` per entry, a
+/// dependent's key or'd with its entry's ([`resolve_dependents`]); and
+/// `KeyMap::keymap_options`, each entry's `(option, param)`.
+pub type Tables = (Vec<(i32, i32)>, Vec<(i16, i16)>);
+
+/// The [`Tables`] from the install's linker map and executable.
+pub fn default_tables(install: &std::path::Path) -> Result<Tables, String> {
     let map_path = install.join("sbl/rise_z.map");
     let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
     let map = String::from_utf8_lossy(&bytes);
@@ -125,7 +169,26 @@ pub fn default_map(install: &std::path::Path) -> Result<Vec<(i32, i32)>, String>
     let types = pe
         .i32s(types_va, ENTRIES)
         .ok_or("default_types: out of the image")?;
-    Ok(keys.into_iter().zip(types).collect())
+    let dependent = pe
+        .bytes_at(at("?default_dependent@KeyMap@@2PAEA")?, ENTRIES)
+        .ok_or("default_dependent: out of the image")?;
+    let options = pe
+        .bytes_at(at("?keymap_options@KeyMap@@2PAY01FA")?, ENTRIES * 4)
+        .ok_or("keymap_options: out of the image")?;
+    let options = options
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| {
+            (
+                i16::from_le_bytes([c[0], c[1]]),
+                i16::from_le_bytes([c[2], c[3]]),
+            )
+        })
+        .collect();
+    let mut map: Vec<(i32, i32)> = keys.into_iter().zip(types).collect();
+    resolve_dependents(&mut map, dependent);
+    Ok((map, options))
 }
 
 /// `(answered, bound)` of a default map: the bound entries, and those of
@@ -152,7 +215,26 @@ pub fn answered() -> Vec<(usize, i32)> {
                 .map(|(&e, &(key, _))| (e, virtual_key(key, false))),
         )
         .chain(WINDOW_ENTRIES)
+        .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .collect()
+}
+
+/// The cycles' entries the client answers, `(entry, key, (option, type))`.
+pub fn cycle_answered() -> Vec<(usize, i32, (u16, i32))> {
+    let mut out = Vec::new();
+    for (&(plain, ctrl, shift), &(_, vk, ty)) in CYCLE_ENTRIES.iter().zip(&CYCLE_KEYS) {
+        out.push((plain, vk, (OPTION_CYCLE_BUILDTYPE, ty)));
+        let ctrl_option = if shift.is_some() {
+            OPTION_CYCLE_NOZOOM
+        } else {
+            OPTION_CYCLE_BUILDTYPE
+        };
+        out.push((ctrl, vk | CTRL, (ctrl_option, ty)));
+        if let Some(shift) = shift {
+            out.push((shift, vk | SHIFT, (OPTION_CYCLE_ALL, ty)));
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -172,7 +254,7 @@ mod tests {
     /// of [`OURS`] is never one the client claims as the original's.
     #[test]
     fn the_original_s_keys_are_answered_k_of_m() {
-        let map = match default_map(&install()) {
+        let (map, options) = match default_tables(&install()) {
             Ok(m) => m,
             Err(e) => {
                 println!("skipping: {e}");
@@ -191,6 +273,16 @@ mod tests {
         }
         for (&entry, &ty) in TRAIN_ENTRIES.iter().zip(&TRAIN_KEY_TYPES) {
             assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+        }
+        // A cycle's entry is for any selection, and its option and type
+        // are the ones the window runs on its key.
+        for (entry, _, (option, ty)) in cycle_answered() {
+            assert_eq!(map[entry].1, -1, "cycle entry {entry}'s selection kind");
+            assert_eq!(
+                options[entry],
+                (option as i16, ty as i16),
+                "cycle entry {entry}'s option and type"
+            );
         }
         // A key ours in one selection may be the original's in another (a
         // city's A gathers, a building's a trains); never on an entry the
@@ -230,6 +322,9 @@ mod tests {
         assert_eq!(virtual_key(DELETE, false), 0x2e);
         assert_eq!(virtual_key('t', true), 0x10054);
         assert_eq!(virtual_key('q', false), 0x51);
+        let mut twins = [(0x43, -1), (CTRL, -1), (SHIFT, -1), (0xdb, -1)];
+        resolve_dependents(&mut twins, &[0, 1, 1, 0]);
+        assert_eq!(twins.map(|t| t.0), [0x43, 0x2_0043, 0x1_0043, 0xdb]);
         let table = [(0x51, -4), (0, -1), (0x10054, -3)];
         assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)]), (2, 2));
         assert_eq!(count(&table, &[(0, 0x45), (1, 0)]), (0, 2));

@@ -644,15 +644,22 @@ pub fn come_out(g: &sim::observe::GarrisonScene) -> Command {
 /// its size; any other type its own index.
 pub fn holds_type(scene: &Scene, selection: &[ObjId], ty: i32) -> bool {
     selection.iter().any(|id| {
-        scene.buildings.iter().any(|b| {
-            b.id == *id
-                && if ty == 0x19e {
-                    b.village
-                } else {
-                    b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(ty)
-                }
-        })
+        scene
+            .buildings
+            .iter()
+            .any(|b| b.id == *id && is_of_type(b, ty))
     })
+}
+
+/// **A building is of `ty`** (a `TypeIndex`), as [`holds_type`] asks it of
+/// each member: the city (`0x19e`) is any `village` building, whatever its
+/// size; any other type its own index.
+pub fn is_of_type(b: &sim::observe::BuildingScene, ty: i32) -> bool {
+    if ty == 0x19e {
+        b.village
+    } else {
+        b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(ty)
+    }
 }
 
 pub fn city_gathers(scene: &Scene, selection: &[ObjId]) -> bool {
