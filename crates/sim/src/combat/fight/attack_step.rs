@@ -881,6 +881,16 @@ impl Sim {
     }
 
     fn add_ammo_to_slot(&mut self, mut p: combat::Projectile, aimed: bool) {
+        if std::env::var_os("RON_PROBE_5289").is_some() && self.frame >= 7370 && self.frame <= 7377 {
+            let (sw, so, sp, sf) = match p.shooter {
+                Obj::Unit(u) => (i32::from(self.units[u].owner), i32::from(self.units[u].index), self.units[u].pos, self.units[u].movement.facing.0),
+                _ => (-1, -1, Pos::new(0, 0), 0),
+            };
+            eprintln!(
+                "PROBE5289 add_ammo frame {} shooter {}/{} at ({}, {}) facing {} target {:?} launch ({}, {}) sz {} landing ({}, {}) total {} gpiece {} accuracy {} aimed {}",
+                self.frame, sw, so, sp.x, sp.y, sf, p.target.map(|t| self.owner_of(t)), p.launch.x, p.launch.y, p.sz, p.landing.x, p.landing.y, p.total_time, p.gpiece, p.accuracy, aimed
+            );
+        }
         let live: Vec<u32> = self.combat.projectiles.iter().map(|q| q.slot).collect();
         let slot = lowest_free_slot(&live);
         p.slot = slot;
