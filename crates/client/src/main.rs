@@ -57,6 +57,7 @@
 
 mod audio;
 mod borders;
+mod cursor;
 mod dead;
 mod edge;
 mod expose;
@@ -985,6 +986,9 @@ struct App {
     /// last pixel.
     input: input::Input,
     cursor: (i32, i32),
+    /// The pointer's cursor (P22, item 5308): the install's table, read
+    /// once, each image made once, and the number shown.
+    pointer: cursor::Pointer,
     /// Where the left button went down, until it comes up: a release
     /// elsewhere is a drag, which the layer boxes past
     /// [`input::DRAG_SLOP`] (items 4180, 4318), else a press.
@@ -1067,6 +1071,7 @@ impl App {
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
+            pointer: cursor::Pointer::default(),
             left_down: None,
             minimap_held: false,
             right_down: None,
@@ -1674,6 +1679,33 @@ impl App {
         }
     }
 
+    /// The original's cursor for what the pointer is over (P22): the
+    /// right press's dispatch in its preview, [`cursor::chosen`], under
+    /// the same view a press is minted with.
+    fn show_pointer(&mut self, el: &ActiveEventLoop) {
+        let n = if self.input.selection.is_empty() || self.page.is_some() {
+            cursor::MAIN
+        } else {
+            let size = self.size();
+            let viewer = Some(self.input.player);
+            let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+            let view = input::View {
+                matrix: self.camera.to_screen_matrix(),
+                screen: pinned_screen(),
+                size,
+                scene: &scene,
+                terrain: &terrain,
+                sim: Some(self.world.runner.sim()),
+                cells: &[],
+                bar: false,
+            };
+            cursor::chosen(&self.input, &view, self.cursor.0, self.cursor.1)
+        };
+        if let Some((window, _, _)) = &self.window {
+            self.pointer.show(el, window, &self.args.install, n);
+        }
+    }
+
     /// The cursor moved to `at`, in the window's pixels.
     fn on_moved(&mut self, at: (i32, i32)) {
         self.cursor = at;
@@ -1937,7 +1969,8 @@ impl ApplicationHandler for App {
                 };
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.on_moved((position.x as i32, position.y as i32))
+                self.on_moved((position.x as i32, position.y as i32));
+                self.show_pointer(el);
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 self.on_mouse(button, state == ElementState::Pressed)
