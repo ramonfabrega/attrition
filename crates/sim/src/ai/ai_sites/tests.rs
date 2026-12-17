@@ -856,6 +856,51 @@ fn the_human_cap_stops_the_ai_at_the_best_human_s_count() {
         "the capped leader offered nothing and bought nothing"
     );
 }
+
+/// **An unbuilt Forbidden City is no city to the count** (item 5290,
+/// `docs/RECGAME.md` §155): `LeaderData::get_total_cities@006d6060` and
+/// `Leaders::max_human_cities@006b8580` add `num_queued[SMALLCITY]` alone,
+/// because their walk over the Small City's descendants is gated on
+/// `TypeData::is_unit_type@004707e0`, which a building type never answers.
+/// Row 101's human holds a Forbidden City site beside two cities, and on
+/// 12,627 ours read three and lifted who 7's cap there, founding a Small
+/// City the original never placed. An unbuilt Small City still counts.
+#[test]
+fn an_unbuilt_forbidden_city_is_no_city_to_the_count() {
+    let (mut sim, k) = kit(32, 32, 2);
+    sim.frame = 1;
+    sim.cities.nation[0].human = true;
+    sim.cities.nation[1].human = false;
+    sim.ai.lobby.difficulty = 0;
+    let fc = sim.add_build_type(BuildType {
+        ident: Ident::ForbiddenCity,
+        from: Some(k.village),
+        wonder: true,
+        x_size: 7,
+        y_size: 7,
+        ..BuildType::default()
+    });
+    assert!(crate::cities::build::is_city(&sim.tables.build_types, fc));
+    let at = |x: i32, y: i32| Pos::new(x * UNITS_PER_CELL, y * UNITS_PER_CELL);
+    for (who, x, y) in [(0, 2, 2), (0, 2, 12), (1, 22, 22), (1, 22, 12)] {
+        let b = sim.init_build(who, k.village, at(x, y), false);
+        sim.activate(b, false, true);
+    }
+    let site = sim.init_build(0, fc, at(12, 2), false);
+    assert!(sim.buildings[site].alive && !sim.buildings[site].active);
+    assert_eq!(
+        sim.total_cities(0),
+        2,
+        "the Forbidden City's site is not counted"
+    );
+    assert_eq!(sim.max_human_cities(), 2);
+    assert!(sim.human_capped(1), "the cap holds at the human's two");
+
+    // A Small City's own site counts, and lifts the cap.
+    let _ = sim.init_build(0, k.village, at(12, 22), false);
+    assert_eq!(sim.total_cities(0), 3);
+    assert!(!sim.human_capped(1));
+}
 // produce_city
 // ------------------------------------------------------------------
 

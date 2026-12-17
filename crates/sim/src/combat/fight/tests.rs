@@ -9809,6 +9809,63 @@ fn a_ship_s_round_leaves_above_the_water_not_the_seabed() {
     assert_eq!(launch(&mut sim, land, 0x400), -173, "the land unit's round");
 }
 
+/// **A round from `Object::fire_ammo`'s unit arm leaves guy 0's point, not
+/// the unit's** (item 5289, `fire_ammo@0064c8b0`, `0064cb30`..`0064cb66`,
+/// `docs/RECGAME.md` §154): each round's `x`/`y` are the guy's `+0xc` and
+/// `+0x10`, and its `z` the guy's `+0x14` plus 100, for the ram
+/// (`resolve_unit_collision`'s) and for `fight`'s plain shot alike. Row
+/// 61's Fire Ship `5/15` (TypeIndex 336) rams on 7376 with its body at
+/// (28134, 28923) and its `pos` at (28129, 28925), and the Transport
+/// Galleon it sinks lies with its impact at 289° in theirs, 290 in ours
+/// before. The ram also read the seabed under it (−273, so −173) where
+/// the guy stands at 0 (item 4664's rule, built there for `fight` alone).
+#[test]
+fn a_unit_s_round_leaves_its_guy_s_point_not_the_unit_s() {
+    let (mut sim, land) = at_war();
+    let n = sim.world.corner_stride() * (sim.world.height() * crate::world::TILES_PER_CELL + 1);
+    assert!(sim.world.set_corner_grid(vec![-273_000_000; n as usize]));
+    let mut t = sim.tables.unit_types[land].clone();
+    t.combat.domain = Domain::Sea;
+    t.kind.domain = Domain::Sea;
+    let ship = sim.add_unit_type(t);
+    let shot = |sim: &mut Sim, x: i32, ram: bool| -> (Pos, i32, Pos) {
+        let me = put(sim, 0, ship, Pos::new(0x1000 + x, 0x1000));
+        sim.units[me].guys = vec![anim::Guy::fresh(-1)];
+        sim.units[me].movement.body.pos = Pos::new(0x1000 + x + 5, 0x1000 - 2);
+        let foe = put(sim, 1, ship, Pos::new(0x1000 + x, 0x1100));
+        let before = sim.combat.projectiles.len();
+        if ram {
+            sim.ram(me, foe);
+        } else {
+            sim.fight_pub(me, Obj::Unit(foe), 633);
+        }
+        assert_eq!(sim.combat.projectiles.len(), before + 1, "one round");
+        let body = sim.units[me].movement.body.pos;
+        let me = Obj::Unit(me);
+        let p = sim
+            .combat
+            .projectiles
+            .iter()
+            .find(|p| p.shooter == me)
+            .expect("the round");
+        (p.launch, p.sz, body)
+    };
+    assert_eq!(
+        shot(&mut sim, 0, true),
+        (Pos::new(0x1005, 0x0ffe), 100, Pos::new(0x1005, 0x0ffe)),
+        "the ram's round leaves the body, not the unit's (0x1000, 0x1000)"
+    );
+    // `fight` re-seats the figures on the unit cell's centre before it
+    // fires (`set_new_location`, `docs/COMBAT.md` §89), so the plain shot
+    // leaves that point: neither the body set here nor the unit's
+    // (0x1400, 0x1000), which this crate launched from before.
+    assert_eq!(
+        shot(&mut sim, 0x400, false),
+        (Pos::new(5112, 4104), 100, Pos::new(5112, 4104)),
+        "the plain shot's round leaves the re-seated guy"
+    );
+}
+
 /// **A follower reads its captain's action order, not the unit's copy**
 /// (item 4771, `docs/RECGAME.md` §13.3): `Unit::find_melee_target@005ff9c0`'s
 /// squad head, `fight@005fd4d0`'s mirror and `think`'s captain arm take

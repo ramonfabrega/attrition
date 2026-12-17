@@ -1434,7 +1434,28 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(9905),
         },
-        moved: None,
+        // Moved by item 5289 (`docs/RECGAME.md` §154): deaths 7377 -> 8431.
+        // The Fire Ship `5/15`'s ram leaves guy 0's point, so the Transport
+        // Galleon `4/150`'s death record reads its impact at 289, as theirs.
+        moved: Some(super::held_out::Score {
+            states: 10190,
+            agreed: [
+                8408, 8436, 10190, 8432, 8431, 8410, 8431, 8433, 8436, 10190, 8738, 8433,
+            ],
+            first: &[
+                ("units", (8408, Some(1379241928), 1915456856)),
+                ("builds", (8436, Some(2680930150), 3820732494)),
+                ("ammo", (8432, Some(617808812), 1176044537)),
+                ("deaths", (8431, Some(1308351650), 1381555363)),
+                ("groups", (8408, Some(3089267584), 2192472953)),
+                ("guys", (8431, Some(1243393732), 4258966254)),
+                ("leaders", (8433, Some(1586768352), 3769576752)),
+                ("cities", (8436, Some(1726638591), 2732288255)),
+                ("goods", (8738, Some(2802598642), 1560101490)),
+                ("world", (8433, Some(419137538), 2648015534)),
+            ],
+            over: Some(9905),
+        }),
     }),
     // run2486: row 81
     Some(super::held_out::FirstScore {
@@ -1470,7 +1491,29 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5290 (`docs/RECGAME.md` §155): an unbuilt Forbidden City is no
+        // city to `get_total_cities` or `max_human_cities`, so who 7's human cap
+        // holds on 12,627 and no Small City is founded; 12,628 -> 19,584, builds
+        // first, the rest from 20,213; items whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                20213, 19584, 24001, 20246, 20238, 20213, 20213, 20233, 20276, 24001, 20529, 20213,
+            ],
+            first: &[
+                ("units", (20213, Some(3033000977), 3054830642)),
+                ("builds", (19584, Some(3181524411), 209663371)),
+                ("ammo", (20217, Some(3930114632), 3450259962)),
+                ("deaths", (20238, Some(1169719278), 4056117970)),
+                ("groups", (20213, Some(1378727568), 1737012245)),
+                ("guys", (20213, Some(1360933657), 4185604404)),
+                ("leaders", (20233, Some(1312602650), 2390668876)),
+                ("cities", (20276, Some(2921398651), 3004563836)),
+                ("goods", (20478, Some(3607148291), 2453714659)),
+                ("world", (20213, Some(607765460), 3782460414)),
+            ],
+            over: None,
+        }),
     }),
     // run2488: row 121
     Some(super::held_out::FirstScore {

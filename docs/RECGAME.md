@@ -14186,19 +14186,123 @@ are the close's halt and the re-adds, read off the record and not off a
 packet; a tie between an unlinked army and a record pushed on the same
 frame by a path other than a claim's close has no capture.
 
-## 154. Reserved for the next item on the parity track
+## 154. Row 61 from 7,377: a unit's round leaves its guy's point, not the unit's (item 5289)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2490/map-18 7375 7378 --all`): on
+7,377 deaths record 14 (range 29), `first_frame..unit_crew`, bytes 37
+and 38, ours `0x00 0x91` against theirs `0x80 0x90`. They are the middle
+of word 9, the casualty's impact angle as a single (CHECKSUM, item 4368):
+ours `0x43910000`, 290.0, against theirs `0x43908000`, 289.0. Every other
+word of the record agrees: `first_frame` 7376, the Transport Galleon
+`4/150` (TypeIndex 321, sea) at (27867, 28699), piece 271, the ammo
+piece 60149 (the first ammo piece, `fire_proj`'s), and the figure's
+facing 157482077. **The direction is the bearing.** No round with piece
+60149 is in the ammo line on any state from 7,373 to 7,377. It is fired
+and lands inside tick 7,376 (total time 1), so no dump prints its launch.
 
-## 155. Reserved for the next item on the parity track
+**The chain, read off ours** (an env-guarded probe, reverted whole): the
+Fire Ship `5/15` (TypeIndex 336, sea) rams the Galleon on 7376 (`Sim::ram`,
+item 4667). Its round left the unit's `pos` (28129, 28925) at `sz` −173
+(the seabed, −273, plus 100), and its bearing less the Galleon's facing
+was 289.92°, which `angle_to_degrees` rounds to 290. The Ship's guy 0
+stood at (28134, 28923), five units off, since a push had moved the unit
+and not its figures (`Movement::body`, item 4027). From that point the
+angle is 288.99°, which rounds to 289, theirs.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (`Object::fire_ammo@0064c8b0`, the unit arm, `0064cb30` to
+`0064cb66`): the loop over the squad (`0 .. +0xb5`) reads each guy off
+`+0xf4` and writes the round's `x`, `y` from the guy's `+0xc`, `+0x10`
+and its `z` from the guy's `+0x14` plus 100, before `Objects::add_ammo`.
+`Object::take_damage@00652020`'s record (`652d79` to `652dec`) is
+`angle_to_degrees(find_angle(ex − sx, ey − sy) − guys[0] +0x18)` for a
+unit. Its other arm, the bare bearing, is taken when vslot `+0x1c`
+answers, and that slot is `xor eax, eax` (`0041bff0`) on `Unit`, `Animal`
+and their data and out vtables. None of the unit lineage overrides it.
+
+**Built** (`combat/fight/attack_step.rs`, `Sim::unit_fire_point`): the
+ram and `fight`'s plain shot (a ranged type with no release event) both
+launch from guy 0's point at `unit_launch_z` of it. The
+ram also stops reading the seabed: item 4664 had moved `fight`'s `z` to
+the guy's and left the ram's at `ground_z + 100`. `fight`'s plain shot
+now leaves the point the cell-centre re-seat (`docs/COMBAT.md` §89) put
+the guy on, not the `pos` read before it.
+
+**With the build**: `print_ranges … 7373 7627` reports 0 ranges differ
+over the whole ranges take. Row 61's deaths first parting moves from
+7,377 to 8,431 (agreeing 8,343 to 8,431). Units and groups now part
+first, on 8,408. The other ten lines are unmoved, and the over stays at
+9,905 (re-pinned with `repin_held.py --row 61 --write`). The killer is
+`combat::fight::tests::a_unit_s_round_leaves_its_guy_s_point_not_the_unit_s`.
+It held with the helper mutated back to the unit's `pos`, and held with
+`fight`'s arm alone mutated back to the pre-snap `from`. Row 61's score
+held on the first mutation (deaths 8,431 back to 7,377).
+
+**What is not established**: `fight`'s plain shot from the re-seated guy
+is the listing's reading. No capture has printed a plain shot launched
+off a unit's `pos`, because the round lands before any dump.
+A squad of more than one aimed figure would fire one round per figure,
+but `guy_mark` is 1 for every type this crate builds
+(`anim::SQUAD_SIZE`), so no loop is built.
+
+## 155. Row 101 from 12,628: an unbuilt Forbidden City is no city to the count, so who 7's human cap holds (item 5290)
+
+**The value diff** (`print_ranges … run2492/map-7 12626 12628`, 139
+ranges, all on 12,628; 12,626 and 12,627 whole): ours' builds line holds
+38 ranges the original's does not, at its tail, which is who 7's object
+2032, a Small City site (TypeIndex 414, `orig_type` 414) the original
+never places (its builds count stands at 10,520 to 10,560 ranges through
+12,878). Leader 7 differs in `flags` byte 3 (`0x02` against `0x00`) and
+five bytes of `who..ally_mask`: `buildings_built[0]` 35 against 34,
+`defense[0]` 1 against 0, `gatherers[0]` 26 against 27,
+`reg_gatherers[1]` one lower, and `num_queued[414]` 1 against 0; two
+`encrypt` words part (the price, 73 food and 73 timber). City record 9
+reads 13 gatherers against 14. Ours' Citizen `7/520` (TypeIndex 50,
+land) holds a path and a build order theirs does not, and the unit
+records past it shift by one. Four guys' `end_time` and `cur_anim` part
+beside them (who 4 record 18, who 5 records 16, 90 and 113). **The
+direction is ours**: leader 7 placed the building, the original did not.
+
+**The chain.** `RON_DEBUG_MAKE` names ours' purchase: on 12,627 who 7's
+make-list head is `t` 414 (Small City), paid. A probe on `found_cities`
+(two commits behind `RON_PROBE_5290`, reverted whole) printed its gates
+on who 7's two passes before the word. On 12,427 `total_cities` 2,
+`city_limit` 6, `max_human_cities` 2, difficulty 0: `human_capped` (2 ≤
+2), no offer. On 12,627 `max_human_cities` reads **3**, the cap lifts,
+and the ten sites go to the make list. The human (who 0) holds two
+active cities and one unbuilt building of record 117 at cell (65, 17),
+TypeIndex `0x19e + 117 = 0x213`, `FORBIDDENCITY`, whose `FROM` is Small
+City, so this crate's `is_city` lineage test counted it.
+
+**The original counts the Small City's own sites alone.**
+`LeaderData::get_total_cities@006d6060` takes `city_mine` (`+0x400`)
+plus `num_queued[0x19e]`, and adds `get_queued` for each type whose
+`from` (`TypeData +0x3c`, graft-resolved) is `0x19e`, but only inside
+`if (types[0x19e]->vslot +0xc ())`. That slot is
+`TypeData::is_unit_type@004707e0` (`Type::vftable`, and the PDB's
+`LF_ONEMETHOD` at vftable offset 12), which answers 1 only on
+`0x32..0x19d`. For the Small City it answers 0, so the walk never runs.
+`Leaders::max_human_cities@006b8580` repeats the walk under the same
+gate. Neither counts an unbuilt Forbidden City, so theirs' human reads
+two cities and the cap holds on 12,627.
+
+**Built** (`cities/place.rs` `total_cities`): the unbuilt sites counted
+are those whose record is the Small City's own. `max_human_cities`,
+`human_capped`, `at_city_limit`, `offer_site` and the script's
+`place_city_with_cost` all read it. `print_ranges … 12626 12878` reads
+**0 ranges differ**. The killer,
+`ai::ai_sites::tests::an_unbuilt_forbidden_city_is_no_city_to_the_count`,
+fails 3 against 2 under `tools/mutate.py` with the filter removed.
+
+**The score.** Row 101 moves from 12,628 to **19,584** (builds first,
+ours 3181524411 against 209663371). Units, groups, guys and world part
+from 20,213, and items now agree whole. The ranges record ends at
+12,878, so 19,584's value diff needs a ranges take from 19,580.
+
+**What is not established.** `unbuilt_cities` keeps the lineage test for
+its two other readers, the `UnbuiltCity` lists that `cities/location.rs`
+and `cities/tcoord.rs` walk. Only `total_cities` follows the original's
+count here. Whether the original's unbuilt-city list holds a Forbidden
+City site is unread.
 
 ## 156. Reserved for the next item on the parity track
 
