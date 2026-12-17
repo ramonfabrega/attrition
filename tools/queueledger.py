@@ -64,9 +64,29 @@ it. Four checks hold that:
     a parked id the queue cites (`parked 4118a`) is a row of the index or
     is written in `docs/journal/*-item-4118.md`.
 
+And since 2026-12-17 (the pass of that day, second) **a run the queue
+names is a filed run**. `tools/brief.py` refuses a note that names a run
+`docs/RUNS.md` holds no section for, and three passes running took their
+open rows' ranges and filed none of them: run2490 to run2492 (the pass of
+2026-12-16) and run2502 to run2507 (the pass of 2026-12-17) each stood in
+a queue's items with no section, so the driver's first briefs of the
+tranche were refused and each lane filed the pass's take for it. A lane's
+take is filed by its brief's `--runs`; nothing asked a pass. So:
+
+    a run the queue names (`run2502`, `run 2502`) has a `## run2502`
+    section in `docs/RUNS.md`, unless the queue says it is to come
+    (`run2508 reserved`, `the next run 2509`).
+
+A run said to come whose directory already stands in the archive is a
+note and never a failure: a lane out on its item has made its take and
+files it at its landing, and the driver's reflex must not go red on it.
+The pass that makes a take rewrites its item to name the take as made,
+and from that edit on the section is owed.
+
 Run from anywhere; `tools/guard.sh` runs it between edits.
 """
 
+import os
 import re
 import io
 import subprocess
@@ -96,6 +116,9 @@ JOURNAL_DIR = ROOT / "docs/journal"
 LEDGER = ROOT / "docs/audit/queue-ledger.md"
 # An item number: one to four digits, and not the head of a longer run.
 N = r"\d{1,4}(?!\d)"
+# The runs' ledger, and the archive a take's directory stands in.
+RUNS = ROOT / "docs/RUNS.md"
+GOLDEN = Path(os.environ.get("RON_GOLDEN") or Path.home() / "ron-golden")
 
 
 def git(*args):
@@ -249,6 +272,39 @@ def unresolved_parks(cited, index_text, journals):
     return out
 
 
+def named_runs(text):
+    """The runs a queue names, each with whether the queue says it is to
+    come: `run2508 reserved`, `the next run 2509`.
+    A twin's letter is its number's (`run1561a` is run 1561), as
+    `docs/RUNS.md`'s headings have it. One mention that says "to come" is
+    enough: a reserved run is named again wherever its item is.
+    """
+    out = {}
+    for m in re.finditer(r"\brun ?(\d{3,4})(?!\d)", text):
+        to_come = bool(re.match(r"[a-z]?\s+reserved\b", text[m.end():m.end() + 12])
+                       or re.search(r"\bnext\s+$", text[max(0, m.start() - 8):m.start()]))
+        out[int(m.group(1))] = out.get(int(m.group(1)), False) or to_come
+    return out
+
+
+def unfiled_runs(queue_text, runs_text, on_disk=None):
+    """The runs the queue names as made that `docs/RUNS.md` holds no
+    section for, and the runs it says are to come whose directory stands in
+    the archive (`on_disk(n)`; None on a machine without one): two lists,
+    the first a failure and the second a note.
+    """
+    filed = {int(n) for n in re.findall(r"(?m)^## run(\d+)", runs_text)}
+    owed, made = [], []
+    for n, to_come in sorted(named_runs(queue_text).items()):
+        if n in filed:
+            continue
+        if not to_come:
+            owed.append(n)
+        elif on_disk is not None and on_disk(n):
+            made.append(n)
+    return owed, made
+
+
 def main():
     ever = {}
     ever_any = set()
@@ -361,6 +417,11 @@ def main():
 
     named = named_in(journal)
 
+    # A machine without the archive cannot see a take; it still holds the
+    # queue to the sections.
+    on_disk = (lambda n: (GOLDEN / ("run%d" % n)).is_dir()) if GOLDEN.is_dir() else None
+    unfiled, made = unfiled_runs(queue_text, RUNS.read_text() if RUNS.exists() else "", on_disk)
+
     silent = [
         n
         for n in sorted(ever)
@@ -375,6 +436,9 @@ def main():
     )
     for n in stale:
         print("  note: %d is ledgered and live again — drop its ledger line" % n)
+    for n in made:
+        print("  note: run%d is said to come and its directory stands in the archive — "
+              "whoever took it files it, and the queue then names it as made" % n)
 
     if silent:
         print()
@@ -424,7 +488,19 @@ def main():
         for ident in lost_parks:
             print("  %s   expected in docs/journal/*-item-%s.md" % (ident, re.match(r"\d+", ident).group()))
 
-    return 1 if (silent or owed or phantom or returned or lost_parks) else 0
+    if unfiled:
+        print()
+        print("FAIL: the queue names these runs and docs/RUNS.md does not file them —")
+        print("      `brief.py` refuses a note that names one, so the next lane's brief")
+        print("      stops on it (the passes of 2026-12-16 and 2026-12-17):")
+        for n in unfiled:
+            print("  run%d   named as made, and docs/RUNS.md holds no `## run%d` section" % (n, n))
+        print()
+        print("Whoever took a run files it: a `## runN — …` section with the file, the")
+        print("launch, the exit and what the take holds. A run not yet taken is said so")
+        print("where it is named (`runN reserved`, `the next run N`).")
+
+    return 1 if (silent or owed or phantom or returned or lost_parks or unfiled) else 0
 
 
 if __name__ == "__main__":

@@ -169,3 +169,50 @@ class HistoricalBlobs(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ARunTheQueueNamesIsFiled(unittest.TestCase):
+    """The pass of 2026-12-17, second: three passes took their open rows'
+    ranges and filed none (run2490 to run2492, run2502 to run2507), and
+    `brief.py` refused the next tranche's first notes on them."""
+
+    RUNS = '## run2494 — row 31\n\ntext\n\n## run1561a — a twin\n\n## run2504 — ranges\n'
+
+    def test_a_named_run_with_no_section_is_unfiled(self):
+        queue = '5303. **row 111** (run2498 the score\'s take, run2502 its ranges).\n'
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS + '## run2498 — row 111\n'), ([2502], []))
+
+    def test_a_filed_run_and_a_twin_are_accounted_for(self):
+        queue = 'run2494 the score\'s take; run2504\'s ranges; with a person\'s orders (run1561, run1561a)'
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS), ([], []))
+
+    def test_a_run_said_to_come_is_not_owed_a_section(self):
+        queue = ('a ranges take from 10,943 (run2508 reserved; groups). The next mint is 5309, '
+                 'the next\nrun 2509. Elsewhere: run2508), row 111.')
+        self.assertEqual(queueledger.named_runs(queue), {2508: True, 2509: True})
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS), ([], []))
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: False), ([], []))
+
+    def test_a_reserved_run_that_stands_on_disk_is_a_note(self):
+        # A lane out on its item has made its take and files it at its
+        # landing: the driver's reflex says so and does not fail on it.
+        queue = 'a ranges take from 10,943 (run2508 reserved); the next run 2509.'
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: n == 2508), ([], [2508]))
+
+    def test_a_take_named_as_made_is_owed_its_section(self):
+        # The pass took run2508 and rewrote the item to name it as made.
+        queue = '5306. **row 31** (run2494 the score\'s take; run2508 its ranges from 10,943).'
+        self.assertEqual(queueledger.unfiled_runs(queue, self.RUNS, lambda n: True), ([2508], []))
+
+    def test_a_word_that_is_not_a_run_names_none(self):
+        self.assertEqual(queueledger.named_runs('the runner, a rerun 2508 times, run 24000 frames, runs 12'), {})
+
+    def test_the_tree_s_queue_names_only_filed_runs(self):
+        # The check on this tree's own files, through `main`: a queue that
+        # names an unfiled run fails the reflex, not the next brief.
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = queueledger.main()
+        self.assertNotIn('does not file them', out.getvalue())
+        self.assertEqual(code, 0, out.getvalue())
+

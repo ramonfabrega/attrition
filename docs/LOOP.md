@@ -820,9 +820,8 @@ the tree is removed, DECISIONS 151 §7).
    89); a residue row is a claim no capture can break, and one the
    console's `!eval` or an `@` line can reach is struck, never restated
    on scope (Loop 3473). **It is run when the open count has moved since
-   the last scan or an item books a capture against the list** (DECISIONS
-   175 §6: four passes left it unrun at 4 open with no such item, and
-   each wrote that it had).
+   the last scan or an item books a capture against the list** (175 §6,
+   191 §6).
 9. **Its held-out rows scored by leaf** — `score_recording` on every
    row not whole, seconds each: a row whose ranges take is on disk names
    its leaves, a row that holds sums is solved first (`tools/adler_solve.py`:
@@ -832,8 +831,8 @@ the tree is removed, DECISIONS 151 §7).
    the row holds no ranges at its word and after act 10's walk where it holds
    some** (168 §11, 183 §4), **each take read against the row's others as it
    is filed** (`takes_agree.py --of`, 183 §2), one game at a time behind the
-   compressor, each waited on and filed, **through `zsh tools/pass_takes.sh
-   <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
+   compressor, each waited on and **filed in `docs/RUNS.md` by the pass**
+   (191 §1), **through `zsh tools/pass_takes.sh <pass dir> --wait <seconds>`** (DECISIONS 175 §3: `takes.tsv` names each
    run, file, end frame and word; the record starts four states before the
    word, the original's own close is allowed, and **nothing is
    launched while `tools/gamelog/away.sh` reads a person at the console**,
@@ -929,7 +928,8 @@ the tree is removed, DECISIONS 151 §7).
    the listing off that gate's lister rows and the draws measure's, then
    `freeze.py --logs`, which leaves a log changed inside 24 hours.
 13. **The gate lane's branch settled** (DECISIONS 188 §2): merged, gated
-   whole, read by one reader, pushed, its next opener written. **A branch
+   whole, read by one reader (the pass, where no code moves: 191 §3),
+   pushed, its next opener written. **A branch
    that touches `tracer.c` is held to a take against a take**, one file
    before and after, the ranges compared less their addresses (190 §1);
    **a table a gate's list would move on is filed where a reader can

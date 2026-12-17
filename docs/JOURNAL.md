@@ -23977,3 +23977,34 @@ not two. And the lanes spent 74 minutes of every 87 waiting, half of that
 in a gate's queue: tier 1 cut the work and four lanes building ate the cut.
 
 `docs/DECISIONS.md` entry 190; `docs/audit/2026-12-17-fable-pass-twenty-eighth.md`.
+
+## 2026-12-17 — the pass, second: nine takes nobody had filed, and a row that moved where no lane was looking (Fable 5.2, steering)
+
+The tranche closed the twenty-ninth and left two rows of the thirtieth, and
+it did it for five dollars a landing with the lanes waiting a third as long
+as the tranche before. Nothing in the sim was the pass's to mend.
+
+What it found was its own. The pass before took six games, named five of
+them in the queue as takes on disk, and filed none. The tool that writes a
+lane's brief refuses a run nobody filed, so the tranche began with the
+driver's briefs refused, and it got round that by having each lane file
+the pass's take. Looking for the two still unfiled turned up three more
+from the pass before that. Three passes, nine takes, and the clause that
+said "each waited on and filed" had been in the loop's document the whole
+time. It is a check now, in the ledger the reflex already runs, and on the
+three handoffs in question it goes red on exactly the runs they left.
+
+Row 31 moved two thousand states on the merged tree, the product of two
+lanes' rules that neither lane could see alone, and a booking gate found
+it nineteen minutes in. The pass counted before it built anything: one
+gate of seventy-eight in a week has gone red that way. A step that scores
+the open rows first would cost more than it saves. The row's leaf is one
+group that holds a member in the original and none in ours.
+
+One call was left for the pass: Home on an empty selection, where ours
+goes to the capital and the original does nothing. Ramon's word is that
+the keys are the original's. The call keeps the row whole and the word
+kept: the landing that answers the original's own key to the city takes
+the capital off Home.
+
+`docs/DECISIONS.md` entry 191; `docs/audit/2026-12-17-fable-pass-twenty-ninth.md`.

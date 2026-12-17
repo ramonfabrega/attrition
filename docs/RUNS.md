@@ -51810,6 +51810,57 @@ the pool), `away.sh` exit 0 before the launch.
 
 **What it holds**: scored by `held_twenty_ninth::`, pinned as found by item 5272.
 
+## run2490 — parity held out, twenty-ninth, row 61's ranges from 7,373 to 7,627, fast (2026-12-16, the pass of 2026-12-16, `steer`; filed by the pass of 2026-12-17, second)
+
+The file: run2485's, `~/ron-golden/recordings/item5272-row061-24000.rcx` (SHA-256
+`ed7ff0a4baed08ece229137e58b2e2823c11cfdcfa570c7a7daea9fbe6f2cb85`). The take: the pass's, one of its three ranges takes from the
+open rows' words (`~/Library/Caches/attrition/pass-1216/takes.log`), the defines `RON_CHECKSUMS`, `RON_RANGES`,
+`RNG_MASK=0xfff`, `RNG_FROM=7373`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`.
+**It stood unfiled for two passes**, and its ranges record was read by no test after its row moved on.
+- **The run**: launched 17:39:41 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at 17:41:35
+  (101 s launch to exit), last frame 7,627, `ended_early` false. `takes_agree.py` against run2485: 7,628 frames
+  shared, agree on every one. In place, `~/ron-golden/run2490/map-18/`: `gamelog_p.txt`, SHA-256
+  `e613bb4b56cabe2975434f118798d3c089ebe83b3ae4ec370fee72b58ab163a6`. **`rontrace.ranges` is gone**: 166,985,728 bytes
+  allocated, quarantined off `gate-pass-1217b.log` and deleted on `gate-drain-1217b.log`'s proof (273,242 fixture
+  requests and none missing; `tools/archive_reap.py`, `~/ron-quarantine/deleted.tsv`).
+
+**What it held**: the ranges `print_ranges` read on 7,373 to 7,627. They named row 61's parting on 7,377 for item 5289 (deaths, one range on each of 7,377 and 7,378) and ended short of
+the row's next word, 8,408, which run2501 took (item 5295).
+
+## run2491 — parity held out, twenty-ninth, row 21's ranges from 11,999 to 12,253, fast (2026-12-16, the pass of 2026-12-16, `steer`; filed by the pass of 2026-12-17, second)
+
+The file: run2483's, `~/ron-golden/recordings/item5272-row021-24000.rcx` (SHA-256
+`76d153bb05ad8e64ed8553a7327460b9db2e802256edb58e6ec0304160100ab4`). The take: the pass's, one of its three ranges takes from the
+open rows' words (`~/Library/Caches/attrition/pass-1216/takes.log`), the defines `RON_CHECKSUMS`, `RON_RANGES`,
+`RNG_MASK=0xfff`, `RNG_FROM=11999`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`.
+**It stood unfiled for two passes**, and its ranges record was read by no test after its row moved on.
+- **The run**: launched 17:41:43 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at 17:43:36
+  (110 s launch to exit), last frame 12,253, `ended_early` false. `takes_agree.py` against run2483: 12,254 frames
+  shared, agree on every one. In place, `~/ron-golden/run2491/map-17/`: `gamelog_p.txt`, SHA-256
+  `784ad47bf7de55fa7f07863fc07858d97d221fe06364254b984a52a122cf6db6`. **`rontrace.ranges` is gone**: 49,569,792 bytes
+  allocated, quarantined off `gate-pass-1217b.log` and deleted on `gate-drain-1217b.log`'s proof (273,242 fixture
+  requests and none missing; `tools/archive_reap.py`, `~/ron-quarantine/deleted.tsv`).
+
+**What it held**: the ranges `print_ranges` read on 11,999 to 12,253. They named row 21's parting on 12,003 for item 5291 (32 ranges, `docs/RECGAME.md` §156) and ended short of the row's
+next word, 13,956, which run2505 took.
+
+## run2492 — parity held out, twenty-ninth, row 101's ranges from 12,624 to 12,878, fast (2026-12-16, the pass of 2026-12-16, `steer`; filed by the pass of 2026-12-17, second)
+
+The file: run2487's, `~/ron-golden/recordings/item5272-row101-24000.rcx` (SHA-256
+`e66d4cc2e7d1630979aa113547058bff8593865c56e8a9309716b39ecbbb4c8b`). The take: the pass's, one of its three ranges takes from the
+open rows' words (`~/Library/Caches/attrition/pass-1216/takes.log`), the defines `RON_CHECKSUMS`, `RON_RANGES`,
+`RNG_MASK=0xfff`, `RNG_FROM=12624`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`.
+**It stood unfiled for two passes**, and its ranges record was read by no test after its row moved on.
+- **The run**: launched 17:43:44 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at 17:45:57
+  (128 s launch to exit), last frame 12,878, `ended_early` false. `takes_agree.py` against run2487: 12,879 frames
+  shared, agree on every one. In place, `~/ron-golden/run2492/map-7/`: `gamelog_p.txt`, SHA-256
+  `eae0ee0807fe7322924b87134d744b611e88ceebb2fd500618324f003ca0c2d3`. **`rontrace.ranges` is gone**: 72,118,272 bytes
+  allocated, quarantined off `gate-pass-1217b.log` and deleted on `gate-drain-1217b.log`'s proof (273,242 fixture
+  requests and none missing; `tools/archive_reap.py`, `~/ron-quarantine/deleted.tsv`).
+
+**What it held**: the ranges `print_ranges` read on 12,624 to 12,878. They named row 101's parting on 12,628 for item 5290 (139 ranges, `docs/RECGAME.md` §155) and ended short of the
+row's next word, 19,584, which run2506 took.
+
 ## run2493 — parity held out, thirtieth, row 11 on the Huge map with eight seats: the human building, training and researching, and fighting from round 1 with the AI toggle a pair, to 24,000, at the runner's fast pace (2026-12-16, item 5288, `att-5288`)
 
 DECISIONS 179 §4, 188 §3, §4, 189 §1; item 5288 declared residue 11's eight rows at the Huge size before any file
@@ -52025,6 +52076,26 @@ word's 8,408, so the disk could not name the parting. The take: `tools/pass_take
 **What it holds**: the ranges `print_ranges` reads on 8,404 to 8,658. They named row 61's parting on 8,408
 (`docs/RECGAME.md` §158), and after item 5295's rule they read 0 ranges differ.
 
+## run2502 — parity held out, thirtieth, row 111's ranges from 3,411 to 3,665, fast (2026-12-17, the pass of 2026-12-17, `steer`; filed by the pass after it)
+
+The file: run2498's, `~/ron-golden/recordings/item5288-row111-24000.rcx` (SHA-256
+`9145657d6cb096434de78d4aef38fcc9208abec564087f862e7b620f63e2b1d1`). run2498 holds the score's checksums and no
+ranges, so the disk could not name the parting on 3,415. The take: the pass's, the first of its five ranges takes from
+the open rows' words (`~/Library/Caches/attrition/pass-1217/takes.log`), the defines `RON_CHECKSUMS`, `RON_RANGES`,
+`RNG_MASK=0xfff`, `RNG_FROM=3411`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`,
+at the runner's fast pace. **It stood unfiled through a tranche**: `brief.py` refused a note that named it, and the
+pass of 2026-12-17 (second) filed it.
+- **The run**: launched 00:44:26 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at
+  00:45:28 (57 s launch to exit), last frame 3,665, `ended_early` false. `takes_agree.py` against run2498: 3,666
+  frames shared, agree on every one. `split.py`: one piece. In place, `~/ron-golden/run2502/map-14/`:
+  `gamelog_p.txt`, SHA-256 `c73127f595980786b124ac8b566cef60d34702c4424443e87a7c1378728e467f`; `rontrace.ranges`,
+  696,374,020 bytes; `rontrace.dll`, SHA-256 `ee74e387…` (the tracer before `codex/tracer-hygiene`'s merge).
+
+**What it holds**: the ranges `print_ranges` reads on 3,411 to 3,665. Row 111 parts on 3,415 on six lines (units,
+ammo, deaths, guys, leaders, world), 159 ranges on 3,413 to 3,415: the original holds one more death (182 ranges
+against 180) and ours one more unit, who 0's type 104, with a round ours alone still flies (item 5303's leaf;
+`~/Library/Caches/attrition/pass-1217/print-a-row111.txt`).
+
 ## run2503 — parity held out, thirtieth, row 131's ranges from 3,762 to 4,016, fast (2026-12-17, the pass of 2026-12-17, `steer`; filed by item 5302, `att-5302`)
 
 The file: run2499's, `~/ron-golden/recordings/item5288-row131-24000.rcx` (SHA-256
@@ -52085,3 +52156,45 @@ frames in 60 s). Its log is `~/Library/Caches/attrition/pass-1217/takes.log`.
 **What it holds**: the ranges `print_ranges` reads on 19,581 to 19,834. They named row 101's parting on 19,584, builds
 record 2000 of who 3, `build_masks` ours 4144 against 4096 (`docs/RECGAME.md` §159), and after item 5294's rule they
 read 0 ranges differ.
+
+## run2507 — the merged tracer against run2502: row 111's file again, ranges from 3,411 to 3,665, fast (2026-12-17, the pass of 2026-12-17, `steer`; filed by the pass after it)
+
+The file: run2502's, `~/ron-golden/recordings/item5288-row111-24000.rcx` (SHA-256
+`9145657d6cb096434de78d4aef38fcc9208abec564087f862e7b620f63e2b1d1`). **Why it was taken**: `codex/tracer-hygiene`
+rewrote the parser of every script line in `tools/trace/tracer.c`, and a take builds its tracer from the tree, so the
+merge changed the instrument of every take after it (`docs/DECISIONS.md` entry 190 §1). run2502 is this file on the
+tracer before the merge; run2507 is the same file, the same defines and the same end on the tracer as merged
+(`~/Library/Caches/attrition/pass-1217/tracer-ab/takes.log`).
+- **The run**: launched 00:57:25 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at
+  00:58:18 (48 s launch to exit), last frame 3,665, `ended_early` false. `takes_agree.py`: against run2498 and
+  against run2502, 3,666 frames shared each, agree on every one. `split.py`: one piece. In place,
+  `~/ron-golden/run2507/map-14/`: `gamelog_p.txt`, SHA-256
+  `971b2d745c6de6eb81dfd52caca24bf33cbf244f792dc35099cea379c2e7d16f`; `rontrace.ranges`, 696,374,020 bytes, the
+  size of run2502's to the byte; `rontrace.dll`, SHA-256 `e007d1f5…` where run2502's is `ee74e387…`.
+
+**What it holds**: the second side of the tracer's settlement. The two ranges records are equal on 256 sets,
+15,663,920 ranges and 445,726,322 bytes: the set headers and every entry's line, via, site and length. 9,764,957
+ranges stand at another address, which is the game's heap and is not compared (a plain `cmp` parts on byte 137 for
+that reason). No score reads this take; it is kept as the before-and-after pair a later change to the tracer is held
+to.
+
+## run2508 — parity held out, thirtieth, row 31's ranges from 10,943 to 11,197, fast (2026-12-17, the pass of 2026-12-17, second, `steer`)
+
+The file: run2494's, `~/ron-golden/recordings/item5288-row031-24000.rcx` (SHA-256
+`0a0f7ce73828b00bca278335efdefeee47ce0f0ab0d38d9174cc3e0e6f69dbc2`). Row 31 moved to 10,947 on the tranche's merged
+tree (items 5301 and 5294 together) and run2504's ranges end on 6,035, so the disk could not name the parting. The
+take: the pass's, one row (`~/Library/Caches/attrition/pass-1218/takes.log`; end 11,197, first parting 10,947), the
+defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=10943`, `RON_IGNORE_BROKEN_REPLAY`,
+`RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: launched 05:28:43 −05:00 through `RonDriver.app`, lane 1, no Wine page fault, waiter exit 0 at
+  05:31:17 (151 s launch to exit, 74 frames a second), last frame 11,197, `ended_early` false. `takes_agree.py`:
+  against run2494, 11,198 frames shared, agree on every one; against run2504, 6,036, agree. `split.py`: one piece. In
+  place, `~/ron-golden/run2508/map-7/`: `gamelog_p.txt`, SHA-256
+  `5ea64c655dc347ac9b136a5a09395416559a680c821a707b50ab280ec312bf2e`; `rontrace.ranges`, 1,107,538,476 bytes.
+
+**What it holds**: the ranges `print_ranges` reads on 10,943 to 11,197. Row 31 parts on 10,947 on groups alone, 7
+ranges, all of one record (`~/Library/Caches/attrition/pass-1218/print-a-row31.txt`): groups record 194's `num` is 0
+in ours and 1 in the original, and the original holds the member's six ranges that ours has none of, a two-byte
+`[67, 8]` (call site 0x70843a) and four four-byte zeros and a one-byte zero after it (call sites 0x70844b to
+0x7084ae). 772 ranges in ours on that line against 778. Every other line is whole to the game's end on 12,135; the
+groups line agrees on 11,378 of 12,136 states. Item 5306's leaf.

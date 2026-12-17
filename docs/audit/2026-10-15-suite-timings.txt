@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree e6b10397).
+# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 1128dff0).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 13,468 s over 3211 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7323; 1323 tests under 1 s.
+# Sum 13,468 s over 3212 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7323; 1324 tests under 1 s.
 # By module: held_out 4190 s / 311 tests, held_eighteenth 1010 s / 26 tests, mapgen 687 s / 134 tests, sample 512 s / 54 tests, golden 363 s / 346 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -3086,6 +3086,7 @@
 0.01	diff::held_twenty_ninth::tests::residue_1_s_eight_are_the_twenty_ninth_s_rows
 0.01	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_line_reads_as_pinned
 0.01	diff::held_thirtieth::tests::the_thirtieth_s_war_is_measured_on_the_drafts
+0.01	help::tests::a_help_key_reads_three_entries_by_path
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_are_minted
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_war_is_measured_on_the_drafts
 0.00	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_are_minted

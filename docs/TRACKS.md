@@ -74,7 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-11, are in their records under `docs/audit/` and in entries 152 to 183.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-12, are in their records under `docs/audit/` and in entries 152 to 184.
 
 **At the pass of 2026-12-13** (entry 186): **checksum** — parity 206 of 208, held out 198 of 200: twenty-two landings closed the
 twenty-fourth, declared 6 of 8 (rows 53 and 133 in six), took the twenty-third from 5 to 7 (rows 63 and 123 in four; row 103 took eight
@@ -135,16 +135,16 @@ against a take (15,663,920 ranges equal) and Neon's lab on a reader with three m
 its summary in no file; a lane waited 73.8 of 86.9 minutes a landing and a booking gate took 23 to 26 minutes beside four
 lanes against 13.8 alone; a mutant killed in the budget's queue has no verdict.
 
-**At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
-1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two
-batteries; twenty landings closed the twenty-first (rows 45, 65, 85 and 105 in nine) and the twenty-second, declared 6 of 8 (rows 95
-and 115 in three), and took the twenty-third, declared 4 of 8, to 5 (row 43; items 5197 to 5220); the pass took rows 123 and 103 (runs
-2419, 2420): row 123 is one unit's search that takes a target in theirs alone, row 103 one word of a world block, and row 63 one
-group's `form`; the twenty-fourth is booked on the same recipe, residue 13, its shape Ramon's (item 5218); **renderer** — nothing drawn
-and no seat, a thirteenth pass; **the loop** — item 5204 took a held-out score from 343.5 to 233.0 and 551.5 to 329.3 user seconds, and
-a green booking gate fell from 63.3 minutes to 52.3 with sixteen more Huge games in its set; a row's brief runs the diplomacy walks, an
-open battery's line is computed from its rows, and `docs/RECGAME.md` holds a stub pool; sixteen gates took twenty landings,
-815.3 minutes against 1,114.9 over nineteen.
+**At the pass of 2026-12-17, second** (entry 191): **checksum** — parity 246 of 248, held out 238 of 240: seven landings closed
+the twenty-ninth 8 of 8 (row 101 a building's under-attack marks, row 21 the warship arm's sea average) and took the thirtieth,
+spent and in the count, to 6 of 8 (row 131 a Persian loser's plunder; items 5294 to 5302); row 31 moved 5,785 → 10,947, the last
+2,107 states on the merged tree and in no lane; the pass took its ranges (run2508): one group record, a member the original holds
+and ours does not; row 111 is a blow a tick sooner in theirs; the thirty-first waits on the first row to land; **play** — 19 of
+26: P23 held on 1,813 of 1,813 keyed buttons' help, 21 of the original's 416 keys answered; Home on an empty selection becomes
+the original's nothing in the landing that answers the original's key to the city; saving and diplomacy in the window have no
+seat; **renderer** — no seat; **the loop** — a run the queue names is a filed run (three passes had filed none of nine takes);
+Neon's lab settled to `afdabad73`, its tier-1 table still in no file; a lane waited 26.3 of 37.3 minutes a landing against 73.8
+of 86.9, and a booking gate beside four building lanes lost 819 s of admission against 1,440 to 2,894.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
