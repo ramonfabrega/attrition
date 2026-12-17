@@ -670,6 +670,45 @@ fn a_bribed_squad_s_dead_figure_leaves_the_world_and_a_live_one_turns() {
     assert_eq!(last, Some(heading), "`+0x1c` snapped to the unit's angle");
 }
 
+/// **A bribed figure's copy stands where the old figure stood** (item 5316,
+/// `docs/RECGAME.md` §166; `Unit::swap_team@006118d0:84`–`:105`): the
+/// per-guy loop copies `+0xc`, `+0x10` and `+0x14` after
+/// `set_new_location(…, 1, 1)` put the unit on the old unit's point, so a
+/// victim that stepped earlier in the frame, its figure ten behind, hands
+/// the copy a figure ten behind as well, and the occupancy's next
+/// `move_unit` clears round that point. Row 57's `1/95` on 9309: unit at
+/// (48890, 37147), figure at (48900, 37157); the copy `5/134` reads
+/// `last_x` 48900 and `last_speed` 40 on 9310.
+///
+/// Made to fail with the copy's point written in the dead arm alone (the
+/// figure on the unit's point), and with `coll_at` left on the unit's.
+#[test]
+fn a_bribed_figure_s_copy_stands_where_the_old_figure_stood() {
+    let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+    let ty = s.units[filler].ty.expect("a type");
+    s.tables.unit_types[ty].hits = 20;
+    let at = Pos::new(3 * 768 + 24, 3 * 768 + 24);
+    let target = s.add_unit({
+        let mut u = Unit::new(0, 0, at, 20);
+        u.ty = s.units[filler].ty;
+        u
+    });
+    let behind = Pos::new(at.x + 10, at.y + 10);
+    s.units[target].movement.body.pos = behind;
+    s.units[spy].owner = 1;
+    let n = s.cast_bribe_unit(spy, target).expect("a copy is born");
+    assert_eq!(s.units[n].pos, at, "the unit on the old unit's point");
+    assert_eq!(
+        s.units[n].movement.body.pos, behind,
+        "guy 0's `+0xc`/`+0x10` copied from the old figure"
+    );
+    assert_eq!(
+        s.units[n].coll_at,
+        Some(behind),
+        "the next `move_unit` clears round the figure's point"
+    );
+}
+
 /// **A bribed packer's crew keep the packed pieces they were born on**
 /// (`Unit::swap_team@006118d0:81`–`105`, item 5049, `docs/RECGAME.md`
 /// §20.5.2). A type that packs is born packed (`Unit::init@00612100:376`),

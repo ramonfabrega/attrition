@@ -14937,12 +14937,72 @@ wall (07:26:28 to 07:59:45), 600 s of it run2509's stalled first attempt; the th
 played 142,155 frames in 80 minutes of wall less its 25-minute `away.sh` hold. The host ran no gate of this item
 beside them; other lanes' work on the host was not measured.
 
-## 166. Reserved for the next item on the parity track
+## 166. Row 57 of the thirty-first from 9,310: a bribed figure's copy stands where the old figure stood (item 5316)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2520/map-18 9306 9312 --rec
+units:134 --all`): 9,306 to 9,309 agree. On 9,310 the units and guys lines
+part on one record each, who 5's unit `5/134` (slot 4652, TypeIndex 98,
+ARQUEBUSIERS, uid 793) at (48868, 37134), z 145, both sides. Its unit
+record agrees field for field (one move order to (60024, 7704), group 322,
+`myspeed` 30). Its guy 0 parts on five fields: `last_x` 48890 in ours and
+48900 in the original, `last_y` 37147 against 37157, `last_z` 149 against
+151, `last_speed` 25 against 40, `avg_speed` 6 against 10. On 9,311 and
+9,312 only `avg_speed` parts (10 against 13, then 13 against 16). The
+figure's point and `last_speed` agree from 9,311 on: 25 a frame on both
+sides.
+
+**The unit is a bribe's copy, born on 9,309.** No record holds `5/134`
+before 9,310. A probe behind `RON_PROBE_5316` (in `Sim::mark`, then in
+`set_location_with` and `copy_figure`; four commits, reverted whole,
+`git diff 554354aa8` empty after) named the path. Who 5's spy bribes who
+1's Arquebusier squad `1/38`, `1/83` and `1/95` on 9,309, and `swap_team`
+makes the copies `5/125`, `5/132` and `5/134`. `1/95` had stepped earlier
+in the frame: its unit stood at (48890, 37147) and its figure, which
+`Guy::process` had not yet moved, at (48900, 37157), with stored z 151.
+The other two figures stood on their units. Ours put the copy on
+(48890, 37147) through `set_new_location(…, 1, 1)`, figure included, then
+stepped it 25 to (48868, 37134), so its first `Guy::move` read the unit's
+point as `last` and `vector_dist(22, 13)` = 25. The original's figure
+went from (48900, 37157) to the same unit point: `vector_dist(32, 23)` =
+40, and `avg_speed` 40 / 4 = 10.
+
+**The reading.** `Unit::swap_team@006118d0`'s per-guy loop, after the
+`flags & 1` arm's `set_new_location(·, old x, old y, 1, 1)` or
+`remove_from_world`, writes `+0xc`, `+0x10` and `+0x14` (the figure's x, y
+and z) from the old figure to the new, for `0 .. guy_mark`. The module
+doc of `crates/sim/src/spells/bribe.rs` already listed x, y and z among
+the copied fields. This crate copied the point in the dead arm alone
+(item 4769). A live figure's copy took the unit's point, which is the old
+figure's on every bribe the captures held until this one: run1784's,
+run1797's and row 81's victims all stood still or had not stepped yet.
+
+**The build** (`crates/sim/src/spells/bribe.rs`, `copy_figure`): guy 0's
+point is the old figure's in every arm, after the arm. Its z is the
+ground there ([`Sim::guy_z`]): 151, the old figure's stored z. The loop
+moves no disc, so `coll_at`, where the occupancy last saw guy 0, becomes
+that point too. The next `CollCheck::move_unit` clears round the figure's
+x, y, as the original's does, and leaves the bits `set_new_location`
+painted at the unit's point standing.
+
+**The score.** Row 57's first parting is 9,310 → 10,983 (groups). Units
+agree on 11,954 → 11,965 states and guys on 11,955 → 11,966; every other
+line is unmoved. The take's window, 9,306 to 9,560, reads 0 ranges
+differ. The pin is `THIRTY_FIRST_SCORES[2].moved`.
+
+**Coverage.** *Diff-backed*: the copied point, by row 57's guys line on
+9,310, `last_x`, `last_y`, `last_z`, `last_speed` and `avg_speed` all to
+the original's. *One reading*: `coll_at` set to the copied point. Left on
+the unit's point, row 57 scores the same (`mutate.py`, the score's take:
+10,983, units 11,965, guys 11,966), so no dump on disk tells the two
+apart. The test `a_bribed_figure_s_copy_stands_where_the_old_figure_stood`
+holds both halves: each one mutated alone, it was the one test of 14 that
+failed.
+
+**What is not established.** Row 57's next parting, groups on 10,983,
+which no take on disk reaches by ranges (run2520 ends at 9,560). Whether
+the off-map arm (`on_map` clear on an active copy) ever runs. The copy
+now takes the old figure's point there too, as the loop does, and no
+capture has bribed a unit off the map.
 
 ## 167. Parity held out, thirty-first: row 157 from 23,583, a hits rescale under a unit's damage leaves its slot open (item 5314, the first act)
 

@@ -1454,7 +1454,32 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5316 (`docs/RECGAME.md` §166): `Unit::swap_team@006118d0`'s
+        // per-guy loop copies the old figure's point (`+0xc`..`+0x14`), so
+        // who 5's bribe of `1/95` (TI 98) on 9309 hands the copy `5/134` the
+        // figure at (48900, 37157), ten behind the unit; its `last_speed` on
+        // 9310 is 40, where ours read 25. Units 9310 -> 11965 and guys 9310
+        // -> 11966; the first parting 9310 -> 10983 (groups).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11965, 11977, 24001, 11966, 11972, 10983, 11966, 11972, 11986, 15914, 12131, 11969,
+            ],
+            first: &[
+                ("units", (11965, Some(3873077912), 3865400991)),
+                ("builds", (11965, Some(19410334), 4015140255)),
+                ("ammo", (11966, Some(612017773), 3299190255)),
+                ("deaths", (11972, Some(804532114), 1177563027)),
+                ("groups", (10983, Some(4118390976), 1511040825)),
+                ("guys", (11966, Some(1573987711), 91366738)),
+                ("leaders", (11968, Some(1206917671), 984160809)),
+                ("cities", (11986, Some(576498978), 1606659365)),
+                ("items", (15914, Some(1119814820), 1165952196)),
+                ("goods", (12131, Some(442780382), 657410942)),
+                ("world", (11969, Some(3311796591), 3651076577)),
+            ],
+            over: None,
+        }),
     }),
     // run2512: row 77
     Some(super::held_out::FirstScore {

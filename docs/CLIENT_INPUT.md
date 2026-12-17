@@ -5387,7 +5387,7 @@ when it is the console's own and an active build, else after index 2000, so with
 building looked at is 2001 and 2000 is the last. It takes an object active (`+0x8 & 1`), passing two virtual
 checks (`+0x20`, `+0x4c`, not named here) and of the type; a Library, Market or Temple must also stand in a city of
 the console's own. The press plays `S_CONTROL_GROUP_ACTIVATED`, and pings the building when the camera is zoomed in.
-Built for every type but the University's in item 5309 (§43).
+Built for every type but the University's in item 5309 (§43); the University's in item 5313 (§45).
 
 ### 41.3 What the window does now
 
@@ -5469,7 +5469,7 @@ key is `0x20000` or `0x10000` on the plain entry's.
 | I | 243 | 244 (116) | 245 | 447, the Airbase |
 | X | 246 | 247 (116) | 248 | 520, the Silo |
 | `[` | 445 | 446 (101) | none (447 is unbound, 101 on 437) | 438, the Senate |
-| U | 249 | 250 (116) | 251 | 420, the University: not built |
+| U | 249 | 250 (116) | 251 | 420, the University: ~~not built~~ built in item 5313 (§45) |
 
 All are for any selection (`default_types` −1). `Options::exec@007188c0` calls `do_cycle_buildtype(type, 0, !ctrl,
 shift)` for 101, `(type, 0, 0, 1)` for 109 and `(type, 0, 0, 0)` for 116, ctrl and shift read with `GetKeyState`.
@@ -5504,9 +5504,9 @@ so the ctrl twin does what the plain press does; it differs only in its option, 
   the placement in hand and marks the selection a building's. The keys reach the window before the input layer, so
   in no selection does C, S or any cycle key reach `Event::Key`; none of the layer's keys is one of them.
 - **Home on an empty selection selects nothing**, as the original's (DECISIONS 191 §4). `playfeel::capital_pos` is
-  gone. **P19's second half is C**: `playfeel::tests::a_busy_citizen_is_skipped_and_home_finds_the_city` presses C
-  twice and asserts the city selected, then the camera on it. Its name still says Home: the row's cell is the
-  driver's to rename.
+  gone. **P19's second half is C**: `playfeel::tests::a_busy_citizen_is_skipped_and_c_finds_the_city` presses C
+  twice and asserts the city selected, then the camera on it. ~~Its name still says Home: the row's cell is the
+  driver's to rename.~~ Renamed, with its cell, in item 5313 (§45).
 - **P21: 53 of 416** (`the_original_s_keys_are_answered_k_of_m`, `play::keys::CYCLE_ENTRIES`): the 29 entries
   above, each checked against the executable for its resolved key, its selection kind (−1) and its option and
   type (`keymap_options`). The lister now resolves dependents (`resolve_dependents`); no entry counted before is a
@@ -5531,7 +5531,8 @@ so the ctrl twin does what the plain press does; it differs only in its option, 
 - **Not established**: the type check's vslot (`+0xb8`) against a graft or a city's size: ours takes the type's
   index, and the city by `village`, as `holds_type` does. The Library, Market and Temple's own-city check: not
   built, since our scene does not carry a building's city; a building of one's own in another's city is the case
-  it would answer. The University's cycle, which orders by scholars (`do_cycle_university`, 5309a). Whether the
+  it would answer. ~~The University's cycle, which orders by scholars (`do_cycle_university`, 5309a).~~ Built in
+  item 5313 (§45). Whether the
   group's cap cuts `Every` where ours does.
 - **Not played**: no capture presses a cycle key.
 
@@ -5576,12 +5577,71 @@ a scene built by hand, so the oil arm is not counted; `CIVILIANSPELL` is not rea
 which is the simulation's `is_in_range_struck`, not yet in a scene a client reads. No capture.
 
 
-## 45. Reserved for the next item on the client track
+## 45. The University's cycle (item 5313)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Parked 5309a: U, `KEYMAP_OPTION_CYCLE_UNIVERSITY` (249, with its ctrl twin 250 and shift twin 251), was not built
+because its walk is not `do_cycle_buildtype`'s. `do_cycle_buildtype@0071f440` plays its sound and, for type
+`0x1a4`, calls `Options::do_cycle_university@0071ede0(param_2, param_3, param_4)` before anything else: the zoom
+flag (0 from every cycle entry), `!ctrl`, and shift. Read to the end, from the decompile and, for the sort, the
+listing.
+
+### 45.1 The walk, read
+
+- **The level**: with shift up, `get_cycle_level`; level 2 looks, level 3 and on is shift's path. The levels and the
+  twins are §43.1's.
+- **The leader** (`local_20`): the selection's first member (buildings) or `find_leader` (units), kept only when the
+  group is the console's own and the leader is `is_active_build`, as in §43.2. Else none.
+- **The members**: every index from 2000 of the console's own objects, active (`+0x8 & 1`), vslots `+0x20` and
+  `+0x4c` (§43.2), `is(0x1a4)` (vslot `+0xb8`), in a city (`BuildData +0x72 ≥ 0`), and with vslot `+0x180` no.
+  That slot is `WallData::is_neutralized@0063ed30`, which returns 0, so it never refuses one. **There is no own-city
+  check here**: a University in another player's city is walked.
+- **Shift, or level 3 and on**: the selection is cleared before the walk and each member is added to it in index
+  order (vslot `+0x18` of the select group). No sort, no camera.
+- **Level 1 and 2**: the members go to a local group. **None clears the selection and returns**, where
+  `do_cycle_buildtype` leaves it. Otherwise the list is sorted by an exchange sort (`0x71f100` to `0x71f1d0`): each
+  slot `i` against every later `j`, the two exchanged when `weight(i) > weight(j)` (`jle` at `0x71f1a0` skips the
+  exchange). The fewest come first, and ties do not keep index order: weights 1, 1, 0 come out as the third, the
+  second, the first. **The weight** is `BuildData::count_queue(2, 0)` (vslot `+0x190`, the pushes at `0x71f144`
+  and `0x71f159`) plus `BuildData::num_gatherers@00630450(0, 0)` (`0x71f16c`, `0x71f186`). Mode 2 is
+  `QUEUE_COUNT_UNITS`, the arm at `0x62df38`: a queued entry whose type is a unit (`0x32 ≤ t < 0x19e`) and whose bit
+  is set in the owner's `+0x6c18` (`Leader` is `LeaderData` behind an 8-byte head, so this is `tech`, `+0x6c0c`, past
+  its count). `num_gatherers` on a University counts the Scholars (`0x34`) inside (`COUNT_TYPE`, decoys too) and the
+  gather chain's members gathering there.
+- **The pick**: when there is a leader, of the console's own and active, its place `p` in the sorted list; the pick
+  is `p + 1`, or 0 past the end or when it is not in the list. The selection is cleared and the pick added; level 2
+  puts the camera on the group's place (`Camera::set_loc`, or `zoom_to` for a nonzero zoom flag, which no entry
+  passes). Then `S_SELECT`, and a ping when zoomed in.
+
+### 45.2 What the window does now
+
+- **U, ctrl-U and shift-U** run `playfeel::cycle_university` (`CYCLE_KEYS`' eleventh, `UNIVERSITY` 0x1a4) through
+  the same `App::cycle` arm and `CycleClock` as §43.3. The weight is `sim::Sim::university_cycle_weight`, a read
+  over `count_queue_by` (mode 2; a tech or `DISBAND` entry is no unit) and the ported `num_gatherers(b, false,
+  false)`. The scene's `university` and `in_city` are the type and city tests.
+- **P21: 56 of 416** (`play::keys::CYCLE_ENTRIES`, `ORIGINAL_KEYS`): entries 249 (`0x55`, option 101, 420), 250
+  (`0x20055`, 116) and 251 (`0x10055`, 109), each checked against the executable's tables by
+  `the_original_s_keys_are_answered_k_of_m`.
+- **P19's test is renamed** `a_busy_citizen_is_skipped_and_c_finds_the_city`, its `docs/PLAY.md` cell with it (the
+  play-list guard reads the cell's name). The row's status and count are unchanged.
+- Held by `playfeel::tests::the_university_cycle_walks_as_the_original_s` (the sort's order on a tie, the pick after
+  the leader, the wrap, the city and finished tests, `Every`'s index order, none clearing) and
+  `economy::holdings::tests::a_university_s_cycle_weight_is_its_queued_units_and_scholars` (the weight's arms).
+
+### 45.3 Ours, not the original's
+
+- No sound and no ping (`audio.rs` is not this lane's), as §43.4.
+- The camera goes to the University's own point, as §43.4.
+- The tech bit is read as our `PlayerTech::tech` at the unit type's tree id.
+
+### 45.4 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the three entries' keys, kinds, options and types (the keys test).
+- **One reading**: the walk, the pick and the weight's arguments. The sort's direction and its arguments were read
+  off the listing, not only the decompile. No score but P21's count rests on them.
+- **Not established**: whether `+0x6c18` is `tech` (inferred from the layout, not from a writer); whether any
+  University ever has a gather chain (the term is counted as ported, and in the scenes built so far it is empty);
+  the group's cap on `Every` (cut at ours, as §43).
+- **Not played**: no capture presses U.
 
 ## 46. Reserved for the next item on the client track
 
