@@ -1108,6 +1108,49 @@ fn calc_unit_stats_re_caches_every_unit_s_speed() {
     assert_eq!(s.units[u].movement.speed, 40 * 120 / 100);
 }
 
+/// **A rescale under a captain's damage leaves its slot open** (item 5319,
+/// `docs/RECGAME.md` §171): `Unit::update_hits@0060e930` writes `myhits`
+/// alone, so a captain whose new hits fall at or under its damage keeps
+/// `flags & 1` and is walked by the units and guys lines at `myhits` under
+/// `damage`. Row 157's 23,583: who 2's Fishermen `2/98` at `damage` 182,
+/// rescaled 204 → 170. Here the boat holds 24 hits at 22 damage and its
+/// leader's bonus goes, so the type's 20 leave it at −2. Made to fail with
+/// the open bit never set, and with each walk back on `alive()`.
+#[test]
+fn a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked() {
+    let (mut s, u) = sea_sim();
+    let record = s.units[u].index;
+    s.units[u].max_health = 24;
+    s.units[u].health = 2;
+    s.calc_unit_stats(1);
+    let boat = &s.units[u];
+    assert_eq!((boat.max_health, boat.health), (20, -2), "the damage kept");
+    assert!(!boat.alive() && boat.open(), "open past its hits");
+    let units = s.checksum_units().ranges;
+    let obj = units
+        .iter()
+        .find(|r| r.record == record && r.field == "myhits..launch_frames")
+        .expect("the units line walks the open boat");
+    let word = |k: usize| i32::from_le_bytes(obj.bytes[k..k + 4].try_into().unwrap());
+    assert_eq!((word(0), word(4)), (20, 22), "myhits under damage");
+    assert!(
+        s.checksum_guys().ranges.iter().any(|r| r.record == record),
+        "and so does the guys line"
+    );
+    // A second pass rescales the open slot again: the original's loop asks
+    // `flags & 1`, not hit points.
+    s.units[u].max_health = 30;
+    s.calc_unit_stats(1);
+    assert_eq!(s.units[u].max_health, 20, "rescaled again");
+    // A captain whose damage stays under its new hits is no open slot.
+    let (mut t, v) = sea_sim();
+    t.units[v].max_health = 24;
+    t.units[v].health = 10;
+    t.calc_unit_stats(1);
+    assert_eq!(t.units[v].health, 6);
+    assert!(!t.units[v].open_past_hits, "alive, the bit unset");
+}
+
 #[test]
 fn supply_upgrade_speed_counts_sparse_steps_and_refreshes_existing_units() {
     use crate::ai::ai_load::uflags2;

@@ -780,7 +780,10 @@ impl Sim {
         self.calc_anti_attrition(who);
         for u in 0..self.units.len() {
             let unit = &self.units[u];
-            if unit.owner != who || !unit.alive() {
+            // `Leader::calc_unit_stats@006cf970` walks the slots whose
+            // `flags & 1` is set: [`crate::Unit::open`], so a slot held open
+            // past its hits is rescaled again (item 5319).
+            if unit.owner != who || !unit.open() {
                 continue;
             }
             let Some(ty) = unit.ty else { continue };
@@ -795,6 +798,16 @@ impl Sim {
                 let damage = self.units[u].max_health - self.units[u].health;
                 self.units[u].max_health = hits;
                 self.units[u].health = hits - damage;
+                // **A rescale under the damage leaves the slot open** (item
+                // 5319, `docs/RECGAME.md` §171): `Unit::update_hits` and
+                // `Object::update_hits` write `myhits` (`+0x20`)
+                // alone — no `damage`, no `flags`, no close — so an open
+                // captain whose new hits fall at or under its damage stays
+                // `flags & 1`, threaded and on the map. Row 157's 23,583:
+                // who 2's Fishermen `2/98` at `damage` 182 rescaled 204 → 170.
+                if self.units[u].health <= 0 {
+                    self.units[u].open_past_hits = true;
+                }
             }
             self.units[u].movement.speed = self.own_speed(u, ty);
             // `update_armor`, on the captain behind the `+0xe8` test, which
