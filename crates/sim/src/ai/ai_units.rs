@@ -1405,6 +1405,12 @@ impl Sim {
         }
         let carrier = self.named_is(t, "Aircraft Carrier");
         let attacked = self.buildings[dock].under_attack != 0;
+        if std::env::var("RON_PROBE_5297").is_ok_and(|v| v.split(',').any(|x| x == self.frame.to_string())) {
+            eprintln!(
+                "PROBE5297 f={} who={} t={} c={} dock={} dock_o={:?} sea_reg={} sea_tile={:?} n={} sea_map={} bark={} reg_combat={} combat={} mil={} max_e={} avg_e={} attacked={} under_attack={} base={} escrow={} r={}",
+                self.frame, who, t, c, dock, self.buildings[dock].owner, sea_reg, sea_tile, n, sea_map, bark, reg_combat, combat, mil_level, max_e, avg_e, attacked, self.buildings[dock].under_attack, base, *escrow, r
+            );
+        }
         if sea_map > 2 {
             let mut b = wm(base, 500) / (n + 1);
             if carrier {
