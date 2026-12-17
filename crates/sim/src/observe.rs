@@ -121,6 +121,11 @@ pub struct LeaderScene {
     /// point on a building asks of the building's owner, action 2 against 1
     /// (item 4301, `docs/CLIENT_INPUT.md` §11.4). A read only.
     pub enemies: Vec<Player>,
+    /// **`LeaderData::type_avail(good, 1)`**, per good in the record's
+    /// order: the territory walk's `available` (`economy::holdings`). The
+    /// gatherers' oil arm asks it of oil (item 5312, `docs/CLIENT_INPUT.md`
+    /// §48). A read only.
+    pub available: [bool; 6],
 }
 
 /// **A craft a unit can be handed** (item 4264): its row and the two
@@ -618,6 +623,43 @@ impl Sim {
         )
     }
 
+    /// **Whether a selected member reaches the enemy under the pointer**, as
+    /// `Console::execute_at_cursor`'s enemy arm asks it in its loop at
+    /// `0x7c7120` (item 5312, `docs/CLIENT_INPUT.md` §48): a member whose
+    /// slot is live (`flags & 1`) and whose `UnitData::attack` (vslot
+    /// `+0x120`) is nonzero, asked `ObjectData::is_in_range` of the target
+    /// from where it stands — [`Sim::is_in_range_struck`], the slot and not
+    /// the health. `attacker` names a unit on the map; an id naming no live
+    /// object answers no. Reads only.
+    pub fn reaches(&self, attacker: ObjId, target: ObjId) -> bool {
+        let unit = |id: ObjId| {
+            self.units
+                .iter()
+                .position(|u| u.on_map && u.alive() && u.owner == id.who && u.index == id.o)
+        };
+        let Some(a) = unit(attacker) else {
+            return false;
+        };
+        if self.units[a]
+            .ty
+            .is_none_or(|t| self.tables.unit_types[t].combat.attack == 0)
+        {
+            return false;
+        }
+        let t = match unit(target) {
+            Some(u) => Obj::Unit(u),
+            None => match self
+                .buildings
+                .iter()
+                .position(|b| b.alive && b.owner == target.who && b.index == target.o)
+            {
+                Some(b) => Obj::Building(b),
+                None => return false,
+            },
+        };
+        self.is_in_range_struck(Obj::Unit(a), t)
+    }
+
     /// This tick's drawable state as `viewer` sees it, or everything when
     /// `viewer` is `None`. Reads only; see the module note.
     pub fn observe(&self, viewer: Option<Player>) -> Scene {
@@ -939,6 +981,11 @@ impl Sim {
                         .map(|b| b as Player)
                         .filter(|&b| self.is_enemy(who as Player, b))
                         .collect(),
+                    available: self
+                        .economy
+                        .holdings
+                        .get(who)
+                        .map_or([false; 6], |h| h.available),
                 }
             })
             .collect()
