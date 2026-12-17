@@ -6931,3 +6931,47 @@ fn an_unlinked_army_s_normalize_takes_the_closed_record_on_its_index() {
     s.group_action_stance(&g, 0);
     assert_eq!(s.units[b].stance, 0, "the army's stance reaches the member");
 }
+
+/// **A building group on a slot an emptied army still names is open**
+/// (item 5321, `docs/RECGAME.md` §172): `Groups::get_open_slot@006fa460`
+/// reads the slot's record `+0x49` and asks no army. Row 57 of the
+/// thirty-first: who 2 pushes building 2000 onto slot 18 (record 146) on
+/// 10979, whose record army 8 held empty and still names; on 10982 the
+/// second of three pushes lands there (run2521's record 146 on 10983:
+/// `stamp` 10982, `buildings` 0).
+///
+/// **Made to fail on purpose**: with any valid army on the slot answering
+/// "not a building group", the push walks past it.
+#[test]
+fn a_building_group_on_a_slot_an_emptied_army_names_is_open() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1000));
+    let d = spawn(&mut s, 1, t, Pos::new(0x1800, 0x1000));
+    let e = spawn(&mut s, 1, t, Pos::new(0x1c00, 0x1000));
+    let old = s.init_army(1, None);
+    s.army_add_unit(1, old, a);
+    let p = s.ai.armies[1].list[old].group.pool.expect("old's slot");
+    s.ai.armies[1].list[old].units.clear();
+    s.ai.armies[1].list[old].group.unlinked = true;
+    s.units[a].group_ptr = None;
+    // `last_group` leaves `p`, then the building takes the empty record.
+    let mut gc = group_of(1, &[c]);
+    assert!(s.push_group(&mut gc, true));
+    assert_ne!(s.orders.last_group[1], p);
+    let b = s.add_building(1, Pos::new(0x2000, 0x2000), 0);
+    s.push_buildings_group(1, &[b]);
+    assert_eq!(
+        s.orders.last_group[1], p,
+        "the building took the army's slot"
+    );
+    assert!(s.ai.armies[1].list[old].valid, "the army still names it");
+    // The next push skips `p` as `last_group`; the one after takes it.
+    let mut gd = group_of(1, &[d]);
+    assert!(s.push_group(&mut gd, true));
+    assert_ne!(s.units[d].group_ptr, Some(p));
+    let mut ge = group_of(1, &[e]);
+    assert!(s.push_group(&mut ge, true));
+    assert_eq!(s.units[e].group_ptr, Some(p), "+0x49 opens the slot");
+}
