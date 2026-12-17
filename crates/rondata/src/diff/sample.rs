@@ -1875,6 +1875,7 @@ pub(in crate::diff) mod tests {
         assert_eq!(ranges.mask, 0xffb);
         let rec = crate::recgame::read(&rcx).unwrap();
         let (mut built, _) = sample_start(&inst, &rec);
+        built.sim.trace.trace_phases = false;
         let mut stream = crate::input::Stream::pump(&rec);
         let mut compare = |sim: &sim::Sim, ordinal| {
             let state = sim.frame;
@@ -2215,6 +2216,140 @@ pub(in crate::diff) mod tests {
         walk_kept_ranges(rec, 0..=window, 0xfff)
     }
 
+    fn compare_raw_line(
+        ours_line: &sim::checksum::Line,
+        theirs_bucket: &[(u32, std::ops::Range<usize>)],
+        data: &[u8],
+    ) -> Option<(
+        usize,
+        usize,
+        usize,
+        super::super::checksum_lines::packets::FirstDifference,
+    )> {
+        use super::super::checksum_lines::packets::FirstDifference;
+        let n_ours = ours_line.ranges.len();
+        let n_theirs = theirs_bucket.len();
+        let max_n = n_ours.max(n_theirs);
+        let mut first_idx = None;
+        let mut parted = 0usize;
+        for i in 0..max_n {
+            let same = match (ours_line.ranges.get(i), theirs_bucket.get(i)) {
+                (Some(a), Some((_, span))) => a.bytes.as_slice() == &data[span.clone()],
+                _ => false,
+            };
+            if !same {
+                if first_idx.is_none() {
+                    first_idx = Some(i);
+                }
+                parted += 1;
+            }
+        }
+        let idx = first_idx?;
+        let o_r = ours_line.ranges.get(idx);
+        let t_r = theirs_bucket.get(idx);
+        let offset = match (o_r, t_r) {
+            (Some(a), Some((_, span))) => {
+                let b = &data[span.clone()];
+                a.bytes
+                    .iter()
+                    .zip(b)
+                    .position(|(x, y)| x != y)
+                    .unwrap_or_else(|| a.bytes.len().min(b.len()))
+            }
+            _ => 0,
+        };
+        let field = o_r.map_or_else(
+            || format!("{:08x}", t_r.expect("differing range").0),
+            |r| r.field.to_owned(),
+        );
+        let d = FirstDifference {
+            index: idx,
+            record: o_r.map_or(-1, |r| r.record),
+            field,
+            offset,
+            ours: o_r.map(|r| r.bytes.clone()),
+            theirs: t_r.map(|(_, span)| data[span.clone()].to_vec()),
+        };
+        Some((n_theirs, n_ours, parted, d))
+    }
+
+    /// The fast walk pairs the record's line byte `k` with
+    /// `STATE_LINES[k]`, where the walk it replaced went through the
+    /// name in `CHECKSUM_LINES`. The two tables agree element for
+    /// element today and nothing held them to it (the pass of
+    /// 2026-12-17): reordered, the walk would compare one line's bytes
+    /// against another's.
+    #[test]
+    fn the_state_lines_are_the_checksum_lines_first_twelve_in_order() {
+        use super::super::checksum_lines::packets::STATE_LINES;
+        let names: Vec<&str> = crate::checksum::CHECKSUM_LINES[..12]
+            .iter()
+            .map(|l| l.0)
+            .collect();
+        assert_eq!(STATE_LINES.to_vec(), names);
+    }
+
+    #[test]
+    fn compare_raw_line_matches_packet_compare_on_all_mismatch_shapes() {
+        use super::super::checksum_lines::StreamRows;
+        use super::super::checksum_lines::packets::{STATE_LINES, compare};
+        use sim::checksum::{Line, Range};
+
+        let make_ours = |items: &[(&'static str, i16, &[u8])]| -> Line {
+            let mut l = Line::default();
+            for &(field, record, bytes) in items {
+                l.ranges.push(Range {
+                    record,
+                    field,
+                    bytes: bytes.to_vec(),
+                });
+            }
+            l
+        };
+        type OursSpec<'a> = &'a [(&'static str, i16, &'a [u8])];
+        type TheirsSpec<'a> = &'a [(u32, &'a [u8])];
+        let cases: &[(OursSpec<'_>, TheirsSpec<'_>)] = &[
+            (&[("hp", 3, &[1, 2, 3])], &[(0x00401234, &[1, 2, 3])]),
+            (
+                &[("hp", 3, &[1, 9, 3]), ("x", 4, &[7])],
+                &[(0x00401234, &[1, 2, 3]), (0x00405678, &[8])],
+            ),
+            (&[("hp", 3, &[1, 2])], &[(0x00401234, &[1, 2, 3])]),
+            (&[("hp", 3, &[1, 2])], &[]),
+            (&[], &[(0x0040abcd, &[9])]),
+        ];
+        for (ours_spec, theirs_spec) in cases {
+            let o = make_ours(ours_spec);
+            let mut data = Vec::new();
+            let mut bucket = Vec::new();
+            let mut rows: StreamRows = Vec::new();
+            for &(site, bytes) in *theirs_spec {
+                let start = data.len();
+                data.extend_from_slice(bytes);
+                bucket.push((site, start..data.len()));
+                let s = format!("{site:08x}");
+                rows.push((s.clone(), s, bytes.to_vec()));
+            }
+            let mut theirs_map = std::collections::BTreeMap::new();
+            theirs_map.insert(STATE_LINES[0].to_string(), rows);
+            let mut all_ours = vec![Line::default(); 12];
+            all_ours[0] = o.clone();
+            let expected = &compare(&all_ours, &theirs_map)[0];
+            let got = compare_raw_line(&o, &bucket, &data);
+            match (&expected.first, got) {
+                (None, None) => {}
+                (Some(ed), Some((nt, no, parted, gd))) => {
+                    assert_eq!(
+                        (nt, no, parted),
+                        (expected.theirs, expected.ours, expected.parted)
+                    );
+                    assert_eq!(gd.to_string(), ed.to_string());
+                }
+                (e, g) => panic!("mismatch between packet compare {e:?} and raw compare {g:?}"),
+            }
+        }
+    }
+
     /// [`walk_ranges`] over a take that keeps the lines of `kept` alone
     /// (the hook's `RNG_MASK`, one bit a line in `STATE_LINES`' order):
     /// a line the take dropped is not compared (DECISIONS 148 §4).
@@ -2223,7 +2358,9 @@ pub(in crate::diff) mod tests {
         window: std::ops::RangeInclusive<i64>,
         kept: u16,
     ) -> Option<(usize, Vec<SampleRange>)> {
-        use super::super::checksum_lines::packets::{Pieces, STATE_LINES, compare, our_lines};
+        use super::super::checksum_lines::packets::{
+            Pieces, STATE_LINES, compare, our_line_at, our_lines,
+        };
         let (Some(inst), Some(rcx)) = (install(), sample()) else {
             eprintln!("skipping: no install or no sample");
             return None;
@@ -2238,34 +2375,58 @@ pub(in crate::diff) mod tests {
             .and_then(|v| v.parse().ok());
         let rec_game = crate::recgame::read(&rcx).expect("the sample parses");
         let (mut built, _) = sample_start(&inst, &rec_game);
+        built.sim.trace.trace_phases = false;
         let mut stream = crate::input::Stream::pump(&rec_game);
         let mut seen: Vec<Option<FirstSeen>> = vec![None; 12];
         let mut frames = 0usize;
+        let mut ents = Vec::new();
+        let mut data = Vec::new();
+        let mut by_line: [Vec<(u32, std::ops::Range<usize>)>; 15] = Default::default();
         while built.sim.frame <= *window.end() {
             let f = built.sim.frame;
             if window.contains(&f)
-                && let Some(theirs) = super::super::checksum_frames::record::stream_at(&mut rec, f)
+                && let Some(set) = rec.first_of(f - 1).cloned()
             {
+                assert_eq!(set.flags, 0, "the set on {f} fit the hook's buffer");
                 frames += 1;
-                let ours = our_lines(&built.sim, &pieces);
-                if detail == Some(f) {
-                    print_partings(&ours, &theirs);
-                }
-                let outcome = compare(&ours, &theirs);
-                for (k, (name, o)) in STATE_LINES.iter().zip(&outcome).enumerate() {
-                    if kept & (1 << k) == 0 {
-                        continue;
+                if detail == Some(f) || all {
+                    let theirs = super::super::checksum_frames::record::stream_at(&mut rec, f)
+                        .expect("set already located");
+                    let ours = our_lines(&built.sim, &pieces);
+                    if detail == Some(f) {
+                        print_partings(&ours, &theirs);
                     }
-                    let Some(d) = &o.first else { continue };
-                    let text = super::super::checksum_frames::first_text(name, d);
-                    if all {
-                        eprintln!(
-                            "SAMPLE RANGES frame {f} {name}: theirs {} ours {} parted {}; first {text}",
-                            o.theirs, o.ours, o.parted
-                        );
+                    let outcome = compare(&ours, &theirs);
+                    for (k, (name, o)) in STATE_LINES.iter().zip(&outcome).enumerate() {
+                        if kept & (1 << k) == 0 {
+                            continue;
+                        }
+                        let Some(d) = &o.first else { continue };
+                        let text = super::super::checksum_frames::first_text(name, d);
+                        if all {
+                            eprintln!(
+                                "SAMPLE RANGES frame {f} {name}: theirs {} ours {} parted {}; first {text}",
+                                o.theirs, o.ours, o.parted
+                            );
+                        }
+                        if seen[k].is_none() {
+                            seen[k] = Some((f, o.theirs, o.ours, o.parted, text));
+                        }
                     }
-                    if seen[k].is_none() {
-                        seen[k] = Some((f, o.theirs, o.ours, o.parted, text));
+                } else {
+                    rec.ranges_by_line(&set, &mut ents, &mut data, &mut by_line)
+                        .expect("a set reads");
+                    for (k, name) in STATE_LINES.iter().enumerate() {
+                        if kept & (1 << k) == 0 || seen[k].is_some() {
+                            continue;
+                        }
+                        let ours_line = our_line_at(&built.sim, &pieces, k);
+                        if let Some((n_theirs, n_ours, parted, d)) =
+                            compare_raw_line(&ours_line, &by_line[k], &data)
+                        {
+                            let text = super::super::checksum_frames::first_text(name, &d);
+                            seen[k] = Some((f, n_theirs, n_ours, parted, text));
+                        }
                     }
                 }
             }

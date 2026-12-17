@@ -1994,6 +1994,54 @@ mod tests {
         super::super::held_out::tests::games_score_rows_as_pinned(&THIRTIETH, &[4]);
     }
 
+    /// **A walk from a recording's start is the same game with the phase
+    /// trace on and off** (the pass of 2026-12-17, at the settlement of
+    /// `neon/lab-1217`). `recording_start` hands every walk over untraced
+    /// since that branch, where some 250 callers ticked traced before, and
+    /// the flag is not only a recorder: `guys_inc_time` collects every unit
+    /// of a seat when it is set and the open, crewed ones when it is not.
+    /// The two were equal by one reader's reading of that filter and by no
+    /// test. Row 111's game, a war from round 1 on the Huge map, walked
+    /// twice from one file, the twelve lines' sums equal on every state to
+    /// 6,000.
+    #[test]
+    fn a_recording_walks_the_same_states_traced_and_untraced() {
+        let Some(inst) = crate::testenv::install() else {
+            return;
+        };
+        let (Some(rcx), _) = super::super::held_out::tests::paths(&THIRTIETH, 5) else {
+            eprintln!("skipping: row 111 has no file");
+            return;
+        };
+        let loaded = crate::load::load(&inst).unwrap();
+        let look = crate::artdata::BuildLook::new(&inst).with_types(&loaded.build_types);
+        let rules = inst.rules().unwrap();
+        let tribes = inst.tribe_defs(&rules).unwrap();
+        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 111's file");
+        let mut plain = crate::checksum::playback::recording_start(&loaded, &rec);
+        assert!(
+            !plain.sim.trace.trace_phases,
+            "a recording's start hands its walk over untraced"
+        );
+        let mut traced = crate::checksum::playback::recording_start(&loaded, &rec);
+        traced.sim.trace.trace_phases = true;
+        let mut orders = (
+            crate::input::Stream::pump(&rec),
+            crate::input::Stream::pump(&rec),
+        );
+        for frame in 0..=6000 {
+            assert_eq!(
+                crate::checksum::state::adlers(&plain.sim, &look, &tribes),
+                crate::checksum::state::adlers(&traced.sim, &look, &tribes),
+                "state {frame}: untraced, traced"
+            );
+            orders.0.apply(frame, &mut plain);
+            plain.sim.command().tick();
+            orders.1.apply(frame, &mut traced);
+            traced.sim.command().tick();
+        }
+    }
+
     /// Row 111 of [`the_thirtieth_held_out_games_score_as_pinned_row_11`]'s eight.
     #[test]
     fn the_thirtieth_held_out_games_score_as_pinned_row_111() {

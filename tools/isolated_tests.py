@@ -575,30 +575,39 @@ def isolated(binary, output, directory, slots=DEFAULT_LIBRARY_SLOTS, skips=(), s
 
 
 def target_budget(target, test_threads):
-    """CPU slots, reservation MiB and optional separate RSS ceiling."""
+    """CPU slots, reservation MiB and optional separate RSS ceiling.
+
+    On `gate-book-5290.log` (2026-12-16, 4 active lanes), uncategorised side
+    binaries (`clock`, `rondata` bin, `client` bin) fell through to `8 CPU /
+    32,768 MiB` while peaking at 0–3,483 MiB (`clock` waited 58.8 s for a 0.3 s
+    run), and `sweep_p_t` (8.2 s, 282 MiB) waited 411.9 s for 8 contiguous CPU
+    slots beside `rondata`'s 8-slot pool. Keeping side binaries at <= 4 CPU
+    slots and measured reservations (with high safety ceilings) keeps the side
+    lane hidden behind the library without starving behind an 8-slot cliff.
+    """
     if target['kind'] == ['test'] and target['name'] in ('camera_packet', 'camera_sweep'):
         # One libtest case per binary. Keep its original ceiling for a
         # cold emulator environment while admitting its measured footprint.
         return 1, 512, 32768
+    if target['kind'] == ['test'] and target['name'] == 'clock':
+        return 1, 512, 4096
+    if target['kind'] == ['bin'] and target['name'] == 'rondata':
+        return 1, 512, 4096
+    if target['kind'] == ['lib'] and target['name'] == 'fixed':
+        return 1, 512, 4096
     if target['kind'] == ['lib'] and target['name'] == 'render':
         return min(test_threads, 2), 512, 32768
+    if target['kind'] == ['bin'] and target['name'] == 'client':
+        return min(test_threads, 4), 6144, 16384
     if target['kind'] == ['test'] and target['name'] in ('sweep_a_f', 'sweep_g_o', 'sweep_p_t', 'sweep_u_z'):
-        # Loop 3777 (the sixty-third pass): the emu cache now keeps the
-        # over-cap rows compressed, and every whole gate verifies them; at
-        # eight threads under verify with two giants bound `sweep_u_z` read
-        # 3,859 MiB sampled, 6 % under the old 4,096 (and the build before
-        # the bound was stopped at 4,110). The lib's 6,144: the four targets
-        # run one at a time, so the reservation is held by one at a time.
-        return min(test_threads, 8), 6144, None
-    if target['kind'] == ['lib'] and target['name'] == 'fixed':
-        return min(test_threads, 8), 512, None
+        # Loop 3777: at 8 threads under verify `sweep_u_z` peaked at 3,859 MiB;
+        # cap side-lane width at 4 so a booking gate (8 library + 4 side = 12)
+        # coexists with active worker lanes without 8-slot starvation.
+        return min(test_threads, 4), 6144, None
     if target['kind'] == ['lib'] and target['name'] == 'sim':
-        # Loop 3363: at eight threads the lib peaked at 4218, 4249 and 4262
-        # MiB on three whole gates and was stopped with no test red (the
-        # 12000-row sweeps in `sweep/mod.rs`, which the standalone targets
-        # cannot hold); the same tree at four threads peaks under 4096. The
-        # limit follows the width, 512 MiB a thread past four.
-        return min(test_threads, 8), 4096 + 512 * max(0, min(test_threads, 8) - 4), None
+        # Loop 3363: at 4 threads the sim lib peaks under 4,096 MiB and stays
+        # well inside the library's wall clock.
+        return min(test_threads, 4), 4096, None
     return 8, 32768, None
 
 
@@ -670,7 +679,10 @@ def release(output, directory, slots, test_threads, skips=(), exclude_packages=(
     env['CARGO_BUILD_JOBS'] = '8'
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     (output / 'revision.txt').write_text(revision + '\n')
-    build = subprocess.run(wrapper(directory, 32768, 8) +
+    # Measured peak on `gate-book-5290` / `gate-tier1-measure-1216b`: 3,329–4,472 MiB.
+    # Reserve 8 GiB while keeping the 32 GiB ceiling so a booking build does not
+    # starve behind 32 GiB reservations (282.6 s wait on `gate-book-5290`).
+    build = subprocess.run(wrapper(directory, 8192, 8, limit=32768) +
                            ['cargo', 'test', '--workspace', '--release', '--no-run', '--message-format=json'],
                            cwd=ROOT, env=env, capture_output=True, text=True)
     (output / 'build.jsonl').write_text(build.stdout)

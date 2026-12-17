@@ -428,21 +428,22 @@ class Admission(unittest.TestCase):
 class Manifest(MockGateCase):
     def test_target_budgets_preserve_requested_cpu_width(self):
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 4), (4, 4096, None))
-        # Loop 3363: the sim lib at eight threads peaked at 4218-4262 MiB on
-        # three whole gates (fc206a90, 163e8d89 twice) and the budget stopped
-        # it with no test red; the limit follows the thread count.
-        self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 8), (8, 6144, None))
-        self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'fixed'}, 8), (8, 512, None))
+        # Side-lane targets cap at 4 CPU slots so an 8-slot booking library +
+        # 4-slot side lane (12/20) coexists with active worker lanes instead of
+        # starving on an 8-slot cliff (gate-book-5290: 411.9 s wait on sweep_p_t).
+        self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'sim'}, 8), (4, 4096, None))
+        self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'fixed'}, 8), (1, 512, 4096))
+        self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'clock'}, 8), (1, 512, 4096))
+        self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'rondata'}, 8), (1, 512, 4096))
+        self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 8), (4, 6144, 16384))
+        self.assertEqual(runner.target_budget({'kind': ['bin'], 'name': 'client'}, 2), (2, 6144, 16384))
         self.assertEqual(runner.target_budget({'kind': ['test'], 'name': 'new'}, 4), (8, 32768, None))
-        # Loop 3777: the emu cache keeps over-cap rows compressed, and under
-        # verify at eight threads `sweep_u_z` read 3,859 MiB sampled, 6 %
-        # under 4,096; the four sweep targets reserve the lib's 6,144.
         for camera in ('camera_packet', 'camera_sweep'):
             self.assertEqual(runner.target_budget({'kind': ['test'], 'name': camera}, 4), (1, 512, 32768))
         self.assertEqual(runner.target_budget({'kind': ['lib'], 'name': 'render'}, 4), (2, 512, 32768))
         for family in ('a_f', 'g_o', 'p_t', 'u_z'):
             self.assertEqual(runner.target_budget({'kind': ['test'], 'name': f'sweep_{family}'}, 4), (4, 6144, None))
-            self.assertEqual(runner.target_budget({'kind': ['test'], 'name': f'sweep_{family}'}, 8), (8, 6144, None))
+            self.assertEqual(runner.target_budget({'kind': ['test'], 'name': f'sweep_{family}'}, 8), (4, 6144, None))
 
     def test_discovery_is_strict(self):
         for text in ['a: test\na: test\n', 'unexpected\n', 'bench: benchmark\n']:

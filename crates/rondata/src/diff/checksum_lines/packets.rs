@@ -107,6 +107,10 @@ pub(in crate::diff) fn our_lines(sim: &sim::Sim, pieces: &Pieces) -> Vec<Line> {
         .into()
 }
 
+pub(in crate::diff) fn our_line_at(sim: &sim::Sim, pieces: &Pieces, index: usize) -> Line {
+    crate::checksum::state::line_at(sim, &pieces.look, &pieces.tribes, index).unwrap_or_default()
+}
+
 /// The builds line's Adler-32 without materialising ranges.
 pub(in crate::diff) fn our_builds_adler(sim: &sim::Sim, pieces: &Pieces) -> u32 {
     let bp = crate::checksum::state::build_pieces_vec(sim, &pieces.look, &pieces.tribes);

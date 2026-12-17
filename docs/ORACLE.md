@@ -3220,15 +3220,37 @@ three windows come to about 39.
 
 **What a fast take does not hold.**
 
-- **The draw side is not entered.** On row 141 the real-time take entered
-  74 functions the fast take did not: the transform methods, the particles,
-  the border's morph, the fog cache, `AmmoOut::draw`, `DeathObjOut::draw`,
-  three interface redraws, and with them `LeaderData::check_population`,
-  `LeaderData::get_temple_range`, `Spot::kill` and `AnimNotice::process`,
-  which the fast take of the same state never entered. A coverage score reads a
-  fast take as "not entered by this game's state walk", never as "not
-  reachable". The blind list's union holds every real-time take to run2489,
-  so no row of it moves today.
+- **The draw side is not entered — audited against `crates/sim` (2026-12-16, `neon/lab-1217`).**
+  Re-derived from `run2489` (`rontrace.log.zst`, `6,801` entered) against
+  `neon-lab-a-full24k-row141` (`6,741` entered): `74` real-only, `14` fast-only
+  (the `14` are the proxied functions whose `CALL` records replace `COVER`
+  records when `--callwin` is open). Cross-referencing all `74` VAs and names
+  against `crates/sim/src` (`587` files) and `tools/trace/report.py refs` on
+  `riseofnations.exe` finds **0 of 74** are draw-only functions called by
+  `crates/sim` from a tick:
+  - `69` are draw, transform, particle, border-morph, fog-cache, text-buffer,
+    interface redraw, pacing, or telemetry functions (`AmmoOut::draw`
+    (`0x0067ac10`) and `DeathObjOut::draw` (`0x008d4090`) appear in
+    `crates/sim/src/{combat,observe}.rs` only in doc comments;
+    `Tree<DeathObj_const_*,int>::ordered_insert` (`0x00474d40`) is unrelated to
+    `movement/path.rs`'s A\* tree; `TurnControl::check_new_frame_solo`
+    (`0x00956320`) is called only by `TurnControl::do_frame_solo`
+    (`0x009556a0`); `IStatsAndAchievements::IncrementStat` (`0x00560560`) only
+    by `Game::run` (`0x00584590`)).
+  - The 4 sim-sounding functions split cleanly by binary callers:
+    `Spot::kill` (`0x005265d0`) is called only via `Spot::kill_type`
+    (`0x00526680`) from `MessageWin::on_redraw` and `IFaceSelected::on_redraw`
+    (UI-only, not in `sim`); `AnimNotice::process` (`0x007b0c50`) is called
+    only via `AnimNotice::process_all` (`0x007b06c0`) from `Scene::render`
+    (render-only, not in `sim`); `LeaderData::check_population` (`0x0046eda0`)
+    has two binary callers — `Build::activate` (sim, not triggered on row 141)
+    and `IFaceMainBase::compute_cap_limits` (UI redraw, skipped by the fast
+    take); `LeaderData::get_temple_range` (`0x006db4a0`) has two binary callers
+    — `BuildData::max_range` (`0x0062e470`, sim, not triggered on row 141) and
+    `BuildTypeOut::set_parse_data` (UI display, skipped by the fast take).
+  A coverage score still reads a fast take as "not entered by this game's
+  state walk", never as "not reachable". The blind list's union holds every
+  real-time take to run2489, so no row of it moves today.
 - **The call proxies' records.** The window is closed, and row 141's log
   lost its 23.4 million call and return records (853 MB to 115 MB). A probe
   that reads a proxied call names its `--callwin`.

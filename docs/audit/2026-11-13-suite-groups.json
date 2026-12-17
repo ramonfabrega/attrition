@@ -4134,6 +4134,12 @@
   "game:run1572": 201,
   "game:run1573": 259,
   "game:run1575": 383,
+  "game:run1577.log.sums": 186,
+  "game:run1598": 827,
+  "game:run1617": 339,
+  "game:run1629": 415,
+  "game:run1645": 131,
+  "game:run1663": 356,
   "game:run248": 2948,
   "game:run32": 1454,
   "game:run33": 2095,
@@ -4174,6 +4180,7 @@
   "game:run979b": 853,
   "game:run986b": 2832,
   "game:run990b": 939,
+  "sweep:diff": 125,
   "sweep:mapgen": 1908
  }
 }

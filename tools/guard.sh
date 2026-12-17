@@ -47,11 +47,11 @@ cargo fmt --check
 (cd tools/explore && python3 -m unittest -q test_brief test_queueledger test_guard_reflex test_corpus_pins test_sweep_gen.FamilyRegistrations)
 if [ -n "$RON_LANE" ]; then
   # The journal's gate quote cannot exist before the lane's gate has run (3277).
-  cargo test -q "${PROFILE[@]}" -p sim docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes
+  cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard -- --skip an_item_number_is_minted_once_and_in_its_file_s_form --skip a_journal_quotes_its_lane_verdict_and_gate_minutes
 else
-  cargo test -q "${PROFILE[@]}" -p sim docs_guard
+  cargo test -q "${PROFILE[@]}" -p sim --lib docs_guard
 fi
-cargo test -q "${PROFILE[@]}" -p sim no_float
+cargo test -q "${PROFILE[@]}" -p sim --lib no_float
 # The blind list (Loop 3449, the fiftieth pass): `blind::` reads every
 # `name@address` citation under docs/, a journal's included, and 3442's
 # booking gate was red on it alone — its journal, written after its lane
@@ -59,7 +59,7 @@ cargo test -q "${PROFILE[@]}" -p sim no_float
 # a lane runs after writing the quote, never ran it. It skips itself
 # without the Ghidra export or the kept traces; with them it is ~2 s in
 # debug, so `RON_DIFF_DEBUG` lets it past the debug door (`testenv::dump`).
-RON_DIFF_DEBUG=1 cargo test -q "${PROFILE[@]}" -p rondata blind::tests::the_blind_list_is_the_pinned_residue
+RON_DIFF_DEBUG=1 cargo test -q "${PROFILE[@]}" -p rondata --lib blind::tests::the_blind_list_is_the_pinned_residue
 # The rest of the pins that read the tree, not a game (Loop 4070): the
 # structure pin itself, the field-writer guards and the widening ledger
 # (`release_gate.py`'s `PAPERWORK_GUARDS`), ten tests in ~6 s debug on the
@@ -71,7 +71,7 @@ cargo test -q "${PROFILE[@]}" -p rondata --lib -- writers:: ledger:: diff::floor
 # booking's title missed the successor's form and its gate went red on the
 # release step, 44 minutes in, where this step is minutes in).
 # `tools/explore/test_guard_reflex.py` holds the filters to the tests.
-if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata -- the_handoff successor; fi
+if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata --lib -- the_handoff successor; fi
 # The nations census round-trips (Loop 3972): `docs/NATIONS.md`'s generated
 # tables are what `nations_census.py` emits on this tree, so a lane that runs
 # `--write` to re-pin its row carries no churn it did not cause. ~3 s; it
