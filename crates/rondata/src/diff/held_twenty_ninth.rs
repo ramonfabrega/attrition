@@ -1399,7 +1399,30 @@ pub(crate) const TWENTY_NINTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5291 (`docs/RECGAME.md` §156): a stack group's member that sits
+        // in a pool record takes `action_move_near`'s `GroupMoveOrder`, so the
+        // Slingers `0/1`, `0/21`, `0/50` that `action_gather` sends on 12,002
+        // walk a GROUP_MOVE; 12,003 -> 13,956, leaders first.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                13958, 13978, 24001, 13998, 14223, 13968, 13958, 13956, 13994, 14259, 14151, 13961,
+            ],
+            first: &[
+                ("units", (13958, Some(433328390), 1926173286)),
+                ("builds", (13964, Some(2442046610), 1143516298)),
+                ("ammo", (13961, Some(190995190), 323378215)),
+                ("deaths", (14029, Some(3129333198), 3061044685)),
+                ("groups", (13968, Some(2314747290), 3221372183)),
+                ("guys", (13958, Some(214597519), 27623249)),
+                ("leaders", (13956, Some(3160065252), 2564540343)),
+                ("cities", (13994, Some(2853677485), 1699588510)),
+                ("items", (14129, Some(3574545498), 3436133450)),
+                ("goods", (14151, Some(2633312673), 211102033)),
+                ("world", (13961, Some(1239790391), 4279546343)),
+            ],
+            over: None,
+        }),
     }),
     // run2484: row 41
     Some(super::held_out::FirstScore {
