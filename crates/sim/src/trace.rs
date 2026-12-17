@@ -22,7 +22,7 @@ impl Sim {
             let sig: Vec<String> = self
                 .units
                 .iter()
-                .filter(|u| u.owner == 5 && u.index == 134)
+                .filter(|u| u.owner == 5 && u.index == 134 && u.alive())
                 .map(|u| {
                     format!(
                         "pos{:?} in{:?} body{:?} last{:?} orders{}",
