@@ -43,10 +43,13 @@ GROUPS = {'walk': {0, 1, 2, 3, 4}, 'net': {8}, 'say': {5, 6, 7}, 'printf': {9}, 
 
 
 def read(path):
-    data = open(path, 'rb').read()
+    record = struct.Struct('<8I')
+    with open(path, 'rb') as f:
+        f.read(record.size)  # header
+        data = f.read()
+    whole = len(data) - len(data) % record.size
     out = {'sites': {}, 'cal': None, 'clock': {}, 'time': {}}
-    for i in range(1, len(data) // 32):
-        k, code, a, b, c, d, e, _frame = struct.unpack_from('<8I', data, i * 32)
+    for k, code, a, b, c, d, e, _frame in record.iter_unpack(memoryview(data)[:whole]):
         if k != K_INFO:
             continue
         if code == I_DUMPSITE:
@@ -56,12 +59,13 @@ def read(path):
         elif code == I_DUMPCLOCK:
             out['clock'][a] = {'qpc': b, 'tsc': c | d << 32, 'on': e & 0xff, 'leaks': (e >> 8) & 0xffff,
                                'depth': e >> 24}
-        elif code == I_DUMPTIME:
-            s = out['time'].setdefault(a >> 8, {}).setdefault(a & 0xff, {})
-            s.update(calls=b, incl=c | d << 32, bytes_lo=e)
-        elif code == I_DUMPEXCL:
-            s = out['time'].setdefault(a >> 8, {}).setdefault(a & 0xff, {})
-            s.update(excl=b | c << 32, bytes=s.get('bytes_lo', 0) | d << 32)
+        elif code in (I_DUMPTIME, I_DUMPEXCL):
+            frame, site = a >> 8, a & 0xff
+            timing = out['time'].setdefault(frame, {}).setdefault(site, {})
+            if code == I_DUMPTIME:
+                timing.update(calls=b, incl=c | d << 32, bytes_lo=e)
+            else:
+                timing.update(excl=b | c << 32, bytes=timing.get('bytes_lo', 0) | d << 32)
     return out
 
 
@@ -91,8 +95,10 @@ def main(argv):
     rows = []
     for f in sorted(log['clock']):
         c, t = log['clock'][f], log['time'].get(f, {})
-        split = {g: sum(t.get(i, {}).get('excl', 0) for i in ids) * sec for g, ids in GROUPS.items()}
-        split['write'] = sum(t.get(i, {}).get('incl', 0) for i in GROUPS['write']) * sec
+        split = {}
+        for group, ids in GROUPS.items():
+            metric = 'incl' if group == 'write' else 'excl'
+            split[group] = sum(t.get(i, {}).get(metric, 0) for i in ids) * sec
         split['rest'] = c['tsc'] * sec - sum(split.values())
         rows.append({'frame': f, 'on': c['on'], 'seconds': c['qpc'] / freq, 'leaks': c['leaks'],
                      'write_bytes': t.get(14, {}).get('bytes', 0), 'block': f + 1,
@@ -109,8 +115,9 @@ def main(argv):
               + ('installed' if not s['refusal'] else f'REFUSED {s["refusal"]}'))
     if log['cal']:
         c = log['cal']
+        ticks = (c['stubbed'] - c['direct']) / c['n']
         print(f'calibration: {c["n"]} calls, direct {c["direct"]} ticks, stubbed {c["stubbed"]} ticks: '
-              f'{(c["stubbed"] - c["direct"]) / c["n"]:.1f} ticks ({(c["stubbed"] - c["direct"]) / c["n"] * sec * 1e9:.0f} ns) '
+              f'{ticks:.1f} ticks ({ticks * sec * 1e9:.0f} ns) '
               f'a timed call; QPC {freq} Hz; {1 / sec / 1e6 if sec else 0:.1f} M ticks a second')
     cols = ['walk', 'net', 'say', 'accept', 'sprintf', 'debug', 'printf', 'putwc', 'flush', 'write', 'rest']
     print(f'{"frame":>6} {"on":>2} {"seconds":>8} {"MB written":>10} {"block MB":>8} '

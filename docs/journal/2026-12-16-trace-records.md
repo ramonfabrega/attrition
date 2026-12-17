@@ -25,3 +25,29 @@ two-set overwrite, and all 24,004 sets from run1597/map-14 in order.
 No word or key changed. The record and slice suites passed 13 tests
 (`ranges-final.log`). An unsigned frame failed the new test as expected
 (`env PYTHONPATH=. python3 "$D/fault.py" ranges '<7Ii' '<8I'`, `ranges-red.log`).
+
+## dumptime.py
+
+Read whole records after the header, share the frame and site lookup
+for both halves, and select inclusive time for writes before summing.
+Calculate the calibration cost once. An exclusive record still takes
+the low byte count available when it arrives, defaulting to zero.
+
+`python3 "$D/times.py" tools/trace/dumptime.py` matched the baseline
+(`cmp "$D/times-before.log" "$D/times-after.log"`). The script compares
+the decoded dictionaries, status and exact text and JSON, with and
+without an authored block log. It covers 693 inputs including partial
+tails, reversed halves, clock fallbacks and a zero calibration count,
+plus run1101 and run1101k on map 14 (606 and 40 clock frames).
+
+`python3 -m unittest tools.test_trace_records tools.test_ranges_slice tools.explore.test_trace_report`
+ran 28 tests with three cover trace skips (`times-test.log`).
+`env PYTHONPATH=. python3 "$D/fault.py" dumptime "group == 'write'" False`
+made the new test fail on 10 instead of 30 seconds (`times-red.log`).
+
+## Review next
+
+- `sums.py` checks device and inode with two stats per file in `serves`.
+  Check hard links and missing files before consolidating the reads.
+- `slice.py` repeats header widths in `scan` and `write_slice`. Try a
+  shared struct and compare exact slice bytes and truncation flags.
