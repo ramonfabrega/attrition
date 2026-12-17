@@ -506,6 +506,7 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_twenty_eighth',  # the first battery whose human fights
     'held_twenty_ninth',   # open: 5 of 8 whole as found
     'held_thirtieth',      # open: declared (item 5288)
+    'held_thirty_first',   # open: declared (item 5300)
 )
 
 

@@ -221,8 +221,15 @@
 /// (run2498), parted on 4554 now, is over in ours on 11514, still short of
 /// the original's close on 17787, and with the human defeated: `ENDS`
 /// (0x50, 0xaf, 1, 5) -> (0, 1, -1, 0).
+/// Item 5300, the thirty-first (`docs/RECGAME.md` §165): (121, 122) ->
+/// (124, 126). Rows 77 and 137 (run2512, run2515) are over on their ticks,
+/// 8381 and 19062, the human defeated (0, 1, -1, 0); row 97 (run2513) on
+/// its tick, 6929, every slot defeated: defeated `0xff`, defeat type 8
+/// (0, 0xff, -1, 8). Row 37 (run2510) is not over in ours against the
+/// original's close on 18538 (parted on 11513): no slot won or defeated
+/// (0, 0, -1, -1).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (121, 122);
+pub(crate) const GAME_END: (usize, usize) = (124, 126);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -360,6 +367,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2497, 0, 1, -1, 0),
     (2498, 0, 1, -1, 0),
     (2499, 0, 1, -1, 0),
+    (2510, 0, 0, -1, -1),
+    (2512, 0, 1, -1, 0),
+    (2513, 0, 0xff, -1, 8),
+    (2515, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
