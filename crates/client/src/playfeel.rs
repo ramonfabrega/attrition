@@ -868,6 +868,14 @@ pub const CYCLE_KEYS: [(char, i32, i32); 11] = [
     ('u', 0x55, UNIVERSITY),
 ];
 
+/// **The three types whose cycle asks the city's race** (item 5320,
+/// `docs/CLIENT_INPUT.md` §47): `do_cycle_buildtype@0071f440` walks a
+/// Library (`0x1b3`), Market (`0x1b4`) or Temple (`0x1b5`) standing in a
+/// city only when that city's `race` (`CityData +0x5f`) is the player's,
+/// keyed on the cycle's own type (`param_1`). A captured city not yet
+/// assimilated keeps its three out of the walk.
+pub const LIBRARY_MARKET_TEMPLE: [i32; 3] = [0x1b3, 0x1b4, 0x1b5];
+
 /// The University's TypeIndex, `0x1a4`: `do_cycle_buildtype@0071f440`
 /// hands this type to `do_cycle_university@0071ede0` before anything else.
 pub const UNIVERSITY: i32 = 0x1a4;
@@ -938,7 +946,9 @@ pub type Cycled = (Vec<ObjId>, Option<(f32, f32)>);
 /// `WallData::is_active`), else after index 2000, wrapping round to the
 /// leader. It takes a building finished and alive of the type
 /// ([`crate::input::is_of_type`]). `Every` clears the selection and adds
-/// every one in the walk's order, cut at the group's cap.
+/// every one in the walk's order, cut at the group's cap. A Library,
+/// Market or Temple in a city is walked only when the city's race is its
+/// owner's ([`LIBRARY_MARKET_TEMPLE`]).
 pub fn cycle_buildtype(
     scene: &Scene,
     player: sim::Player,
@@ -964,6 +974,7 @@ pub fn cycle_buildtype(
         .iter()
         .filter(finished)
         .filter(|b| crate::input::is_of_type(b, ty))
+        .filter(|b| !LIBRARY_MARKET_TEMPLE.contains(&ty) || !b.in_city || b.city_race_own)
         .collect();
     walk.sort_by_key(|b| b.id.o);
     let after = walk.iter().position(|b| b.id.o > start).unwrap_or(0);
@@ -1953,6 +1964,60 @@ mod tests {
         }
         scene.buildings[1].village = true;
         scene
+    }
+
+    /// **L passes over a Library in an unassimilated city** (item 5320,
+    /// `docs/CLIENT_INPUT.md` §47): three Libraries of player 0's, the
+    /// second in a city whose race is another's. L walks the first and the
+    /// third, and `Every` takes those two (from 2001, so 2000 last); the second, once its city is of
+    /// its owner's race, or out of every city, is walked again. A Barracks
+    /// (K) in the same city is walked: the test is the three types'.
+    #[test]
+    fn a_library_in_an_unassimilated_city_is_not_cycled() {
+        let mut bare = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        for x in [10, 200, 400] {
+            bare.add_building(0, sim::Pos::new(x, 10), 0);
+        }
+        let mut scene = bare.observe(None);
+        scene.buildings.sort_by_key(|b| b.id.o);
+        let library = CYCLE_KEYS[1].2;
+        assert_eq!((CYCLE_KEYS[1].0, library), ('l', 0x1b3));
+        for b in &mut scene.buildings {
+            (b.health, b.active, b.in_city, b.city_race_own) = (1, true, true, true);
+            b.ty = Some((library - rondata::load::BASE_BUILDTYPES) as usize);
+        }
+        scene.buildings[1].city_race_own = false;
+        let ids: Vec<ObjId> = scene.buildings.iter().map(|b| b.id).collect();
+        let l = |scene: &Scene, ty: i32, sel: &[ObjId], mode| {
+            cycle_buildtype(scene, 0, sel, true, ty, mode).map(|c| c.0)
+        };
+        assert_eq!(
+            l(&scene, library, &[ids[0]], CycleMode::Next),
+            Some(vec![ids[2]])
+        );
+        assert_eq!(
+            l(&scene, library, &[ids[2]], CycleMode::Next),
+            Some(vec![ids[0]])
+        );
+        assert_eq!(
+            l(&scene, library, &[], CycleMode::Every),
+            Some(vec![ids[2], ids[0]]),
+            "every one of its own race, 2001 first and 2000 last"
+        );
+        scene.buildings[1].in_city = false;
+        assert_eq!(
+            l(&scene, library, &[ids[0]], CycleMode::Next),
+            Some(vec![ids[1]]),
+            "in no city, it is walked"
+        );
+        scene.buildings[1].in_city = true;
+        let barracks = CYCLE_KEYS[3].2;
+        scene.buildings[1].ty = Some((barracks - rondata::load::BASE_BUILDTYPES) as usize);
+        assert_eq!(
+            l(&scene, barracks, &[], CycleMode::Next),
+            Some(vec![ids[1]]),
+            "a Barracks is not asked the race"
+        );
     }
 
     /// **U walks as `Options::do_cycle_university@0071ede0` does** (item

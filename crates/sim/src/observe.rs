@@ -374,6 +374,13 @@ pub struct BuildingScene {
     /// it opens the city's name for editing (item 4268,
     /// `docs/CLIENT_INPUT.md` §21). A read only.
     pub in_city: bool,
+    /// **In a city whose `race` is its owner** (`CityData +0x5f`, read
+    /// through the owner's own city list): the test
+    /// `Options::do_cycle_buildtype@0071f440` makes of a Library, Market or
+    /// Temple in a city, as `BuildData::is_unassimilated@0062d470` reads
+    /// the same field (item 5320, `docs/CLIENT_INPUT.md` §47). False in no
+    /// city. A read only.
+    pub city_race_own: bool,
     /// **`BuildTypeData::get_garrison_limit`** of it ([`Sim::garrison_limit`])
     /// and **`ObjectData::num_inside(0)`** ([`Sim::num_inside`]): the room
     /// `GroupData::test_garrison@0070b320` compares a unit's slots against,
@@ -764,6 +771,12 @@ impl Sim {
                 uid: b.uid,
                 queued: b.queue.items.len(),
                 in_city: b.city.is_some(),
+                city_race_own: b.city.is_some_and(|c| {
+                    self.cities
+                        .cities
+                        .get(c)
+                        .is_some_and(|c| c.race == Some(b.owner))
+                }),
                 garrison_limit: self.garrison_limit(i),
                 inside: self.num_inside(i),
                 spy: SpyMarks {
