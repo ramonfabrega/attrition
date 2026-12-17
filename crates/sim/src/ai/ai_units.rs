@@ -1380,16 +1380,6 @@ impl Sim {
             count += 1;
         }
         let avg_e = if count == 0 { 0 } else { sum / count };
-        if std::env::var("RON_PROBE_5297").is_ok_and(|v| v.split(',').any(|x| x == self.frame.to_string())) {
-            for j in 0..self.territory.players.len() {
-                let jw = j as Player;
-                eprintln!(
-                    "PROBE5297E f={} who={} j={} defeated={} ally={} e={}",
-                    self.frame, who, j, self.leaders.defeated[j], self.is_ally(jw, who),
-                    Census::reg(&self.ai.ai[j].census.reg_combat, sea_reg)
-                );
-            }
-        }
         if reg_combat > avg_e + 5 || reg_combat > max_e + 3 {
             return None;
         }
