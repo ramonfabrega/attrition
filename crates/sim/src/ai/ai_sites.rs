@@ -1054,6 +1054,12 @@ impl Sim {
                 c.free_peasants, c.gatherers, self.human_capped(who), self.max_human_cities(), self.ai_difficulty(),
                 self.ai.ai[w].make_list.list[0]
             );
+            for (bi, b) in self.buildings.iter().enumerate() {
+                if b.owner == 0 && b.ty.is_some_and(|t| build::is_city(&self.tables.build_types, t)) {
+                    eprintln!("P5290   human city bldg {bi} ty={:?} alive={} active={} pos={:?}", b.ty, b.alive, b.active, b.pos.cell());
+                }
+            }
+            eprintln!("P5290   human city_num={} unbuilt={:?}", self.city_num(0), self.unbuilt_cities(0).collect::<Vec<_>>());
             for i in 0..SITE_SLOTS {
                 let st = self.ai.ai[w].sites[i];
                 eprintln!("P5290   site {i} wx={} wy={} val={} reg={} rank={}", st.wx, st.wy, st.val, st.reg, st.rank);
