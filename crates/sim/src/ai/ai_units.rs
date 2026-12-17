@@ -351,7 +351,10 @@ impl Sim {
     /// Jet Fighter where ours had listed the ICBM.
     ///
     /// SEAM: the loop's seat test is `leader_flags & 1`, read here as
-    /// not defeated.
+    /// not defeated. `Leader::defeat` keeps `& 1`, and the warship arm's
+    /// loop counts a defeated leader for that reason ([`Self::sea_enemies`],
+    /// item 5297). This one is unbuilt: no capture on disk has been read
+    /// for a defeated enemy in reach of the nuke arm (parked 5297a).
     fn nuke_standing(&self, who: Player) -> (i32, i32, bool) {
         let mine = self.get_nukes(who);
         let shield = self.missile_shield();
@@ -1420,7 +1423,7 @@ impl Sim {
     }
 
     /// The enemies' combat in the sea `sea_reg`, `(most, average)` —
-    /// `create_units@006c40a0:775`–`:796`, the warship arm's leader loop
+    /// `create_units@006c40a0:774`–`:802`, the warship arm's leader loop
     /// over all eight slots. A slot enters on `leader_flags & 1` and
     /// `!is_ally(who)`; the average is the sum over the count of those
     /// that entered.

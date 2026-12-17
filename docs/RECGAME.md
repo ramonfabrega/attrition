@@ -14603,12 +14603,75 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 162. Reserved for the next item on the parity track
+## 162. Row 21 of the twenty-ninth from 13,956: a defeated enemy joins the warship arm's average, so row 21 is whole (item 5297)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`tools/make_list.py entries … run2505/map-17 13955
+13957 2`; run2505 is the ranges take from 13,952): 13,952 to 13,955 agree,
+and 13,956 parts on leaders record 2, `make_list[k]` slots 1 to 3. The list
+is rebuilt that state (category 6, the military units), and slot 0 agrees:
+Slingers (TI 82, `0x52`) at 9,999,999 for city 0. Then:
+
+| slot | ours | theirs |
+|---|---|---|
+| 1 | Fire Ship (TI 334, `0x14e`), 9,999,999, city 1, cat 6, escrow 1 | Scholars (TI 52, `0x34`), 6,585,365, city 1, cat 4 |
+| 2 | Dromon (TI 324, `0x144`), 6,666,640, city 1, cat 6, escrow 1 | Bowmen (TI 170, `0xaa`), 2,794,274, city 0, cat 6 |
+| 3 | Scholars, 6,585,365, city 1, cat 4 | Javelineers (TI 83, `0x53`), 251,904, cat 7 |
+
+Ours offers two warships for city 1 that theirs never lists. Ranked above
+the rest, they push theirs' Bowmen and Javelineers off a four-entry list.
+Units and guys part two states later.
+
+**The direction.** The writer is `create_units`' sea branch, its warship
+arm (`ai_units.rs`, `sea_value`), and ours is the side that acted. A
+probe on ours' 13,955 frame, the frame that writes state 13,956, printed
+its inputs for both ships. Dock `92` (who 2's own). The sea is ours' region
+0, the original's 65, by `region_number`. `sea_map` is 4. Who 2's
+`reg_combat` in that sea is 6 and its `combat` 12. The enemies' most is 3
+and their average 1. Three of the arm's gates sit exactly on their edge:
+`reg_combat <= combat / 2` (6 ≤ 6), `<= avg + 5` (6 ≤ 6) and `<= max + 3`
+(6 ≤ 6).
+
+**Both sides' inputs from the record.** `who..ally_mask` (`+0x8` to
+`+0x6929`) agrees on 13,956 for every leader, so `combat` (`+0x944`) and
+`reg_combat` (`+0xbe6`, a `ushort` per region) are the same on both sides:
+who 2 has 12, with 6 in region 1 and 6 in region 65. Who 4 has 5 in region
+1, who 5 has 8 in region 1, who 6 has 2 in region 65 and who 7 has 3 in
+region 65. Who 1 and who 3 have none. `leader_flags`: who 3 is `0x000ac841`,
+which is the defeated mark `0x40`, with `& 1` set and `& 2` clear. Every
+other leader has `& 1` set.
+
+**The rule.** `create_units@006c40a0:774`–`:802`, the warship arm's loop
+over the eight slots, enters a slot when `leader_flags & 1` is set and
+`LeaderData::is_ally(slot, who)` is false. It takes the most and the sum,
+and the average is the sum over the count of slots that entered. The gate
+after it is `reg_combat <= avg + 5 && reg_combat <= max + 3` (`:805`–`:810`).
+`Leader::defeat` clears `& 2` and keeps `& 1`, so a defeated leader enters.
+Ours skipped `self.leaders.defeated[j]`. On 13,955, ours counted who 1, 4,
+5, 6 and 7: sum 5, count 5, average 1, and the gate passed. Theirs also
+counts who 3: count 6, average 0, and `6 <= 0 + 5` refuses the arm for
+both ships.
+
+**The rule built**: `Sim::sea_enemies` (`crates/sim/src/ai/ai_units.rs`),
+the loop lifted out of `sea_value`, enters a slot on `!is_ally` alone (the
+self-test stays, which `is_ally(who, who)` answers the same way).
+`print_ranges … run2505/map-17 13952 14206` reads **0 ranges differ**.
+
+**Score**: row 21 of the twenty-ninth moves **13,956 → whole**, 24,001 of
+24,001 states on all twelve checksums (`TWENTY_NINTH_SCORES[1].moved`,
+re-pinned with `repin_held.py --row 21 --write`).
+
+**Confidence**: backed by a diff on 13,952 to 14,206 (run2505's ranges) and
+by the row's score to its end. The seat-test reading rests on the decompile
+and on who 3's dumped flags. A capture shows it only through this row.
+**Not established**: the nuke arm's loop (`Sim::nuke_standing`,
+`create_units:540`) has the same seat test, and ours still reads it as not
+defeated (its `SEAM`). Built, it would count a defeated leader as an
+unshielded enemy and open the nuke arm against it. No capture on disk has
+been read for that case (parked 5297a, `docs/journal/2026-12-17-item-5297.md`).
+
+**Test**: `ai::ai_units::tests::a_defeated_enemy_joins_the_warship_arm_s_average`.
+It fails when the skip is put back (`(3, 2)` against `(3, 1)`), and so does
+row 21's score test (back to 13,956, leaders).
 
 ## 163. Reserved for the next item on the parity track
 
