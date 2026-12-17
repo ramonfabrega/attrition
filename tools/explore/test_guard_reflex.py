@@ -15,6 +15,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'crates/rondata/src'
+# The crates whose tests read the queue, each with a line of the reflex's.
+CRATES = ('rondata', 'client')
 GUARD = ROOT / 'tools/guard.sh'
 
 # Tests that read the queue and are left to the release step, each with why.
@@ -59,13 +61,13 @@ def queue_readers(src=SRC):
     return found
 
 
-def reflex_filters(script=None):
-    """The filters `tools/guard.sh` hands `cargo test -p rondata` when it is
+def reflex_filters(script=None, crate='rondata'):
+    """The filters `tools/guard.sh` hands `cargo test -p <crate>` when it is
     the driver's (no `RON_LANE`), module filters included."""
     text = (script if script is not None else GUARD.read_text())
     out = []
     for line in text.splitlines():
-        m = re.search(r'cargo test -q "\$\{PROFILE\[@\]\}" -p rondata (?:--lib )?(?:-- )?(.*?)(?:; fi)?$', line)
+        m = re.search(rf'cargo test -q "\$\{{PROFILE\[@\]\}}" -p {crate} (?:--lib |--bins )?(?:-- )?(.*?)(?:; fi)?$', line)
         if m:
             out += m.group(1).split()
     return out
@@ -91,6 +93,20 @@ class TheReflex(unittest.TestCase):
                          'add a filter to its `-p rondata` line, or the test to LEFT with what it needs')
         stale = sorted(n for n in LEFT if n not in readers)
         self.assertEqual(stale, [], 'LEFT names a test that no longer reads the queue')
+
+    def test_the_client_s_queue_reader_is_in_the_reflex(self):
+        # The pass of 2026-12-17: the play list's pin reads the queue's
+        # `Play:` line from the client's crate, which the scan above never
+        # opened and the script never built; a booking gate found it at
+        # its release step, 34 minutes in.
+        readers = queue_readers(ROOT / 'crates/client/src')
+        self.assertIn('the_play_list_is_as_pinned', readers)
+        filters = reflex_filters(crate='client')
+        missed = sorted(n for n, f in readers.items() if not covered(n, f, filters))
+        self.assertEqual(missed, [], 'tools/guard.sh runs none of these client tests, and each reads docs/QUEUE.md')
+        script = '\n'.join(l for l in GUARD.read_text().splitlines() if '-p client' not in l)
+        self.assertEqual([n for n, f in readers.items() if not covered(n, f, reflex_filters(script, 'client'))],
+                         ['the_play_list_is_as_pinned'])
 
     def test_a_filter_dropped_from_the_script_is_named(self):
         script = GUARD.read_text().replace(' successor', '')

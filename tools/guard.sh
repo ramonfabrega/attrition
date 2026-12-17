@@ -72,6 +72,12 @@ cargo test -q "${PROFILE[@]}" -p rondata --lib -- writers:: ledger:: diff::floor
 # release step, 44 minutes in, where this step is minutes in).
 # `tools/explore/test_guard_reflex.py` holds the filters to the tests.
 if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata --lib -- the_handoff successor; fi
+# The play list against its pin, the driver's too (the pass of 2026-12-17):
+# `play::tests::the_play_list_is_as_pinned` reads `docs/PLAY.md` and the
+# queue's `Play:` line, and it lives in the client, which this script never
+# built. The driver's own P21 cell passed the reflex and turned a booking
+# gate red at its release step, 34 minutes in (`gate-book-5291-5293.log`).
+if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p client --bins -- play::; fi
 # The nations census round-trips (Loop 3972): `docs/NATIONS.md`'s generated
 # tables are what `nations_census.py` emits on this tree, so a lane that runs
 # `--write` to re-pin its row carries no churn it did not cause. ~3 s; it
