@@ -191,6 +191,9 @@ mod snap_refusal_tests;
 mod stale_goal_tests;
 
 #[cfg(test)]
+mod retry_wait_tests;
+
+#[cfg(test)]
 mod check_build_tests;
 
 pub mod build_spot_view;

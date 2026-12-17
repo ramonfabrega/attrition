@@ -203,8 +203,11 @@
 /// 5396 and 12167, the human defeated (0, 1, -1, 0). Row 61 (run2485) is
 /// over in ours on 9905 against the original's close on 10189 (parted on
 /// 7377), the human defeated (0, 1, -1, 0).
+/// Item 5295 (`docs/RECGAME.md` §158): (116, 117) -> (117, 117). Row 61
+/// (run2485) is over in ours on its tick, 10190, as the original closes it
+/// on 10189.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (116, 117);
+pub(crate) const GAME_END: (usize, usize) = (117, 117);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the

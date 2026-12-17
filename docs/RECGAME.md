@@ -14365,12 +14365,54 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 158. Reserved for the next item on the parity track
+## 158. Row 61 from 8,408: a leader's retry wait answers 0, so its group order degrades (item 5295)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2501/map-18 8404 8409 --all`; run2501
+is the ranges take from 8,404, item 5295's): 8,404 to 8,407 agree, and 8,408
+parts on one unit and one group. Units record 179 of who 6, `6/179` (TypeIndex
+229 `ELITEKNIGHT`, land): `order.type` ours 21 (`GROUP_ATTACK_TO`), theirs 2
+(`ATTACK_TO`); `order.move` `orig` ours (35650, 14391), the group's origin,
+theirs (35832, 14472), the order's own point; the group order's flag byte,
+its 20-byte record and `in_group` in ours alone. Every other field agrees,
+`retry` 5 on both sides. Groups record 398 (army 9, 49 members): `speed` ours
+32, theirs 25.
+
+**The frame before.** On 8,407 the army re-issued group 398's move
+(`order_num` 27 → 28, `form_num` 52 → 49, `speed` 32 → 25, both sides), and
+`6/179` took `GROUP_ATTACK_TO` as the Form's leader (`oxx` 179) with `retry`
+6, stopped behind a blocker (`collide` 2, `collide_frame` 8405). On 8,408 both
+sides' `do_move` counted the wait down to 5. **Theirs acted**: the leader's
+order lost its group record and its `orig` became its own point, which is
+`Unit::ungroup_move_order`'s output. With no `leader_report`, the record's
+`speed` stayed 25.
+
+**The rule.** `Unit::do_move@005f7b30`'s retry branch (`:348`–`:355`) returns
+0. The listing shows `xor eax, eax` at `5f82d4` before the `ret`, and the
+modern-infantry pack's return at `5f8381` is the same. `do_group_move@005e79a0`
+reads the answer (`:85`): when it is non-zero the leader reports its speed and
+lays out the group's positions. When it is zero the leader takes the gave-up
+arm: the attack hand-off, then, for a `GROUP_MOVE` or `GROUP_ATTACK_TO` still
+current, `ungroup_move_order` (`5e7c50`). Ours answered `Did::Something` on
+both branches, so a waiting leader kept its group order and reported. No
+other caller of ours' `do_move` reads the answer (`think.rs`'s three calls
+drop it).
+
+**The rule built**: the retry wait and the pack answer `Did::Nothing`
+(`crates/sim/src/orders/moving.rs`). `print_ranges … 8404 8658` reads **0
+ranges differ**.
+
+**Score**: row 61 of the twenty-ninth moves **8,408 → whole**. All twelve
+lines agree to 10,190, and the over on 9,905 is gone: ours ends with the
+original's close on 10,189.
+
+**Confidence**: diff-backed on 8,404 to 8,658 (run2501's ranges) and by the
+row's score to the game's end. **Not established**: the pack arm's answer is
+built from the listing alone. No capture yet holds a modern-infantry leader
+of a group move packing on its own phase.
+
+**Test**: `orders::retry_wait_tests::a_leader_whose_step_waits_on_its_retry_drops_the_group_order`.
+It fails when the retry branch answers `Something` again (`[21]` against
+`[2]`), and so does row 61's score test (back to 8,408).
 
 ## 159. Reserved for the next item on the parity track
 
