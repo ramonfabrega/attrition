@@ -5835,7 +5835,7 @@ walk's own `is_in_range_struck`, which the parity batteries hold, not a played p
 ## 49. The unit cycles: `do_cycle_unittype` (item 5324, `docs/PLAY.md` P21)
 
 The nineteen entries the queue booked as unit cycles are three functions in the listing, not one:
-`Options::do_cycle_unittype@0071f8a0` takes eleven (256, 257, 261 to 266, 270 to 272), `do_cycle_military@0071fde0`
+`Options::do_cycle_unittype@0071f8a0` takes eleven (256, 257, 261 to 266, 270 to 272), `do_cycle_military`
 takes `,` (252 to 254, options 97, 112, 105) and `do_cycle_general@00720930` takes `/` (258 to 260, options 98, 113,
 106) and the Patriot's `]` (437 and 438, options 325 and 326, its last argument 1). This item builds the first.
 
