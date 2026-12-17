@@ -906,6 +906,25 @@ impl Sim {
         self.combat.projectiles.insert(at, p);
     }
 
+    /// **Where `Object::fire_ammo@0064c8b0`'s unit arm launches** (item
+    /// 5289, `docs/RECGAME.md` §154): its loop over the squad (`0 ..
+    /// +0xb5`, one figure here, [`anim::SQUAD_SIZE`]) writes each round's
+    /// `x`/`y` from **the guy's** `+0xc`/`+0x10` and its `z` from the guy's
+    /// `+0x14` plus 100 (`0064cb30`..`0064cb66`, the guys at `+0xf4`),
+    /// never the unit's `pos`. Guy 0's point is `Movement::body`, which a
+    /// push that does not move the guys leaves behind the unit's `pos`
+    /// (item 4027).
+    /// Row 61's Fire Ship `5/15` (TypeIndex 336, sea) rams the Transport
+    /// Galleon `4/150` (TypeIndex 321, sea) on 7376 with its body at
+    /// (28134, 28923) and its `pos` at (28129, 28925): from the `pos` the
+    /// round's bearing less the Galleon's facing is 289.92°, from the body
+    /// 288.99°, and the death record's impact angle read 290 in ours
+    /// against theirs' 289.
+    pub(crate) fn unit_fire_point(&mut self, i: usize) -> (Pos, i32) {
+        let at = self.units[i].movement.body.pos;
+        (at, self.unit_launch_z(i, at))
+    }
+
     /// **`Object::fire_ammo@0064c8b0`'s unit arm launches from the
     /// figure's own `z`** (`fire_ammo:166`, `guys[k] +0x14 + 100`; item
     /// 4664, `docs/RECGAME.md` §14.4): the ground under a land figure
@@ -914,22 +933,6 @@ impl Sim {
     /// Fire Raft `1/94` (TI 335, sea) at (16357, 11190) fires on `2/83`,
     /// and theirs' round leaves at `sz` 100 where ours read the seabed,
     /// −273, and left at −173.
-    /// **Where `Object::fire_ammo@0064c8b0`'s unit arm launches** (item
-    /// 5289, `docs/RECGAME.md` §154): its loop over the squad (`0 ..
-    /// +0xb5`, one figure here, [`anim::SQUAD_SIZE`]) writes each round's
-    /// `x`/`y` from **the guy's** `+0xc`/`+0x10` and its `z` from the guy's
-    /// `+0x14` plus 100 (`0064cb30`..`0064cb66`, the guys at `+0xf4`), never the unit's `pos`.
-    /// Guy 0's point is `Movement::body`, which a push that
-    /// does not move the guys leaves behind the unit's `pos` (item 4027).
-    /// Row 61's Fire Raft `5/15` (TypeIndex 286, sea) rams `4/150` on 7376
-    /// with its body at (28134, 28923) and its `pos` at (28129, 28925):
-    /// the round's bearing turns by under a degree, and the death record's
-    /// impact angle read 290 in ours against theirs' 289.
-    pub(crate) fn unit_fire_point(&mut self, i: usize) -> (Pos, i32) {
-        let at = self.units[i].movement.body.pos;
-        (at, self.unit_launch_z(i, at))
-    }
-
     pub(crate) fn unit_launch_z(&mut self, i: usize, from: Pos) -> i32 {
         let z = match self.units[i].kind.domain {
             Domain::Land => self.ground_z(from),
