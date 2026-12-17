@@ -79,13 +79,16 @@ impl Pointer {
         let table = self
             .table
             .get_or_insert_with(|| rondata::cursors::read(install).unwrap_or_default());
-        if !self.made.contains_key(&i) {
-            let Some(made) = table.get(i).and_then(|c| image(install, c)) else {
-                return;
-            };
-            self.made.insert(i, el.create_custom_cursor(made));
-        }
-        window.set_cursor(self.made[&i].clone());
+        let made = match self.made.entry(i) {
+            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::hash_map::Entry::Vacant(e) => {
+                let Some(source) = table.get(i).and_then(|c| image(install, c)) else {
+                    return;
+                };
+                e.insert(el.create_custom_cursor(source))
+            }
+        };
+        window.set_cursor(made.clone());
     }
 }
 

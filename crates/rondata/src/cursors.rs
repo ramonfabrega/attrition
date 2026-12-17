@@ -112,7 +112,7 @@ mod tests {
     /// image on disk, and `set`'s −1 the first.
     #[test]
     fn the_cursor_table_reads_from_the_install() {
-        let Some(install) = install_root() else {
+        let Some(install) = install_root().map(std::path::PathBuf::from) else {
             eprintln!("no install: skipped");
             return;
         };
