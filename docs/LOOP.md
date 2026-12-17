@@ -469,7 +469,7 @@ that commit** — `python3 tools/brief.py … > brief.md && [ -s brief.md ]
 && ccc spawn … - < brief.md`, because a brief the tool refused (exit 2,
 nothing on stdout) fed to `ccc spawn -` makes a promptless `draft` row
 that sits until a person looks (Loop 3434, entry 88) — the gate to a file — **`--scope last --test-threads 8`
-on a merge, and the whole gate, no `--scope`, at the drain and at a pass** (DECISIONS 132 §5). **`last` is the
+on a merge, tier 1 (189 §2), and the whole gate, no `--scope`, at the drain and at a pass** (DECISIONS 132 §5). **`last` is the
 commit the last green gate ran on, whole or scoped, which the runner reads off the logs beside its own; it
 refuses a base that is no ancestor, exit 91** (DECISIONS 168 §5: the clause named the last whole gate, a
 tranche of seventeen booking gates was scoped to the pass's commit, and every one ran every timed test, five

@@ -23921,3 +23921,30 @@ fault once: the new check of the offline log reads a test's own printed
 today. It is filed for Astra.
 
 `docs/audit/2026-12-16-astra-settlement.md`.
+
+## 2026-12-16 — the pass: the original was being replayed at the speed a person watches (Fable 5.2, steering)
+
+The tranche was short, three landings, and left the twenty-ninth 5 of 8.
+What changed the day came from the side. Neon, on Ramon's own brief, read
+why a replay take runs at fourteen frames a second, and the answer was not
+the emulator and not the graphics layer: a playback waits on the replay
+window's speed setting, 67 milliseconds a frame, and `!ffwd` never reaches
+it. The window has a Very Fast. The tracer now sets it.
+
+The pass's part was to not believe the note. It compared the fast take of
+one whole game with the real-time take of the same file, record by record,
+then took five more itself. They agree on every frame's seed and every
+checksum. Two sentences of the note did not hold: the fast take enters 74
+fewer functions, the draw side, and the headline ratio was two changes
+stacked. A battery that cost four hours of the original costs half an
+hour, and Ramon made it the default before the second pair of takes was
+in, "assuming it works". It does, on seven.
+
+The rest was settlement. Neon's client work landed on an Opus reader's
+report whose first finding was a hover that ended the client under green
+tests. Tier 1 is the booking gate, and wiring it turned up a log line two
+tools parsed and one of them deletes on. The client has seats again, and
+a line to book against that counts tests seen red, because the last time
+it had seats nothing it did moved a number.
+
+`docs/DECISIONS.md` entry 189; `docs/audit/2026-12-16-fable-pass-twenty-seventh.md`.

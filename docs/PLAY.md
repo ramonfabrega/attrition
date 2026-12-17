@@ -79,7 +79,7 @@ finish line's own sentence (`docs/TRACKS.md`).
   unit's.
 - **P2's mend is in and has no test.** The selection is cut to `SELECT_CAP`
   in `visible_same_type`; nothing fails if the line goes.
-- **The N rows work by Neon's word and its own tests**, fourteen of them
+- **The N rows work by Neon's word and its own tests**, eighteen of them
   green at the settlement. The reader named four that cannot fail or nearly
   (the menu's hit test, the paint tests, the ping's height, the sound key
   table). None has been mutated.

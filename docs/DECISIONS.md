@@ -212,6 +212,7 @@ is append-only and amended in place, as it always was.
 - 186 extended by 187 — The pass of 2026-12-13: a booking gate freezes its own landings' trace logs (`freeze_booked.py`) and a pass off a drain freezes at two hours, the floor 100 GB again; the unread ranges records stand in quarantine, 50.0 GiB, the deletion Ramon's; `split.py` refuses a trace log and a probe asks the binary's dep-info; two games the headline counts whole do not end on their ticks (item 5246); the handoff's closed chapters live in `docs/TRACKS.md` and the batteries' lines are outside its line count
 - 187 standing — The pass of 2026-12-14: a pass deletes the archive's dead ranges records on its own whole gate's proof (`archive_reap.py`) and a push deletes the lanes' merged branches on origin (`prune_origin.py --lanes`), each Ramon's word made a tool; a slice test's freeze held 1,107 MiB of `zstd` under the offline step's 1,024 and is held to level 3; rows 26 and 106 take one seat on one field, and a human who fights is booked as an instrument (item 5266); the gate ran 886 of the tranche's 994 minutes, half the suite the Huge batteries, and its mend is put to a fresh reader; no `commander` was spawned off the pass, on Ramon's word
 - 188 standing — The pass of 2026-12-15: a fighting battery's war starts on round 1 (`held_fought::WAR_FROM_START`; measured on the twenty-eighth's drafts, 201 marches against 33 and 94 against a live AI against 9) and its human toggles the AI off and on in one round, where every battery since the tenth had it off for 11,400 of 24,000 frames; the original's `broken replay` report is ignored by the tracer as a person's click would (item 5273), so a parted row's take runs to its end; Neon's passes 2 to 4 are settled on an Opus review, and the gate lane is a standing side lane; a battery's takes run two at a time; `gates.py` reads an unfinished log as unfinished
+- 189 standing — The pass of 2026-12-16: a recording's state take plays at the original's own Very Fast by default (`--pace`; seven takes equal to real-time takes of their files on every frame's seed and checksum record, 6.8 to 9.3 times the rate); a booking gate is tier 1 and a tier-1 gate is never read as whole; Neon's four branches settled on one gate and one Opus reader's report, one blocking finding mended; the client's track has a line, `Play:`, a row held only by a test seen red; four seats, two of them the client's.
 
 ## 1. Fidelity before divergence
 
@@ -22939,3 +22940,158 @@ sub second test runs we would be done by now".
 - **No game was taken at this pass**: the console was in use through it
   (`away.sh` exit 1), and row 36 holds no filed take to read a leaf from.
 
+## 189. The original's playback was paced to real time and is not any more, a booking gate is tier 1, Neon's four branches are settled, and the client has a line of its own (2026-12-16)
+
+**What happened.** `commander` (Opus 5.5) booked three landings off the
+pass of 2026-12-15 and the settlement of 2026-12-16 (items 5273, 5274 and
+5272) and drained whole (`gate-drain-1216b.log`, exit 0 on `f0627e4c8`,
+31.6 minutes, the fixture audit 272,054 requests and none missing):
+`Parity:` 224 of 224 → 232 of 232, the twenty-eighth closed and the
+twenty-ninth pinned 5 of 8 whole as found. Ramon had asked on that row why
+no client or renderer work was seated beside idle seats, and ruled: drain,
+then steer. Gemini 4 Neon had run beside the tranche on his own brief and
+left four branches and a note. He was on the steer row at the start of the
+pass and ruled three things there: fast playback is the default take
+"assuming it works", tier 1 at a booking gate is agreed, and Neon's client
+work lands; he plays the client by the next steer. The tables are in
+`docs/audit/2026-12-16-fable-pass-twenty-seventh.md`; `pass-1216/` is
+`~/Library/Caches/attrition/pass-1216/`.
+
+**§1. A recording's state take plays at the original's own Very Fast.**
+
+- **The finding is Neon's**: a playback is paced by a table of five
+  frame times indexed by the replay window's speed, 67 ms at the speed a
+  game starts on, whatever `!ffwd` says. Every replay take to run2489 ran
+  at 13 to 14 frames a second for it, and entry 188 §5 priced a battery at
+  3 hours 54 minutes of the original on that rate.
+- **The pass did not take the note's word.** It compared Neon's row 141
+  take with run2489 record by record (24,001 frame records with their
+  seeds, 97,084 checksum records, 2,682,744 draws of the game's RNG, all
+  equal), then took five more of its own: the eighteenth's row 12 and the
+  twenty-eighth's row 36 whole against run2205 and run2481, and the
+  twenty-ninth's three ranges takes against their rows' own
+  (`takes_agree.py`: 7,628, 12,254 and 12,879 frames shared, agreeing on
+  every one). `docs/ORACLE.md`, "A playback's pace", has the table.
+- **Two sentences of the note were wrong.** "Zero loss of coverage": the
+  fast take of row 141 entered 74 fewer functions, the draw side. And its
+  8.94 times is the speed and a closed call window together; the speed
+  alone was 4.88 on its own row 81.
+- **Ruled, on Ramon's word**: the default is the runner's
+  (`unattended_capture.py`, `paced`), not a recipe's: a recording whose
+  defines are a state take's own plays fast, the scene hidden and the call
+  window closed; any other define, and any take that names `--pace real`,
+  plays as before. A rule that lived in a brief would have been broken by
+  the first script written from memory.
+- **What a battery costs now**: a whole Huge game in 188 to 252 seconds
+  where it took 1,721 to 1,839. Entry 188 §5's two at a time stands until
+  two fast takes side by side are measured; it is on Neon's charter.
+
+**§2. A booking gate is tier 1.**
+
+- **The row split is in**: the sixteenth to the twenty-ninth score one row
+  a test (`neon/gate-performance`, and the twenty-ninth by the pass), 127
+  score tests where 59 stood. It changes nothing a gate proves. The suite's
+  file reads 13,223 s over 3,193 tests, from 24,205 over 3,118.
+- **Tier 1, on Ramon's word**: a scoped gate leaves the closed batteries'
+  score tests to the next whole gate and keeps every other test, the open
+  battery, the twenty-eighth and five anchors. `gate_run.sh` gives a
+  scoped gate the tier unless it names one, so the booking gate's command
+  is unchanged. The drain and the pass gate whole, as before, and a
+  regression in a closed battery is found there, a tranche late at the
+  most.
+- **Every battery module is closed or kept by name**
+  (`tier1_unclassified`, a test seen red on a module in neither list): a
+  battery joins the kept list at its declaration and the closed list at
+  the pass that closes it.
+- **A tier-1 gate was a whole gate to `tools/gates.py`**, whose pattern
+  for a scoped gate's first line did not allow the tier, and
+  `tools/archive_reap.py` deletes on a whole gate's proof: the first
+  tier-1 booking gate with a clean fixture audit would have named every
+  record only a closed battery reads as dead. Found by the pass before any
+  tier-1 gate ran; `test_a_tier_one_gate_is_scoped_and_never_whole`.
+- **Measured once** (`gate-tier1-measure-1216b.log`, exit 0 on the
+  pass's commit, a quiet host): 13.8 minutes, release 9.8, 105 score tests
+  left, against 18.6 and 18.3 for the tranche's two widened booking gates.
+  The branch's note estimated three to five. The release step's floor is
+  what is left, and it is unmeasured.
+- **The anchors are five tests chosen by hand.** Which games enter what no
+  other does is unmeasured; it is the first line of Neon's charter, and the
+  list is a pass's to change.
+
+**§3. Neon's four branches are settled.**
+
+- `neon/gate-performance` (2 commits), `neon/lab-a-fast-playback` (2),
+  `neon/client-playfeel` (3) and `neon/client-audio` (1), each from
+  `e433a3919`, merged on the drain's tip; the two client branches met in
+  `main.rs` and took both sides.
+- **Read by one Opus 5.5 reader** (the model off its transcript, 256
+  records; 225 k tokens, 96 tool uses, 10.8 minutes), briefed with the
+  diffs and not with a conclusion:
+  `pass-1216/neon-client-review.md`. One finding blocked: the tooltip
+  handed a tree id to `Sim::price_of`, which indexes the unit table with
+  what it is given, so a hover over any building's or technology's button
+  ended the client, and a unit's showed another unit's price. Neon's own
+  tests were green over it. Mended by the pass (`Sim::type_price`), with a
+  test that hovers every type of the three tables on the harness's lobby,
+  seen red on the old call.
+- **Two more mended, no test**: a double click's selection is cut to
+  `SELECT_CAP`, and the resampler's product is 64 bits.
+- **Nine findings stand**, a client seat's (§4). The pinned paths are
+  untouched and the sim's boundary is clean, by the reader's reading.
+- **The branches carried no journal and no document.** The pass wrote
+  `docs/ORACLE.md`'s section and `docs/TEST_PERFORMANCE.md`'s.
+
+**§4. The client's track has a line.**
+
+- **Why it had no seat**: the client's lines count stills and bytes. Six
+  client landings to 2026-12-02 moved none of them, and since then a
+  client item had nothing to be booked against but a person's report.
+- **`docs/PLAY.md`**: 26 rows of what a person meets in the window, from
+  the reader's findings, Neon's features, four tables of the original's
+  (keys, cursors, help, sounds) and the finish line's sentence. **A row is
+  held when a test holds it and that test has been seen red on the fault
+  the row names.** One row is held. `Play: 1 of 26` is pinned by
+  `play::PLAY_ROWS` and read against the table and the queue by
+  `the_play_list_is_as_pinned`, seen red on a wrong line and on a held row
+  that names no test.
+- **It is not a parity score** and the document says so. The feel of the
+  window is a person's to say, and Ramon's play adds the rows a reading
+  cannot find.
+- **The handoff's bound is 33**, from 32: the line is the first new
+  scoreboard line since the bound was set.
+
+**§5. The seats.**
+
+- Four, as the roster stands: rows 61 and 101 of the twenty-ninth (5289,
+  5290), and the client's two (5292 the reader's findings behind a
+  headless driver of the window's events, 5293 Neon's tests mutated and
+  the original's key table). Row 21 (5291) and then the thirtieth (5288)
+  take a parity seat as one frees.
+- **One owner of `crates/client/src/main.rs` at a time**: 5293 takes it
+  after 5292's first landing, and Neon's lab stays off it.
+- **Neon is a lab beside the loop**, settled at each pass, not a seat: its
+  building is fast and its lab held, and its summary overstated twice and
+  its flag broke two readers of a log line it did not grep for.
+- **A fifth seat is Ramon's.** With two seats on the client the thirtieth
+  waits behind three rows; a battery now costs half an hour of the
+  original, so the seat it waits on is the scarce thing again, not the
+  game.
+
+**§6. What rests.**
+
+- **The acts** (`pass-1216/acts.log`, 17:46 to 18:40, 26 minutes of it the
+  re-timing): the compressor 0 damaged; the drift 127 score tests green in
+  381 s, nothing moved; the draws battery nine lobbies as pinned; the seam
+  walk 232 walks, 3 open, no hook an open row enters and no whole row
+  does; the rubric unmoved, 751 · 331 · 558.
+- **The inventory exited 1 on five rows**: the archives 143.8 GiB of 140,
+  the standing build trees 41.5 of 40, Neon's lane tree 17.1 of 10, the
+  caches 34.6 of 20, the project 263.8 of 220; 140.5 GB free against a
+  floor of 100. The dead ranges records' reap is unblocked by the drain's
+  clean audit and is run on the pass's own gate.
+- **The look**: seven stills at the merged tip, five on the standing
+  camera and two late frames, uploaded on Ramon's word after the
+  classifier refused the first try; `CLAUDE.md` carries the standing word
+  now. They read as the game, as on 2026-12-14. No still shows motion.
+- **Not done**: two fast takes side by side; the anchors by measure; a
+  person's game.

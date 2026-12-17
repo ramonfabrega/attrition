@@ -71,21 +71,10 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **lobby** | our own screen producing the start's choices | a page of client code; no counter | the client's tests | `Lobby:` 161 of 161; a plain HUD, the menu and the panel (`Hud:`; 4197, 4198, 4203) |
 | **AI** (phase 5) | a computer opponent plays a whole game against a person in our client | the held-out battery, games nobody tuned for scored on their first try; then the original replaying games played here against the computer | the diff suite; the original on the capture lane | **ported as far as the captures reach**: the computer's decisions are computed here, not replayed, in every lockstep game on the scoreboard, at four difficulties (`Held-out:` 8 of 9 whole). What remains is the branches no capture entered, which a person's play will enter and the milestone's oracle will score |
 | **save and replay** | a game saved as seed plus orders, replayable here and written back into the original's recorded-game container | a saved game replays to the same hash; the original replays one of ours | the diff suite; the original on the capture lane | **step 3 stands** (`Recording:`): every recording on disk round-trips, and the original plays our order-free file for 24,000 of 24,000 frames (4058, run1560) |
+| **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-07 and 2026-12-10 to 2026-12-11, are in their records under `docs/audit/`
-and in entries 152 to 179 and 181 to 183.
-
-**At the pass of 2026-12-08** (entry 180): **checksum** — parity 150 of 152, held out 142 of 144: twenty-one landings took the
-eighteenth from 1 to 6 of 8 (rows 32, 72, 52, 12 and 112 whole; rows 92 and 132 open, from 10439 and 3465; items 5109 to 5131), and the
-nineteenth, residue 0 on the Huge map with eight seats, was declared and pinned as found, 1 of 8 (item 5126); the pass took its seven
-open rows (runs 2276 to 2282): five leaves, two of them launch points, rows 20 and 140 one word of a leader's record, and row 80's named
-by the seam walk as well (items 5134 to 5140); rows 160 to 163 of the lobbies stand outside every battery, by the rule's eight; **start**
-— whole, no item stands; **renderer** — nothing drawn and no seat; **the loop** — the gate bound the tranche: a lane waited 192.3
-minutes a landing on 13.5 of work, 103.6 of them on its own gate, every row lane's gate running every timed test (14,363 s alone over
-3,027 tests); a clean merge of a battery's own pin module now lands on its verdict, a lane's guard step runs its cheap pins first, and
-a brief carries the tranche's own `For the Loop` lines; `step4.py` seats the TEB from the packet; the readings' ledger reads 2 open;
-eighteen booking gates took twenty-one landings, 1,027.0 minutes.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-11, are in their records under `docs/audit/` and in entries 152 to 183.
 
 **At the pass of 2026-12-13** (entry 186): **checksum** — parity 206 of 208, held out 198 of 200: twenty-two landings closed the
 twenty-fourth, declared 6 of 8 (rows 53 and 133 in six), took the twenty-third from 5 to 7 (rows 63 and 123 in four; row 103 took eight
@@ -120,6 +109,19 @@ this pass; **the loop** — Neon's passes 2 to 4 settled on a gate and one Opus 
 sort made unstable), a green booking gate 27.7 minutes in the mean from 70.9, and the gate lane stands as a side lane; with one row
 open the seats wait on the original's playback, 3 hours 54 minutes a battery, and a battery's takes run two at a time; `gates.py`
 reads an unfinished log as unfinished.
+
+**At the pass of 2026-12-16** (entry 189): **checksum** — parity 232 of 232, held out 224 of 224: three landings closed the
+twenty-eighth (row 36, behind the tracer's answer to the `broken replay` report) and declared the twenty-ninth on the war from round 1,
+5 of 8 whole as found (items 5272 to 5274); the pass took its three parted rows' ranges (runs 2490 to 2492): row 61 is one death
+record's two bytes, row 21 the order the human's package gave three units, row 101 a building ours places and theirs does not;
+**the original's playback** was paced to real time by the replay window's own speed and is not any more: a recording's state take
+plays at Very Fast by default, seven takes equal to real-time takes of their files on every frame's seed and checksum record, a
+whole Huge game in three to four minutes from twenty-nine (the finding Neon's, the proof the pass's); **play** — a new line,
+`Play: 1 of 26`: what a person meets in the window, a row held only by a test seen red, and the client's two seats back on it after
+fourteen passes with none; Neon's playfeel and audio landed on one reader's report, a hover that ended the client mended;
+**renderer** — seven stills drawn and read as the game, nothing booked; **the loop** — a booking gate is tier 1 (the closed
+batteries' score tests wait for the drain's whole gate), every score test is one row, the suite's file reads 13,223 s from 24,205,
+and a tier-1 gate is never read as a whole one by the reap.
 
 **At the pass of 2026-12-12** (entry 184): **checksum** — parity 189 of 192, held out 181 of 184: the Huge map's six batteries came 1,
 1, 4, 4, 6 and 4 of 8 whole as found (the eighteenth to the twenty-third) and the first five are closed, 176 of 176 over twenty-two

@@ -1370,3 +1370,54 @@ Four passes by Gemini 4 Neon (Antigravity CLI), settled by `steer` (see
   `sum proc elapsed` **4,088.8 → 3,655.8 s**, `sum cpu` **5,741.1 → 5,561.8 s**,
   `diff::game_end` **510.8 CPU s**, `lobby` **24.7 s** wall / `2,524 MiB`,
   `free::ages` **29.6 s** wall / `4,858 MiB`).
+
+## One row a test, and tier 1 at a booking gate (2026-12-16, `neon/gate-performance`; DECISIONS 189 §2)
+
+**One row a test.** The sixteenth to the twenty-eighth scored two to eight
+games in one `#[test]`, so the slowest test of the suite was a pair of Huge
+games walked one after the other while cores stood idle. Each is now one
+row (`the_<ordinal>_held_out_games_score_as_pinned_row_<N>`), the same
+helper on the same row index; the twenty-ninth followed at the pass. 59
+score tests became 127 and nothing a gate proves changed: the pass's
+drift step ran them all green in 381 s where the 59 took 362. The suite's
+file reads 13,223 s over 3,193 tests, from 24,205 over 3,118, most of the
+fall being figures taken before the streaming checksums and never
+re-timed.
+
+**Tier 1.** A scoped gate that widens ran every timed test, the 224 closed
+games among them, on every merge that touched the sim. `release_gate.py
+--tier 1` leaves the closed batteries' score tests
+(`TIER1_CLOSED_HELD_OUT_PREFIXES`) to the next whole gate and keeps
+everything else: every test that is not a battery's score, the batteries
+kept by name (`TIER1_KEPT_HELD_OUT_MODULES`: the open one and the first
+whose human fights) and five anchors (`TIER1_CORE_HELD_OUT`).
+`gate_run.sh` gives a scoped gate the tier unless it names one. A whole
+gate takes no tier.
+
+| gate | scope | minutes | release | host load |
+|---|---|---|---|---|
+| `gate-book-5273` | scoped, widened, every timed test | 18.6 | 14.5 | 5.3 → 15.5 |
+| `gate-book-5274` | scoped, widened, every timed test | 18.3 | 13.6 | 6.8 → 8.8 |
+| `gate-tier1-measure-1216b` | scoped, tier 1, 105 score tests left | 13.8 | 9.8 | 3.2 → 9.1 |
+
+One measure, on the pass's own commit and a quiet host: 4.5 minutes off a
+booking gate, not the fifteen the branch's note estimated. The release
+step still took 9.8 minutes with the load under 10 on 16 cores, and the
+guard step 2.3; what holds the release step there is not measured.
+
+**What it costs.** A regression in a closed battery is not seen at the
+merge that makes it. It is seen at the drain's whole gate, at most a
+tranche later, and found by bisecting the tranche's merges on that row's
+test alone.
+
+**What holds the lists.** `test_every_battery_module_is_closed_or_kept_by_name`
+is red on a battery module in neither list, and
+`test_every_core_anchor_names_a_test_in_source` on an anchor that names no
+test (both seen red). `tools/gates.py` reads a tier-1 gate's first line as
+`scoped, tier 1, N left`: before the pass it matched nothing and the row
+said `whole`, which `tools/archive_reap.py` takes as proof for a deletion.
+
+**Not established.** That the five anchors enter what the closed batteries
+enter: they were chosen by hand. What a tier-1 gate costs beside four
+lanes.
+
