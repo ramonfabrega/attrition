@@ -1394,9 +1394,43 @@ pub(crate) const THIRTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2509: row 17
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2510: row 37
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(18538),
+        found: super::held_out::Score {
+            states: 18539,
+            agreed: [
+                11513, 11518, 18539, 11516, 11583, 11513, 11513, 11517, 11660, 12311, 11782, 11513,
+            ],
+            first: &[
+                ("units", (11513, Some(2609791624), 2562349289)),
+                ("builds", (11518, Some(197484868), 4250558320)),
+                ("ammo", (11516, Some(4284850492), 2227347913)),
+                ("deaths", (11583, Some(2565589629), 3374700543)),
+                ("groups", (11513, Some(727227540), 1301241362)),
+                ("guys", (11513, Some(480000852), 1612552092)),
+                ("leaders", (11513, Some(328373950), 3097794239)),
+                ("cities", (11660, Some(3067675508), 935134125)),
+                ("items", (12311, Some(3154579402), 3157462988)),
+                ("goods", (11782, Some(2174461744), 2292688690)),
+                ("world", (11513, Some(835451646), 3214866770)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2511: row 57
     None,
     // run2512: row 77
