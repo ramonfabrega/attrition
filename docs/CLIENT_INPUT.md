@@ -5256,8 +5256,20 @@ seconds. The photograph's frame is 3279.
   - in `STANDARD_OPTIONS` with no arm: `SelectGroup::clear`, so the selection goes.
 
   No order is minted. An open entry line still closes first (item 4250).
-- **The menu** (`Input::menu`): Escape with nothing selected opens it, and the HUD draws a notice
-  (`hud::MENU_TEXT`). Escape closes it. **Q quits**, open or not.
+- **The menu** (`Input::menu`): Escape with nothing selected opens it, and so does F10, the original's own
+  key for `KEYMAP_OPTION_MENU` (86, option 89, `MainMenu::go`). The HUD draws a notice (`hud::MENU_TEXT`).
+  Escape closes it.
+- **Q, and Start on the page, are the original's** (item 5298, `docs/PLAY.md` P6; Ramon's word, DECISIONS 189
+  §7: the keys follow the original's bindings and this section follows them). The original's default key map
+  (`KeyMap::default_keys`, read at test time by `play::keys`) binds plain Q to no quit: only to entries scoped
+  to a selection (`OPTION_INFINITE` on a building, item 4868; a Library's age, a Citizen's call to arms).
+  **Q quits nothing here**, in play, in the menu, paused or over. The quit is **ctrl Q**,
+  `KEYMAP_OPTION_QUIT` (106, option 88): `Options::exec@007188c0` opens `Popup` 4, a question, and its
+  answer `issue_quit` leaves the game. Ours asks (`hud::QUIT_TEXT`, `Input::quitting`), Enter leaves the
+  game for the page as RETURN TO LOBBY does (the recording saved), and Escape stays. **Start runs the
+  game**: the page's Start sets the window playing whatever `--play` says, as a game the original starts
+  runs from its first frame with no order to unpause it. P is `KEYMAP_OPTION_PAUSE2` (90), the Pause key's
+  `issue_toggle_pause`; PageDown and PageUp are `_ZOOM_IN` and `_ZOOM_OUT` (141, 142).
 
 **The row** (`pace::tests::a_minute_at_normal_steps_the_original_s_frames`, `PLAY_CLOCK` (895, 60000)): a 60 Hz
 window presenting at whole milliseconds for 60 s steps 895 frames at Normal (`60000 / 67`). A 144 Hz window steps
@@ -5273,7 +5285,8 @@ line (red with the arm's Escape clearing the selection).
   binds only at Hyper Fast or behind a slow step, and past 2 s the clock rebases as the original's does.
 - The rebase on a resume. The original's pause path (`toggle_pause@00957ab0`) is not read.
 - The menu is a notice. The original opens its menu window (option 89, not read), and whether that pauses a solo
-  game is not read. Q quits at once, which the original's Q does not.
+  game is not read. Ctrl Q's question is a notice, where the original's is `Popup` 4 on a string of its own,
+  and its answer opens our page, where the original's leaves for its own screens (not read).
 - The clickable menu's buttons (Neon's, 2026-12-16) take the release of the press that hit them. A button let go
   under the menu ends what its press began: no box, no right drag, no middle pan. RETURN TO LOBBY ends the game:
   a live recording is settled and saved then, `--record` is spent and the page says so, and Start opens a new

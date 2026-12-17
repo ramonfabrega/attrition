@@ -1432,11 +1432,20 @@ pub const PAUSE_TEXT: &str = "PAUSED";
 
 /// The menu's notice (item 4696): ours, where the original opens its menu
 /// window.
-pub const MENU_TEXT: &str = "MENU  Q QUITS  ESC RETURNS";
+pub const MENU_TEXT: &str = "MENU  ESC RETURNS";
+
+/// Ctrl Q's question (item 5298): ours, where the original opens its
+/// `Popup` 4 on a string of its own.
+pub const QUIT_TEXT: &str = "LEAVE THIS GAME?  ENTER YES  ESC NO";
 
 /// **Where the menu's notice stands**: centred, one line under the pause's.
 pub fn menu_rect(size: (i32, i32)) -> Rect {
-    let w = MENU_TEXT.chars().count() as i32 * overlay::advance(SCALE) + 4 * SCALE;
+    notice_rect(size, MENU_TEXT)
+}
+
+/// A notice's box for `text`, where the menu's stands.
+pub fn notice_rect(size: (i32, i32), text: &str) -> Rect {
+    let w = text.chars().count() as i32 * overlay::advance(SCALE) + 4 * SCALE;
     let h = overlay::line_height(SCALE) + 4 * SCALE;
     Rect {
         x: (size.0 - w) / 2,
@@ -1551,6 +1560,17 @@ pub fn paint(
             r.x + 2 * SCALE,
             r.y + 2 * SCALE,
             MENU_TEXT,
+            SCALE,
+            overlay::INK,
+        );
+    }
+    if input.quitting {
+        let r = notice_rect(size, QUIT_TEXT);
+        p.rect(r.x, r.y, r.w, r.h, overlay::PANEL);
+        p.text(
+            r.x + 2 * SCALE,
+            r.y + 2 * SCALE,
+            QUIT_TEXT,
             SCALE,
             overlay::INK,
         );

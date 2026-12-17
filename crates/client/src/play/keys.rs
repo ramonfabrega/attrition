@@ -28,7 +28,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (10, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (16, 416);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -39,19 +39,34 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
 /// Escape (`input::Event::Escape`, item 4696), `_PAUSE` on Pause
 /// (`input::Event::Pause`, item 4252) and `_CHAT` on Enter (the entry
-/// line, item 4250).
-pub const WINDOW_ENTRIES: [(usize, i32); 3] = [(107, 0x1b), (89, 0x13), (96, 0x0d)];
+/// line, item 4250); and, item 5298, `_MENU` on F10 (the menu), `_QUIT` on
+/// ctrl Q (asked, then the game left for the page), `_PAUSE2` on P (the
+/// Pause key's toggle), `_ZOOM_IN` and `_ZOOM_OUT` on PageDown and PageUp
+/// (a step of the camera), and `_CYCLE_PEASANT` on `.` (the next idle
+/// Citizen after the one selected, by index, wrapping, the camera on it:
+/// `Options::do_cycle_unittype@0071f8a0`'s walk with shift and ctrl up).
+pub const WINDOW_ENTRIES: [(usize, i32); 9] = [
+    (107, 0x1b),
+    (89, 0x13),
+    (96, 0x0d),
+    (86, 0x79),
+    (106, 0x2_0051),
+    (90, 0x50),
+    (141, 0x22),
+    (142, 0x21),
+    (255, 0xbe),
+];
 
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
 /// train and build keys (`docs/CLIENT_INPUT.md` §8: `a`, `s` and `b` are
 /// ours, and `c` and `f` beside them), F3 for the pause, `+`, `-` and the
-/// arrows for the camera, `.` for the next idle Citizen, Home for the
-/// capital, Space for the viewer's play, `~` for the console, and Q's quit.
-/// Three of them (`a`, `f`, `q`) are also the original's on an entry scoped
-/// to a selection kind the client answers as the original does.
-pub const OURS: [i32; 15] = [
-    0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0xbb, 0xbd, 0x25, 0x27, 0xbe, 0x24, 0x20, 0xc0, 0x51,
+/// arrows for the camera, Home for the capital, Space for the viewer's
+/// play and `~` for the console. Two of them (`a`, `f`) are also the
+/// original's on an entry scoped to a selection kind the client answers as
+/// the original does. Q is no longer ours (item 5298): it quits nothing.
+pub const OURS: [i32; 13] = [
+    0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0xbb, 0xbd, 0x25, 0x27, 0x24, 0x20, 0xc0,
 ];
 
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital, and
