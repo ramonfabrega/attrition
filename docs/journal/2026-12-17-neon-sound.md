@@ -167,4 +167,13 @@ Run on committed tree `aae7264fa` with `RON_INSTALL=/Users/rf-studio/code/fun/at
    ```
 
 ### P24 lane gate
-Pending `gate-neon-sound-p24.log`.
+- First attempt `gate-neon-sound-p24.log` on `b543d1399` stopped in `guard` on `blind::tests::the_blind_list_is_the_pinned_residue` (`SoundType::get_file_index@0097fdf0` was cited in `docs/FORMATS.md` and unreached by TRACES). Dropped that unused helper citation (`SoundType::play@009805b0` covers the same uniform pick and is traced) in `8b0dc1b1a` and merged `worktree-replan-pdb` (`0500e75dc`, items 5316 and 5313) cleanly at `2ffefe9ee`.
+- `gate-neon-sound-p24b.log` on `2ffefe9ee` (`--lane --tests audio:: play:: playfeel:: driven:: --test-threads 4`):
+
+    Test summary: rondata ok 72 passed; rondata ok 0 passed; clock ok 4 passed; camera_sweep ok 1 passed; camera_packet ok 1 passed; fixed ok 13 passed; render ok 69 passed; client FAILED 398 passed / 1 failed; doc-tests fixed ok 0 passed; doc-tests render ok 0 passed; doc-tests rondata ok 3 passed
+      failed: client::play::tests::the_play_list_is_as_pinned
+    Lane verdict: red on the worker's own (1): client::play::tests::the_play_list_is_as_pinned
+    Gate minutes: pins 0.0, offline 0.7, clippy 0.2, fmt 0.1, survey 0.0, guard 1.7, release 3.9; not reached: clock
+    Gate steps: 7 of 8 ran (pins, offline, clippy, fmt, survey, guard, release); not reached: clock
+
+The single red is `the_play_list_is_as_pinned` at `crates/client/src/play.rs:129` (`docs/QUEUE.md`'s `Play: 19 of 26` against `PLAY_ROWS = (22, 26)`), expected until the pass moves `docs/QUEUE.md` at merge. All 8 `audio::tests::*` tests (P7, P20, P24 and unit tests) and all 398 other `client` tests passed.
