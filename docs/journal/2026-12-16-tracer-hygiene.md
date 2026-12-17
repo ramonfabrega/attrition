@@ -34,7 +34,7 @@ Use fresh paths for new logs and objects.
   expressions of the seven affected calls with fixed inputs. The 28
   applicable spellings gave identical arguments (`calls.log`).
 - `python3 -m unittest -v tools.explore.test_issue_queue tools.explore.test_tracer_stamp`
-  passed eight tests (`focused.log`). With `PYTHONPATH=.` exported,
+  passed eight tests (`focused-final.log`). With `PYTHONPATH=.` exported,
   `python3 "$D/controls.py"` saw the parser test fail on each temporary
   fault, eject size 17 → 13, repair insert → append and a missing space
   after move (`controls.log`).
@@ -57,6 +57,17 @@ Use fresh paths for new logs and objects.
 
 ## Branch validation
 
-The baseline `zsh tools/guard.sh` passed with
-`RON_INSTALL=~/code/fun/attrition/game` exported (`baseline-guard.log`).
-Full branch gate pending.
+`zsh tools/guard.sh` passed before and after the change with
+`RON_INSTALL=~/code/fun/attrition/game` exported (`baseline-guard.log`,
+`guard.log`). On the frozen commit `a70917d86`,
+`python3 tools/release_gate.py "$RON_INSTALL" --test-threads 4 --require-fixtures --report-dir "$D/report"`
+exited 0 with nine of nine steps run (`gate.log`). The isolated revision
+matched. The offline suite ran 1,376 tests with six skips. All 93 merge
+pins passed and the release summary counted 8,072 passes, zero failures.
+The audit saw 272,054 requests for 4,312 distinct fixtures, none missing.
+The Great Lakes clock exceeded its 22 ms p99 limit beside other work
+(42.84 and 37.63 ms, exit 101) and passed on the gate's automatic retry
+alone (`report/clock-drained.log`, 10.19 s). No thresholds changed.
+
+Lane verdict: direct branch, no lane gate.
+Gate minutes: pins 0.1, offline 2.4, clippy 5.0, fmt 0.1, survey 1.4, guard 6.1, merge pins 1.1, release 35.3, clock 2.2
