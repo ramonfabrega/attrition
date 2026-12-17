@@ -52025,6 +52025,23 @@ word's 8,408, so the disk could not name the parting. The take: `tools/pass_take
 **What it holds**: the ranges `print_ranges` reads on 8,404 to 8,658. They named row 61's parting on 8,408
 (`docs/RECGAME.md` §158), and after item 5295's rule they read 0 ranges differ.
 
+## run2503 — parity held out, thirtieth, row 131's ranges from 3,762 to 4,016, fast (2026-12-17, the pass of 2026-12-17, `steer`; filed by item 5302, `att-5302`)
+
+The file: run2499's, `~/ron-golden/recordings/item5288-row131-24000.rcx` (SHA-256
+`012c5b24d508e833c7fe31a3df20e4f1e6874625cb1b8838d81ef94ef59d15c1`). run2499 holds the score's checksums and no
+ranges, so the disk could not name the parting on 3,766. The take: the pass's, one row (`run2503`, end 4,016, first
+parting 3,766), with `RNG_FROM=3762` and the pass's ranges defines, at the runner's fast pace. Its log is
+`~/Library/Caches/attrition/pass-1217/takes.log`.
+- **The run**: launched 00:45:43 −05:00 through `RonDriver.app`, lane 1, one Wine page-fault relaunch at 5 s
+  (`wine-fault-1.log`), waiter exit 0 at 00:46:49, last frame 4,016, `ended_early` false. `takes_agree.py` against
+  run2499: 4,017 frames shared, agree on every one. `split.py`: one piece. In place, `~/ron-golden/run2503/map-7/`:
+  `gamelog_p.txt`, SHA-256 `bd784d14c04d67bb74d7be5b2e6f1f4636f286897d70a03ef9ec53c806540415`; `rontrace.ranges`,
+  862,652,540 bytes; 3,762 holds no set.
+
+**What it holds**: the ranges `print_ranges` reads on 3,763 to 4,016. They named row 131's parting on 3,766, six
+ranges on the leaders line: who 1's `flags` (`leader_flags & 0x400000` in ours alone) and five of who 6's six goods
+in `encrypt` (`docs/RECGAME.md` §161). After item 5302's rule they read 0 ranges differ.
+
 ## run2506 — parity held out, twenty-ninth, row 101's ranges from 19,580 to 19,834, fast (2026-12-17, the pass of 2026-12-17, `steer`; filed by item 5294, `att-5294`)
 
 The file: run2487's, `~/ron-golden/recordings/item5272-row101-24000.rcx` (SHA-256
