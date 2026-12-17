@@ -261,8 +261,11 @@ impl Sim {
                     // last death left its dead tail linked here;
                     // [`Sim::relink_squad`]'s whole-squad arm clears it, as
                     // `Unit::close` does (`docs/AI.md` §324.2).
+                    // The slot's `flags & 1`, not hit points: a captain
+                    // rescaled past its hits holds its number (item 5322,
+                    // `docs/RECGAME.md` §173).
                     *slot = find_free_reusable(
-                        u.alive(),
+                        u.open(),
                         i16::from(u.hold_frames != 0),
                         true,
                         u.o_up.is_none(),

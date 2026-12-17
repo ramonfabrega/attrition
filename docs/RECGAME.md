@@ -15110,8 +15110,8 @@ at 24 hits and 22 damage loses its bonus, rescales to 20 hits at −2, and is wa
 `damage` 22, and by the guys line. Three mutations through `tools/mutate.py` each made it fail: the open bit never
 set (`:1128`), `walk_units` back on `alive()` (`:1133`), and `walk_guys`'s first gate back on `alive()` (`:1136`).
 
-**What is not established.** Which arm of `Unit::process` writes theirs' `idle` +1 on 23,583, and why it writes once
-rather than on a phase. Whether the deaths line's 23,687 is this boat's close. What took who 2's hits bonus on
+**What is not established.** ~~Which arm of `Unit::process` writes theirs' `idle` +1 on 23,583, and why it writes once
+rather than on a phase.~~ The phased `check_idle`, on tick 23,582 (§173). Whether the deaths line's 23,687 is this boat's close. What took who 2's hits bonus on
 23,582 (§167). The other 300-odd readers of `alive()` are unchanged, and none has been read against an open slot
 past its hits.
 
@@ -15181,19 +15181,133 @@ was the one failure of 146 in `groups::group::tests::`.
 take the same record. It still refuses any slot a valid army names. No
 row parts on it.
 
-## 173. Reserved for the next item on the parity track
+## 173. Parity held out, thirty-first: row 157 from 23,583, the open boat is processed and its number held (item 5322)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157's first parting moves
+23,583 → 23,591**, now on the leaders line, which parted there before this item too. Every other line moves
+to 23,634 or later.
 
-## 174. Reserved for the next item on the parity track
+**The writer of the `idle` step is the phased `check_idle`.** §171 ruled it out on `23,583 + 98`, which is
+1 mod 16. That used the wrong frame. A state is printed after the tick numbered one less than it: the draws
+`report.py … draws 23582` prints are the ones that make state 23,583. The tick is 23,582, and `23,582 + 98 =
+23,680` is 0 mod 16. So `Unit::check_idle`'s `(frame + o) & 15 == 0` arm is the writer. It reaches the boat
+through `do_idle` because the boat holds no order (`orders.count` 0 on both sides). Theirs' next step falls on
+the state 23,599, past §171's window. With this build, ours steps it there too.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule.** `Objects::process_all` and `Objects::find_free` both test the slot's `flags & 1`, never hit
+points. §167's boat keeps that bit at 170 hits under 182 damage, so both readers take it as open
+([`Unit::open`]). Ours now reads `open()` in four places:
+
+- the object walk's slot table, its `hold_frames` arm, and its newborn re-read (`core/frame.rs`, `tick`);
+- `process_unit`'s three exits (`units/process.rs`), at the head, after the decoy's close, and after the
+  attrition;
+- `find_free`'s reuse test (`units/store.rs`).
+
+§171's step moved the walk alone and was reverted for moving nothing. That trial moved the first two of these
+but not `process_unit`'s third exit, which stands between the attrition and `work`, so `do_idle` was never
+reached.
+
+**The value diff.** Before the build, `print_ranges … run2518/map-18 23583 23600` printed `2/98`'s `idle`
+(`+0xb0`) at −81 in ours against −80 in theirs on every state from 23,583 to 23,590. On 23,591, ours seated who
+2's new unit (uid 306, type 98) on `o` 98 beside the boat (uid 256), two records on one number. Theirs seated
+it on `o` 101, with uid 289 on 99. After the build, the units line agrees on every state from 23,583 to 23,960.
+The first range is the leaders line's on 23,591: who 2's record, `escrow[0]` (`+0x468`) 6 in ours against 7,
+`escrow[2]` (`+0x470`) 6 against 5, `rares_collected[0]` (`+0x6d8`) 1 against 2, and the encrypted stock.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| units | 23,583 | 23,961 |
+| guys | 23,591 | 23,961 |
+| builds | 23,618 | 23,961 |
+| groups | 23,591 | 23,965 |
+| ammo | 23,605 | 23,964 |
+| deaths | 23,687 | 23,995 |
+| cities | 23,679 | 23,999 |
+| world | 23,591 | 23,634 |
+| leaders | 23,591 | 23,591 |
+
+**Killer.** `an_open_slot_past_its_hits_is_processed_and_never_reused` (`economy/rares/tests.rs`). A boat
+rescaled to 20 hits at −2 health, ticked on its phase frame, steps `idle` 20 → 21. `find_free` from its own
+number does not return that number.
+
+**Coverage.** *Diff-backed*: the `idle` step on 23,583 and the slot choice on 23,591, both by row 157's units
+line. *One reading*: the other `alive()` readers inside `Unit::process`, such as `show_jam` and the figures'
+tail. They are unchanged, and no dump on disk separates them on an open slot past its hits.
+
+**What is not established.** What parts the leaders line on 23,591. It is who 2's economy (escrow, one rare's
+count and the stock), and it is a candidate for the open boat's fishing through `Leader::calc_gather` step 6,
+whose walk this item did not read. Whether the deaths line's 23,995 is this boat's close.
+
+## 174. Row 57 of the thirty-first from 11,912: of two armies on one slot, the linked one holds the record (item 5323)
+
+**The value diff** (`print_ranges … run2521/map-18 11909 11912 --rec
+groups:128`). Record 128 (who 2's slot 0) is one-unit group `[62]`, stamp
+11861, `order_num` 1, `ox`/`oy` (31224, 37416), `facing` 0 on both sides.
+On 11,911 both sides write its `army` 9. On 11,912 the original's reads
+`ox`/`oy` (29976, 38232), `o_angle` −1469775872, `order_num` 2 and `facing`
+1. Ours keeps the 11,911 values. On 11,965 the original's unit 62 still
+heads for (29976, 38232) in group 128.
+
+**Ours' side** (a probe behind `RON_PROBE_5323` in `army_process`,
+`armies_process_all`, `army_add_unit`, `init_army` and `bump_order_num`;
+`e57d1fb35`, `90e11971d` and `63dc59ed2`, reverted whole as one commit).
+Before 11,910 who 2's army 8 names pool slot 0 **unlinked** and still
+lists `2/62`. On 11,910, `2/62`'s `do_idle → add_to_army` opens army 9
+(`init_army`), and `army_add_unit`'s stack push seats 62 on slot 0,
+linked. Army 8 still lists it. On 11,911 a shot lands on 62:
+`land → splash_strike → do_damage_round → target_opportunity_in`. Its
+`step_away_from_sea` arm (a land unit struck by a longer-ranged ship)
+pushes `[62]` with `push_group(g, 1)` and orders `action_move_to`. The
+push is equal to `last_group`'s record, and ours' equal arm took the
+**first** valid army on the slot with that list, army 8. The move's
+`order_num`, `(ox, oy)` and `o_angle` went to army 8's state, which the
+groups line does not print. The image of slot 0 is army 9's
+(`pool_army`, linked first). The leader's `set_angle` toggle reached its
+group through `seat_of`, which also took the first army listing the
+unit, so `facing` went to army 8 as well.
+
+**The rule.** The original has one `Group` per pool index. `equals_group`
+and `groups[unit->+0x80]` both read that record. Which army "holds" the
+record does not enter either read, because there is only one record. In
+this crate a slot's record is the seat `Sim::pool_army` answers: the
+linked army first (items 5143, 5157). That rule now picks the seat in two
+more places. In `push_group_slot`'s equal army arm, the army that answers
+is taken when its list is the push's, else the first army whose list
+matches. In `seat_of`, the army that answers is taken when it lists the
+unit, else the first army listing it.
+
+**The build** (`crates/sim/src/groups/group/pool.rs`, `push_group_slot`
+and `seat_of`). With one of the two alone, `print_ranges … 11905 12000`
+still parts on 11,912. With the push arm alone, `facing` parts (ours 0,
+the original 1), and unit 62's `order.move` `facing` reads 1 against 0.
+With `seat_of` alone, `ox`/`oy`/`o_angle`/`order_num` part. With both,
+groups agree to 11,964.
+
+**The score.** Row 57's first parting is 11,912 → 11,965 (builds, groups,
+units). The groups line agrees on 11,912 → 11,965 states, and every other
+line is unmoved. The pin is `THIRTY_FIRST_SCORES[2].moved`. The next
+parting is on 11,965. Ours' unit 62 is in group 132 (army 10, `num` 4
+against 3, stamp 11964 against 11756), with `orders_x`/`orders_y`
+(29160, 32424) against (29976, 38232), `near_o`/`near_who` −1/−1 against
+2072/5, and `unit_masks` `0x85108c` against `0x851088`. Ours' record 128
+then images army 8's unlinked state (`army` −1, `order_num` 1). Army 10's
+join of 62 on 11,964 is the next question.
+
+**Coverage.** *Diff-backed*: the equal push's record and the facing
+toggle's seat, by row 57's groups line on 11,912 (record 128's `ox`,
+`oy`, `o_angle`, `order_num` and `facing` to the original's). *One
+reading*: none. The rule is the one-record-per-index identity §39 and
+§172 already rest on. The test
+`of_two_armies_listing_a_unit_on_one_slot_the_linked_one_holds_the_record`
+holds both arms. Run through `tools/mutate.py`, each arm's old
+first-match answer failed only that test, 1 of 147 in
+`groups::group::tests::`.
+
+**What is not established.** Whether army 8, unlinked and listing a unit
+another army's push took, should lose 62 from its list at that push. The
+original's army 8 names the index in its group list and lists no units,
+so its `Army::normalize` would count record 128 as its own (§39.1). No
+row parts on it yet. 11,965's army 10 join may be where it shows.
 
 ## 175. Reserved for the next item on the parity track
 

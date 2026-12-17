@@ -18,7 +18,8 @@
 //! - **ctrl's attack-move**: the preview returns at its first test, −1;
 //! - **an enemy, under a selection that attacks** (`COUNT_ATTACK`,
 //!   `LeaderData::is_enemy`): [`ATTACK`] when a member in its loop answers
-//!   `ObjectData::is_in_range`, else NoAttack (`0x1b`, `LAB_007c9dae`);
+//!   `ObjectData::is_in_range` ([`sim::Sim::reaches`], item 5312), else
+//!   [`NO_ATTACK`] (`LAB_007c9dae`);
 //! - **a selection that cannot attack, or none**: −1.
 //!
 //! What it is over is [`crate::input::View::target`]'s look, the press's.
@@ -31,23 +32,42 @@ use crate::input::{Hit, Input, View};
 pub const MAIN: i32 = -1;
 /// An enemy a member can reach (`LAB_007c71b0`).
 pub const ATTACK: i32 = 0xe;
+/// An enemy none can reach (`LAB_007c9dae`).
+pub const NO_ATTACK: i32 = 0x1b;
 
 /// The cursor number the preview passes for the pointer at `(px, py)`,
 /// with `input`'s selection and keys.
 ///
-/// Ours, not the original's: `is_in_range` is not read (a member that
-/// attacks counts as in reach), another slot is an enemy as the press's
-/// [`Hit::Enemy`] takes it, and a building selection's gather arm and the
-/// gatherers' resource arms (the Gather and crossed-out cursors) are not
-/// answered, so they show −1.
+/// Ours, not the original's: another slot is an enemy as the press's
+/// [`Hit::Enemy`] takes it; in a scene built by hand, with no walk behind
+/// it, a member that attacks counts as in reach; and a building
+/// selection's gather arm is not answered, so it shows −1.
 pub fn chosen(input: &Input, view: &View, px: i32, py: i32) -> i32 {
     if input.selection.is_empty() || input.building || input.mods.ctrl {
         return MAIN;
     }
     match view.target(input.player, px, py) {
-        Some(Hit::Enemy { .. }) if view.attacks(&input.selection) => ATTACK,
+        Some(Hit::Enemy { id, .. }) if view.attacks(&input.selection) => reach(input, view, id),
         None if gathers(view, &input.selection) => resource(input, view, px, py),
         _ => MAIN,
+    }
+}
+
+/// **The enemy arm's loop** (`execute_at_cursor`, `0x7c7120` to
+/// `0x7c71aa`; item 5312, `docs/CLIENT_INPUT.md` §48): every member of the
+/// group, each one whose slot is live and whose `UnitData::attack` is
+/// nonzero asked `ObjectData::is_in_range` of the target from where it
+/// stands; any yes is [`ATTACK`], none [`NO_ATTACK`]. The question is the
+/// walk's own ([`sim::Sim::reaches`]); a scene with no walk answers
+/// [`ATTACK`] (ours).
+fn reach(input: &Input, view: &View, target: sim::observe::ObjId) -> i32 {
+    let Some(sim) = view.sim else {
+        return ATTACK;
+    };
+    if input.selection.iter().any(|&m| sim.reaches(m, target)) {
+        ATTACK
+    } else {
+        NO_ATTACK
     }
 }
 
@@ -103,15 +123,15 @@ fn resource(input: &Input, view: &View, px: i32, py: i32) -> i32 {
         .copied()
         .unwrap_or(0);
     let tree = mask & 0x30 == 0x30;
-    // `LeaderData::type_avail(OIL, 1)`, the holdings' `available`: the
-    // walk's, and none in a scene built by hand.
+    // `LeaderData::type_avail(OIL, 1)`: the leader's record's `available`
+    // (item 5312), the walk's holdings.
     let oil = flags & 0x800 != 0
-        && view.sim.is_some_and(|s| {
-            s.economy
-                .holdings
-                .get(usize::from(input.player))
-                .is_some_and(|h| h.available[sim::world::OIL_GOOD])
-        });
+        && view
+            .scene
+            .leaders
+            .iter()
+            .find(|l| l.who == input.player)
+            .is_some_and(|l| l.available[sim::world::OIL_GOOD]);
     if !(tree || mask & 3 == 2 || oil) {
         return MAIN;
     }
@@ -350,13 +370,10 @@ mod tests {
         let (wood, wood_no) = (pushed(0x7c7d81), pushed(0x7c83b1));
         let (mine, mine_no) = (pushed(0x7c7e1a), pushed(0x7c85a0));
         let ground = pushed(0x7cb347);
+        let (oil, oil_no) = (pushed(0x7c7edc), pushed(0x7c84ff));
         assert_eq!(
             (TREE, MINE, OIL),
-            (
-                (wood, wood_no),
-                (mine, mine_no),
-                (pushed(0x7c7edc), pushed(0x7c84ff))
-            )
+            ((wood, wood_no), (mine, mine_no), (oil, oil_no))
         );
         let (tw, w) = (32usize, 8);
         let mut terrain = TerrainScene {
@@ -369,6 +386,10 @@ mod tests {
         let (tree, rock) = ((20usize, 20usize), (8usize, 20usize));
         terrain.tiles[tree.1 * tw + tree.0] = 0x30;
         terrain.tiles[rock.1 * tw + rock.0] = 0x2;
+        // An oil cell on plain tiles (`is_oil_at`, the cell's `flags &
+        // 0x800`): tile (24, 8) is cell (6, 2).
+        let well = (24usize, 8usize);
+        terrain.flags[(well.1 / 4) * w as usize + well.0 / 4] = 0x800;
         let at = |(x, y): (usize, usize)| (x as i32 * 192 + 96, y as i32 * 192 + 96);
         let camp = |o: i16, ti: i32, (x, y): (i32, i32), n: i32| {
             let mut b = crate::input::tests::city_building(0, o);
@@ -383,9 +404,16 @@ mod tests {
         let mut soldier = unit(0, 6, 0x50, 0, 0, 0);
         soldier.attacks = true;
         let units = vec![unit(0, 5, 0x32, 0, 0, 0), soldier];
-        // (camps, selection, the pointer, the original's arm)
+        let o = at(well);
+        // (camps, selection, the pointer, the original's arm); the oil
+        // cases' selection is `5 | OILED`, the leader's `type_avail(OIL)`.
+        const OILED: i16 = 0x100;
         type Case = (Vec<sim::observe::BuildingScene>, i16, (i32, i32), i32);
         let cases: Vec<Case> = vec![
+            (vec![camp(9, 0x1a5, o, 1)], 5 | OILED, o, oil),
+            (vec![camp(9, 0x1a5, o, 3)], 5 | OILED, o, oil_no),
+            (vec![], 5 | OILED, o, oil_no),
+            (vec![camp(9, 0x1a5, o, 1)], 5, o, ground),
             (vec![], 5, t, wood_no),
             (vec![camp(9, 0x1a2, (t.0 + 0x5c0, t.1), 2)], 5, t, wood),
             (vec![camp(9, 0x1a2, (t.0 + 0x5c0, t.1), 3)], 5, t, wood_no),
@@ -399,13 +427,30 @@ mod tests {
         ];
         let mut held = 0;
         for (buildings, o, (x, y), want) in &cases {
+            let mut available = [false; 6];
+            available[sim::world::OIL_GOOD] = o & OILED != 0;
             let scene = Scene {
                 units: units.clone(),
                 buildings: buildings.clone(),
+                leaders: vec![sim::observe::LeaderScene {
+                    who: 0,
+                    tribe: 0,
+                    nation: String::new(),
+                    ages: 0,
+                    bucket: [0; 6],
+                    income: [0; 6],
+                    over_cap: [false; 6],
+                    control: 0,
+                    pop_cap: 0,
+                    market: [None; 6],
+                    enemies: vec![1],
+                    available,
+                }],
                 ..Scene::default()
             };
             let v = view(&c, &scene, &terrain);
             let mut input = Input::new(0);
+            let o = &(o & !OILED);
             input.selection = vec![ObjId { who: 0, o: *o }];
             let (px, py) = v.pixel(*x, *y, 0);
             let got = chosen(&input, &v, px, py);
@@ -425,11 +470,140 @@ mod tests {
 
     /// P22's resource count: of the cases, the cursor ours shows equals
     /// the arm's.
-    const INPUT_CURSOR_RESOURCE: (usize, usize) = (10, 10);
+    const INPUT_CURSOR_RESOURCE: (usize, usize) = (14, 14);
 
-    /// An enemy none can reach (`LAB_007c9dae`): the arm `is_in_range`
-    /// chooses, which this layer does not read.
-    const NO_ATTACK: i32 = 0x1b;
+    /// **The enemy arm's reach is the original's, K of M** (P22's enemy;
+    /// item 5312, `docs/CLIENT_INPUT.md` §48): a walk with an archer
+    /// (range 5, `max_range · 0xc0 + 6` = 966), a melee soldier (`0x66`)
+    /// and a citizen that does not attack, against enemies a tile, six
+    /// tiles and a quarter tile away. The cursor ours shows is the arm's:
+    /// `0xe` when a member reaches, else `0x1b`, each off its `push imm8`.
+    /// The expected side is the geometry, never [`sim::Sim::reaches`].
+    #[test]
+    fn the_enemy_arm_s_reach_is_the_original_s_k_of_m() {
+        use sim::combat::{Profile, mask};
+        let install = install();
+        let Some(pe) = rondata::pe::Pe::open(&install.join("riseofnations.exe").to_string_lossy())
+        else {
+            eprintln!("no install: skipped");
+            return;
+        };
+        let pushed = |site: u32| -> i32 {
+            let b = pe.bytes_at(site, 7).expect("the site is in the image");
+            assert_eq!((b[0], b[2]), (0x6a, 0xe8), "{site:#x}: push imm8, call");
+            let rel = i32::from_le_bytes([b[3], b[4], b[5], b[6]]);
+            assert_eq!(site.wrapping_add(7).wrapping_add(rel as u32), 0x7d06e0);
+            i32::from(b[1] as i8)
+        };
+        let (yes, no) = (pushed(0x7c71b0), pushed(0x7c9dae));
+        let mut world = sim::World::new(16, 16);
+        world.fill_region(
+            sim::Terrain::Land,
+            sim::Cell::new(0, 0),
+            sim::Cell::new(15, 15),
+        );
+        let mut s = sim::Sim::new(sim::Tuning::RON, world, 2);
+        s.declare_war(0, 1);
+        let profile = |attack, max_range, obj_masks| Profile {
+            attack,
+            max_range,
+            obj_masks,
+            recharge: 20,
+            uber_size: 1,
+            ammo_per_att: 1,
+            block_radius: 24,
+            big_radius: 48,
+            target_size: 48,
+            guy_radius: 24,
+            combat_role: true,
+            ..Profile::default()
+        };
+        let mut ty = |combat| {
+            s.add_unit_type(sim::UnitType {
+                hits: 60,
+                combat,
+                ..sim::UnitType::default()
+            })
+        };
+        let archer = ty(profile(60, 5, mask::FOOT));
+        let melee = ty(profile(120, 0, mask::FOOT | mask::MELEE));
+        let citizen = ty(Profile::default());
+        let (x, y) = (3000, 3000);
+        let mut put = |who: u8, o: i16, t: usize, (px, py): (i32, i32)| {
+            let mut u = sim::Unit::new(who, o, sim::Pos::new(px, py), 60);
+            u.ty = Some(t);
+            s.add_unit(u);
+        };
+        // Ours: A an archer, M a melee soldier, C a citizen by E2.
+        let (a, m, c) = (0i16, 1i16, 2i16);
+        put(0, a, archer, (x, y));
+        put(0, m, melee, (x, y));
+        put(0, c, citizen, (x + 768 * 6 - 60, y));
+        // Theirs: E1 a tile east, E2 six tiles east, E3 a quarter tile south.
+        let (e1, e2, e3) = (0i16, 1i16, 2i16);
+        put(1, e1, melee, (x + 768, y));
+        put(1, e2, melee, (x + 768 * 6, y));
+        put(1, e3, melee, (x, y + 60));
+        let scene = s.observe(None);
+        let terrain = TerrainScene::default();
+        let cam = crate::pinned_camera();
+        let v = View {
+            sim: Some(&s),
+            ..view(&cam, &scene, &terrain)
+        };
+        let pixel = |o: i16| {
+            let u = scene
+                .units
+                .iter()
+                .find(|u| u.id == ObjId { who: 1, o })
+                .expect("the enemy is on the map");
+            v.pixel(u.pos.x, u.pos.y, u.z)
+        };
+        // (selection, the enemy under the pointer, the original's arm)
+        let cases: [(&[i16], i16, i32); 8] = [
+            (&[a], e1, yes),
+            (&[a], e2, no),
+            (&[m], e1, no),
+            (&[m], e3, yes),
+            (&[m, a], e1, yes),
+            (&[m, a], e2, no),
+            (&[c, m], e2, no),
+            (&[c, a], e3, yes),
+        ];
+        let mut held = 0;
+        for (sel, e, want) in cases {
+            let mut input = Input::new(0);
+            input.selection = sel.iter().map(|&o| ObjId { who: 0, o }).collect();
+            let (px, py) = pixel(e);
+            assert_eq!(
+                v.target(0, px, py),
+                Some(Hit::Enemy {
+                    id: ObjId { who: 1, o: e },
+                    unit: true
+                }),
+                "{sel:?} at E{e}: the look"
+            );
+            let got = chosen(&input, &v, px, py);
+            if got == want {
+                held += 1;
+            } else {
+                eprintln!("{sel:?} at E{e}: ours {got:#x}, theirs {want:#x}");
+            }
+        }
+        // A scene with no walk behind it has no reach to ask: ours, in reach.
+        let bare = view(&cam, &scene, &terrain);
+        let mut input = Input::new(0);
+        input.selection = vec![ObjId { who: 0, o: a }];
+        let (px, py) = pixel(e2);
+        assert_eq!(chosen(&input, &bare, px, py), ATTACK);
+        let count = (held, cases.len());
+        println!("INPUT_CURSOR_REACH {count:?}");
+        assert_eq!(count, INPUT_CURSOR_REACH);
+    }
+
+    /// P22's enemy count: of the cases, the cursor ours shows equals the
+    /// arm's.
+    const INPUT_CURSOR_REACH: (usize, usize) = (8, 8);
 
     /// The listing's `push` before each `call Cursors::set`, the
     /// executable's own number for each arm.
