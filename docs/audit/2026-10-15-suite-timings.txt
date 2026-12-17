@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 222906a4).
+# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 13,648 s over 3227 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7390; 1330 tests under 1 s.
+# Sum 13,648 s over 3228 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7390; 1331 tests under 1 s.
 # By module: held_out 4190 s / 311 tests, held_eighteenth 1010 s / 26 tests, mapgen 687 s / 134 tests, sample 512 s / 54 tests, golden 363 s / 346 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -3100,6 +3100,7 @@
 0.01	help::tests::a_help_key_reads_three_entries_by_path
 0.01	diff::held_thirty_first::tests::residue_17_s_eight_are_the_thirty_first_s_rows
 0.01	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
+0.01	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
 0.00	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
 0.00	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_are_minted

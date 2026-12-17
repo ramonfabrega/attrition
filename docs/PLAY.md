@@ -77,23 +77,20 @@ finish line's own sentence (`docs/TRACKS.md`).
 
 ## 3. Confidence, and what is not established
 
-- **P1 is the only row a test holds.** It was seen red on the fault itself:
-  the old call put back, `type index 0x32`, the first unit's price another
-  unit's.
-- **P2's mend is in and has no test.** The selection is cut to `SELECT_CAP`
-  in `visible_same_type`; nothing fails if the line goes.
-- **The N rows work by Neon's word and its own tests**, eighteen of them
-  green at the settlement. The reader named four that cannot fail or nearly
-  (the menu's hit test, the paint tests, the ping's height, the sound key
-  table). None has been mutated.
-- **The R rows are one Opus reader's findings, read from the diff and not
-  run.** The pass confirmed R1 at the two call sites and built it; R2 to
-  R12 are as reported.
-- **The O rows' tables are named, not read.** That the client's keys are its
-  own is `docs/CLIENT_INPUT.md` §8's limits; `cursors.xml`, `help.xml` and
-  the sound tables are in the install and no lister reads them yet. Each
-  row's first act is its lister and its own M.
-- **P25 and P26 are absences nobody has probed**: Neon's audit of
-  `main.rs` says there is no such screen, and the pass did not look.
-- **No person has played the client since 2026-11-25.** Every row here was
-  found by reading. The rows a game finds are not on this list yet.
+*Rewritten by the pass of 2026-12-17, fourth. The section as first written (one row held, the O rows' tables
+unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
+
+- **23 of 28 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+  landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
+- **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
+  (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
+  played before it checks how many there are, so two of its four reds are index panics that name nothing; its
+  deaths path is run by no test; its install half checks the engine against the branch's own `<UNIT>` reader and
+  not `rondata`'s (the reader's F7 and F8). Sound has no throttle: one `afplay` a sound, cut at eight (F4).
+- **P27 and P28 are that reader's findings, each read at the address by the pass, neither built.** Until P27 is,
+  the window plays every hit and death on the map, the computers' fights in the fog among them.
+- **P21's M is 403**, the entries a key press reaches (`docs/CLIENT_INPUT.md` §47.5); what the wheel and the fifth
+  button do against the original's three mouse entries is not read.
+- **P26 is an absence nobody has probed**: no screen, and no reading yet of what the original offers.
+- **No person has played the client since 2026-11-25.** Every row here was found by reading. The rows a game
+  finds are not on this list yet.

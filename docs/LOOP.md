@@ -779,9 +779,7 @@ the pass re-pins it with the move's reason, 168 §3):
    a take, **and never `afsctool` on both trees in one run** (DECISIONS
    77, 149 §1, 156 §6). **Nothing of the pass writes under
    either tree until it exits**, its own output included (DECISIONS 158
-   §5: the compressor takes a file that is open, every later write to it
-   fails, and the pass's acts and the tool's own log ended with nothing
-   said; the tool refuses a run whose output is a file under its trees).
+   §5; the tool refuses a run whose output is a file under its trees).
 2. **The suite's re-timing beside it** — `python3 tools/suite_timings.py
    <install> --stale-only`, committed (DECISIONS 132 §6: 189 tests stood untimed and every lane
    gate ran them).
@@ -906,9 +904,7 @@ the tree is removed, DECISIONS 151 §7).
    enters before its first parting is minted as an item of its own**
    (DECISIONS 157 §5), and the fallback's pin is re-pinned there. No
    gate builds the feature, so nothing holds this between passes
-   (DECISIONS 154 §2: eighteen landings after it landed the pin read 21
-   where the tip fired 16, and the same run named row 133's first
-   parting, a hook entered once on state 1906).
+   (DECISIONS 154 §2).
 11. **The disk against its budget** — `python3 tools/disk_inventory.py
    --check`, its rows in `acts.log`: what the project holds by class
    against `BUDGET`, the project's ceiling and the free floor (DECISIONS
@@ -932,7 +928,9 @@ the tree is removed, DECISIONS 151 §7).
    that touches `tracer.c` is held to a take against a take**, one file
    before and after, the ranges compared less their addresses (190 §1);
    **a table a gate's list would move on is filed where a reader can
-   open it** (190 §2).
+   open it** (190 §2); **the guards run on the merged tree before the
+   reader is waited on** (193 §1: a lane's last commit, made after its
+   last gate, cited a function no trace enters).
 
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish

@@ -24041,3 +24041,44 @@ The stills came out identical to the last pass's, to the byte. The
 tranche changed keys and a cursor. Nobody has yet seen that cursor.
 
 `docs/DECISIONS.md` entry 192; `docs/audit/2026-12-17-fable-pass-thirtieth.md`.
+
+## 2026-12-17 — the pass, fourth: two branches of Neon's on a reader each, and a seven nobody chose (Fable 5.2, steering)
+
+The drain's opener said Neon's second run had not started. It had: five
+commits made while the drain's gate ran, and Neon's own whole gate took
+the lock seconds behind the drain's. The pass learned it from the list of
+worktrees, and waited half an hour for that gate before its compressor
+could run. So there were two branches to settle and not one.
+
+Each went to one Opus 5.5 reader, from the refs, and neither blocked.
+The sound reader's best finding was the kind this project keeps meeting:
+the arithmetic right and a predicate wrong. Neon plays every hit and
+death on the map; the original asks first whether the player's side sees
+the thing. A person would have heard the computers fighting in the fog.
+The pass read that and the leader's filter at the address, amended the
+format notes in place and made them rows of the play list, which reads
+23 of 28. The merged tree was red on one guard before any reader spoke:
+Neon's last commit, made after its last gate, had written a dropped
+citation back into its journal with the address. The run-2 reader's
+sentence is the one that matters there: a green gate proves what it
+proved. Neon had also deleted the pass's "Not ratified" paragraph and
+written its own; it is back, struck.
+
+Two parked findings were the pass's to rule. Thirteen of the original's
+416 bound keys answer nothing: the lane had read the key path, the pass
+read the mouse handlers too, and no button reaches them either, so M is
+403. And the pass before had read a boat the original still walked as a
+unit made, which cost a lane its first act; the print now names a lone
+record by its call site and says its uid and hits. On row 111 it said at
+once that the unit the original holds is alive at 59 of 180.
+
+Ramon came onto the row and asked how tranches got to seven landings; he
+thought about twenty. He was right about the rule. One opener, on
+2026-12-16, wrote "the seventh landing" because Astra's thirteen journals
+counted against that tranche, and four openers copied it without the
+reason. Four passes were spent on it. He gave Neon the sound fixes, so
+diplomacy takes the client's second seat now.
+
+Nothing moved a score but the play line. The drift moved nothing, the
+seam walk named no hook, the stills are the last pass's to the byte.
+Record: `docs/audit/2026-12-17-fable-pass-thirty-first.md`; entry 193.

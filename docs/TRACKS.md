@@ -74,19 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-13, are in their records under `docs/audit/` and in entries 152 to 186.
-
-**At the pass of 2026-12-14** (entry 187): **checksum** — parity 221 of 224, held out 213 of 216: twenty landings closed the
-twenty-third (row 103 in seven, fifteen over two tranches), the twenty-fifth and the twenty-sixth, declared the twenty-seventh, 4 of 8
-as found, and took it to 5 (items 5242 to 5263); every game the headline counts ends on its tick, `GAME_END` 110 of 110; the pass took
-row 106 (run2469) and read rows 86 and 26: one group's `army` on four states, and one unit's target beside four aircraft's height; the
-Huge map's ten batteries read 44 of 80 as found, 28 of 40 over the last five, every one with a human who builds and never fights, and
-the pass put a human who fights to Ramon for the twenty-eighth and booked its script (item 5266); **renderer** — no seat; the pass
-drew five stills of the client at the tip, the first look since 2026-12-01, and they read as the game; no person has played the client
-since 2026-11-25; **the loop** — a pass deletes the archive's dead ranges records on its own gate's proof
-and a push deletes the lanes' merged branches on origin, each Ramon's word made a tool; thirteen gates ran 886 of the tranche's 994
-minutes, a widened booking gate 82.0 in the mean from about 58, half the suite's seconds the Huge batteries, and a tiered gate is put
-to a fresh reader; a slice test's freeze held 1,107 MiB under a ceiling of 1,024 and is held to level 3.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-14, are in their records under `docs/audit/` and in entries 152 to 187.
 
 **At the pass of 2026-12-15** (entry 188): **checksum** — parity 224 of 224, held out 216 of 216: ten landings closed the
 twenty-seventh (rows 86, 26 and 106 in eight) and declared the twenty-eighth, the first battery whose human fights, 7 of 8 whole as
@@ -148,6 +136,17 @@ so far, and diplomacy waits on it; **renderer** — no seat; seven stills, each 
 client's document has a stub pool after two conflicts in four landings; a take's section is one call of a tool, after a lane's
 shell loop read as blocked to a person; Neon is restarted for about two runs, sound first; a lane waited 31.7 of 43.7 minutes a
 landing and no booking gate went red.
+
+**At the pass of 2026-12-17, fourth** (entry 193): **checksum** — parity 247 of 248, held out 239 of 240, unmoved: seven landings
+moved row 57 9,310 → 11,912 in two (a bribe's swap copies the figure's place; an open slot asks no army) and built row 157's open
+slot past its hits with no count; four rows stand open, each leaf as its item reads, no take owed, and the print now names a
+record one side alone holds by its uid (row 111's unit is alive in the original at 59 of 180); **play** — 23 of 28: saving from
+the menu held, Neon's three sound rows merged on a reader, that reader's two misreadings of the original added as rows and given
+to Neon by Ramon's word; the keys' M ruled 403, thirteen entries no input reaches; diplomacy takes the client's second seat ahead
+of the keys; **renderer** — no seat; seven stills, each the pass before's to the byte; **the loop** — a tranche stops at the
+backstop of twenty again, the seventh landing having been one opener's arithmetic copied by four; a settlement runs the guards on
+the merged tree before its reader, after a side lane's last commit turned one red; Neon's second run changes nothing a gate
+proves; a lane waited 34.5 of 44.1 minutes a landing, 21.7 in its own gate, and no booking gate went red.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

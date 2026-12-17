@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 222906a4).
+# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 7229	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_36
 5580	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_41
@@ -2785,6 +2785,7 @@
 6	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
 6	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
 6	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
+6	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
 5	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_line_reads_as_pinned
 5	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_line_reads_as_pinned
 5	diff::held_twenty_fifth::tests::residue_8_s_eight_are_the_twenty_fifth_s_rows

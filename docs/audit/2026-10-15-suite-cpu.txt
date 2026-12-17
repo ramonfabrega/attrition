@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-17, tools/suite_timings.py (tree 222906a4).
+# Every rondata release test's CPU alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 14,985 CPU-seconds and 310.06e12 instructions over 3227 tests; the host's load 3.5 at the start and 4.9 at the end.
+# Sum 14,985 CPU-seconds and 310.06e12 instructions over 3228 tests; the host's load 9.0 at the start and 9.0 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -3228,3 +3228,4 @@
 0.00	0.03	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
 0.00	0.03	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
 0.00	0.03	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
+0.00	0.03	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
