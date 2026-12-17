@@ -50,7 +50,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P3 | A second game from the menu opens unpaused, with nothing selected, and a recording is closed before another is opened | R2, F | held | `a_second_game_from_the_menu_opens_fresh` |
 | P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | held | `a_menu_press_leaves_nothing_behind` |
 | P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | held | `an_arrow_let_go_under_the_console_stops` |
-| P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | open | |
+| P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | held | `q_and_start_do_what_the_original_s_keys_do` |
 | P7 | No sound outlives the client, whichever way it exits | R6 | open | |
 | P8 | A gather point set on a unit is drawn to the unit | R8 | held | `a_gather_point_on_a_unit_is_drawn_to_the_unit` |
 | P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | held | `a_ring_stands_on_the_figure_as_drawn` |
@@ -65,7 +65,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | open | |
-| P21 | The original's keys do here what they do there: 10 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
+| P21 | The original's keys do here what they do there: 16 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over | O | open | |
 | P23 | A button's help is the original's text | O | open | |
 | P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
