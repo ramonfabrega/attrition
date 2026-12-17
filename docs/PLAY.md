@@ -46,15 +46,15 @@ finish line's own sentence (`docs/TRACKS.md`).
 | row | what a person meets | source | state | held by |
 |---|---|---|---|---|
 | P1 | A hover over any button of a panel names it and prices it, a building's and a technology's as a unit's | R1 | held | `a_hover_prices_every_type_by_its_tree_id` |
-| P2 | A double click takes the visible units of one type, never more than a selection holds | R7 | open | |
-| P3 | A second game from the menu opens unpaused, with nothing selected, and a recording is closed before another is opened | R2, F | open | |
-| P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | open | |
-| P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | open | |
+| P2 | A double click takes the visible units of one type, never more than a selection holds | R7 | held | `a_double_click_takes_no_more_than_a_selection_holds` |
+| P3 | A second game from the menu opens unpaused, with nothing selected, and a recording is closed before another is opened | R2, F | held | `a_second_game_from_the_menu_opens_fresh` |
+| P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | held | `a_menu_press_leaves_nothing_behind` |
+| P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | held | `an_arrow_let_go_under_the_console_stops` |
 | P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | open | |
 | P7 | No sound outlives the client, whichever way it exits | R6 | open | |
 | P8 | A gather point set on a unit is drawn to the unit | R8 | open | |
 | P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | open | |
-| P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | open | |
+| P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | held | `a_unit_the_ground_and_a_unit_is_no_double_click` |
 | P11 | The wheel zooms inside its bounds, and a window opened outside them does not jump | N, R5 | open | |
 | P12 | A held arrow pans at one rate, whatever the key's repeat | N | open | |
 | P13 | The pointer at the window's edge scrolls, and the camera stops at the map's edge | N | open | |

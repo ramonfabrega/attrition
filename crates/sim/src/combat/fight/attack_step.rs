@@ -196,11 +196,10 @@ impl Sim {
             // later, from [`Sim::guy_release_events`].
         } else {
             // Not animation-driven, so no release node: the shot leaves
-            // the unit's own square, which is what §22's table returns for
-            // every piece it has not measured — and `Object::fire_ammo`'s
-            // unit arm starts it 100 above the figure (§46.1).
-            let sz = self.unit_launch_z(i, from);
-            self.fire_ammo(me, target, direct, frame, from, sz);
+            // guy 0's own point ([`Sim::unit_fire_point`]), 100 above the
+            // figure (§46.1).
+            let (launch, sz) = self.unit_fire_point(i);
+            self.fire_ammo(me, target, direct, frame, launch, sz);
             // **A self-destructing attacker dies with its shot** (item
             // 4614, `docs/RECGAME.md` §14.4): `fight@005fd4d0:900`–`906`,
             // straight after `fire_ammo`, a type whose `unit_flags`
@@ -303,9 +302,9 @@ impl Sim {
         self.set_attack(i, target);
         let (from, to) = (self.units[i].pos, self.units[c].pos);
         let direct = find_angle(to.x - from.x, to.y - from.y);
-        let sz = self.ground_z(from) + 100;
+        let (launch, sz) = self.unit_fire_point(i);
         let frame = self.frame;
-        self.fire_ammo(me, target, direct, frame, from, sz);
+        self.fire_ammo(me, target, direct, frame, launch, sz);
         self.die_with(i, 3);
     }
 
@@ -905,6 +904,25 @@ impl Sim {
             .divss(Single::from_i32(p.total_time));
         let at = self.combat.projectiles.partition_point(|q| q.slot < slot);
         self.combat.projectiles.insert(at, p);
+    }
+
+    /// **Where `Object::fire_ammo@0064c8b0`'s unit arm launches** (item
+    /// 5289, `docs/RECGAME.md` §154): its loop over the squad (`0 ..
+    /// +0xb5`, one figure here, [`anim::SQUAD_SIZE`]) writes each round's
+    /// `x`/`y` from **the guy's** `+0xc`/`+0x10` and its `z` from the guy's
+    /// `+0x14` plus 100 (`0064cb30`..`0064cb66`, the guys at `+0xf4`),
+    /// never the unit's `pos`. Guy 0's point is `Movement::body`, which a
+    /// push that does not move the guys leaves behind the unit's `pos`
+    /// (item 4027).
+    /// Row 61's Fire Ship `5/15` (TypeIndex 336, sea) rams the Transport
+    /// Galleon `4/150` (TypeIndex 321, sea) on 7376 with its body at
+    /// (28134, 28923) and its `pos` at (28129, 28925): from the `pos` the
+    /// round's bearing less the Galleon's facing is 289.92°, from the body
+    /// 288.99°, and the death record's impact angle read 290 in ours
+    /// against theirs' 289.
+    pub(crate) fn unit_fire_point(&mut self, i: usize) -> (Pos, i32) {
+        let at = self.units[i].movement.body.pos;
+        (at, self.unit_launch_z(i, at))
     }
 
     /// **`Object::fire_ammo@0064c8b0`'s unit arm launches from the

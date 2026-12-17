@@ -6,7 +6,7 @@
 //! row names, so the count moves only with a landing that says how.
 
 /// `(held, rows)` of `docs/PLAY.md` §2, and the queue's `Play:` line.
-pub const PLAY_ROWS: (usize, usize) = (1, 26);
+pub const PLAY_ROWS: (usize, usize) = (6, 26);
 
 /// One row of the table: its number, its state and the test that holds it.
 #[derive(Debug, PartialEq, Eq)]

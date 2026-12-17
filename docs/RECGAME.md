@@ -14186,12 +14186,63 @@ are the close's halt and the re-adds, read off the record and not off a
 packet; a tie between an unlinked army and a record pushed on the same
 frame by a path other than a claim's close has no capture.
 
-## 154. Reserved for the next item on the parity track
+## 154. Row 61 from 7,377: a unit's round leaves its guy's point, not the unit's (item 5289)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2490/map-18 7375 7378 --all`): on
+7,377 deaths record 14 (range 29), `first_frame..unit_crew`, bytes 37
+and 38, ours `0x00 0x91` against theirs `0x80 0x90`. They are the middle
+of word 9, the casualty's impact angle as a single (CHECKSUM, item 4368):
+ours `0x43910000`, 290.0, against theirs `0x43908000`, 289.0. Every other
+word of the record agrees: `first_frame` 7376, the Transport Galleon
+`4/150` (TypeIndex 321, sea) at (27867, 28699), piece 271, the ammo
+piece 60149 (the first ammo piece, `fire_proj`'s), and the figure's
+facing 157482077. **The direction is the bearing.** No round with piece
+60149 is in the ammo line on any state from 7,373 to 7,377. It is fired
+and lands inside tick 7,376 (total time 1), so no dump prints its launch.
+
+**The chain, read off ours** (an env-guarded probe, reverted whole): the
+Fire Ship `5/15` (TypeIndex 336, sea) rams the Galleon on 7376 (`Sim::ram`,
+item 4667). Its round left the unit's `pos` (28129, 28925) at `sz` −173
+(the seabed, −273, plus 100), and its bearing less the Galleon's facing
+was 289.92°, which `angle_to_degrees` rounds to 290. The Ship's guy 0
+stood at (28134, 28923), five units off, since a push had moved the unit
+and not its figures (`Movement::body`, item 4027). From that point the
+angle is 288.99°, which rounds to 289, theirs.
+
+**The rule** (`Object::fire_ammo@0064c8b0`, the unit arm, `0064cb30` to
+`0064cb66`): the loop over the squad (`0 .. +0xb5`) reads each guy off
+`+0xf4` and writes the round's `x`, `y` from the guy's `+0xc`, `+0x10`
+and its `z` from the guy's `+0x14` plus 100, before `Objects::add_ammo`.
+`Object::take_damage@00652020`'s record (`652d79` to `652dec`) is
+`angle_to_degrees(find_angle(ex − sx, ey − sy) − guys[0] +0x18)` for a
+unit. Its other arm, the bare bearing, is taken when vslot `+0x1c`
+answers, and that slot is `xor eax, eax` (`0041bff0`) on `Unit`, `Animal`
+and their data and out vtables. None of the unit lineage overrides it.
+
+**Built** (`combat/fight/attack_step.rs`, `Sim::unit_fire_point`): the
+ram and `fight`'s plain shot (a ranged type with no release event) both
+launch from guy 0's point at `unit_launch_z` of it. The
+ram also stops reading the seabed: item 4664 had moved `fight`'s `z` to
+the guy's and left the ram's at `ground_z + 100`. `fight`'s plain shot
+now leaves the point the cell-centre re-seat (`docs/COMBAT.md` §89) put
+the guy on, not the `pos` read before it.
+
+**With the build**: `print_ranges … 7373 7627` reports 0 ranges differ
+over the whole ranges take. Row 61's deaths first parting moves from
+7,377 to 8,431 (agreeing 8,343 to 8,431). Units and groups now part
+first, on 8,408. The other ten lines are unmoved, and the over stays at
+9,905 (re-pinned with `repin_held.py --row 61 --write`). The killer is
+`combat::fight::tests::a_unit_s_round_leaves_its_guy_s_point_not_the_unit_s`.
+It held with the helper mutated back to the unit's `pos`, and held with
+`fight`'s arm alone mutated back to the pre-snap `from`. Row 61's score
+held on the first mutation (deaths 8,431 back to 7,377).
+
+**What is not established**: `fight`'s plain shot from the re-seated guy
+is the listing's reading. No capture has printed a plain shot launched
+off a unit's `pos`, because the round lands before any dump.
+A squad of more than one aimed figure would fire one round per figure,
+but `guy_mark` is 1 for every type this crate builds
+(`anim::SQUAD_SIZE`), so no loop is built.
 
 ## 155. Row 101 from 12,628: an unbuilt Forbidden City is no city to the count, so who 7's human cap holds (item 5290)
 

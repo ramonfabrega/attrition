@@ -96,6 +96,9 @@ mod trees;
 mod weathering;
 mod world;
 
+#[cfg(test)]
+mod driven;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -232,6 +235,12 @@ struct Args {
 }
 
 fn parse() -> Result<Args, String> {
+    parse_from(std::env::args().skip(1))
+}
+
+/// The arguments `args` as the command line gives them (item 5292: the
+/// headless driver builds its `Args` here, as `main` does).
+fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     let mut a = Args {
         install: std::env::var_os("RON_INSTALL")
             .map(PathBuf::from)
@@ -270,7 +279,7 @@ fn parse() -> Result<Args, String> {
         trace: std::env::temp_dir().join(format!("attrition-client-{}.json", std::process::id())),
     };
     let mut initial_frame = None;
-    let mut it = std::env::args().skip(1);
+    let mut it = args.into_iter();
     while let Some(k) = it.next() {
         let mut v = || it.next().ok_or(format!("{k} wants a value"));
         match k.as_str() {
@@ -993,9 +1002,157 @@ struct App {
     double_click: playfeel::DoubleClick,
     /// Live window audio engine (`None` under `--no-audio` or headless/tests).
     audio: Option<audio::AudioEngine>,
+    /// The window is to close: Q, the menu's QUIT, Escape on the page.
+    /// `window_event` hands it to the event loop (item 5292: the headless
+    /// driver reads it where there is no loop).
+    quit: bool,
+    /// No window: the headless driver's size and clock (item 5292,
+    /// `driven`); `None` under a window, which answers both itself.
+    bare: Option<Bare>,
+    /// The left button went down on the menu: its release is the menu's
+    /// (`docs/PLAY.md` P4).
+    menu_press: bool,
+    /// Every event handed to the input layer, in order: what the headless
+    /// driver reads to say a click reached the game (item 5292).
+    #[cfg(test)]
+    fed: Vec<input::Event>,
+}
+
+/// The headless driver's window: its inner size and its wall clock in
+/// milliseconds since the epoch (item 5292).
+#[derive(Clone, Copy, Debug)]
+struct Bare {
+    size: (i32, i32),
+    ms: u64,
 }
 
 impl App {
+    /// The window's client over `world`, opened on `page` when there is
+    /// one: `main`'s, and the headless driver's (item 5292).
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        session: Session,
+        world: World,
+        args: Args,
+        camera: render::Camera,
+        instance: wgpu::Instance,
+        page: Option<lobby::Page>,
+        opened: Option<rondata::lobby::Choices>,
+        audio: Option<audio::AudioEngine>,
+    ) -> App {
+        let roster = world.names.roster.clone();
+        App {
+            ctrl: false,
+            session,
+            world,
+            playing: args.play,
+            clock: pace::PlayClock::new(pace::speed_of(opened.as_ref()), 0),
+            epoch: Instant::now(),
+            running: false,
+            recording: None,
+            args,
+            camera,
+            instance,
+            window: None,
+            presented: 0,
+            last_ms: 0.0,
+            input: input::Input {
+                roster,
+                ..input::Input::new(0)
+            },
+            cursor: (0, 0),
+            left_down: None,
+            minimap_held: false,
+            right_down: None,
+            page,
+            opened,
+            feel: playfeel::CameraFeel::default(),
+            order_pings: Vec::new(),
+            double_click: playfeel::DoubleClick::default(),
+            audio,
+            quit: false,
+            bare: None,
+            menu_press: false,
+            #[cfg(test)]
+            fed: Vec::new(),
+        }
+    }
+
+    /// A new world from the page: what the person held in the last game
+    /// is not theirs in this one (`docs/PLAY.md` P3) — its selection and
+    /// groups, its pause, its arms, a button or arrow held, a ping.
+    fn forget_the_last_game(&mut self) {
+        self.input = input::Input {
+            roster: self.world.names.roster.clone(),
+            mods: self.input.mods,
+            ..input::Input::new(self.input.player)
+        };
+        self.left_down = None;
+        self.right_down = None;
+        self.minimap_held = false;
+        self.menu_press = false;
+        self.feel.middle_drag = None;
+        self.feel.arrows.clear();
+        self.order_pings.clear();
+        self.double_click.reset();
+    }
+
+    /// The recording's last tick: an order the person gave on the frame
+    /// about to be stepped is stepped into it, unless a standing pause
+    /// holds it (the window's exit and the menu's lobby).
+    fn settle_recording(&mut self) {
+        if let Some(rec) = &self.recording
+            && rec.pending(self.world.runner.frame())
+        {
+            if self.input.paused {
+                eprintln!(
+                    "saving through the last completed tick; orders waiting for resume were not applied"
+                );
+            } else {
+                self.world.runner.step();
+            }
+        }
+    }
+
+    /// The live recording settled and saved, and `--record` spent: the
+    /// path holds this game, and no later Start opens another over it
+    /// (`docs/PLAY.md` P3). The page's note says what became of it.
+    fn close_recording(&mut self) -> Option<String> {
+        self.recording.as_ref()?;
+        self.settle_recording();
+        let rec = self.recording.take()?;
+        let path = self.args.record.take();
+        let shown = path
+            .as_ref()
+            .map_or(String::new(), |p| p.display().to_string());
+        Some(match rec.save(self.world.runner.frame()) {
+            Ok(()) => format!("RECORDING SAVED: {shown}. THE NEXT GAME IS NOT RECORDED"),
+            Err(e) => {
+                eprintln!("recording: {e}");
+                format!("RECORDING NOT SAVED: {e}")
+            }
+        })
+    }
+
+    /// The window's inner size, or the driver's.
+    fn size(&self) -> Option<(i32, i32)> {
+        match &self.window {
+            Some((w, ..)) => {
+                let s = w.inner_size();
+                Some((s.width as i32, s.height as i32))
+            }
+            None => self.bare.map(|b| b.size),
+        }
+    }
+
+    /// Milliseconds since the epoch: the wall clock's, or the driver's.
+    fn now_ms(&self) -> u64 {
+        match self.bare {
+            Some(b) => b.ms,
+            None => u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX),
+        }
+    }
+
     fn configure(&self, surface: &wgpu::Surface<'_>, gpu: &gpu::Gpu, size: (u32, u32)) {
         surface.configure(
             &gpu.device,
@@ -1013,9 +1170,16 @@ impl App {
         );
     }
 
+    /// A note under the page's rows.
+    fn page_note(&mut self, note: String) {
+        if let Some(page) = &mut self.page {
+            page.note = Some(note);
+        }
+    }
+
     /// Handle an outcome produced by a lobby key press or mouse click.
     fn apply_page_outcome(&mut self, outcome: lobby::Outcome) {
-        let Some(page) = self.page.as_mut() else {
+        let Some(choices) = self.page.as_ref().map(|p| p.choices.clone()) else {
             return;
         };
         match outcome {
@@ -1023,7 +1187,6 @@ impl App {
             lobby::Outcome::Refused(e, why) => println!("LOBBY refused {e:?}: {why}"),
             lobby::Outcome::Nothing => {}
             lobby::Outcome::Start => {
-                let choices = page.choices.clone();
                 if self.opened.as_ref() != Some(&choices) {
                     let game = world::Game::Page(Box::new(choices.clone()));
                     match World::open_game(&self.args.install, &self.args.logs, game) {
@@ -1045,10 +1208,11 @@ impl App {
                                 opening::camera(&w.runner.scene(Some(0)), &w.runner.terrain());
                             (self.camera.loc_x, self.camera.loc_y) = (opening.loc_x, opening.loc_y);
                             self.world = w;
-                            self.opened = Some(choices);
+                            self.opened = Some(choices.clone());
+                            self.forget_the_last_game();
                         }
                         Err(e) => {
-                            page.note = Some(e);
+                            self.page_note(e);
                             return;
                         }
                     }
@@ -1058,14 +1222,14 @@ impl App {
                     let leader = self.input.leader_options(0);
                     match recording::Recording::open(
                         path,
-                        &page.choices,
+                        &choices,
                         &self.args.install,
                         leader.clone(),
                     ) {
                         Ok(recording) => self.recording = Some(recording),
                         Err(e) => {
                             eprintln!("recording: {e}");
-                            page.note = Some(e);
+                            self.page_note(e);
                             return;
                         }
                     }
@@ -1075,7 +1239,7 @@ impl App {
                 self.session
                     .phase("run to the frame", || self.world.run_to(frame));
                 println!("LOBBY start, at frame {}", self.world.runner.frame());
-                self.world.speed = pace::speed_of(Some(&page.choices));
+                self.world.speed = pace::speed_of(Some(&choices));
                 self.clock = pace::PlayClock::new(self.world.speed, 0);
                 self.playing = true;
                 self.running = false;
@@ -1087,9 +1251,12 @@ impl App {
 
     /// A key on the lobby page: Escape quits, Enter on its last row starts
     /// the game from its choices; every other key is the page's.
-    fn page_key(&mut self, el: &ActiveEventLoop, key: &Key) {
+    fn page_key(&mut self, key: &Key) {
         let k = match key {
-            Key::Named(NamedKey::Escape) => return el.exit(),
+            Key::Named(NamedKey::Escape) => {
+                self.quit = true;
+                return;
+            }
             Key::Named(NamedKey::ArrowUp) => lobby::Key::Up,
             Key::Named(NamedKey::ArrowDown) => lobby::Key::Down,
             Key::Named(NamedKey::ArrowLeft) => lobby::Key::Left,
@@ -1113,11 +1280,7 @@ impl App {
     /// A mouse click on the lobby page: left-click activates or increments a
     /// row (and clicks Start), right-click decrements a setting row.
     fn page_click(&mut self, y: i32, right: bool) {
-        let Some(screen_h) = self
-            .window
-            .as_ref()
-            .map(|(w, ..)| w.inner_size().height as usize)
-        else {
+        let Some(screen_h) = self.size().map(|(_, h)| h.max(0) as usize) else {
             return;
         };
         let scale = 2usize;
@@ -1138,9 +1301,9 @@ impl App {
         self.apply_page_outcome(outcome);
     }
 
-    fn key(&mut self, el: &ActiveEventLoop, key: &Key) {
+    fn key(&mut self, key: &Key) {
         if self.page.is_some() {
-            return self.page_key(el, key);
+            return self.page_key(key);
         }
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
@@ -1208,7 +1371,7 @@ impl App {
                         || !self.playing
                         || self.world.runner.sim().game_over()) =>
             {
-                el.exit()
+                self.quit = true
             }
             // Delete is the keymap's `OPTION_DISBAND` (item 4868).
             Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
@@ -1271,11 +1434,9 @@ impl App {
     /// window draws with: the order it mints is issued to the walk for the
     /// frame about to be stepped, and printed.
     fn input(&mut self, ev: input::Event) {
-        let size = self
-            .window
-            .as_ref()
-            .map(|(w, ..)| w.inner_size())
-            .map(|s| (s.width as i32, s.height as i32));
+        #[cfg(test)]
+        self.fed.push(ev);
+        let size = self.size();
         let frame = self.world.runner.frame() as i32;
         // The session's own sight: what the fog hides is no target (item
         // 4202, `docs/CLIENT_INPUT.md` §10).
@@ -1313,6 +1474,7 @@ impl App {
             input::Event::Press { x, y } => Some((x, y)),
             _ => None,
         };
+        self.input.picked = None;
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
                 Ok(order) => order,
@@ -1323,10 +1485,11 @@ impl App {
             },
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
-        let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let now = self.now_ms();
         if order.is_none() && is_plain_press {
-            let single_unit = (!self.input.building && self.input.selection.len() == 1)
-                .then(|| self.input.selection[0]);
+            // The unit this press picked, never one a press elsewhere
+            // left selected (`docs/PLAY.md` P10).
+            let single_unit = self.input.picked;
             if let Some(pos) = press_pos
                 && let Some(anchor) = self.double_click.record(now, pos, single_unit)
             {
@@ -1372,8 +1535,7 @@ impl App {
     /// or with no minimap drawn (item 4581).
     fn minimap_point(&self, x: i32, y: i32) -> Option<(i32, i32)> {
         let back = self.world.minimap.as_ref()?;
-        let s = self.window.as_ref()?.0.inner_size();
-        let size = (s.width as i32, s.height as i32);
+        let size = self.size()?;
         minimap::to_world(size, back.extent, x as f32 + 0.5, y as f32 + 0.5)
     }
 
@@ -1384,10 +1546,9 @@ impl App {
         let Some(back) = self.world.minimap.as_ref() else {
             return;
         };
-        let Some((_, s)) = self.window.as_ref().map(|(w, ..)| ((), w.inner_size())) else {
+        let Some(size) = self.size() else {
             return;
         };
-        let size = (s.width as i32, s.height as i32);
         let (wx, wy) = minimap::to_world_held(size, back.extent, x as f32 + 0.5, y as f32 + 0.5);
         (self.camera.loc_x, self.camera.loc_y) = (wx as f32, wy as f32);
     }
@@ -1395,6 +1556,229 @@ impl App {
     /// The map's world extent `(width, height)`, when known from the minimap.
     fn map_extent(&self) -> Option<(i32, i32)> {
         self.world.minimap.as_ref().map(|b| b.extent)
+    }
+
+    /// A key went down or up (item 5292: the window's and the driver's
+    /// one path).
+    fn on_key(&mut self, key: &Key, down: bool) {
+        // A held arrow pans; the console, the chat line and the page take
+        // its press, never its release (`docs/PLAY.md` P5): an arrow let go
+        // under them stops.
+        let arrow = match key {
+            Key::Named(NamedKey::ArrowLeft) => Some(&mut self.feel.arrows.left),
+            Key::Named(NamedKey::ArrowRight) => Some(&mut self.feel.arrows.right),
+            Key::Named(NamedKey::ArrowUp) => Some(&mut self.feel.arrows.up),
+            Key::Named(NamedKey::ArrowDown) => Some(&mut self.feel.arrows.down),
+            _ => None,
+        };
+        if let Some(held) = arrow
+            && (!down || (self.page.is_none() && self.input.line.is_none()))
+        {
+            *held = down;
+        }
+        if down {
+            self.key(key);
+        }
+    }
+
+    /// The cursor moved to `at`, in the window's pixels.
+    fn on_moved(&mut self, at: (i32, i32)) {
+        self.cursor = at;
+        self.feel.cursor_inside = true;
+        self.input.hover = Some(self.cursor);
+        if self.minimap_held {
+            self.minimap_look(self.cursor);
+        } else if self.feel.middle_drag.is_some() && self.page.is_none() && !self.input.menu {
+            let h = self.size().map_or(1080, |(_, h)| h);
+            let ext = self.map_extent();
+            self.feel
+                .middle_moved(&mut self.camera, self.cursor, h, ext);
+        }
+    }
+
+    /// The present's sim half, at `now` milliseconds: the frames the clock
+    /// answers due, the blend, the sound and the camera's own motion;
+    /// nothing drawn (item 5292: the driver's tick is the window's).
+    fn tick(&mut self, now: u64) {
+        // A standing pause steps no frame (`check_new_frame_solo`
+        // answers 0 while the bit is set); the orders go on. A
+        // playing window steps the frames the clock answers due
+        // (item 4696), never one a present.
+        let running = self.playing && !self.input.paused && self.page.is_none();
+        // Item 4943: the bar's clock under a standing pause, at the
+        // wall clock's graphic tick.
+        self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
+        // Item 4977: the panel's clock, the same wall clock.
+        self.world.graphic_tick = frame::left::graphic_tick(now);
+        if running && !self.running {
+            self.clock.rebase(now);
+        }
+        self.running = running;
+        if running {
+            let steps = self.clock.steps(now);
+            for k in 0..steps {
+                self.session
+                    .phase("step", || self.world.step_live(k + 1 == steps));
+            }
+            self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
+        } else {
+            self.world.blend = world::Blend::Current;
+        }
+        if let Some(a) = &mut self.audio {
+            a.poll(self.world.runner.sim(), self.input.player, running);
+        }
+        if self.page.is_none()
+            && let Some(size) = self.size()
+        {
+            let allow_edge = !self.minimap_held
+                && self.feel.middle_drag.is_none()
+                && self.left_down.is_none()
+                && self.input.line.is_none();
+            let ext = self.world.minimap.as_ref().map(|b| b.extent);
+            self.feel
+                .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
+        }
+    }
+
+    /// A mouse button went down or up at the cursor.
+    fn on_mouse(&mut self, button: MouseButton, down: bool) {
+        if self.page.is_some() {
+            if down {
+                match button {
+                    MouseButton::Left => self.page_click(self.cursor.1, false),
+                    MouseButton::Right => self.page_click(self.cursor.1, true),
+                    _ => {}
+                }
+            }
+            return;
+        }
+        let (x, y) = self.cursor;
+        // The release of a press the menu took is the menu's too
+        // (`docs/PLAY.md` P4): a button that closes the menu on its press
+        // leaves no click for the game under it.
+        if !down && button == MouseButton::Left && std::mem::take(&mut self.menu_press) {
+            self.left_down = None;
+            return;
+        }
+        if self.input.menu {
+            // A button let go under the menu ends what its press began: no
+            // marquee's anchor, no right drag, no middle pan after.
+            if !down {
+                match button {
+                    MouseButton::Left => self.left_down = None,
+                    MouseButton::Right => self.right_down = None,
+                    MouseButton::Middle => self.feel.middle_drag = None,
+                    _ => {}
+                }
+            }
+            if button == MouseButton::Left && down {
+                self.menu_press = true;
+            }
+            if button == MouseButton::Left
+                && down
+                && let Some(size) = self.size()
+                && let Some(action) = playfeel::escape_menu_hit(size, self.input.paused, x, y)
+            {
+                match action {
+                    playfeel::MenuAction::Resume => self.input.menu = false,
+                    playfeel::MenuAction::TogglePause => {
+                        self.input.menu = false;
+                        self.input(input::Event::Pause);
+                    }
+                    playfeel::MenuAction::Lobby => {
+                        self.input.menu = false;
+                        self.playing = false;
+                        // The game ends here (`docs/PLAY.md` P3): its
+                        // recording is saved now, never replaced by the
+                        // next Start's, and that Start opens a new world
+                        // even on the same choices.
+                        let note = self.close_recording();
+                        if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install) {
+                            let page = match &self.opened {
+                                Some(choices) => lobby::Page::on(choices.clone(), roster),
+                                None => lobby::Page::new(roster).unwrap_or_else(|_| {
+                                    lobby::Page::on(
+                                        rondata::lobby::Choices::blank(),
+                                        rondata::lobby::Roster::read(&self.args.install)
+                                            .expect("roster"),
+                                    )
+                                }),
+                            };
+                            self.page = Some(page);
+                            if let Some(page) = &mut self.page {
+                                page.note = note;
+                            }
+                        }
+                        self.opened = None;
+                    }
+                    playfeel::MenuAction::Quit => self.quit = true,
+                }
+            }
+            return;
+        }
+        match (button, down) {
+            // The original selects on the release
+            // (`Console::on_left_up`), a click or a box.
+            // Item 4581: a press on the minimap moves the camera
+            // at once and holds it to the cursor until the release
+            // (`WorldMap::on_left_down@008c79b0` sets `moving_cam`,
+            // `update_world_map@008d2ba0` follows it).
+            (MouseButton::Left, true) if self.minimap_point(x, y).is_some() => {
+                self.minimap_held = true;
+                self.minimap_look((x, y));
+            }
+            (MouseButton::Left, false) if self.minimap_held => {
+                self.minimap_held = false;
+            }
+            (MouseButton::Left, true) => self.left_down = Some((x, y)),
+            (MouseButton::Left, false) => {
+                // A release that moved at all is a drag: the
+                // layer asks the slop after an armed pick, which
+                // takes both points (item 4318).
+                let (x0, y0) = self.left_down.take().unwrap_or((x, y));
+                self.input(if (x, y) != (x0, y0) {
+                    input::Event::Drag {
+                        x0,
+                        y0,
+                        x1: x,
+                        y1: y,
+                    }
+                } else {
+                    input::Event::Press { x: x0, y: y0 }
+                });
+            }
+            // The original issues a right press on the release
+            // too (`Console::on_right_up@007cd3c0`): a click at
+            // the release, or a drag from the press (item 4295).
+            (MouseButton::Right, true) => self.right_down = Some((x, y)),
+            (MouseButton::Right, false) => {
+                let (x0, y0) = self.right_down.take().unwrap_or((x, y));
+                // Item 4581: a right press on the minimap is the
+                // minimap's (`WorldMap::on_right_up`), at its point.
+                let on_map = self.minimap_point(x, y);
+                if let (Some((mx, my)), false) = (on_map, input::right_dragged((x0, y0), (x, y))) {
+                    self.input(input::Event::MapRightPress { x: mx, y: my });
+                    return;
+                }
+                self.input(if input::right_dragged((x0, y0), (x, y)) {
+                    input::Event::RightDrag {
+                        x0,
+                        y0,
+                        x1: x,
+                        y1: y,
+                    }
+                } else {
+                    input::Event::RightPress { x, y }
+                });
+            }
+            (MouseButton::Middle, true) => {
+                self.feel.middle_drag = Some((x, y));
+            }
+            (MouseButton::Middle, false) => {
+                self.feel.middle_drag = None;
+            }
+            _ => {}
+        }
     }
 }
 
@@ -1472,21 +1856,7 @@ impl ApplicationHandler for App {
                     logical_key, state, ..
                 },
                 ..
-            } => {
-                if self.page.is_none() && self.input.line.is_none() {
-                    let down = state == ElementState::Pressed;
-                    match &logical_key {
-                        Key::Named(NamedKey::ArrowLeft) => self.feel.arrows.left = down,
-                        Key::Named(NamedKey::ArrowRight) => self.feel.arrows.right = down,
-                        Key::Named(NamedKey::ArrowUp) => self.feel.arrows.up = down,
-                        Key::Named(NamedKey::ArrowDown) => self.feel.arrows.down = down,
-                        _ => {}
-                    }
-                }
-                if state == ElementState::Pressed {
-                    self.key(el, &logical_key);
-                }
-            }
+            } => self.on_key(&logical_key, state == ElementState::Pressed),
             WindowEvent::ModifiersChanged(m) => {
                 let m = m.state();
                 self.ctrl = m.control_key();
@@ -1499,189 +1869,19 @@ impl ApplicationHandler for App {
                 };
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.cursor = (position.x as i32, position.y as i32);
-                self.feel.cursor_inside = true;
-                self.input.hover = Some(self.cursor);
-                if self.minimap_held {
-                    self.minimap_look(self.cursor);
-                } else if self.feel.middle_drag.is_some() && self.page.is_none() {
-                    let h = self
-                        .window
-                        .as_ref()
-                        .map_or(1080, |(w, ..)| w.inner_size().height as i32);
-                    let ext = self.map_extent();
-                    self.feel
-                        .middle_moved(&mut self.camera, self.cursor, h, ext);
-                }
+                self.on_moved((position.x as i32, position.y as i32))
             }
-            WindowEvent::MouseInput { state, button, .. } if self.page.is_some() => {
-                if state == ElementState::Pressed {
-                    match button {
-                        MouseButton::Left => self.page_click(self.cursor.1, false),
-                        MouseButton::Right => self.page_click(self.cursor.1, true),
-                        _ => {}
-                    }
-                }
-            }
-            WindowEvent::MouseInput { state, button, .. } if self.page.is_none() => {
-                let (x, y) = self.cursor;
-                if self.input.menu {
-                    if button == MouseButton::Left
-                        && state == ElementState::Pressed
-                        && let Some(size) = self
-                            .window
-                            .as_ref()
-                            .map(|(w, ..)| w.inner_size())
-                            .map(|s| (s.width as i32, s.height as i32))
-                        && let Some(action) =
-                            playfeel::escape_menu_hit(size, self.input.paused, x, y)
-                    {
-                        match action {
-                            playfeel::MenuAction::Resume => self.input.menu = false,
-                            playfeel::MenuAction::TogglePause => {
-                                self.input.menu = false;
-                                self.input(input::Event::Pause);
-                            }
-                            playfeel::MenuAction::Lobby => {
-                                self.input.menu = false;
-                                self.playing = false;
-                                if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install)
-                                {
-                                    let page = match &self.opened {
-                                        Some(choices) => lobby::Page::on(choices.clone(), roster),
-                                        None => lobby::Page::new(roster).unwrap_or_else(|_| {
-                                            lobby::Page::on(
-                                                rondata::lobby::Choices::blank(),
-                                                rondata::lobby::Roster::read(&self.args.install)
-                                                    .expect("roster"),
-                                            )
-                                        }),
-                                    };
-                                    self.page = Some(page);
-                                }
-                            }
-                            playfeel::MenuAction::Quit => el.exit(),
-                        }
-                    }
-                    return;
-                }
-                match (button, state) {
-                    // The original selects on the release
-                    // (`Console::on_left_up`), a click or a box.
-                    // Item 4581: a press on the minimap moves the camera
-                    // at once and holds it to the cursor until the release
-                    // (`WorldMap::on_left_down@008c79b0` sets `moving_cam`,
-                    // `update_world_map@008d2ba0` follows it).
-                    (MouseButton::Left, ElementState::Pressed)
-                        if self.minimap_point(x, y).is_some() =>
-                    {
-                        self.minimap_held = true;
-                        self.minimap_look((x, y));
-                    }
-                    (MouseButton::Left, ElementState::Released) if self.minimap_held => {
-                        self.minimap_held = false;
-                    }
-                    (MouseButton::Left, ElementState::Pressed) => self.left_down = Some((x, y)),
-                    (MouseButton::Left, ElementState::Released) => {
-                        // A release that moved at all is a drag: the
-                        // layer asks the slop after an armed pick, which
-                        // takes both points (item 4318).
-                        let (x0, y0) = self.left_down.take().unwrap_or((x, y));
-                        self.input(if (x, y) != (x0, y0) {
-                            input::Event::Drag {
-                                x0,
-                                y0,
-                                x1: x,
-                                y1: y,
-                            }
-                        } else {
-                            input::Event::Press { x: x0, y: y0 }
-                        });
-                    }
-                    // The original issues a right press on the release
-                    // too (`Console::on_right_up@007cd3c0`): a click at
-                    // the release, or a drag from the press (item 4295).
-                    (MouseButton::Right, ElementState::Pressed) => self.right_down = Some((x, y)),
-                    (MouseButton::Right, ElementState::Released) => {
-                        let (x0, y0) = self.right_down.take().unwrap_or((x, y));
-                        // Item 4581: a right press on the minimap is the
-                        // minimap's (`WorldMap::on_right_up`), at its point.
-                        let on_map = self.minimap_point(x, y);
-                        if let (Some((mx, my)), false) =
-                            (on_map, input::right_dragged((x0, y0), (x, y)))
-                        {
-                            self.input(input::Event::MapRightPress { x: mx, y: my });
-                            return;
-                        }
-                        self.input(if input::right_dragged((x0, y0), (x, y)) {
-                            input::Event::RightDrag {
-                                x0,
-                                y0,
-                                x1: x,
-                                y1: y,
-                            }
-                        } else {
-                            input::Event::RightPress { x, y }
-                        });
-                    }
-                    (MouseButton::Middle, ElementState::Pressed) => {
-                        self.feel.middle_drag = Some((x, y));
-                    }
-                    (MouseButton::Middle, ElementState::Released) => {
-                        self.feel.middle_drag = None;
-                    }
-                    _ => {}
-                }
+            WindowEvent::MouseInput { state, button, .. } => {
+                self.on_mouse(button, state == ElementState::Pressed)
             }
             WindowEvent::RedrawRequested => {
                 let t = Instant::now();
-                // A standing pause steps no frame (`check_new_frame_solo`
-                // answers 0 while the bit is set); the orders go on. A
-                // playing window steps the frames the clock answers due
-                // (item 4696), never one a present.
-                let now = u64::try_from(self.epoch.elapsed().as_millis()).unwrap_or(u64::MAX);
-                let running = self.playing && !self.input.paused && self.page.is_none();
-                // Item 4943: the bar's clock under a standing pause, at the
-                // wall clock's graphic tick.
-                self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
-                // Item 4977: the panel's clock, the same wall clock.
-                self.world.graphic_tick = frame::left::graphic_tick(now);
-                if running && !self.running {
-                    self.clock.rebase(now);
-                }
-                self.running = running;
-                if running {
-                    let steps = self.clock.steps(now);
-                    for k in 0..steps {
-                        self.session
-                            .phase("step", || self.world.step_live(k + 1 == steps));
-                    }
-                    self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
-                } else {
-                    self.world.blend = world::Blend::Current;
-                }
-                if let Some(a) = &mut self.audio {
-                    a.poll(self.world.runner.sim(), self.input.player, running);
-                }
+                let now = self.now_ms();
+                self.tick(now);
                 let Some((window, surface, gpu)) = self.window.take() else {
                     return;
                 };
                 let s = window.inner_size();
-                if self.page.is_none() {
-                    let allow_edge = !self.minimap_held
-                        && self.feel.middle_drag.is_none()
-                        && self.left_down.is_none()
-                        && self.input.line.is_none();
-                    let ext = self.world.minimap.as_ref().map(|b| b.extent);
-                    self.feel.advance(
-                        &mut self.camera,
-                        now,
-                        self.cursor,
-                        (s.width as i32, s.height as i32),
-                        allow_edge,
-                        ext,
-                    );
-                }
                 let texture = match surface.get_current_texture() {
                     wgpu::CurrentSurfaceTexture::Success(t)
                     | wgpu::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
@@ -1727,6 +1927,9 @@ impl ApplicationHandler for App {
                 self.window = Some((window, surface, gpu));
             }
             _ => {}
+        }
+        if self.quit {
+            el.exit();
         }
     }
 }
@@ -1982,54 +2185,23 @@ fn main() {
             eprintln!("client: no event loop: {e}");
             std::process::exit(1);
         });
-        let roster = world.names.roster.clone();
         let audio = audio::AudioEngine::open(&args.install, args.audio);
-        let mut app = App {
-            ctrl: false,
-            session: session.clone(),
+        let mut app = App::new(
+            session.clone(),
             world,
-            playing: args.play,
-            clock: pace::PlayClock::new(pace::speed_of(from_page.as_ref()), 0),
-            epoch: Instant::now(),
-            running: false,
-            recording: None,
             args,
             camera,
             instance,
-            window: None,
-            presented: 0,
-            last_ms: 0.0,
-            input: input::Input {
-                roster,
-                ..input::Input::new(0)
-            },
-            cursor: (0, 0),
-            left_down: None,
-            minimap_held: false,
-            right_down: None,
             page,
-            opened: from_page,
-            feel: playfeel::CameraFeel::default(),
-            order_pings: Vec::new(),
-            double_click: playfeel::DoubleClick::default(),
+            from_page,
             audio,
-        };
+        );
         if let Err(e) = el.run_app(&mut app) {
             eprintln!("client: {e}");
             std::process::exit(1);
         }
+        app.settle_recording();
         let recording = app.recording.take();
-        if let Some(rec) = &recording
-            && rec.pending(app.world.runner.frame())
-        {
-            if app.input.paused {
-                eprintln!(
-                    "saving through the last completed tick; orders waiting for resume were not applied"
-                );
-            } else {
-                app.world.runner.step();
-            }
-        }
         println!(
             "presented {} frames, at frame {}",
             app.presented,

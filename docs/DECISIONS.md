@@ -23095,3 +23095,11 @@ work lands; he plays the client by the next steer. The tables are in
   now. They read as the game, as on 2026-12-14. No still shows motion.
 - **Not done**: two fast takes side by side; the anchors by measure; a
   person's game.
+
+**§7. Ramon's word on the commander row, 2026-12-16** (amended in place by
+the tranche of 2026-12-17). Asked which of `docs/CLIENT_INPUT.md` and the
+code Q and Start follow (row P6, item 5292's report): "ideally we do
+whatever the real game does". The keys follow the original's own bindings,
+read by item 5293's lister at test time, and `docs/CLIENT_INPUT.md` is
+amended to them, not the reverse. Neon is his to start for row P7
+(`audio.rs`, its charter's item 5).
