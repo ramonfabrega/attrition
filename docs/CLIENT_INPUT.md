@@ -5281,6 +5281,12 @@ line (red with the arm's Escape clearing the selection).
   go under the console, the chat line or the page still stops its arrow's pan. The double click keys on the unit
   the press picked (`Input::picked`), never a selection a press on the panel left standing, and a press that
   picks nothing ends the pair (item 5292; `docs/PLAY.md` P2 to P5 and P10, the tests in `driven`).
+- A gather point on a unit (action 3, `(o, who)` in its point) is drawn to that unit, and its order's ping
+  stands on it. A point naming an object the scene does not hold breaks the rally line there, and an "inside"
+  point (`(−1, −1)`, any other action) is drawn at its building (`playfeel::gather_point_at`). The selection's
+  rings and the rally lines read the scene as drawn (`World::as_drawn`): each figure at the blended point
+  `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every
+  pick still read the frame's own scene (item 5296; `docs/PLAY.md` P8 and P9, the tests in `driven`).
 - `--headless` still steps once a drawn frame. It is a measurement of the frame, not a game.
 
 ### 40.4 Confidence, and what is not established
@@ -5292,5 +5298,8 @@ line (red with the arm's Escape clearing the selection).
 - **Not established**: the `render_phase == 0` arm, in which `check_new_frame_solo` answers 1 without the time test.
   How the frame loop calls it between renders is not read.
 - **Not established**: the speed keys (`issue_speed_up`, `issue_speed_down`). Ours has none, and `+` and `-` zoom.
+- **Not established**: whether the original's `draw_unit_circles` and its picks read a guy's point blended by
+  `graphic_percent` or the frame's own. Ours draws the rings at the blended point and picks at the frame's own,
+  which can miss a moving figure by up to a tick's travel (item 5296, parked 5296a).
 - **Not played**: no capture. Escape mints nothing, and the clock changes when frames are stepped, not what they
   hold.
