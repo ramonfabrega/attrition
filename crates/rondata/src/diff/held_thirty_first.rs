@@ -1394,14 +1394,75 @@ pub(crate) const THIRTY_FIRST_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2509: row 17
-    None, // run2510: row 37
-    None, // run2511: row 57
-    None, // run2512: row 77
-    None, // run2513: row 97
-    None, // run2514: row 117
-    None, // run2515: row 137
-    None, // run2516: row 157
     None,
+    // run2510: row 37
+    None,
+    // run2511: row 57
+    None,
+    // run2512: row 77
+    None,
+    // run2513: row 97
+    Some(super::held_out::FirstScore {
+        last: Some(6928),
+        found: super::held_out::Score {
+            states: 6929,
+            agreed: [
+                6929, 6929, 6929, 6929, 6929, 6929, 6929, 6929, 6929, 6929, 6929, 6929,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2514: row 117
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2515: row 137
+    Some(super::held_out::FirstScore {
+        last: Some(19061),
+        found: super::held_out::Score {
+            states: 19062,
+            agreed: [
+                19062, 19062, 19062, 19062, 19062, 19062, 19062, 19062, 19062, 19062, 19062, 19062,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2516: row 157
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                23583, 23613, 24001, 23605, 23686, 23591, 23583, 23591, 23685, 24001, 24001, 23591,
+            ],
+            first: &[
+                ("units", (23583, Some(3254619367), 1283836857)),
+                ("builds", (23613, Some(511624362), 1345569455)),
+                ("ammo", (23605, Some(1928670002), 975907569)),
+                ("deaths", (23686, Some(3632290364), 2753251578)),
+                ("groups", (23591, Some(2482142429), 2335603937)),
+                ("guys", (23583, Some(96137758), 2128805713)),
+                ("leaders", (23591, Some(2895008670), 856379989)),
+                ("cities", (23641, Some(2905539037), 331088429)),
+                ("world", (23591, Some(1510707091), 430018845)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirty-first's line**: the games whole of those taken, and the
