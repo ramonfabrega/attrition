@@ -64,7 +64,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P17 | The end of a game is said on screen | N | held | `the_end_of_a_game_is_said_to_each_side` |
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
-| P20 | An order is heard, and an age reached | N | open | |
+| P20 | An order is heard, and an age reached | N | held | `an_order_is_heard_and_an_age_reached` |
 | P21 | The original's keys do here what they do there: 53 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |

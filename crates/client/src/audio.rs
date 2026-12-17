@@ -1285,4 +1285,232 @@ mod tests {
             assert_dead_after_exit("window close", &pids);
         }
     }
+
+    struct RecordingPlayerFixture {
+        dir: PathBuf,
+        player: PathBuf,
+        log: PathBuf,
+        wav_dir: PathBuf,
+    }
+
+    impl RecordingPlayerFixture {
+        fn new(label: &str) -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = std::env::temp_dir().join(format!(
+                "attrition-audio-{label}-{}-{}",
+                std::process::id(),
+                Instant::now().elapsed().as_nanos()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).expect("create temp dir");
+            let log = dir.join("played.log");
+            let player = dir.join("record_player.sh");
+            let script = format!(
+                "#!/bin/sh\nprintf '%s\\t%s\\t%s\\n' \"$1\" \"$2\" \"$3\" >> '{}'\n",
+                log.display()
+            );
+            std::fs::write(&player, script).expect("write record player");
+            std::fs::set_permissions(&player, std::fs::Permissions::from_mode(0o755))
+                .expect("chmod record player");
+            let wav_dir = dir.join("wavs");
+            std::fs::create_dir_all(&wav_dir).expect("create wavs dir");
+            for name in ["order.wav", "rally.wav", "age.wav"] {
+                std::fs::write(wav_dir.join(name), make_wav(1, 8_000, &[0; 32]))
+                    .expect("write dummy wav");
+            }
+            Self {
+                dir,
+                player,
+                log,
+                wav_dir,
+            }
+        }
+
+        fn synthetic_bank(&self) -> SoundBank {
+            let mut files = HashMap::new();
+            files.insert("follow_ack".into(), "order.wav".into());
+            files.insert("rally_point".into(), "rally.wav".into());
+            files.insert("age_advance".into(), "age.wav".into());
+            let mut globals = HashMap::new();
+            globals.insert("FOLLOW_ACK".into(), "follow_ack".into());
+            globals.insert("RALLY_POINT".into(), "rally_point".into());
+            globals.insert("AGE_ADVANCE_PLAYER".into(), "age_advance".into());
+            SoundBank {
+                install: self.wav_dir.clone(),
+                files,
+                globals,
+                music_tracks: Vec::new(),
+                win_track: None,
+                lose_track: None,
+                cache: HashMap::new(),
+            }
+        }
+
+        fn wait_lines(&self, count: usize, timeout: Duration) -> Vec<String> {
+            let deadline = Instant::now() + timeout;
+            loop {
+                let lines: Vec<String> = std::fs::read_to_string(&self.log)
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::to_string)
+                    .collect();
+                if lines.len() >= count || Instant::now() >= deadline {
+                    return lines;
+                }
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
+    }
+
+    impl Drop for RecordingPlayerFixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    /// **P20** (`docs/PLAY.md`): an order issued in the window is heard through
+    /// the audio engine's player sink, and reaching a new age plays
+    /// `AGE_ADVANCE_PLAYER` once per age advance (and never spuriously on the
+    /// initial frame).
+    #[test]
+    fn an_order_is_heard_and_an_age_reached() {
+        let fix = RecordingPlayerFixture::new("p20");
+
+        // 1. Order heard: prefer the real headless window driver and install
+        //    sound bank; fall back to a synthetic bank when RON_INSTALL is absent.
+        if let Some(mut d) = crate::driven::Driver::game() {
+            let bank = SoundBank::load(&d.app.args.install);
+            let want_order = bank
+                .resolve_key("FOLLOW_ACK")
+                .expect("install has FOLLOW_ACK");
+            let want_rally = bank
+                .resolve_key("RALLY_POINT")
+                .expect("install has RALLY_POINT");
+            d.app.audio = AudioEngine::with_bank_and_bin(bank, fix.player.clone());
+            assert!(d.app.audio.is_some(), "audio engine opened");
+
+            // Select a player-0 unit and right-click open ground to mint MoveTo.
+            let scene = d.app.world.runner.scene(Some(0));
+            let unit = scene
+                .units
+                .iter()
+                .find(|u| u.owner == 0 && u.health > 0)
+                .map(|u| u.id)
+                .expect("slot 0 has a live unit");
+            d.app.input.selection = vec![unit];
+            d.app.input.building = false;
+            d.click(crate::MouseButton::Right, 960, 540);
+            let lines = fix.wait_lines(1, Duration::from_secs(3));
+            assert!(
+                lines
+                    .iter()
+                    .any(|l| l.ends_with(&want_order.to_string_lossy().to_string())),
+                "MoveTo order did not invoke player with {} (got {lines:?})",
+                want_order.display()
+            );
+
+            // Select player-0 city and right-click open ground to mint GatherPoint.
+            let city = scene
+                .buildings
+                .iter()
+                .find(|b| b.owner == 0)
+                .map(|b| b.id)
+                .expect("slot 0 has a city");
+            d.app.input.selection = vec![city];
+            d.app.input.building = true;
+            let before = lines.len();
+            d.click(crate::MouseButton::Right, 960, 540);
+            let lines = fix.wait_lines(before + 1, Duration::from_secs(3));
+            assert!(
+                lines[before..]
+                    .iter()
+                    .any(|l| l.ends_with(&want_rally.to_string_lossy().to_string())),
+                "GatherPoint order did not invoke player with {} (got {lines:?})",
+                want_rally.display()
+            );
+        } else {
+            let bank = fix.synthetic_bank();
+            let want_order = bank.resolve_key("FOLLOW_ACK").expect("FOLLOW_ACK");
+            let mut engine = AudioEngine::with_bank_and_bin(bank, fix.player.clone())
+                .expect("open synthetic audio engine");
+            engine.on_order(&(
+                10,
+                0,
+                vec![Command::MoveTo {
+                    to_x: 100,
+                    to_y: 200,
+                    set_angle: 0,
+                    angle: 0,
+                    orders: 0,
+                    queued: 0,
+                    form: 0,
+                    width: 0,
+                    disembark: 0,
+                }],
+            ));
+            let lines = fix.wait_lines(1, Duration::from_secs(3));
+            assert!(
+                lines
+                    .iter()
+                    .any(|l| l.ends_with(&want_order.to_string_lossy().to_string())),
+                "MoveTo order did not invoke player with {} (got {lines:?})",
+                want_order.display()
+            );
+        }
+
+        // 2. Age reached heard via `AudioEngine::poll`.
+        let age_fix = RecordingPlayerFixture::new("p20-age");
+        let root = std::env::var_os("RON_INSTALL")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let age_bank = if root.join("Data/soundfiles.xml").is_file() {
+            SoundBank::load(&root)
+        } else {
+            age_fix.synthetic_bank()
+        };
+        let want_age = age_bank
+            .resolve_key("AGE_ADVANCE_PLAYER")
+            .expect("AGE_ADVANCE_PLAYER resolves");
+        let mut engine = AudioEngine::with_bank_and_bin(age_bank, age_fix.player.clone())
+            .expect("open age audio engine");
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+
+        // Initial poll and repeat at the same age must stay silent.
+        engine.poll(&sim, 0, false);
+        engine.poll(&sim, 0, false);
+        std::thread::sleep(Duration::from_millis(80));
+        assert!(
+            age_fix.wait_lines(1, Duration::from_millis(20)).is_empty(),
+            "spurious age-advance sound before any age transition"
+        );
+
+        // Advancing from age 0 -> 1 plays AGE_ADVANCE_PLAYER once.
+        sim.tech[0].ages = 1;
+        engine.poll(&sim, 0, false);
+        let lines = age_fix.wait_lines(1, Duration::from_secs(3));
+        assert_eq!(lines.len(), 1, "expected 1 age sound, got {lines:?}");
+        assert!(
+            lines[0].ends_with(&want_age.to_string_lossy().to_string()),
+            "age advance did not play {} (got {:?})",
+            want_age.display(),
+            lines[0]
+        );
+
+        // Same age again stays silent; advancing 1 -> 2 plays it a second time.
+        engine.poll(&sim, 0, false);
+        sim.tech[0].ages = 2;
+        engine.poll(&sim, 0, false);
+        let lines = age_fix.wait_lines(2, Duration::from_secs(3));
+        assert_eq!(
+            lines.len(),
+            2,
+            "expected 2 age sounds across two advances, got {lines:?}"
+        );
+        assert!(
+            lines[1].ends_with(&want_age.to_string_lossy().to_string()),
+            "second age advance did not play {} (got {:?})",
+            want_age.display(),
+            lines[1]
+        );
+    }
 }
