@@ -610,7 +610,7 @@ mod tests {
     #[test]
     fn ranges_by_line_matches_ranges_and_refuses_header_only_slice() {
         let p = record(0);
-        let whole = std::fs::read(&p).unwrap();
+        let whole = crate::capture::read_bytes(&p).unwrap();
         let mut r = Record::open(&p).unwrap();
         let sets = r.sets().to_vec();
         let mut ents = Vec::new();

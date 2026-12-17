@@ -23165,7 +23165,14 @@ on. The tables are in `docs/audit/2026-12-17-fable-pass-twenty-eighth.md`;
 - **Neon's measures ran beside the drain's whole gate**: 43.2 minutes and
   4,037 s of admission at a load of 36 to 40 with no lane out. Its charter
   said never beside a gate; its next note names the gate's lock to read.
-- What Neon committed after `141073774` is the next pass's.
+- **A banked tip is not a gated tip.** The pass's first whole gate was red
+  on the lister of raw opens: a test of the branch read a record with
+  `std::fs::read`. Neon's own gate had found it an hour before and its fix
+  stood two commits past the tip the pass settled. The reader ran no cargo;
+  the reflex did not run the lister for the driver. The pass took Neon's
+  one line, put the lister on the driver's reflex, and gated again. A pass
+  asks `tools/gates.py` for a side branch's own gates before it merges it.
+- What else Neon committed after `141073774` is the next pass's.
 
 **§3. The leaves are read against each other before they are seated.**
 

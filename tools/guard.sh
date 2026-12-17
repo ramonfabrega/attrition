@@ -71,7 +71,12 @@ cargo test -q "${PROFILE[@]}" -p rondata --lib -- writers:: ledger:: diff::floor
 # booking's title missed the successor's form and its gate went red on the
 # release step, 44 minutes in, where this step is minutes in).
 # `tools/explore/test_guard_reflex.py` holds the filters to the tests.
-if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata --lib -- the_handoff successor; fi
+# `capture::readers::` beside them (the pass of 2026-12-17): the lister of
+# raw opens reads source alone, and a side branch the driver merges brings
+# its tests with it. `neon/lab-1217`'s tip read a record with `std::fs::read`
+# in a test; the reflex was green on the merge and the pass's whole gate red
+# at its release step, 27 minutes in.
+if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata --lib -- the_handoff successor capture::readers::; fi
 # The play list against its pin, the driver's too (the pass of 2026-12-17):
 # `play::tests::the_play_list_is_as_pinned` reads `docs/PLAY.md` and the
 # queue's `Play:` line, and it lives in the client, which this script never

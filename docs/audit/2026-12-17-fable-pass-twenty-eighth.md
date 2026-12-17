@@ -134,6 +134,8 @@ are a computer's own state, not a fight's.
 
 ## Not done, and said
 
+- **The pass merged a tip its author's own gate had found red**, and
+  learned it from its own gate 27 minutes later. See "The gate".
 - **No leaf was read past its print.** Each item's first act is a
   question, not an answer; the pass named no mechanism.
 - **The `--no-run` build's peak is unmeasured** on the tree whose guard
@@ -162,11 +164,29 @@ are a computer's own state, not a fight's.
 
 ## The gate
 
-`gate-pass-1217.log`, whole, on the pass's commit, with
+`gate-pass-1217.log`, whole, on `6ea86c3bf`, with `--require-fixtures`:
+**red**, exit 1, 27.4 minutes, 8 of 9 steps, on
+`capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason`:
+`trace/ranges.rs` held four raw opens against three listed. The fourth was
+Neon's, a `std::fs::read` in the test of `ranges_by_line`, and it was in
+the tip the pass settled. Neon's own whole gate had gone red on it at
+00:59 (`gate-neon-lab-1217.log`) and its fix is `436a9f4b0`, two commits
+past `141073774`. The reader ran no cargo and said so; the pass ran four
+tests of the merge and the reflex, and the reflex does not run that lister
+for the driver. Mended: Neon's own one line, and `capture::readers::` on
+the driver's reflex line, seen red there on the tree without the fix.
+**A side branch's banked tip is not a gated tip**: the pass asks
+`gates.py` for the branch's own gates before it merges one.
+
+`gate-pass-1217b.log`, whole, on the commit after, with
 `--require-fixtures`. Its verdict is the log's last line, which
-`handover.py push` reads before anything is pushed. Before the commit the
-pass ran `tools/guard.sh` to its end (the queue's ledger, the offline
-suites, the documents' guards 34 of 34, the handoff's 33 tests, the
-client's play list 4 of 4), the tools' own suites for each file it touched
-and the four `rondata` tests of the merge in release. One guard refused
-the first draft and was right: `pass_look.sh` had no execute bit.
+`handover.py push` reads before anything is pushed. The first gate's other
+figures: admission 5.3 s over 670 leases, the host at 5.8 to 10.3 with no
+lane and no lab measure beside it, release 21.9 minutes, the fixture audit
+273,242 requests and none missing. Before each commit the pass ran
+`tools/guard.sh` to its end (the queue's ledger, the offline suites, the
+documents' guards 34 of 34, the handoff's tests, the client's play list 4
+of 4), the tools' own suites for each file it touched and the four
+`rondata` tests of the merge in release. Three guards refused a draft and
+were right: `pass_look.sh` had no execute bit, the loop's section stood
+past its ceiling, and entry 190 had no index row.
