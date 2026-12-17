@@ -1539,14 +1539,30 @@ impl App {
             playfeel::CycleMode::of_level(self.cycle_clock.level(now, option, ty))
         };
         let scene = self.world.runner.scene(Some(self.input.player));
-        if let Some((selection, look)) = playfeel::cycle_buildtype(
-            &scene,
-            self.input.player,
-            &self.input.selection,
-            self.input.building,
-            ty,
-            mode,
-        ) {
+        let cycled = if ty == playfeel::UNIVERSITY {
+            let sim = self.world.runner.sim();
+            Some(playfeel::cycle_university(
+                &scene,
+                self.input.player,
+                &self.input.selection,
+                self.input.building,
+                mode,
+                |id| {
+                    sim.building_by_o(id.who, id.o)
+                        .map_or(0, |b| sim.university_cycle_weight(b))
+                },
+            ))
+        } else {
+            playfeel::cycle_buildtype(
+                &scene,
+                self.input.player,
+                &self.input.selection,
+                self.input.building,
+                ty,
+                mode,
+            )
+        };
+        if let Some((selection, look)) = cycled {
             self.input.selection = selection;
             self.input.building = true;
             self.input.placing = None;

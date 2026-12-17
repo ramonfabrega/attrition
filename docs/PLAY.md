@@ -63,7 +63,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P16 | A figure moves between ticks, and a figure that jumped is not slid | N | held | `a_figure_whose_piece_changed_is_not_slid` |
 | P17 | The end of a game is said on screen | N | held | `the_end_of_a_game_is_said_to_each_side` |
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
-| P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
+| P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_c_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | open | |
 | P21 | The original's keys do here what they do there: 53 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
