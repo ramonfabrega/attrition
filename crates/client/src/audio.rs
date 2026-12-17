@@ -11,9 +11,12 @@
 use rondata::commands::Command;
 use rondata::recgame::Order;
 use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command as ProcessCommand, Stdio};
-use std::sync::Arc;
+use std::process::{Child, ChildStdin, Command as ProcessCommand, Stdio};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 
 /// Mixer output sample rate (44.1 kHz stereo 16-bit signed PCM).
 #[cfg_attr(not(test), allow(dead_code))]
@@ -424,87 +427,263 @@ pub fn key_for_order(order: &Order) -> Option<&'static str> {
     None
 }
 
-/// 100%-safe playback backend using macOS `/usr/bin/afplay`.
+/// Minimum interval between music-completion polls to the audio supervisor.
+const MUSIC_QUERY_INTERVAL: Duration = Duration::from_millis(200);
+
+/// Pipe-bound POSIX `/bin/sh` supervisor that owns all player child processes.
+///
+/// The client holds the sole write end of the supervisor's stdin pipe (created
+/// with `FD_CLOEXEC` by `std::process::Command`). When the client exits for any
+/// reason — normal drop, menu quit, window close, Escape, panic,
+/// `std::process::exit`, `SIGTERM`, or uncatchable `SIGKILL` — the kernel closes
+/// the pipe, the supervisor's `read` receives EOF immediately, and `cleanup`
+/// kills and reaps every player child before exiting.
+const SUPERVISOR_SCRIPT: &str = r#"
+BIN="$1"
+MAX="$2"
+mpid=""
+mgen=""
+spids=""
+cleaned=0
+
+stop_children() {
+    if [ -n "$mpid" ]; then
+        kill -9 "$mpid" 2>/dev/null
+    fi
+    for p in $spids; do
+        kill -9 "$p" 2>/dev/null
+    done
+    wait 2>/dev/null
+    mpid=""
+    spids=""
+}
+
+cleanup() {
+    [ "$cleaned" -eq 1 ] && return
+    cleaned=1
+    stop_children
+}
+
+trap 'cleanup; exit 0' HUP INT TERM PIPE EXIT
+
+reap_sfx() {
+    keep=""
+    for p in $spids; do
+        if kill -0 "$p" 2>/dev/null; then
+            keep="$keep $p"
+        fi
+    done
+    spids="${keep# }"
+}
+
+while IFS= read -r cmd; do
+    case "$cmd" in
+        S)
+            IFS= read -r vol || break
+            IFS= read -r path || break
+            reap_sfx
+            if [ -n "$spids" ]; then
+                set -- $spids
+                while [ "$#" -ge "$MAX" ]; do
+                    kill -9 "$1" 2>/dev/null
+                    shift
+                done
+                spids="$*"
+            fi
+            "$BIN" -v "$vol" "$path" </dev/null >/dev/null 2>&1 &
+            pid=$!
+            spids="${spids:+$spids }$pid"
+            printf 'S %s\n' "$pid"
+            ;;
+        M)
+            IFS= read -r gen || break
+            IFS= read -r vol || break
+            IFS= read -r path || break
+            if [ -n "$mpid" ]; then
+                kill -9 "$mpid" 2>/dev/null
+                wait "$mpid" 2>/dev/null
+                mpid=""
+            fi
+            "$BIN" -v "$vol" "$path" </dev/null >/dev/null 2>&1 &
+            mpid=$!
+            mgen="$gen"
+            printf 'M %s %s\n' "$gen" "$mpid"
+            ;;
+        X)
+            stop_children
+            printf 'X\n'
+            ;;
+        Q)
+            if [ -n "$mpid" ]; then
+                if ! kill -0 "$mpid" 2>/dev/null; then
+                    wait "$mpid" 2>/dev/null
+                    mpid=""
+                    printf 'D %s\n' "$mgen"
+                fi
+            elif [ -n "$mgen" ]; then
+                printf 'D %s\n' "$mgen"
+            fi
+            ;;
+    esac
+done
+cleanup
+"#;
+
+#[derive(Default)]
+struct SupervisorState {
+    music_done_gen: u64,
+    #[cfg(test)]
+    spawned_pids: Vec<u32>,
+}
+
+/// 100%-safe playback backend using macOS `/usr/bin/afplay` behind a pipe-bound
+/// supervisor so no player child can outlive the client under any exit path.
 struct AfplaySink {
-    bin: PathBuf,
-    sfx: Vec<Child>,
-    music: Option<Child>,
+    supervisor: Child,
+    stdin: Option<ChildStdin>,
+    reader: Option<JoinHandle<()>>,
+    track: Arc<(Mutex<SupervisorState>, Condvar)>,
+    music_gen: u64,
+    last_query: Option<Instant>,
     muted: bool,
 }
 
 impl AfplaySink {
     fn open() -> Option<Self> {
-        let bin = PathBuf::from("/usr/bin/afplay");
-        bin.is_file().then(|| Self {
-            bin,
-            sfx: Vec::with_capacity(MAX_AFPLAY_VOICES),
-            music: None,
+        Self::open_with_bin(PathBuf::from("/usr/bin/afplay"))
+    }
+
+    fn open_with_bin(bin: PathBuf) -> Option<Self> {
+        if !bin.is_file() || !Path::new("/bin/sh").is_file() {
+            return None;
+        }
+        let mut supervisor = ProcessCommand::new("/bin/sh")
+            .arg("-c")
+            .arg(SUPERVISOR_SCRIPT)
+            .arg("attrition-audio-supervisor")
+            .arg(&bin)
+            .arg(MAX_AFPLAY_VOICES.to_string())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let stdin = supervisor.stdin.take()?;
+        let stdout = supervisor.stdout.take()?;
+        let track = Arc::new((Mutex::new(SupervisorState::default()), Condvar::new()));
+        let reader_track = Arc::clone(&track);
+        let reader = std::thread::Builder::new()
+            .name("audio-supervisor-reader".into())
+            .spawn(move || {
+                let mut lines = BufReader::new(stdout).lines();
+                while let Some(Ok(line)) = lines.next() {
+                    let mut parts = line.split_whitespace();
+                    match parts.next() {
+                        Some("D") => {
+                            if let Some(gen_val) = parts.next().and_then(|s| s.parse::<u64>().ok())
+                                && let Ok(mut st) = reader_track.0.lock()
+                            {
+                                st.music_done_gen = st.music_done_gen.max(gen_val);
+                                reader_track.1.notify_all();
+                            }
+                        }
+                        #[cfg(test)]
+                        Some("S") => {
+                            if let Some(pid) = parts.next().and_then(|s| s.parse::<u32>().ok())
+                                && let Ok(mut st) = reader_track.0.lock()
+                            {
+                                st.spawned_pids.push(pid);
+                                reader_track.1.notify_all();
+                            }
+                        }
+                        #[cfg(test)]
+                        Some("M") => {
+                            let _gen = parts.next();
+                            if let Some(pid) = parts.next().and_then(|s| s.parse::<u32>().ok())
+                                && let Ok(mut st) = reader_track.0.lock()
+                            {
+                                st.spawned_pids.push(pid);
+                                reader_track.1.notify_all();
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self {
+            supervisor,
+            stdin: Some(stdin),
+            reader: Some(reader),
+            track,
+            music_gen: 0,
+            last_query: None,
             muted: false,
         })
     }
 
-    fn spawn(&self, path: &Path, volume: &str) -> Option<Child> {
-        ProcessCommand::new(&self.bin)
-            .arg("-v")
-            .arg(volume)
-            .arg(path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()
+    fn send(&mut self, msg: &str) {
+        if let Some(stdin) = &mut self.stdin
+            && (stdin.write_all(msg.as_bytes()).is_err() || stdin.flush().is_err())
+        {
+            self.stdin = None;
+        }
     }
 
-    fn reap(&mut self) {
-        self.sfx
-            .retain_mut(|child| matches!(child.try_wait(), Ok(None)));
-        if let Some(child) = &mut self.music
-            && !matches!(child.try_wait(), Ok(None))
-        {
-            self.music = None;
-        }
+    fn clean_path(path: &Path) -> Option<&str> {
+        let s = path.to_str()?;
+        (!s.is_empty() && !s.contains(['\n', '\r', '\0'])).then_some(s)
     }
 
     fn stop_all(&mut self) {
-        for mut child in self.sfx.drain(..) {
-            let _ = child.kill();
-            let _ = child.wait();
+        if let Ok(mut st) = self.track.0.lock() {
+            st.music_done_gen = st.music_done_gen.max(self.music_gen);
         }
-        if let Some(mut child) = self.music.take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
+        self.send("X\n");
     }
 
     fn play_sfx(&mut self, path: &Path) {
         if self.muted {
             return;
         }
-        self.reap();
-        if self.sfx.len() >= MAX_AFPLAY_VOICES {
-            let mut oldest = self.sfx.remove(0);
-            let _ = oldest.kill();
-            let _ = oldest.wait();
-        }
-        if let Some(child) = self.spawn(path, "0.75") {
-            self.sfx.push(child);
-        }
+        let Some(p) = Self::clean_path(path) else {
+            return;
+        };
+        self.send(&format!("S\n0.75\n{p}\n"));
     }
 
     fn set_music(&mut self, path: &Path) {
-        if let Some(mut prev) = self.music.take() {
-            let _ = prev.kill();
-            let _ = prev.wait();
-        }
         if self.muted {
+            self.stop_all();
             return;
         }
-        self.music = self.spawn(path, "0.35");
+        let Some(p) = Self::clean_path(path) else {
+            return;
+        };
+        self.music_gen = self.music_gen.wrapping_add(1);
+        let gen_val = self.music_gen;
+        self.last_query = Some(Instant::now());
+        self.send(&format!("M\n{gen_val}\n0.35\n{p}\n"));
     }
 
     fn music_finished(&mut self) -> bool {
-        self.reap();
-        self.music.is_none()
+        let done = self
+            .track
+            .0
+            .lock()
+            .is_ok_and(|st| st.music_done_gen >= self.music_gen);
+        if done {
+            return true;
+        }
+        let now = Instant::now();
+        if self
+            .last_query
+            .is_none_or(|t| now.duration_since(t) >= MUSIC_QUERY_INTERVAL)
+        {
+            self.last_query = Some(now);
+            self.send("Q\n");
+        }
+        false
     }
 
     fn toggle_mute(&mut self) -> bool {
@@ -514,11 +693,40 @@ impl AfplaySink {
         }
         self.muted
     }
+
+    #[cfg(test)]
+    fn supervisor_pid(&self) -> u32 {
+        self.supervisor.id()
+    }
+
+    #[cfg(test)]
+    fn wait_for_spawn_count(&self, count: usize, timeout: Duration) -> Vec<u32> {
+        let deadline = Instant::now() + timeout;
+        let Ok(mut st) = self.track.0.lock() else {
+            return Vec::new();
+        };
+        while st.spawned_pids.len() < count {
+            let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+                break;
+            };
+            let Ok((guard, _)) = self.track.1.wait_timeout(st, rem) else {
+                return Vec::new();
+            };
+            st = guard;
+        }
+        st.spawned_pids.clone()
+    }
 }
 
 impl Drop for AfplaySink {
     fn drop(&mut self) {
-        self.stop_all();
+        // Closing the stdin pipe delivers EOF to the supervisor, which kills
+        // and reaps every player child before exiting.
+        self.stdin.take();
+        let _ = self.supervisor.wait();
+        if let Some(reader) = self.reader.take() {
+            let _ = reader.join();
+        }
     }
 }
 
@@ -543,6 +751,18 @@ impl AudioEngine {
             return None;
         }
         let sink = AfplaySink::open()?;
+        Some(Self {
+            bank,
+            sink,
+            track_idx: 0,
+            last_ages: None,
+            endgame_played: false,
+        })
+    }
+
+    #[cfg(test)]
+    fn with_bank_and_bin(bank: SoundBank, bin: PathBuf) -> Option<Self> {
+        let sink = AfplaySink::open_with_bin(bin)?;
         Some(Self {
             bank,
             sink,
@@ -748,6 +968,10 @@ mod tests {
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("../../game"));
         if !root.join("Data/soundfiles.xml").is_file() {
+            println!(
+                "skipping: no install at {} (set RON_INSTALL)",
+                root.display()
+            );
             return;
         }
         let mut bank = SoundBank::load(&root);
@@ -777,5 +1001,288 @@ mod tests {
         assert!(bank.resolve_track(win).is_some(), "win track path resolves");
         let win_clip = bank.track_clip(win).expect("win track decodes");
         assert!(!win_clip.samples.is_empty(), "win track non-empty PCM");
+    }
+
+    fn pid_alive(pid: u32) -> bool {
+        ProcessCommand::new("/bin/kill")
+            .args(["-0", &pid.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+    }
+
+    fn force_kill(pid: u32) {
+        let _ = ProcessCommand::new("/bin/kill")
+            .args(["-KILL", &pid.to_string()])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+
+    fn wait_all_dead(pids: &[u32], timeout: Duration) -> Vec<u32> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            let alive: Vec<u32> = pids.iter().copied().filter(|&p| pid_alive(p)).collect();
+            if alive.is_empty() || Instant::now() >= deadline {
+                return alive;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    struct TempAudioFixture {
+        dir: PathBuf,
+        player: PathBuf,
+        wav: PathBuf,
+    }
+
+    impl TempAudioFixture {
+        fn new(label: &str) -> Self {
+            use std::os::unix::fs::PermissionsExt;
+            let dir = std::env::temp_dir().join(format!(
+                "attrition-p7-{label}-{}-{}",
+                std::process::id(),
+                Instant::now().elapsed().as_nanos()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).expect("create temp audio dir");
+            let player = dir.join("mock_player.sh");
+            std::fs::write(&player, "#!/bin/sh\nexec /bin/sleep 30\n").expect("write mock player");
+            std::fs::set_permissions(&player, std::fs::Permissions::from_mode(0o755))
+                .expect("chmod mock player");
+            let wav = dir.join("silence.wav");
+            std::fs::write(&wav, make_wav(1, 8_000, &[0; 64])).expect("write wav");
+            Self { dir, player, wav }
+        }
+
+        fn bank(&self) -> SoundBank {
+            let mut files = HashMap::new();
+            files.insert("follow_ack".into(), "silence.wav".into());
+            let mut globals = HashMap::new();
+            globals.insert("FOLLOW_ACK".into(), "follow_ack".into());
+            SoundBank {
+                install: self.dir.clone(),
+                files,
+                globals,
+                music_tracks: vec!["silence.wav".into()],
+                win_track: Some("silence.wav".into()),
+                lose_track: Some("silence.wav".into()),
+                cache: HashMap::new(),
+            }
+        }
+    }
+
+    impl Drop for TempAudioFixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn assert_dead_after_exit(label: &str, pids: &[u32]) {
+        let survivors = wait_all_dead(pids, Duration::from_secs(3));
+        for &p in &survivors {
+            force_kill(p);
+        }
+        assert!(
+            survivors.is_empty(),
+            "{label}: sound child(ren) outlived the client: {survivors:?} (all tracked: {pids:?})"
+        );
+    }
+
+    /// Child entrypoint re-executed by [`no_sound_outlives_the_client`] to test
+    /// out-of-process exits (`drop`, `panic`, `exit1`, `signal`). No-op unless
+    /// `ATTRITION_P7_MODE` is set.
+    #[test]
+    fn p7_child_entry() {
+        let Ok(mode) = std::env::var("ATTRITION_P7_MODE") else {
+            return;
+        };
+        let player = PathBuf::from(std::env::var("ATTRITION_P7_PLAYER").expect("player env"));
+        let wav = PathBuf::from(std::env::var("ATTRITION_P7_WAV").expect("wav env"));
+        let dir = wav.parent().expect("wav parent").to_path_buf();
+        let mut files = HashMap::new();
+        files.insert("follow_ack".into(), "silence.wav".into());
+        let mut globals = HashMap::new();
+        globals.insert("FOLLOW_ACK".into(), "follow_ack".into());
+        let bank = SoundBank {
+            install: dir,
+            files,
+            globals,
+            music_tracks: vec!["silence.wav".into()],
+            win_track: None,
+            lose_track: None,
+            cache: HashMap::new(),
+        };
+        let mut engine = AudioEngine::with_bank_and_bin(bank, player).expect("open audio engine");
+        engine.play_key("FOLLOW_ACK");
+        engine.sink.set_music(&wav);
+        let spawned = engine.sink.wait_for_spawn_count(2, Duration::from_secs(5));
+        assert_eq!(spawned.len(), 2, "expected sfx + music child pids");
+        println!(
+            "P7_PIDS {} {} {}",
+            engine.sink.supervisor_pid(),
+            spawned[0],
+            spawned[1]
+        );
+        let _ = std::io::stdout().flush();
+        // Wait for the parent test to confirm all three PIDs are alive before
+        // we trigger the exit path (or get killed by a signal).
+        let mut go = String::new();
+        let _ = std::io::stdin().read_line(&mut go);
+        match mode.as_str() {
+            "drop" => {
+                drop(engine);
+            }
+            "panic" => {
+                panic!("simulated client panic while sound is playing");
+            }
+            "exit1" => {
+                // Keep `engine` live across `process::exit(1)`, matching
+                // `main.rs` on `run_app` / `recording.save` errors.
+                std::process::exit(1);
+            }
+            "signal" => {
+                std::thread::sleep(Duration::from_secs(30));
+                drop(engine);
+            }
+            other => panic!("unknown ATTRITION_P7_MODE: {other}"),
+        }
+    }
+
+    fn run_child_exit_mode(fix: &TempAudioFixture, mode: &str, signal: Option<&str>) {
+        let exe = std::env::current_exe().expect("current test binary");
+        let mut child = ProcessCommand::new(exe)
+            .args(["--exact", "audio::tests::p7_child_entry", "--nocapture"])
+            .env("ATTRITION_P7_MODE", mode)
+            .env("ATTRITION_P7_PLAYER", &fix.player)
+            .env("ATTRITION_P7_WAV", &fix.wav)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn p7 child");
+
+        let mut child_stdin = child.stdin.take().expect("child stdin");
+        let stdout = child.stdout.take().expect("child stdout");
+        let mut pids = None;
+        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            if let Some(rest) = line.strip_prefix("P7_PIDS ") {
+                let parsed: Vec<u32> = rest
+                    .split_whitespace()
+                    .filter_map(|s| s.parse().ok())
+                    .collect();
+                if parsed.len() == 3 {
+                    pids = Some(parsed);
+                    break;
+                }
+            }
+        }
+        let pids = pids.unwrap_or_else(|| {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("{mode}: child did not report P7_PIDS");
+        });
+        for &p in &pids {
+            assert!(
+                pid_alive(p),
+                "{mode}: expected child pid {p} alive before client exit (pids {pids:?})"
+            );
+        }
+        if let Some(sig) = signal {
+            let status = ProcessCommand::new("/bin/kill")
+                .args([sig, &child.id().to_string()])
+                .status()
+                .expect("send signal");
+            assert!(status.success(), "{mode}: failed to send {sig}");
+            drop(child_stdin);
+        } else {
+            let _ = child_stdin.write_all(b"GO\n");
+            let _ = child_stdin.flush();
+            drop(child_stdin);
+        }
+        let _ = child.wait();
+        assert_dead_after_exit(&format!("{mode}{}", signal.unwrap_or("")), &pids);
+    }
+
+    /// **P7** (`docs/PLAY.md`): no sound child outlives the client, whichever
+    /// way it exits — the menu's quit, the window's close, Escape, a panic,
+    /// `std::process::exit(1)`, `SIGTERM`, or `SIGKILL`.
+    #[test]
+    fn no_sound_outlives_the_client() {
+        let fix = TempAudioFixture::new("exits");
+
+        // 1. Out-of-process exits: normal drop, panic, process::exit(1), SIGTERM, SIGKILL.
+        run_child_exit_mode(&fix, "drop", None);
+        run_child_exit_mode(&fix, "panic", None);
+        run_child_exit_mode(&fix, "exit1", None);
+        run_child_exit_mode(&fix, "signal", Some("-TERM"));
+        run_child_exit_mode(&fix, "signal", Some("-KILL"));
+
+        // 2. In-process panic unwind with AudioEngine live.
+        let unwind_pids = Arc::new(Mutex::new(Vec::new()));
+        let unwind_out = Arc::clone(&unwind_pids);
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let mut engine =
+                AudioEngine::with_bank_and_bin(fix.bank(), fix.player.clone()).expect("engine");
+            engine.play_key("FOLLOW_ACK");
+            let spawned = engine.sink.wait_for_spawn_count(1, Duration::from_secs(5));
+            assert_eq!(spawned.len(), 1);
+            assert!(pid_alive(spawned[0]), "player alive before unwind");
+            *unwind_out.lock().unwrap() = vec![engine.sink.supervisor_pid(), spawned[0]];
+            panic!("in-process unwind");
+        }));
+        assert!(res.is_err());
+        let pids = unwind_pids.lock().unwrap().clone();
+        assert_eq!(pids.len(), 2);
+        assert_dead_after_exit("in-process unwind", &pids);
+
+        // 3. Client App exit paths through the headless driver: Escape on the
+        //    lobby page, the menu's QUIT, and window close (App dropped).
+        if let Some(mut d) = crate::driven::Driver::page() {
+            let mut engine =
+                AudioEngine::with_bank_and_bin(fix.bank(), fix.player.clone()).expect("engine");
+            engine.play_key("FOLLOW_ACK");
+            let spawned = engine.sink.wait_for_spawn_count(1, Duration::from_secs(5));
+            assert_eq!(spawned.len(), 1);
+            let pids = [engine.sink.supervisor_pid(), spawned[0]];
+            assert!(pid_alive(pids[1]), "player alive on lobby page");
+            d.app.audio = Some(engine);
+            d.key(crate::driven::named(crate::NamedKey::Escape));
+            assert!(d.app.quit, "Escape on the lobby page asks to quit");
+            drop(d);
+            assert_dead_after_exit("Escape on lobby page", &pids);
+        }
+        if let Some(mut d) = crate::driven::Driver::game() {
+            let mut engine =
+                AudioEngine::with_bank_and_bin(fix.bank(), fix.player.clone()).expect("engine");
+            engine.play_key("FOLLOW_ACK");
+            let spawned = engine.sink.wait_for_spawn_count(1, Duration::from_secs(5));
+            assert_eq!(spawned.len(), 1);
+            let pids = [engine.sink.supervisor_pid(), spawned[0]];
+            assert!(pid_alive(pids[1]), "player alive in game");
+            d.app.audio = Some(engine);
+            d.open_menu();
+            let (x, y) = d.menu_button(crate::playfeel::MenuAction::Quit);
+            d.click(crate::MouseButton::Left, x, y);
+            assert!(d.app.quit, "menu QUIT asks to quit");
+            drop(d);
+            assert_dead_after_exit("menu QUIT", &pids);
+        }
+        if let Some(mut d) = crate::driven::Driver::game() {
+            let mut engine =
+                AudioEngine::with_bank_and_bin(fix.bank(), fix.player.clone()).expect("engine");
+            engine.sink.set_music(&fix.wav);
+            let spawned = engine.sink.wait_for_spawn_count(1, Duration::from_secs(5));
+            assert_eq!(spawned.len(), 1);
+            let pids = [engine.sink.supervisor_pid(), spawned[0]];
+            assert!(pid_alive(pids[1]), "music alive before window close");
+            d.app.audio = Some(engine);
+            // WindowEvent::CloseRequested exits the event loop and drops App.
+            drop(d);
+            assert_dead_after_exit("window close", &pids);
+        }
     }
 }

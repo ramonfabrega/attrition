@@ -51,7 +51,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P4 | A press on a button of the menu leaves no click, no drag and no box behind it | R3 | held | `a_menu_press_leaves_nothing_behind` |
 | P5 | An arrow let go under the console, the chat line or the page stops the pan | R4 | held | `an_arrow_let_go_under_the_console_stops` |
 | P6 | Q, and Start on the page, do what `docs/CLIENT_INPUT.md` says they do | R5 | held | `q_and_start_do_what_the_original_s_keys_do` |
-| P7 | No sound outlives the client, whichever way it exits | R6 | open | |
+| P7 | No sound outlives the client, whichever way it exits | R6 | held | `no_sound_outlives_the_client` |
 | P8 | A gather point set on a unit is drawn to the unit | R8 | held | `a_gather_point_on_a_unit_is_drawn_to_the_unit` |
 | P9 | A ring, a bar and a name plate stand on the figure as drawn between ticks | R11 | held | `a_ring_stands_on_the_figure_as_drawn` |
 | P10 | Two clicks on a button, or a unit, the ground and a unit, select nothing more | R12 | held | `a_unit_the_ground_and_a_unit_is_no_double_click` |
