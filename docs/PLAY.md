@@ -65,8 +65,8 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | open | |
-| P21 | The original's keys do here what they do there: 24 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
-| P22 | The pointer's cursor is the original's for what it is over | O | open | |
+| P21 | The original's keys do here what they do there: 53 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
+| P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy answered (`INPUT_CURSOR`, item 5308), a tree and a mountain (`INPUT_CURSOR_RESOURCE`, item 5310); the enemy's reach and oil open | O | open | |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
 | P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
 | P25 | A game is saved and loaded from the menu | F | open | |

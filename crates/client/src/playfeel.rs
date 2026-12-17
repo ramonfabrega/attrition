@@ -843,21 +843,134 @@ pub fn visible_same_type(
     out
 }
 
-/// Locate `player`'s capital (or first own city building) for the `Home`
-/// key on an empty selection: ours, where the original's `_ALL_CURRENT`
-/// selects nothing (item 5299).
-pub fn capital_pos(scene: &Scene, player: sim::Player) -> Option<(f32, f32)> {
-    let b = scene
-        .buildings
-        .iter()
-        .find(|b| b.owner == player && b.city && b.health > 0)
-        .or_else(|| {
+/// **The building cycles, `KEYMAP_OPTION_CYCLE_*`** (item 5309,
+/// `docs/CLIENT_INPUT.md` §43): `(key, virtual key, TypeIndex)` of each
+/// plain entry, option 101 with its building type as the param
+/// (`KeyMap::keymap_options`), in the order of [`crate::play::keys::CYCLE_ENTRIES`]:
+/// the city (`_CYCLE_VILLAGE`, 414), the Library (435), the Market (436),
+/// the Barracks (427), the Stable (428), the Siege Factory (430), the Dock
+/// (432), the Airbase (447), the Silo (520) and the Senate (438). Each but
+/// the Senate has a ctrl twin (option 116) and a shift twin (option 109)
+/// keyed with the plain entry as its `dependent`; the Senate's ctrl twin is
+/// option 101 again. The University's (`U`, 420) is not here: its walk is
+/// `Options::do_cycle_university@0071ede0`'s, which orders by scholars.
+pub const CYCLE_KEYS: [(char, i32, i32); 10] = [
+    ('c', 0x43, 0x19e),
+    ('l', 0x4c, 0x1b3),
+    ('n', 0x4e, 0x1b4),
+    ('k', 0x4b, 0x1ab),
+    ('s', 0x53, 0x1ac),
+    ('o', 0x4f, 0x1ae),
+    ('d', 0x44, 0x1b0),
+    ('i', 0x49, 0x1bf),
+    ('x', 0x58, 0x208),
+    ('[', 0xdb, 0x1b6),
+];
+
+/// The cycle's options: the plain press (101), the ctrl twin (116,
+/// `_NOZOOM`) and the shift twin (109, `_ALL`).
+pub const OPTION_CYCLE_BUILDTYPE: u16 = 101;
+pub const OPTION_CYCLE_NOZOOM: u16 = 116;
+pub const OPTION_CYCLE_ALL: u16 = 109;
+
+/// How soon a press must follow the last to be its next level, in
+/// milliseconds: `Options::get_cycle_level@00721120`'s `timeGetTime`
+/// difference, `< 400`.
+pub const CYCLE_LEVEL_MS: u64 = 400;
+
+/// **`Options::get_cycle_level@00721120`**: a press of the same option on
+/// the same type under [`CYCLE_LEVEL_MS`] after the last is one level
+/// more, any other press level 1. The shift twin never asks it.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct CycleClock {
+    last: Option<(u64, u16, i32)>,
+    level: u32,
+}
+
+impl CycleClock {
+    /// The press's level at `now_ms`, the stamp kept for the next.
+    pub fn level(&mut self, now_ms: u64, option: u16, ty: i32) -> u32 {
+        let again = self.last.is_some_and(|(at, o, t)| {
+            now_ms.saturating_sub(at) < CYCLE_LEVEL_MS && o == option && t == ty
+        });
+        self.last = Some((now_ms, option, ty));
+        self.level = if again { self.level + 1 } else { 1 };
+        self.level
+    }
+}
+
+/// What a cycle press does, from its level (`do_cycle_buildtype`'s
+/// `param_4` and `get_cycle_level`): 1 selects the next building of the
+/// type, 2 the next with the camera on it, 3 and on, or the shift twin,
+/// every one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CycleMode {
+    Next,
+    NextAndLook,
+    Every,
+}
+
+impl CycleMode {
+    pub fn of_level(level: u32) -> Self {
+        match level {
+            0 | 1 => Self::Next,
+            2 => Self::NextAndLook,
+            _ => Self::Every,
+        }
+    }
+}
+
+/// A cycle's new selection, and where the camera goes.
+pub type Cycled = (Vec<ObjId>, Option<(f32, f32)>);
+
+/// **`Options::do_cycle_buildtype@0071f440`** for every type but the
+/// University's: the new selection, and where the camera goes, or `None`
+/// where the original leaves both (a `Next` that finds nothing).
+///
+/// The walk is `player`'s own buildings by index from [`sim::BUILD_BASE`],
+/// starting after the selection's leader when it is one of `player`'s
+/// finished buildings (`ObjectData::is_active_build`: active, and
+/// `WallData::is_active`), else after index 2000, wrapping round to the
+/// leader. It takes a building finished and alive of the type
+/// ([`crate::input::is_of_type`]). `Every` clears the selection and adds
+/// every one in the walk's order, cut at the group's cap.
+pub fn cycle_buildtype(
+    scene: &Scene,
+    player: sim::Player,
+    selection: &[ObjId],
+    building: bool,
+    ty: i32,
+    mode: CycleMode,
+) -> Option<Cycled> {
+    let finished = |b: &&sim::observe::BuildingScene| b.owner == player && b.active && b.health > 0;
+    let start = selection
+        .first()
+        .filter(|id| building && id.who == player)
+        .filter(|id| {
             scene
                 .buildings
                 .iter()
-                .find(|b| b.owner == player && b.health > 0)
-        })?;
-    Some((b.pos.x as f32, b.pos.y as f32))
+                .filter(finished)
+                .any(|b| b.id == **id)
+        })
+        .map_or(sim::BUILD_BASE, |id| id.o);
+    let mut walk: Vec<&sim::observe::BuildingScene> = scene
+        .buildings
+        .iter()
+        .filter(finished)
+        .filter(|b| crate::input::is_of_type(b, ty))
+        .collect();
+    walk.sort_by_key(|b| b.id.o);
+    let after = walk.iter().position(|b| b.id.o > start).unwrap_or(0);
+    walk.rotate_left(after);
+    if mode == CycleMode::Every {
+        let mut every: Vec<ObjId> = walk.iter().map(|b| b.id).collect();
+        every.truncate(crate::input::SELECT_CAP);
+        return Some((every, None));
+    }
+    let b = walk.first()?;
+    let look = (mode == CycleMode::NextAndLook).then_some((b.pos.x as f32, b.pos.y as f32));
+    Some((vec![b.id], look))
 }
 
 /// **Home, `KEYMAP_OPTION_ALL_CURRENT`** (220, option 120;
@@ -1716,9 +1829,10 @@ mod tests {
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));
     }
 
-    /// **P19, a busy Citizen is not idle, and Home finds the capital**: a
-    /// Citizen with an order is skipped; the capital is the city, not the
-    /// first building.
+    /// **P19, a busy Citizen is not idle, and C finds the city**: a
+    /// Citizen with an order is skipped; `_CYCLE_VILLAGE` (item 5309)
+    /// selects the city, not the first building, and its second press puts
+    /// the camera on it.
     #[test]
     fn a_busy_citizen_is_skipped_and_home_finds_the_city() {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
@@ -1734,16 +1848,114 @@ mod tests {
             next_idle_citizen(&sim, 0, &[]).map(|c| c.0),
             Some(ObjId { who: 0, o: 10 })
         );
+        let scene = two_buildings();
+        let city = scene.buildings[1].id;
+        let mut clock = CycleClock::default();
+        let (c, _, ty) = CYCLE_KEYS[0];
+        assert_eq!((c, ty), ('c', 0x19e), "C is `_CYCLE_VILLAGE`");
+        let mut press = |at: u64| {
+            let mode = CycleMode::of_level(clock.level(at, OPTION_CYCLE_BUILDTYPE, ty));
+            cycle_buildtype(&scene, 0, &[], false, ty, mode)
+        };
+        assert_eq!(
+            press(10_000),
+            Some((vec![city], None)),
+            "C selects the city"
+        );
+        assert_eq!(
+            press(10_100),
+            Some((vec![city], Some((900.0, 700.0)))),
+            "a second C under 400 ms looks at it"
+        );
+    }
+
+    /// Two finished buildings of player 0's: a Barracks at `(10, 10)` and,
+    /// after it by index, a city at `(900, 700)`.
+    fn two_buildings() -> Scene {
         let mut bare = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
         bare.add_building(0, sim::Pos::new(10, 10), 0);
         bare.add_building(0, sim::Pos::new(900, 700), 0);
         let mut scene = bare.observe(None);
+        scene.buildings.sort_by_key(|b| b.id.o);
         for b in &mut scene.buildings {
-            b.health = 1;
+            (b.health, b.active) = (1, true);
+            b.ty = Some((0x1ab - rondata::load::BASE_BUILDTYPES) as usize);
         }
-        let at = |scene: &Scene| scene.buildings.iter().position(|b| b.pos.x == 900);
-        let city = at(&scene).expect("the second building");
-        scene.buildings[city].city = true;
-        assert_eq!(capital_pos(&scene, 0), Some((900.0, 700.0)));
+        scene.buildings[1].village = true;
+        scene
+    }
+
+    /// **The building cycles walk as `Options::do_cycle_buildtype@0071f440`
+    /// does** (item 5309, `docs/CLIENT_INPUT.md` §43): after the leader,
+    /// wrapping; the first press selects, the second looks, the third and
+    /// the shift take every one; a press of another option or past 400 ms
+    /// starts again at 1; an unfinished, dead or other player's building is
+    /// not walked; and a `Next` that finds nothing leaves the selection.
+    #[test]
+    fn the_building_cycles_walk_as_the_original_s() {
+        let mut scene = two_buildings();
+        let (barracks, city) = (scene.buildings[0].id, scene.buildings[1].id);
+        let k = 0x1ab;
+        let next = |scene: &Scene, sel: &[ObjId], mode| {
+            cycle_buildtype(scene, 0, sel, true, k, mode).map(|c| c.0)
+        };
+        // The city is a Barracks' type too here: the walk starts after
+        // the leader and wraps round to it. With nothing selected it
+        // starts after index 2000, so 2001 is first and 2000 last.
+        scene.buildings[1].village = false;
+        assert_eq!((barracks.o, city.o), (2000, 2001));
+        assert_eq!(next(&scene, &[], CycleMode::Next), Some(vec![city]));
+        assert_eq!(next(&scene, &[barracks], CycleMode::Next), Some(vec![city]));
+        assert_eq!(next(&scene, &[city], CycleMode::Next), Some(vec![barracks]));
+        assert_eq!(
+            next(&scene, &[barracks], CycleMode::Every),
+            Some(vec![city, barracks]),
+            "every one, in the walk's order"
+        );
+        // A building of another type is not walked: a Stable is no K's.
+        let barracks_ty = scene.buildings[0].ty;
+        scene.buildings[0].ty = Some((0x1ac - rondata::load::BASE_BUILDTYPES) as usize);
+        assert_eq!(next(&scene, &[city], CycleMode::Next), Some(vec![city]));
+        scene.buildings[0].ty = barracks_ty;
+        // A selection of units walks from 2000; another player's leader too.
+        let other = ObjId { who: 1, o: city.o };
+        assert_eq!(next(&scene, &[other], CycleMode::Next), Some(vec![city]));
+        // Unfinished, dead, or another's: not walked.
+        scene.buildings[0].active = false;
+        assert_eq!(next(&scene, &[city], CycleMode::Next), Some(vec![city]));
+        scene.buildings[1].health = 0;
+        assert_eq!(
+            next(&scene, &[], CycleMode::Next),
+            None,
+            "nothing to select"
+        );
+        assert_eq!(next(&scene, &[], CycleMode::Every), Some(vec![]));
+        scene.buildings[1].health = 1;
+        scene.buildings[1].owner = 1;
+        assert_eq!(next(&scene, &[], CycleMode::Next), None);
+        // The levels.
+        let mut clock = CycleClock::default();
+        let levels: Vec<u32> = [
+            (0, OPTION_CYCLE_BUILDTYPE, k),
+            (399, OPTION_CYCLE_BUILDTYPE, k),
+            (700, OPTION_CYCLE_BUILDTYPE, k),
+            (1_000, OPTION_CYCLE_BUILDTYPE, k),
+            (1_100, OPTION_CYCLE_NOZOOM, k),
+            (1_200, OPTION_CYCLE_NOZOOM, 0x19e),
+            (1_700, OPTION_CYCLE_NOZOOM, 0x19e),
+        ]
+        .into_iter()
+        .map(|(at, o, t)| clock.level(at, o, t))
+        .collect();
+        assert_eq!(levels, [1, 2, 3, 4, 1, 1, 1]);
+        assert_eq!(
+            [1, 2, 3, 4].map(CycleMode::of_level),
+            [
+                CycleMode::Next,
+                CycleMode::NextAndLook,
+                CycleMode::Every,
+                CycleMode::Every
+            ]
+        );
     }
 }

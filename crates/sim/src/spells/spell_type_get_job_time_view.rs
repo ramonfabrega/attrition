@@ -21,7 +21,8 @@
 //! `who` or `unit` unchecked, and the sweeps keep them non-negative.
 //!
 //! **Not wired.** The crate's [`crate::Sim::cast_job_time`] holds the siege pair's and the machine gun's
-//! type arms (`is`, strict) and nothing else: the crate carries none of `french_entrench`,
+//! type arms (`is`, strict), and since item 5303 the Sabotage and Sniper arm whole (`docs/RECGAME.md`
+//! §164); when this note was written it held nothing else: the crate carries none of `french_entrench`,
 //! `antipater_entrench_rate`, `turk_pack` or `napoleon_pack`, nor `SPIES_CRAFT_FASTER`'s preq, nor the
 //! leader short at `+0x59cc` (`docs/ORDERS.md` §6.9 names the remaining arms as the SEAM of
 //! [`crate::Sim::spell_job_time`]). This is the function whole, so the arms the crate lacks are in one

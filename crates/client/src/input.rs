@@ -644,15 +644,22 @@ pub fn come_out(g: &sim::observe::GarrisonScene) -> Command {
 /// its size; any other type its own index.
 pub fn holds_type(scene: &Scene, selection: &[ObjId], ty: i32) -> bool {
     selection.iter().any(|id| {
-        scene.buildings.iter().any(|b| {
-            b.id == *id
-                && if ty == 0x19e {
-                    b.village
-                } else {
-                    b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(ty)
-                }
-        })
+        scene
+            .buildings
+            .iter()
+            .any(|b| b.id == *id && is_of_type(b, ty))
     })
+}
+
+/// **A building is of `ty`** (a `TypeIndex`), as [`holds_type`] asks it of
+/// each member: the city (`0x19e`) is any `village` building, whatever its
+/// size; any other type its own index.
+pub fn is_of_type(b: &sim::observe::BuildingScene, ty: i32) -> bool {
+    if ty == 0x19e {
+        b.village
+    } else {
+        b.ty.map(|t| t as i32 + rondata::load::BASE_BUILDTYPES) == Some(ty)
+    }
 }
 
 pub fn city_gathers(scene: &Scene, selection: &[ObjId]) -> bool {
@@ -5724,7 +5731,7 @@ pub(crate) mod tests {
 
     /// A city centre of `who`'s that trains and is a `VILLAGE`, every other
     /// field the lobby's own building's.
-    fn city_building(who: u8, o: i16) -> sim::observe::BuildingScene {
+    pub(crate) fn city_building(who: u8, o: i16) -> sim::observe::BuildingScene {
         let Ok(r) = lobby() else {
             panic!("the city's edges need the lobby for a building record");
         };
@@ -6769,7 +6776,14 @@ pub(crate) mod tests {
 
     /// A unit for the walk-free box tests: slot `who`'s `o` of type `ti`,
     /// standing at `(x, 0)` with its formation bytes.
-    fn unit(who: u8, o: i16, ti: i32, x: i32, form: i8, width: i8) -> sim::observe::UnitScene {
+    pub(crate) fn unit(
+        who: u8,
+        o: i16,
+        ti: i32,
+        x: i32,
+        form: i8,
+        width: i8,
+    ) -> sim::observe::UnitScene {
         sim::observe::UnitScene {
             id: ObjId { who, o },
             owner: who,

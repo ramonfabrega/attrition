@@ -57,6 +57,7 @@
 
 mod audio;
 mod borders;
+mod cursor;
 mod dead;
 mod edge;
 mod expose;
@@ -977,6 +978,8 @@ struct App {
     /// answers due, at the lobby's speed, against `epoch`'s milliseconds.
     clock: pace::PlayClock,
     epoch: Instant,
+    /// The building cycles' levels (item 5309).
+    cycle_clock: playfeel::CycleClock,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,
@@ -985,6 +988,9 @@ struct App {
     /// last pixel.
     input: input::Input,
     cursor: (i32, i32),
+    /// The pointer's cursor (P22, item 5308): the install's table, read
+    /// once, each image made once, and the number shown.
+    pointer: cursor::Pointer,
     /// Where the left button went down, until it comes up: a release
     /// elsewhere is a drag, which the layer boxes past
     /// [`input::DRAG_SLOP`] (items 4180, 4318), else a press.
@@ -1054,6 +1060,7 @@ impl App {
             playing: args.play,
             clock: pace::PlayClock::new(pace::speed_of(opened.as_ref()), 0),
             epoch: Instant::now(),
+            cycle_clock: playfeel::CycleClock::default(),
             running: false,
             recording: None,
             args,
@@ -1067,6 +1074,7 @@ impl App {
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
+            pointer: cursor::Pointer::default(),
             left_down: None,
             minimap_held: false,
             right_down: None,
@@ -1472,20 +1480,10 @@ impl App {
             // `Options::do_all_current@00721190` selects every one of the
             // player's own on the map of a type the selection holds (item
             // 5299, parked 5298b). The camera does not move. On an empty
-            // selection, where the original's selects nothing, ours takes
-            // the camera to the capital (`docs/PLAY.md` P19).
+            // selection it selects nothing, as the original's (DECISIONS
+            // 191 §4, item 5309): the city is C's, `_CYCLE_VILLAGE`.
             Key::Named(NamedKey::Home) => {
                 let scene = self.world.runner.scene(Some(self.input.player));
-                if self.input.selection.is_empty() {
-                    if let Some((cx, cy)) = playfeel::capital_pos(&scene, self.input.player) {
-                        self.camera.loc_x = cx;
-                        self.camera.loc_y = cy;
-                        if let Some(ext) = self.map_extent() {
-                            playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
-                        }
-                    }
-                    return;
-                }
                 self.input.selection = playfeel::all_current(
                     &scene,
                     self.input.player,
@@ -1498,6 +1496,10 @@ impl App {
             Key::Character(c) if c.as_str() == "~" || c.as_str() == "`" => {
                 self.input(input::Event::Console)
             }
+            // The building cycles (item 5309, `docs/CLIENT_INPUT.md` §43):
+            // `KEYMAP_OPTION_CYCLE_*` win in every selection in the panel's
+            // standard mode (§41.1).
+            Key::Character(c) if self.cycle(c.as_str()) => {}
             Key::Character(c) => {
                 if let Some(k) = c.chars().next() {
                     self.input(input::Event::Key(k));
@@ -1505,6 +1507,58 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// **A building cycle's key** (`Options::exec@007188c0`'s options 101,
+    /// 116 and 109 into `Options::do_cycle_buildtype@0071f440`): plain or
+    /// ctrl, the press's level ([`playfeel::CycleClock`]); shift, every one.
+    /// Whether the key was a cycle's.
+    fn cycle(&mut self, key: &str) -> bool {
+        let mods = self.input.mods;
+        let Some(&(_, _, ty)) = key.chars().next().and_then(|k| {
+            playfeel::CYCLE_KEYS
+                .iter()
+                .find(|(c, _, _)| *c == k.to_ascii_lowercase())
+        }) else {
+            return false;
+        };
+        // The Senate's ctrl twin is option 101 again, and it has no shift
+        // twin (entry 447 is unbound); ctrl and shift together, no entry.
+        let senate = ty == 0x1b6;
+        let option = match (mods.ctrl, mods.shift) {
+            (true, true) => return true,
+            (false, true) if senate => return true,
+            (false, true) => playfeel::OPTION_CYCLE_ALL,
+            (true, false) if !senate => playfeel::OPTION_CYCLE_NOZOOM,
+            _ => playfeel::OPTION_CYCLE_BUILDTYPE,
+        };
+        let mode = if option == playfeel::OPTION_CYCLE_ALL {
+            playfeel::CycleMode::Every
+        } else {
+            let now = self.epoch.elapsed().as_millis() as u64;
+            playfeel::CycleMode::of_level(self.cycle_clock.level(now, option, ty))
+        };
+        let scene = self.world.runner.scene(Some(self.input.player));
+        if let Some((selection, look)) = playfeel::cycle_buildtype(
+            &scene,
+            self.input.player,
+            &self.input.selection,
+            self.input.building,
+            ty,
+            mode,
+        ) {
+            self.input.selection = selection;
+            self.input.building = true;
+            self.input.placing = None;
+            if let Some((x, y)) = look {
+                self.camera.loc_x = x;
+                self.camera.loc_y = y;
+                if let Some(ext) = self.map_extent() {
+                    playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                }
+            }
+        }
+        true
     }
 
     /// One event through the input layer, under the camera and size the
@@ -1671,6 +1725,33 @@ impl App {
         }
         if down {
             self.key(key);
+        }
+    }
+
+    /// The original's cursor for what the pointer is over (P22): the
+    /// right press's dispatch in its preview, [`cursor::chosen`], under
+    /// the same view a press is minted with.
+    fn show_pointer(&mut self, el: &ActiveEventLoop) {
+        let n = if self.input.selection.is_empty() || self.page.is_some() {
+            cursor::MAIN
+        } else {
+            let size = self.size();
+            let viewer = Some(self.input.player);
+            let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+            let view = input::View {
+                matrix: self.camera.to_screen_matrix(),
+                screen: pinned_screen(),
+                size,
+                scene: &scene,
+                terrain: &terrain,
+                sim: Some(self.world.runner.sim()),
+                cells: &[],
+                bar: false,
+            };
+            cursor::chosen(&self.input, &view, self.cursor.0, self.cursor.1)
+        };
+        if let Some((window, _, _)) = &self.window {
+            self.pointer.show(el, window, &self.args.install, n);
         }
     }
 
@@ -1937,7 +2018,8 @@ impl ApplicationHandler for App {
                 };
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.on_moved((position.x as i32, position.y as i32))
+                self.on_moved((position.x as i32, position.y as i32));
+                self.show_pointer(el);
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 self.on_mouse(button, state == ElementState::Pressed)

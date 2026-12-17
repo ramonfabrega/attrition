@@ -217,6 +217,10 @@
 /// Item 5302 (`docs/RECGAME.md` §161): (120, 122) -> (121, 122). Row 131
 /// (run2499) is over in ours on its tick, 9536, as the original closes it
 /// on 9535, the human defeated: `ENDS` (0, 0, -1, -1) -> (0, 1, -1, 0).
+/// Item 5303 (`docs/RECGAME.md` §164): (121, 122) unmoved. Row 111
+/// (run2498), parted on 4554 now, is over in ours on 11514, still short of
+/// the original's close on 17787, and with the human defeated: `ENDS`
+/// (0x50, 0xaf, 1, 5) -> (0, 1, -1, 0).
 /// Item 5300, the thirty-first (`docs/RECGAME.md` §165): (121, 122) ->
 /// (124, 126). Rows 77 and 137 (run2512, run2515) are over on their ticks,
 /// 8381 and 19062, the human defeated (0, 1, -1, 0); row 97 (run2513) on
@@ -361,7 +365,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2494, 0xa0, 0x5f, 1, 5),
     (2496, 0, 1, -1, 0),
     (2497, 0, 1, -1, 0),
-    (2498, 0x50, 0xaf, 1, 5),
+    (2498, 0, 1, -1, 0),
     (2499, 0, 1, -1, 0),
     (2510, 0, 0, -1, -1),
     (2512, 0, 1, -1, 0),

@@ -14794,12 +14794,71 @@ slot (`push_equals_last`), which now rebinds first, so the two agree.
 It fails when the rebind is taken out (`left: []`, `right: [1]`), and so
 does row 31's score test (back to 10,947, groups).
 
-## 164. Reserved for the next item on the parity track
+## 164. Row 111 of the thirtieth from 3,415: Spain halves the Sniper's hold, so the shot lands on its thirtieth frame (item 5303)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2502/map-14 3411 3665`, with `--rec
+deaths:-1` and `--rec ammo:-1` on 3,411 to 3,416): 3,412 to 3,414 agree,
+and 3,415 parts on six lines, 159 ranges. The original holds one death
+that ours does not: deaths record 7, `first_frame` 3414, anim 18, at
+(51096, 2376), z 409, who 0, o 36, piece 406, facing 2109145088, ammo
+piece 60114. No ammo record on 3,411 to 3,416 carries piece 60114 on
+either side, so the round lands inside its tick. In ours, `0/36` is alive
+at 180 of 180 and launches ammo record 0 at `1/1` on that state (launch
+(51080, 2439, 530), land (51170, 3555, 727), 2 frames). The original's
+record 0 is `4/59`'s round, which ours files a state later in slot 5.
+Units record 1, `1/1`, has `order.type` 14 (cast), `spell_time` 30 and
+`unit_masks` 397326 in ours, and order 1, `spell_time` 0 and 266254 in
+the original. Leader 0's `flags` byte 2 is `0x0e` in ours and `0x8e` in
+the original; its writer was not read, and it agrees under the rule.
+
+**Named by `TypeIndex` and domain** (`RON_DEBUG_UNIT` on the solve walk,
+`0/36@3408-3415,1/1@3408-3415`). `0/36` is the Assault Infantry (TI 104,
+land), the human's, stance Aggressive, targeting `1/1`. `1/1` is Queen
+Isabella's Elite Special Forces (TI 78, land, the Spanish), at 70 of 130,
+stance StandGround. Its head order is `Cast { spell: 0x281, paid, target:
+Unit(997) }`, the Sniper on `0/36`, with `spell_time` 23 on 3,408 and 30
+on 3,415.
+
+**The direction.** The original acted. The units line agrees on 3,414, so
+both sides hold `spell_time` 29 there. On frame 3414 each side's
+`Unit::do_cast` steps the clock to 30. The original's clock reaches its
+job time and casts: `cast_sabotage` kills `0/36` with the shot (`dtype`
+2, §13.3). Ours reads a job time of 60 and waits. The function is
+`SpellTypeData::get_job_time@00675800`, and its last arm, read off the
+listing at `00675b16`–`00675b8a`, is: for `0x281` or `0x280` (spell
+index `+4`) and `who >= 0`, `has_tribe_bonus(9)` halves the job time
+(`+8`) toward zero (`cltd; sub; sar`). Then, for a named caster (`unit >=
+0`), `is(0x177, 1)` (PAOLI) writes 10 over whatever the halving left
+(`cmovne`). The shipped Sniper row's `JOB_TIME` is 60 (`craftrules.xml`),
+so Spain's is 30. Item 3395's whole-function view
+(`spell_type_get_job_time_view.rs`) already read the arm, but it is not
+wired, and `Sim::cast_job_time` had no case for these two crafts.
+
+**The rule** (`spells/job_time.rs`, `Sim::cast_job_time`): `SABOTAGE` and
+`SNIPER` halve under the caster's leader's `has_tribe_bonus(SPANISH)`,
+then take 10 when the caster's type is exactly `PAOLI`. With it,
+`print_ranges` reads **0 ranges differ on 3,411..=3,665**, and row 111's
+first parting moves **3,415 → 4,554** (deaths, guys, leaders, units,
+world). Ammo is 3,415 → 4,555, builds 3,434 → 4,570, groups 3,423 →
+4,559, cities 3,437 → 4,583, goods 3,450 → 4,981, items 4,223 → 5,842.
+Ours' over is 17,183 → 11,514.
+
+**The killer**: `spells::cast::tests::spain_halves_sabotage_and_the_sniper_and_paoli_takes_ten`.
+Sabotage 45 → 22 and the Sniper 60 → 30 under the Spanish, not under the
+French, Paoli 10 under any nation, and Bribe unmoved. It fails with the
+halving dropped, with the halving keyed on the French, and with Paoli's
+10 dropped. Row 111's score test fails with the halving dropped, back to
+3,415.
+
+**How confident.** The arm is diff-backed through run2502's window. Two
+things rest on the listing alone. Paoli's 10 has no capture behind it, and
+neither does Sabotage under the Spanish. Both come from the same branch
+the row's shot is.
+
+**What is not established.** What parts on 4,554 has not been read: no
+ranges take reaches it. The view's other arms (Entrench, the spies, the
+siege pair's Turkish and Napoleon's percentages) are as
+`Sim::cast_job_time`'s own SEAM lists them.
 
 ## 165. Parity held out, thirty-first: residue 17 on the Huge map with eight seats, on the twenty-ninth's recipe, two takes side by side: declared, taken and pinned as found (item 5300)
 
