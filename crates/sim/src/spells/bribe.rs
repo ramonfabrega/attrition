@@ -191,7 +191,6 @@ impl Sim {
         // `2/39`, `up` ours 41, theirs −1 on 4470.
         if !active {
             self.chain_remove(m);
-            self.units[m].movement.body.pos = body;
         } else if on_map {
             // **`set_new_location(…, 1, 1)`, the turn included** (item 4769):
             // its `param_4` arm snaps guy 0's `angle` and `last_angle` to
@@ -229,6 +228,24 @@ impl Sim {
             }
         } else {
             self.units[m].on_map = false;
+        }
+        // **The figure's point is the old figure's, in every arm** (item
+        // 5316, `docs/RECGAME.md` §166): the per-guy loop (`006118d0:84`–
+        // `:105`) copies `+0xc`, `+0x10` and `+0x14` after the arm above, so
+        // guy 0 stands where the old figure stood, not on the point
+        // `set_new_location` gave the unit, and its `z` is the ground there
+        // ([`Sim::guy_z`]). A victim that stepped earlier in the frame has
+        // its unit ahead of its figure: row 57's who 5 bribes `1/95` (TI 98)
+        // on 9309, unit at (48890, 37147), figure at (48900, 37157), and the
+        // copy `5/134`'s first `Guy::move` reads `last_x` 48900, `last_y`
+        // 37157, `last_z` 151 and `last_speed` 40 in the original, where
+        // ours read the unit's point and 25. The loop writes the point and
+        // moves no disc, so the next `CollCheck::move_unit` clears round
+        // that point, which is where `coll_at` says the occupancy last saw
+        // guy 0.
+        self.units[m].movement.body.pos = body;
+        if active && on_map && self.units[m].coll_at.is_some() {
+            self.units[m].coll_at = Some(body);
         }
         self.squad_update_gpiece(m);
     }

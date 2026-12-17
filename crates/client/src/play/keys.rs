@@ -34,7 +34,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (53, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (56, 416);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -52,8 +52,9 @@ pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
 /// `docs/CLIENT_INPUT.md` §43), in [`CYCLE_KEYS`]' order: `(plain, ctrl,
 /// shift)`, the plain `KEYMAP_OPTION_CYCLE_*` (option 101), its `_NOZOOM`
 /// twin (116) and its `_ALL` twin (109). The Senate's ctrl twin is 446,
-/// option 101; it has no shift twin (447 is unbound).
-pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 10] = [
+/// option 101; it has no shift twin (447 is unbound). The University's,
+/// 249 to 251, since item 5313 (§45).
+pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
     (222, 223, Some(224)),
     (225, 226, Some(227)),
     (228, 229, Some(230)),
@@ -64,6 +65,7 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 10] = [
     (243, 244, Some(245)),
     (246, 247, Some(248)),
     (445, 446, None),
+    (249, 250, Some(251)),
 ];
 
 /// The ctrl bit of a key in the map.
