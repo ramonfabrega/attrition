@@ -1233,8 +1233,9 @@ impl Sim {
         // does (`5f8381`). `do_group_move` reads the answer: a leader whose
         // step bought a wait takes the gave-up arm, and its group order
         // degrades to a plain one (`5e7c50`). Row 61's leader `6/179`
-        // (TypeIndex 229) on 8,408 held `GROUP_ATTACK_TO` with `retry` 5
-        // in ours and `ATTACK_TO` in theirs.
+        // (TypeIndex 229 `ELITEKNIGHT`, land) on 8,408 held
+        // `GROUP_ATTACK_TO` with `retry` 5 in ours and `ATTACK_TO` in
+        // theirs.
         if mo.retry != 0 {
             mo.retry -= 1;
             if mo.retry == 0 {
