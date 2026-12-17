@@ -6,6 +6,10 @@ limit. A window is one argument, `lo-hi`, read in one pass.
 """
 import importlib.util
 import os
+import struct
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -19,7 +23,6 @@ class FrameArguments(unittest.TestCase):
     def test_a_cold_log_names_its_thaw(self):
         # A take's log goes cold at its booking (DECISIONS 186 §2), and this
         # tool reads draws and coverage, which a sums file does not keep.
-        import tempfile
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / 'rontrace.log'
             (Path(d) / 'rontrace.log.zst').write_bytes(b'')
@@ -60,6 +63,19 @@ def start_of(va):
     return max((a for a in STARTS if a <= va), default=None)
 
 
+class TraceWindow(unittest.TestCase):
+    def test_cut_keeps_setup_and_both_window_edges(self):
+        header = struct.pack('<8I', 0x544E4F52, 1, 0x400000, 0, 0, 0, 0xFFFFFFFF, 0xFFFFFFFE)
+        records = [struct.pack('<8I', *hit(0x500000 + i, f))
+                   for i, f in enumerate((-2, -1, 0, 1, 1, 2))]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'cut'
+            (Path(d) / 'rontrace.log').write_bytes(header + b''.join(records))
+            subprocess.run([sys.executable, ROOT / 'tools/trace/cut.py', d, '-1', '1', out],
+                           check=True, stdout=subprocess.PIPE)
+            self.assertEqual((out / 'rontrace.log').read_bytes(), header + b''.join(records[1:5]))
+
+
 class FramesAFunctionRan(unittest.TestCase):
     """Parked 3973: `coverage` lists a function's first entry, never every
     frame it ran, and a booking once named "run1017's `set_stance` frames"
@@ -89,10 +105,6 @@ class FramesAFunctionRan(unittest.TestCase):
         self.assertEqual(dict(got['chain']), {1: 1, 2: 1})
 
     def test_the_verb_says_what_a_frame_list_cannot_hold(self):
-        import struct
-        import subprocess
-        import sys
-        import tempfile
         recs = [frame(0), hit(0x500100, 0), draw(0x500120, 0), frame(1), draw(0x500130, 1), frame(2)]
         h = head()
         with tempfile.TemporaryDirectory() as d:
@@ -130,8 +142,6 @@ class FramesOnACoverTrace(unittest.TestCase):
                           'indexing the trace peaks past the offline step\'s 1024 MiB cap')
 
     def run_frames(self, name):
-        import subprocess
-        import sys
         return subprocess.run([sys.executable, str(ROOT / 'tools/trace/report.py'), str(GOLDEN),
                                'frames', name], capture_output=True, text=True, check=True).stdout
 

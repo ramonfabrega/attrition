@@ -1,0 +1,28 @@
+# Trace readers and their guide
+
+*2026-12-16 · GPT-6 · `codex/tracer-hygiene` from `109e709e6`*
+
+Direct maintenance batch for steer, separate from the numbered queue.
+Four files under `tools/trace` plus their tests. The branch keeps the
+same simulation and floors, parity 232/232 and held out 224/224.
+Each checkpoint awaits one full gate at the end of the batch.
+
+Evidence in `D=~/Library/Caches/attrition/gates/trace-readers`. Run the
+Python checks below from the repository root under
+`python3 tools/resource_budget.py --cpu 2 --memory-mib 3072 --`. To reproduce a comparison,
+export the file at `109e709e6` with `git show 109e709e6:tools/trace/<file>` to a
+fresh scratch directory, then run the same script on each version.
+
+## cut.py
+
+Read the last word as a signed little-endian frame. Use one record width
+throughout the chunk reader. `python3 "$D/windows.py" <cut.py>` matched 11 chunk sizes and
+nine windows in each of two storage formats including frame −1, both
+signed extremes and an incomplete trailing record. The real output
+lengths and SHA-256 hashes also matched for run1542b/map-7, frames
+614–616 (3,724 records), and run2467/map-18, frames 8023–8027
+(165,123 records). Compare windows-before.log with windows-after.log.
+The first harness used a symlink that zstd refused. The measured runs
+read the actual paths. Ending the pipe at the high bound can still
+produce a zstd broken-pipe diagnostic. The comparison covers the output
+files and normalized stdout. No installed or archived file changed.
