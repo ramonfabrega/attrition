@@ -2066,23 +2066,7 @@ mod tests {
     /// [`crate::recgame::minted_packages`] admits. Pinned as [`PAUSES_HELD`]:
     /// (pairs, packages issued between them).
     fn bare_built(sim: sim::Sim) -> Built {
-        Built {
-            gaia_reseat_skip: None,
-            correction_audit: None,
-            sim,
-            units: vec![],
-            builds: vec![],
-            region_map: vec![],
-            notes: vec![],
-            frame_seeds: vec![],
-            rng_frames: vec![],
-            frame_guys: vec![],
-            frame_sites: vec![],
-            type_index: vec![],
-            unit_type_names: Vec::new(),
-            unit_tree: vec![],
-            staged: None,
-        }
+        Built::bare(sim)
     }
 
     /// **The nine diplomacy orders, minted and pumped, move the leaders'

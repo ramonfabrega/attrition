@@ -6071,12 +6071,66 @@ The nine calls are one reading each at the address. The table's mapping is check
 of them, and those five are diff-backed. Not established: a diff of demand_tribute, reject, clear_tributes or
 clear_all against a dump that prints them (no capture has one), and `action_clear_tributes`'s console line.
 
-## 52. Reserved for the next item on the client track
+## 52. Peace, war and alliance in the window: the screen (item 5329, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§51.4's step 2, its first half: the screen's state and its click handlers, in `crates/client/src/diplomacy.rs`,
+with its tests. **Not wired into the window yet**: `main.rs` was item 5324's when the module landed, so `main.rs`
+gains only the module's declaration. No score moved; P26's cell moves at step 3.
+
+### 52.1 The handlers, read
+
+A [`Click`] on one other leader `whom`, by the console's leader `me`, gives an `Outcome`: an order
+`(frame, me, [cmd])` with `who = me`, a confirmation, a refusal, or nothing. Read for this item from the export,
+by name (the addresses are the export's index):
+
+| click | the original's handler | the order |
+|---|---|---|
+| peace check, alliance check | `IFaceDiploNeg::on_check_clicked` | `treaty(whom, t)`, `t` 1 or 2; −1 when `dip[whom].treaty == t` already (the listing: each arm compares `+0x6934` and returns after its issue) |
+| treaty spot 0, 1, 2 | `IFaceDiploNeg::on_spot_left_click` | `treaty(whom, −1 / 1 / 2)` unless that is the ask already, then nothing |
+| attack check on `whose` | `on_check_clicked`'s third arm | `propose_attack(whom, whose, dip[whom].attacks[whose] == 0)` |
+| give a good | `IFaceDiploNeg::on_button_clicked` | 100, 500 with shift, the stock (`bucket[good]`, read through the record's mask) with alt; then `LeaderOut::issue_tribute` clamps to `bucket[good] − dip[whom].offers[good]`, and to 0 when that or the amount is negative; an order of 0 is still minted |
+| demand a good | the same | 100, 500 with shift, **1000 with alt** (unclamped) |
+| accept | the same, then `LeaderOut::issue_accept` | `accept(whom)`; **`reject(whom)` when `dip[whom].agree == 1`** (the console's own commitment withdrawn) |
+| reject | the same | `reject(whom)` when `reject_concept` is 1 or 2, else `clear_all(whom)` (the listing at `008044dd`: each arm returns after its issue) |
+| clear the tributes | `Options::exec` only | `clear_tributes(whom)` |
+| declare | `Options::do_declare_war`, then `OPTION_DECLARE` | below |
+
+**The declaration.** `do_declare_war(whom)` mints nothing; in order: the scenario's `war_blocked` (not carried, no
+scenario is); the level, 1 when the two are allied both ways and 0 otherwise, and at level 0 a refusal while
+`frame − max(broke_alliance) < ally_to_war_delay` (−1, so never for a past stamp); outside team styles 0, 8 and 11,
+a refusal unless the console's leader or `whom` is neutral (`LeaderData::is_neutral`: team style 7, team 8);
+`afford_dow` refused; at level 0, `Game::war_allowed` refused. Then a confirmation: break the alliance (allied
+both ways), declare war (at peace), or nothing (at war either way). The yes is `OPTION_DECLARE`, read against the
+records at the yes: `declare(whom, 1)` when `is_ally`, `declare(whom, 0)` when `is_peace`; then
+`LeaderOut::issue_declare` asks `afford_dow` again. Every `CommandManager::issue_*` mints only when both leaders are
+in play; ours reads `!defeated`. The playback bit (`semaphore[0] & 0x10`) and `check_accept_issue`'s network
+tests are moot in a live solo client.
+
+### 52.2 The tests, and their red
+
+`diplomacy::tests::a_click_mints_the_order_the_original_s_handler_mints`: nineteen clicks by who=0 on item 5326's
+three-seat fixture, each compared with the order its handler mints, the values written from §52.1 and not from the
+module. Each order is pushed through `Stream::pump_empty` (the pump `FreeRunner::issue` feeds) on
+`rondata::diff::Built::bare` (new, item 5326's test helper made public) and applied, so each click reads what the
+last one moved, and the stream must skip none. Beside it: the reject on a committed deal, the declaration's
+confirmation and yes (the war then taken by the stream, `is_enemy(0, 1)`), the four refusals and the liveness
+test, and the lines. Three mutations, each red at its own assertion: the accept's toggle removed (red at step 15,
+`Accept` against `Reject`), the give's clamp removed (red at step 8, 5000 against 4400), the team lock dropped
+(red, `Confirm` against `Refused(TeamsLocked)`).
+
+### 52.3 Ours, not the original's
+
+The screen's layout, look and wording (`Diplomacy::lines`); a screen state of overview, negotiation and an open
+confirmation or refusal; every check and button offered where the original's `update_visibility` hides some (the
+alliance check at war, for one), since a hidden button's click mints what a shown one's does.
+
+### 52.4 Confidence, and what is not established
+
+One reading of each handler at its address, the two control-flow questions the decompile garbles settled by the
+listing; no diff. Not established: `reject_concept`'s full predicate (`update_visibility` also sets 0 when the
+table is empty, read as three locals not named here; ours reads the other's `agree` alone), the seat's
+`flags & 1` in `is_neutral`, the wording of the refusals, and the window's wiring (keys, clicks to [`Click`], the
+lines drawn), which waits on item 5324's landing.
 
 ## 53. Reserved for the next item on the client track
 

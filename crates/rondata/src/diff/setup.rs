@@ -68,6 +68,32 @@ pub struct Built {
     pub staged: Option<Staging>,
 }
 
+impl Built {
+    /// A bare simulation with no log behind it: every map back into a
+    /// dump empty, no staged script. What a test that pumps orders into a
+    /// hand-built fixture stands its [`crate::input::Stream`] on (items
+    /// 5326 and 5329).
+    pub fn bare(sim: Sim) -> Self {
+        Built {
+            gaia_reseat_skip: None,
+            correction_audit: None,
+            sim,
+            units: vec![],
+            builds: vec![],
+            region_map: vec![],
+            notes: vec![],
+            frame_seeds: vec![],
+            rng_frames: vec![],
+            frame_guys: Default::default(),
+            frame_sites: vec![],
+            type_index: vec![],
+            unit_type_names: Vec::new(),
+            unit_tree: vec![],
+            staged: None,
+        }
+    }
+}
+
 /// [`Built::staged`]: the script, the tables its `add` lines read, and what
 /// it has done so far.
 #[derive(Clone, Debug)]
