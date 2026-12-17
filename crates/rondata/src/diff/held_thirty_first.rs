@@ -1573,21 +1573,19 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `rares_collected[0]`); units 23,583 -> 23,961, guys 23,591 ->
         // 23,961, builds 23,618 -> 23,961, groups 23,591 -> 23,965, ammo
         // 23,605 -> 23,964, deaths 23,687 -> 23,995, cities 23,666 ->
-        // 23,999, world 23,591 -> 23,634.
+        // 23,999, world 23,591 -> 23,634. Item 5327 (§175): step 6's walk
+        // admits an object by `is_map_unit` (the open bit), so the open boat
+        // still fishes on 23,591 and who 2's `rares_collected[0]` stays 2.
+        // First parting 23,591 -> 23,634 (world, who 2's `seen`); leaders
+        // 23,591 -> 23,751; units, guys, builds, groups, ammo, deaths and
+        // cities whole to 24,001.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                23961, 23961, 24001, 23964, 23995, 23965, 23961, 23591, 23999, 24001, 24001, 23634,
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 23751, 24001, 24001, 24001, 23634,
             ],
             first: &[
-                ("units", (23961, Some(816943343), 264014770)),
-                ("builds", (23961, Some(2237792688), 1960051224)),
-                ("ammo", (23964, Some(945641461), 1213356133)),
-                ("deaths", (23995, Some(2265389816), 3976665912)),
-                ("groups", (23965, Some(3009191709), 2309201692)),
-                ("guys", (23961, Some(1853126660), 1632860144)),
-                ("leaders", (23591, Some(2895008670), 856379989)),
-                ("cities", (23999, Some(3765308179), 1170737857)),
+                ("leaders", (23751, Some(2355650564), 3919274012)),
                 ("world", (23634, Some(1458247120), 3703903936)),
             ],
             over: None,
