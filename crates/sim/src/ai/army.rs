@@ -549,7 +549,7 @@ impl Sim {
         {
             eprintln!(
                 "P5323 f{} add_unit 2/{slot} unit {} group {:?}\n{}",
-                self.frame, self.units[u].index, self.units[u].group,
+                self.frame, self.units[u].index, self.units[u].group_ptr,
                 std::backtrace::Backtrace::force_capture()
             );
         }
