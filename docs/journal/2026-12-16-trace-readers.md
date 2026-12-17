@@ -73,3 +73,39 @@ report tests passed with the opt-in cases enabled (`calls-tests.log`).
 Both new checks failed on temporary faults, popping on a mismatched
 return and printing the output byte as argument 7 (`stack-red.log`,
 `out-red.log`).
+
+## README.md
+
+Replace the Pieces table with a task index. Put command details beside
+their use, keep the old headings, and use Python for the non-executable
+reader scripts. Words 4,438 → 3,798, longest table row 1,255 → 204
+characters. The old import count was 14. `kernel32.def` lists 23
+decorated names, so the guide points to the file. The `when` example
+counts draws. The existing birth examples explain why a unit count
+requires a dump.
+
+`python3 "$D/guide_check.py"` matched all seven top-level sections,
+51 distinct item and run references, 349 distinct single-line inline
+code spans from the old guide, and the record and flag inventory.
+Ten links resolved. Ten example commands exited 0 with paths set to a
+temporary cut of run1542b (`guide-final.log`). Four frame filters had
+no records in that cut. The separate full CLI comparison above tests
+nonempty output. The first inventory flagged four references whose
+capitalization had changed. The final guide uses the old spellings.
+
+Reading only for the launch workflow, based on `docs/ORACLE.md` (opening
+and “The click-free lanes are a pool”), `golden_capture.sh`,
+`winelaunch.sh` and `waitrun.sh`. Replaced the obsolete CrossOver recipe.
+The staging test `test_a_cover_window_is_staged_on_its_own_line` passed
+on temporary files (`staging.log`). No live launch or score relies on
+this reading. No blind review claimed.
+
+## Review after this batch
+
+- `ranges.py` has identical handlers for parts 1 and 2 in `hook_sets`.
+  Compare full, interrupted and reordered sets before combining them.
+  Its index sorts aliases by name and tolerates bad addresses, unlike
+  the report reader. Keep those semantics separate.
+- `dumptime.py` repeats the same frame and site lookup for inclusive
+  and exclusive records. Compare JSON and text, including a missing
+  half, before sharing that lookup.
