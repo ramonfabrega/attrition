@@ -1177,7 +1177,6 @@ impl AudioEngine {
     /// `GroupData::find_leader@0070ccb0`), falling back to the global order
     /// acknowledgment key when the order targets a building, UI command, or a
     /// unit type with no voice entry.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn on_order_in(&mut self, order: &Order, sim: &sim::Sim) {
         let mut active_group: Option<(i8, Vec<i16>)> = None;
         for cmd in &order.2 {
@@ -1925,14 +1924,9 @@ mod tests {
         //    sound bank; fall back to a synthetic bank when RON_INSTALL is absent.
         if let Some(mut d) = crate::driven::Driver::game() {
             let bank = SoundBank::load(&d.app.args.install);
-            let want_order = bank
-                .resolve_key("FOLLOW_ACK")
-                .expect("install has FOLLOW_ACK");
             let want_rally = bank
                 .resolve_key("RALLY_POINT")
                 .expect("install has RALLY_POINT");
-            d.app.audio = AudioEngine::with_bank_and_bin(bank, fix.player.clone());
-            assert!(d.app.audio.is_some(), "audio engine opened");
 
             // Select a player-0 unit and right-click open ground to mint MoveTo.
             let scene = d.app.world.runner.scene(Some(0));
@@ -1940,18 +1934,37 @@ mod tests {
                 .units
                 .iter()
                 .find(|u| u.owner == 0 && u.health > 0)
-                .map(|u| u.id)
                 .expect("slot 0 has a live unit");
-            d.app.input.selection = vec![unit];
+            let want_orders: Vec<String> = unit
+                .ty
+                .map(|ty| {
+                    bank.unit_sound_tags(ty, SoundTypeCat::MoveAck)
+                        .iter()
+                        .filter_map(|t| bank.resolve_tag(t))
+                        .map(|p| p.to_string_lossy().to_string())
+                        .collect()
+                })
+                .filter(|v: &Vec<String>| !v.is_empty())
+                .unwrap_or_else(|| {
+                    vec![
+                        bank.resolve_key("FOLLOW_ACK")
+                            .expect("install has FOLLOW_ACK")
+                            .to_string_lossy()
+                            .to_string(),
+                    ]
+                });
+            d.app.audio = AudioEngine::with_bank_and_bin(bank, fix.player.clone());
+            assert!(d.app.audio.is_some(), "audio engine opened");
+
+            d.app.input.selection = vec![unit.id];
             d.app.input.building = false;
             d.click(crate::MouseButton::Right, 960, 540);
             let lines = fix.wait_lines(1, Duration::from_secs(3));
             assert!(
                 lines
                     .iter()
-                    .any(|l| l.ends_with(&want_order.to_string_lossy().to_string())),
-                "MoveTo order did not invoke player with {} (got {lines:?})",
-                want_order.display()
+                    .any(|l| want_orders.iter().any(|w| l.ends_with(w))),
+                "MoveTo order did not invoke player with one of {want_orders:?} (got {lines:?})"
             );
 
             // Select player-0 city and right-click open ground to mint GatherPoint.
