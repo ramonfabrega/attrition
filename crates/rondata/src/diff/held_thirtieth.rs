@@ -1403,13 +1403,31 @@ pub(crate) const THIRTIETH_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2493: row 11
-    None, // run2494: row 31
-    None, // run2495: row 51
-    None, // run2496: row 71
-    None, // run2497: row 91
-    None, // run2498: row 111
-    None, // run2499: row 131
-    None, // run2500: row 151
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2494: row 31
+    None,
+    // run2495: row 51
+    None,
+    // run2496: row 71
+    None,
+    // run2497: row 91
+    None,
+    // run2498: row 111
+    None,
+    // run2499: row 131
+    None,
+    // run2500: row 151
     None,
 ];
 
