@@ -617,6 +617,54 @@ fn a_decoy_scholar_is_not_the_economy_s_gatherer() {
     );
 }
 
+/// **U's order counts the scholars inside and the known units queued**
+/// (item 5313, `docs/CLIENT_INPUT.md` §45): `count_queue(2, 0)` plus
+/// `num_gatherers(0, 0)`. A queued scholar whose type the owner does not
+/// know, a tech and a `DISBAND` entry are not counted; a decoy inside is.
+#[test]
+fn a_university_s_cycle_weight_is_its_queued_units_and_scholars() {
+    let mut sim = world_sim();
+    let t = install(&mut sim);
+    build(&mut sim, 0, t.village, 32, 32);
+    let uni = build(&mut sim, 0, t.university, 40, 32);
+    assert_eq!(sim.university_cycle_weight(uni), 0);
+    for decoy in [false, true] {
+        let s = spawn(&mut sim, 0, t.scholar, tile_pos(44, 32));
+        sim.units[s].decoy = decoy;
+        sim.buildings[uni].garrison.push(s);
+        sim.units[s].on_map = false;
+        sim.units[s].inside = Some(uni);
+    }
+    assert_eq!(sim.university_cycle_weight(uni), 2, "both inside");
+    let known = sim.tables.tech_tree.types.len();
+    sim.tables.unit_types[t.scholar].tree = Some(known);
+    let item = |ty, tech, disband| crate::cities::production::Item {
+        ty,
+        tech,
+        disband,
+        ..Default::default()
+    };
+    sim.buildings[uni].queue.items = vec![
+        item(t.scholar, None, false),
+        item(t.scholar, None, false),
+        item(t.scholar, Some(known), false),
+        item(t.scholar, None, true),
+    ];
+    assert_eq!(
+        sim.university_cycle_weight(uni),
+        2,
+        "a unit the owner does not know is not counted"
+    );
+    let bits = &mut sim.tech[0].tech;
+    bits.resize(known + 1, false);
+    bits[known] = true;
+    assert_eq!(
+        sim.university_cycle_weight(uni),
+        4,
+        "two known scholars queued; the tech and the disband are not units"
+    );
+}
+
 #[test]
 fn a_scholar_in_a_university_gathers_knowledge_at_the_leader_s_level() {
     // `num_gatherers` counts a *garrisoned* scholar, and the rate is

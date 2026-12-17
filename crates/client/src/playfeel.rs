@@ -849,12 +849,12 @@ pub fn visible_same_type(
 /// (`KeyMap::keymap_options`), in the order of [`crate::play::keys::CYCLE_ENTRIES`]:
 /// the city (`_CYCLE_VILLAGE`, 414), the Library (435), the Market (436),
 /// the Barracks (427), the Stable (428), the Siege Factory (430), the Dock
-/// (432), the Airbase (447), the Silo (520) and the Senate (438). Each but
-/// the Senate has a ctrl twin (option 116) and a shift twin (option 109)
-/// keyed with the plain entry as its `dependent`; the Senate's ctrl twin is
-/// option 101 again. The University's (`U`, 420) is not here: its walk is
-/// `Options::do_cycle_university@0071ede0`'s, which orders by scholars.
-pub const CYCLE_KEYS: [(char, i32, i32); 10] = [
+/// (432), the Airbase (447), the Silo (520), the Senate (438) and the
+/// University (420, item 5313). Each but the Senate has a ctrl twin (option
+/// 116) and a shift twin (option 109) keyed with the plain entry as its
+/// `dependent`; the Senate's ctrl twin is option 101 again. The
+/// University's walk is [`cycle_university`]'s, not [`cycle_buildtype`]'s.
+pub const CYCLE_KEYS: [(char, i32, i32); 11] = [
     ('c', 0x43, 0x19e),
     ('l', 0x4c, 0x1b3),
     ('n', 0x4e, 0x1b4),
@@ -865,7 +865,12 @@ pub const CYCLE_KEYS: [(char, i32, i32); 10] = [
     ('i', 0x49, 0x1bf),
     ('x', 0x58, 0x208),
     ('[', 0xdb, 0x1b6),
+    ('u', 0x55, UNIVERSITY),
 ];
+
+/// The University's TypeIndex, `0x1a4`: `do_cycle_buildtype@0071f440`
+/// hands this type to `do_cycle_university@0071ede0` before anything else.
+pub const UNIVERSITY: i32 = 0x1a4;
 
 /// The cycle's options: the plain press (101), the ctrl twin (116,
 /// `_NOZOOM`) and the shift twin (109, `_ALL`).
@@ -971,6 +976,71 @@ pub fn cycle_buildtype(
     let b = walk.first()?;
     let look = (mode == CycleMode::NextAndLook).then_some((b.pos.x as f32, b.pos.y as f32));
     Some((vec![b.id], look))
+}
+
+/// **`Options::do_cycle_university@0071ede0`** (item 5313,
+/// `docs/CLIENT_INPUT.md` §45): U's walk. It takes `player`'s own
+/// Universities finished and alive (`is_active_build`) that stand in a city
+/// (`BuildData +0x72 ≥ 0`); vslot `+0x180`, `WallData::is_neutralized`,
+/// answers no for every one. `Every` clears the selection and adds them in
+/// index order from [`sim::BUILD_BASE`], cut at the group's cap. Otherwise
+/// none clears the selection; else they are sorted by `weight`
+/// ([`sim::Sim::university_cycle_weight`], the fewest first) by the
+/// original's own exchange sort, which is not stable, and the press takes
+/// the one after the selection's leader in that order, wrapping, or the
+/// first when the leader is not among them.
+pub fn cycle_university(
+    scene: &Scene,
+    player: sim::Player,
+    selection: &[ObjId],
+    building: bool,
+    mode: CycleMode,
+    weight: impl Fn(ObjId) -> i32,
+) -> Cycled {
+    let finished = |b: &&sim::observe::BuildingScene| b.owner == player && b.active && b.health > 0;
+    let leader = selection
+        .first()
+        .filter(|id| building && id.who == player)
+        .filter(|id| {
+            scene
+                .buildings
+                .iter()
+                .filter(finished)
+                .any(|b| b.id == **id)
+        })
+        .copied();
+    let mut walk: Vec<&sim::observe::BuildingScene> = scene
+        .buildings
+        .iter()
+        .filter(finished)
+        .filter(|b| b.university && b.in_city)
+        .collect();
+    walk.sort_by_key(|b| b.id.o);
+    if mode == CycleMode::Every {
+        let mut every: Vec<ObjId> = walk.iter().map(|b| b.id).collect();
+        every.truncate(crate::input::SELECT_CAP);
+        return (every, None);
+    }
+    if walk.is_empty() {
+        return (Vec::new(), None);
+    }
+    let mut list: Vec<(&sim::observe::BuildingScene, i32)> =
+        walk.into_iter().map(|b| (b, weight(b.id))).collect();
+    // `0x71f100` to `0x71f1d0`: each slot against every later one, the two
+    // exchanged when the earlier weighs more.
+    for i in 0..list.len() {
+        for j in i + 1..list.len() {
+            if list[i].1 > list[j].1 {
+                list.swap(i, j);
+            }
+        }
+    }
+    let at = leader
+        .and_then(|l| list.iter().position(|(b, _)| b.id == l))
+        .map_or(0, |p| if p + 1 < list.len() { p + 1 } else { 0 });
+    let b = list[at].0;
+    let look = (mode == CycleMode::NextAndLook).then_some((b.pos.x as f32, b.pos.y as f32));
+    (vec![b.id], look)
 }
 
 /// **Home, `KEYMAP_OPTION_ALL_CURRENT`** (220, option 120;
@@ -1834,7 +1904,7 @@ mod tests {
     /// selects the city, not the first building, and its second press puts
     /// the camera on it.
     #[test]
-    fn a_busy_citizen_is_skipped_and_home_finds_the_city() {
+    fn a_busy_citizen_is_skipped_and_c_finds_the_city() {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
         let busy = sim.add_unit(sim::Unit::new(0, 5, sim::Pos::new(50, 50), 100));
         sim.units[busy].ty = Some(0);
@@ -1883,6 +1953,62 @@ mod tests {
         }
         scene.buildings[1].village = true;
         scene
+    }
+
+    /// **U walks as `Options::do_cycle_university@0071ede0` does** (item
+    /// 5313, `docs/CLIENT_INPUT.md` §45): the fewest-weighted University
+    /// first, by the original's exchange sort (weights 1, 1, 0 by index
+    /// order as 0, 1, 1 reversed: 2002, 2001, 2000, where a stable sort
+    /// gives 2002, 2000, 2001); after the leader in that order, wrapping;
+    /// the first when the leader is no University; one outside a city, or
+    /// unfinished, not walked; `Every` in index order; and none clears.
+    #[test]
+    fn the_university_cycle_walks_as_the_original_s() {
+        let mut bare = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        for x in [10, 200, 400, 600] {
+            bare.add_building(0, sim::Pos::new(x, 10), 0);
+        }
+        let mut scene = bare.observe(None);
+        scene.buildings.sort_by_key(|b| b.id.o);
+        for b in &mut scene.buildings {
+            (b.health, b.active, b.university, b.in_city) = (1, true, true, true);
+        }
+        let ids: Vec<ObjId> = scene.buildings.iter().map(|b| b.id).collect();
+        let (a, b, c, barracks) = (ids[0], ids[1], ids[2], ids[3]);
+        assert_eq!((a.o, b.o, c.o, barracks.o), (2000, 2001, 2002, 2003));
+        scene.buildings[3].university = false;
+        let weights = [1, 1, 0, 9];
+        let weight = |id: ObjId| weights[(id.o - 2000) as usize];
+        let next = |scene: &Scene, sel: &[ObjId], mode| {
+            cycle_university(scene, 0, sel, true, mode, weight)
+        };
+        assert_eq!(next(&scene, &[], CycleMode::Next), (vec![c], None));
+        assert_eq!(next(&scene, &[c], CycleMode::Next).0, vec![b], "not stable");
+        assert_eq!(next(&scene, &[b], CycleMode::Next).0, vec![a]);
+        assert_eq!(next(&scene, &[a], CycleMode::Next).0, vec![c], "wraps");
+        assert_eq!(next(&scene, &[barracks], CycleMode::Next).0, vec![c]);
+        assert_eq!(
+            next(&scene, &[a], CycleMode::NextAndLook),
+            (vec![c], Some((400.0, 10.0))),
+            "the second press looks"
+        );
+        assert_eq!(
+            next(&scene, &[b], CycleMode::Every),
+            (vec![a, b, c], None),
+            "every one, in index order"
+        );
+        // Out of a city, or unfinished: not walked.
+        scene.buildings[2].in_city = false;
+        assert_eq!(next(&scene, &[], CycleMode::Next).0, vec![a]);
+        scene.buildings[0].active = false;
+        assert_eq!(next(&scene, &[], CycleMode::Next).0, vec![b]);
+        scene.buildings[1].owner = 1;
+        assert_eq!(
+            next(&scene, &[barracks], CycleMode::Next),
+            (vec![], None),
+            "no University clears the selection"
+        );
+        assert_eq!(CYCLE_KEYS[10], ('u', 0x55, UNIVERSITY));
     }
 
     /// **The building cycles walk as `Options::do_cycle_buildtype@0071f440`
