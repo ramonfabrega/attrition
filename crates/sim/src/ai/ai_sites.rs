@@ -1045,13 +1045,31 @@ impl Sim {
         };
 
         let mut want = false;
+        let probe = std::env::var("RON_PROBE_5290").is_ok() && who == 7 && (12400..=12700).contains(&self.frame);
+        if probe {
+            let c = &self.ai.ai[w].census;
+            eprintln!(
+                "P5290 f{} found_cities total={} limit={} avail={} free={} gath={} capped={} maxhuman={} diff={} head={:?}",
+                self.frame, self.total_cities(who), self.city_limit(who), self.type_available(who, village_t),
+                c.free_peasants, c.gatherers, self.human_capped(who), self.max_human_cities(), self.ai_difficulty(),
+                self.ai.ai[w].make_list.list[0]
+            );
+            for i in 0..SITE_SLOTS {
+                let st = self.ai.ai[w].sites[i];
+                eprintln!("P5290   site {i} wx={} wy={} val={} reg={} rank={}", st.wx, st.wy, st.val, st.reg, st.rank);
+            }
+        }
         if self.total_cities(who) < self.city_limit(who)
             && self.type_available(who, village_t)
             && (self.ai.ai[w].census.free_peasants != 0 || self.ai.ai[w].census.gatherers != 0)
             && !self.human_capped(who)
         {
             for i in 0..SITE_SLOTS {
-                want |= self.offer_site(who, village, village_t, i);
+                let r = self.offer_site(who, village, village_t, i);
+                if probe {
+                    eprintln!("P5290   offer {i} -> {r} head={:?}", self.ai.ai[w].make_list.list[0]);
+                }
+                want |= r;
             }
         }
 
