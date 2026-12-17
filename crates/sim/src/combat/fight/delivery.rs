@@ -1930,24 +1930,6 @@ impl Sim {
                 }
             }
         }
-        if std::env::var_os("RON_PROBE_5289").is_some() && self.frame >= 7370 && self.frame <= 7380 {
-            let u = &self.units[i];
-            let src = match pose {
-                Some(CasualtyPose::Hit(HitSource::Round(Some(p)), a)) => format!(
-                    "round shooter {:?} launch ({}, {}) landing ({}, {}) gpiece {} cur {} total {} bearing {} hit_angle {}",
-                    p.shooter, p.launch.x, p.launch.y, p.landing.x, p.landing.y, p.gpiece, p.cur_time, p.total_time, p.bearing().0, a.0
-                ),
-                Some(CasualtyPose::Hit(HitSource::Direct, a)) => format!("direct {}", a.0),
-                Some(CasualtyPose::Hit(HitSource::Round(None), a)) => format!("round none {}", a.0),
-                Some(CasualtyPose::Unarmed) => "unarmed".into(),
-                None => "none".into(),
-            };
-            eprintln!(
-                "PROBE5289 frame {} close {}/{} ty {:?} dtype {} turn {} fig0 pos ({}, {}) angle {} unit facing {} :: {}",
-                self.frame, u.owner, u.index, u.ty, dtype, turn, figures.place[0].pos.x, figures.place[0].pos.y,
-                figures.place[0].angle.0, u.movement.facing.0, src
-            );
-        }
         let impact =
             pose.and_then(|pose| pose.apply(&mut figures.place[..n], turn, &self.roster.art));
         let n_records = usize::from(figures.n);
