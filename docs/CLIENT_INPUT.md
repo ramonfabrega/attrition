@@ -6030,7 +6030,7 @@ by name (the addresses are the export's index):
 | peace check, alliance check | `IFaceDiploNeg::on_check_clicked` | `treaty(whom, t)`, `t` 1 or 2; −1 when `dip[whom].treaty == t` already (the listing: each arm compares `+0x6934` and returns after its issue) |
 | treaty spot 0, 1, 2 | `IFaceDiploNeg::on_spot_left_click` | `treaty(whom, −1 / 1 / 2)` unless that is the ask already, then nothing |
 | attack check on `whose` | `on_check_clicked`'s third arm | `propose_attack(whom, whose, dip[whom].attacks[whose] == 0)` |
-| give a good | `IFaceDiploNeg::on_button_clicked` | 100, 500 with shift, the stock (`bucket[good]`, unmasked by `^ 0x8221`) with alt; then `LeaderOut::issue_tribute` clamps to `bucket[good] − dip[whom].offers[good]`, and to 0 when that or the amount is negative; an order of 0 is still minted |
+| give a good | `IFaceDiploNeg::on_button_clicked` | 100, 500 with shift, the stock (`bucket[good]`, read through the record's mask) with alt; then `LeaderOut::issue_tribute` clamps to `bucket[good] − dip[whom].offers[good]`, and to 0 when that or the amount is negative; an order of 0 is still minted |
 | demand a good | the same | 100, 500 with shift, **1000 with alt** (unclamped) |
 | accept | the same, then `LeaderOut::issue_accept` | `accept(whom)`; **`reject(whom)` when `dip[whom].agree == 1`** (the console's own commitment withdrawn) |
 | reject | the same | `reject(whom)` when `reject_concept` is 1 or 2, else `clear_all(whom)` (the listing at `008044dd`: each arm returns after its issue) |
