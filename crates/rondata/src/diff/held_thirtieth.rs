@@ -1416,13 +1416,69 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         moved: None,
     }),
     // run2494: row 31
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(12135),
+        found: super::held_out::Score {
+            states: 12136,
+            agreed: [
+                5786, 5786, 12136, 5786, 5805, 5810, 5786, 5785, 5786, 7054, 6019, 5786,
+            ],
+            first: &[
+                ("units", (5786, Some(1517280215), 240971170)),
+                ("builds", (5786, Some(1790320106), 2114142472)),
+                ("ammo", (5786, Some(1122826431), 3546609607)),
+                ("deaths", (5805, Some(574309738), 3527168822)),
+                ("groups", (5803, Some(2095240236), 1261032300)),
+                ("guys", (5786, Some(789959794), 2426065725)),
+                ("leaders", (5785, Some(2829843072), 1388509030)),
+                ("cities", (5786, Some(2572179483), 1746360344)),
+                ("items", (5938, Some(784541433), 876816129)),
+                ("goods", (6019, Some(865445315), 496346555)),
+                ("world", (5786, Some(3352122827), 2690015678)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2495: row 51
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2496: row 71
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(9067),
+        found: super::held_out::Score {
+            states: 9068,
+            agreed: [
+                9068, 9068, 9068, 9068, 9068, 9068, 9068, 9068, 9068, 9068, 9068, 9068,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2497: row 91
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(9222),
+        found: super::held_out::Score {
+            states: 9223,
+            agreed: [
+                9223, 9223, 9223, 9223, 9223, 9223, 9223, 9223, 9223, 9223, 9223, 9223,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2498: row 111
     None,
     // run2499: row 131
