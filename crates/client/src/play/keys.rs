@@ -28,7 +28,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (16, 416);
+pub const ORIGINAL_KEYS: (usize, usize) = (21, 416);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -44,8 +44,13 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// Pause key's toggle), `_ZOOM_IN` and `_ZOOM_OUT` on PageDown and PageUp
 /// (a step of the camera), and `_CYCLE_PEASANT` on `.` (the next idle
 /// Citizen after the one selected, by index, wrapping, the camera on it:
-/// `Options::do_cycle_unittype@0071f8a0`'s walk with shift and ctrl up).
-pub const WINDOW_ENTRIES: [(usize, i32); 9] = [
+/// `Options::do_cycle_unittype@0071f8a0`'s walk with shift and ctrl up);
+/// and, item 5299, `_FASTER` on `=` and `_FASTER2` on the keypad's `+`,
+/// `_SLOWER` on `-` and `_SLOWER2` on the keypad's `-` (a `speed_up` or
+/// `speed_down` order, the speed as `CommandPackage::process_speed_up`
+/// clamps it), and `_ALL_CURRENT` on Home (every one of the selection's
+/// types, `Options::do_all_current@00721190`).
+pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
     (107, 0x1b),
     (89, 0x13),
     (96, 0x0d),
@@ -55,19 +60,22 @@ pub const WINDOW_ENTRIES: [(usize, i32); 9] = [
     (141, 0x22),
     (142, 0x21),
     (255, 0xbe),
+    (93, 0xbb),
+    (94, 0x6b),
+    (91, 0xbd),
+    (92, 0x6d),
+    (220, 0x24),
 ];
 
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
 /// train and build keys (`docs/CLIENT_INPUT.md` §8: `a`, `s` and `b` are
-/// ours, and `c` and `f` beside them), F3 for the pause, `+`, `-` and the
-/// arrows for the camera, Home for the capital, Space for the viewer's
-/// play and `~` for the console. Two of them (`a`, `f`) are also the
+/// ours, and `c` and `f` beside them), F3 for the pause, the arrows for
+/// the camera, Space for the viewer's play and `~` for the console. Two of them (`a`, `f`) are also the
 /// original's on an entry scoped to a selection kind the client answers as
-/// the original does. Q is no longer ours (item 5298): it quits nothing.
-pub const OURS: [i32; 13] = [
-    0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0xbb, 0xbd, 0x25, 0x27, 0x24, 0x20, 0xc0,
-];
+/// the original does. Q is no longer ours (item 5298): it quits nothing;
+/// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`.
+pub const OURS: [i32; 10] = [0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
 
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital, and
 /// [`DELETE`] the Delete key's `0x2e`.

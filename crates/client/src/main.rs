@@ -1444,12 +1444,14 @@ impl App {
                 | NamedKey::ArrowUp
                 | NamedKey::ArrowDown,
             ) => {}
+            // `=` and `-` (and the keypad's `+` and `-`) are the original's
+            // speed keys, `KEYMAP_OPTION_FASTER`/`_FASTER2` (93, 94) and
+            // `_SLOWER`/`_SLOWER2` (91, 92): an order each (item 5299,
+            // parked 5298a). The zoom keeps PageDown, PageUp and the wheel.
             Key::Character(c) if c.as_str() == "+" || c.as_str() == "=" => {
-                playfeel::CameraFeel::zoom_lines(&mut self.camera, 1.0);
+                self.input(input::Event::SpeedUp)
             }
-            Key::Character(c) if c.as_str() == "-" => {
-                playfeel::CameraFeel::zoom_lines(&mut self.camera, -1.0);
-            }
+            Key::Character(c) if c.as_str() == "-" => self.input(input::Event::SpeedDown),
             // `.` cycles through idle citizens and centres the camera on them.
             Key::Character(c) if c.as_str() == "." => {
                 if let Some((obj, pos)) = playfeel::next_idle_citizen(
@@ -1466,16 +1468,30 @@ impl App {
                     }
                 }
             }
-            // `Home` jumps the camera to the player's capital / first city.
+            // Home is `KEYMAP_OPTION_ALL_CURRENT` (220, option 120):
+            // `Options::do_all_current@00721190` selects every one of the
+            // player's own on the map of a type the selection holds (item
+            // 5299, parked 5298b). The camera does not move. On an empty
+            // selection, where the original's selects nothing, ours takes
+            // the camera to the capital (`docs/PLAY.md` P19).
             Key::Named(NamedKey::Home) => {
                 let scene = self.world.runner.scene(Some(self.input.player));
-                if let Some((cx, cy)) = playfeel::capital_pos(&scene, self.input.player) {
-                    self.camera.loc_x = cx;
-                    self.camera.loc_y = cy;
-                    if let Some(ext) = self.map_extent() {
-                        playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                if self.input.selection.is_empty() {
+                    if let Some((cx, cy)) = playfeel::capital_pos(&scene, self.input.player) {
+                        self.camera.loc_x = cx;
+                        self.camera.loc_y = cy;
+                        if let Some(ext) = self.map_extent() {
+                            playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+                        }
                     }
+                    return;
                 }
+                self.input.selection = playfeel::all_current(
+                    &scene,
+                    self.input.player,
+                    &self.input.selection,
+                    self.input.building,
+                );
             }
             // The console (item 4283, `docs/CLIENT_INPUT.md` §28): ours,
             // the `~` key, as the original's `StartConsole` console.
@@ -1589,6 +1605,22 @@ impl App {
             }
             println!("ORDER {order:?}");
             self.world.runner.issue(&order);
+            // A solo game processes its speed commands the turn they are
+            // issued, as it does the pause (item 5299): `process_speed_*`
+            // clamps the speed and `speed_set` moves the clock's frame
+            // time.
+            for cmd in &order.2 {
+                let speed = match cmd {
+                    rondata::commands::Command::SpeedUp => pace::speed_up(self.world.speed),
+                    rondata::commands::Command::SpeedDown => pace::speed_down(self.world.speed),
+                    _ => continue,
+                };
+                if speed != self.world.speed {
+                    self.world.speed = speed;
+                    self.clock.set_speed(speed);
+                    println!("SPEED {speed}");
+                }
+            }
         }
     }
 

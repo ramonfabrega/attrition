@@ -26,6 +26,29 @@ pub const TIMINGS: [u32; 5] = [200, 125, 67, 50, 1];
 /// `gs_game_speed`: the speed when nothing names one.
 pub const NORMAL: u8 = 2;
 
+/// Fast: `CommandPackage::process_speed_up@009461a0` raises the speed only
+/// while it is below this, so a live game's `+` never reaches Hyper Fast
+/// (`TurnControl::speed_up@00956910`'s 4 is a playback's).
+pub const FASTEST_LIVE: u8 = 3;
+
+/// The speed after a `speed_up` command is processed
+/// (`process_speed_up`): one faster, below [`FASTEST_LIVE`]; else as it
+/// was. A lobby's Hyper Fast stays Hyper Fast.
+pub fn speed_up(speed: u8) -> u8 {
+    if speed < FASTEST_LIVE {
+        speed + 1
+    } else {
+        speed
+    }
+}
+
+/// The speed after a `speed_down` command is processed
+/// (`CommandPackage::process_speed_down@00946290`): one slower, never
+/// below Very Slow.
+pub fn speed_down(speed: u8) -> u8 {
+    speed.saturating_sub(1)
+}
+
 /// How far past due the clock may fall before it rebases rather than
 /// catching up (`check_new_frame_solo`'s `target_frame_time + 2000`).
 pub const STALL_MS: u64 = 2000;
@@ -64,6 +87,21 @@ impl PlayClock {
     pub fn rebase(&mut self, now: u64) {
         self.base = now;
         self.counter = 1;
+    }
+
+    /// `TurnControl::set_new_target_time@009563d0`, which `speed_set`
+    /// calls: a new frame time leaves the frames already counted where
+    /// they fell (the base moves past them and the count starts again),
+    /// so the next frame is due one new frame time after the last one.
+    pub fn set_speed(&mut self, speed: u8) {
+        let Some(&target) = TIMINGS.get(usize::from(speed)) else {
+            return;
+        };
+        if target != self.target {
+            self.base += self.counter.saturating_sub(1) * u64::from(self.target);
+            self.counter = 1;
+            self.target = target;
+        }
     }
 
     /// `check_new_frame_solo`'s answer at `now`: whether a frame is due,
@@ -252,5 +290,27 @@ mod tests {
         let option = |k: u32| pe.i32s(0x00ae_7770 + 4 * k, 1).map(|v| v[0] as i16);
         assert_eq!(option(107), Some(crate::input::OPTION_CANCEL as i16));
         assert_eq!(option(86), Some(89));
+    }
+
+    /// **The speed keys' clamp and the clock's new frame time** (item
+    /// 5299): `process_speed_up` stops at Fast and leaves a lobby's Hyper
+    /// Fast alone, `process_speed_down` stops at Very Slow, and
+    /// `set_new_target_time` keeps the frames already counted: a clock at
+    /// Normal that has stepped ten frames, moved to Fast, steps its next
+    /// one 50 ms after the tenth.
+    #[test]
+    fn a_speed_change_clamps_and_keeps_the_frames_counted() {
+        let ups: Vec<u8> = (0..5).map(speed_up).collect();
+        assert_eq!(ups, [1, 2, 3, 3, 4]);
+        let downs: Vec<u8> = (0..5).map(speed_down).collect();
+        assert_eq!(downs, [0, 0, 1, 2, 3]);
+        let mut clock = PlayClock::new(NORMAL, 0);
+        assert_eq!(clock.steps(670), 4);
+        while clock.due(670) {}
+        // Ten frames counted: the tenth was due at 670.
+        clock.set_speed(3);
+        assert_eq!(clock.target, 50);
+        assert!(!clock.due(719), "a frame due before 720");
+        assert!(clock.due(720), "no frame due at 720");
     }
 }
