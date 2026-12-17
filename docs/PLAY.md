@@ -65,7 +65,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_home_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | open | |
-| P21 | The original's keys do here what they do there | O | open, 10 of 416 | `the_original_s_keys_are_answered_k_of_m` |
+| P21 | The original's keys do here what they do there: 10 of 416 answered (`the_original_s_keys_are_answered_k_of_m`) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over | O | open | |
 | P23 | A button's help is the original's text | O | open | |
 | P24 | A unit answers an order in its own voice, and a fight is heard | O | open | |
