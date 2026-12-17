@@ -1481,14 +1481,20 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 11965 -> 23224, builds, ammo, deaths, guys, leaders, cities,
         // items, goods and world whole; the first parting 11965 -> 15845
         // (groups).
+        // Item 5331 (`docs/RECGAME.md` §178): a closed army's emptied group
+        // defers to another army's seat on its index stamped at or after it.
+        // Who 5's army 4, unlinked on index 4 since 12004, closes on 15844
+        // after army 0's push cleared record 324 on 15840; ours seated army
+        // 4's state (stamp 12004, `order_num` 51), theirs keeps the clear.
+        // Groups 23224 -> 23232; the first parting 15845 -> 19684 (groups).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                23759, 24001, 24001, 24001, 24001, 23224, 24001, 24001, 24001, 24001, 24001, 24001,
+                23759, 24001, 24001, 24001, 24001, 23232, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
             first: &[
                 ("units", (20382, Some(2213676018), 563875674)),
-                ("groups", (15845, Some(1560680827), 2613123558)),
+                ("groups", (19684, Some(3587154216), 634887482)),
             ],
             over: None,
         }),
