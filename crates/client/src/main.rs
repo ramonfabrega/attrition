@@ -480,6 +480,10 @@ fn build_live(
         let screen = (size.0 as i32, size.1 as i32);
         let mut p = overlay::Painter::new(screen);
         let scene = world.runner.scene(None);
+        // What stands on a figure stands on it as drawn (`docs/PLAY.md`
+        // P9): the rings and the rally lines read the drawn scene; the
+        // ghost and the tooltip, which answer the sim, the scene itself.
+        let drawn = world.as_drawn(scene.clone());
         let m = camera.to_screen_matrix();
         let project = |x: i32, y: i32, z: i32| {
             let a = render::camera::world_to_screen(&m, &pinned_screen(), x, y, z, Some(screen));
@@ -502,7 +506,7 @@ fn build_live(
         hud::paint(
             &mut p,
             input,
-            &scene,
+            &drawn,
             Some(world.runner.sim()),
             &world.names,
             screen,
@@ -534,6 +538,7 @@ fn build_live(
                 &input.selection,
                 input.player,
                 world.runner.sim(),
+                &drawn,
                 &terrain,
                 &project,
             );

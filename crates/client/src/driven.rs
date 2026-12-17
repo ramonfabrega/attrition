@@ -575,3 +575,191 @@ fn q_and_start_do_what_the_original_s_keys_do() {
         "ctrl Q answered did not leave the game for the page"
     );
 }
+
+/// Slot 0's live, typed units on the opening screen, each with the pixel
+/// its point projects to, inside the playfield's margins.
+fn own_on_screen(d: &Driver) -> Vec<(sim::observe::ObjId, (i32, i32))> {
+    let scene = d.app.world.runner.scene(Some(0));
+    let m = d.app.camera.to_screen_matrix();
+    let size = d.app.size().unwrap();
+    scene
+        .units
+        .iter()
+        .filter(|u| u.owner == 0 && u.health > 0 && u.ty.is_some())
+        .filter_map(|u| {
+            let a = render::camera::world_to_screen(
+                &m,
+                &pinned_screen(),
+                u.pos.x,
+                u.pos.y,
+                u.z,
+                Some(size),
+            );
+            (!a.off_screen).then_some((u.id, (a.x, a.y)))
+        })
+        .filter(|(_, (x, y))| (100..size.0 - 100).contains(x) && (100..size.1 - 300).contains(y))
+        .collect()
+}
+
+/// **P8**: a gather point set on a unit is drawn to the unit. Slot 0's
+/// City selected, a right press on one of its own units mints the
+/// action-3 point `(o, who)`; once the sim holds it, the rally line ends at
+/// the unit and the order's ping stands on the unit, not at the world
+/// point `(o, who)`.
+#[test]
+fn a_gather_point_on_a_unit_is_drawn_to_the_unit() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let city = d
+        .app
+        .world
+        .runner
+        .scene(Some(0))
+        .buildings
+        .iter()
+        .find(|b| b.owner == 0 && b.city)
+        .expect("slot 0 has a City")
+        .id;
+    let mut named = None;
+    for (u, (x, y)) in own_on_screen(&d) {
+        d.app.input.selection = vec![city];
+        d.app.input.building = true;
+        let pings = d.app.order_pings.len();
+        d.click(MouseButton::Right, x, y);
+        if d.app.order_pings.len() > pings {
+            let at = d.app.bare.unwrap().ms;
+            d.tick(at + 1);
+            d.tick(at + 1_000);
+            let sim = d.app.world.runner.sim();
+            let b = sim.building_by_o(city.who, city.o).unwrap();
+            if sim.buildings[b]
+                .gather
+                .last()
+                .is_some_and(|p| p.action == 3 && p.pos.y == i32::from(u.who))
+            {
+                named = Some((u, d.app.order_pings.len() - 1));
+                break;
+            }
+        }
+    }
+    let (_, ping) = named.expect("no unit on the opening screen took an action-3 gather point");
+    let sim = d.app.world.runner.sim();
+    let b = sim.building_by_o(city.who, city.o).unwrap();
+    let p = *sim.buildings[b].gather.last().unwrap();
+    let target = sim::observe::ObjId {
+        who: p.pos.y as u8,
+        o: p.pos.x as i16,
+    };
+    let scene = d.app.world.as_drawn(d.app.world.runner.scene(None));
+    let terrain = d.app.world.runner.terrain();
+    let unit = scene
+        .units
+        .iter()
+        .find(|u| u.id == target)
+        .expect("the point's unit is in the scene");
+    let lines = playfeel::rally_lines(&[city], 0, sim, &scene, &terrain);
+    assert_eq!(lines.len(), 1, "the selected City draws one rally line");
+    assert_eq!(
+        lines[0].last().copied().flatten(),
+        Some((unit.pos.x, unit.pos.y, unit.z)),
+        "the line to the point (o {}, who {}) does not end at its unit {target:?}",
+        p.pos.x,
+        p.pos.y
+    );
+    // The ping was taken at the press, on the scene of that frame: on the
+    // unit's place then, never the world point `(o, who)`.
+    let ping = d.app.order_pings[ping];
+    assert!(
+        (ping.x, ping.y) != (p.pos.x, p.pos.y),
+        "the ping stands at the world point (o, who) = ({}, {})",
+        p.pos.x,
+        p.pos.y
+    );
+    let d2 = i64::from(ping.x - unit.pos.x).pow(2) + i64::from(ping.y - unit.pos.y).pow(2);
+    assert!(
+        d2 <= 1_536 * 1_536,
+        "the ping ({}, {}) is not at the unit ({}, {})",
+        ping.x,
+        ping.y,
+        unit.pos.x,
+        unit.pos.y
+    );
+}
+
+/// **P9**: a ring stands on the figure as drawn between ticks. A unit
+/// sent across the map, the window's ticks stepped until a present falls
+/// between two frames with the unit's figure drawn short of its point:
+/// each ring of the selection is centred on the figure `draw_list` draws,
+/// not on the frame's own point. The buildings, whose bars and plates
+/// stand on them, are drawn at the scene's own points.
+#[test]
+fn a_ring_stands_on_the_figure_as_drawn() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, (x, y)) = *own_on_screen(&d)
+        .first()
+        .expect("a unit of slot 0 on the opening screen");
+    d.click(MouseButton::Left, x, y);
+    assert_eq!(
+        d.app.input.selection,
+        [u],
+        "a press at its pixel selects it"
+    );
+    let size = d.app.size().unwrap();
+    let (gx, gy) = if x < size.0 / 2 {
+        (size.0 - 150, y)
+    } else {
+        (150, y)
+    };
+    d.click(MouseButton::Right, gx, gy);
+    let mut ms = d.app.bare.unwrap().ms;
+    for _ in 0..400 {
+        ms += 23;
+        d.tick(ms);
+        let world::Blend::Fraction(a) = d.app.world.blend else {
+            continue;
+        };
+        if a == 0 || a >= 1000 {
+            continue;
+        }
+        let scene = d.app.world.runner.scene(None);
+        let (figures, buildings, _) = d.app.world.draw_list(&d.app.camera, &pinned_screen(), size);
+        let mine: Vec<_> = figures
+            .iter()
+            .filter(|f| (f.who, f.o) == (u.who, u.o))
+            .collect();
+        let unit = scene.units.iter().find(|v| v.id == u).unwrap();
+        let behind = mine
+            .iter()
+            .zip(&unit.figures)
+            .any(|(f, g)| (f.x, f.y) != (g.pos.x, g.pos.y));
+        if !behind {
+            continue;
+        }
+        let names = &d.app.world.names;
+        let r = names.rings.get(unit.ty.unwrap()).copied().unwrap_or(0);
+        assert!(r > 0, "the unit's type draws no ring");
+        let rings = hud::rings(&d.app.input, &d.app.world.as_drawn(scene.clone()), names);
+        assert_eq!(rings.len(), mine.len(), "one ring a figure");
+        for (ring, f) in rings.iter().zip(&mine) {
+            // A ring's first point is its centre plus the radius along x.
+            assert_eq!(
+                ring.points[0],
+                (f.x + r, f.y, f.z),
+                "at alpha {a}, a ring stands off its figure as drawn at ({}, {}, {})",
+                f.x,
+                f.y,
+                f.z
+            );
+        }
+        assert_eq!(
+            buildings,
+            d.app.world.placed_buildings(),
+            "a building is drawn off the point its bar and plate stand on"
+        );
+        return;
+    }
+    panic!("no present in 400 ticks drew the moving unit between two frames");
+}

@@ -3194,16 +3194,10 @@ impl World {
             .collect()
     }
 
-    /// This frame's figures and buildings as the observer sees them: the
-    /// placed input and the draw list.
-    pub fn draw_list(
-        &self,
-        camera: &render::Camera,
-        screen: &render::Screen,
-        size: (i32, i32),
-    ) -> (Vec<Placed>, Vec<PlacedBuilding>, Vec<Drawn>) {
-        let scene = self.runner.scene(None);
-        let mut figures = placed(&scene);
+    /// **Each figure of `scene` at the point it is drawn**: placed, then
+    /// moved by [`Self::blend`], the figures [`Self::draw_list`] draws.
+    fn drawn_figures(&self, scene: &sim::observe::Scene) -> Vec<Placed> {
+        let mut figures = placed(scene);
         match self.blend {
             Blend::Current => {}
             Blend::Last => {
@@ -3221,6 +3215,43 @@ impl World {
                 crate::playfeel::blend_placed(&mut figures, &self.last, alpha);
             }
         }
+        figures
+    }
+
+    /// **The scene as drawn** (`docs/PLAY.md` P9, item 5296): each unit's
+    /// figures moved to the points [`Self::draw_list`] draws them at, so
+    /// what stands on a figure (its selection ring, a gather point's line)
+    /// stands on the figure as drawn between ticks rather than a tick
+    /// ahead of it. A unit's own point moves with its first figure (ours:
+    /// the scene keeps no last point for the unit itself). Buildings are
+    /// not blended, so their bars and plates need no move.
+    pub fn as_drawn(&self, mut scene: sim::observe::Scene) -> sim::observe::Scene {
+        let mut drawn = self.drawn_figures(&scene).into_iter();
+        for u in &mut scene.units {
+            for (k, f) in u.figures.iter_mut().enumerate() {
+                let Some(d) = drawn.next() else { return scene };
+                debug_assert_eq!((d.who, d.o, d.figure), (u.id.who, u.id.o, k as u16));
+                if k == 0 {
+                    u.pos.x += d.x - f.pos.x;
+                    u.pos.y += d.y - f.pos.y;
+                    u.z += d.z - f.z;
+                }
+                (f.pos.x, f.pos.y, f.z) = (d.x, d.y, d.z);
+            }
+        }
+        scene
+    }
+
+    /// This frame's figures and buildings as the observer sees them: the
+    /// placed input and the draw list.
+    pub fn draw_list(
+        &self,
+        camera: &render::Camera,
+        screen: &render::Screen,
+        size: (i32, i32),
+    ) -> (Vec<Placed>, Vec<PlacedBuilding>, Vec<Drawn>) {
+        let scene = self.runner.scene(None);
+        let figures = self.drawn_figures(&scene);
         let buildings = placed_buildings(&scene, &self.look, &self.tribes);
         let list = render::draw::draw_list(
             &figures,
