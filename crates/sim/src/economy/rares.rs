@@ -223,10 +223,14 @@ impl Sim {
         // `has_wonder(0x215)` again, inside `calc_rare`'s `else if ally` arm.
         let porcelain = self.wonders_held(who) & (1 << crate::tech::wonder::PORCELAIN_TOWER) != 0;
         let mut collected = vec![0; economy::RARES];
+        // `ObjectData::is_map_unit`: the slot's `flags & 1`
+        // (`SubObjectData::is_active`, [`Unit::open`]) and `is_on_map`,
+        // never hit points, so an open boat past its hits still fishes
+        // (item 5327, `docs/RECGAME.md` §175).
         let candidates: Vec<usize> = (0..self.units.len())
             .filter(|&u| {
                 let unit = &self.units[u];
-                unit.owner == who && unit.alive() && unit.on_map
+                unit.owner == who && unit.open() && unit.on_map
             })
             .collect();
         for u in candidates {

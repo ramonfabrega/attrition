@@ -1183,6 +1183,35 @@ fn an_open_slot_past_its_hits_is_processed_and_never_reused() {
     assert_ne!(got, Some(o), "the open boat's number is not reused");
 }
 
+/// **An open boat past its hits still fishes** (item 5327, `docs/RECGAME.md`
+/// §175): `Leader::calc_gather@006ceee0`'s step-6 walk admits an object by
+/// `ObjectData::is_map_unit`, which is `SubObjectData::is_active` (the slot's
+/// `flags & 1`) and `UnitData::is_on_map`, never hit points. Row 157's boat
+/// `2/98`, rescaled to 170 hits under 182 damage on 23,583, is still on its
+/// fish on 23,591, when the original's recompute keeps who 2's
+/// `rares_collected[0]` at 2 and ours dropped it to 1.
+#[test]
+fn an_open_boat_past_its_hits_still_fishes_its_rare() {
+    let (mut s, u) = sea_sim();
+    put_good_beside(&mut s, u, economy::FISH);
+    let who = s.units[u].owner;
+    s.units[u].max_health = 24;
+    s.units[u].health = 2;
+    s.calc_unit_stats(who);
+    assert!(
+        !s.units[u].alive() && s.units[u].open(),
+        "open past its hits"
+    );
+    let (rate, owned) = s.gather_rares(who);
+    assert_eq!(rate[Resource::Food.index()], 10 * RATE_SCALE, "it pays");
+    assert_eq!(owned, 1 << (economy::FISH - economy::BASE_RARE));
+    assert_eq!(
+        s.economy.holdings[who as usize].rares_collected[economy::FISH - economy::BASE_RARE],
+        1,
+        "and it is counted"
+    );
+}
+
 #[test]
 fn supply_upgrade_speed_counts_sparse_steps_and_refreshes_existing_units() {
     use crate::ai::ai_load::uflags2;
