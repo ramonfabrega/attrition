@@ -217,6 +217,7 @@ is append-only and amended in place, as it always was.
 - 191 standing — The pass of 2026-12-17, second: a run the queue names is a filed run (`queueledger.py`; three passes had filed none of nine takes, run2490 to run2492 and run2502 to run2508, and `brief.py` refused the next tranche's first notes on them); row 31 moved 8,840 → 10,947 on the merged tree and in no lane, its leaf one group record (run2508), and one booking gate of 78 since 2026-12-10 went red on a row's score pin, so no step is built for it; `neon/lab-1217` settled to `afdabad73` on the pass's own reading, its tier-1 table still in no file; Home on an empty selection is the original's, nothing, from the landing that answers the original's own key to the city; act 8's scan read 0 of 15 open rows dead; a lane waited 26.3 of 37.3 minutes a landing against 73.8 of 86.9
 - 192 standing — The pass of 2026-12-17, third: the four open rows taken and read against each other (runs 2517 to 2520), four leaves and four seats: row 57 one unit's speed (25 against 40), row 157 a Fishermen the original makes, row 37 one computer's march, row 111 an Assault Infantry the original holds; row 57 seats first on entry 162 §2 and the thirty-second waits until two rows or fewer stand open; `docs/CLIENT_INPUT.md` has a stub pool after two conflicts in four landings; a take's section is one call of `tools/runs_section.py`, after a lane's shell loop read as blocked to a person; Ramon's words: saving from the menu (P25) takes the client's second seat, a save being the recording so far, and Neon is restarted for about two runs, sound first; seven landings at 5.14 USD a landing, a lane waiting 31.7 of 43.7 minutes, no booking gate red.
 - 193 standing — The pass of 2026-12-17, fourth: Neon's `neon/sound-1220` and `neon/lab-1220` settled on one Opus reader each and the guards on the merged tree, nothing blocking; the sound reader's two misreadings, read at the address, are play rows P27 and P28, Neon's by Ramon's word, `Play:` 23 of 28; P21's M is 403 (5320a: thirteen entries no key and no button reaches); `print_ranges` names a lone range by its call site (5314a); diplomacy takes the client's second seat ahead of the keys; a tranche stops at the backstop of twenty, the seventh landing having been one opener's arithmetic copied by four.
+- 194 standing — Ramon, 2026-12-17: the tranche runs to Fable's 99 % and the pass is held here; the day's line and Fable's 90 % set aside for it.
 
 ## 1. Fidelity before divergence
 
@@ -23695,3 +23696,14 @@ bullet and §6 are his words. The tables are in
   of its on any tree the pass could find; the Wine page fault of item
   5288, which no take met; the four rows of the disk's inventory over
   budget, the same four.
+
+## 194. The tranche runs to Fable's 99 %, and the pass is held here (2026-12-17, Ramon)
+
+**Ramon's word, on the `commander` row at about 17:45 −05:00**: the tranche
+continues to Fable's 99 %, since a reset of the window is expected that
+night; the aim is to finish the tranche, with no rush, and the final pass
+is run here. **Ruled**: the day's line of entry 134 §1 and Fable's 90 % of
+entry 142 are set aside for this tranche on his word; the driver refills
+seats under the backstop of twenty and the queue's supply, and the pass
+that follows the drain starts at or under Fable's 99 %. The week read 84 %
+and Fable's 96 % at the word.
