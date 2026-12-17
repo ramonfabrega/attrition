@@ -1391,9 +1391,12 @@ pub struct Input {
     /// Return runs a console word instead of sending a chat.
     pub console: bool,
     /// Whether the menu is open (item 4696, §40): Escape with nothing
-    /// selected opens it, as `KEYMAP_OPTION_MENU` does, and Escape again
-    /// closes it. Ours is a notice; Q quits, open or not.
+    /// selected opens it, as `KEYMAP_OPTION_MENU` does, and so does F10,
+    /// that entry's own key (item 5298); Escape again closes it.
     pub menu: bool,
+    /// Whether ctrl Q's question stands (`KEYMAP_OPTION_QUIT`, item 5298,
+    /// `docs/PLAY.md` P6): Enter leaves the game, Escape stays.
+    pub quitting: bool,
     /// The player's profile prefs the frame-0 `leader_options` is made of
     /// (item 4289, `docs/CLIENT_INPUT.md` §26.1): the fresh profile's, and
     /// no control changes them (DECISIONS 136 §4).

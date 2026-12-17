@@ -33,8 +33,9 @@
 //! given (item 4527, the fifth battery's seats and team).
 //!
 //! `--still` draws one frame off-screen and writes it; otherwise a window
-//! opens (arrows pan, `+`/`-` zoom, space plays at the lobby's speed, Escape
-//! cancels or opens the menu, `Q` quits), and
+//! opens (arrows pan, `+`/`-` and PageDown/PageUp zoom, space plays at the
+//! lobby's speed, Escape cancels or opens the menu, F10 opens it, ctrl Q
+//! asks to leave the game; the original's keys, `docs/PLAY.md` P6), and
 //! `--frames N` quits after N presented frames. `--headless` draws the
 //! `--frames N` frames off-screen with no window, each waited on, and is
 //! the session the clock's ceilings bound (`render::clock`, item 4161). `--silhouette` scores the
@@ -1249,6 +1250,32 @@ impl App {
         }
     }
 
+    /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
+    /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
+    /// never replaced by the next Start's, and that Start opens a new world
+    /// even on the same choices.
+    fn return_to_lobby(&mut self) {
+        self.input.menu = false;
+        self.playing = false;
+        let note = self.close_recording();
+        if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install) {
+            let page = match &self.opened {
+                Some(choices) => lobby::Page::on(choices.clone(), roster),
+                None => lobby::Page::new(roster).unwrap_or_else(|_| {
+                    lobby::Page::on(
+                        rondata::lobby::Choices::blank(),
+                        rondata::lobby::Roster::read(&self.args.install).expect("roster"),
+                    )
+                }),
+            };
+            self.page = Some(page);
+            if let Some(page) = &mut self.page {
+                page.note = note;
+            }
+        }
+        self.opened = None;
+    }
+
     /// A key on the lobby page: Escape quits, Enter on its last row starts
     /// the game from its choices; every other key is the page's.
     fn page_key(&mut self, key: &Key) {
@@ -1353,25 +1380,54 @@ impl App {
             if let Some(k) = hot {
                 return self.input(input::Event::Hotkey(k));
             }
+            // Ctrl Q is `KEYMAP_OPTION_QUIT` (106, option 88): the
+            // original asks (`Popup` 4) before `issue_quit` leaves the
+            // game (`Options::exec@007188c0`). Item 5298, P6.
+            if let Key::Character(c) = key
+                && c.eq_ignore_ascii_case("q")
+            {
+                self.input.menu = false;
+                self.input.quitting = true;
+                return;
+            }
+        }
+        // The question ctrl Q asked takes the keys until it is answered:
+        // Enter leaves the game for the page, Escape stays.
+        if self.input.quitting {
+            match key {
+                Key::Named(NamedKey::Enter) => {
+                    self.input.quitting = false;
+                    self.return_to_lobby();
+                }
+                Key::Named(NamedKey::Escape) => self.input.quitting = false,
+                _ => {}
+            }
+            return;
         }
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
             // order, not the viewer's Space; ours, Pause and F3.
             Key::Named(NamedKey::Pause | NamedKey::F3) => self.input(input::Event::Pause),
-            // Escape cancels, or opens the menu (item 4696, §40); Q quits.
+            // Escape cancels, or opens the menu (item 4696, §40). Q quits
+            // nothing: the original binds it to no quit, only to a
+            // selection's entries (`OPTION_INFINITE` on a building, item
+            // 4868); its quit is ctrl Q, above (item 5298, P6).
             Key::Named(NamedKey::Escape) => self.input(input::Event::Escape),
-            // Q is the keymap's `OPTION_INFINITE` for a building selection
-            // (item 4868); otherwise it quits from the menu, when paused/ended,
-            // or in viewer mode (avoiding accidental mid-battle quits).
-            Key::Character(c)
-                if c.as_str() == "q"
-                    && !self.input.building
-                    && (self.input.menu
-                        || !self.playing
-                        || self.world.runner.sim().game_over()) =>
-            {
-                self.quit = true
+            // F10 is `KEYMAP_OPTION_MENU` (86, option 89): the menu opens.
+            Key::Named(NamedKey::F10) => {
+                self.input.menu = true;
+            }
+            // P is `KEYMAP_OPTION_PAUSE2` (90): option 153, the Pause key's
+            // own `issue_toggle_pause`.
+            Key::Character(c) if c.as_str() == "p" => self.input(input::Event::Pause),
+            // PageDown and PageUp are `KEYMAP_OPTION_ZOOM_IN` (141) and
+            // `_ZOOM_OUT` (142): options 148 and 149, a step of the camera.
+            Key::Named(NamedKey::PageDown) => {
+                playfeel::CameraFeel::zoom_lines(&mut self.camera, 1.0);
+            }
+            Key::Named(NamedKey::PageUp) => {
+                playfeel::CameraFeel::zoom_lines(&mut self.camera, -1.0);
             }
             // Delete is the keymap's `OPTION_DISBAND` (item 4868).
             Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
@@ -1685,32 +1741,7 @@ impl App {
                         self.input.menu = false;
                         self.input(input::Event::Pause);
                     }
-                    playfeel::MenuAction::Lobby => {
-                        self.input.menu = false;
-                        self.playing = false;
-                        // The game ends here (`docs/PLAY.md` P3): its
-                        // recording is saved now, never replaced by the
-                        // next Start's, and that Start opens a new world
-                        // even on the same choices.
-                        let note = self.close_recording();
-                        if let Ok(roster) = rondata::lobby::Roster::read(&self.args.install) {
-                            let page = match &self.opened {
-                                Some(choices) => lobby::Page::on(choices.clone(), roster),
-                                None => lobby::Page::new(roster).unwrap_or_else(|_| {
-                                    lobby::Page::on(
-                                        rondata::lobby::Choices::blank(),
-                                        rondata::lobby::Roster::read(&self.args.install)
-                                            .expect("roster"),
-                                    )
-                                }),
-                            };
-                            self.page = Some(page);
-                            if let Some(page) = &mut self.page {
-                                page.note = note;
-                            }
-                        }
-                        self.opened = None;
-                    }
+                    playfeel::MenuAction::Lobby => self.return_to_lobby(),
                     playfeel::MenuAction::Quit => self.quit = true,
                 }
             }
