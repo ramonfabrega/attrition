@@ -5270,6 +5270,17 @@ seconds. The photograph's frame is 3279.
   game**: the page's Start sets the window playing whatever `--play` says, as a game the original starts
   runs from its first frame with no order to unpause it. P is `KEYMAP_OPTION_PAUSE2` (90), the Pause key's
   `issue_toggle_pause`; PageDown and PageUp are `_ZOOM_IN` and `_ZOOM_OUT` (141, 142).
+- **`=` and `-`, and the keypad's `+` and `-`, are the speed** (item 5299; `_FASTER`, `_FASTER2`, `_SLOWER`,
+  `_SLOWER2`, 93, 94, 91, 92). `TurnControl::issue_speed_up@00956bf0` and `_down@00956b90`, outside a playback,
+  add a one-byte `speed_up` (0x35) or `speed_down` (0x36) to the local package whatever the speed (`Input::event`'s
+  `SpeedUp`, `SpeedDown`). `CommandPackage::process_speed_up@009461a0` raises the speed only below Fast (3,
+  `pace::FASTEST_LIVE`), `process_speed_down@00946290` lowers it only above Very Slow, and
+  `TurnControl::set_new_target_time@009563d0` moves the base past the frames counted (`PlayClock::set_speed`).
+  The window applies the clamp when it issues the order. The zoom keeps PageDown, PageUp and the wheel.
+- **Home is `_ALL_CURRENT`** (220, option 120): `Options::do_all_current@00721190` selects every one of the
+  leader's own, active and on the map (`UnitData::is_on_map`), of a type the selection holds, in index order
+  (`playfeel::all_current`, cut at the group's cap). The camera stays. Held by
+  `driven::the_speed_keys_and_home_do_what_the_original_s_do`, whose saved file carries the four speed orders.
 
 **The row** (`pace::tests::a_minute_at_normal_steps_the_original_s_frames`, `PLAY_CLOCK` (895, 60000)): a 60 Hz
 window presenting at whole milliseconds for 60 s steps 895 frames at Normal (`60000 / 67`). A 144 Hz window steps
@@ -5301,6 +5312,10 @@ line (red with the arm's Escape clearing the selection).
   `draw_list` draws it at, and a unit's own point moved with its first figure. The ghost, the tooltip and every
   pick still read the frame's own scene (item 5296; `docs/PLAY.md` P8 and P9, the tests in `driven`).
 - `--headless` still steps once a drawn frame. It is a measurement of the frame, not a game.
+- Home on an empty selection takes the camera to the capital (`playfeel::capital_pos`, `docs/PLAY.md` P19), where
+  the original's `_ALL_CURRENT` selects nothing; the original's way to the city is `_CYCLE_VILLAGE` on C, still
+  ours. `speed_set`'s red message and `S_GAME_SPEED_CHANGE` are not drawn or played; the window prints `SPEED n`
+  (item 5299).
 
 ### 40.4 Confidence, and what is not established
 
@@ -5310,7 +5325,11 @@ line (red with the arm's Escape clearing the selection).
   row, which pins our clock to its own rule.
 - **Not established**: the `render_phase == 0` arm, in which `check_new_frame_solo` answers 1 without the time test.
   How the frame loop calls it between renders is not read.
-- **Not established**: the speed keys (`issue_speed_up`, `issue_speed_down`). Ours has none, and `+` and `-` zoom.
+- ~~**Not established**: the speed keys (`issue_speed_up`, `issue_speed_down`). Ours has none, and `+` and `-`
+  zoom.~~ Answered by item 5299, §40.2.
+- **Not established**: whether `do_all_current`'s pass over the three object lists matches a building to a unit
+  type of the same index; ours matches each kind to its own. The keypad's `3` and `9` (`_ZOOM_IN2`, `_ZOOM_OUT2`)
+  are not bound: the key arms see a keypad digit as a digit.
 - **Not established**: whether the original's `draw_unit_circles` and its picks read a guy's point blended by
   `graphic_percent` or the frame's own. Ours draws the rings at the blended point and picks at the frame's own,
   which can miss a moving figure by up to a tick's travel (item 5296, parked 5296a).

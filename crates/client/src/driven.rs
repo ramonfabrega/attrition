@@ -763,3 +763,96 @@ fn a_ring_stands_on_the_figure_as_drawn() {
     }
     panic!("no present in 400 ticks drew the moving unit between two frames");
 }
+
+/// **P21, item 5299**: `=` and `-` (and the keypad's `+` and `-`) are the
+/// original's speed keys, `KEYMAP_OPTION_FASTER` and `_SLOWER`, and Home is
+/// its `_ALL_CURRENT`. A speed key mints a `speed_up` or `speed_down`
+/// order whatever the speed, as `TurnControl::issue_speed_up` does; the
+/// speed moves as `CommandPackage::process_speed_up` clamps it, never past
+/// Fast in a live game, and the clock takes the new frame time. The zoom
+/// does not move. Home selects every one of the player's own of the
+/// selection's type and leaves the camera where it was. The saved file
+/// carries the four orders.
+#[test]
+fn the_speed_keys_and_home_do_what_the_original_s_do() {
+    let path = fresh_path("speed");
+    let Some(mut d) = Driver::page_with(&["--record", path.to_str().unwrap()]) else {
+        return;
+    };
+    d.start();
+    play_a_while(&mut d);
+    assert_eq!(
+        d.app.world.speed,
+        pace::NORMAL,
+        "the page's game is not at Normal"
+    );
+    let far = d.app.camera.parallel_distance;
+    let mut seen = Vec::new();
+    for key in ["=", "+", "+", "-"] {
+        d.key(ch(key));
+        seen.push(d.app.world.speed);
+        assert_eq!(
+            d.app.clock.target,
+            pace::TIMINGS[usize::from(d.app.world.speed)],
+            "{key}: the clock kept its frame time"
+        );
+    }
+    assert_eq!(seen, [3, 3, 3, 2], "the speed after = + + -");
+    assert_eq!(
+        d.app.camera.parallel_distance, far,
+        "a speed key moved the zoom"
+    );
+
+    let scene = d.app.world.runner.scene(Some(0));
+    let citizen = scene
+        .units
+        .iter()
+        .find(|u| u.owner == 0 && u.health > 0 && u.ty == Some(0))
+        .map(|u| u.id)
+        .expect("slot 0 has a Citizen");
+    let mut want: Vec<_> = scene
+        .units
+        .iter()
+        .filter(|u| u.owner == 0 && u.health > 0 && u.ty == Some(0))
+        .map(|u| u.id)
+        .collect();
+    want.sort();
+    assert!(want.len() > 1, "one Citizen alone tells Home nothing");
+    d.app.input.selection = vec![citizen];
+    d.app.input.building = false;
+    let (cx, cy) = (d.app.camera.loc_x, d.app.camera.loc_y);
+    d.key(named(NamedKey::Home));
+    assert_eq!(
+        d.app.input.selection, want,
+        "Home did not select every Citizen of slot 0"
+    );
+    assert_eq!(
+        (d.app.camera.loc_x, d.app.camera.loc_y),
+        (cx, cy),
+        "Home moved the camera"
+    );
+    d.app.input.selection.clear();
+    d.key(named(NamedKey::Home));
+    assert!(
+        d.app.input.selection.is_empty(),
+        "Home on no selection selected something"
+    );
+
+    d.open_menu();
+    let (x, y) = d.menu_button(playfeel::MenuAction::Lobby);
+    d.click(MouseButton::Left, x, y);
+    let rec = rondata::recgame::read(path.to_str().unwrap()).expect("the saved file reads");
+    let names: Vec<&str> = rec
+        .packages
+        .iter()
+        .flat_map(|p| rondata::commands::decode(&p.data).unwrap_or_default())
+        .map(|c| c.name())
+        .filter(|n| n.starts_with("speed"))
+        .collect();
+    assert_eq!(
+        names,
+        ["speed_up", "speed_up", "speed_up", "speed_down"],
+        "the file's speed orders"
+    );
+    let _ = std::fs::remove_file(&path);
+}

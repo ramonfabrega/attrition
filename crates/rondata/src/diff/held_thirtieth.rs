@@ -1438,7 +1438,33 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
             ],
             over: None,
         },
-        moved: None,
+        // Item 5301: 5785 (leaders) -> 8840 (builds). `City::count_gather_slots`
+        // writes `open[g] += max - num_gatherers` unclamped, so city 4's Mine
+        // (`gather_max` 3, four at work) reads −1 open and `create_buildings`'
+        // Smelter `nfilled` 4: who=1's `make_list` slot 3 on 5785 is type 425,
+        // val 38400 (16 · 2400) in both, where ours' clamp gave 21600 (9 · 2400)
+        // and never displaced the expired 23809 (`docs/RECGAME.md` §160);
+        // leaders 2829843072 → 1388509030 on 5785, theirs' sum.
+        moved: Some(super::held_out::Score {
+            states: 12136,
+            agreed: [
+                9508, 9277, 12136, 9510, 9519, 9514, 9509, 9514, 9526, 12038, 10393, 9509,
+            ],
+            first: &[
+                ("units", (9508, Some(122104268), 1132872241)),
+                ("builds", (8840, Some(1520098089), 999480057)),
+                ("ammo", (9510, Some(626904947), 2303905021)),
+                ("deaths", (9519, Some(1133192909), 1395005396)),
+                ("groups", (9514, Some(3283752981), 4264892583)),
+                ("guys", (9509, Some(204483188), 3639355301)),
+                ("leaders", (9514, Some(3007230436), 2783556070)),
+                ("cities", (9526, Some(840955719), 1396111177)),
+                ("items", (10922, Some(3044345769), 2709064867)),
+                ("goods", (9944, Some(1460775433), 2156046793)),
+                ("world", (9509, Some(3334461869), 3183991213)),
+            ],
+            over: None,
+        }),
     }),
     // run2495: row 51
     Some(super::held_out::FirstScore {
