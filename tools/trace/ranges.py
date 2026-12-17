@@ -53,6 +53,7 @@ LABELS = ["Units", "Builds", "Walls", "Ammo", "Deaths", "Groups", "Guys", "Leade
           "Goods", "World", "Rules", "scenario_data", "script_run_time"]
 SET = struct.Struct("<IiIIIIII16I")
 ENTRY = struct.Struct("<BBHIII")
+HOOK_RECORD = struct.Struct("<7Ii")
 PREFERRED_BASE = 0x400000
 
 
@@ -189,29 +190,26 @@ class Index:
 
 def hook_sets(path):
     """A rontrace.log's K_CSUM sets: `{(trace frame, ordinal): [16 words]}`."""
-    out, part = {}, {}
+    out = {}
+    words = []
     with open(path, "rb") as f:
-        f.read(32)
-        while True:
-            raw = f.read(32)
-            if len(raw) < 32:
+        f.read(HOOK_RECORD.size)  # header
+        while raw := f.read(HOOK_RECORD.size):
+            if len(raw) < HOOK_RECORD.size:
                 break
-            k, a, b, c, d, e, g, frame = struct.unpack("<8I", raw)
+            k, a, b, c, d, e, g, frame = HOOK_RECORD.unpack(raw)
             if k != 13:
                 continue
-            frame = frame - (1 << 32) if frame >= 1 << 31 else frame
-            p, o = a & 0xFF, a >> 8
-            if p == 0:
-                part = {"w": [c, d, e, g]}
-            elif p == 1:
-                part.setdefault("w", []).extend([b, c, d, e, g])
-            elif p == 2:
-                part.setdefault("w", []).extend([b, c, d, e, g])
-            elif p == 3:
-                w = part.get("w", []) + [b, c]
-                if len(w) == 16:
-                    out[(frame, o)] = w
-                part = {}
+            part, ordinal = a & 0xFF, a >> 8
+            if part == 0:
+                words = [c, d, e, g]
+            elif part in (1, 2):
+                words.extend((b, c, d, e, g))
+            elif part == 3:
+                words.extend((b, c))
+                if len(words) == 16:
+                    out[frame, ordinal] = words
+                words = []
     return out
 
 

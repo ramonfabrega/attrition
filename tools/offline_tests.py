@@ -33,6 +33,7 @@ SUITES = (
     'test_brief',
     'test_gates',
     'test_trace_report',
+    'test_trace_records',
     'test_recomp_snapshot',
     'test_gamelog_checks',
     'test_tracer_stamp',
