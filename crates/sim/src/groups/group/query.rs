@@ -821,23 +821,6 @@ impl Sim {
     }
 
     pub(crate) fn bump_order_num(&mut self, g: &Group) {
-        if std::env::var("RON_PROBE_5323").is_ok()
-            && (11900..=11970).contains(&self.frame)
-            && g.who == 2
-        {
-            let l: Vec<_> = g.list.iter().map(|&m| self.units[m].index).collect();
-            if l.contains(&62) {
-                eprintln!(
-                    "P5323 f{} bump who {} army {:?} pushed {:?} list {:?}\n{}",
-                    self.frame,
-                    g.who,
-                    g.army,
-                    g.pushed,
-                    l,
-                    std::backtrace::Backtrace::force_capture()
-                );
-            }
-        }
         if let Some(st) = self.gstate_mut(g) {
             st.order_num += 1;
         }

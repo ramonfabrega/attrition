@@ -246,16 +246,6 @@ impl Sim {
     /// with the fewest units (ties to the later slot), re-initialised.
     /// Never fails (audit B.59).
     pub fn init_army(&mut self, who: Player, city: Option<usize>) -> usize {
-        if std::env::var("RON_PROBE_5323").is_ok()
-            && (11905..=11912).contains(&self.frame)
-            && who == 2
-        {
-            eprintln!(
-                "P5323 f{} init_army 2\n{}",
-                self.frame,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let w = who as usize;
         let mut best = 0;
         let mut fewest = 9999;
@@ -543,16 +533,6 @@ impl Sim {
     /// counts move as the original's do, `num_units` by the list's change
     /// and `num_captains` by one.
     pub fn army_add_unit(&mut self, who: Player, slot: usize, u: usize) {
-        if std::env::var("RON_PROBE_5323").is_ok()
-            && (11905..=11912).contains(&self.frame)
-            && who == 2
-        {
-            eprintln!(
-                "P5323 f{} add_unit 2/{slot} unit {} group {:?}\n{}",
-                self.frame, self.units[u].index, self.units[u].group_ptr,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         if !self.units[u].alive() {
             return;
         }
@@ -1212,16 +1192,6 @@ impl Sim {
     /// `Armies::process_all`: every in-use, non-human leader's valid
     /// armies, the hurry bit consumed into the bypass.
     pub fn armies_process_all(&mut self) {
-        if std::env::var("RON_PROBE_5323").is_ok() && (11905..=11915).contains(&self.frame) {
-            for (slot, a) in self.ai.armies[2].valid() {
-                let us: Vec<_> = a.units.iter().map(|&u| self.units[u].index).collect();
-                eprintln!(
-                    "P5323 f{} army 2/{slot} status {:#x} target {:?} pos ({},{}) muster {:?} hurry {} ticks {} units {:?} pool {:?} unlinked {} names {:?} adopted {} num_units {}",
-                    self.frame, a.status, a.target, a.pos.x, a.pos.y, a.muster, a.hurry,
-                    a.ticks_on(self.frame), us, a.group.pool, a.group.unlinked, a.group.names, a.adopted, a.num_units
-                );
-            }
-        }
         for w in 0..self.territory.players.len() {
             if self.cities.nation[w].human {
                 continue;
@@ -1242,18 +1212,6 @@ impl Sim {
     /// `Army::process@006f93d0` (§5–§6): the walk of
     /// [`crate::ai::army::army_process_view::army_process`] over this army's slot.
     pub fn army_process(&mut self, who: Player, slot: usize, bypass: bool) {
-        if std::env::var("RON_PROBE_5323").is_ok()
-            && (11900..=11970).contains(&self.frame)
-            && who == 2
-        {
-            let a = &self.ai.armies[2].list[slot];
-            let us: Vec<_> = a.units.iter().map(|&u| self.units[u].index).collect();
-            eprintln!(
-                "P5323 f{} process 2/{slot} bypass {bypass} status {:#x} target {:?} pos ({},{}) muster {:?} hurry {} units {:?}\n{}",
-                self.frame, a.status, a.target, a.pos.x, a.pos.y, a.muster, a.hurry, us,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         crate::ai::army::army_process_view::army_process(
             &mut SimProcess { s: self, who, slot },
             bypass,
