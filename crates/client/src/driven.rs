@@ -547,6 +547,15 @@ fn q_and_start_do_what_the_original_s_keys_do() {
     assert!(!d.app.quit, "Q quit from the menu");
     d.key(named(NamedKey::Escape));
     assert!(!d.app.input.menu);
+    let far = d.app.camera.parallel_distance;
+    d.key(named(NamedKey::PageDown));
+    let near = d.app.camera.parallel_distance;
+    assert!(near < far, "PageDown did not zoom in: {far} to {near}");
+    d.key(named(NamedKey::PageUp));
+    assert!(
+        d.app.camera.parallel_distance > near,
+        "PageUp did not zoom out"
+    );
     d.key(ch("p"));
     assert!(d.app.input.paused, "P did not pause");
     d.key(ch("p"));
