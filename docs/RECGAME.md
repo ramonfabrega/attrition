@@ -15234,9 +15234,10 @@ number does not return that number.
 line. *One reading*: the other `alive()` readers inside `Unit::process`, such as `show_jam` and the figures'
 tail. They are unchanged, and no dump on disk separates them on an open slot past its hits.
 
-**What is not established.** What parts the leaders line on 23,591. It is who 2's economy (escrow, one rare's
+**What is not established.** ~~What parts the leaders line on 23,591.~~ The step-6 walk's admission, by the open bit (§175). ~~It is who 2's economy (escrow, one rare's
 count and the stock), and it is a candidate for the open boat's fishing through `Leader::calc_gather` step 6,
-whose walk this item did not read. Whether the deaths line's 23,995 is this boat's close.
+whose walk this item did not read.~~ ~~Whether the deaths line's 23,995 is this boat's close.~~ It agrees to
+24,001 under §175's build.
 
 ## 174. Reserved for the next item on the parity track
 
@@ -15245,12 +15246,50 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 175. Reserved for the next item on the parity track
+## 175. Parity held out, thirty-first: row 157 from 23,591, the open boat still fishes (item 5327)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157's first parting moves
+23,591 → 23,634**, onto the world line, which parted there before this item too. The leaders line moves
+23,591 → 23,751, and units, guys, builds, groups, ammo, deaths and cities agree to the game's end (24,001).
+
+**The value diff on 23,591.** `print_ranges … run2518/map-18 23580 23592 --rec leaders:2`, who 2's record.
+Both sides agree from 23,580 to 23,590, with `escrow` `[6, 5, 5, 48, 12, 0]` and `rares_collected[0]` 2 on
+23,590. On 23,591, `rares_collected[0]` (`+0x6d8`, Fish) is 1 in ours and 2 in theirs. Ours lost a count;
+theirs kept it. The escrow steps then differ: theirs `escrow[0]` (`+0x468`) 6 → 7, ours `escrow[2]` (`+0x470`)
+5 → 6. The encrypted stock is lower in ours by 160 or 240 per slot. These are all downstream of the one
+fisherman ours stopped counting.
+
+**The rule.** `Leader::calc_gather@006ceee0`'s step-6 walk (`:236`–`:267`) runs over the player's object
+list and admits an object by `ObjectData::is_map_unit@0046ffa0`. That is vslot `+0x8`,
+`SubObjectData::is_active@0046cda0` (`flags & 1`), and vslot `+0xbc`, `UnitData::is_on_map@0046ce30`
+(`inside_up >> 15`). Neither reads hit points. Ours admitted by `alive()` (hits > 0). §173's boat `2/98` holds
+the open bit at 170 hits under 182 damage, so the original's walk still reached it, through `do_gather`, on
+its fish. Ours skipped it. 23,591 is the first recompute of step 6 after the rescale on 23,583. Ours now
+admits by [`Unit::open`] (`economy/rares.rs`, `gather_rares`).
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| units | 23,961 | 24,001 |
+| guys | 23,961 | 24,001 |
+| builds | 23,961 | 24,001 |
+| groups | 23,965 | 24,001 |
+| ammo | 23,964 | 24,001 |
+| deaths | 23,995 | 24,001 |
+| cities | 23,999 | 24,001 |
+| leaders | 23,591 | 23,751 |
+| world | 23,634 | 23,634 |
+
+**Killer.** `an_open_boat_past_its_hits_still_fishes_its_rare` (`economy/rares/tests.rs`). A boat on a fish,
+rescaled to 24 hits at 2 health, is open past its hits. `gather_rares` pays it the fish's rate and counts it in
+`rares_collected`. Put back on `alive()` through `tools/mutate.py`, the test fails at `:1206`, exit 101.
+
+**Coverage.** *Diff-backed*: the walk's admission of the open boat on 23,591, by row 157's leaders line, and
+the seven lines it closes. *One reading*: `is_on_map` is ours' `on_map`, unchanged here.
+
+**What is not established.** The world line's parting on 23,634: who 2's `seen` bit (`0x04`) on a block of
+tiles (`seen` bytes from 22,681, `wcoord_seen` from 5,670) is set in theirs and clear in ours. It was there
+before this item. The leaders line's 23,751 is who 2's record again (bytes 2,356 to 3,806 of the range), not
+read here.
 
 ## 176. Reserved for the next item on the parity track
 
