@@ -14540,12 +14540,61 @@ strike a foreign building outside its land, so its side of the arm is
 unit-backed only. The Citizen's side is diff-backed by row 101's
 19,584.
 
-## 160. Reserved for the next item on the parity track
+## 160. Row 31 of the thirtieth from 5,785: a gatherer over its slots counts every worker as filled (item 5301)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`tools/make_list.py entries … run2504/map-7 5782 5786
+1`; run2504 is the ranges take from 5,781): 5,781 to 5,784 agree, and 5,785
+parts on one range, leaders record 1, `make_list` slot 3. Theirs `t 425`
+(`0x1a9`, the Smelter), `val 38400`, `escrow 1`, `city 4`, `cat 4`; ours `t
+−1`, `val 23809`, `escrow 0`, `city 1`, `cat 8`, the slot `make_stuff`'s
+expiry had left standing on 5,783. Slots 0 to 2 agree (419 at 540,900, 417
+at 304,600, 523 at 45,000), so both sides ran the same offers in the same
+order, and theirs alone listed a Smelter for city 4 high enough to take slot
+3 off the stale 23,809. Every other line parts a state later.
+
+**The writers, both sides** (`tools/make_list.py writers`). The original's:
+`MakeList::make_me` from `create_buildings`, `create_units`, `found_cities`,
+`research_techs` and `upgrade_units`; `MakeList::clear` from `production_ai`
+(twice), `found_cities` and `place_city_with_cost` (twice); `make_stuff`'s
+two `t = −1` stores (`:112`, `:254`); `make_this`'s `val` store (`:173`); and
+`Leader::close`'s pointer. Ours has one site for each: five `make_me` calls,
+`production_ai`'s two clears (`ai_drive.rs`), `found_cities`' one and
+`place_city_ai`'s two (`ai_sites.rs`), `expire` serving both expiry sites
+through its `from`, and `make_this`' `val /= 100`. No writer is missing, so
+the parting is in a value one of them is handed.
+
+**The value.** A probe on ours' `create_buildings` on 5,784 listed the
+Smelter for city 4 at 21,600 before `check_income`: the enhancer arm's
+`nfilled² · v` with `nfilled` 3 and `v` 2,400. Theirs is 38,400, which is
+16 · 2,400. City 4's metal chain reads `gather_max` 3 and `open` 0 in ours.
+
+**The rule.** `City::count_gather_slots@00737dc0` writes `param_2[g] +=
+gather_max − BuildData::num_gatherers(0, 0)` with no clamp. Ours wrote
+`(max − num_gatherers).max(0)`. The clamp came in with item 438's
+`num_gatherers` correction (`3c1580ea`) and cites nothing. The walk the
+sweep holds against the original under the emulator,
+`ai_types::gather_slots_walk` (item 3219), already said "unclamped, an `int`
+that may go negative". With four at work on three slots, `open` is −1 and
+`nfilled` is 3 − (−1) = 4.
+
+**The rule built**: `count_gather_slots` adds the difference unclamped
+(`crates/sim/src/ai/ai_types.rs`). `print_ranges … 5781 6035` reads **0
+ranges differ**. On 5,785 ours' slot 3 is `t 425`, `val 38400`, `city 4`,
+`cat 4`, theirs' whole record.
+
+**Score**: row 31 of the thirtieth moves **5,785 → 8,840**, on builds. Every
+other line agrees past 9,277.
+
+**Confidence**: diff-backed on 5,781 to 6,035 (run2504's ranges) and by
+the row's score to 8,840. **Not established**: that city 4's chain holds one
+Mine with four at work, rather than another sum to the same `open` −1. The
+value pins the sum, and no record names the gatherers. The other readers of
+`count_gather_slots` (the census's `reg_gather_slots` and `create_units`)
+take the same count and are held only by the battery scores.
+
+**Test**: `ai::ai_build::tests::a_gatherer_over_its_slots_counts_every_worker_as_filled`.
+It fails when the clamp is put back (`(3, 0)` against `(3, −1)`), and so
+does row 31's score test (back to 5,785).
 
 ## 161. Reserved for the next item on the parity track
 

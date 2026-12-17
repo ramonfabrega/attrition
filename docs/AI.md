@@ -6354,7 +6354,10 @@ That leaves `gfree`, which `City::count_gather_slots@00737dc0` writes as
 
     free[g] += gather_max − BuildData::num_gatherers(0, 0)
 
-and `num_gatherers@00630450` is **two counts, not one**:
+with **no clamp**: a building with more at work than its slots adds a
+negative, and this crate's `max(0)` (from item 438 to item 5301) was
+nobody's reading (`docs/RECGAME.md` §160). And `num_gatherers@00630450`
+is **two counts, not one**:
 
 - `count_inside(COUNT_TYPE, 0x32)` when the building `is(0x1a6)` — the
   **Oil Platform**, whose citizens sit inside. `0x1a5`, the Oil Well, is

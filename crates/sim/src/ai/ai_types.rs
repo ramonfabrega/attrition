@@ -234,7 +234,7 @@ impl Sim {
             // University's seated scholars never reduced its free slots, and
             // Great Lakes 9380 answered `k = 7` for both of the AI's cities
             // where the original answers 6 and 3. `docs/AI.md` §53.
-            open[g] += (max - self.num_gatherers(b, false, false)).max(0);
+            open[g] += max - self.num_gatherers(b, false, false);
             if g != 3 {
                 total += max;
             }
