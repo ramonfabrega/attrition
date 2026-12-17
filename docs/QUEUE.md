@@ -118,7 +118,7 @@ when its key holds a virtual key (§47.5). Next, the unit cycles (`do_cycle_unit
 
 ## Direct branch handoff
 
-`codex/client-fidelity` (Codex, from `f6bbf114a`, pending branch gate and steer review) corrects single-button drag classification and continuous scroll composition. [Inventory](CLIENT_FIDELITY.md) and [journal](journal/2026-12-17-client-fidelity.md). No lane or reserved number taken.
+`codex/client-fidelity` (Codex, from `f6bbf114a`, full branch gate exit 0 on `29cc682bb`, awaiting steer review) corrects single-button drag classification and continuous scroll composition. [Inventory](CLIENT_FIDELITY.md) and [journal](journal/2026-12-17-client-fidelity.md). No lane or reserved number taken.
 Client fidelity: 4 verified, 4 provisional, 9 divergent, 13 unverified, 6 missing
 
 `codex/tracer-hygiene` (Astra; named journals, no item number) starts from `189e63385`: eleven commits on the tracer and its readers, `tools/` and `docs/` only. `tracer.c`'s command spellings sit in one table beside their sizes ([parser](journal/2026-12-16-tracer-hygiene.md), 24,698 inputs matched against the old parser); `report.py`, `cut.py`, `ranges.py`, `dumptime.py` and `stamp.py` decode whole records ([readers](journal/2026-12-16-trace-readers.md), [records](journal/2026-12-16-trace-records.md)); two offline suites that shared the name `test_adler_solve` are two names, so both run (92 suites and 1,375 cases → 94 and 1,388).

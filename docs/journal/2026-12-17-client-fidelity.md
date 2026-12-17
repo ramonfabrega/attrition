@@ -64,6 +64,29 @@ then passed. The play inventory, malformed-row controls and executable timings
 checks passed, as did `zsh tools/guard.sh --built` (exit 0, 3042 debug simulation
 tests plus the guards). Full required-fixture validation pending at this checkpoint.
 
+## Branch validation
+
+Both runs used the same command on a clean committed tree, with separate logs
+under `~/Library/Caches/attrition/gates/`.
+
+```sh
+python3 tools/release_gate.py "$HOME/code/fun/attrition/game" --test-threads 4 --require-fixtures
+```
+
+- `ed106c2de`, `gate-7c72-client-fidelity.log`, exit 1. Clippy rejected the
+  inventory test's manual counter. The gate stopped at step 3 before release.
+- `29cc682bb`, `gate-7c72-client-fidelity-b.log`, exit 0. The only change
+  was to zip the rows with a one-based sequence. All nine steps ran, including
+  the 3042 debug simulation tests, 95 merge checks and full release suite.
+  The client binary had 406 passing tests and one ignored. Both the inventory
+  and the installed-image comparison ran. The audit counted 274426 fixture
+  requests and zero missing fixtures.
+
+The clock first exited 101 under load (p99 of 32.702 and 43.645 ms in the two
+sessions). The gate's automatic isolated retry passed the same 22 ms ceiling.
+No floors or ceilings changed. This verdict covers the direct branch. Review
+and the integration owner's gate are still owed.
+
 ## For the next steer
 
 - Review the isolated instruction boundaries, synthetic state and profile inputs.
