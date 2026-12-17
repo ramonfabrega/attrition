@@ -217,14 +217,15 @@ fn the_negotiated_script_s_effects_on_our_walk() {
 
 /// The negotiated file's playback (`docs/RUNS.md` run2523): `(take, trace,
 /// frames agreeing, frames walked, records, parted)`. Pinned before run2523
-/// was read, from our walk: whole to the take's end, its 61 record frames
-/// none parted.
+/// was read, from our walk: whole to the take's end, none of its records
+/// parted. Pinned 61 records, it read 60: the window `0 61` prints frames
+/// 1 to 60, frame 0 having no block.
 const NEGOTIATED_WALKED: &[(&str, &str, i64, i64, usize, usize)] = &[(
     "gamelog-run2523-greatlakes-playback-of-negotiated-1000.txt",
     "rontrace-run2523.log",
     1000,
     1000,
-    61,
+    60,
     0,
 )];
 
@@ -238,11 +239,12 @@ const NEGOTIATE_FUNCTIONS: [(u32, &str); 4] = [
     (0x006d_1780, "Leader::action_offer"),
 ];
 
-/// run2523's first entry into each of [`NEGOTIATE_FUNCTIONS`], in
-/// sim-frames, pinned before it was read: all four on 5, the tick that
-/// consumes [`NEGOTIATE_FRAME`]'s package (a sale on 6714 entered its arm
-/// on 6713, run1604).
-const NEGOTIATE_ENTRIES: [Option<i64>; 4] = [Some(5); 4];
+/// run2523's first entry into each of [`NEGOTIATE_FUNCTIONS`], in the
+/// trace's sim-frames: all four on 4, the trace's number for the tick that
+/// consumes [`NEGOTIATE_FRAME`]'s package. Pinned 5 before it was read, it
+/// read 4: the convention run1604 already showed (a sale on 6714 entered
+/// its arm on 6713), mis-copied into the pin.
+const NEGOTIATE_ENTRIES: [Option<i64>; 4] = [Some(4); 4];
 
 /// **The original plays the negotiated file, and each order's effect is
 /// equal on both sides** (item 5336, `docs/PLAY.md` P26): the built start
@@ -286,6 +288,10 @@ fn the_original_s_playback_of_the_negotiated_file_is_ours() {
     assert_eq!(walked, NEGOTIATED_WALKED, "the walked table");
     assert_eq!(entries, NEGOTIATE_ENTRIES, "the orders' functions");
     assert_eq!(theirs, negotiated_effects(), "the original's effects");
+    // Each order's effect equal on both sides, our walk taken now rather
+    // than through the pin.
+    let ours = effects_ours(&script, &READ_AT);
+    assert_eq!(theirs, ours, "the two sides' records");
     // Made to fail: without the two orders the records stay cleared, so an
     // original that ignored them would part here.
     let without = effects_ours(&[], &READ_AT);
