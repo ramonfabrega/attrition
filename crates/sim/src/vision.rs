@@ -617,8 +617,14 @@ impl Sim {
     /// Returns how many fog cells this player saw for the first time, which
     /// is the count of `reveal_fog` calls the original would make; nothing
     /// reads it but the tests.
+    ///
+    /// **An open slot past its hits still sees** (item 5330, `docs/RECGAME.md`
+    /// §177): neither `Object::update_seen@00651b80` nor the resync's unit
+    /// arm (`GameDaemon::update_all_seen@00732840`, vslots `+0x8`
+    /// `SubObjectData::is_active` and `+0xbc` `UnitData::is_on_map`) reads
+    /// hit points, so the gate is [`crate::Unit::open`], not `alive()`.
     pub fn update_seen(&mut self, u: usize, ring_pass: bool) -> usize {
-        if !self.world.has_fog() || !self.units[u].on_map || !self.units[u].alive() {
+        if !self.world.has_fog() || !self.units[u].on_map || !self.units[u].open() {
             return 0;
         }
         let who = self.units[u].owner;
@@ -734,7 +740,8 @@ impl Sim {
     ///
     /// Each unit's whole disc relights its `visible` cells first
     /// ([`Sim::update_seen`]). The original's unit arm relights only what
-    /// passes vslots `+0x8` and `+0xbc`. The clear takes `seen3` and the
+    /// passes vslots `+0x8` and `+0xbc`: the open bit and `is_on_map`, never
+    /// the hits, so an open slot past its hits is relit (§177). The clear takes `seen3` and the
     /// cell twin `+0x168` with `seen` ([`World::clear_seen`](crate::world::World::clear_seen)).
     ///
     /// **The buildings' arm has two branches** (item 1446, `docs/VISION.md`
