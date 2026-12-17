@@ -32,7 +32,7 @@ Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 232 of 232 whole · held out 224 of 224 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth · 224 of 224 whole · lines 1706 of 2688 as found, 2688 now · reach 68 % of states as found, 100 % now
-Parity held out, twenty-ninth: 5 of 8 whole · 8 taken · lines 64 of 96 as found, 64 now · first partings whole 12003 whole 7377 whole 12628 whole whole as found, whole 12003 whole 7377 whole 12628 whole whole now · reach 82 % of states as found, 82 % now · reach in the first 6,001 states 100 % as found, 100 % now
+Parity held out, twenty-ninth: 5 of 8 whole · 8 taken · lines 64 of 96 as found, 65 now · first partings whole 12003 whole 7377 whole 12628 whole whole as found, whole 12003 whole 7377 whole 19584 whole whole now · reach 82 % of states as found, 86 % now · reach in the first 6,001 states 100 % as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3744
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -61,26 +61,25 @@ goods 8,738; ours is over on 9,905 against the original's close on 10,189. The l
 record 14, `first_frame..unit_crew`, bytes 37 and 38, ours `0x00 0x91`, theirs `0x80 0x90`. It names the two fields with both
 sides' values and builds the term. Its count is row 61's first parting.
 
-5290. **Parity held out, twenty-ninth: row 101 from 12,628** (a rules item, scoped; the second seat; RECGAME §155; run2487 the
-score's take, run2492 the ranges from 12,624). As found: units, builds, guys, leaders, cities and world part together on 12,628
-(units ours 2405457314, theirs 2653170002; builds 1622530572, 4221088120), ammo on 12,629, groups 12,655. 139 ranges on that
-state, 91 of them units', 39 builds': ours holds a building record the original does not (builds record 2032, `founder` on),
-leader 7's record differs in five bytes, and a city reads 13 gatherers against 14; four guys' `end_time` and `cur_anim` part
-beside them. It opens on which side's leader 7 placed a building on that tick, with both sides' values.
-
-5291. **Parity held out, twenty-ninth: row 21 from 12,003** (a rules item, scoped; unseated, the first parity seat that frees;
+5291. **Parity held out, twenty-ninth: row 21 from 12,003** (a rules item, scoped; the second seat, freed by 5290;
 RECGAME §156; run2483 the score's take, run2491 the ranges from 11,999). As found: units, groups, guys and world part on 12,003
 (units ours 791130661, theirs 1581955872; groups 2846087864, 303487700), ammo on 12,004, builds 12,011. 32 ranges, 28 of them
 units': the human's units 580 to 582 (type 82) read `order.type` 1 in ours and 19 in theirs, with a second order in theirs
 alone bound for unit 580's own place (58560, 43882) where ours go to (57720, 43512); one group's `new_speed` is 0 against 28.
 It opens on the order the human's package gave those three on that tick, both sides' values.
 
-5288. **Parity held out, thirtieth: residue 11 on the Huge map** (a rules item, whole; the parity seat after row 21's;
+5288. **Parity held out, thirtieth: residue 11 on the Huge map** (a rules item, whole; the next parity seat that frees;
 minted at 5272's landing; DECISIONS 166 §4, 188 §3 to §5, 189 §1). The twenty-ninth read 5 of 8 whole as found (item 5272),
 past its trigger. The row rule's next at the Huge map is residue 11 (`a_battery_s_rows_are_the_row_rule_s`), eight seats, four
 teams of two, to 24,000, on the twenty-ninth's recipe (RECGAME §151: the war from round 1, the toggle a pair,
 `RON_IGNORE_BROKEN_REPLAY`), its takes at the runner's fast pace, one at a time until two side by side are measured. Its
 module joins `TIER1_KEPT_HELD_OUT_MODULES` at its declaration. Its count is its line as found.
+
+5294. **Parity held out, twenty-ninth: row 101 from 19,584** (a rules item, scoped; unseated, the parity seat after the thirtieth's;
+RECGAME the pool's next stub; run2487 the score's take). Item 5290 moved the row 12,628 → 19,584: builds part first on
+19,584 (ours 3181524411, theirs 209663371), units, groups, guys and world from 20,213, items whole. run2492's ranges end at
+12,878: the word needs a ranges take from 19,580 (`RNG_FROM=19580`, the runner's fast pace, `RON_IGNORE_BROKEN_REPLAY`),
+and opens on the builds record that parts with both sides' values. Its count is row 101's first parting.
 
 5292. **The window's findings: `docs/PLAY.md` rows P2 to P10** (an `input` item, scoped; the third seat, the client's;
 DECISIONS 189 §4). One Opus reader's nine open findings on Neon's client branches
