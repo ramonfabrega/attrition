@@ -2052,6 +2052,21 @@ mod tests {
                 std::thread::sleep(Duration::from_millis(15));
             }
         }
+
+        fn wait_for_suffix(&self, suffix: &str, timeout: Duration) -> Vec<String> {
+            let deadline = Instant::now() + timeout;
+            loop {
+                let lines: Vec<String> = std::fs::read_to_string(&self.log)
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::to_string)
+                    .collect();
+                if lines.iter().any(|l| l.ends_with(suffix)) || Instant::now() >= deadline {
+                    return lines;
+                }
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
     }
 
     impl Drop for RecordingPlayerFixture {
@@ -2748,11 +2763,22 @@ mod tests {
             figures: sim::combat::Figures::one(None),
         });
         engine.poll_in(&sim, 0, false, listener);
-        std::thread::sleep(Duration::from_millis(80));
-        let lines = fix.wait_lines(1, Duration::from_millis(20));
+        // FIFO sentinel: the supervisor prints `S <pid>` synchronously in pipe
+        // order, so once this sentinel is logged any earlier combat sounds have
+        // already been spawned and counted.
+        engine.play_key("FOLLOW_ACK");
+        let lines = fix.wait_for_suffix("order.wav", Duration::from_secs(3));
         assert!(
-            lines.is_empty(),
-            "P27: fight in fog must stay silent, got {lines:?}"
+            lines.iter().any(|l| l.ends_with("order.wav")),
+            "P27 Case A sentinel did not flush (got {lines:?})"
+        );
+        let after_a = engine
+            .sink
+            .wait_for_spawn_count(1, Duration::from_secs(3))
+            .len();
+        assert_eq!(
+            after_a, 1,
+            "P27: fight in fog must stay silent (expected only the sentinel spawn, got {after_a}, lines={lines:?})"
         );
 
         // Case B: fight seen by player 0, but far off camera -> silent.
@@ -2778,11 +2804,19 @@ mod tests {
             figures: sim::combat::Figures::one(None),
         });
         engine.poll_in(&sim, 0, false, listener);
-        std::thread::sleep(Duration::from_millis(80));
-        let lines = fix.wait_lines(1, Duration::from_millis(20));
+        engine.play_key("RALLY_POINT");
+        let lines = fix.wait_for_suffix("rally.wav", Duration::from_secs(3));
         assert!(
-            lines.is_empty(),
-            "P27: fight far off camera must stay silent, got {lines:?}"
+            lines.iter().any(|l| l.ends_with("rally.wav")),
+            "P27 Case B sentinel did not flush (got {lines:?})"
+        );
+        let after_b = engine
+            .sink
+            .wait_for_spawn_count(2, Duration::from_secs(3))
+            .len();
+        assert_eq!(
+            after_b, 2,
+            "P27: fight far off camera must stay silent (expected only the two sentinels, got {after_b}, lines={lines:?})"
         );
 
         // Case C: light fog at `near` -> the same near-camera fight is heard,
@@ -2810,9 +2844,9 @@ mod tests {
             killed: true,
         });
         engine.poll_in(&sim, 0, false, listener);
-        let lines = fix.wait_lines(2, Duration::from_secs(3));
+        let lines = fix.wait_lines(4, Duration::from_secs(3));
         assert!(
-            lines.len() >= 2,
+            lines.len() >= 4,
             "P27: seen near-camera fight must play hit and death (got {lines:?})"
         );
         assert!(
