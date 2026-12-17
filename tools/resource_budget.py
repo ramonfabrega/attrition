@@ -332,6 +332,11 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
         if cancelled:
             return 130
         admitted = time.monotonic()
+        if waiting:
+            # `tools/mutate.py` stops its timeout's clock between the two
+            # lines (item 5298): a queue is not a hang.
+            print(f'resource budget: supervisor {os.getpid()} admitted after {admitted - requested:.1f} s',
+                  file=sys.stderr)
         env = dict(os.environ, RON_TEST_MEMCAP_GIB=str(math.ceil(limit_mib / 1024)))
         child = subprocess.Popen(['/usr/bin/nice', '-n', '10', *command],
                                  start_new_session=True, pass_fds=lease.fds, env=env)

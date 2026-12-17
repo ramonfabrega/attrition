@@ -158,6 +158,118 @@ class Mutate(unittest.TestCase):
         self.assertIn('let x = 1;', (Path(d) / 'src.rs').read_text())
         self.assertEqual(mutate.dirty(d), [])
 
+    @staticmethod
+    def _queued(wait, run, mutated_exit=1):
+        """A command that speaks the host budget's two admission lines
+        (`tools/resource_budget.py`): mutated, it waits `wait` seconds for
+        a slot, runs `run` seconds and exits `mutated_exit`."""
+        code = ('import os, sys, time\n'
+                'if "let x = 2;" not in open("src.rs").read(): sys.exit(0)\n'
+                'print(f"resource budget: supervisor {os.getpid()} waiting for shared admission", flush=True)\n'
+                f'time.sleep({wait})\n'
+                f'print(f"resource budget: supervisor {{os.getpid()}} admitted after {wait:.1f} s", flush=True)\n'
+                f'time.sleep({run})\n'
+                f'sys.exit({mutated_exit})\n')
+        return [sys.executable, '-c', code]
+
+    def test_a_mutant_queued_for_admission_is_not_killed_as_hung(self):
+        # Item 5298, the pass of 2026-12-17: a batch's timeout counted the
+        # host budget's admission wait, so a mutant queued behind another
+        # worktree's reservation was killed while it waited and "counted
+        # as held" with no red printed, four of eleven breaks. The clock
+        # stands while the budget's supervisor waits: this mutant waits
+        # two timeouts for its slot and is scored by its own exit.
+        d = self.d
+        batch = Path(d) / 'breaks.tsv'
+        batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        code = mutate.batch(d, str(batch), '\t', self._queued(wait=2.0, run=0.1), out=self.out, timeout=1.0)
+        self.assertEqual(code, 0)
+        self.assertIn("batch 1/1 src.rs 'let x = 1;': held", self.out.getvalue())
+        self.assertNotIn('hung', self.out.getvalue())
+        self.assertIn('1 held, 0 failed nothing', self.out.getvalue())
+
+    def test_a_queued_mutant_that_survives_is_scored_as_surviving(self):
+        # The same queue with a mutant the walk does not catch: killed in
+        # the queue it read "counted as held", the false green itself.
+        d = self.d
+        batch = Path(d) / 'breaks.tsv'
+        batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        code = mutate.batch(d, str(batch), '\t', self._queued(wait=2.0, run=0.1, mutated_exit=0),
+                            out=self.out, timeout=1.0)
+        self.assertEqual(code, 1)
+        self.assertIn("'let x = 1;': failed nothing", self.out.getvalue())
+
+    def test_a_mutant_hung_after_its_admission_names_its_wait(self):
+        d = self.d
+        batch = Path(d) / 'breaks.tsv'
+        batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        code = mutate.batch(d, str(batch), '\t', self._queued(wait=1.5, run=30), out=self.out, timeout=1.0)
+        self.assertEqual(code, 0)
+        self.assertRegex(self.out.getvalue(),
+                         r"hung — killed after 1 s, past 1\.[4-9] s waiting for admission; counted as held")
+
+    def test_a_mutant_never_admitted_has_no_verdict(self):
+        # A mutant still in the queue at the admission ceiling never ran,
+        # so nothing caught it: no verdict, counted apart, the batch red.
+        d = self.d
+        batch = Path(d) / 'breaks.tsv'
+        batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        with patch.object(mutate, 'ADMISSION_CEILING', 1.0):
+            code = mutate.batch(d, str(batch), '\t', self._queued(wait=30, run=0.1), out=self.out, timeout=1.0)
+        self.assertEqual(code, 1)
+        self.assertIn('no verdict — killed after 1 s waiting for admission, never admitted', self.out.getvalue())
+        self.assertIn('0 held, 0 failed nothing, 0 refused, 1 no verdict', self.out.getvalue())
+        self.assertEqual(mutate.dirty(d), [])
+
+    def test_the_baseline_s_admission_wait_is_not_in_the_timeout(self):
+        # The un-mutated run's own queue is not its length either: a
+        # baseline that waited 1.5 s and ran in an instant gives the
+        # floor, a minute, and says what it waited.
+        code = ('import os, time\n'
+                'print(f"resource budget: supervisor {os.getpid()} waiting for shared admission", flush=True)\n'
+                'time.sleep(1.5)\n'
+                'print(f"resource budget: supervisor {os.getpid()} admitted after 1.5 s", flush=True)\n')
+        output = StringIO()
+        began = mutate.time.monotonic()
+        result = mutate.run_command([sys.executable, '-c', code], self.d, timeout=1.0, out=output)
+        self.assertEqual(result[0], 0)
+        self.assertGreater(mutate.time.monotonic() - began, 1.4)
+        self.assertGreater(result.waited, 1.3)
+
+    def test_the_budget_s_own_queue_stops_the_clock(self):
+        # The lines above are this file's; these are the budget's. A whole
+        # host's lease is held for two seconds in a directory of its own,
+        # the walk runs under the real supervisor behind it, and a mutant
+        # with a one-second timeout is scored by the walk's exit.
+        import threading
+        import resource_budget as budget
+        d = self.d
+        leases = self.enterContext(tempfile.TemporaryDirectory())
+        walk = [sys.executable, str(Path(budget.__file__)), '--directory', leases, '--cpu', '1',
+                '--memory-mib', '128', '--', *WALK]
+        batch = Path(d) / 'breaks.tsv'
+        batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        held = budget.Lease(leases, budget.CPU, budget.MEMORY_MIB)
+        real_run = mutate.run
+
+        def run(root, mutation, command, out, timeout=None):
+            # The baseline ran free; the host fills as the mutant starts.
+            self.assertTrue(held.try_acquire())
+            release = threading.Timer(2.0, held.close)
+            release.start()
+            try:
+                return real_run(root, mutation, command, out, timeout=timeout)
+            finally:
+                release.join()
+        with patch.object(mutate, 'run', run):
+            code = mutate.batch(d, str(batch), '\t', walk, out=self.out, timeout=1.0)
+        text = self.out.getvalue()
+        self.assertIn('waiting for shared admission', text)
+        self.assertRegex(text, r'resource budget: supervisor \d+ admitted after [12]\.\d s')
+        self.assertIn("batch 1/1 src.rs 'let x = 1;': held", text)
+        self.assertNotIn('hung', text)
+        self.assertEqual(code, 0)
+
     def _escaper(self, sleep=20):
         """A command whose child leaves the process group the way
         `tools/resource_budget.py` starts cargo (`start_new_session`), and

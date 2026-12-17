@@ -30,6 +30,8 @@ files are `touch`ed so cargo rebuilds, and the last line is one of
     mutation: failed nothing — <command> exited 0
     mutation: hung — killed after N s          (counted as caught; Loop 3276)
     mutation: hung — killed after N s; K survived: PID (ARGV), …   (Loop 3839)
+    mutation: hung — killed after N s, past W s waiting for admission
+    mutation: no verdict — killed after W s waiting for admission, never admitted
     mutation: no verdict — the command did not compile   (Loop 3300)
 
 A mutant past `--timeout` (a batch's default: five times the un-mutated
@@ -45,10 +47,23 @@ command did not compile (`error: could not compile`, `error[E…]`) is no
 verdict and counted apart: `cargo test` exits 101 for a type error as it
 does for a red walk, and a lane read one as a catch (Loop 3300). A signal
 under the run (`TaskStop`, SIGTERM, SIGHUP, ^C) restores the tree first.
+
+**The timeout is of the run, never of the queue** (item 5298, the pass of
+2026-12-17). `zsh tools/check.sh test` runs cargo under
+`resource_budget.py`, whose supervisor prints `waiting for shared
+admission` when the host's slots are taken and `admitted after N s` when
+it has one; the clock stands between the two. It counted the queue
+before, and a mutant waiting behind another worktree's reservation was
+killed there and "counted as held" with no red printed: four of eleven
+breaks of one batch, one false green a break. A mutant still queued after
+`ADMISSION_CEILING` seconds never ran, so nothing caught it: no verdict,
+counted apart, the batch red.
 """
 import argparse
 import fcntl
 import os
+import re
+import select
 import signal
 import subprocess
 import sys
@@ -65,10 +80,13 @@ class Hung(Exception):
     `survivors` is `[(pid, argv)]` of the descendants SIGKILL did not end
     (Loop 3839): the message says `killed` only when it is empty."""
 
-    def __init__(self, timeout, survivors=()):
+    def __init__(self, timeout, survivors=(), waited=0.0):
         self.timeout = timeout
         self.survivors = list(survivors)
+        self.waited = waited
         message = f'killed after {timeout:g} s'
+        if waited >= 0.05:
+            message += f', past {waited:.1f} s waiting for admission'
         if self.survivors:
             message += f'; {len(self.survivors)} survived: ' + ', '.join(
                 f'{pid} ({argv})' for pid, argv in self.survivors)
@@ -76,10 +94,59 @@ class Hung(Exception):
 
 
 class NoVerdict(Exception):
-    """The command did not compile, so its exit scores nothing."""
+    """The command did not compile, or never left the host budget's queue,
+    so its exit scores nothing."""
+
+
+class Ran(tuple):
+    """`(code, output)` of a command that ended, and `waited`, the seconds
+    it stood in the host budget's queue: the run's length is the wall's
+    less that."""
+
+    def __new__(cls, code, output, waited=0.0):
+        self = super().__new__(cls, (code, output))
+        self.waited = waited
+        return self
+
+
+class Queue:
+    """What the command's output says of the host budget's queue: the
+    supervisors waiting now and the seconds the clock has stood for them.
+    The clock stands while any waits; a command is one cargo under one
+    supervisor, and two that wait together are counted once."""
+
+    def __init__(self):
+        self.waiting = set()
+        self.stood = 0.0
+        self.since = None
+
+    def line(self, text, now):
+        queued, admitted = WAITING.search(text), ADMITTED.search(text)
+        if queued:
+            self.waiting.add(queued.group(1))
+            if self.since is None:
+                self.since = now
+        elif admitted and admitted.group(1) in self.waiting:
+            self.waiting.discard(admitted.group(1))
+            if not self.waiting:
+                self.stood += now - self.since
+                self.since = None
+
+    def read(self, now):
+        """`(seconds stood in all, seconds of the wait still open)`."""
+        open_wait = now - self.since if self.since is not None else 0.0
+        return self.stood + open_wait, open_wait
 
 
 COMPILE_FAILED = ('error: could not compile', 'error[E')
+
+# The host budget's supervisor, queued and admitted (`resource_budget.py`).
+WAITING = re.compile(r'resource budget: supervisor (\d+) waiting for shared admission')
+ADMITTED = re.compile(r'resource budget: supervisor (\d+) admitted after')
+# Seconds a command may stand in the budget's queue before it is given up:
+# the drain's whole gate of 2026-12-17 held its longest lease 1,158.9 s
+# (`gate-drain-1217.log`, `Admission wait:`), so an hour is three of those.
+ADMISSION_CEILING = 3600.0
 
 
 def timeout_for(unmutated_seconds):
@@ -162,30 +229,75 @@ def kill_tree(pid, rounds=10):
 
 def run_command(command, root, timeout=None, out=sys.stdout):
     """The command in its own process group, its output copied to `out`
-    when it ends; `(code, output)`, or `Hung` after `timeout` seconds,
-    every descendant killed first (Loop 3839) and the survivors named."""
+    when it ends; `Ran(code, output)`, or `Hung` after `timeout` seconds
+    of its run, every descendant killed first (Loop 3839) and the
+    survivors named. The seconds it stands in the host budget's queue are
+    not its run (`Queue`); past `ADMISSION_CEILING` of them in one wait it
+    is killed as it would be hung, and `NoVerdict` says it never ran.
+
+    The command has ended when its pipe has: a descendant that outlives
+    it and holds the pipe is still the command running (Loop 3839). The
+    pipe is read here, on this thread, so it can be closed here: a close
+    under a second thread's blocked read waits on that read."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
     proc = subprocess.Popen(command, cwd=root, env=env, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, start_new_session=True)
-    try:
-        output, _ = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+                            stderr=subprocess.STDOUT, start_new_session=True)
+    fd = proc.stdout.fileno()
+    queue = Queue()
+    chunks = []
+    tail = b''
+
+    def pump(seconds):
+        """Read what the pipe holds within `seconds`; False at its end."""
+        nonlocal tail
+        if not select.select([fd], [], [], seconds)[0]:
+            return True
+        chunk = os.read(fd, 1 << 16)
+        if not chunk:
+            return False
+        chunks.append(chunk)
+        *whole, tail = (tail + chunk).split(b'\n')
+        now = time.monotonic()
+        for line in whole:
+            queue.line(line.decode('utf-8', 'replace'), now)
+        return True
+
+    def kill():
         survivors = kill_tree(proc.pid)
         try:
             os.killpg(proc.pid, signal.SIGKILL)
         except (ProcessLookupError, PermissionError):
             pass
-        try:
-            # A survivor still holding the pipe would hold this read for
-            # as long as it runs (the 84 minutes were spent here).
-            proc.communicate(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.stdout.close()
-            proc.wait()
-        raise Hung(timeout, survivors)
+        # A survivor still holding the pipe would hold this read for as
+        # long as it runs (the 84 minutes were spent here).
+        until = time.monotonic() + 5
+        while time.monotonic() < until and pump(0.1):
+            pass
+        proc.stdout.close()
+        proc.wait()
+        return survivors
+
+    began = time.monotonic()
+    try:
+        while pump(0.1):
+            now = time.monotonic()
+            stood, open_wait = queue.read(now)
+            if open_wait > ADMISSION_CEILING:
+                kill()
+                raise NoVerdict(f'killed after {open_wait:.0f} s waiting for admission, never admitted; '
+                                'a mutant that did not run was caught by nothing')
+            if timeout is not None and now - began - stood > timeout:
+                raise Hung(timeout, kill(), waited=stood)
+    except BaseException as e:
+        if not isinstance(e, (Hung, NoVerdict)):
+            kill()
+        raise
+    proc.stdout.close()
+    proc.wait()
+    output = b''.join(chunks).decode('utf-8', 'replace')
     out.write(output)
     out.flush()
-    return proc.returncode, output
+    return Ran(proc.returncode, output, queue.read(time.monotonic())[0])
 
 
 def git(root, *args, check=True):
@@ -350,15 +462,19 @@ def batch(root, path, sep, command, out=sys.stdout, timeout=None):
     print(f'batch: the un-mutated tree first, its {len(touched)} file(s) touched first (Loop 3927); '
           f'running: {" ".join(command)}', file=out, flush=True)
     began = time.monotonic()
-    code, _ = run_command(command, root, timeout=timeout, out=out)
-    took = time.monotonic() - began
+    ran = run_command(command, root, timeout=timeout, out=out)
+    code = ran[0]
+    # The run's length, not the queue's: a baseline that waited behind a
+    # gate would hand every mutant five times that wait.
+    took = time.monotonic() - began - ran.waited
     if code:
         raise Refused(f'the command exits {code} on the un-mutated tree, so no break can be held by it; '
                       'make it pass first (Loop 3037)')
     if timeout is None:
         timeout = timeout_for(took)
-    print(f'batch: the un-mutated run took {took:.1f} s; a mutant is killed after {timeout:g} s (Loop 3276)',
-          file=out, flush=True)
+    print(f'batch: the un-mutated run took {took:.1f} s'
+          + (f' past {ran.waited:.1f} s waiting for admission' if ran.waited >= 0.05 else '')
+          + f'; a mutant is killed after {timeout:g} s (Loop 3276)', file=out, flush=True)
     held = failed = refused = hung = survived = noverdict = 0
     for k, (file, old, new, nth) in enumerate(breaks, 1):
         try:
