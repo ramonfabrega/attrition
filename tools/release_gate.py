@@ -116,7 +116,8 @@ FAILED_TEST = re.compile(r'^test (\S+) \.\.\. FAILED$')
 
 
 def phase_budget(command, *, drain=False):
-    """Small already-built checks can coexist; possible compilations drain slots."""
+    """Small already-built checks can coexist; builds reserve measured peaks
+    while keeping their higher RSS ceilings in `phase_limit`."""
     if drain:
         return HOST_CPU_SLOTS, HOST_MEMORY_MIB  # the whole host: the clock's second attempt
     if is_clock(command):
@@ -127,17 +128,30 @@ def phase_budget(command, *, drain=False):
         return 2, 1024
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 2, 4096  # the reflex's reservation (3 GiB measured); its rebuild ceiling is phase_limit's
-    # The gate's `guard.sh --built` runs before the release step since Loop
-    # 4070, so it is where the release test binaries are built: a build's
-    # reservation, as clippy's and the survey's.
-    return 8, 32768
+    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
+        return 2, 2048  # install survey: 115–1,007 MiB measured (waited 21.1 s at 32 GiB on gate-book-5290)
+    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
+        return 4, 2048  # doc-tests: 19–440 MiB measured
+    # Measured peaks on `gate-tier1-measure-1216b` / `gate-book-5290` / `gate-pass-1216`:
+    # clippy 10–1,983 MiB, guard --built 3,444–5,173 MiB, merge pins 4,202–4,762 MiB.
+    # Reserve 8 GiB with a 32 GiB ceiling in `phase_limit`.
+    return 8, 8192
 
 
-def phase_limit(command):
-    """The sampled RSS ceiling where it is not the reservation: the guard's
-    debug rebuild after an edit (DECISIONS 75)."""
+def phase_limit(command, *, drain=False):
+    """The sampled RSS ceiling where it is not the reservation."""
+    if drain:
+        return None
     if any(str(a).endswith('guard.sh') for a in command) and '--built' not in command:
         return 16384
+    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'run':
+        return 16384
+    if len(command) >= 2 and command[0] == 'cargo' and command[1] == 'test' and '--doc' in command:
+        return 16384
+    if (not is_clock(command)
+            and not any(str(a).endswith(('offline_tests.py', 'source_pins.sh')) for a in command)
+            and 'fmt' not in command):
+        return 32768
     return None
 
 
@@ -156,7 +170,7 @@ def run_logged(command, *, cwd, env, check, log=None, drain=False):
             env['RON_GUARD_ADMITTED'] = '1'
             if '--built' in command:
                 env['RON_GUARD_SIM_THREADS'] = str(cpu)
-        limit = phase_limit(command)
+        limit = phase_limit(command, drain=drain)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'),
                    '--cpu', str(cpu), '--memory-mib', str(memory)] + \
             (['--limit-mib', str(limit)] if limit is not None else []) + \

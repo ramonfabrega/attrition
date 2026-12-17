@@ -2020,6 +2020,34 @@
       "elapsed": 29.78,
       "rss_bytes": 1734443008
     },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_112": {
+      "elapsed": 29.693199000088498,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_12": {
+      "elapsed": 13.061941915890202,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_132": {
+      "elapsed": 44.675665374845266,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_152": {
+      "elapsed": 3.6351894589606673,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_32": {
+      "elapsed": 6.177827749866992,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_52": {
+      "elapsed": 5.377082833088934,
+      "rss_bytes": 268435456
+    },
+    "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_72": {
+      "elapsed": 10.115316874813288,
+      "rss_bytes": 268435456
+    },
     "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_92": {
       "elapsed": 71.05,
       "rss_bytes": 268435456
@@ -2030,6 +2058,50 @@
     },
     "diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_rows_12_to_72_and_152": {
       "elapsed": 70.73,
+      "rss_bytes": 268435456
+    },
+    "diff::held_fought::tests::a_soldier_is_armed_on_land_and_no_worker": {
+      "elapsed": 0.5489808330312371,
+      "rss_bytes": 268435456
+    },
+    "diff::held_fought::tests::the_fought_game_scores_as_pinned": {
+      "elapsed": 13.645577167160809,
+      "rss_bytes": 268435456
+    },
+    "diff::held_fought::tests::the_fought_human_s_war_on_row_6_is_the_walk_s": {
+      "elapsed": 4.469974291976541,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_0": {
+      "elapsed": 13.18324604188092,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_100": {
+      "elapsed": 6.8476079581305385,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_120": {
+      "elapsed": 19.57790020806715,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_140": {
+      "elapsed": 18.185256625059992,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_20": {
+      "elapsed": 13.117324999999255,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_40": {
+      "elapsed": 33.0110698339995,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_60": {
+      "elapsed": 9.271678916877136,
+      "rss_bytes": 268435456
+    },
+    "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_80": {
+      "elapsed": 13.049675042042509,
       "rss_bytes": 268435456
     },
     "diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_rows_0_and_20": {
@@ -2104,8 +2176,104 @@
       "elapsed": 102.27,
       "rss_bytes": 268435456
     },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_109": {
+      "elapsed": 4.097789500141516,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_129": {
+      "elapsed": 8.057960333069786,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_149": {
+      "elapsed": 3.408560666954145,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_29": {
+      "elapsed": 6.925384541973472,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_49": {
+      "elapsed": 3.807071042014286,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_69": {
+      "elapsed": 25.674395667156205,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_89": {
+      "elapsed": 5.089170374907553,
+      "rss_bytes": 268435456
+    },
+    "diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_9": {
+      "elapsed": 2.1813202500343323,
+      "rss_bytes": 268435456
+    },
     "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned": {
       "elapsed": 67.65,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_107": {
+      "elapsed": 3.8604464170057327,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_127": {
+      "elapsed": 4.723596417112276,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_147": {
+      "elapsed": 8.186385832959786,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_27": {
+      "elapsed": 3.250977999996394,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_47": {
+      "elapsed": 2.177937749773264,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_67": {
+      "elapsed": 4.154513790970668,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_7": {
+      "elapsed": 1.9654858328867704,
+      "rss_bytes": 268435456
+    },
+    "diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_87": {
+      "elapsed": 4.676480374997482,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_10": {
+      "elapsed": 37.367312707938254,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_110": {
+      "elapsed": 35.74222991685383,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_130": {
+      "elapsed": 16.684975707903504,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_150": {
+      "elapsed": 15.002613707911223,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_30": {
+      "elapsed": 30.529180916957557,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_50": {
+      "elapsed": 7.722186875063926,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_70": {
+      "elapsed": 17.59845925006084,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_90": {
+      "elapsed": 12.652462208177894,
       "rss_bytes": 268435456
     },
     "diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_rows_10_and_30": {
@@ -2124,6 +2292,94 @@
       "elapsed": 100.75,
       "rss_bytes": 268435456
     },
+    "diff::held_twenty_eighth::tests::a_war_s_shape_is_measured_on_the_drafts": {
+      "elapsed": 0.140862540807575,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_eighth::tests::residue_16_s_eight_are_the_twenty_eighth_s_rows": {
+      "elapsed": 0.13792299991473556,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_116": {
+      "elapsed": 11.482859292067587,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_136": {
+      "elapsed": 12.799810249824077,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_156": {
+      "elapsed": 4.059431165922433,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_16": {
+      "elapsed": 10.768873916938901,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_36": {
+      "elapsed": 68.72468487499282,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_56": {
+      "elapsed": 19.40004845801741,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_76": {
+      "elapsed": 8.46920929197222,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_96": {
+      "elapsed": 4.648795041954145,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_line_reads_as_pinned": {
+      "elapsed": 0.138221874833107,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats": {
+      "elapsed": 3.076312792021781,
+      "rss_bytes": 76824576
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_are_minted": {
+      "elapsed": 0.1352895419113338,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders": {
+      "elapsed": 0.19590020808391273,
+      "rss_bytes": 9830400
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_108": {
+      "elapsed": 12.590120375156403,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_128": {
+      "elapsed": 13.367063082987443,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_148": {
+      "elapsed": 3.095905334223062,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_28": {
+      "elapsed": 55.93115737498738,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_48": {
+      "elapsed": 43.130482541862875,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_68": {
+      "elapsed": 55.72916299989447,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_8": {
+      "elapsed": 13.290638209087774,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_88": {
+      "elapsed": 9.86383124999702,
+      "rss_bytes": 268435456
+    },
     "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_128_and_148": {
       "elapsed": 26.78,
       "rss_bytes": 268435456
@@ -2138,6 +2394,38 @@
     },
     "diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_rows_8_and_28": {
       "elapsed": 121.68,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_105": {
+      "elapsed": 36.10332312504761,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_125": {
+      "elapsed": 19.29023391706869,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_145": {
+      "elapsed": 3.2406457918696105,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_25": {
+      "elapsed": 10.688094541896135,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45": {
+      "elapsed": 46.21059437515214,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_5": {
+      "elapsed": 4.46624420885928,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_65": {
+      "elapsed": 31.05423999996856,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_85": {
+      "elapsed": 31.96810012497008,
       "rss_bytes": 268435456
     },
     "diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_rows_125_and_145": {
@@ -2156,6 +2444,38 @@
       "elapsed": 121.92,
       "rss_bytes": 268435456
     },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_113": {
+      "elapsed": 8.262254082830623,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_13": {
+      "elapsed": 10.726280540926382,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_133": {
+      "elapsed": 60.06136295804754,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_153": {
+      "elapsed": 12.853728665970266,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_33": {
+      "elapsed": 8.642438540933654,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_53": {
+      "elapsed": 57.881538541056216,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_73": {
+      "elapsed": 6.475643292069435,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_93": {
+      "elapsed": 11.882745040813461,
+      "rss_bytes": 268435456
+    },
     "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_133_and_153": {
       "elapsed": 113.47,
       "rss_bytes": 270073856
@@ -2170,6 +2490,98 @@
     },
     "diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_rows_93_and_113": {
       "elapsed": 28.31,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::residue_1_s_eight_are_the_twenty_ninth_s_rows": {
+      "elapsed": 0.13396287499926984,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_ninth::tests::the_toggle_pair_adds_the_second_toggle_alone": {
+      "elapsed": 0.1450920409988612,
+      "rss_bytes": 7012352
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_1": {
+      "elapsed": 13.590682666981593,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_101": {
+      "elapsed": 22.343188292114064,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_121": {
+      "elapsed": 8.63601675000973,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_141": {
+      "elapsed": 19.208289167145267,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_21": {
+      "elapsed": 13.222363292006776,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_41": {
+      "elapsed": 74.02075183414854,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_61": {
+      "elapsed": 24.027968666050583,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_81": {
+      "elapsed": 8.367590583860874,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_line_reads_as_pinned": {
+      "elapsed": 0.1386366670485586,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats": {
+      "elapsed": 4.624836084200069,
+      "rss_bytes": 80576512
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_are_minted": {
+      "elapsed": 0.14396708318963647,
+      "rss_bytes": 5849088
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_carry_the_declared_lobby_and_orders": {
+      "elapsed": 0.18799395812675357,
+      "rss_bytes": 10944512
+    },
+    "diff::held_twenty_ninth::tests::the_twenty_ninth_s_war_is_measured_on_the_drafts": {
+      "elapsed": 0.13353245798498392,
+      "rss_bytes": 5832704
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_115": {
+      "elapsed": 11.747332290979102,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_135": {
+      "elapsed": 11.852873166790232,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_15": {
+      "elapsed": 11.230875541921705,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_155": {
+      "elapsed": 11.878985041985288,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_35": {
+      "elapsed": 56.325132250087336,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_55": {
+      "elapsed": 7.815668374998495,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_75": {
+      "elapsed": 4.670254667056724,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_row_95": {
+      "elapsed": 5.364109207876027,
       "rss_bytes": 268435456
     },
     "diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_135_and_155": {
@@ -2188,6 +2600,38 @@
       "elapsed": 28.02,
       "rss_bytes": 268435456
     },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_106": {
+      "elapsed": 36.12551208306104,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_126": {
+      "elapsed": 7.8786545840557665,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_146": {
+      "elapsed": 5.974655834026635,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_26": {
+      "elapsed": 92.49510416691191,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_46": {
+      "elapsed": 10.790078290970996,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_6": {
+      "elapsed": 13.498659832868725,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66": {
+      "elapsed": 12.180318250088021,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_86": {
+      "elapsed": 24.218038499820977,
+      "rss_bytes": 268435456
+    },
     "diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_rows_126_and_146": {
       "elapsed": 21.75,
       "rss_bytes": 268435456
@@ -2204,6 +2648,38 @@
       "elapsed": 121.63,
       "rss_bytes": 268435456
     },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_118": {
+      "elapsed": 12.58759345812723,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_138": {
+      "elapsed": 4.0962952501140535,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_158": {
+      "elapsed": 11.267523208865896,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_18": {
+      "elapsed": 11.599510041065514,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_38": {
+      "elapsed": 14.571947582997382,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_58": {
+      "elapsed": 30.46975858299993,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_78": {
+      "elapsed": 11.850792791927233,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_row_98": {
+      "elapsed": 27.131525416858494,
+      "rss_bytes": 268435456
+    },
     "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_138_and_158": {
       "elapsed": 25.03,
       "rss_bytes": 268435456
@@ -2218,6 +2694,38 @@
     },
     "diff::held_twenty_sixth::tests::the_twenty_sixth_held_out_games_score_as_pinned_rows_98_and_118": {
       "elapsed": 55.76,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_103": {
+      "elapsed": 39.82095991703682,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_123": {
+      "elapsed": 12.024122792063281,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_143": {
+      "elapsed": 6.752423542086035,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_23": {
+      "elapsed": 12.369197375141084,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_3": {
+      "elapsed": 13.68742649978958,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_43": {
+      "elapsed": 4.720433542039245,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_63": {
+      "elapsed": 21.974983209045604,
+      "rss_bytes": 268435456
+    },
+    "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_83": {
+      "elapsed": 5.513954458991066,
       "rss_bytes": 268435456
     },
     "diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_rows_123_and_143": {

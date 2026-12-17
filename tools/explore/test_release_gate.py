@@ -211,16 +211,20 @@ class IsolatedGate(MockGateCase):
     def test_small_checks_share_capacity_and_scoped_gate_cannot_silently_widen(self):
         self.assertEqual(gate.phase_budget(['python3', 'tools/offline_tests.py']), (4, 1024))
         self.assertEqual(gate.phase_budget(['cargo', 'fmt', '--check']), (2, 1024))
-        self.assertEqual(gate.phase_budget(['cargo', 'clippy']), (8, 32768))
+        self.assertEqual(gate.phase_budget(['cargo', 'clippy']), (8, 8192))
+        self.assertEqual(gate.phase_limit(['cargo', 'clippy']), 32768)
         self.assertEqual(gate.phase_budget(['sh', 'tools/source_pins.sh']), (2, 1024))
-        # Loop 4070: the gate's guard step builds the release binaries now —
-        # a build's reservation; a guard that is not `--built` keeps the
-        # reflex's, and its debug rebuild ceiling.
-        self.assertEqual(gate.phase_budget(['zsh', 'tools/guard.sh', '--built']), (8, 32768))
-        self.assertIsNone(gate.phase_limit(['zsh', 'tools/guard.sh', '--built']))
+        self.assertEqual(gate.phase_budget(['cargo', 'run', '-p', 'rondata', '--', '/game']), (2, 2048))
+        self.assertEqual(gate.phase_limit(['cargo', 'run', '-p', 'rondata', '--', '/game']), 16384)
+        self.assertEqual(gate.phase_budget(['cargo', 'test', '--workspace', '--release', '--doc']), (4, 2048))
+        self.assertEqual(gate.phase_limit(['cargo', 'test', '--workspace', '--release', '--doc']), 16384)
+        # Builds reserve measured peaks (8 GiB) while keeping their 32 GiB ceiling;
+        # a guard that is not `--built` keeps the reflex's reservation and 16 GiB ceiling.
+        self.assertEqual(gate.phase_budget(['zsh', 'tools/guard.sh', '--built']), (8, 8192))
+        self.assertEqual(gate.phase_limit(['zsh', 'tools/guard.sh', '--built']), 32768)
         self.assertEqual(gate.phase_budget(['zsh', 'tools/guard.sh']), (2, 4096))
         self.assertEqual(gate.phase_limit(['zsh', 'tools/guard.sh']), 16384)
-        self.assertIsNone(gate.phase_limit(['cargo', 'clippy']))
+        self.assertIsNone(gate.phase_limit(['cargo', 'clippy'], drain=True))
         # Selection and mode are checked separately from the admission wrapper.
 
 
