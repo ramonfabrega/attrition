@@ -1432,9 +1432,43 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         moved: None,
     }),
     // run2511: row 57
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                11954, 11977, 24001, 11966, 11972, 10983, 11955, 11972, 11986, 15914, 12131, 11969,
+            ],
+            first: &[
+                ("units", (9310, Some(525320301), 424853399)),
+                ("builds", (11965, Some(19410334), 4015140255)),
+                ("ammo", (11966, Some(612017773), 3299190255)),
+                ("deaths", (11972, Some(804532114), 1177563027)),
+                ("groups", (10983, Some(4118390976), 1511040825)),
+                ("guys", (9310, Some(2112860450), 119124044)),
+                ("leaders", (11968, Some(1206917671), 984160809)),
+                ("cities", (11986, Some(576498978), 1606659365)),
+                ("items", (15914, Some(1119814820), 1165952196)),
+                ("goods", (12131, Some(442780382), 657410942)),
+                ("world", (11969, Some(3311796591), 3651076577)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2512: row 77
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(8380),
+        found: super::held_out::Score {
+            states: 8381,
+            agreed: [
+                8381, 8381, 8381, 8381, 8381, 8381, 8381, 8381, 8381, 8381, 8381, 8381,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
     // run2513: row 97
     Some(super::held_out::FirstScore {
         last: Some(6928),
