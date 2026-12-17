@@ -137,6 +137,8 @@ pub const MINTS: &[&str] = &[
     "halt",
     "alarm",
     "set_transport",
+    "speed_up",
+    "speed_down",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -285,6 +287,16 @@ pub enum Event {
     /// `TurnControl::issue_toggle_pause@00956b40`; item 4252,
     /// `docs/CLIENT_INPUT.md` §13).
     Pause,
+    /// The speed keys (item 5299, `docs/CLIENT_INPUT.md` §40.2):
+    /// `KEYMAP_OPTION_FASTER` on `=` and `_FASTER2` on the keypad's `+`
+    /// (93, 94, option 92), `Options::exec@007188c0`'s
+    /// `TurnControl::issue_speed_up@00956bf0`: outside a playback a
+    /// `speed_up` command in a package of its own.
+    SpeedUp,
+    /// `KEYMAP_OPTION_SLOWER` on `-` and `_SLOWER2` on the keypad's `-`
+    /// (91, 92, option 91): `TurnControl::issue_speed_down@00956b90`'s
+    /// `speed_down` command.
+    SpeedDown,
     /// A press on the market's sell button for a good (`OPTION_SELL`,
     /// `Options::exec@007188c0`'s `LeaderOut::issue_sell@006d3eb0`; item
     /// 4259, `docs/CLIENT_INPUT.md` §16). The HUD's alone: no key sends it.
@@ -3171,6 +3183,11 @@ impl Input {
                 self.paused = !self.paused;
                 Some((frame, play, vec![Command::Pause { state }]))
             }
+            // `issue_speed_up`/`_down` issue the command whatever the
+            // speed; `process_speed_up`/`_down` clamp it when it is
+            // processed ([`crate::pace::speed_up`]).
+            Event::SpeedUp => Some((frame, play, vec![Command::SpeedUp])),
+            Event::SpeedDown => Some((frame, play, vec![Command::SpeedDown])),
             Event::Sell(good) | Event::Buy(good) => {
                 // The market's options (item 4259): `issue_sell` and
                 // `issue_buy` write the console's leader, the good and
