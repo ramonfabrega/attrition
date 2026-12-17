@@ -386,7 +386,7 @@ impl Sim {
                 let w = u.owner as usize;
                 let oi = u.index as usize;
                 let code = ((i as u32) + 1) << 1;
-                if u.alive() {
+                if u.open() {
                     slot_table[w][oi] = code | 1;
                 } else if (slot_table[w][oi] & 1) == 0 {
                     slot_table[w][oi] = code;
@@ -404,7 +404,7 @@ impl Sim {
                     let i = ((entry >> 1) - 1) as usize;
                     // Killed this frame before its visit: the original reads
                     // the flag at the visit, so it is a dead slot now.
-                    if !self.units[i].alive() && self.units[i].hold_frames != 0 {
+                    if !self.units[i].open() && self.units[i].hold_frames != 0 {
                         self.units[i].hold_frames -= 1;
                     }
                     self.process_unit(i, frame, &mut events);
@@ -422,7 +422,7 @@ impl Sim {
                         if u.owner < 10 {
                             let b = u.owner as usize;
                             bound[b] = bound[b].max(u.index.saturating_add(1));
-                            if u.alive() && u.index >= 0 {
+                            if u.open() && u.index >= 0 {
                                 let oi = u.index as usize;
                                 if slot_table[b].len() <= oi {
                                     slot_table[b].resize(oi + 1, 0);

@@ -15,7 +15,7 @@ impl Sim {
         if self.trace.trace_phases {
             self.mark_unit(self.units[i].owner, self.units[i].index);
         }
-        if !self.units[i].alive() {
+        if !self.units[i].open() {
             return;
         }
         // **`Unit::process@00610bc0` picks its arm on `inside_up` at its
@@ -80,7 +80,7 @@ impl Sim {
         self.recover_mana(i, frame);
         // A decoy whose age has run out was closed there, and `process`
         // returns before the rest of its frame (item 1351).
-        if !self.units[i].alive() {
+        if !self.units[i].open() {
             return;
         }
         // `process_healing` runs for every unit, inside or out: the
@@ -211,7 +211,10 @@ impl Sim {
         {
             self.unit_jam(i);
         }
-        if !self.units[i].alive() {
+        // The slot's `flags & 1`, as the walk's: a captain rescaled past
+        // its hits still reaches `work` and its phased `check_idle` (item
+        // 5322, `docs/RECGAME.md` §173).
+        if !self.units[i].open() {
             return;
         }
         // Then the order step — `Unit::work` → `do_job` on the front
