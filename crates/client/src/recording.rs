@@ -1,4 +1,7 @@
-//! A recording of the orders accepted by the window's turn pump.
+//! A recording of the orders accepted by the window's turn pump, and the
+//! saved game it is (item 5318, `docs/CLIENT_INPUT.md` §46, `docs/PLAY.md`
+//! P25): a save is the recording so far, a load replays it to its last
+//! frame.
 use rondata::commands::Command;
 use rondata::lobby::Choices;
 use rondata::recgame::{self, Order, RecGame};
@@ -31,7 +34,9 @@ pub fn check_paths(path: &Path, trace: &Path) -> Result<(), String> {
 }
 
 pub struct Recording {
-    path: PathBuf,
+    /// `--record`'s file, written when the game ends; `None` for a game
+    /// recorded only so the menu can save it.
+    path: Option<PathBuf>,
     header: RecGame,
     leader: Command,
     orders: Vec<Order>,
@@ -52,6 +57,14 @@ impl Recording {
         if path.try_exists().map_err(|e| e.to_string())? {
             return Err(format!("{} already exists", path.display()));
         }
+        let mut r = Self::begin(choices, install, leader)?;
+        r.path = Some(path.to_owned());
+        Ok(r)
+    }
+
+    /// A recording with no file of its own: every window game is one, so
+    /// the menu's SAVE GAME has its orders (item 5318).
+    pub fn begin(choices: &Choices, install: &Path, leader: Command) -> Result<Self, String> {
         if !choices.seats.first().is_some_and(|seat| seat.human) {
             return Err("the window records the human in slot 0".into());
         }
@@ -61,7 +74,7 @@ impl Recording {
         let (info, players) = lobby.borrowed();
         let header = recgame::from_install(&info, &players, &inst, &loaded, Vec::new())?;
         Ok(Self {
-            path: path.to_owned(),
+            path: None,
             header,
             leader,
             orders: Vec::new(),
@@ -120,47 +133,201 @@ impl Recording {
         self.orders.last().is_some_and(|o| i64::from(o.0) == frame)
     }
 
-    fn finish(&mut self, last: i64) -> Result<Vec<u8>, String> {
-        let last = i32::try_from(last).map_err(|e| e.to_string())?;
-        // A close while paused saves the completed walk. Inputs waiting
-        // on the unstepped frame have never been applied by FreeRunner.
-        self.orders.retain(|order| order.0 < last);
-        self.header.packages = recgame::minted_packages(self.leader.clone(), &self.orders, last)?;
-        Ok(recgame::write_gz(&self.header))
+    /// The orders stepped before `last`: a close while paused saves the
+    /// completed walk, and inputs waiting on the unstepped frame have never
+    /// been applied by FreeRunner.
+    fn stepped(&self, last: i32) -> Vec<Order> {
+        self.orders
+            .iter()
+            .filter(|order| order.0 < last)
+            .cloned()
+            .collect()
     }
 
-    pub fn save(mut self, last: i64) -> Result<(), String> {
+    /// The file the recording is on frame `last`, the recording untouched:
+    /// the game goes on after a save.
+    fn finish(&self, last: i64) -> Result<Vec<u8>, String> {
+        let last = i32::try_from(last).map_err(|e| e.to_string())?;
+        let mut header = self.header.clone();
+        header.packages = recgame::minted_packages(self.leader.clone(), &self.stepped(last), last)?;
+        Ok(recgame::write_gz(&header))
+    }
+
+    /// The game so far written to `path`, a file that must not exist, and
+    /// the recording kept for the rest of the game: the menu's SAVE GAME.
+    /// Answers the input packages written.
+    pub fn save_to(&self, path: &Path, last: i64) -> Result<usize, String> {
         let bytes = self.finish(last)?;
-        let mut name = self.path.as_os_str().to_owned();
-        name.push(format!(".{}.partial", std::process::id()));
-        let temp = PathBuf::from(name);
-        let mut file =
-            std::fs::File::create_new(&temp).map_err(|e| format!("{}: {e}", temp.display()))?;
-        file.write_all(&bytes)
-            .and_then(|()| file.sync_all())
-            .map_err(|e| format!("writing {}: {e}", temp.display()))?;
-        drop(file);
-        std::fs::hard_link(&temp, &self.path).map_err(|e| {
-            format!(
-                "publishing {}: {e}. Completed recording kept at {}",
-                self.path.display(),
-                temp.display()
-            )
-        })?;
-        std::fs::remove_file(&temp).map_err(|e| {
-            format!(
-                "saved {}, temporary link {}: {e}",
-                self.path.display(),
-                temp.display()
-            )
-        })?;
+        write_new(path, &bytes)?;
+        Ok(self.stepped(last as i32).len())
+    }
+
+    /// `--record`'s file written at the game's end; a recording with no
+    /// file of its own writes nothing.
+    pub fn save(self, last: i64) -> Result<(), String> {
+        let Some(path) = &self.path else {
+            return Ok(());
+        };
+        let n = self.save_to(path, last)?;
         println!(
-            "recorded {} input packages through frame {last}: {}",
-            self.orders.len(),
-            self.path.display()
+            "recorded {n} input packages through frame {last}: {}",
+            path.display()
         );
         Ok(())
     }
+}
+
+/// `bytes` published at `path` whole or not at all: a temporary file,
+/// synced, then hard-linked, which refuses a path that exists.
+fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut name = path.as_os_str().to_owned();
+    name.push(format!(".{}.partial", std::process::id()));
+    let temp = PathBuf::from(name);
+    let mut file =
+        std::fs::File::create_new(&temp).map_err(|e| format!("{}: {e}", temp.display()))?;
+    file.write_all(bytes)
+        .and_then(|()| file.sync_all())
+        .map_err(|e| format!("writing {}: {e}", temp.display()))?;
+    drop(file);
+    std::fs::hard_link(&temp, path).map_err(|e| {
+        format!(
+            "publishing {}: {e}. Completed recording kept at {}",
+            path.display(),
+            temp.display()
+        )
+    })?;
+    std::fs::remove_file(&temp).map_err(|e| {
+        format!(
+            "saved {}, temporary link {}: {e}",
+            path.display(),
+            temp.display()
+        )
+    })
+}
+
+/// Where the menu saves and loads (ours, not the original's: §46.2):
+/// `$RON_SAVES_DIR`, else `~/Library/Application Support/attrition/saves`.
+pub fn saves_dir() -> PathBuf {
+    std::env::var_os("RON_SAVES_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            let home = std::env::var_os("HOME").unwrap_or_default();
+            Path::new(&home).join("Library/Application Support/attrition/saves")
+        })
+}
+
+/// The saves in `dir`, `game-NNNN.rcx`, by number.
+fn saves(dir: &Path) -> Vec<(u32, PathBuf)> {
+    let mut out: Vec<(u32, PathBuf)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().into_string().ok()?;
+            let n = name
+                .strip_prefix("game-")?
+                .strip_suffix(".rcx")?
+                .parse()
+                .ok()?;
+            Some((n, e.path()))
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// The next save's file in `dir`: one past the highest number there.
+pub fn next_save(dir: &Path) -> PathBuf {
+    let n = saves(dir).last().map_or(1, |(n, _)| n + 1);
+    dir.join(format!("game-{n:04}.rcx"))
+}
+
+/// The newest save in `dir`, the menu's LOAD GAME.
+pub fn newest_save(dir: &Path) -> Option<PathBuf> {
+    saves(dir).pop().map(|(_, p)| p)
+}
+
+/// **The start's choices a file's header holds**: the header read back as
+/// a `GAMEINFO` block (`diff::sample::header_lobby`), less the slots'
+/// `synced_*` counters, and the page's events for it from a blank page.
+/// The header keeps no leader names (`recgame::from_lobby`: each slot is
+/// `Player n`), and the start reads none.
+pub fn choices_of(rec: &RecGame, roster: &rondata::lobby::Roster) -> Result<Choices, String> {
+    let (info, players) = rondata::diff::sample::header_lobby(rec);
+    let players = players
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .filter(|(k, _)| !k.starts_with("synced_"))
+                .collect()
+        })
+        .collect();
+    let lobby = rondata::lobby::Lobby { info, players };
+    let mut choices = Choices::blank();
+    for e in rondata::lobby::events_for(&lobby, roster) {
+        choices.apply(&e, roster)?;
+    }
+    Ok(choices)
+}
+
+/// A game loaded: its world on the file's last frame, its choices, and a
+/// recording holding every order the file did.
+pub struct Loaded {
+    pub world: crate::world::World,
+    pub choices: Choices,
+    pub recording: Recording,
+}
+
+/// **A saved game loaded** (`docs/CLIENT_INPUT.md` §46.2): the file's
+/// header as the page's choices, the world opened on them, frame 0's
+/// `leader_options` and every order after it issued as the turn pump takes
+/// a package, and the world run to the file's closing package. The
+/// recording keeps the file's header and orders, so the game saved again
+/// writes the same file through this frame.
+pub fn load(path: &Path, install: &Path, logs: &Path) -> Result<Loaded, String> {
+    let shown = path.display().to_string();
+    let rec = recgame::read(&shown).map_err(|e| e.to_string())?;
+    let roster = rondata::lobby::Roster::read(install)?;
+    let choices = choices_of(&rec, &roster)?;
+    let mut world = crate::world::World::open_game(
+        install,
+        logs,
+        crate::world::Game::Page(Box::new(choices.clone())),
+    )?;
+    let last = rec
+        .packages
+        .last()
+        .map(|p| i64::from(p.frame))
+        .ok_or_else(|| format!("{shown}: no packages"))?;
+    let mut leader = None;
+    let mut orders = Vec::new();
+    for p in &rec.packages {
+        let cmds = rondata::commands::decode(&p.data).map_err(|e| format!("{shown}: {e:?}"))?;
+        if cmds.is_empty() {
+            continue;
+        }
+        let order = (p.frame, p.play, cmds);
+        world.runner.issue(&order);
+        match (&leader, order.0) {
+            (None, 0) => leader = order.2.first().cloned(),
+            _ => orders.push(order),
+        }
+    }
+    let leader = leader.ok_or_else(|| format!("{shown}: no frame-0 leader_options"))?;
+    world.run_to(last);
+    let mut header = rec;
+    header.packages.clear();
+    Ok(Loaded {
+        world,
+        choices,
+        recording: Recording {
+            path: None,
+            header,
+            leader,
+            orders,
+            paused: false,
+        },
+    })
 }
 
 #[cfg(test)]
