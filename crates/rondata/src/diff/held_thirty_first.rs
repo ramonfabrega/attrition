@@ -1584,16 +1584,16 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // still fishes on 23,591 and who 2's `rares_collected[0]` stays 2.
         // First parting 23,591 -> 23,634 (world, who 2's `seen`); leaders
         // 23,591 -> 23,751; units, guys, builds, groups, ammo, deaths and
-        // cities whole to 24,001.
+        // cities whole to 24,001. Item 5330 (§177): `update_seen` admits by
+        // the open bit, so the open boat relights who 2's `seen` `0x04` over
+        // fog cells (0..6, 126..132) on the 23,633 resync. First parting
+        // 23,634 -> 23,751 (leaders, who 2's record); world whole to 24,001.
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                24001, 24001, 24001, 24001, 24001, 24001, 24001, 23751, 24001, 24001, 24001, 23634,
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 23751, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("leaders", (23751, Some(2355650564), 3919274012)),
-                ("world", (23634, Some(1458247120), 3703903936)),
-            ],
+            first: &[("leaders", (23751, Some(2355650564), 3919274012))],
             over: None,
         }),
     }),

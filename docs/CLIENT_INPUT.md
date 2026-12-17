@@ -6132,12 +6132,71 @@ table is empty, read as three locals not named here; ours reads the other's `agr
 `flags & 1` in `is_neutral`, the wording of the refusals, and the window's wiring (keys, clicks to [`Click`], the
 lines drawn), which waits on item 5324's landing.
 
-## 53. Reserved for the next item on the client track
+## 53. The general cycles: `do_cycle_general`, built and not wired (item 5332, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`/` (258 to 260) and the Patriot's `]` (437, 438) run `Options::do_cycle_general@00720930`. The walk is built and
+held by a test; **the window does not run it yet** (`main.rs` was item 5333's), so **P21 stays 67 of 403** and the
+five entries are not in `play::keys::answered`. `,` (252 to 254, `do_cycle_military`) is read below and not built.
+
+### 53.1 The arguments, read off the listing
+
+`exec`'s head stores `GetKeyState(0x11)` (ctrl) at `-0x30` (its high byte) and `-0x18` (a bool), and
+`GetKeyState(0x10)` (shift) at `-0x14`. The arms (table `0x71bbe8` through the index bytes at `0x71bcd4`; options
+above `0x13f` through `0x71bd8c`), pushes right to left, on each entry's own key:
+
+| entry | key | option | arm | p1 every | p2 zoom | p3 look | p4 patriot |
+|---|---|---|---|---|---|---|---|
+| 258 | `/` | 98 | `0x71966a` | shift, so 0 | 0 | !ctrl, so 1 | 0 |
+| 259 | ctrl `/` | 113 | `0x7195b5` | 0 | 0 | 0 | 0 |
+| 260 | shift `/` | 106 | `0x71950a` | 1 | 1 | 1 | 0 |
+| 437 | `]` | 325 | `0x719d20` | 0 | 1 | 1 | 1 |
+| 438 | ctrl `]` | 326 | `0x719d28` | 0 | 0 | 0 | 1 |
+
+`,`'s arms push `(shift, 0, !ctrl)` for 97 (`0x71960a`), `(0, 0, 0)` for 112 (`0x719578`) and `(1, 1, 1)` for 105
+(`0x7194c4`). The keys and options are the executable's tables (the keys test).
+
+### 53.2 The walk, read
+
+- **The mode**: `p1`; with `p3` and not `p1`, `get_cycle_level`: 2 and on sets it. A set `p1` clears the selection.
+- **The start** (`local_c`): the selection's leader when it is the console player's (`GroupData::find_leader`, a
+  building group's first), else 0. Then, after the clear, the selection's members in order: the first alive
+  (vslot `+0x8`), on the map (`+0xbc`) and `UnitData::is_hero` (the type's `unit_flags2`, `+0x2b8`, `& 0x20`)
+  becomes the start.
+- **The passes**: with no hero held and a single pick, two: the first takes only `is_gov_hero` (`unit_flags`,
+  `+0x2b4`, `& 0x4000000`), the second any hero. Otherwise one, gov-only with `p4`.
+- **The walk**: slot `(start + 1 + i) % count` over the owner's slots, alive, on the map, `is_hero`. A single pick
+  clears the selection, adds the hero, and when `GroupsData::find_group_const` finds a group of the player (`0..46`)
+  whose list holds it, `SelectGroups::select_group` takes that group; the camera goes to the selection with `p3`
+  (`zoom_to` with `p2`). `p1` adds each.
+
+**`,`, not built**: `do_cycle_military` takes a unit alive, on the map, not carried (`is_captain`, `o_up <
+0`), and, when its type's `attack` (`+0x1e8`) is 0 or it has objmask 4 (`CIVILIAN`), `is(GENERAL)` or
+`is(SUPPLYWAGON)`; an air type (`domain` `+0x218` 2) must be `is(HELICOPTER)`; a sea type is never added by `p1`.
+A single pick takes only a unit whose `group` (`+0x80`) is −1. When the leader has a group, the groups after it
+(`0..0x2e`) come first, the first one not holding the leader whose normalized copy counts `COUNT_MILITARY` becoming
+the selection; then the units, then the groups before. That group half is the next word.
+
+### 53.3 What is built
+
+`playfeel::GENERAL_CYCLES`, `general_cycle_mode` and `cycle_general`, with two pub reads in `crates/sim`
+(`ai/transport.rs`): `Sim::unit_cycle_hero` (`is_hero`, and `is_gov_hero` as `Sim::type_is_hero`) and
+`Sim::unit_cycle_group` (the first pool record, by index, whose list holds the unit: an army's, then a pushed
+slot's). Held by `playfeel::tests::the_general_cycles_walk_as_the_original_s` and the keys test's check of the five
+entries' keys and options.
+
+### 53.4 Ours, not the original's
+
+- The camera goes to the picked hero, not to `GroupData::get_loc` of the group; no zoom, no sound, no ping. The
+  selection's leader is its first member, as §49.4.
+
+### 53.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the five entries' keys and options. **One reading**: the arguments (off the
+  listing) and the walk.
+- **Not read**: what `SelectGroups::select_group` does beyond making the group the selection.
+  `unit_cycle_group` takes an army's list or a pushed slot's as the original's group list, by the pool index; a stale
+  seat beside a live one on an index (`docs/GROUPS.md` §23) is not distinguished.
+- **Not wired, not played**: no key in the window runs the walk; no capture presses these keys.
 
 ## 54. Peace, war and alliance in the window: the wiring (item 5333, `docs/PLAY.md` P26)
 

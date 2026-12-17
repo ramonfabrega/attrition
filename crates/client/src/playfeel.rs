@@ -1193,6 +1193,158 @@ pub fn cycle_unittype(
     Some((vec![id(o)], look.then_some((pos.x as f32, pos.y as f32))))
 }
 
+/// One general cycle's key (item 5332, `docs/CLIENT_INPUT.md` §53): an
+/// entry whose option `Options::exec@007188c0` sends to
+/// `Options::do_cycle_general@00720930`, with the four arguments the
+/// listing pushes for it on its own entry.
+// Built, not yet run by the window: `main.rs` is item 5333's (§53).
+#[cfg_attr(not(test), allow(dead_code))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GeneralCycle {
+    /// The `KEYMAP_OPTION_*` entry.
+    pub entry: usize,
+    /// Its resolved key, as [`UnitCycle::key`].
+    pub key: i32,
+    /// `keymap_options`' option for the entry (param -1).
+    pub option: u16,
+    /// `param_1`: every hero, the selection cleared first.
+    pub every: bool,
+    /// `param_3`: the press asks `get_cycle_level` (when not `every`), and
+    /// a single pick moves the camera (`param_2`, the zoom, is not ported).
+    pub look: bool,
+    /// `param_4`: only a government hero (`is_gov_hero`, the Patriot).
+    pub patriot: bool,
+}
+
+// Built, not yet run by the window: `main.rs` is item 5333's (§53).
+#[cfg_attr(not(test), allow(dead_code))]
+const fn general_cycle(
+    entry: usize,
+    key: i32,
+    option: u16,
+    [every, look, patriot]: [bool; 3],
+) -> GeneralCycle {
+    GeneralCycle {
+        entry,
+        key,
+        option,
+        every,
+        look,
+        patriot,
+    }
+}
+
+/// **The general cycles** (item 5332): `/` (0xbf) and its twins, options
+/// 98, 113 and 106, and the Patriot's `]` (0xdd), options 325 and 326,
+/// each `(param_1, param_3, param_4)` as the listing pushes it
+/// (`0x71966a`, `0x7195b5`, `0x71950a`, `0x719d20`, `0x719d28`).
+// Built, not yet run by the window: `main.rs` is item 5333's (§53).
+#[cfg_attr(not(test), allow(dead_code))]
+pub const GENERAL_CYCLES: [GeneralCycle; 5] = [
+    general_cycle(258, 0xbf, 98, [false, true, false]),
+    general_cycle(259, 0x2_00bf, 113, [false, false, false]),
+    general_cycle(260, 0x1_00bf, 106, [true, true, false]),
+    general_cycle(437, 0xdd, 325, [false, true, true]),
+    general_cycle(438, 0x2_00dd, 326, [false, false, true]),
+];
+
+/// What a general cycle's press does: `(every, look)`. `param_1` is
+/// `every`; else, with `look`, the level asked: 2 and on is every hero.
+/// The camera moves only on a single pick with `look`.
+// Built, not yet run by the window: `main.rs` is item 5333's (§53).
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn general_cycle_mode(c: &GeneralCycle, level: impl FnOnce() -> u32) -> (bool, bool) {
+    let every = c.every || (c.look && level() >= 2);
+    (every, c.look && !every)
+}
+
+/// **`Options::do_cycle_general@00720930`** (item 5332,
+/// `docs/CLIENT_INPUT.md` §53). The start is the selection's leader (a
+/// building's after every unit; none, slot 0, walked last), and with
+/// `every` the selection is cleared first. A hero in the selection (its
+/// members in order, alive and on the map) becomes the start; with none
+/// and a single pick, a first pass takes only a government hero, a second
+/// any. The walk is `player`'s own slots by index, wrapping, alive, on
+/// the map and `is_hero`, and, with `patriot` or on that first pass,
+/// `is_gov_hero` (`hero` answers the two for a list index). A single pick
+/// is the hero, or the group `group` answers for it, the camera on it
+/// with `look`; `None` where nothing is found, which leaves both. `every`
+/// is each in the walk's order, cut at the group's cap.
+// Built, not yet run by the window: `main.rs` is item 5333's (§53).
+#[cfg_attr(not(test), allow(dead_code))]
+#[allow(clippy::too_many_arguments)]
+pub fn cycle_general(
+    sim: &sim::Sim,
+    player: sim::Player,
+    selection: &[ObjId],
+    building: bool,
+    (every, look): (bool, bool),
+    patriot: bool,
+    hero: impl Fn(usize) -> (bool, bool),
+    group: impl Fn(usize) -> Option<Vec<usize>>,
+) -> Option<Cycled> {
+    let taken = |u: &sim::Unit| u.owner == player && u.health > 0 && u.on_map && u.inside.is_none();
+    let mut start = match selection.first().filter(|id| id.who == player) {
+        Some(_) if building => i32::MAX,
+        Some(id) => id.o as i32,
+        None => 0,
+    };
+    // `0x720a1a`: the selection's members, after the clear.
+    let held = if every || building {
+        None
+    } else {
+        selection.iter().find_map(|id| {
+            sim.units
+                .iter()
+                .enumerate()
+                .find(|(i, u)| id.who == player && u.index == id.o && taken(u) && hero(*i).0)
+        })
+    };
+    if let Some((_, u)) = held {
+        start = u.index as i32;
+    }
+    let passes: &[bool] = if held.is_some() || every {
+        &[false]
+    } else {
+        &[true, false]
+    };
+    let id = |o| ObjId { who: player, o };
+    let mut all = Vec::new();
+    for &first in passes {
+        let mut walk: Vec<(usize, &sim::Unit)> = sim
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(i, u)| {
+                let (h, gov) = hero(*i);
+                taken(u) && h && (!(patriot || first) || gov)
+            })
+            .collect();
+        walk.sort_by_key(|(_, u)| u.index);
+        let after = walk
+            .iter()
+            .position(|(_, u)| u.index as i32 > start)
+            .unwrap_or(0);
+        walk.rotate_left(after);
+        if every {
+            all.extend(walk.iter().map(|(_, u)| id(u.index)));
+            continue;
+        }
+        if let Some(&(i, u)) = walk.first() {
+            let picked = group(i).map_or_else(
+                || vec![id(u.index)],
+                |g| g.iter().map(|&m| id(sim.units[m].index)).collect(),
+            );
+            return Some((picked, look.then_some((u.pos.x as f32, u.pos.y as f32))));
+        }
+    }
+    if every {
+        all.truncate(crate::input::SELECT_CAP);
+        return Some((all, None));
+    }
+    None
+}
+
 /// **Home, `KEYMAP_OPTION_ALL_CURRENT`** (220, option 120;
 /// `Options::do_all_current@00721190`, item 5299): the selection becomes
 /// every one of `player`'s own, alive and on the map (vslot `+0xbc`,
@@ -1711,6 +1863,86 @@ mod tests {
         assert_eq!(second.0, ObjId { who: 0, o: 20 });
         let wrap = next_idle_citizen(&sim, 0, &[second.0]).expect("wraps back");
         assert_eq!(wrap.0, ObjId { who: 0, o: 10 });
+    }
+
+    /// **The general cycles walk as `do_cycle_general` does** (item 5332):
+    /// the five entries' modes, the Patriot's first pass, a held hero as
+    /// the start, the Patriot's filter, the group a pick brings, and every.
+    #[test]
+    fn the_general_cycles_walk_as_the_original_s() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let mut unit = |o: i16, at: i32| {
+            let u = sim.add_unit(sim::Unit::new(0, o, sim::Pos::new(at, at), 100));
+            sim.units[u].ty = Some(0);
+            u
+        };
+        // Generals 10 and 30, a Patriot 20, a soldier 15 in 10's army.
+        let g10 = unit(10, 100);
+        let p20 = unit(20, 200);
+        let g30 = unit(30, 300);
+        let s15 = unit(15, 150);
+        let hero = |i: usize| (i != s15, i == p20);
+        let group = |i: usize| (i == g10).then(|| vec![g10, s15]);
+        let id = |o| ObjId { who: 0, o };
+        let at = |e: usize| {
+            GENERAL_CYCLES
+                .iter()
+                .find(|c| c.entry == e)
+                .copied()
+                .unwrap()
+        };
+        let run = |sel: &[ObjId], e: usize, level: u32| {
+            let c = at(e);
+            let mode = general_cycle_mode(&c, || level);
+            cycle_general(&sim, 0, sel, false, mode, c.patriot, hero, group)
+        };
+        // `/` with no hero held: the Patriot first, the camera on it.
+        assert_eq!(run(&[], 258, 1), Some((vec![id(20)], Some((200.0, 200.0)))));
+        // A hero held: the next hero after it, any; 30 wraps to 10, whose
+        // army is the selection.
+        assert_eq!(run(&[id(20)], 258, 1).unwrap().0, vec![id(30)]);
+        assert_eq!(run(&[id(30)], 258, 1).unwrap().0, vec![id(10), id(15)]);
+        // The soldier leads and 30 is held: the start is 30, not 15.
+        assert_eq!(
+            run(&[id(15), id(30)], 258, 1).unwrap().0,
+            vec![id(10), id(15)]
+        );
+        // The soldier held is no hero: the Patriot's pass again.
+        assert_eq!(run(&[id(15)], 258, 1).unwrap().0, vec![id(20)]);
+        // Ctrl: no camera, no level.
+        assert_eq!(
+            general_cycle_mode(&at(259), || panic!("no level")),
+            (false, false)
+        );
+        assert_eq!(run(&[id(20)], 259, 1), Some((vec![id(30)], None)));
+        // Twice is every hero, from after the leader, the camera still.
+        assert_eq!(
+            run(&[id(20)], 258, 2),
+            Some((vec![id(30), id(10), id(20)], None))
+        );
+        assert_eq!(
+            general_cycle_mode(&at(260), || panic!("no level")),
+            (true, false)
+        );
+        // `]`: only the Patriot, even with a hero held.
+        assert_eq!(run(&[id(10)], 437, 1).unwrap().0, vec![id(20)]);
+        assert_eq!(run(&[id(10)], 438, 1), Some((vec![id(20)], None)));
+        assert_eq!(run(&[], 437, 3), Some((vec![id(20)], None)));
+        // With no Patriot, `/`'s second pass takes a general; `]` none.
+        let _ = g30;
+        let nogov = |i: usize| (i != s15, false);
+        let c = at(258);
+        assert_eq!(
+            cycle_general(&sim, 0, &[], false, (false, true), c.patriot, nogov, group)
+                .unwrap()
+                .0,
+            vec![id(10), id(15)]
+        );
+        let c = at(438);
+        assert_eq!(
+            cycle_general(&sim, 0, &[], false, (false, false), c.patriot, nogov, group),
+            None
+        );
     }
 
     /// **The unit cycles walk as `do_cycle_unittype` does** (item 5324):
