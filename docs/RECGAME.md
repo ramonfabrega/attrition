@@ -14354,7 +14354,38 @@ walk is over and the file's orders are not. The mint (`the_thirtieth_s_files_are
 to the measure's packages; the carry test holds all eight files, seen red on row 131's count perturbed.
 **Not established**: what the original does with any of it; the table is our walk.
 
-<!-- 5288: the takes -->
+**The takes** (runs 2493 to 2500, `docs/RUNS.md`): each with `RON_CHECKSUMS` and §152's `RON_IGNORE_BROKEN_REPLAY`,
+**one at a time**, at the runner's fast pace (the receipt adds `RON_FAST_PLAYBACK` and `RON_FAST_PLAYBACK_NO_SCENE`, the
+call window closed). On every take the definition set its byte at attach, both sites matching, and skipped no slot.
+Three takes were relaunched by the pool on one Wine page fault (a read of `0x4ECD` at `0x7BF21139`, 5 to 60 s in):
+run2494 three times (fault, a 600 s stall, fault), runs 2499 and 2500 once; each ran clean after. Each take is its
+file's only one (`takes_agree.py --of`). Scored by `held_thirtieth::` and pinned as found:
+
+| run | row | states | whole | first parting, ours then theirs |
+|---|---|---|---|---|
+| 2493 | 11 | 24,001 | 12 | none |
+| 2494 | 31 | 12,136 (closed on 12135) | 1 (walls) | leaders 5785 (2829843072, 1388509030); units, builds, ammo, guys, cities and world 5786; groups 5803; deaths 5805; items 5938; goods 6019 |
+| 2495 | 51 | 24,001 | 12 | none |
+| 2496 | 71 | 9,068 (closed on 9067) | 12 | none |
+| 2497 | 91 | 9,223 (closed on 9222) | 12 | none |
+| 2498 | 111 | 17,788 (closed on 17787) | 1 (walls) | units, ammo, deaths, guys, leaders and world 3415 (3271378563, 656343385); groups 3423; builds 3434; cities 3437; goods 3450; items 4223 |
+| 2499 | 131 | 9,536 (closed on 9535) | 1 (walls) | leaders 3766 (810030384, 2495943940); units, builds, guys and world 4661; ammo 4662; deaths 4683; cities 4684; groups 4686; goods 4733; items 5055 |
+| 2500 | 151 | 24,001 | 12 | none |
+
+**5 of 8 whole, as found**, the twenty-ninth's count. Rows 11, 51 and 151, the three first-age starts, are whole to
+24,000 with 133, 152 and 127 war packages; rows 71 and 91 are whole to the original's close, each over in ours on its
+tick with the human defeated. Row 31 parts on 5,785 (leaders first) and is over in ours on the original's tick
+(12,136), by a team's victory in ours (`ENDS`: won `0xa0`). Row 111 parts on 3,415 and is over in ours on 17,183, before the original's close on
+17,787. Row 131 parts on 3,766 (leaders first) and is not over in ours where the original closes on 9,535. The three
+parted rows are later-age starts (5, 7 and 8), and all three part before the first toggle pair (10,202).
+`GAME_END` (116, 117) → (119, 122); `ENDS` takes runs 2494 and 2496 to 2499; `AS_FOUND_BY_START_AGE` first-age (59,
+84) → (62, 87), later-age (36, 92) → (38, 97). **Not established**: why any of the three parts; no leaf was read.
+
+**The pace, measured** (`tools/gamelog/lanes.py --since 45a3254c8`): run2493 alone at 65.8 frames a second, a whole
+Huge game in 6.1 minutes; runs 2496 to 2498 and 2500 at 42.6 to 59.3. Runs 2494, 2495 and 2499 at 17.2 to 27.2: their
+windows overlap Neon's two- and three-side-by-side measures (`neon-par-2x-*`, `neon-par-3x-*`, 39.2 to 65.9 frames a
+second) on the same pool, and run2495 opened at 0.9 frames a second. Not measured here: a take of this item beside
+another of its own.
 
 ## 158. Reserved for the next item on the parity track
 
