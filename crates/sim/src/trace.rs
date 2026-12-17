@@ -17,6 +17,30 @@ impl Sim {
     /// turns the fold from a count into a sequence comparable with
     /// `rondata::trace`'s.
     pub(crate) fn mark(&mut self, phase: &str) {
+        if std::env::var_os("RON_PROBE_5316").is_some() && (9307..=9310).contains(&self.frame) {
+            static LAST: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+            let sig: Vec<String> = self
+                .units
+                .iter()
+                .filter(|u| u.owner == 5 && u.index == 134)
+                .map(|u| {
+                    format!(
+                        "pos{:?} in{:?} body{:?} last{:?} orders{}",
+                        u.pos,
+                        u.inside,
+                        u.movement.body,
+                        u.guys.first().map(|g| g.last),
+                        u.orders.len()
+                    )
+                })
+                .collect();
+            let sig = sig.join(" | ");
+            let mut l = LAST.lock().unwrap();
+            if *l != sig {
+                eprintln!("P5316 {} {} {}", self.frame, phase, sig);
+                *l = sig;
+            }
+        }
         if self.trace.trace_phases {
             self.trace
                 .phase_marks
