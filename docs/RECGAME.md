@@ -14304,12 +14304,59 @@ and `cities/tcoord.rs` walk. Only `total_cities` follows the original's
 count here. Whether the original's unbuilt-city list holds a Forbidden
 City site is unread.
 
-## 156. Reserved for the next item on the parity track
+## 156. Row 21 from 12,003: a gather's seated movers walk a group move (item 5291)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2491/map-17 12001 12003`, 32
+ranges, all on 12,003): the human's Slingers `0/1`, `0/21` and `0/50`
+(record slots 580 to 582, TypeIndex 82, land) read `order.type` 1 in
+ours and 19 (`GROUP_MOVE`) in theirs. Theirs' followers' `order.move`
+`dest` is the leader `0/1`'s own place (58560, 43882) where ours' go to
+their own slots ((57720, 43512) for `0/21`); theirs carry the group
+order's extra 20-byte record (call site `0x48561a`) on each; positions,
+angles and guys part one step on. Group record 4's `new_speed` reads 0
+against 28; one Hoplite guy's `end_time` and a world block follow.
+**Both sides acted**, to different order kinds.
+
+**The chain.** No package names the three: 12,000's is a train and a
+walk of object 0, and 12,002's is the kinded `Group [1]; Gather { ox:
+2001 }`, whose object 1 is by then a Slinger. A probe (two commits
+behind `RON_PROBE_5291`, reverted whole) printed the three idle on
+12,002 and each holding a plain `MOVE_TO` on 12,003 with one formation
+origin and its own offset: `Group::action_gather`'s tail sends its
+**movers** (a non-gatherer is one) `action_move_near(b, 0xc0,
+QUEUE_NEW, MOVE_TO)` on a stack group (§26.5), and ours' gate at
+`action_move_near@00704990`'s `705f00`–`705f61` exempted a group with
+no seat from the `GroupMoveOrder`.
+
+**The original asks no seat.** The gate tests the kind (`MOVE_TO` or
+`ATTACK_TO`), modern infantry, a non-AI `role & 0x10` type, a group of
+fewer than two, `unit_masks & 4`, a sea type and form 9, and calls
+`Unit::add_group_move_order` with the id `(this->id + frame·10)·100 +
+order_num` — `this->id` −1 for `action_gather`'s `local_a14`. This
+crate's seat test stood for `do_group_move@005e79a0`'s head (`this->group
+== −1` ungroups at once), and that reads the **member's** own `group`:
+the stand-in holds only for a member with no seat. The three Slingers sit
+in a pool record, so theirs' order survives, `0/1` leads, and its
+`leader_report` writes record 4's `new_speed` 28.
+
+**The rule built**: a member whose own seat is set takes the
+`GroupMoveOrder` arm whatever group carries the move
+(`Sim::group_action_move_near`, `crates/sim/src/groups/group/actions.rs`).
+`print_ranges … 12001 12250` reads **0 ranges differ**.
+
+**Score**: row 21 of the twenty-ninth moves **12,003 → 13,956**, leaders
+first (ours 3160065252, theirs 2564540343); units and guys 13,958, world
+and ammo 13,961, builds 13,964, groups 13,968; the rest later.
+
+**Confidence**: diff-backed on 12,003 to 12,250 (run2491's ranges) and
+by the row's score to 13,955. **Not established**: the `GroupMoveOrder`
+of a seated member carried by a stack group whose own record differs
+from the member's — the follower arm reads the member's record, as
+ours does — beyond this one game's 250 states.
+
+**Test**: `cities_tests::a_gather_s_seated_movers_walk_a_group_move`,
+held by the mutation that restores the seat-only gate (`[1]` against
+`[19]`).
 
 ## 157. Reserved for the next item on the parity track
 
