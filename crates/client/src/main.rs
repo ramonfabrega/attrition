@@ -166,6 +166,9 @@ struct Args {
     size: (u32, u32),
     still: Option<PathBuf>,
     record: Option<PathBuf>,
+    /// Where the menu's SAVE GAME writes and LOAD GAME reads (item 5318):
+    /// `--saves DIR`, else [`recording::saves_dir`].
+    saves: PathBuf,
     frames: Option<u64>,
     play: bool,
     /// Whether live window audio playback is enabled (`--no-audio` disables).
@@ -252,6 +255,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         size: (1920, 1080),
         still: None,
         record: None,
+        saves: recording::saves_dir(),
         frames: None,
         play: false,
         look: None,
@@ -313,6 +317,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--land-flat" => a.land_light = false,
             "--mountain-flat" => a.mountain_flat = true,
             "--record" => a.record = Some(v()?.into()),
+            "--saves" => a.saves = v()?.into(),
             "--lobby" => a.lobby = true,
             "--fog" => a.fog = true,
             "--headless" => a.headless = true,
@@ -1133,9 +1138,11 @@ impl App {
     /// (`docs/PLAY.md` P3). The page's note says what became of it.
     fn close_recording(&mut self) -> Option<String> {
         self.recording.as_ref()?;
+        self.args.record.as_ref()?;
         self.settle_recording();
         let rec = self.recording.take()?;
-        let path = self.args.record.take();
+        // A game recorded only for the menu's save has no file to close.
+        let path = Some(self.args.record.take()?);
         let shown = path
             .as_ref()
             .map_or(String::new(), |p| p.display().to_string());
@@ -1204,26 +1211,9 @@ impl App {
                 if self.opened.as_ref() != Some(&choices) {
                     let game = world::Game::Page(Box::new(choices.clone()));
                     match World::open_game(&self.args.install, &self.args.logs, game) {
-                        Ok(mut w) => {
-                            w.pose = self.world.pose;
-                            w.sprites = self.world.sprites;
-                            w.trees = self.world.trees;
-                            w.textured = self.world.textured;
-                            w.debug_ground = self.world.debug_ground;
-                            w.debug_lines = self.world.debug_lines;
-                            w.fog = fog_default(true, self.args.fog);
-                            // Item 4844: the new game's own minimap.
-                            if let Some((_, _, gpu)) = &self.window {
-                                lay_minimap(&mut w, gpu);
-                            }
-                            w.set_land_light(self.args.land_light);
-                            w.set_mountain_light(!self.args.mountain_flat);
-                            let opening =
-                                opening::camera(&w.runner.scene(Some(0)), &w.runner.terrain());
-                            (self.camera.loc_x, self.camera.loc_y) = (opening.loc_x, opening.loc_y);
-                            self.world = w;
+                        Ok(w) => {
+                            self.adopt_world(w);
                             self.opened = Some(choices.clone());
-                            self.forget_the_last_game();
                         }
                         Err(e) => {
                             self.page_note(e);
@@ -1232,35 +1222,111 @@ impl App {
                     }
                 }
                 let mut frame = self.args.frame;
-                if let Some(path) = &self.args.record {
-                    let leader = self.input.leader_options(0);
-                    match recording::Recording::open(
+                // Every window game is recorded (item 5318): `--record`
+                // names a file for its end, and the menu's SAVE GAME
+                // writes it so far. A lobby the window cannot record (no
+                // person in slot 0) still starts, with no save.
+                let leader = self.input.leader_options(0);
+                let opened = match &self.args.record {
+                    Some(path) => recording::Recording::open(
                         path,
                         &choices,
                         &self.args.install,
                         leader.clone(),
-                    ) {
-                        Ok(recording) => self.recording = Some(recording),
-                        Err(e) => {
-                            eprintln!("recording: {e}");
-                            self.page_note(e);
-                            return;
-                        }
+                    ),
+                    None => {
+                        recording::Recording::begin(&choices, &self.args.install, leader.clone())
                     }
-                    self.world.runner.issue(&(0, 0, vec![leader]));
-                    frame = frame.max(1);
+                };
+                match opened {
+                    Ok(recording) => {
+                        self.recording = Some(recording);
+                        self.world.runner.issue(&(0, 0, vec![leader]));
+                        frame = frame.max(1);
+                    }
+                    Err(e) if self.args.record.is_some() => {
+                        eprintln!("recording: {e}");
+                        self.page_note(e);
+                        return;
+                    }
+                    Err(e) => println!("not recorded, no save: {e}"),
                 }
                 self.session
                     .phase("run to the frame", || self.world.run_to(frame));
                 println!("LOBBY start, at frame {}", self.world.runner.frame());
-                self.world.speed = pace::speed_of(Some(&choices));
-                self.clock = pace::PlayClock::new(self.world.speed, 0);
-                self.playing = true;
-                self.running = false;
-                self.input.menu = false;
-                self.page = None;
+                self.play_from(&choices);
             }
         }
+    }
+
+    /// A new world on the window: the old one's display switches, its
+    /// minimap, its lights and the start's camera, and the last game's
+    /// hold forgotten (the page's Start and the menu's LOAD GAME).
+    fn adopt_world(&mut self, mut w: World) {
+        w.pose = self.world.pose;
+        w.sprites = self.world.sprites;
+        w.trees = self.world.trees;
+        w.textured = self.world.textured;
+        w.debug_ground = self.world.debug_ground;
+        w.debug_lines = self.world.debug_lines;
+        w.fog = fog_default(true, self.args.fog);
+        // Item 4844: the new game's own minimap.
+        if let Some((_, _, gpu)) = &self.window {
+            lay_minimap(&mut w, gpu);
+        }
+        w.set_land_light(self.args.land_light);
+        w.set_mountain_light(!self.args.mountain_flat);
+        let opening = opening::camera(&w.runner.scene(Some(0)), &w.runner.terrain());
+        (self.camera.loc_x, self.camera.loc_y) = (opening.loc_x, opening.loc_y);
+        self.world = w;
+        self.forget_the_last_game();
+    }
+
+    /// The window handed to the game at its lobby's speed, the page down.
+    fn play_from(&mut self, choices: &rondata::lobby::Choices) {
+        self.world.speed = pace::speed_of(Some(choices));
+        self.clock = pace::PlayClock::new(self.world.speed, 0);
+        self.playing = true;
+        self.running = false;
+        self.input.menu = false;
+        self.page = None;
+    }
+
+    /// **The menu's SAVE GAME** (item 5318, `docs/CLIENT_INPUT.md` §46): the
+    /// recording so far, written to the next free file in the saves
+    /// directory; the game goes on.
+    fn save_game(&mut self) -> Result<PathBuf, String> {
+        let rec = self.recording.as_ref().ok_or("this game is not recorded")?;
+        std::fs::create_dir_all(&self.args.saves)
+            .map_err(|e| format!("{}: {e}", self.args.saves.display()))?;
+        let path = recording::next_save(&self.args.saves);
+        let frame = self.world.runner.frame();
+        let n = rec.save_to(&path, frame)?;
+        println!(
+            "SAVED {n} input packages through frame {frame}: {}",
+            path.display()
+        );
+        Ok(path)
+    }
+
+    /// **The menu's LOAD GAME** (item 5318): the newest save replayed to
+    /// its last frame and the window handed back on it. A `--record` game
+    /// it replaces is saved to its file first, as RETURN TO LOBBY does.
+    fn load_game(&mut self) -> Result<PathBuf, String> {
+        let path = recording::newest_save(&self.args.saves)
+            .ok_or_else(|| format!("no saved game in {}", self.args.saves.display()))?;
+        let loaded = recording::load(&path, &self.args.install, &self.args.logs)?;
+        let _ = self.close_recording();
+        self.adopt_world(loaded.world);
+        self.recording = Some(loaded.recording);
+        self.opened = Some(loaded.choices.clone());
+        self.play_from(&loaded.choices);
+        println!(
+            "LOADED {} at frame {}",
+            path.display(),
+            self.world.runner.frame()
+        );
+        Ok(path)
     }
 
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
@@ -1874,6 +1940,18 @@ impl App {
                     playfeel::MenuAction::TogglePause => {
                         self.input.menu = false;
                         self.input(input::Event::Pause);
+                    }
+                    playfeel::MenuAction::Save => {
+                        self.input.menu = false;
+                        if let Err(e) = self.save_game() {
+                            eprintln!("save: {e}");
+                        }
+                    }
+                    playfeel::MenuAction::Load => {
+                        self.input.menu = false;
+                        if let Err(e) = self.load_game() {
+                            eprintln!("load: {e}");
+                        }
                     }
                     playfeel::MenuAction::Lobby => self.return_to_lobby(),
                     playfeel::MenuAction::Quit => self.quit = true,

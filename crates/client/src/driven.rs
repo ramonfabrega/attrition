@@ -337,7 +337,7 @@ fn a_second_game_from_the_menu_opens_fresh() {
 
 /// **P3**: a recording is closed before another is opened. Under
 /// `--record`, RETURN TO LOBBY saves the first game's file, and the second
-/// game's Start opens no recording over it.
+/// game's Start opens no recording onto it.
 #[test]
 fn a_recording_is_closed_at_the_lobby() {
     let path = fresh_path("lobby");
@@ -363,9 +363,11 @@ fn a_recording_is_closed_at_the_lobby() {
     );
     let saved = std::fs::read(&path).unwrap();
     d.start();
+    // Every game is recorded for the menu's save (item 5318); the second
+    // one's recording names no file.
     assert!(
-        d.app.recording.is_none(),
-        "the second game opened a recording"
+        d.app.recording.as_ref().is_none_or(|r| r.file().is_none()),
+        "the second game opened a recording onto a file"
     );
     assert_eq!(
         std::fs::read(&path).unwrap(),
@@ -855,4 +857,68 @@ fn the_speed_keys_and_home_do_what_the_original_s_do() {
         "the file's speed orders"
     );
     let _ = std::fs::remove_file(&path);
+}
+
+/// **P25: a game is saved and loaded from the menu** (item 5318,
+/// `docs/CLIENT_INPUT.md` §46). The harness game started from its page,
+/// one of slot 0's units sent across the ground by a click and a right
+/// click, a second of play, then the menu's SAVE GAME; another second, and
+/// the menu's LOAD GAME hands the window back on the saved frame with the
+/// state it had then: its scene and the items, goods and cities sums.
+#[test]
+fn a_game_saved_from_the_menu_loads_on_its_frame() {
+    let tmp = std::env::temp_dir().join(format!("attrition-5318-driven-{}", std::process::id()));
+    let saves = tmp.to_str().expect("a UTF-8 temp path").to_string();
+    let Some(mut d) = Driver::page_with(&["--saves", &saves]) else {
+        return;
+    };
+    d.start();
+    let state = |d: &Driver| {
+        let sim = d.app.world.runner.sim();
+        (
+            d.app.world.runner.frame(),
+            d.app.world.runner.scene(None),
+            [
+                sim.checksum_items_adler(),
+                sim.checksum_goods_adler(),
+                sim.checksum_cities_adler(),
+            ],
+        )
+    };
+    d.tick(0);
+    let (_, (x, y)) = own_on_screen(&d)[0];
+    d.click(MouseButton::Left, x, y);
+    let pings = d.app.order_pings.len();
+    d.click(MouseButton::Right, x + 200, y + 40);
+    assert!(
+        d.app.order_pings.len() > pings,
+        "the right click gave an order"
+    );
+    d.tick(1_000);
+    d.open_menu();
+    let (sx, sy) = d.menu_button(playfeel::MenuAction::Save);
+    d.click(MouseButton::Left, sx, sy);
+    let saved = state(&d);
+    let file = tmp.join("game-0001.rcx");
+    assert!(file.is_file(), "SAVE GAME wrote {}", file.display());
+    assert!(!d.app.input.menu, "SAVE GAME closes the menu");
+    d.tick(2_000);
+    assert!(d.app.world.runner.frame() > saved.0, "the game went on");
+    d.open_menu();
+    let (lx, ly) = d.menu_button(playfeel::MenuAction::Load);
+    d.click(MouseButton::Left, lx, ly);
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(
+        d.app.playing && !d.app.input.menu,
+        "LOAD GAME hands the window back"
+    );
+    assert_eq!(
+        d.app.world.runner.frame(),
+        saved.0,
+        "LOAD GAME stands on the saved frame"
+    );
+    assert!(
+        state(&d) == saved,
+        "the loaded game is the saved one on its frame"
+    );
 }

@@ -1107,6 +1107,8 @@ pub fn all_current(
 pub enum MenuAction {
     Resume,
     TogglePause,
+    Save,
+    Load,
     Lobby,
     Quit,
 }
@@ -1120,11 +1122,11 @@ pub struct MenuButton {
 }
 
 /// Layout of the centred clickable Escape menu.
-pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
+pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 6] {
     let bw = 360;
     let bh = 40;
     let gap = 10;
-    let total_h = 4 * bh + 3 * gap;
+    let total_h = 6 * bh + 5 * gap;
     let x = (size.0 - bw) / 2;
     let y0 = (size.1 - total_h) / 2;
     let entries = [
@@ -1137,6 +1139,8 @@ pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
                 "PAUSE  (F3)"
             },
         ),
+        (MenuAction::Save, "SAVE GAME"),
+        (MenuAction::Load, "LOAD GAME"),
         (MenuAction::Lobby, "RETURN TO LOBBY"),
         (MenuAction::Quit, "QUIT"),
     ];
@@ -1149,7 +1153,7 @@ pub fn escape_menu_buttons(size: (i32, i32), paused: bool) -> [MenuButton; 4] {
             w: 0,
             h: 0,
         },
-    }; 4];
+    }; 6];
     for (i, (action, label)) in entries.into_iter().enumerate() {
         out[i] = MenuButton {
             action,

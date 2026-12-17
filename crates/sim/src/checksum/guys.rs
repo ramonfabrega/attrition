@@ -105,7 +105,7 @@ impl Sim {
         let last = self
             .units
             .iter()
-            .filter(|u| u.alive() && u.owner < super::units::WALKED_SLOTS)
+            .filter(|u| u.open() && u.owner < super::units::WALKED_SLOTS)
             .map(|u| u.owner)
             .max();
         if let Some(last) = last {
@@ -113,7 +113,8 @@ impl Sim {
             for who in 0..=last {
                 mine.clear();
                 for (u, unit) in self.units.iter().enumerate() {
-                    if unit.alive() && unit.owner == who {
+                    // `flags & 1`, the units walk's gate (item 5319).
+                    if unit.open() && unit.owner == who {
                         mine.push(u);
                     }
                 }
