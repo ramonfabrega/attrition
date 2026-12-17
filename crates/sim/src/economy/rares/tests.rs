@@ -1151,6 +1151,38 @@ fn a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked() {
     assert!(!t.units[v].open_past_hits, "alive, the bit unset");
 }
 
+/// **An open slot past its hits is processed and held** (item 5322,
+/// `docs/RECGAME.md` §173): `Objects::process_all` and `Objects::find_free`
+/// both ask the slot's `flags & 1`, never hit points. Row 157's boat `2/98`,
+/// open at 170 hits under 182 damage, takes its phased `check_idle` step on
+/// 23,583 (`idle` -81 -> -80 in the original), and who 2's next unit on
+/// 23,591 takes `o` 101 rather than the boat's 98.
+#[test]
+fn an_open_slot_past_its_hits_is_processed_and_never_reused() {
+    let (mut s, u) = sea_sim();
+    let o = s.units[u].index;
+    let who = s.units[u].owner;
+    s.units[u].max_health = 24;
+    s.units[u].health = 2;
+    s.calc_unit_stats(1);
+    assert!(
+        !s.units[u].alive() && s.units[u].open(),
+        "open past its hits"
+    );
+    // The object walk: the step's frame is the phased count's own,
+    // `(frame + o) & 15 == 0`.
+    s.frame = (16 - i64::from(o)).rem_euclid(16);
+    s.units[u].idle = 20;
+    s.units[u].idle_latch = true;
+    s.tick();
+    assert_eq!(s.units[u].idle, 21, "the open boat's phased count stepped");
+    assert!(s.units[u].open(), "and its slot stays open");
+    // The reuse test: the boat's number is held, so the next is the mark.
+    s.roster.marks[who as usize].unit = s.roster.marks[who as usize].unit.max(o + 1);
+    let got = s.find_free(who, o, crate::units::unit::BUILD_BASE);
+    assert_ne!(got, Some(o), "the open boat's number is not reused");
+}
+
 #[test]
 fn supply_upgrade_speed_counts_sparse_steps_and_refreshes_existing_units() {
     use crate::ai::ai_load::uflags2;
