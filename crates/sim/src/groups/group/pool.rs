@@ -1674,9 +1674,6 @@ impl Sim {
         } else {
             self.open_slot(who)
         };
-        if std::env::var_os("RON_PROBE_5321").is_some() && who == 2 && (10978..=10983).contains(&self.frame) {
-            eprintln!("PROBE5321 pool_slot_for frame {} last {} list {:?} -> {}", self.frame, last, list, s);
-        }
         self.orders.last_group[w] = s;
         s
     }
@@ -1686,14 +1683,6 @@ impl Sim {
     /// eviction. `last_group` is the caller's to write.
     pub(super) fn open_slot(&mut self, who: Player) -> u8 {
         let last = self.orders.last_group[who as usize];
-        if std::env::var_os("RON_PROBE_5321").is_some() && who == 2 && (10978..=10983).contains(&self.frame) {
-            let seat = self.pool_seat(who, 18);
-            let bg = self.pool_is_building_group(who, 18);
-            let n18 = seat.map(|x| self.seat_num(x));
-            let bt = std::backtrace::Backtrace::force_capture().to_string();
-            let names: Vec<&str> = bt.lines().filter(|l| l.contains("sim::") && !l.contains("backtrace")).take(8).map(str::trim).collect();
-            eprintln!("PROBE5321 open_slot frame {} last {} seat18 {:?} n18 {:?} bg18 {} via {:?}", self.frame, last, seat, n18, bg, names);
-        }
         // **One pass, as `Groups::get_open_slot@006fa460` walks it**
         // (twenty-fourth pass, group 13; A9 row 15): `get_num` on every slot
         // it reaches — each normalises a slot of one to three members — and
@@ -1793,16 +1782,10 @@ impl Sim {
             .list
             .iter()
             .any(|a| a.valid && a.group.pool == Some(last) && !a.units.is_empty());
-        if std::env::var_os("RON_PROBE_5321").is_some() && who == 2 && (10978..=10983).contains(&self.frame) {
-            eprintln!("PROBE5321 push_buildings frame {} last {} equal {}", self.frame, last, equal);
-        }
         if equal {
             return;
         }
         let pool = self.open_slot(who);
-        if std::env::var_os("RON_PROBE_5321").is_some() && who == 2 && (10978..=10983).contains(&self.frame) {
-            eprintln!("PROBE5321 push_buildings frame {} list {:?} -> {}", self.frame, list.iter().map(|&b| self.buildings[b].index).collect::<Vec<_>>(), pool);
-        }
         self.orders.last_group[w] = pool;
         let (slot, prev) = self.pool_record(who, pool);
         let state = GroupState {
