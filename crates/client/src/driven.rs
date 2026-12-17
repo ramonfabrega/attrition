@@ -353,7 +353,13 @@ fn a_recording_is_closed_at_the_lobby() {
     d.click(MouseButton::Left, x, y);
     assert!(
         d.app.recording.is_none() && path.exists(),
-        "RETURN TO LOBBY left the recording open, unsaved"
+        "RETURN TO LOBBY left the recording open, unsaved (page up {}, menu {}, recording live {}, \
+         file {} exists {})",
+        d.app.page.is_some(),
+        d.app.input.menu,
+        d.app.recording.is_some(),
+        path.display(),
+        path.exists()
     );
     let saved = std::fs::read(&path).unwrap();
     d.start();
