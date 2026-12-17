@@ -59,6 +59,10 @@ mod audio;
 mod borders;
 mod cursor;
 mod dead;
+// Item 5329's first act: the diplomacy screen's state and handlers; the
+// window's wiring waits on item 5324's landing (`docs/CLIENT_INPUT.md` §52).
+#[cfg_attr(not(test), allow(dead_code))]
+mod diplomacy;
 mod edge;
 mod expose;
 mod farms;
