@@ -5441,9 +5441,8 @@ disk. Seen red: the enemy arm answering −1 gives (5, 7); every other answering
 **Ours, not the original's**: `is_in_range` is not read (a member that attacks counts as in reach); another slot is
 an enemy as the press's `Hit::Enemy` takes it, with no `is_enemy` test; the look is `View::target`'s.
 
-**Not established**: the gatherers' resource arms (a tree is `0x13` when a friendly Lumber Mill, type `0x1a2`, within
-`0x600` has room, else `0x2d`; metal and oil the same way: `0x15`/`0x2e`, `0x16`/`0x2f`), a building selection's
-gather arm, one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
+**Not established**: ~~the gatherers' resource arms~~ (answered in §44: the type is the Woodcutter, not a Lumber
+Mill), a building selection's gather arm, one's own gather buildings, and the spy, craft, transport and air arms. Each shows −1 here. No capture:
 the counts read the executable's bytes, not a played pointer.
 
 ## 43. The building cycles, and Home on nothing (item 5309)
@@ -5535,3 +5534,44 @@ so the ctrl twin does what the plain press does; it differs only in its option, 
   it would answer. The University's cycle, which orders by scholars (`do_cycle_university`, 5309a). Whether the
   group's cap cuts `Every` where ours does.
 - **Not played**: no capture presses a cycle key.
+
+## 44. The gatherers' resource cursors (item 5310)
+
+`docs/PLAY.md` P22, its resource. **Read from the listing** (`execute_at_cursor@007c6630`, `0x7c81af` to `0x7c85a0`),
+the decompile's cross-checks named. A selection with `GroupData::count(COUNT_CAN_GATHER)` nonzero (a member
+`is_peasant`, TypeIndex `0x32`/`0x33`, or one that can cast `CIVILIANSPELL`), `param_2` 0, and no object under the
+pointer (`find_target` of an enemy, then of the allied: either found leaves this arm) reaches the terrain test at the
+ground point: the tile's forest (`is_tree_at@0046f930`, `mask & 0x30 == 0x30`), else its mountain
+(`is_mountain_at@0046f900`, `mask & 3 == 2`), else the cell's oil (`is_oil_at@00472af0`, `flags & 0x800`) with
+`LeaderData::type_avail(OIL, 1)`; none of them, or `was_seen@006b53f0` of the viewer false on the half-cell grid, and
+the dispatch goes on (−1 here). In the preview, then:
+
+- **a tree**: `ObjectsData::find_building@0065d260(x, y, 1, who, 0x600, 0, FILTER_TYPE, 0x1a2)`, the nearest of
+  one's own (`valid_search` case 1) live, `is_active` buildings that `is(WOODCUTTER)` (`valid_filter`'s first arm is
+  vslot `+0xb8`) with `vector_dist ≤ 0x600`; found with `num_gatherers(0, 0) < gather_max` (`BuildData +0x80`, a
+  signed char): `0x13` (`0x7c7d81`), else `0x2d` (`0x7c83b1`);
+- **oil** (tested before the mountain here, after it in the qualification): `find_building_at@0065ab40` of an
+  `OILWELL` (`0x1a5`) on the point's tile, else `find_building(x, y, 1, who, 1, 0x1a6, FILTER_ALL)`, any of one's own
+  buildings within 1 (the `0x1a6` lands in the flags argument, where only `0x200` is read); found with room: `0x16`
+  (`0x7c7edc`), else `0x2f` (`0x7c84ff`);
+- **a mountain**: as the tree with `MINE` (`0x1a3`): `0x15` (`0x7c7e1a`), else `0x2e` (`0x7c85a0`).
+
+The room arms' sites are shared with the one's-own-building arm (`0x7c7d07`), which jumps to them.
+
+**The count, `INPUT_CURSOR_RESOURCE` (10, 10)** (`client::cursor`, `the_gatherers_resource_cursors_are_the_original_s_
+k_of_m`): a citizen over a tree with no camp, a camp near with room, near and full, far with room, and a Mine near;
+over a mountain with a Mine near with room, near and full, and none; over the plain ground; a soldier over a tree.
+Each expected number is the site's `push imm8`, read off the executable at test time and checked to call
+`Cursors::set@007d06e0`. Seen red: the range gate widened to `0x6000` gives (9, 10); the room test always yes gives
+(8, 10).
+
+**Ours, not the original's**: the building's own TypeIndex (`0x19e + ty`) stands for `is`'s lineage; the nearest
+camp's tie goes to the lower object, where `find_building`'s `<=` keeps the last found; `num_gatherers` is the
+scene's gather chain (§6's `room`); the oil well on the point's tile stands for `find_building_at`'s footprint walk,
+and its any-building-within-1 fallback is not read; `type_avail(OIL)` is the walk's `holdings.available`, and false in
+a scene built by hand, so the oil arm is not counted; `CIVILIANSPELL` is not read.
+
+**Not established**: the oil arm's count; the enemy arm's reach (`0xe` against `0x1b`): its loop calls
+`is_in_range@00648d70` (not `@006486b0`) per member whose `flags & 1` and vslot `+0x120` (`UnitData::attack`) are set,
+which is the simulation's `is_in_range_struck`, not yet in a scene a client reads. No capture.
+

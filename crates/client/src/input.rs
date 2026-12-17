@@ -5731,7 +5731,7 @@ pub(crate) mod tests {
 
     /// A city centre of `who`'s that trains and is a `VILLAGE`, every other
     /// field the lobby's own building's.
-    fn city_building(who: u8, o: i16) -> sim::observe::BuildingScene {
+    pub(crate) fn city_building(who: u8, o: i16) -> sim::observe::BuildingScene {
         let Ok(r) = lobby() else {
             panic!("the city's edges need the lobby for a building record");
         };

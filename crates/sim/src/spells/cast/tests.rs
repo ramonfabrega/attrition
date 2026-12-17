@@ -226,6 +226,50 @@ fn strategy_halves_bribe_and_the_informer_s_hold() {
     assert_eq!(row(&s), [50, 20, 40]);
 }
 
+/// **`get_job_time`'s Sabotage and Sniper arm** (`00675b16`–`00675b8a`,
+/// item 5303, `docs/RECGAME.md` §164): the caster's leader's Spanish
+/// bonus (`has_tribe_bonus(9)`) halves both crafts' hold, toward zero,
+/// another nation's does not, and a caster that is Paoli
+/// (`is(0x177, 1)`) takes 10 under any nation. Row 111's Spanish Elite
+/// Special Forces shoots on its thirtieth frame, the row's 60 halved.
+/// Made to fail with the halving dropped, with it keyed on the French,
+/// and with Paoli's 10 dropped.
+#[test]
+fn spain_halves_sabotage_and_the_sniper_and_paoli_takes_ten() {
+    use crate::cities::nations::power::{FRENCH, SPANISH};
+    use crate::orders::{SpellType, spell};
+    let (mut s, [_, _, _, filler]) = casters(Tuning::RON);
+    s.orders.spells =
+        vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+    let at = |c: i32| usize::try_from(c - spell::FIRST).unwrap();
+    s.orders.spells[at(spell::SABOTAGE)].job_time = 45;
+    s.orders.spells[at(spell::SNIPER)].job_time = 60;
+    s.orders.spells[at(spell::BRIBE)].job_time = 100;
+    let mut tree = s.tables.tech_tree.clone();
+    while tree.types.len() <= 0x177 {
+        tree.add(TypeDef::unit("filler", UnitTraits::default()));
+    }
+    s.set_tech_tree(tree);
+    let paoli_ty = s.add_unit_type(UnitType {
+        tree: Some(0x177),
+        type_index: 0x177,
+        ..UnitType::default()
+    });
+    let mut p = Unit::new(1, 0, Pos::new(4 * 768, 4 * 768), 20);
+    p.ty = Some(paoli_ty);
+    let paoli = s.add_unit(p);
+    let row = |s: &Sim, u: usize| {
+        [spell::SABOTAGE, spell::SNIPER, spell::BRIBE].map(|c| s.cast_job_time(u, c))
+    };
+    assert_eq!(row(&s, filler), [45, 60, 100], "no nation power");
+    assert_eq!(row(&s, paoli), [10, 10, 100], "Paoli, no nation power");
+    s.tech[1].power = Some(FRENCH);
+    assert_eq!(row(&s, filler), [45, 60, 100], "the French");
+    s.tech[1].power = Some(SPANISH);
+    assert_eq!(row(&s, filler), [22, 30, 100], "the Spanish, toward zero");
+    assert_eq!(row(&s, paoli), [10, 10, 100], "a Spanish Paoli");
+}
+
 /// **`cast_bribe`'s refusal refunds** (`00672d00`, item 3985,
 /// `docs/GOLDEN.md` §178): a Bribe landing on a target of the caster's
 /// own, or on one inside its owner's CEO's reach (`has_general(0,
