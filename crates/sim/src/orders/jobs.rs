@@ -1251,6 +1251,34 @@ impl Sim {
         )
     }
 
+    /// **A University's place in `Options::do_cycle_university@0071ede0`'s
+    /// order** (item 5313, `docs/CLIENT_INPUT.md` §45): the cycle sorts its
+    /// Universities by `BuildData::count_queue(2, 0)` plus
+    /// [`Self::num_gatherers`]`(0, 0)`, the listing's pushes at `0x71f144`,
+    /// `0x71f159` and `0x71f16c`. Mode 2 (`QUEUE_COUNT_UNITS`) counts the
+    /// queue's unit entries whose type the owner knows (the leader's bits
+    /// at `+0x6c18`, its `tech`); a tech or a `DISBAND` entry is no unit's.
+    /// A read for the client's U.
+    pub fn university_cycle_weight(&self, b: usize) -> i32 {
+        let bd = &self.buildings[b];
+        let items = &bd.queue.items;
+        let known = |k: usize| {
+            self.tables.unit_types[items[k].ty].tree.is_some_and(|t| {
+                self.tech
+                    .get(bd.owner as usize)
+                    .is_some_and(|p| p.tech.get(t).copied().unwrap_or(false))
+            })
+        };
+        crate::ai::ai_units::count_queue_by(
+            items.len(),
+            2,
+            |k| items[k].tech.is_none() && !items[k].disband,
+            |_| false,
+            |_| false,
+            known,
+        ) + self.num_gatherers(b, false, false)
+    }
+
     /// `Build::all_gathering`: every chain member is out at its tile.
     ///
     /// **The chain is pruned first**: `62f573` calls

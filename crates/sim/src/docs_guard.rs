@@ -1817,8 +1817,10 @@ const UNBUILT: &[(&str, usize)] = &[
     // Item 4152 (a reader row): the spec writes the type indices, offsets,
     // the 64536 battle sentinel and a decrypt key its builders will need.
     // Item 4177 banked one (12 -> 11): the battle sentinel, built as
-    // `leaders::rates::BATTLE_SENTINEL` (`0xfc18`).
-    ("LEADERS.md", 10),
+    // `leaders::rates::BATTLE_SENTINEL` (`0xfc18`). Item 5313 banked one
+    // (10 -> 9): `+0x6c18`, the leader's `tech` bits, which
+    // `Sim::university_cycle_weight` reads for `count_queue`'s mode 2.
+    ("LEADERS.md", 9),
     ("MERCHANT.md", 2),
     ("ORDERS.md", 5),
     ("PRODUCTION.md", 4),
