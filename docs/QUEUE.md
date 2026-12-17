@@ -33,7 +33,7 @@ Held-out: 9 of 9 whole · shortest 6147
 Parity: 239 of 240 whole · held out 231 of 232 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth · 224 of 224 whole · lines 1706 of 2688 as found, 2688 now · reach 68 % of states as found, 100 % now
 Parity held out, twenty-ninth: 7 of 8 whole · 8 taken · lines 64 of 96 as found, 85 now · first partings whole 12003 whole 7377 whole 12628 whole whole as found, whole 13956 whole whole whole whole whole whole now · reach 82 % of states as found, 93 % now · reach in the first 6,001 states 100 % as found, 100 % now
-Parity held out, thirtieth: 5 of 8 whole · 8 taken · lines 63 of 96 as found, 63 now · first partings whole 5785 whole whole whole 3415 3766 whole as found, whole 8840 whole whole whole 3415 3766 whole now · reach 79 % of states as found, 81 % now · reach in the first 6,001 states 89 % as found, 89 % now
+Parity held out, thirtieth: 5 of 8 whole · 8 taken · lines 63 of 96 as found, 73 now · first partings whole 5785 whole whole whole 3415 3766 whole as found, whole 10947 whole whole whole 3415 3766 whole now · reach 79 % of states as found, 83 % now · reach in the first 6,001 states 89 % as found, 89 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3744
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -69,10 +69,11 @@ ranges: leaders record 2, `make_list[k]` ranges 311 to 313: ours holds at 313 th
 ours lacks: one field, one seat, row 31 first (item 5301's lister). Units and guys part two states later.
 Its count is row 21's first parting.
 
-5306. **Parity held out, thirtieth: row 31 from 8,840** (a rules item, scoped; unseated; RECGAME the pool's next stub;
-run2494 the score's take, run2504's ranges end at 6,035). Item 5301 unclamped `count_gather_slots`' open count (5,785 →
-8,840); the row now parts on builds alone, every other line agreeing past 9,277. No ranges reach 8,840: first act, a
-ranges take from 8,836 (run2508 reserved; builds and the next two lines to part), then the leaf with both sides' values.
+5306. **Parity held out, thirtieth: row 31 from 10,947** (a rules item, scoped; unseated, one line from whole; RECGAME
+the pool's next stub; run2494 the score's take, to 12,136; run2504's ranges end at 6,035). Item 5301 unclamped
+`count_gather_slots`' open count (5,785 → 8,840), and on the merged tree, beside item 5294's under-attack marks, the row
+parts on groups alone on 10,947, every other line whole to 12,136. No ranges reach it: first act, a ranges take from
+10,943 (run2508 reserved; groups and its neighbours), then the leaf with both sides' values.
 Its count is row 31's first parting.
 
 5303. **Parity held out, thirtieth: row 111 from 3,415** (a rules item, scoped; unseated, the parity seat after row 131's;
