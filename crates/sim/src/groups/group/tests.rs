@@ -2298,8 +2298,12 @@ fn a_group_move_takes_the_builder_s_mark_off() {
         "the grouped arm"
     );
 
-    let plain = group_of(1, &[a, b]);
-    s.units[a].was_builder = true;
+    // The plain arm: two units with no seat (a seated member takes the
+    // group order whatever carries the move, item 5291).
+    let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
+    let d = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
+    let plain = group_of(1, &[c, d]);
+    s.units[c].was_builder = true;
     s.group_action_move_to(
         &plain,
         Pos::new(0x5000, 0x5000),
@@ -2309,8 +2313,8 @@ fn a_group_move_takes_the_builder_s_mark_off() {
         MoveKind::MoveTo,
         true,
     );
-    assert!(s.current_move(a).expect("a move").group.is_none());
-    assert!(!s.units[a].was_builder, "the plain arm");
+    assert!(s.current_move(c).expect("a move").group.is_none());
+    assert!(!s.units[c].was_builder, "the plain arm");
 }
 
 #[test]
@@ -2351,8 +2355,12 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         1
     );
 
-    // The same two as a plain selection: no army, so no group order.
-    let plain = group_of(1, &[a, b]);
+    // Two units with no seat as a plain selection: no group order. (The
+    // army's own two, moved as a stack group, keep one: `do_group_move`
+    // reads the member's own seat, item 5291, `docs/RECGAME.md` §156.)
+    let e = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1400));
+    let f = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1400));
+    let plain = group_of(1, &[e, f]);
     s.group_action_move_to(
         &plain,
         Pos::new(0x5000, 0x5000),
@@ -2362,10 +2370,26 @@ fn an_army_s_move_is_a_group_order_and_a_selection_s_is_not() {
         MoveKind::MoveTo,
         true,
     );
-    for u in [a, b] {
+    for u in [e, f] {
         assert!(
             s.current_move(u).expect("a move order").group.is_none(),
             "a selection has no group to hang the order on"
+        );
+    }
+    let seated = group_of(1, &[a, b]);
+    s.group_action_move_to(
+        &seated,
+        Pos::new(0x5000, 0x5000),
+        QueuePos::New,
+        true,
+        Angle(0),
+        MoveKind::MoveTo,
+        true,
+    );
+    for u in [a, b] {
+        assert!(
+            s.current_move(u).expect("a move order").group.is_some(),
+            "a seated member keeps the group order on a stack group"
         );
     }
 

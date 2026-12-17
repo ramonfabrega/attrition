@@ -1,0 +1,198 @@
+//! **The original's keys beside the client's** (`docs/PLAY.md` P21): a
+//! lister of the executable's default key map, read from the install at
+//! test time, against the keys the client answers as the original does.
+//!
+//! The map is three static tables of `KeyMap`, one int per entry of the
+//! `KEYMAP_OPTION_*` enum: `default_keys`, `default_types` and
+//! `default_modes` (`KeyMap::close@007d5de0` sets each entry from them;
+//! item 4868, [`crate::input::KEYMAP_DEFAULTS`]). Their addresses are read
+//! from the install's own linker map (`sbl/rise_z.map`), and the tables from
+//! `riseofnations.exe`; nothing of either is in this file but the entry
+//! numbers the client answers and the count.
+//!
+//! A key is the Windows virtual key in the low word, with `0x10000` shift
+//! (`KeyMap::get_key_string@007d5430`), `0x20000` ctrl and `0x40000` alt.
+//! An entry is **bound** when its default key is positive; the original
+//! binds `M` of its entries, and the client answers `K` of those with the
+//! original's key: [`ORIGINAL_KEYS`].
+
+use crate::input::{DELETE, KEYMAP_DEFAULTS};
+
+/// The `KEYMAP_OPTION_*` enum's entries: each static table's length
+/// (item 4868, `docs/RENDERER.md` §6.28).
+pub const ENTRIES: usize = 461;
+
+/// The shift bit of a key in the map.
+pub const SHIFT: i32 = 0x1_0000;
+
+/// **`(answered, bound)`**: the bound entries of the original's default key
+/// map whose key the client answers as the original does, of every bound
+/// entry. The row's cell in `docs/PLAY.md` is this, K of M.
+pub const ORIGINAL_KEYS: (usize, usize) = (10, 416);
+
+/// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
+/// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
+/// `_VILLAGE_GATHER_FARM`, `_WOOD`, `_MINE`, `_ALL`.
+pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
+
+/// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
+/// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
+/// Escape (`input::Event::Escape`, item 4696), `_PAUSE` on Pause
+/// (`input::Event::Pause`, item 4252) and `_CHAT` on Enter (the entry
+/// line, item 4250).
+pub const WINDOW_ENTRIES: [(usize, i32); 3] = [(107, 0x1b), (89, 0x13), (96, 0x0d)];
+
+/// **The keys that are ours**, each a virtual key the client answers with a
+/// meaning the original gives it no entry for, or another entry's: the
+/// train and build keys (`docs/CLIENT_INPUT.md` §8: `a`, `s` and `b` are
+/// ours, and `c` and `f` beside them), F3 for the pause, `+`, `-` and the
+/// arrows for the camera, `.` for the next idle Citizen, Home for the
+/// capital, Space for the viewer's play, `~` for the console, and Q's quit.
+/// Three of them (`a`, `f`, `q`) are also the original's on an entry scoped
+/// to a selection kind the client answers as the original does.
+pub const OURS: [i32; 15] = [
+    0x41, 0x53, 0x42, 0x43, 0x46, 0x72, 0xbb, 0xbd, 0x25, 0x27, 0xbe, 0x24, 0x20, 0xc0, 0x51,
+];
+
+/// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital, and
+/// [`DELETE`] the Delete key's `0x2e`.
+pub fn virtual_key(key: char, shift: bool) -> i32 {
+    let vk = if key == DELETE {
+        0x2e
+    } else {
+        key.to_ascii_uppercase() as i32
+    };
+    vk | if shift { SHIFT } else { 0 }
+}
+
+/// A symbol's virtual address in the linker map's text: the line naming
+/// `symbol` as its second field, its third the address.
+pub fn map_address(map: &str, symbol: &str) -> Option<u32> {
+    map.lines().find_map(|line| {
+        let mut w = line.split_whitespace();
+        let _section = w.next()?;
+        (w.next()? == symbol)
+            .then(|| w.next())
+            .flatten()
+            .and_then(|va| u32::from_str_radix(va, 16).ok())
+    })
+}
+
+/// The original's default key map, `(key, type)` per entry, from the
+/// install's linker map and executable.
+pub fn default_map(install: &std::path::Path) -> Result<Vec<(i32, i32)>, String> {
+    let map_path = install.join("sbl/rise_z.map");
+    let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
+    let map = String::from_utf8_lossy(&bytes);
+    let at = |s: &str| map_address(&map, s).ok_or_else(|| format!("{s} not in the map"));
+    let keys_va = at("?default_keys@KeyMap@@2PAHA")?;
+    let types_va = at("?default_types@KeyMap@@2PAHA")?;
+    let exe = install.join("riseofnations.exe");
+    let pe = rondata::pe::Pe::open(&exe.to_string_lossy()).ok_or("riseofnations.exe: not a PE")?;
+    let keys = pe
+        .i32s(keys_va, ENTRIES)
+        .ok_or("default_keys: out of the image")?;
+    let types = pe
+        .i32s(types_va, ENTRIES)
+        .ok_or("default_types: out of the image")?;
+    Ok(keys.into_iter().zip(types).collect())
+}
+
+/// `(answered, bound)` of a default map: the bound entries, and those of
+/// them `answered` names with the map's own key.
+pub fn count(map: &[(i32, i32)], answered: &[(usize, i32)]) -> (usize, usize) {
+    let bound = map.iter().filter(|(k, _)| *k > 0).count();
+    let held = answered
+        .iter()
+        .filter(|&&(e, vk)| map.get(e).is_some_and(|&(k, _)| k > 0 && k == vk))
+        .count();
+    (held, bound)
+}
+
+/// Every entry the client answers, with the key it answers it on.
+pub fn answered() -> Vec<(usize, i32)> {
+    DEFAULT_ENTRIES
+        .iter()
+        .zip(KEYMAP_DEFAULTS)
+        .map(|(&e, (key, shift, _))| (e, virtual_key(key, shift)))
+        .chain(WINDOW_ENTRIES)
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn install() -> std::path::PathBuf {
+        std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("../../game"))
+    }
+
+    /// **The original's keys do here what they do there, K of M** (P21):
+    /// every entry the client answers carries the original's default key
+    /// for that entry, and the selection kind [`KEYMAP_DEFAULTS`] gives
+    /// each is the entry's `default_types`; the count is the pin. A key
+    /// of [`OURS`] is never one the client claims as the original's.
+    #[test]
+    fn the_original_s_keys_are_answered_k_of_m() {
+        let map = match default_map(&install()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        for &(entry, vk) in &answered() {
+            assert_eq!(
+                map[entry].0, vk,
+                "entry {entry}: the client answers {vk:#x}, the original binds {:#x}",
+                map[entry].0
+            );
+        }
+        for (&entry, &(_, _, kind)) in DEFAULT_ENTRIES.iter().zip(&KEYMAP_DEFAULTS) {
+            assert_eq!(map[entry].1, kind, "entry {entry}'s selection kind");
+        }
+        // A key ours in one selection may be the original's in another (a
+        // city's A gathers, a building's a trains); never on an entry the
+        // original binds for every selection.
+        for vk in OURS {
+            for &(entry, _) in answered().iter().filter(|&&(_, k)| k == vk) {
+                assert_ne!(
+                    map[entry].1, -1,
+                    "{vk:#x} is ours and claimed as the original's entry {entry} for any selection"
+                );
+            }
+        }
+        let ours_bound = OURS
+            .iter()
+            .map(|&vk| map.iter().filter(|(k, _)| *k == vk).count())
+            .sum::<usize>();
+        println!(
+            "keys: {} of {} bound entries answered; the {} keys that are ours carry {ours_bound} of the original's bindings",
+            count(&map, &answered()).0,
+            count(&map, &answered()).1,
+            OURS.len()
+        );
+        assert_eq!(count(&map, &answered()), ORIGINAL_KEYS);
+    }
+
+    /// The pieces the lister rests on, with no install: a map line's
+    /// address, a key's virtual key, and a count that refuses a wrong key
+    /// and an unbound entry.
+    #[test]
+    fn the_key_lister_reads_a_map_and_counts() {
+        let map = " 0002:000294f0       ?default_keys@KeyMap@@2PAHA 00aee4f0     keymap.obj\n";
+        assert_eq!(
+            map_address(map, "?default_keys@KeyMap@@2PAHA"),
+            Some(0xaee4f0)
+        );
+        assert_eq!(map_address(map, "?default_modes@KeyMap@@2PAHA"), None);
+        assert_eq!(virtual_key(DELETE, false), 0x2e);
+        assert_eq!(virtual_key('t', true), 0x10054);
+        assert_eq!(virtual_key('q', false), 0x51);
+        let table = [(0x51, -4), (0, -1), (0x10054, -3)];
+        assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)]), (2, 2));
+        assert_eq!(count(&table, &[(0, 0x45), (1, 0)]), (0, 2));
+    }
+}

@@ -12462,6 +12462,54 @@ fn a_gather_s_unplaced_citizen_walks_near_the_building_with_tolerance_0xc0() {
     );
 }
 
+/// **A gather's movers that sit in a pool record walk a group move**
+/// (item 5291, `docs/RECGAME.md` §156): `Group::action_gather@00700b90`'s
+/// scratch group is a stack `Group` (`local_a14`, `id` −1), and
+/// `action_move_near@00704990`'s gate (`705f00`–`705f61`) asks no seat of
+/// the group: a land group of two or more on `MOVE_TO` takes
+/// `add_group_move_order`. `do_group_move` reads the member's **own**
+/// `group`, so a member seated in a pool record keeps the order (run2483's
+/// Slingers `0/1`, `0/21`, `0/50` on 12,003: `order.type` 19, the leader's
+/// `new_speed` 28 on its record).
+///
+/// Made to fail with the gate back at the group's seat alone.
+#[test]
+fn a_gather_s_seated_movers_walk_a_group_move() {
+    use crate::orders::{Body, QueuePos, index};
+    let (mut sim, [_, _, _, foot], _) = untargeted_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(44, 32)).unwrap();
+    finish(&mut sim, b);
+    let a = sim.init_unit(0, foot, tile_pos(44, 44));
+    let c = sim.init_unit(0, foot, tile_pos(45, 44));
+    let mut seat = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut seat, a);
+    sim.group_add(&mut seat, c);
+    assert!(sim.push_group(&mut seat, true));
+    assert!(
+        sim.seat_of(a).is_some() && sim.seat_of(c).is_some(),
+        "seated"
+    );
+    let mut g = crate::groups::group::Group::stack(0);
+    sim.group_add(&mut g, a);
+    sim.group_add(&mut g, c);
+    assert!(sim.push_group(&mut g, true));
+    sim.group_gather(&g, b, QueuePos::New);
+    for u in [a, c] {
+        let kinds: Vec<u8> = sim.units[u].orders.iter().map(|o| o.index()).collect();
+        assert_eq!(
+            kinds,
+            vec![index::GROUP_MOVE],
+            "unit {u}: the movers' group move"
+        );
+        let Body::Move(mo) = sim.units[u].orders[0].body else {
+            panic!("a move");
+        };
+        assert!(mo.group.is_some(), "unit {u}: a GroupMoveOrder");
+    }
+}
+
 /// **The alarm rings, then sounds the all-clear** (item 1167,
 /// `docs/GOLDEN.md` §49; `Group::action_alarm@0070ec30`, run430's blocks
 /// 882 and 902: `city_flags` 18449 → 18513 → 18449). The bell sends every
