@@ -15271,4 +15271,220 @@ pub(crate) mod tests {
         assert!(input.garrisoning);
         assert_eq!(input.selection, vec![ObjId { who: 0, o: 5 }]);
     }
+
+    /// **`INPUT_HELP`** (`docs/PLAY.md` P23, item 5305): `(K, M, none)`
+    /// over the `Hud:` line's buttons, the building panels' (the
+    /// `RON_PANELS_DIR` files but [`PANEL_UNHELD`], [`PANEL_LEADER`]'s
+    /// 1,238) and the citizens'
+    /// pages' (`RON_PAGES_DIR`, [`HUD_PAGES_PRESSED`]'s 1,473). `M` counts
+    /// the buttons whose key names an entry of the install's `help.xml`,
+    /// `K` those whose hover carries that text word for word, and `none`
+    /// the buttons whose key names none (each a technology but an age,
+    /// `rondata::help`), whose hover must carry no help.
+    const INPUT_HELP: (usize, usize, usize) = (1813, 1813, 898);
+
+    /// `internal_strings.xml` by slot, by a scan of its text and not the
+    /// reader's parse: an empty `<STRING/>` takes a slot
+    /// (`tools/gamelog/console.py`'s rule).
+    fn slots_by_scan(text: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let mut rest = text;
+        while let Some(at) = rest.find("<STRING") {
+            rest = &rest[at + 7..];
+            let close = rest.find('>').expect("a closed tag");
+            if rest[..close].ends_with('/') {
+                out.push(String::new());
+                rest = &rest[close + 1..];
+            } else {
+                let end = rest.find("</STRING>").expect("a closed string");
+                out.push(rest[close + 1..end].to_string());
+                rest = &rest[end + 9..];
+            }
+        }
+        out
+    }
+
+    /// The words of `help.xml`'s entry at `key`, by a scan of the text:
+    /// each section by its open and close tags, the entry by its `name`,
+    /// its first `STRING` with every tag dropped.
+    fn help_words_by_scan(xml: &str, key: &str) -> Option<Vec<String>> {
+        let parts: Vec<&str> = key.split('/').collect();
+        let (name, sections) = parts.split_last()?;
+        let mut body = xml;
+        for sec in sections {
+            let open = format!("<{sec}>");
+            let close = format!("</{sec}>");
+            let a = body.find(&open)? + open.len();
+            let b = a + body[a..].find(&close)?;
+            body = &body[a..b];
+        }
+        let a = body.find(&format!("<ENTRY name=\"{name}\""))?;
+        let entry = &body[a..a + body[a..].find("</ENTRY>")?];
+        let s = entry.find("<STRING")?;
+        let tail = &entry[s..];
+        let close = tail.find('>')?;
+        if tail[..close].ends_with('/') {
+            return Some(Vec::new());
+        }
+        let text = &tail[close + 1..tail.find("</STRING>")?];
+        let mut words = String::new();
+        let mut in_tag = false;
+        for c in text.chars() {
+            match c {
+                '<' => {
+                    in_tag = true;
+                    words.push(' ');
+                }
+                '>' => in_tag = false,
+                c if !in_tag => words.push(c),
+                _ => {}
+            }
+        }
+        Some(words.split_whitespace().map(str::to_string).collect())
+    }
+
+    /// **A button's help is the original's text, K of M** (P23): each of
+    /// the `Hud:` line's buttons hovered on the harness's lobby, its help
+    /// set word for word against the entries the original reads for it,
+    /// found by a second route: the key from the slots `Scene::
+    /// set_help_type@008be140` names (1117 a unit, 1072 a building, 5656 an
+    /// age, 5657 any other technology) and the type's `GRAPH`, the three
+    /// reads of `Scene::load_help_key@008bd7f0` at verbosity 2 (the key, it
+    /// plus slot 5649, it plus slot 5652), each file scanned as text.
+    #[test]
+    fn a_button_s_help_is_the_original_s_text_k_of_m() {
+        use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let (Ok(strings), Ok(xml)) = (
+            std::fs::read_to_string(root.join("Data/internal_strings.xml")),
+            std::fs::read_to_string(root.join("Data/help.xml")),
+        ) else {
+            println!("skipping: no install at {}", root.display());
+            return;
+        };
+        let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
+            Ok(w) => w,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let slots = slots_by_scan(&strings);
+        let tables = rondata::Install::new(&root);
+        let graphs = |t: Result<rondata::Table, rondata::Error>| -> Vec<String> {
+            t.map(|t| {
+                t.iter()
+                    .map(|(_, r)| r.text("GRAPH").unwrap_or("").trim().to_uppercase())
+                    .collect()
+            })
+            .unwrap_or_default()
+        };
+        let (units, builds) = (graphs(tables.units()), graphs(tables.buildings()));
+        let key = |ty: i32| -> String {
+            if (0x220..0x227).contains(&ty) {
+                format!("{}{}", slots[5656], ty - 0x21f)
+            } else if ty >= BASE_TECHTYPES {
+                slots[5657].clone()
+            } else if ty >= BASE_BUILDTYPES {
+                format!("{}{}", slots[1072], builds[(ty - BASE_BUILDTYPES) as usize])
+            } else {
+                format!("{}{}", slots[1117], units[(ty - BASE_UNITTYPES) as usize])
+            }
+        };
+        let want = |ty: i32| -> Vec<String> {
+            let k = key(ty);
+            [
+                k.clone(),
+                format!("{k}{}", slots[5649]),
+                format!("{k}{}", slots[5652]),
+            ]
+            .iter()
+            .filter_map(|k| help_words_by_scan(&xml, k))
+            .flatten()
+            .collect()
+        };
+        let sim = world.runner.sim();
+        let scene = world.runner.scene(Some(0));
+        let hovered = |ty: i32| -> Vec<String> {
+            let cell = crate::hud::Cell {
+                slot: crate::frame::slots::Slot {
+                    option: 0,
+                    ty,
+                    disable: 0,
+                    grid: (0, 0),
+                },
+                rect: crate::hud::Rect {
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 8,
+                },
+            };
+            let tip = crate::playfeel::tooltip_for_hover(
+                Some((1, 1)),
+                &[cell],
+                &world.names,
+                &scene,
+                sim,
+                0,
+            )
+            .expect("a cell under the hover has a tooltip");
+            tip.help
+                .iter()
+                .flat_map(|l| l.split_whitespace())
+                .filter(|w| *w != "•")
+                .map(str::to_string)
+                .collect()
+        };
+        let panels: Vec<i32> = buttons_on_disk()
+            .into_iter()
+            .filter(|(f, ..)| !PANEL_UNHELD.iter().any(|r| f.starts_with(r)))
+            .flat_map(|(.., bs)| bs.into_iter().map(|b| b.ty))
+            .collect();
+        let pages: Vec<i32> = pages_on_disk()
+            .into_iter()
+            .flat_map(|(.., bs)| bs.into_iter().map(|b| b.ty))
+            .collect();
+        if panels.is_empty() && pages.is_empty() {
+            println!("skipping: no panels or pages on disk");
+            return;
+        }
+        let mut seen = std::collections::BTreeMap::new();
+        let mut count = (0, 0, 0);
+        for &ty in panels.iter().chain(&pages) {
+            let (w, h) = seen
+                .entry(ty)
+                .or_insert_with(|| (want(ty), hovered(ty)))
+                .clone();
+            if w.is_empty() {
+                count.2 += 1;
+                assert!(
+                    h.is_empty(),
+                    "type {ty:#x}: no entry, and the hover has help"
+                );
+                continue;
+            }
+            count.1 += 1;
+            if w == h {
+                count.0 += 1;
+            } else if seen.len() < 400 {
+                println!(
+                    "HELP {ty:#x} {}: {} words theirs, {} ours",
+                    key(ty),
+                    w.len(),
+                    h.len()
+                );
+            }
+        }
+        println!(
+            "INPUT_HELP {count:?} over {} panel and {} page buttons, {} types",
+            panels.len(),
+            pages.len(),
+            seen.len()
+        );
+        assert_eq!(panels.len() + pages.len(), 2711, "the Hud: line's buttons");
+        assert_eq!(count, INPUT_HELP);
+    }
 }

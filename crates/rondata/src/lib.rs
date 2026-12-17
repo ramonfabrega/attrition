@@ -40,6 +40,7 @@ pub mod dump;
 pub mod free;
 pub mod gamelog;
 pub mod golden;
+pub mod help;
 pub mod input;
 pub mod ledger;
 pub mod load;
