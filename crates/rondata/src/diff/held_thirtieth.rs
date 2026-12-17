@@ -1449,12 +1449,17 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // the merged tree (item 5294's under-attack marks beside 5301's
         // unclamp) 8840 (builds) -> 10947 (groups), every other line whole
         // to 12136 (`gate-book-5299-5301-5305.log`).
+        // Item 5306: 10947 (groups) -> whole. `Group::normalize@00711540`
+        // reads a member as `objects[who][list[i]]`, by number: who=3's Farm
+        // 3/2115 joined slot 2 (record 194) on 10760, closed on 10905, and a
+        // new Farm took 2115 on 10935, so the slot's turn on 10946 keeps it.
+        // Record 194's `num` on 10947 is 1 in both, `list[0]` 2115, where
+        // ours' index prune read 0 (`docs/RECGAME.md` §163); groups
+        // 2411068392 → 2228681780 on 10947, theirs' sum.
         moved: Some(super::held_out::Score {
             states: 12136,
-            agreed: [
-                12136, 12136, 12136, 12136, 12136, 11378, 12136, 12136, 12136, 12136, 12136, 12136,
-            ],
-            first: &[("groups", (10947, Some(2411068392), 2228681780))],
+            agreed: [12136; 12],
+            first: &[],
             over: None,
         }),
     }),

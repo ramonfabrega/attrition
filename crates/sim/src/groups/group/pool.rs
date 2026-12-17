@@ -1288,12 +1288,29 @@ impl Sim {
     /// `+0x49` stands ([`GroupState::buildings`]). The 2017 sample's slot
     /// 193 empties on 926's push this way, where this crate waited for the
     /// slot's `Groups::process` turn (item 4419).
+    ///
+    /// **The member is its object number, not the building that held it**
+    /// (item 5306, `docs/RECGAME.md` §163): `normalize` reads
+    /// `objects[who][list[i]]` (`+0x8cc`, a short) and tests that object's
+    /// `+8 & 1` with no uid, so a number a later building took since the
+    /// join names the new one, which is in use and stays. This crate holds
+    /// a [`Sim::buildings`] index, so a closed member whose number has gone
+    /// to a live building of its owner is rebound to that building. Row 31
+    /// of the thirtieth: who 3's Farm `3/2115` joins slot 2 (record 194) on
+    /// 10,760, closes on 10,905, and a new Farm takes 2115 on 10,935; the
+    /// slot's turn on 10,946 keeps it in run2508 (`num` 1, `list[0]` 2115),
+    /// where the index's prune read 0.
     pub(crate) fn seat_prune_builds(&mut self, seat: Seat) {
         let Seat::Pushed(p) = seat else { return };
         let base = self.orders.pushed[p].list.len();
         for i in (0..self.orders.pushed[p].builds.len()).rev() {
             let b = self.orders.pushed[p].builds[i];
             if self.buildings[b].alive {
+                continue;
+            }
+            let (who, o) = (self.buildings[b].owner, self.buildings[b].index);
+            if let Some(nb) = self.building_by_o(who, o) {
+                self.orders.pushed[p].builds[i] = nb;
                 continue;
             }
             let x = &mut self.orders.pushed[p];
