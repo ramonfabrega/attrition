@@ -559,13 +559,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // Item 5260: `largest` 3,738 -> 3,744 (+6), a named rise, `ai/army.rs`: `Army::normalize` runs
 // `Group::normalize` on the record another seat keeps (`record_seat`'s arm); `army_members`, which
 // `count` and the `use_*` walks read, sits in `groups/group/pool.rs` beside `army_counted`.
+// Item 5328: `largest` 3,744 -> 3,750 (+6), a named rise, `ai/army.rs`: `Object::get_army`'s
+// `army_of` takes `pool_army`'s linked army first, two doc lines (`docs/RECGAME.md` §176).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_744),
+    ("largest", 3_750),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

@@ -656,13 +656,8 @@ impl Sim {
         let s = self.units[u].group_ptr?;
         let who = self.units[u].owner as usize;
         let armies = self.ai.armies.get(who)?;
-        // **Of two armies on the index that both list `u`, the record is
-        // the one [`Self::pool_army`] answers** (item 5328,
-        // `docs/RECGAME.md` §176), as [`Self::seat_of`] takes it (item
-        // 5323, §174): the index has one record, whose `army` the linked
-        // army's push wrote. Row 57's who 2: army 8, unlinked, and army 9,
-        // linked, both list `2/62` on record 128; the first match answered
-        // army 8's `names` (none), and 62's idle on 11,964 joined army 10.
+        // The record's army is [`Self::pool_army`]'s when it lists `u`, as
+        // in [`Self::seat_of`] (item 5328, `docs/RECGAME.md` §176).
         self.pool_army(self.units[u].owner, s)
             .filter(|&a| armies.list[a].units.contains(&u))
             .map(|a| (a, &armies.list[a]))
