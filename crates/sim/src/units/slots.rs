@@ -75,6 +75,8 @@ pub struct PieceCache {
     pub(crate) gaia_max_ty: i32,
     pub(crate) piece_len: usize,
     pub(crate) gaia_len: usize,
+    pub(crate) piece_hash: u64,
+    pub(crate) gaia_hash: u64,
     pub(crate) ready: bool,
 }
 
@@ -120,6 +122,15 @@ impl PieceCache {
             }
             i = (i + 1) & self.mask;
         }
+    }
+
+    #[inline]
+    pub(crate) fn is_synced(&self, art: &crate::units::anim::Art) -> bool {
+        self.ready
+            && self.piece_len == art.piece_lengths().len()
+            && self.gaia_len == art.gaia_lengths().len()
+            && self.piece_hash == art.piece_hash()
+            && self.gaia_hash == art.gaia_hash()
     }
 
     #[inline]
@@ -299,21 +310,20 @@ impl Sim {
     }
 
     /// Synchronize the incremental live-hero index at `Sim::tick` entry.
+    /// Rebuilt unconditionally each tick (reusing vector capacity) so any
+    /// between-tick in-place edit to `units[i].type_index` or `health` at
+    /// unchanged vector length cannot leave the index stale.
     pub(crate) fn sync_hero_index(&mut self) {
-        if self.roster.hero_index.ready && self.roster.hero_index.tracked_len == self.units.len() {
-            return;
-        }
-        let mut indices = Vec::new();
+        self.roster.hero_index.indices.clear();
         let mut fouche_present = false;
         for u in 0..self.units.len() {
             if self.units[u].type_index == crate::ai::ai_sites::FOUCHE {
                 fouche_present = true;
             }
             if self.units[u].alive() && self.is_hero_unit(u) {
-                indices.push(u);
+                self.roster.hero_index.indices.push(u);
             }
         }
-        self.roster.hero_index.indices = indices;
         self.roster.hero_index.tracked_len = self.units.len();
         self.roster.hero_index.fouche_present = fouche_present;
         self.roster.hero_index.ready = true;
@@ -338,12 +348,12 @@ impl Sim {
     }
 
     /// Synchronize the O(1) `objects[who][o]` slot table at `Sim::tick` entry.
+    /// Rebuilt unconditionally each tick (reusing per-player row capacities) so
+    /// any between-tick in-place edit to `owner` or `index` at unchanged vector
+    /// lengths cannot serve stale slots during the tick (`pass-1215` F2).
     pub(crate) fn sync_object_slots(&mut self) {
         let s = &mut self.roster.object_slots;
         s.in_tick = true;
-        if s.ready && s.units_len == self.units.len() && s.buildings_len == self.buildings.len() {
-            return;
-        }
         for row in &mut s.by_player {
             row.clear();
         }
@@ -383,18 +393,18 @@ impl Sim {
     }
 
     /// Synchronize the flat `Art::piece_lengths` / `gaia_lengths` cache at
-    /// `Sim::tick` entry. Rebuilt only when the art table's sizes change.
+    /// `Sim::tick` entry. Rebuilt whenever length or content digest changes.
     pub(crate) fn sync_piece_cache(&mut self) {
         let art = &self.roster.art;
-        let plen = art.piece_lengths.len();
-        let glen = art.gaia_lengths.len();
         let c = &mut self.roster.piece_cache;
-        if c.ready && c.piece_len == plen && c.gaia_len == glen {
+        if c.is_synced(art) {
             return;
         }
+        let plen = art.piece_lengths().len();
+        let glen = art.gaia_lengths().len();
         let (gaia_min_ty, gaia_max_ty) = match (
-            art.gaia_lengths.first_key_value(),
-            art.gaia_lengths.last_key_value(),
+            art.gaia_lengths().first_key_value(),
+            art.gaia_lengths().last_key_value(),
         ) {
             (Some((&(lo, _, _), _)), Some((&(hi, _, _), _))) => (lo, hi),
             _ => (i32::MAX, i32::MIN),
@@ -403,6 +413,8 @@ impl Sim {
         c.gaia_max_ty = gaia_max_ty;
         c.piece_len = plen;
         c.gaia_len = glen;
+        c.piece_hash = art.piece_hash();
+        c.gaia_hash = art.gaia_hash();
         c.rows.clear();
         if plen == 0 {
             c.table.clear();
@@ -416,7 +428,7 @@ impl Sim {
         c.table.resize(cap, (0, u32::MAX));
         c.mask = mask;
         c.rows.reserve(plen);
-        for (&gpiece, slots) in &art.piece_lengths {
+        for (&gpiece, slots) in art.piece_lengths() {
             let row_idx = if slots.keys().all(|&a| (0..64).contains(&a))
                 && slots.values().all(|&v| v != u32::MAX)
             {

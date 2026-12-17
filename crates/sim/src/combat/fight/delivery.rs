@@ -2207,7 +2207,7 @@ impl Sim {
     pub(super) fn figure_life(&self, i: usize, gpiece: i32, anim: i32) -> Option<i64> {
         let anim = i8::try_from(anim).ok()?;
         let sea = self.units[i].kind.domain == crate::territory::attrition::Domain::Sea;
-        if gpiece < 0 || !self.roster.art.piece_lengths.contains_key(&gpiece) {
+        if gpiece < 0 || !self.roster.art.piece_lengths().contains_key(&gpiece) {
             return None;
         }
         let frames = i64::from(self.slot_length(i, gpiece, anim)?);

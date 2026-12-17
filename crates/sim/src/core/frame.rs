@@ -585,6 +585,9 @@ impl Sim {
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
         self.scan_and_kill_stray_roads();
         self.roster.object_slots.in_tick = false;
+        self.roster.object_slots.ready = false;
+        self.roster.hero_index.ready = false;
+        self.cities.wonder_index.ready = false;
         events
     }
 

@@ -815,7 +815,7 @@ impl Sim {
                         .map(|k| {
                             let (gp, anim) =
                                 (d.figures.gpiece[k], i8::try_from(d.anim_of(k)).ok()?);
-                            match self.roster.art.piece_lengths.get(&gp) {
+                            match self.roster.art.piece_lengths().get(&gp) {
                                 Some(slots) => Some(
                                     slots
                                         .get(&anim)

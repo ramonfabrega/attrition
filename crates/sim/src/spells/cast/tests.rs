@@ -732,7 +732,7 @@ fn a_bribed_packer_s_crew_keep_their_packed_pieces() {
     let plain = |n: i32| t - 0x32 + PIECES_PER_CREW * n;
     for n in 0..4 {
         for p in [plain(n), plain(n) + PIECES_PER_GENDER] {
-            s.roster.art.piece_lengths.insert(
+            s.roster.art.insert_piece_lengths(
                 p,
                 [(crate::units::anim::DEFAULT, 31u32)].into_iter().collect(),
             );
