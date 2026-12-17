@@ -14801,12 +14801,49 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 165. Reserved for the next item on the parity track
+## 165. Parity held out, thirty-first: residue 17 on the Huge map with eight seats, on the twenty-ninth's recipe, two takes side by side: declared, taken and pinned as found (item 5300)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 166 §4, 188 §3 to §5, 189 §1): the row rule's next at the Huge size, residue 17's eight
+rows, the thirteenth battery's (rows 17, 37, …, 157), on `MAP_SIZE` 5 with §151's recipe unchanged, as the thirtieth
+(§157): eight seats, the lobby's own and item 5100's Huge additions, four teams of two by place (0, 1, 0, 1, 2, 3, 2,
+3), to 24,000, its human building by `building_rule` and fighting from round 1 (`held_fought::WAR_FROM_START`), the
+`toggled` kind's toggle a pair (`Toggle::Pair`: 10,202, 10,204, 21,602, 21,604), every take at the runner's fast pace
+(DECISIONS 189 §1). **One change, the runner's and not the recipe's**: the takes run as two chains side by side on the
+pool, as Neon measured it (`docs/journal/2026-12-17-neon-lab-1217.md`, charter 3).
+
+**The declaration is item 5300's first commit** (`86033e800`), before any file: `held_thirty_first.rs`, the
+thirtieth's declared file (`45a3254c8`) transformed by a script; `HELD_OUT_THIRTY_FIRST` and `THIRTY_FIRST_HUMANS`
+printed by `RON_HELD_OUT_PRINT=31` and held by `the_thirty_first_rows_are_the_rule_s_on_the_huge_map_with_eight_seats`.
+**Every row holds two seats of its own** and takes all six additions; every row builds at 90 by 90 (no New World) and
+gives the rule a human, none refused, on the first print. Every row's human is tribe 4. By `MAP_STYLE`: row 17
+Mediterranean (12), row 37 Great Sahara (7), rows 57, 77, 117 and 157 East Indies (18), rows 97 and 137 Great Lakes
+(14). By `STARTING_TECHNOLOGY`: rows 17, 117, 137 and 157 start in the first age (0), row 37 in 1, row 57 in 3, row
+77 in 4 and row 97 in 6. Residue 17 has no ninth (row 177 is past `Start:`'s 164 lobbies). The battery `THIRTY_FIRST`
+is `run2509 + k`, on `BATTERIES`, with its seam walk and an empty `FALLBACK` row; `a_battery_s_rows_are_the_row_rule_s`
+holds it to residue 17, and the Huge map's next is residue 14. `held_thirty_first` joins
+`TIER1_KEPT_HELD_OUT_MODULES` (DECISIONS 189 §2), and `repin_held.py` finds its rows by run (`REPLAYED`, 2509 to 2516).
+
+**The war, measured on the drafts** (`the_thirty_first_s_war_is_measured_on_the_drafts`, `RON_WAR_MEASURE`, our walk
+alone): every row fights; 222 marches of 3,793 soldiers, every one with the AI on.
+
+| row | packages | levies | placed | marches (AI on) | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|
+| 17 | 139 | 102 | 4 | 32 (32) | 183, 10 | 4,220 to 23,420 | 24,000 |
+| 37 | 153 | 120 | 1 | 31 (31) | 336, 25 | 2,420 to 22,220 | 24,000 |
+| 57 | 151 | 113 | 1 | 36 (36) | 1,651, 50 | 2,420 to 23,420 | 24,000 |
+| 77 | 35 | 22 | 2 | 10 (10) | 53, 12 | 2,420 to 8,420 | 8,381 |
+| 97 | 177 | 140 | 2 | 34 (34) | 493, 25 | 2,420 to 23,420 | 6,929 |
+| 117 | 137 | 99 | 5 | 32 (32) | 617, 24 | 4,820 to 23,420 | 24,000 |
+| 137 | 93 | 72 | 5 | 15 (15) | 87, 12 | 5,420 to 19,220 | 19,062 |
+| 157 | 137 | 99 | 5 | 32 (32) | 373, 18 | 4,820 to 23,420 | 24,000 |
+
+Every row researches The Art of War once. Three rows end in our walk before 24,000 (77, 97, 137), and each marches on
+after it (to 8,420, 23,420 and 19,220): our walk is over and the file's orders are not. The mint
+(`the_thirty_first_s_files_are_minted`) pins `THIRTY_FIRST_WARS` equal to the measure's packages; the carry test holds
+all eight files, seen red on row 137's count perturbed (93 → 92). **Not established**: what the original does with any
+of it; the table is our walk.
+
+TAKES_PENDING
 
 ## 166. Reserved for the next item on the parity track
 
