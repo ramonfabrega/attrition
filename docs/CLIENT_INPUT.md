@@ -5686,10 +5686,32 @@ the original plays.
   the header's lobby as the page's choices, the world opened on them, every
   package issued, run to the file's last frame, and a recording that holds
   the same orders, so a loaded game saved again carries its whole history.
-- **Ours, not the original's**: the saves' directory and the file names
-  (`game-NNNN.rcx`, the next free number), and LOAD GAME taking the newest
-  file there. The original's own load screen is a list; ours is one slot
-  until a person asks for more.
+- **The menu** (`playfeel::escape_menu_buttons`) is six buttons: RESUME,
+  PAUSE, SAVE GAME, LOAD GAME, RETURN TO LOBBY, QUIT. SAVE GAME writes the
+  recording through the current frame (an order on the unstepped frame is
+  not in it) and the game goes on; LOAD GAME replays the newest save and
+  hands the window back on its last frame, the page's choices set to the
+  file's. A `--record` game a load replaces is written to its file first,
+  as RETURN TO LOBBY writes it.
+- **Held by** `recording::tests::a_game_saved_and_loaded_is_the_live_game_on_its_frame`
+  (the file, three worlds) and `driven::a_game_saved_from_the_menu_loads_on_its_frame`
+  (the menu's own clicks through the headless driver), each seen red on a
+  load that drops an order (item 5318's journal).
+- **Ours, not the original's**: the saves' directory (`--saves DIR`, else
+  `$RON_SAVES_DIR`, else `~/Library/Application Support/attrition/saves`)
+  and the file names (`game-NNNN.rcx`, the next free number), LOAD GAME
+  taking the newest file there, and the save's word printed to the console
+  rather than drawn. The original's own load screen is a list; ours is one
+  slot until a person asks for more.
+
+### 46.3 What is not established
+
+- **The original's own saved game is not this file.** Its save writes the
+  game's state, ours the orders that make it; that the original plays our
+  file is `docs/RECGAME.md` §8.3's, and no save written from the menu has
+  been played by the original yet.
+- **A load's cost grows with the game**: every frame is replayed. A 150-frame
+  game loads in well under a second; a two-hour game has not been timed.
 
 ## 47. Reserved for the next item on the client track
 
