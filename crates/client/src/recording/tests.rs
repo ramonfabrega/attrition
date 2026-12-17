@@ -76,7 +76,7 @@ fn the_window_recording_rebuilds_byte_for_byte() {
         Event::Press { x: 503, y: 306 },
         Event::RightPress { x: 334, y: 374 },
         Event::Press { x: 562, y: 257 },
-        Event::Key('c'),
+        Event::Key('v'),
     ];
     let mut world = crate::world::World::open_game(
         Path::new(&root),
