@@ -74,6 +74,57 @@ writes a still at each (`client --drive FILE`, the tests' driver under the
 still's draw). With it a pass or a lane sees every row a hand reaches,
 with no grant and no display.
 
+### `night-docs` (5ec9bbc4, Fable 5.2 by its transcript): what every session pays to read
+
+Landed about 17:47 −05:00. `worktree-att-night-docs` to `b191ed012`, eight
+commits, merged at `b382c6fed`. Its report is `night-1223/night-docs.md`,
+its journal `docs/journal/2026-12-18-night-docs.md`. It ran two Opus 5.5
+readers of its own over the cut (277,316 tokens by its count), which found
+twenty rules lost, weakened or wrong, all mended before it landed.
+
+| file | bytes before | after |
+|---|---|---|
+| `docs/LOOP.md` | 68,539 | 48,932 |
+| `docs/QUEUE.md` | 41,438 | 18,786 |
+| `docs/TRACKS.md` | 26,291 | 11,778 |
+| `docs/METHOD.md` | 20,203 | 9,894 |
+
+Measured by `wc -c` on the merged tree; the session figures below are the
+row's own, from its report's §8, and were not re-derived here.
+
+| session | bytes read before its first act, before | after |
+|---|---|---|
+| a commander, before its first brief | 169,372 | 90,700 (54 %) |
+| a commander, by its first merge | 169,372 | 101,111 |
+| a row's lane | 69,310 | 56,749 |
+| a client lane | 42,521 | 40,269 |
+| a subagent | 25,984 | 25,984 (`CLAUDE.md` alone) |
+
+**The aim was half, and a commander reads 54 %.** What is left is
+`CLAUDE.md` (26 KB), the pass's opener (7 KB) and the scoreboard a guard
+parses (6 KB). Nothing was deleted: the sections as they stood are whole
+in `docs/audit/2026-11-09-loop-retired-clauses.md`, `2026-12-18-queue-
+history.md`, `2026-12-18-tracks-history.md` and `2026-12-18-method-as-it-
+stood.md`.
+
+**How this row settled it.** It composed the briefs for items 5381 and
+5379 before and after the merge (`night-1223/steer/briefs/`): each differs
+in the base's SHA alone. It read the cut `docs/LOOP.md`, `docs/QUEUE.md`,
+`docs/METHOD.md` and `docs/TRACKS.md` whole, and the retired file's table
+of the queue's forty-one clauses against where each now lives: every
+clause the table calls in force is in `docs/LOOP.md` where the table says,
+and the five it calls dead name batteries and rows that are closed.
+`zsh tools/guard.sh` and `python3 tools/queueledger.py` exit 0 on the
+merged tree. The rulings on what it left are entry 199 §2.
+
+**Built on its recommendation**: the queue's sections are bounded in bytes
+(`QUEUE_SECTION_BYTES`), since the line pin is what let one line reach
+8,791 bytes. **Not built**: the `Recording:` and `Hud:` lines in the
+closed form. **Ramon's**: its proposed `CLAUDE.md` diff, 25,984 → 23,761
+bytes in six hunks (`night-1223/claude-md-proposed.diff`, not applied),
+and "Ratification, and the passes" to a file of its own, which that
+file's table would have to name.
+
 ## Two rows read at the address, and a start read off its own log
 
 The two open rows of the thirty-third, read by this row while the four ran,
