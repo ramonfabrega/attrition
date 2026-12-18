@@ -1197,8 +1197,6 @@ pub fn cycle_unittype(
 /// entry whose option `Options::exec@007188c0` sends to
 /// `Options::do_cycle_general@00720930`, with the four arguments the
 /// listing pushes for it on its own entry.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GeneralCycle {
     /// The `KEYMAP_OPTION_*` entry.
@@ -1216,8 +1214,6 @@ pub struct GeneralCycle {
     pub patriot: bool,
 }
 
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 const fn general_cycle(
     entry: usize,
     key: i32,
@@ -1238,8 +1234,6 @@ const fn general_cycle(
 /// 98, 113 and 106, and the Patriot's `]` (0xdd), options 325 and 326,
 /// each `(param_1, param_3, param_4)` as the listing pushes it
 /// (`0x71966a`, `0x7195b5`, `0x71950a`, `0x719d20`, `0x719d28`).
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 pub const GENERAL_CYCLES: [GeneralCycle; 5] = [
     general_cycle(258, 0xbf, 98, [false, true, false]),
     general_cycle(259, 0x2_00bf, 113, [false, false, false]),
@@ -1251,8 +1245,6 @@ pub const GENERAL_CYCLES: [GeneralCycle; 5] = [
 /// What a general cycle's press does: `(every, look)`. `param_1` is
 /// `every`; else, with `look`, the level asked: 2 and on is every hero.
 /// The camera moves only on a single pick with `look`.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn general_cycle_mode(c: &GeneralCycle, level: impl FnOnce() -> u32) -> (bool, bool) {
     let every = c.every || (c.look && level() >= 2);
     (every, c.look && !every)
@@ -1270,8 +1262,6 @@ pub fn general_cycle_mode(c: &GeneralCycle, level: impl FnOnce() -> u32) -> (boo
 /// is the hero, or the group `group` answers for it, the camera on it
 /// with `look`; `None` where nothing is found, which leaves both. `every`
 /// is each in the walk's order, cut at the group's cap.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 #[allow(clippy::too_many_arguments)]
 pub fn cycle_general(
     sim: &sim::Sim,
@@ -1343,6 +1333,244 @@ pub fn cycle_general(
         return Some((all, None));
     }
     None
+}
+
+/// **`GroupsData::find_group_const@007084c0`, then
+/// `SelectGroups::select_group@00716120`** for the general cycle's pick
+/// (item 5338, `docs/CLIENT_INPUT.md` §57.1): the first of `u`'s owner's
+/// pool indices `0..46` whose one record lists `u` (its slot open), as
+/// that record's live members in list order; `None` when no record lists
+/// it. The record of an index is [`sim::Sim::pool_list`]'s, the one the
+/// `GROUPDATA` diff compares, so a stale seat beside the index's record
+/// (`docs/GROUPS.md` §28) is not read (5332a). `select_group` copies the
+/// record raw; the selection keeps its live members, as every pick here.
+pub fn pool_group(sim: &sim::Sim, u: usize) -> Option<Vec<usize>> {
+    let unit = sim.units.get(u).filter(|x| x.alive())?;
+    let who = unit.owner;
+    let list = (0..POOL_GROUPS)
+        .map(|s| sim.pool_list(who, s))
+        .find(|l| l.contains(&unit.index))?;
+    Some(
+        list.iter()
+            .filter_map(|&o| unit_of(sim, who, o))
+            .filter(|&m| sim.units[m].alive())
+            .collect(),
+    )
+}
+
+/// The pool indices a player's own groups take, `0..0x2e`: the bound of
+/// `find_group_const`'s walk (`0x2d` the last) and of
+/// `do_cycle_military`'s two group walks.
+pub const POOL_GROUPS: u8 = 0x2e;
+
+/// The unit `who` holds under object number `o`, if one.
+fn unit_of(sim: &sim::Sim, who: sim::Player, o: i16) -> Option<usize> {
+    sim.units
+        .iter()
+        .position(|x| x.owner == who && x.index == o)
+}
+
+/// One military cycle's key (item 5338, `docs/CLIENT_INPUT.md` §57): an
+/// entry whose option `Options::exec@007188c0` sends to
+/// `Options::do_cycle_military@0071fde0`, with the arguments the listing
+/// pushes for it (§53.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MilitaryCycle {
+    /// The `KEYMAP_OPTION_*` entry.
+    pub entry: usize,
+    /// Its resolved key, as [`UnitCycle::key`].
+    pub key: i32,
+    /// `keymap_options`' option for the entry (param -1).
+    pub option: u16,
+    /// `param_1`: every military unit, the selection cleared first.
+    pub every: bool,
+    /// `param_3`: the press asks `get_cycle_level` (when not `every`), and
+    /// a single pick moves the camera (`param_2`, the zoom, is not ported).
+    pub look: bool,
+}
+
+/// **The military cycles** (item 5338): `,` (0xbc) and its twins, options
+/// 97, 112 and 105, each `(param_1, param_3)` as the listing pushes it
+/// (`0x71960a`, `0x719578`, `0x7194c4`; §53.1).
+pub const MILITARY_CYCLES: [MilitaryCycle; 3] = [
+    MilitaryCycle {
+        entry: 252,
+        key: 0xbc,
+        option: 97,
+        every: false,
+        look: true,
+    },
+    MilitaryCycle {
+        entry: 253,
+        key: 0x2_00bc,
+        option: 112,
+        every: false,
+        look: false,
+    },
+    MilitaryCycle {
+        entry: 254,
+        key: 0x1_00bc,
+        option: 105,
+        every: true,
+        look: true,
+    },
+];
+
+/// What a military cycle's press does: `(every, look)`, as
+/// [`general_cycle_mode`]: `param_1`, else with `look` the level asked, 2
+/// and on every one (`local_c` 1 or 2, both every).
+pub fn military_cycle_mode(c: &MilitaryCycle, level: impl FnOnce() -> u32) -> (bool, bool) {
+    let every = c.every || (c.look && level() >= 2);
+    (every, c.look && !every)
+}
+
+/// What `do_cycle_military` asks of one unit's type (item 5338, §57.2).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Military {
+    /// `GroupData::count`'s `COUNT_MILITARY` arm, less its `is_active`:
+    /// an attack (`+0x1e8`) and not `has_objmask(4)` (`CIVILIAN`), or
+    /// `is(GENERAL)` or `is(SUPPLYWAGON)`.
+    pub counts: bool,
+    /// The walk's own type tests: [`Self::counts`], and an air type
+    /// (`domain` `+0x218` 2) only when `is(HELICOPTER)`.
+    pub walks: bool,
+    /// A sea type (`domain` 1): `param_1` adds none.
+    pub sea: bool,
+}
+
+/// `HELICOPTER` (`0x136`), the one air lineage the walk takes.
+const HELICOPTER: usize = 0x136;
+
+/// [`Military`] for unit `i`, off its type's combat profile and the
+/// lineage test; a typeless unit is none of the three.
+pub fn military_of(sim: &sim::Sim, i: usize) -> Military {
+    use sim::territory::attrition::Domain;
+    let Some(p) = sim.units[i]
+        .ty
+        .and_then(|t| sim.tables.unit_types.get(t))
+        .map(|t| t.combat)
+    else {
+        return Military::default();
+    };
+    let is = |t| sim.unit_cycle_is(i, t);
+    let counts = (p.attack != 0 && p.obj_masks & sim::combat::mask::CIVILIAN == 0)
+        || is(sim::ids::ty::GENERAL)
+        || is(sim::ids::ty::SUPPLYWAGON);
+    Military {
+        counts,
+        walks: counts && (p.domain != Domain::Air || is(HELICOPTER)),
+        sea: p.domain == Domain::Sea,
+    }
+}
+
+/// **`Options::do_cycle_military@0071fde0`** (item 5338,
+/// `docs/CLIENT_INPUT.md` §57.2). The leader is the selection's first
+/// member when it is `player`'s, else object 0. A unit is walked when
+/// `player`'s, alive, on the map, its squad's captain (`is_captain`) and
+/// [`Military::walks`]; a single pick takes only one in no group (`+0x80`
+/// −1), and `every` adds every one but a sea type. A group is taken when
+/// its record (`record`, a pool index's list as object numbers) does not
+/// list the leader and its normalized copy (the members alive whose
+/// back-pointer names the index) holds one that [`Military::counts`]:
+/// that copy is the selection, the camera on its first member.
+///
+/// The order: with a single pick and a leader in a group, the groups from
+/// the leader's on, the units from the first, the groups before it;
+/// otherwise the units after the leader (every unit after a building), on
+/// a single pick every group, then the units to the leader. `every` is
+/// each in that order, cut at the group's cap; a single pick finding
+/// nothing is `None`, which leaves the selection and the camera.
+pub fn cycle_military(
+    sim: &sim::Sim,
+    player: sim::Player,
+    selection: &[ObjId],
+    building: bool,
+    (every, look): (bool, bool),
+    military: impl Fn(usize) -> Military,
+    record: impl Fn(u8) -> Vec<i16>,
+) -> Option<Cycled> {
+    let id = |o| ObjId { who: player, o };
+    let at = |i: usize| {
+        let p = sim.units[i].pos;
+        (p.x as f32, p.y as f32)
+    };
+    // `local_1c`: the leader, the selection's own, else object 0.
+    let leader = selection
+        .first()
+        .filter(|s| s.who == player)
+        .map_or(0, |s| s.o);
+    let leader_unit = unit_of(sim, player, leader);
+    // `GroupData::member(leader, who, 1)`: the leader's slot open, and
+    // listed. A building's slot is open.
+    let open = leader_unit.is_none_or(|i| sim.units[i].alive());
+    let group = |s: u8| -> Option<Cycled> {
+        let list = record(s);
+        if open && list.contains(&leader) {
+            return None;
+        }
+        // `Group::normalize` on the copy, its `id` the index's: a member
+        // stays alive and naming the index (`Sim::seat_normalize`'s two).
+        let kept: Vec<usize> = list
+            .iter()
+            .filter_map(|&o| unit_of(sim, player, o))
+            .filter(|&i| sim.units[i].alive() && sim.units[i].group_ptr == Some(s))
+            .collect();
+        let first = *kept.first()?;
+        if !kept.iter().any(|&i| military(i).counts) {
+            return None;
+        }
+        let mut picked: Vec<ObjId> = kept.iter().map(|&i| id(sim.units[i].index)).collect();
+        picked.truncate(crate::input::SELECT_CAP);
+        Some((picked, look.then(|| at(first))))
+    };
+    let mut walk: Vec<usize> = (0..sim.units.len())
+        .filter(|&i| {
+            let u = &sim.units[i];
+            u.owner == player
+                && u.alive()
+                && u.on_map
+                && u.inside.is_none()
+                && u.captain
+                && military(i).walks
+        })
+        .collect();
+    walk.sort_by_key(|&i| sim.units[i].index);
+    let single = |units: &[usize]| {
+        units
+            .iter()
+            .find(|&&i| sim.units[i].group_ptr.is_none())
+            .map(|&i| (vec![id(sim.units[i].index)], look.then(|| at(i))))
+    };
+    // The group half (`0x71ff0d`): a single pick, a unit leading, in a
+    // group.
+    let led = (!building && !every)
+        .then_some(leader_unit)
+        .flatten()
+        .and_then(|i| sim.units[i].group_ptr);
+    if let Some(g) = led {
+        return (g..POOL_GROUPS)
+            .find_map(group)
+            .or_else(|| single(&walk))
+            .or_else(|| (0..g).find_map(group));
+    }
+    // `local_24`: the walk's start, −1 under a building.
+    let start = if building { -1 } else { i32::from(leader) };
+    let (after, to): (Vec<usize>, Vec<usize>) = walk
+        .iter()
+        .partition(|&&i| i32::from(sim.units[i].index) > start);
+    if every {
+        let mut all: Vec<ObjId> = after
+            .iter()
+            .chain(&to)
+            .filter(|&&i| !military(i).sea)
+            .map(|&i| id(sim.units[i].index))
+            .collect();
+        all.truncate(crate::input::SELECT_CAP);
+        return Some((all, None));
+    }
+    single(&after)
+        .or_else(|| (0..POOL_GROUPS).find_map(group))
+        .or_else(|| single(&to))
 }
 
 /// **Home, `KEYMAP_OPTION_ALL_CURRENT`** (220, option 120;
@@ -1941,6 +2169,115 @@ mod tests {
         let c = at(438);
         assert_eq!(
             cycle_general(&sim, 0, &[], false, (false, false), c.patriot, nogov, group),
+            None
+        );
+    }
+
+    /// **The military cycle walks as `do_cycle_military` does** (item
+    /// 5338, `docs/CLIENT_INPUT.md` §57): the three entries' arguments,
+    /// the single pick's no-group test, a sea unit's place, a follower and
+    /// a civilian left out, the normalized copy, the leader's group
+    /// skipped, the groups after it before the units, those before it
+    /// after, and every.
+    #[test]
+    fn the_military_cycle_walks_as_the_original_s() {
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        let mut unit = |o: i16, group: Option<u8>| {
+            let u = sim.add_unit(sim::Unit::new(0, o, sim::Pos::new(o.into(), o.into()), 100));
+            sim.units[u].group_ptr = group;
+            u
+        };
+        // Armed 10, 25 and 35 (a ship) in no group; 20 and 30 in group 3;
+        // a citizen 40 in group 5; 45 alone in group 9; a follower 50.
+        for (o, g) in [(10, None), (20, Some(3)), (25, None), (30, Some(3))] {
+            unit(o, g);
+        }
+        let ship = unit(35, None);
+        let citizen = unit(40, Some(5));
+        unit(45, Some(9));
+        let follower = unit(50, None);
+        sim.units[follower].captain = false;
+        let armed = Military {
+            counts: true,
+            walks: true,
+            sea: false,
+        };
+        let military = |i: usize| match i {
+            _ if i == citizen => Military::default(),
+            _ if i == ship => Military { sea: true, ..armed },
+            _ => armed,
+        };
+        // 7 lists 25, which names no group: its normalized copy is empty.
+        let record = |s: u8| match s {
+            3 => vec![20, 30],
+            5 => vec![40],
+            7 => vec![25],
+            9 => vec![45],
+            _ => vec![],
+        };
+        let id = |o| ObjId { who: 0, o };
+        let at = |o: i16| Some((o as f32, o as f32));
+        let c = |e: usize| *MILITARY_CYCLES.iter().find(|c| c.entry == e).unwrap();
+        let run = |sel: &[ObjId], e: usize, level: u32| {
+            let mode = military_cycle_mode(&c(e), || level);
+            cycle_military(&sim, 0, sel, false, mode, military, record)
+        };
+        // The keys' arguments.
+        assert_eq!(military_cycle_mode(&c(252), || 1), (false, true));
+        assert_eq!(military_cycle_mode(&c(252), || 2), (true, false));
+        assert_eq!(military_cycle_mode(&c(252), || 3), (true, false));
+        assert_eq!(
+            military_cycle_mode(&c(253), || panic!("no level")),
+            (false, false)
+        );
+        assert_eq!(
+            military_cycle_mode(&c(254), || panic!("no level")),
+            (true, false)
+        );
+        // From 10: 20 is in a group, 25 is in none.
+        assert_eq!(run(&[id(10)], 252, 1), Some((vec![id(25)], at(25))));
+        // From 25: 30 grouped, the ship 35 taken by a single pick.
+        assert_eq!(run(&[id(25)], 252, 1), Some((vec![id(35)], at(35))));
+        // From 35: no unit after it (the citizen and the follower are no
+        // pick), so the groups: 3's copy, the camera on its first.
+        assert_eq!(run(&[id(35)], 252, 1), Some((vec![id(20), id(30)], at(20))));
+        // From 20, in group 3: 3 lists it, 5 counts no military, 7's
+        // copy is empty, 9 is the next; ctrl, no camera.
+        assert_eq!(run(&[id(20)], 253, 1), Some((vec![id(45)], None)));
+        // From 45, in 9: no group after it, so the units from the first.
+        assert_eq!(run(&[id(45)], 252, 1).unwrap().0, vec![id(10)]);
+        // With only the grouped walked, the groups before 9 come last.
+        let grouped = |i: usize| {
+            if sim.units[i].group_ptr.is_some() {
+                military(i)
+            } else {
+                Military::default()
+            }
+        };
+        assert_eq!(
+            cycle_military(&sim, 0, &[id(45)], false, (false, false), grouped, record)
+                .unwrap()
+                .0,
+            vec![id(20), id(30)]
+        );
+        // A building's selection starts before every unit; another
+        // player's leads from object 0.
+        let mode = (false, false);
+        let from = |sel: &[ObjId], b| cycle_military(&sim, 0, sel, b, mode, military, record);
+        assert_eq!(from(&[id(30)], true).unwrap().0, vec![id(10)]);
+        assert_eq!(
+            from(&[ObjId { who: 1, o: 30 }], false).unwrap().0,
+            vec![id(10)]
+        );
+        // Every, from after 25 and wrapping; the ship left out.
+        assert_eq!(
+            run(&[id(25)], 254, 1),
+            Some((vec![id(30), id(45), id(10), id(20), id(25)], None))
+        );
+        // Nothing armed: a single pick leaves the selection.
+        let none = |_| Military::default();
+        assert_eq!(
+            cycle_military(&sim, 0, &[], false, (false, true), none, record),
             None
         );
     }

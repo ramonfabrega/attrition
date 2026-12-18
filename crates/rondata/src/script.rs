@@ -1440,3 +1440,39 @@ fn script_to(scout_to: Pos, farm_at: Pos) -> Vec<Order> {
         ),
     ]
 }
+
+/// **The negotiated script** (item 5336, `docs/CLIENT_INPUT.md` §56,
+/// `docs/PLAY.md` P26): the two orders the window's diplomacy screen mints
+/// (§54.2), on [`NEGOTIATE_FRAME`] in one package, slot 0 to slot 1: peace
+/// asked (`treaty` 1, `IFaceDiploNeg::on_check_clicked` when peace is not
+/// already the ask) and a food tribute with shift held
+/// ([`NEGOTIATE_FOOD`], 500 clamped to the stock less what is on the
+/// table; `IFaceDiploNeg::on_button_clicked`). The client's
+/// `a_diplomacy_click_in_the_window_mints_the_handler_s_order` mints these
+/// field for field. No other order: the file is the harness lobby's frame-0
+/// leader options and these.
+pub fn negotiated() -> Vec<Order> {
+    vec![(
+        NEGOTIATE_FRAME,
+        0,
+        vec![
+            Command::Treaty {
+                who: 0,
+                whom: 1,
+                treaty: 1,
+            },
+            Command::Tribute {
+                who: 0,
+                whom: 1,
+                good: 0,
+                amount: NEGOTIATE_FOOD,
+            },
+        ],
+    )]
+}
+
+/// The frame the window's presses land on in the harness game (§54.2).
+pub const NEGOTIATE_FRAME: i32 = 5;
+/// The food the shift-held give puts on the table: the start's whole stock
+/// of 200, under the 500 a shift-held click asks.
+pub const NEGOTIATE_FOOD: i32 = 200;

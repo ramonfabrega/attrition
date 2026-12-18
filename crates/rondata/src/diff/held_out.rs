@@ -24011,7 +24011,10 @@ pub(crate) const FIFTH: Battery = Battery {
 /// made row 131 whole (a Persian loser whose second capital stands is
 /// plundered as a plain city, so who 6's capture of who 1's capital on 3765
 /// pays 225 to one good and leaves who 1 unmarked), all eight pinned as
-/// found by item 5288.
+/// found by item 5288. The thirty-first joined when item 5334 made row 157
+/// whole (the census's step 10 admits by the open bit, so who 2's boat
+/// `2/98`, open past its hits, is its 81st unit and second fisherman on
+/// 23,751), all eight pinned as found by item 5300.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24043,6 +24046,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_eighth::TWENTY_EIGHTH,
     &super::held_twenty_ninth::TWENTY_NINTH,
     &super::held_thirtieth::THIRTIETH,
+    &super::held_thirty_first::THIRTY_FIRST,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

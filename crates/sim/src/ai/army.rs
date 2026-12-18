@@ -2857,7 +2857,7 @@ pub(crate) trait MarchToView {
     fn group_populated(&mut self, g: i32) -> bool;
     /// The group record's `+8` = the army's id (the short at `+2`).
     fn group_claim(&mut self, g: i32);
-    /// The target object's `flags & 0x20`: a city centre.
+    /// The target object's `flags & 0x20`: a city-lineage type, built or not.
     fn target_city_centre(&mut self) -> bool;
     /// `vslot 0x11c(0)` of the target object: its hits.
     fn target_hits(&mut self) -> i32;
@@ -3070,13 +3070,12 @@ impl MarchToView for MarchToSim<'_> {
     fn group_claim(&mut self, _: i32) {
         self.sim.army_claim_record(self.who, self.slot);
     }
+    /// `+0x8 & 0x20`, the type's `is_city` from placement (item 5315, `docs/RECGAME.md` §168).
     fn target_city_centre(&mut self) -> bool {
         match self.army().target {
-            Some(Obj::Building(b)) => {
-                let bd = &self.sim.buildings[b];
-                bd.city
-                    .is_some_and(|c| self.sim.cities.cities[c].building == b)
-            }
+            Some(Obj::Building(b)) => self.sim.buildings[b]
+                .ty
+                .is_some_and(|t| crate::cities::build::is_city(&self.sim.tables.build_types, t)),
             _ => false,
         }
     }

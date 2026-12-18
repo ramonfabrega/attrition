@@ -25,10 +25,9 @@
 //! entry's key).
 
 use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
-#[cfg(test)]
-use crate::playfeel::GENERAL_CYCLES;
 use crate::playfeel::{
-    CYCLE_KEYS, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
+    CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
+    OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
 };
 
 /// The `KEYMAP_OPTION_*` enum's entries: each static table's length
@@ -41,7 +40,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (67, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (76, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -90,8 +89,10 @@ pub const CTRL: i32 = 0x2_0000;
 /// `_SLOWER` on `-` and `_SLOWER2` on the keypad's `-` (a `speed_up` or
 /// `speed_down` order, the speed as `CommandPackage::process_speed_up`
 /// clamps it), and `_ALL_CURRENT` on Home (every one of the selection's
-/// types, `Options::do_all_current@00721190`).
-pub const WINDOW_ENTRIES: [(usize, i32); 13] = [
+/// types, `Options::do_all_current@00721190`); and, item 5333, `_DIPLO`
+/// on F9 (the diplomacy screen, `docs/CLIENT_INPUT.md` §54), counted
+/// since item 5335.
+pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
     (107, 0x1b),
     (89, 0x13),
     (96, 0x0d),
@@ -105,6 +106,7 @@ pub const WINDOW_ENTRIES: [(usize, i32); 13] = [
     (91, 0xbd),
     (92, 0x6d),
     (220, 0x24),
+    (100, 0x78),
 ];
 
 /// **The keys that are ours**, each a virtual key the client answers with a
@@ -230,6 +232,8 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
+        .chain(GENERAL_CYCLES.iter().map(|c| (c.entry, c.key)))
+        .chain(MILITARY_CYCLES.iter().map(|c| (c.entry, c.key)))
         .collect()
 }
 
@@ -310,8 +314,8 @@ mod tests {
             );
         }
         // A general cycle's entry (item 5332): the original's key, for any
-        // selection, and the option whose arm the arguments are. Not in
-        // [`answered`] until the window runs it (`main.rs`, item 5333's).
+        // selection, and the option whose arm the arguments are; in
+        // [`answered`] since the window runs it (item 5335).
         for c in GENERAL_CYCLES {
             assert_eq!(
                 (map[c.entry].0, map[c.entry].1),
@@ -323,6 +327,22 @@ mod tests {
                 options[c.entry],
                 (c.option as i16, -1),
                 "general cycle entry {}'s option",
+                c.entry
+            );
+        }
+        // A military cycle's entry (item 5338): the original's key, for
+        // any selection, and the option whose arm the arguments are.
+        for c in MILITARY_CYCLES {
+            assert_eq!(
+                (map[c.entry].0, map[c.entry].1),
+                (c.key, -1),
+                "military cycle entry {}'s key and kind",
+                c.entry
+            );
+            assert_eq!(
+                options[c.entry],
+                (c.option as i16, -1),
+                "military cycle entry {}'s option",
                 c.entry
             );
         }

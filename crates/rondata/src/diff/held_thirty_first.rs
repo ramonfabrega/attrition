@@ -1429,7 +1429,18 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5315 (`docs/RECGAME.md` §168): `march_to_target` walks to a
+        // target whose type is of the city lineage, built or not. Who 2's
+        // army 0 on 11,512 holds who 5's City site `5/2086` at 1,319 damage
+        // of 1,320 hits; theirs walks group 134 to (41,568, 30,816), ours
+        // ordered the siege at the origin. Every line 11,513 -> 18,539: the
+        // row is whole.
+        moved: Some(super::held_out::Score {
+            states: 18539,
+            agreed: [18539; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2511: row 57
     Some(super::held_out::FirstScore {
@@ -1596,12 +1607,13 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // the open bit, so the open boat relights who 2's `seen` `0x04` over
         // fog cells (0..6, 126..132) on the 23,633 resync. First parting
         // 23,634 -> 23,751 (leaders, who 2's record); world whole to 24,001.
+        // Item 5334 (§179): the census's step 10 admits by the open bit, so
+        // the open boat is who 2's 81st unit and second fisherman on 23,751.
+        // Leaders 23,751 -> 24,001: the row whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                24001, 24001, 24001, 24001, 24001, 24001, 24001, 23751, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("leaders", (23751, Some(2355650564), 3919274012))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),
