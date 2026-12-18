@@ -52582,3 +52582,340 @@ Row 114 parts on 23,831 (item 5355, run2531, sums alone), so the disk could not 
 - In place, `~/ron-golden/run2537/map-10/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `46bca1f4fdc2c7a42cd366226b5b3e622fade7de4cc61bf6bec51536999c0609`; `rontrace.ranges`, 472,404,500 bytes in 1 piece(s); `rontrace.log`, 141,318,848 bytes.
 
 **What it holds**: the ranges `print_ranges` reads on 23,827 to 24,000. Row 114 parts on 23,831 on units alone, three ranges (`~/Library/Caches/attrition/pass-1222/print-a-row114.txt`): `who` 5's unit slot 824 (type 132) at (47,976, 43,560) takes another target, `order.target` `ox` 197 and `uid` 370 in ours, 195 and 368 in the original; the two candidates are `who` 1's unit slots 1585 (record 197, at (48,216, 44,008)) and 1575 (record 195, at (47,928, 43,704)), both type 50, and their `targeted` counts read 1 and 0 in ours, 0 and 1 in the original. **The original takes the nearer of the two.** On 23,832 the original's blow lands on record 195 (`damage` 4, `damage_who` 5, `damage_o` 61) and that unit takes an order ours' does not (`orders.count` 2 against 1); guys and leaders part there. The pass named no mechanism.
+
+## run2539 — parity held out, thirty-third, the start sweep: row 2 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row002-start254.rcx`, 59,290 bytes, SHA-256 `3854bccaaf55ab4efa067d412d87887b2dfeefbc1e1488dd91c672b37ec3227d`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:33:00 −05:00, exited 11:34:05 (65 s launch to exit, 3.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 8.968029875075445, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2539/map-14/`: `gamelog_p.txt`, 5,066 bytes, SHA-256 `2f4923a186e559da88a08ed81cf19511d6cc3db8321cffeae67281d67b97f241`; `rontrace.log`, 19,496,544 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2540 — parity held out, thirty-third, the start sweep: row 4 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row004-start254.rcx`, 59,266 bytes, SHA-256 `64fa24d695b371aa90775432b175c0d55f9a5331ec28c62ea2790b554faefe3a`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:33:10 −05:00, exited 11:34:13 (63 s launch to exit, 4.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 21, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2540/map-7/`: `gamelog_p.txt`, 5,058 bytes, SHA-256 `57726aea94fbbe4c9781203bc263456d616e28bf4163d5a0ee432dd3befc1485`; `rontrace.log`, 18,816,416 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2541 — parity held out, thirty-third, the start sweep: row 7 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row007-start254.rcx`, 59,271 bytes, SHA-256 `d06508942b43657ca14ec2dfe446aabb18109d765e6e85f9ddf9cf27ea1daab0`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:34:30 −05:00, exited 11:34:49 (18 s launch to exit, 13.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2541/map-14/`: `gamelog_p.txt`, 5,056 bytes, SHA-256 `5dab7e8c900199823e3450b373ed85aee7efc4eaf6ec8aa0d897eb2bd178cacd`; `rontrace.log`, 19,541,312 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2542 — parity held out, thirty-third, the start sweep: row 9 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row009-start254.rcx`, 59,271 bytes, SHA-256 `8582cdcf69f575fd577e877ca2d23570088b82f009058751d890930131473e7a`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:34:30 −05:00, exited 11:34:48 (17 s launch to exit, 14.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2542/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `fe1df00de3aa765629c2ab3bd0953d9d82691adc799b4dce28c31a6860ade47a`; `rontrace.log`, 19,560,800 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2543 — parity held out, thirty-third, the start sweep: row 22 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row022-start254.rcx`, 59,291 bytes, SHA-256 `e70529c1621991147fb9e66e216621df2a0a6c569459b615867ef4ca7d8550a9`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:35:12 −05:00, exited 11:35:34 (22 s launch to exit, 11.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 19. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2543/map-19/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `258ca9461cd69700adbba75c76b368c8bed50acb576a0051b7995bfb0d4829b5`; `rontrace.log`, 18,968,096 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`. Row 22 parts on state 0 (run2581 holds its ranges).
+
+## run2544 — parity held out, thirty-third, the start sweep: row 29 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row029-start254.rcx`, 58,923 bytes, SHA-256 `b7acf1fa1ef5445ecefa8be9192bf251098d0fb6299be2020de02669b3860afb`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 3, launched 11:35:13 −05:00, exited 11:35:35 (22 s launch to exit, 11.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 20, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2544/map-7/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `f69a36e0843beff40007e47df13215234e44581cd0950a7109d0f3bb74039ee6`; `rontrace.log`, 18,970,400 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2545 — parity held out, thirty-third, the start sweep: row 34 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row034-start254.rcx`, 58,951 bytes, SHA-256 `5576cda4c3e52c8d0fba540f94f2fd166ee3bd8f17bae940552c3d9e635731c2`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:35:55 −05:00, exited 11:36:10 (15 s launch to exit, 17.0 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 2.6088125410024077, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2545/map-18/`: `gamelog_p.txt`, 5,058 bytes, SHA-256 `7fc145ea146a60c0b1427c5c66682d631bd7e4d9de181474a87c917d2725ebfe`; `rontrace.log`, 20,249,952 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2546 — parity held out, thirty-third, the start sweep: row 39 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row039-start254.rcx`, 58,948 bytes, SHA-256 `2189a5ed92aec051269e484ad79e7db517f0220a0cb08d47c81490bc7facc752`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:35:52 −05:00, exited 11:36:08 (16 s launch to exit, 16.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 14, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2546/map-7/`: `gamelog_p.txt`, 5,061 bytes, SHA-256 `4444063a7a41d2e0d6c649e00e8848e6c81946512c2d1cc3ffebdba9ce2e6e8b`; `rontrace.log`, 19,108,096 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2547 — parity held out, thirty-third, the start sweep: row 42 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row042-start254.rcx`, 58,949 bytes, SHA-256 `5b7bf766f227f222fe372d2733421f10c83d3d19e94126c64337439f5e607e9b`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:36:32 −05:00, exited 11:36:47 (15 s launch to exit, 17.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 15, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2547/map-7/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `0e0f7df0e2d2559fe356b6e665c1897d711a07adab8648600ed9f91fa97321e9`; `rontrace.log`, 19,219,296 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2548 — parity held out, thirty-third, the start sweep: row 44 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row044-start254.rcx`, 58,927 bytes, SHA-256 `75ec7e9baf97dbd43bffd856ef23be6897adcfadb063fb62e94a79cc87256c3f`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:36:32 −05:00, exited 11:36:47 (15 s launch to exit, 17.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 7, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2548/map-18/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `3660e4bccf81ad9445ddf50012aa2eb92a9bbe6a46dba4e300f5ee167ad77f28`; `rontrace.log`, 20,309,920 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2549 — parity held out, thirty-third, the start sweep: row 47 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row047-start254.rcx`, 58,966 bytes, SHA-256 `9df36502360b5d5521039cabca042c0568432b55fc05654e8b6ea45cb6410b89`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:37:13 −05:00, exited 11:37:27 (14 s launch to exit, 18.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 12, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2549/map-7/`: `gamelog_p.txt`, 5,061 bytes, SHA-256 `5a8b78b34a569cde4154cbb5847d025ced4051085488449733288b50d1fb9ad1`; `rontrace.log`, 19,001,312 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2550 — parity held out, thirty-third, the start sweep: row 49 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row049-start254.rcx`, 58,970 bytes, SHA-256 `7d0e3200da1d7e95f9750d3f3a95525b90e809276bb885ac438e98a0136efd8f`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:37:13 −05:00, exited 11:37:27 (15 s launch to exit, 17.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 15, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2550/map-18/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `4f17a4b55eaa9a515806c3af272c865b3ef370d6a6608984402875c307daf46f`; `rontrace.log`, 20,043,360 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2551 — parity held out, thirty-third, the start sweep: row 54 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row054-start254.rcx`, 58,926 bytes, SHA-256 `bc68f862cb47421a8eb8fce85953a51efdae2f9f9dd2a8d602b84d90f8b4c59c`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:37:58 −05:00, exited 11:38:18 (20 s launch to exit, 12.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 3.7079692918341607, "log": "wine-died.log", "exit_code": 9, "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 10, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2551/map-7/`: `gamelog_p.txt`, 5,056 bytes, SHA-256 `659d3b6c4696f028e4e478660bdd0eea717020a3d71e3401b84282aec8c0adab`; `rontrace.log`, 19,141,760 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2552 — parity held out, thirty-third, the start sweep: row 59 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row059-start254.rcx`, 58,950 bytes, SHA-256 `dedd1b6211c056eff57a068d3f4172ea20f805f44cb9886d689ef583df4f0cbe`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:37:54 −05:00, exited 11:38:16 (22 s launch to exit, 11.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 14, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2552/map-18/`: `gamelog_p.txt`, 5,062 bytes, SHA-256 `13335fe2db1074a29ec2f890c9c06312d8d98b2d5e7f7554cc1b2a83cfa668a4`; `rontrace.log`, 20,281,504 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2553 — parity held out, thirty-third, the start sweep: row 62 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row062-start254.rcx`, 58,949 bytes, SHA-256 `d535422cf34dfd586156511fdfe986eda372ed0d9b5e109229e9e6e5b5139abc`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:38:34 −05:00, exited 11:38:57 (23 s launch to exit, 11.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 19, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2553/map-7/`: `gamelog_p.txt`, 5,054 bytes, SHA-256 `22a2608e41b188c36d1764e2de77f32a9df500fcbc25247c524da575022441b2`; `rontrace.log`, 19,076,064 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2554 — parity held out, thirty-third, the start sweep: row 64 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row064-start254.rcx`, 58,945 bytes, SHA-256 `5d8debb81e5f5eba400b6b172b522d70bc2d87f9fa81371fe0a4c1b4f7fd0da6`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:38:34 −05:00, exited 11:38:56 (21 s launch to exit, 11.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 0, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2554/map-7/`: `gamelog_p.txt`, 5,058 bytes, SHA-256 `f5eac96d732dc19a30d2c31c2897dc998ab2d39a3d7d0ca8f8e8c5a134c8ed70`; `rontrace.log`, 19,252,128 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2556 — parity held out, thirty-third, the start sweep: row 69 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row069-start254.rcx`, 58,928 bytes, SHA-256 `5a55b5eafd496f193387df665962de99f6e8bd8740783ccb941b3f66a01c7007`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:39:16 −05:00, exited 11:40:03 (47 s launch to exit, 5.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2556/map-14/`: `gamelog_p.txt`, 5,058 bytes, SHA-256 `e39dcbbd7e1a9c5f6008424e5e2d0ccd5b49f92df9c4de620ebd9e231566516f`; `rontrace.log`, 19,852,128 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2557 — parity held out, thirty-third, the start sweep: row 74 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row074-start254.rcx`, 58,911 bytes, SHA-256 `a8c62eed23e16f9d51bd71f293cdab3cf9bd169a79fee65f99b707364f81c0f4`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:54:19 −05:00, exited 11:54:34 (15 s launch to exit, 17.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 20, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2557/map-7/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `a7326171bb5df50ec84895c4faca90ed5e5a45b0759db45e2060549d533fdc85`; `rontrace.log`, 18,963,424 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2558 — parity held out, thirty-third, the start sweep: row 79 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row079-start254.rcx`, 58,899 bytes, SHA-256 `f395d0e2058541015b2de34415246e69e54063fc1dd88eea75158367f01908da`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:40:16 −05:00, exited 11:40:35 (20 s launch to exit, 13.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 5, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2558/map-14/`: `gamelog_p.txt`, 5,050 bytes, SHA-256 `fede015d2c29b60d928af1cc25a5be30936223801987d35c0b3e3af34858da95`; `rontrace.log`, 19,948,768 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2559 — parity held out, thirty-third, the start sweep: row 82 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row082-start254.rcx`, 58,899 bytes, SHA-256 `1ac7d2fb20775ed907fd20e007117eb43d19f689a71d6e97b47f56d3c1cfe3f7`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:54:39 −05:00, exited 11:54:55 (16 s launch to exit, 16.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 15, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2559/map-18/`: `gamelog_p.txt`, 5,066 bytes, SHA-256 `c06cdafa31516450368737e6b88772a43e1628ee936566bf992b519771617e6b`; `rontrace.log`, 20,285,856 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2560 — parity held out, thirty-third, the start sweep: row 84 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row084-start254.rcx`, 58,951 bytes, SHA-256 `403e241b084e3ba4082b12024b4413923801ade290dfa1c46075a48ff47ca82c`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:40:56 −05:00, exited 11:41:12 (16 s launch to exit, 16.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2560/map-18/`: `gamelog_p.txt`, 5,058 bytes, SHA-256 `aab9f8377b49389af532e273418fdfc2f22cff847d4c88daf49b3448245c0d52`; `rontrace.log`, 20,248,928 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2561 — parity held out, thirty-third, the start sweep: row 87 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row087-start254.rcx`, 58,950 bytes, SHA-256 `0ec8b782f6d54985a59cfeddeedb080522ced41f27a67e2800a79472ed97a687`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:55:00 −05:00, exited 11:55:14 (14 s launch to exit, 18.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2561/map-14/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `6fec310da21a5ffc1bcf61eb7dfa241987fdadaa6b574588282c0f618b560f66`; `rontrace.log`, 19,888,864 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2562 — parity held out, thirty-third, the start sweep: row 89 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row089-start254.rcx`, 58,951 bytes, SHA-256 `0dab91096ffb3e1f8a083a5dff78c147f886c77bf1d07bfcd3469dcfb6aac6b6`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:41:37 −05:00, exited 11:41:56 (19 s launch to exit, 13.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 5, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2562/map-18/`: `gamelog_p.txt`, 5,050 bytes, SHA-256 `5cb7ba851828d8d832b5193a9700e686dc14674988f9f9ae6ebcfa83171bc61c`; `rontrace.log`, 20,267,552 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2563 — parity held out, thirty-third, the start sweep: row 94 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row094-start254.rcx`, 58,853 bytes, SHA-256 `cf2e8968708c3652d6f520f8532ea02eeac4db6bb7f6ddbe1c01ce72ccc8bfd8`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:55:20 −05:00, exited 11:56:09 (49 s launch to exit, 5.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 7, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2563/map-14/`: `gamelog_p.txt`, 5,057 bytes, SHA-256 `a0f2af5e444f1239045efed7ca9491e868b91c4f6f089635160633e3e978a377`; `rontrace.log`, 19,823,040 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2564 — parity held out, thirty-third, the start sweep: row 99 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row099-start254.rcx`, 58,853 bytes, SHA-256 `a4b665513f7396642a5de7fc46e1bbe4dc8ec1eca2c74c7b7e67e6bb1841c96d`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:42:18 −05:00, exited 11:42:32 (15 s launch to exit, 17.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 20, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2564/map-14/`: `gamelog_p.txt`, 5,062 bytes, SHA-256 `a1dc93fa97a542290b74a0ac2704301c7e29e7907afc6405d192cc55aed05048`; `rontrace.log`, 19,758,624 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2565 — parity held out, thirty-third, the start sweep: row 102 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row102-start254.rcx`, 58,922 bytes, SHA-256 `3eab51d4b87402bdc9a192ef21c9e0bdc5f6476f4a1cff436ef03502ef8263a2`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:55:43 −05:00, exited 11:56:22 (39 s launch to exit, 6.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 0, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2565/map-14/`: `gamelog_p.txt`, 5,061 bytes, SHA-256 `390ece11aef31c9de7e02cb9a1d98fa7a63b2472865e0803188abb43b8e2e116`; `rontrace.log`, 19,820,608 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2566 — parity held out, thirty-third, the start sweep: row 104 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row104-start254.rcx`, 58,926 bytes, SHA-256 `866f3c7b79028ddba2a9ae40db636dc4cdf21f3ea13b375fe34670a2805c9620`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:42:58 −05:00, exited 11:43:15 (17 s launch to exit, 15.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2566/map-14/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `ae92c6728d4a59223a3f3eb1d96ed9693a8437df34b7f882532b0afbf76f7097`; `rontrace.log`, 19,751,584 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2567 — parity held out, thirty-third, the start sweep: row 107 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row107-start254.rcx`, 58,852 bytes, SHA-256 `e20583c83a6a62aacb808edcb12d8c718d47e1b6f12c140f881075bc80a7c7df`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 11:56:22 −05:00, exited 12:00:29 (247 s launch to exit, 1.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 10, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2567/map-7/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `5dc0f49d88db1bec1a7085712e2bc44db0149f885a43e53cd2f6e9b7ae17fe09`; `rontrace.log`, 19,053,312 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2568 — parity held out, thirty-third, the start sweep: row 109 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row109-start254.rcx`, 58,853 bytes, SHA-256 `bba3cfa513d661b0d68f30f957a190cd667f88d6db47d44de0df5f968ef94aa6`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:43:38 −05:00, exited 11:43:51 (13 s launch to exit, 19.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 10, 13, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2568/map-7/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `cffc18a7c1b5d61ac3a5f84b9e999caa19361ee90d3a3b275be190c6c07a4f0c`; `rontrace.log`, 18,923,840 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2569 — parity held out, thirty-third, the start sweep: row 119 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row119-start254.rcx`, 59,271 bytes, SHA-256 `9c657bbf2d1aba404f857391c461dc0af02b0cb036c358e8652c313b0f8ccfca`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:56:53 −05:00, exited 12:00:58 (246 s launch to exit, 1.0 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 7.874758041929454, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 22. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2569/map-22/`: `gamelog_p.txt`, 5,066 bytes, SHA-256 `6548264b9b7870081f1c034c6e522372319ed328a79dd75b2238ceae64daec1e`; `rontrace.log`, 21,214,656 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2570 — parity held out, thirty-third, the start sweep: row 122 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row122-start254.rcx`, 59,289 bytes, SHA-256 `d6dd3ca33734dbbff99db4106ecae738363affff4387afc19de0612494076e6c`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:44:24 −05:00, exited 11:44:38 (14 s launch to exit, 18.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.006025708047673, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2570/map-7/`: `gamelog_p.txt`, 5,063 bytes, SHA-256 `0718b5e4ac602e9387e590a64a0b1bc1fccee897b0b43bc5b15c193e0193d994`; `rontrace.log`, 18,873,280 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2571 — parity held out, thirty-third, the start sweep: row 124 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row124-start254.rcx`, 59,269 bytes, SHA-256 `14b14ff3f672667d75278ed564de3ab95f5921c9f21093fd504bde649a33cf09`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 12:01:32 −05:00, exited 12:04:21 (169 s launch to exit, 1.5 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 45.0700372911524, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2571/map-7/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `c44271ff16d6e2dd51e1d0f559eb1def5c432dd23a89ced8c82032b3dd71a526`; `rontrace.log`, 18,946,912 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2572 — parity held out, thirty-third, the start sweep: row 127 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row127-start254.rcx`, 59,269 bytes, SHA-256 `26126adf35aea3d42d602c5c51a299f97fe37c8cd3e47bc49e2610e057ca751a`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:45:02 −05:00, exited 11:45:17 (14 s launch to exit, 17.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 3.2097410408314317, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004DC9 at address 7BF2123D (thread 0138), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 12, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2572/map-18/`: `gamelog_p.txt`, 5,060 bytes, SHA-256 `462b7e3f452041d3adab5bae3194df1ca683db8ecfed8ce40a215bf6a6ff597c`; `rontrace.log`, 20,012,512 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2573 — parity held out, thirty-third, the start sweep: row 129 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row129-start254.rcx`, 59,268 bytes, SHA-256 `518ea022bb8907e373f104b887918090ff0c2fb7f9c7342e06f7b1e88a7911a7`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 12:01:29 −05:00, exited 12:04:21 (172 s launch to exit, 1.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 7. The seats' tribes: 4, 7, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2573/map-7/`: `gamelog_p.txt`, 5,056 bytes, SHA-256 `eb0d8fdc937ddd403b1ae71034e0428dbccb331e6ae30a09f16e6b742ada2e51`; `rontrace.log`, 18,825,472 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2574 — parity held out, thirty-third, the start sweep: row 134 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row134-start254.rcx`, 59,290 bytes, SHA-256 `6819ffbe36f7371935c2e321c8fa7ed7cc08ab3dad885d130a262a6c471a58e6`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:45:40 −05:00, exited 11:45:53 (13 s launch to exit, 19.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 14, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2574/map-14/`: `gamelog_p.txt`, 5,063 bytes, SHA-256 `39fedf6471433446dd24ec5647a8abc97e1fe542e240eea4a51894b38f9ae717`; `rontrace.log`, 19,487,680 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2575 — parity held out, thirty-third, the start sweep: row 139 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row139-start254.rcx`, 59,272 bytes, SHA-256 `846d4161fab6952a07fc206dae7209dd05f0c6ca6f1974ab767a0aaaa443e891`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 12:04:48 −05:00, exited 12:05:50 (62 s launch to exit, 4.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 6, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2575/map-18/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `1c5ab55f5a4e0219d280b51fe610594c4968dc6435789ff61cb34cad6143006a`; `rontrace.log`, 20,041,216 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2576 — parity held out, thirty-third, the start sweep: row 144 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row144-start254.rcx`, 59,269 bytes, SHA-256 `320a849b4e9e4a84ecdae715cf7606873da63741af76a943f3dc82085c1d7ddb`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:51:26 −05:00, exited 11:51:48 (21 s launch to exit, 11.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.013171333121136, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 300.30878254119307, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 21, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2576/map-18/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `80c39afe14b6d95943625f745f1527f1e39c54f2701e06793137a5e6cb67b077`; `rontrace.log`, 20,020,768 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2577 — parity held out, thirty-third, the start sweep: row 147 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row147-start254.rcx`, 59,270 bytes, SHA-256 `998c8ddd59755c96e3a36c8de1a69cafe765d5d7984622507af26a65241045e9`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 12:04:50 −05:00, exited 12:05:51 (61 s launch to exit, 4.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 2, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2577/map-18/`: `gamelog_p.txt`, 5,062 bytes, SHA-256 `2db7a415c69a22f5066e56fddf0a1364f93e86319cabb4472bbcab3f1695ec33`; `rontrace.log`, 20,022,400 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2578 — parity held out, thirty-third, the start sweep: row 149 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row149-start254.rcx`, 59,271 bytes, SHA-256 `67b12e73e16607d5ab911c411fd640f8f314556b97b2cfe0151a7fab3fb3df37`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 11:52:03 −05:00, exited 11:52:20 (17 s launch to exit, 14.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 19, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2578/map-14/`: `gamelog_p.txt`, 5,055 bytes, SHA-256 `8e24a3d82ca7b6b896ddc9cd34d5e5931806be9be51ea34b4586d9ca8b0ab6e3`; `rontrace.log`, 19,489,920 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2579 — parity held out, thirty-third, the start sweep: row 154 on the Huge map with eight seats, idle, to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). The file: `~/ron-golden/recordings/item5362-row154-start254.rcx`, 59,271 bytes, SHA-256 `8cff2066b4b84978970cd092aed7b07a38a19ddc792f498585984d73cb599eca`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 12:06:09 −05:00, exited 12:06:58 (49 s launch to exit, 5.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 9, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2579/map-18/`: `gamelog_p.txt`, 5,059 bytes, SHA-256 `0a923bac079baac1c00d0cfdb4d916dffdbb4cd724539fb6acfd7dca8ca42b37`; `rontrace.log`, 20,016,672 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2580 — parity held out, thirty-third, the start sweep: row 67 again (run2555 faulted before frame 0), to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Item 5362's start sweep (`docs/RECGAME.md` §189): the row's lobby seated on the Huge map with eight seats, the client's idle draft closing on 254 with the leader's package alone (`the_sweep_s_files_are_minted`). Run2555's first take of row 67 wrote 965 fault records before frame 0 and its receipt refused it (parked 5362a). The file: `~/ron-golden/recordings/item5362-row067-start254.rcx`, 58,897 bytes, SHA-256 `d425d6d4eb3b4854aed88d9ca50575cc3f2d57735a5850582b0f9f4a905efe4a`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 12:06:12 −05:00, exited 12:06:58 (46 s launch to exit, 5.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 18. The seats' tribes: 4, 20, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2580/map-18/`: `gamelog_p.txt`, 5,062 bytes, SHA-256 `caf732de14d379d4c5300561811492d6884bfa750660f5cbf21db506ba3053f2`; `rontrace.log`, 20,274,176 bytes.
+
+**What it holds**: Scored by `held_thirty_third::tests::the_sweep_scores_as_found`, pinned in `SWEEP_FOUND`.
+
+## run2581 — parity held out, thirty-third, row 22's ranges from state 0 to 254, fast (2026-12-18, item 5362, `att-5362`)
+
+Row 22 parts on state 0 in the sweep (run2543, sums alone). The file: `~/ron-golden/recordings/item5362-row022-start254.rcx`, 59,291 bytes, SHA-256 `e70529c1621991147fb9e66e216621df2a0a6c569459b615867ef4ca7d8550a9`. The take: `~/Library/Caches/attrition/gates/item-5362/take.sh` (`--tracer-def RON_CHECKSUMS --tracer-def RON_IGNORE_BROKEN_REPLAY`, `--end-frame 254 --allow-early-end`, two chains side by side), `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=0`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 12:08:15 −05:00, exited 12:08:39 (23 s launch to exit, 10.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 19. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2543, 255 frames shared, to 253: agree on every one.
+- In place, `~/ron-golden/run2581/map-19/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `7e4a3815ab614e7db65ffde6dc96708c0539258a1dcac9bc2c8d34e23164a720`; `rontrace.ranges`, 393,841,180 bytes in 1 piece(s); `rontrace.log`, 18,965,440 bytes.
+
+**What it holds**: The ranges `print_ranges` reads on states 1 to 254. On state 1 ours holds no units, builds, cities, guys, items or goods ranges against 4,864, 1,750, 24, 1,654, 175 and 680 in the original: ours' start for map 19 at the Huge size places no object (`~/Library/Caches/attrition/gates/item-5362/print-row022.txt`).

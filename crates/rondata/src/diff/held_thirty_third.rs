@@ -32,15 +32,72 @@ pub(crate) const SWEEP_ROWS: [usize; 41] = [
 pub(crate) const SWEEP_LAST: i32 = 254;
 
 /// **The sweep's first run**: row `SWEEP_ROWS[k]` is taken as run
-/// `SWEEP_RUN0 + k` (runs 2539 on are item 5362's).
+/// `sweep_run(k)` (runs 2539 on are item 5362's).
 #[cfg(test)]
 pub(crate) const SWEEP_RUN0: usize = 2539;
+
+/// **A row retaken under another run**: row 67's first take, run2555,
+/// faulted in Wine 965 times before frame 0 and its receipt refused it
+/// (parked 5362a); run2580 took it again whole.
+#[cfg(test)]
+pub(crate) const SWEEP_RETAKEN: [(usize, usize); 1] = [(67, 2580)];
+
+/// Row `k`'s run.
+#[cfg(test)]
+pub(crate) fn sweep_run(k: usize) -> usize {
+    SWEEP_RETAKEN
+        .iter()
+        .find(|(row, _)| *row == SWEEP_ROWS[k])
+        .map_or(SWEEP_RUN0 + k, |(_, run)| *run)
+}
 
 /// **Each row's score as found**, row for row with [`SWEEP_ROWS`]: the
 /// lines that part, each with its first parting state, or `whole` through
 /// state 254; `None` where the row has no take.
 #[cfg(test)]
-pub(crate) const SWEEP_FOUND: [Option<&str>; 41] = [None; 41];
+pub(crate) const SWEEP_FOUND: [Option<&str>; 41] = [
+    Some("whole"), // row 2, run2539
+    Some("whole"), // row 4, run2540
+    Some("whole"), // row 7, run2541
+    Some("whole"), // row 9, run2542
+    Some("units 0, builds 0, groups 1, guys 0, leaders 0, cities 0, items 0, goods 0, world 0"), // row 22, run2543
+    Some("whole"), // row 29, run2544
+    Some("whole"), // row 34, run2545
+    Some("whole"), // row 39, run2546
+    Some("whole"), // row 42, run2547
+    Some("whole"), // row 44, run2548
+    Some("whole"), // row 47, run2549
+    Some("whole"), // row 49, run2550
+    Some("whole"), // row 54, run2551
+    Some("whole"), // row 59, run2552
+    Some("whole"), // row 62, run2553
+    Some("whole"), // row 64, run2554
+    Some("whole"), // row 67, run2580
+    Some("whole"), // row 69, run2556
+    Some("whole"), // row 74, run2557
+    Some("whole"), // row 79, run2558
+    Some("whole"), // row 82, run2559
+    Some("whole"), // row 84, run2560
+    Some("whole"), // row 87, run2561
+    Some("whole"), // row 89, run2562
+    Some("whole"), // row 94, run2563
+    Some("whole"), // row 99, run2564
+    Some("whole"), // row 102, run2565
+    Some("whole"), // row 104, run2566
+    Some("whole"), // row 107, run2567
+    Some("whole"), // row 109, run2568
+    Some("whole"), // row 119, run2569
+    Some("whole"), // row 122, run2570
+    Some("whole"), // row 124, run2571
+    Some("whole"), // row 127, run2572
+    Some("whole"), // row 129, run2573
+    Some("whole"), // row 134, run2574
+    Some("whole"), // row 139, run2575
+    Some("whole"), // row 144, run2576
+    Some("whole"), // row 147, run2577
+    Some("whole"), // row 149, run2578
+    Some("whole"), // row 154, run2579
+];
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -313,7 +370,7 @@ pub(crate) mod tests {
             &home.join("ron-golden/recordings"),
             &file_name(SWEEP_ROWS[k]),
         );
-        let run = home.join(format!("ron-golden/run{}", SWEEP_RUN0 + k));
+        let run = home.join(format!("ron-golden/run{}", sweep_run(k)));
         let map = std::fs::read_dir(&run)
             .ok()
             .and_then(|d| {
@@ -361,7 +418,7 @@ pub(crate) mod tests {
             let (Some(rcx), Some(take)) = sweep_paths(k) else {
                 eprintln!(
                     "skipping: row {row} has no file or no run{} take",
-                    SWEEP_RUN0 + k
+                    sweep_run(k)
                 );
                 continue;
             };
@@ -373,14 +430,14 @@ pub(crate) mod tests {
             ) {
                 Ok(s) => s,
                 Err(e) => {
-                    wrong.push(format!("row {row} run{}: not scored: {e}", SWEEP_RUN0 + k));
+                    wrong.push(format!("row {row} run{}: not scored: {e}", sweep_run(k)));
                     continue;
                 }
             };
             let got = found(&score);
             eprintln!(
                 "SWEEP row {row} run{}: states {} {got}",
-                SWEEP_RUN0 + k,
+                sweep_run(k),
                 score.states
             );
             if score.states != (SWEEP_LAST + 1) as u32 {

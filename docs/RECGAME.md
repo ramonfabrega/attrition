@@ -16177,6 +16177,16 @@ the recipe refuses is swept like the others. **The score** is `the_sweep_scores_
 its run's take (`SWEEP_RUN0` + its index, runs 2539 to 2579), every state 0 to 254, `checksum::playback`'s twelve
 lines; `SWEEP_FOUND` pins each row's partings, or `whole`. `the_sweep_line_reads_as_pinned` prints the line.
 
+**The score as found: 40 of 41 lobbies whole through state 254.** The takes are runs 2539 to 2580 (`SWEEP_RUN0` plus
+the row's index; row 67's first take, run2555, faulted in Wine before frame 0 and is retaken as run2580,
+`SWEEP_RETAKEN`). **Row 22 parts on state 0** (run2543) in units, builds, guys, leaders, cities, items, goods and world,
+and in groups on state 1. Its ranges (run2581, agreeing with run2543 on all 255 frames) say what parts: on state 1
+ours holds **no** units, builds, cities, guys, items or goods ranges, where the original holds 4,864, 1,750, 24, 1,654,
+175 and 680, and ours holds fewer leaders (999 against 1,047), groups (520 against 562) and world ranges (16,225
+against 17,437). **Ours' start for map 19 (East Meets West) at the Huge size places no object.** The recipe's refusal
+of row 22, `slot 0 has no unit 0`, is the same fault read by the recipe. Map 19 is the one setting row 22 holds that
+no Huge game holds. Which step of ours' map generation or placement comes back empty is the item's.
+
 **Not established.** Whether a start that agrees through 254 agrees on a field the twelve lines do not fold (197 §3).
 Whether an idle start parts where a battery's would: the battery's human orders from round 1, and none of the sweep's
 files carries them. The sweep is not a battery: it is not in `BATTERIES`, and no `games_score_as_pinned` test names it.
