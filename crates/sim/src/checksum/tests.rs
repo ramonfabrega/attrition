@@ -1436,3 +1436,66 @@ fn data_z_slope_memo_agrees_on_a_rough_grid() {
         }
     }
 }
+
+/// **The groups line's slot holders agree with the scans** when a slot is
+/// crowded: two pushed entries on one slot (the first is the record), an
+/// unlinked army a newer push overrides, two unlinked armies of which the
+/// second took a record (`names`), and a linked army behind an unlinked
+/// one. `group_slot_image_with`'s own `#[cfg(test)]` check compares every
+/// slot's holders with `Sim::pool_army` and `Sim::pool_pushed`.
+#[test]
+fn group_slot_holders_agree_with_the_scans_on_crowded_slots() {
+    use crate::groups::group::{GroupState, Pushed};
+    let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(8, 8), 2);
+    let push = |sim: &mut crate::Sim, pool: u8, stamp: i64| {
+        sim.orders.pushed.push(Pushed {
+            who: 1,
+            list: Vec::new(),
+            state: GroupState {
+                pool: Some(pool),
+                stamp,
+                ..GroupState::default()
+            },
+            builds: Vec::new(),
+        });
+    };
+    let army = |sim: &mut crate::Sim,
+                k: usize,
+                pool: u8,
+                stamp: i64,
+                unlinked: bool,
+                names: Option<i16>| {
+        let a = &mut sim.ai.armies[1].list[k];
+        a.valid = true;
+        a.group.pool = Some(pool);
+        a.group.stamp = stamp;
+        a.group.unlinked = unlinked;
+        a.group.names = names;
+    };
+    // Slot 5: two pushed entries, no army.
+    push(&mut sim, 5, 3);
+    push(&mut sim, 5, 7);
+    // Slot 6: an unlinked army, and a push newer than it.
+    army(&mut sim, 0, 6, 10, true, None);
+    push(&mut sim, 6, 20);
+    // Slot 7: two unlinked armies, the second named, and an older push.
+    army(&mut sim, 1, 7, 30, true, None);
+    army(&mut sim, 2, 7, 40, true, Some(12));
+    push(&mut sim, 7, 35);
+    // Slot 8: an unlinked army before a linked one.
+    army(&mut sim, 3, 8, 50, true, None);
+    army(&mut sim, 4, 8, 60, false, None);
+    let line = sim.checksum_groups();
+    assert!(!line.ranges.is_empty());
+    for s in 5..=8u8 {
+        let id = 64 + usize::from(s);
+        let _ = sim.group_slot_image(id);
+    }
+    assert_eq!(sim.pool_army(1, 6), None, "the newer push holds slot 6");
+    assert_eq!(
+        sim.pool_army(1, 7),
+        Some(2),
+        "the named army, newer than the push, holds slot 7"
+    );
+    assert_eq!(sim.pool_army(1, 8), Some(4), "the linked army holds slot 8");
+}
