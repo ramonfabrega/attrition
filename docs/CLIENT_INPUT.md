@@ -5400,8 +5400,8 @@ Built for every type but the University's in item 5309 (§43); the University's 
 - **Backed by the executable's bytes**: the three entries' keys and types, read by the test.
 - **One reading**: `lookup`'s walk and its type arms, `do_cycle_buildtype`'s levels and walk. No score rests on them
   beyond P21's count.
-- **Not established**: whether a later age's light infantry is queued as 82 or as its upgrade (option 47's param is
-  82; the exec path is not read). Whether a graft (`get_graft`) makes another nation's Barracks or Library answer
+- **Not established**: ~~whether a later age's light infantry is queued as 82 or as its upgrade (option 47's param is
+  82; the exec path is not read)~~ (its upgrade, through `get_key_type`: §58.3). Whether a graft (`get_graft`) makes another nation's Barracks or Library answer
   its key; ours matches the index, and the city by `village`. What vslots `+0x20` and `+0x4c` of the cycle's walk
   check.
 - **Not played**: no capture presses V, W, G or a cycle key.
@@ -6459,19 +6459,185 @@ The mutations and their reds are in the journal (`docs/journal/2026-12-17-item-5
   index's record, which the `GROUPDATA` diff holds; the client's tests hold only that the window asks it.
 - **Not played**: no capture presses `,`.
 
-## 58. Reserved for the next item on the client track
+## 58. The unanswered keys by option, and the train keys built (item 5341, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+A lister of the 327 bound entries no test answered, each under the option it reaches, read from the install at
+test time. Then the train branch of the queue-up arm is built. **P21 moves 76 → 104 of 403** (`ORIGINAL_KEYS`
+re-pinned): the 28 `OPTION_TRAIN` entries the client did not answer. **`crates/sim` is not touched.**
 
-## 59. Reserved for the next item on the client track
+### 58.1 The lister
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`play::keys::the_unanswered_entries_by_the_option_each_reaches` reads the four tables as the keys test does
+(§47.5). It also reads each entry's name and each option's name, so the print is the table:
+
+- **The entry's name** (`play::keys::entry_names`): `KeyMap::keymap_strings`' dynamic initializer
+  (`??__E?keymap_strings@KeyMap@@2PAVString@@A@@YAXXZ`, `0x4062e0`) stores each entry's wide string with
+  `mov [abs], imm32` (`C7 05`) into `keymap_strings + entry · sizeof(String)`. It is scanned from its address in
+  the linker map to the map's next function, with `sizeof(String)` (`0x14`) read from the PDB. 382 of the 461
+  entries read; the rest are stored another way and print `?`.
+- **The option's name**: `OptionIndex`'s enumerators from the PDB (`rondata::pdb::Types::enumerators`, new; it
+  reads an `LF_ENUM`'s field list of `LF_ENUMERATE`).
+
+The groups at the first act, the five largest of 47: no option (−1) 114, the `SYSTEM_*` debug keys and the
+message keys, which `Console::exec_keymap@007c2ce0` answers by entry number; `OPTION_RESEARCH` (48) 40;
+`OPTION_TRAIN` (47) 28; `OPTION_BUILD` (0) 15; `OPTION_SPELL` (4) 13; then `OPTION_BUILD_MILITARY` 11,
+`_STANCE` and `_FORM` 6 each, `_BUY`, `_SELL` and `_TOGGLE_HELP` 4 each, and 36 more of one or two. The pin,
+`UNANSWERED`, holds the five largest groups and the total. After this item they are −1 114, research 40, build 15,
+spell 13, build military 11, with 299 in all.
+
+### 58.2 The handler, read
+
+Every entry with an option reaches `Options::exec@007188c0` through `exec_keymap`'s default arm. The object it
+hands is not the entry's param but `LeaderData::get_key_type@006d6ac0(console's leader, option, param)`.
+Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selection, object, n)` and a flash, with
+`n` 5 for 47 with shift held, else 1. So train and research are one handler, the 68 entries split by
+`get_key_type`'s branch:
+
+- **A unit type (`0x32..=0x19d`) under option 47**: `current_upgrade(get_graft(param))`, the nation's variant of
+  the line at the newest it has. This is the 28 entries built here, and the three of §41.
+- **A unit type under option 48** (the ctrl `_UPGRADE` entries): the first of the panel's `Options` list with option
+  48 whose type passes the unit type's vslot `+0x60` with `(param, 0)`, else −1. Not built: the vslot is not named.
+- **A tech type (`0x220..=0x274`) under 48**: age, epoch and line branches through vslots `+0x34`, `+0x38` and `+0x2c`,
+  a walk of eight types for a tech not had, and a `WEALTH` offset. Not built.
+- **A building type (`0x19e..0x21f`)**: `current_upgrade(param)`; for `OPTION_BUILD`, not built.
+
+### 58.3 What is built
+
+- **`input::TYPED_TRAINS`**: the 28 rows `(key, building type, unit)`, in enum order. Their entries are
+  `play::keys::TYPED_TRAIN_ENTRIES`, each row's key, type, option and param checked against the install by the keys
+  test.
+- **The walk**: a key on a building selection takes the first row, `TRAIN_KEYS` then `TYPED_TRAINS`, on that key
+  whose type the selection holds. This is `KeyMap::lookup`'s first match in enum order. Every `TRAIN_KEYS` entry
+  sharing a key with a typed row comes before it in the enum (V 273 before 282 and 351, G 283 before 294 and 333,
+  W 184 before 304). Before this item, V at a University matched the city's row, failed its type, and answered
+  nothing.
+- **`input::trained_as`**: the train branch, `current_upgrade(get_graft(·))` of the player's tree. A unit's
+  `TypeIndex` goes to its tree id through `unit_types[ti − 50].tree` and back by the same field. It also runs for
+  `TRAIN_KEYS`' two unit rows, which answers §41.4's question: a later age's G queues the line's newest. A game
+  with no sim queues the param.
+- **Not on the menu**: `hud::menu` draws a button per `TRAIN_KEYS` row; the typed rows are keys only.
+
+### 58.4 The tests, and their red
+
+- `input::tests::the_original_s_train_keys_are_typed` (no sim): each typed row queues its param at its building
+  and nothing at a Library. A key two buildings bind takes the selection's: H is 132 at a Barracks and 227 at a
+  Stable; V is 52 at a University and 50 at a city.
+- `input::tests::a_train_key_queues_the_nation_s_unit_at_its_newest` (the script's lobby, the sim in the view): at
+  the start, slot 0's Stable A queues 191 (param 187) and slot 1's Airbase B queues 307 (param 304), each its
+  nation's variant; slot 0's Barracks G queues 82. With every type owned, G queues 104, a member of 82's line as
+  the tree's `JUMP` and `upgrade` links walk it.
+- The keys test counts the 28: `keys: 104 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | the typed table not walked | `v at 420`: `left: None`, `right: Some(QueueUp { unit: 52, num: 1 })`; the lobby test panics at its first key |
+| 2 | `trained_as` returns the param | `the nation's variant`: `left: Some(187)`, `right: Some(191)` |
+| 3 | the typed entries dropped from `answered()` | keys: `left: (76, 403)`, `right: (104, 403)`; the lister's pin too |
+| 4 | entry 285's key as J | `entry 285: the client answers 0x4a, the original binds 0x48`; the typed test at H on a Barracks |
+
+### 58.5 Ours, not the original's
+
+- Shift with a train key queues one. The original's arm queues five for 47 with shift held. Its lookup matches the
+  whole key, so a shifted letter reaches another entry or none, and ours reads the typed character (a shifted
+  letter is a capital, which no row binds).
+- The selection's building type is matched by index (§41.4), not through `get_graft`.
+
+### 58.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 28 entries' keys, types, options and params (the keys test), and every
+  name the lister prints.
+- **One reading**: `exec_keymap`'s hand-off through `get_key_type`, the shared queue-up arm, and the train branch.
+  The tree functions `trained_as` calls are the sim's, and the sim's diffs hold them.
+- **Not established**: the research branches and the build branch (58.2). Whether `n` 5 is reached from a key at
+  all. A train key on a selection that holds two buildings of one key's types is ours' first row in enum order,
+  which is the reading of `lookup` and is not driven.
+- **Not played**: no capture presses a train key.
+
+## 59. A group's voice: the original's `find_leader` (item 5342, `docs/PLAY.md` P28)
+
+An order a group answers plays the acknowledgment of one member: `GroupData::play_sound@0070d060` takes
+`list[0]` for a building group and `GroupData::find_leader@0070ccb0` otherwise, and plays that member's sound
+through `SubObjectData::play_sound_nonlocal@00662600` when its slot is open. **P28 moves open → held, `Play:` 26 →
+27 of 28** (`play::PLAY_ROWS` re-pinned). **`crates/sim` is not touched.**
+
+### 59.1 The walk, read
+
+`find_leader` walks `list` twice. A member passes on three virtual calls on `objects[who][o]`. Each slot is named by
+`Unit::vftable@00b417d0` in `vtables.txt`, and each body is one line:
+
+| slot | name | body | ours |
+|---|---|---|---|
+| `+0x8` | `SubObjectData::is_active@0046cda0` | `flags & 1` | `Unit::alive()` in the sim's walk (59.5) |
+| `+0xe8` | `UnitData::is_captain@0046ceb0` | `o_up < 0` | `Unit::captain` |
+| `+0xbc`, first pass only | `UnitData::is_on_map@0046ce30` | `inside_up`'s sign bit | `Unit::on_map` |
+
+The key is `FormData::type_cat@0072dfc0` of the member's type, with the walk's `who`. The winner test is `local_8 < 0
+|| cat < best`, so the first member that passes leads and only a strictly lower key displaces it. The second pass
+runs only when the first found nobody, and a walk that finds nobody twice returns −1, which plays nothing. Nothing in
+the walk reads a type's speed or a unit's hit points.
+
+That walk is already ours: `Sim::group_find_leader` (`docs/GROUPS.md` §4.4), built for `Form::compute` and read by
+the attack and formation views. The client kept a second copy, `audio::group_leader_unit_ty`, which skipped a type
+with `moves <= 0` on its first pass and a unit at `health <= 0` on both. It asked neither `is_captain` nor
+`is_on_map`, and it keyed every type as a human's. It now builds a stack `Group` (`Group::stack`) from the order's
+object numbers and asks `Sim::group_find_leader`. Each number is `objects[who][o]`: the newest unit given it, alive
+or not, which is `Sim::object_holding`'s answer between ticks. The walk, not the lookup, decides who is active.
+
+### 59.2 The test, and its red
+
+`audio::tests::a_group_answers_in_the_voice_of_the_leader_the_original_picks` (no install) uses four synthetic
+types: a commander (`FORM_CAT_COMMAND`), a swordsman that does not move and a spearman (both `FORM_CAT_FOOT`), and a
+citizen (`FORM_CAT_CIVILIAN`). The keys are asserted first. Each group below is one order, and the test checks the
+file the recording player was handed:
+
+- a garrisoned spearman beside a commander on the map: the commander;
+- a spearman figure under a captain (`captain` false, `o_up` set) beside the captain: the captain;
+- the swordsman that does not move beside a citizen: the swordsman;
+- every member garrisoned: the second pass, the spearman;
+- a dead spearman beside a citizen: the citizen;
+- a tie on the key, either way round: the first.
+
+Against the old copy, the first case was red:
+
+```
+a garrisoned member beside one on the map: expected commander_move.wav, got "-v\t0.75\t…/wavs/spear_move.wav"
+```
+
+### 59.3 P24's test, mended
+
+The reader of `neon/client-audio` found two faults in P24's test,
+`a_unit_answers_in_its_own_voice_and_a_fight_is_heard`. It indexed the played lines before checking how many there
+were, and no test ran the engine's second death path, a `sim.combat.deaths` record with no hit beside it
+(`Objects::kill_guy@00659410` for a unit closed by attrition or a disband). Each line is now read through
+`nth_line`, which names the sound it expected when the log falls short. Both halves, the install's and the synthetic
+one, push a death record for a unit no hit killed. They hear its `DEATH` once, and a second poll plays nothing. With
+the deaths loop switched off, the synthetic half is red on the length and not on an index:
+
+```
+a death no hit reports: expected at least 4 played sounds, got 3 ([… horse_move.wav, … sword_hit.wav, … die.wav])
+```
+
+### 59.4 Ours, not the original's
+
+- The voice is chosen when the window mints the order, from the sim as it stands then. The original plays it from
+  the console's handlers (`Console::execute_at_cursor`, `Options::exec`, …); whether a frame can pass between the
+  two in either is not read.
+- An order whose `Group` names no members repeats the last group's members (`AudioEngine::last_group`), unchanged by
+  this item.
+
+### 59.5 Confidence, and what is not established
+
+- **One reading, at the address**: the three predicates and the walk, which the pass of 2026-12-17, fourth, had read
+  at the same address (`docs/FORMATS.md`, the sound tables). No diff reaches a voice; the original writes no record
+  of the sound it played.
+- **`is_active` is `flags & 1`, and the sim's walk asks `alive()`**: an open slot past its hits passes the original's
+  walk and fails ours (item 5330's four readers; §57.5 says the same of the military cycle). Mending it touches
+  `crates/sim`, where `group_find_leader` also leads a formation, so it is parked (5342a).
+- **No throttle.** `SoundType::play@009805b0` picks a file with `Random::get` and calls `SoundRef::play@0097fb30`. That
+  function sets the volume and calls the buffer's vslot `+0x10` with the ref's `priority`, one buffer a file. What
+  that call does with a buffer already sounding, and so whether a large fight is one hit at a time, is not read
+  (5342b). Ours starts one `afplay` a sound and cuts at eight.
+- **Not played**: no capture puts a mixed group's voice beside the original's.
 
 ## 60. Reserved for the next item on the client track
 

@@ -891,36 +891,30 @@ impl Sim {
         }
     }
 
-    /// Whether the pool slot a pushed group sits in still names a live army
-    /// in its `army` field (`GroupData +0x8`).
+    /// Whether the record of the pool slot a pushed group sits in names an
+    /// army in its `army` field (`GroupData +0x8`).
     ///
-    /// `copy_group@006fa690` never writes that field (§28): the slot keeps
-    /// its previous occupant's. When `get_open_slot` hands back the slot of
-    /// an army that has lost every member, the army is still `valid` and its
-    /// slot still reads `army ≥ 0`, so `Group::action_move_near@00704990`
-    /// (`706178`..`70619f`) sets the pathfinder's `army` mode for whoever
-    /// was pushed there. Golden chapter ninety-four's Scout `1/0` on 846:
-    /// army 0's group 64 empties with the Artillery (824), the Scout's lone
-    /// group is pushed onto 64, and its explore search prices every
-    /// `NEARBLOCK` cell at `base << 5` (`docs/GOLDEN.md` §119).
+    /// `Group::action_move_near@00704990` (`706178`..`70619f`) asks that
+    /// field alone, `cmpl $0x0, 0x8(%eax)`, and sets the pathfinder's `army`
+    /// mode around the leader's `find_wpath` when it is `>= 0`. `copy_group@006fa690`
+    /// never writes it (§28), so a push reads the number the record's last
+    /// occupant left, [`Sim::pool_record_army`]. Golden chapter ninety-four's
+    /// Scout `1/0` on 846 is pushed onto army 0's emptied group 64 and its
+    /// explore search prices every `NEARBLOCK` cell at `base << 5`
+    /// (`docs/GOLDEN.md` §119); row 57's Fire Lancer `6/89` on 20381 is pushed
+    /// onto record 402, which `Army::init`'s takeover left naming army 14
+    /// with no army on it (item 5339, `docs/RECGAME.md` §181).
     ///
-    /// **Only while the army's `num_units` is still non-zero** — the count
-    /// the army's own recount (`army_normalize`) clears. Chapter ninety-four's
-    /// army 0 still reads 2 on 846 (the Artillery died on 824, no recount
-    /// since); chapter sixty-two's same slot on 846 reads 0 and its Scout
-    /// keeps the plain search, which a diff pins (`ch62` word frame). That
-    /// the recount is what resets the link in the original is an assumption
-    /// this discriminator stands on, not a reading (`docs/GOLDEN.md` §119).
+    /// Until item 5339 this asked for a valid army on the slot whose
+    /// `num_units` was non-zero, an assumption from before the groups line
+    /// printed `+0x8`; the record's own field answers chapter sixty-two's
+    /// Scout too.
     pub(crate) fn slot_keeps_army_link(&self, g: &Group) -> bool {
         let Some(i) = g.pushed else { return false };
         let Some(pool) = self.orders.pushed.get(i).and_then(|e| e.state.pool) else {
             return false;
         };
-        self.ai.armies.get(g.who as usize).is_some_and(|x| {
-            x.list
-                .iter()
-                .any(|a| a.valid && a.num_units != 0 && a.group.pool == Some(pool))
-        })
+        self.pool_record_army(g.who, pool) >= 0
     }
 
     /// The seat whose record pool slot `s` of `who` is — the army whose
