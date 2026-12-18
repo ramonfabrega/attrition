@@ -21,6 +21,13 @@ and `Lane verdict:` lines. This pairs them, run by run:
     python3 tools/lane_gates.py 5330 5331            # items by number
     python3 tools/lane_gates.py --runs …             # one row a gate run
 
+A read made with `grep -n` prints `3196:Gate minutes: …`; the lines are
+matched past that prefix (item 5348: item 5346's final gate was read so and
+went uncounted). Since item 5344 a lane gate keeps its own log under
+`gates/item-N/gate-<stamp>-<pid>.log`; a kept log fills the run its launch
+paired with when the transcript never read the minutes, and it alone
+carries the release slot's `Lane release:` wait (the `slot_s` column).
+
 Nothing here is inference beyond the pairing: every figure is a line the
 gate printed. The last line is the landing's: minutes a landing by step,
 the final gate against the gates before it, and a full gate's wall by how
@@ -35,7 +42,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,10 +52,15 @@ PROJECTS = [Path.home() / '.claude/projects', Path.home() / '.lore/archive/claud
 WELL = '-Users-rf-studio-code-fun-attrition--claude-worktrees-att-{item}'
 GATES = Path.home() / 'Library/Caches/attrition/gates'
 
-GATE_MINUTES = re.compile(r'^Gate minutes: pins \d[^\n]*', re.M)
-GATE_STEPS = re.compile(r'^Gate steps: [^\n]*', re.M)
-ADMISSION = re.compile(r'^Admission wait: (\d+(?:\.\d+)?) s over (\d+) leases[^\n]*', re.M)
-VERDICT = re.compile(r'^Lane verdict: ([^\n(:]*)', re.M)
+# A line as the gate printed it, or as `grep -n` / `grep -n <file>` quotes it.
+GREP = r'^(?:[^\s:]+:)?(?:\d+[:-])?'
+GATE_MINUTES = re.compile(GREP + r'(Gate minutes: pins \d[^\n]*)', re.M)
+GATE_STEPS = re.compile(GREP + r'(Gate steps: [^\n]*)', re.M)
+ADMISSION = re.compile(GREP + r'Admission wait: (\d+(?:\.\d+)?) s over (\d+) leases[^\n]*', re.M)
+VERDICT = re.compile(GREP + r'Lane verdict: ([^\n(:]*)', re.M)
+SLOT_WAITED = re.compile(GREP + r'Lane release: waited (\d+) s for slot', re.M)
+SLOT_AT_ONCE = re.compile(GREP + r'Lane release: slot \d+ of \d+, taken at once', re.M)
+KEPT = re.compile(r'gate-(\d{8}T\d{6})-\d+\.log$')
 STEP = re.compile(r'([a-z][a-z ]*?) (\d+\.\d)')
 
 
@@ -91,7 +103,7 @@ def runs_of(records) -> list[dict]:
                 if isinstance(b, dict) and b.get('type') == 'tool_use' and \
                         is_launch((b.get('input') or {}).get('command', '')):
                     runs.append({'start': stamp, 'end': None, 'steps': {}, 'gate_steps': '',
-                                 'admission_s': None, 'verdict': None})
+                                 'admission_s': None, 'verdict': None, 'slot_s': None})
         elif r.get('type') == 'user' and runs and runs[-1]['end'] is None:
             text = text_of(content)
             lines = [m for m in GATE_MINUTES.findall(text) if 'pins 0.0, offline 0.0' not in m]
@@ -99,18 +111,74 @@ def runs_of(records) -> list[dict]:
                 continue
             run = runs[-1]
             run['end'] = stamp
-            run['steps'] = steps_of(lines[-1])
-            s = GATE_STEPS.findall(text)
-            run['gate_steps'] = s[-1] if s else ''
-            a = ADMISSION.findall(text)
-            run['admission_s'] = float(a[-1][0]) if a else None
-            v = VERDICT.findall(text)
-            run['verdict'] = v[-1].strip() if v else None
+            read_summary(run, text, lines[-1])
     for run in runs:
-        run['full'] = 'release' in run['steps']
-        run['wall'] = (round((ts(run['end']) - ts(run['start'])) / 60, 1)
-                       if run['start'] and run['end'] else None)
+        finish(run)
     return runs
+
+
+def read_summary(run: dict, text: str, minutes: str) -> None:
+    """The gate's own summary lines, from a transcript read or a kept log."""
+    run['steps'] = steps_of(minutes)
+    s = GATE_STEPS.findall(text)
+    run['gate_steps'] = s[-1] if s else ''
+    a = ADMISSION.findall(text)
+    run['admission_s'] = float(a[-1][0]) if a else None
+    v = VERDICT.findall(text)
+    run['verdict'] = v[-1].strip() if v else None
+    w = SLOT_WAITED.findall(text)
+    run['slot_s'] = float(w[-1]) if w else (0.0 if SLOT_AT_ONCE.search(text) else run.get('slot_s'))
+
+
+def finish(run: dict) -> None:
+    run['full'] = 'release' in run['steps']
+    run['wall'] = (round((ts(run['end']) - ts(run['start'])) / 60, 1)
+                   if run['start'] and run['end'] else None)
+
+
+def kept_runs(directory: Path) -> list[dict]:
+    """Each kept lane-gate log under `directory` (`gates/item-N/`, item 5344):
+    start from its stamp (local time), end at its last write."""
+    out = []
+    for f in sorted(directory.glob('gate-*.log')):
+        m = KEPT.search(f.name)
+        if not m:
+            continue
+        start = datetime.strptime(m.group(1), '%Y%m%dT%H%M%S').astimezone().astimezone(timezone.utc)
+        end = datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)
+        run = {'start': start.isoformat(), 'end': None, 'steps': {}, 'gate_steps': '',
+               'admission_s': None, 'verdict': None, 'slot_s': None, 'kept': str(f)}
+        text = f.read_text(errors='replace')
+        lines = [m for m in GATE_MINUTES.findall(text) if 'pins 0.0, offline 0.0' not in m]
+        if lines:
+            run['end'] = end.isoformat()
+            read_summary(run, text, lines[-1])
+        finish(run)
+        out.append(run)
+    return out
+
+
+def merge_kept(runs: list[dict], kept: list[dict], within: float = 120.0, slack: float = 5.0) -> list[dict]:
+    """Each kept log joins the transcript run launched within `within` s
+    before it (its stamp is cut to the second, so up to `slack` s after it
+    too): an unread run takes the kept log's figures, a read one its slot
+    wait. A kept log no launch names is a run of its own."""
+    out = list(runs)
+    for k in kept:
+        t = ts(k['start'])
+        near = [r for r in runs if r['start'] and -slack <= t - ts(r['start']) <= within]
+        if not near:
+            out.append(k)
+            continue
+        r = near[-1]
+        r['kept'] = k['kept']
+        if r['wall'] is None and k['wall'] is not None:
+            for key in ('end', 'steps', 'gate_steps', 'admission_s', 'verdict', 'full', 'wall'):
+                r[key] = k[key]
+        if k['slot_s'] is not None:
+            r['slot_s'] = k['slot_s']
+    out.sort(key=lambda r: ts(r['start']) if r['start'] else 0.0)
+    return out
 
 
 def ts(stamp: str) -> float:
@@ -199,10 +267,13 @@ def main(argv=None) -> int:
         ap.error('name items or --base')
     rows = []
     for item in items:
+        runs = []
         for path in transcripts(item):
-            for n, run in enumerate(runs_of(read_records(path)), 1):
-                run.update(item=item, n=n, id=f'lane-{item}-{n}')
-                rows.append(run)
+            runs += runs_of(read_records(path))
+        runs = merge_kept(runs, kept_runs(args.gates / f'item-{item}'))
+        for n, run in enumerate(runs, 1):
+            run.update(item=item, n=n, id=f'lane-{item}-{n}')
+            rows.append(run)
     done = [r for r in rows if r['wall'] is not None]
     if done:
         lo = min(ts(r['start']) for r in done)
@@ -216,12 +287,13 @@ def main(argv=None) -> int:
         return 0
     if args.runs:
         print(f"{'item':>5} {'n':>2} {'start':>19} {'wall':>5} {'beside':>6} {'how':7} {'release':>7} "
-              f"{'guard':>5} {'admit_s':>7}  verdict")
+              f"{'guard':>5} {'admit_s':>7} {'slot_s':>6}  verdict")
         for r in rows:
             print(f"{r['item']:>5} {r['n']:>2} {(r['start'] or '')[:19]:>19} {r['wall'] if r['wall'] is not None else '-':>5} "
                   f"{r.get('beside', '-'):>6} {'full' if r['full'] else 'stopped':7} "
                   f"{r['steps'].get('release', '-'):>7} {r['steps'].get('guard', '-'):>5} "
-                  f"{r['admission_s'] if r['admission_s'] is not None else '-':>7}  {r['verdict'] or ''}")
+                  f"{r['admission_s'] if r['admission_s'] is not None else '-':>7} "
+                  f"{r['slot_s'] if r.get('slot_s') is not None else '-':>6}  {r['verdict'] or ''}")
     print(landing_line(rows, len(set(items))))
     return 0
 
