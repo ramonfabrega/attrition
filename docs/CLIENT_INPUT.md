@@ -4723,7 +4723,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
   queue's modifiers. Read off `on_right_up`, `down` and `on_mouse_move`, with the call's registers at the listing. No
   recording holds the cursor, so no angle on disk is matched to its drag.
 - **Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
-  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a).
+  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
+  bytes are measured on a packet in §72.2, with the trader's arms. Not built (5370a).
 - **Not established**: the leader's vtable `+8` test was not named. The layer mints for any unit selection.
 - **Measured** in four packets, `click_drag_right_sensitive` 6 (CLIENT_FIDELITY §3).
 - **Not played**: no playback was owed. `set_angle` and `angle` are fields the sim reads (`group_action_move_to`,
@@ -7694,12 +7695,60 @@ Entry 73 answers nothing.
   (5, 9, 74, 75, 103, 104) stay unanswered: ours has no stats window, screenshot flag, script editor, script log,
   or save and load screens on a key.
 
-## 72. Reserved for the next item on the client track
+## 72. A plane's and a trader's right drag: the original's bytes (item 5370, CLIENT_FIDELITY F10)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5370, 2026-12-18. This is the first act only: the comparison that moves F10, measured and red on ours. Nothing
+is built and no state moves. F10 stays Divergent. No capture, no `crates/sim` change.*
+
+### 72.1 The oracle
+
+`tools/recomp/right_drag.py` runs `Console::on_right_up@007cd3c0` under `step4.py` on a packet's own state.
+`dragging` is poked to 2 and `clicking` to 0. The seat is slot 1, because every held packet's console is slot 0,
+which owns no plane and no trader. The tool's docstring lists the pokes. Two stubs are its own:
+
+- **`SoundRef::play@0097fb30`** answers 0 at once. The ack `on_right_up` plays before each issue reaches DirectSound,
+  which no packet holds, and the handler ignores the status.
+- **`find_first_target@007c5870` and `find_second_target@007c57b0`** are patched to answer a chosen object
+  (`ret 0x24`, read at the listing). The pick itself cannot run on a packet.
+  `BoundingVolumePacket::distance_to_bounding_volume@00918b20` calls through a volume whose vtable leads outside the
+  image, which is renderer state. Which object a press names is F05's question (§60), not F10's. So the trade arm is
+  measured from what the search answers, and the search's slot gate is measured on its own:
+  `Search::valid_search@0067daa0(who, SEARCH_NON_ENEMY, slot)`, the gate of `find_target_daemon`'s slot loop.
+  `SEARCH_NON_ENEMY` is 7, the `push 7` at `7cd602`.
+
+`step4.py` now answers `_crt_atexit` with 0. The pick's path registers a static's destructor there.
+
+### 72.2 The original's bytes, run1164's packet (frame 4528, slot 1)
+
+The member is a Bomber (object 45, `0x130`) or a Caravan (object 26, `0x3b`). The press is (500, 400), the release
+(540, 425), `GetKeyState` 0 (`QUEUE_NEW`), and `drag_form`/`drag_form_mod` are 0/50. Each row is the package after
+its size:
+
+| case | `find_first_target` | the original's package | ours, the same gesture |
+| --- | --- | --- | --- |
+| a plane's drag | not asked | `group(1: 45)`, `patrol(36842, 16523, queued 2)` | `move_to(…, set_angle 1, angle)` |
+| a trader, nothing found | −1 | `group(1: 26)`, `move_to(38414, 13722, set_angle 1, 0xac020000, orders 1, queued 2, form 0, width 50, disembark 0)` | the same `move_to` on the ground, **nothing** where the press names any object |
+| a trader, its own METROPOLIS (2000, `0x1a0`) | 2000, slot 1 | `group(1: 26)`, `trade(2000, 1, −1, −1, queued 2)` | **nothing** |
+| a trader, its own Market (2018, `0x1b4`) | 2018, slot 1 | **nothing** (`verify_trade` answers 1) | nothing |
+
+`valid_search(1, SEARCH_NON_ENEMY, slot)` answers 0 for slot 0, the enemy, and 1 for slot 1. So a press on an
+enemy's Market finds nothing, and the original's drag falls through to the facing move. Ours mints nothing there.
+The search's flags (`find_first_target`, bit 0 clear) take buildings only (`obj_base[1]`), so a press on a unit also falls
+through. That part is one reading.
+
+**Red on ours, three ways.** A plane's drag mints `move_to` where the original issues `patrol`. A trader's press on
+an enemy building, or on any unit, mints nothing where the original issues the facing move. A trader's press on its
+own city mints nothing where the original issues `trade`. The press on its own Market, the ineligible market, agrees:
+neither side issues anything.
+
+### 72.3 What is not established
+
+- The hit test: which object a press names (F05). Here it is patched, not run.
+- `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
+  `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
+- The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
+- The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
+  It is parked 5370a, with the comparison above as its test.
 
 ## 73. Reserved for the next item on the client track
 
