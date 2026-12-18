@@ -4723,7 +4723,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
   queue's modifiers. Read off `on_right_up`, `down` and `on_mouse_move`, with the call's registers at the listing. No
   recording holds the cursor, so no angle on disk is matched to its drag.
 - **Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
-  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a).
+  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
+  bytes are measured on a packet in §72.2, with the trader's arms. Not built (5370a).
 - **Not established**: the leader's vtable `+8` test was not named. The layer mints for any unit selection.
 - **Measured** in four packets, `click_drag_right_sensitive` 6 (CLIENT_FIDELITY §3).
 - **Not played**: no playback was owed. `set_angle` and `angle` are fields the sim reads (`group_action_move_to`,
@@ -7392,7 +7393,7 @@ semaphore-first clause dropped:
 - **Default, 6**: the feedback sound and the panel's option cleared, but no order (outside `LEADER_COOP_SOLO`).
 - **The script editor's, 40**: the 22 whose key reaches no mode-0 entry are 10 with no fallback either (399, 402,
   403, 409, 412, 413, 414, 416, 420, 433) and 12 the hot-key fallback takes.
-- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest.
+- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest. Five built by item 5369 (§71).
 
 ### 67.4 Confidence, and what is not established
 
@@ -7615,22 +7616,139 @@ nothing. They are not counted in K, and the window gives them nothing of their o
 - **Not established**: `prefs2_get`'s key name for `cheat_keys`. It is the `String` at `+0x1eff0` of the object at
   `0xc06378`'s `+0x10`, which no dump prints. Also whether `d3dgl.dll`'s `window_proc` takes any of the 55 first.
   The keypad's keys are not told apart (winit's logical key; §67.4), and no entry of the 55 is on one.
-- **Ours, not the original's**: entries 2 and 3's key opens ours' console. The 11 that act, the default arm's 6
-  (the feedback sound) and entries 2 and 3 stay unanswered, 59 with the script editor's 40, at 163 in all.
+- **Ours, not the original's**: entries 2 and 3's key opens ours' console. ~~The 11 that act, the default arm's 6
+  (the feedback sound) and entries 2 and 3 stay unanswered, 59 with the script editor's 40, at 163 in all.~~ Five
+  of the 11 answered by item 5369 (§71): 54 with the script editor's 40, 158 in all.
 
-## 71. Reserved for the next item on the client track
+## 71. Five of the 11 that act: the hilite keys, the message keys and the scenario test's end (item 5369, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The 11 entries of §67.1's Acts arm, each read from its arm of `Console::exec_keymap@007c2ce0`, and five built.
+**P21 moves 240 → 245 of 403.** **`crates/sim` is not touched.**
 
-## 72. Reserved for the next item on the client track
+### 71.1 The arms, read
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+- **5, shift alt N**: `mp_stat_win` shown or hidden. **9, ctrl alt S**: the scene's flag `0x12` toggled
+  (`SCREENSHOT`). **74, ctrl alt Z**: the script editor made and opened, unless `semaphore[0] & 4`. **75, ctrl alt
+  X**: `ScriptLogWin::exec`. **103, alt S** and **104, alt L**: the save and load screens, behind their semaphore
+  and `info.flags` tests. Ours has none of these windows; the six stay unanswered.
+- **73, ctrl alt F12**: `ScenarioEditor::end_test` only under `semaphore[1] & 0x40` (a scenario test). In a game,
+  nothing.
+- **83, alt Up** and **84, alt Down**: `SelectGroup::hilited` (`+0x9e8`, the PDB's field) of the console's own
+  selection. Up adds one, and at or past the length (`+0xc`) writes −1; down takes one, and below −1 writes the
+  length less one. `SelectGroup::clear@00717270` writes −1. Its readers: `UnitOut::draw_underlays@00614100` draws a
+  second ring, by `draw_unit_circles`, round the member at the index, of the type's ring radius plus `0x60`, or
+  plus `0x30` while `graphic_tick & 4`; and `Scene::draw_text@008b7960`, behind `draw_flags` bit 19, writes the
+  member's numbers. **The arrows do not pan while alt is down**: `Camera::check_scroll@008440f0` reads the held
+  arrows only while `keystate[0x11]` (ctrl) and `keystate[0x12]` (alt) are both up. Ours panned on any arrow held,
+  whatever the modifiers.
+- **108, Space** and **109, shift Space**: `MessageWin::next_event@007e9190(1)` and `(0)`. `add_event@007e9b70`
+  links each event in as the list's head (`LinkListBase::add@00498050`), so index 0 is the newest; past 200 it
+  drops the oldest; it sets `cur_event` to the length. `add_message@007e9fb0` adds an event for each message with a
+  place. `next_event` with `cur_event` −1 takes the oldest. Otherwise it takes the node at `cur_event` (the oldest
+  when `cur_event` is past it) and steps: 1 to the next older, with `cur_event + 1` wrapping to 0; 0 to the next
+  newer, with `cur_event − 1` wrapping to the last. It stops at an event with a place (`loc_used`, `x != −1`) or
+  back where it began, and pans the camera there unless `scroll_lock_flags & 1`. The two counts part once: from
+  `cur_event` at the length, a step newer lands on index `n − 2` while `cur_event` reads `n − 1`, so the next shift
+  Space lands there again. Ours' Space toggled the window's `playing`, a local stop with no order.
+
+### 71.2 What is built
+
+`wholekey::ACTS` holds the five, `(entry, key, action)`, and `action` answers them as it does the 55 (§70.1).
+`crate::hilite::Hilite` is the index, stepped as the arms step it. `hud::rings` draws the second ring. The window
+holds the arrows off while ctrl or alt is down (`CameraFeel::arrows_held_off`). `crate::event_walk` is
+`next_event`, over the alerts the sim told the console (`observe::alerts`, newest first, the 200 newest). `Walk::sync`
+is `add_event`'s write of `cur_event`, made at the press when more alerts have been told than the walk has seen.
+Entry 73 answers nothing.
+
+### 71.3 The tests, and their red
+
+- `driven::acts::the_original_s_acting_keys_act_here`, on a started game with two of slot 0's units selected:
+  alt Up and alt Down held across a present walk `[0, 1, −1, 1, 0]`, the camera does not move, and the second ring
+  is drawn. With two alerts told to slot 0, Space puts the camera on the newest's place, Space again on the older,
+  and shift Space back on the newer, with `playing` unchanged. Ctrl alt F12 changes nothing. No event is fed and
+  no order issued. Seen red three ways on ours' old path. With the arms falling to the window, the walk read
+  `[−1, −1, −1, −1, −1]`. With the arrows' gate off, `a held arrow under alt panned`. With Space the old toggle,
+  the camera stayed at `(3168, 30816)` against the event's `(4164, 28554)`.
+- `hilite::tests::the_hilite_keys_walk_as_exec_keymap_s_arms` and `event_walk::tests::next_event_walks_newest_first`
+  hold the two walks with no game, the parting of §71.1 among them.
+- `play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` holds each of `ACTS` to the install's Acts arm on
+  its key, and holds it as the first mode-0 entry there with the window answering no other entry on it.
+  `ORIGINAL_KEYS` (245, 403); `UNANSWERED` option −1 at 54, 158 in all. Space leaves `OURS`.
+
+### 71.4 Ours, not the original's
+
+- The camera is put on the event's place, not panned there. There is no `scroll_lock_flags`.
+- The hilite index rides with the selection it was stepped on: ours writes the selection at many sites and has no
+  one clear, so a selection that does not begin with that one reads −1. A member appended keeps it, as an add
+  without a clear does. The index walks ours' selection order, which is not established equal to the
+  `SelectGroup` list's.
+- Ours' events are the alerts the sim carries (`observe::alerts`' writers), not every caller of `add_message`.
+- A stopped viewer's Space (no `--play`, no page Start) starts it. Once playing, Space is entry 108's.
+
+### 71.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: each entry's arm and key (the arm test reads them).
+- **One reading**: each arm's effect, `next_event`'s walk, `add_event`'s head insertion and cap, and
+  `check_scroll`'s ctrl and alt test.
+- **Not established**: whether `MessageWin::tell` is on in every game. Whether the keypad's arrows (`0x62` to `0x68`,
+  which `check_scroll` also reads) pan ours. Whether `draw_text`'s bit 19 is set in a retail game. The six windows
+  (5, 9, 74, 75, 103, 104) stay unanswered: ours has no stats window, screenshot flag, script editor, script log,
+  or save and load screens on a key.
+
+## 72. A plane's and a trader's right drag: the original's bytes (item 5370, CLIENT_FIDELITY F10)
+
+*Item 5370, 2026-12-18. This is the first act only: the comparison that moves F10, measured and red on ours. Nothing
+is built and no state moves. F10 stays Divergent. No capture, no `crates/sim` change.*
+
+### 72.1 The oracle
+
+`tools/recomp/right_drag.py` runs `Console::on_right_up@007cd3c0` under `step4.py` on a packet's own state.
+`dragging` is poked to 2 and `clicking` to 0. The seat is slot 1, because every held packet's console is slot 0,
+which owns no plane and no trader. The tool's docstring lists the pokes. Two stubs are its own:
+
+- **`SoundRef::play@0097fb30`** answers 0 at once. The ack `on_right_up` plays before each issue reaches DirectSound,
+  which no packet holds, and the handler ignores the status.
+- **`find_first_target@007c5870` and `find_second_target@007c57b0`** are patched to answer a chosen object
+  (`ret 0x24`, read at the listing). The pick itself cannot run on a packet.
+  `BoundingVolumePacket::distance_to_bounding_volume@00918b20` calls through a volume whose vtable leads outside the
+  image, which is renderer state. Which object a press names is F05's question (§60), not F10's. So the trade arm is
+  measured from what the search answers, and the search's slot gate is measured on its own:
+  `Search::valid_search@0067daa0(who, SEARCH_NON_ENEMY, slot)`, the gate of `find_target_daemon`'s slot loop.
+  `SEARCH_NON_ENEMY` is 7, the `push 7` at `7cd602`.
+
+`step4.py` now answers `_crt_atexit` with 0. The pick's path registers a static's destructor there.
+
+### 72.2 The original's bytes, run1164's packet (frame 4528, slot 1)
+
+The member is a Bomber (object 45, `0x130`) or a Caravan (object 26, `0x3b`). The press is (500, 400), the release
+(540, 425), `GetKeyState` 0 (`QUEUE_NEW`), and `drag_form`/`drag_form_mod` are 0/50. Each row is the package after
+its size:
+
+| case | `find_first_target` | the original's package | ours, the same gesture |
+| --- | --- | --- | --- |
+| a plane's drag | not asked | `group(1: 45)`, `patrol(36842, 16523, queued 2)` | `move_to(…, set_angle 1, angle)` |
+| a trader, nothing found | −1 | `group(1: 26)`, `move_to(38414, 13722, set_angle 1, 0xac020000, orders 1, queued 2, form 0, width 50, disembark 0)` | the same `move_to` on the ground, **nothing** where the press names any object |
+| a trader, its own METROPOLIS (2000, `0x1a0`) | 2000, slot 1 | `group(1: 26)`, `trade(2000, 1, −1, −1, queued 2)` | **nothing** |
+| a trader, its own Market (2018, `0x1b4`) | 2018, slot 1 | **nothing** (`verify_trade` answers 1) | nothing |
+
+`valid_search(1, SEARCH_NON_ENEMY, slot)` answers 0 for slot 0, the enemy, and 1 for slot 1. So a press on an
+enemy's Market finds nothing, and the original's drag falls through to the facing move. Ours mints nothing there.
+The search's flags (`find_first_target`, bit 0 clear) take buildings only (`obj_base[1]`), so a press on a unit also falls
+through. That part is one reading.
+
+**Red on ours, three ways.** A plane's drag mints `move_to` where the original issues `patrol`. A trader's press on
+an enemy building, or on any unit, mints nothing where the original issues the facing move. A trader's press on its
+own city mints nothing where the original issues `trade`. The press on its own Market, the ineligible market, agrees:
+neither side issues anything.
+
+### 72.3 What is not established
+
+- The hit test: which object a press names (F05). Here it is patched, not run.
+- `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
+  `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
+- The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
+- The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
+  It is parked 5370a, with the comparison above as its test.
 
 ## 73. Reserved for the next item on the client track
 

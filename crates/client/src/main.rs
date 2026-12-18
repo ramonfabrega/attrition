@@ -63,6 +63,7 @@ mod dead;
 // `docs/CLIENT_INPUT.md` §52), wired into the window (item 5333, §54).
 mod diplomacy;
 mod edge;
+mod event_walk;
 mod expose;
 mod farms;
 mod fire;
@@ -70,6 +71,7 @@ mod frame;
 mod goods;
 mod gpu;
 mod ground;
+mod hilite;
 mod hud;
 mod input;
 mod lobby;
@@ -1003,6 +1005,8 @@ struct App {
     presented: u64,
     last_ms: f64,
     playing: bool,
+    /// `MessageWin::cur_event` (item 5369, [`event_walk`]).
+    events: event_walk::Walk,
     /// The play clock (item 4696, `pace`): the window steps the frames it
     /// answers due, at the lobby's speed, against `epoch`'s milliseconds.
     clock: pace::PlayClock,
@@ -1095,6 +1099,7 @@ impl App {
             session,
             world,
             playing: args.play,
+            events: event_walk::Walk::default(),
             clock: pace::PlayClock::new(pace::speed_of(opened.as_ref()), 0),
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
@@ -1155,6 +1160,7 @@ impl App {
         self.feel.arrows.clear();
         self.order_pings.clear();
         self.double_click.reset();
+        self.events = event_walk::Walk::default();
     }
 
     /// The recording's last tick: an order the person gave on the frame
@@ -1480,11 +1486,27 @@ impl App {
         // original's entries that do nothing in a retail game take their
         // key before any arm below reads the logical key without its
         // modifiers (ctrl alt P is entry 21's, not the pause).
-        if let Some(vk) = wholekey::virtual_key(key, self.bare_key)
-            && let wholekey::Action::Nothing(_) =
-                wholekey::action(wholekey::whole(vk, self.input.mods))
-        {
-            return;
+        // The acting arms built (item 5369, §71): alt Up and alt Down step
+        // the hilite index, Space and shift Space walk the message
+        // window's events. A stopped viewer's Space starts it (ours).
+        if let Some(vk) = wholekey::virtual_key(key, self.bare_key) {
+            match wholekey::action(wholekey::whole(vk, self.input.mods)) {
+                wholekey::Action::Nothing(_) => return,
+                wholekey::Action::Hilite { up } => {
+                    let selection = self.input.selection.clone();
+                    self.input.hilite.step(&selection, up);
+                    return;
+                }
+                wholekey::Action::Event { forward } => {
+                    if !self.playing && forward {
+                        self.playing = true;
+                    } else {
+                        self.next_event(forward);
+                    }
+                    return;
+                }
+                wholekey::Action::Window => {}
+            }
         }
         // The hot keys (item 4270, `docs/CLIENT_INPUT.md` §22): ctrl and
         // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
@@ -1603,7 +1625,6 @@ impl App {
             }
             // Delete is the keymap's `OPTION_DISBAND` (item 4868).
             Key::Named(NamedKey::Delete) => self.input(input::Event::Key(input::DELETE)),
-            Key::Named(NamedKey::Space) => self.playing = !self.playing,
             // Arrow keys are driven continuously in `RedrawRequested` via `self.feel.arrows`.
             Key::Named(
                 NamedKey::ArrowLeft
@@ -1777,6 +1798,23 @@ impl App {
         );
         self.take_cycled(cycled);
         true
+    }
+
+    /// **`MessageWin::next_event@007e9190`** (entries 108 and 109, item
+    /// 5369, §71): the events the sim told this console, walked; the
+    /// camera on the place found (ours: put there, not panned).
+    fn next_event(&mut self, forward: bool) {
+        let alerts = self.world.runner.sim().observe_alerts(0);
+        let events = event_walk::events(&alerts, self.input.player);
+        let told = alerts.iter().filter(|a| a.tells(self.input.player)).count();
+        self.events.sync(told);
+        if let Some((x, y)) = self.events.step(&events, forward) {
+            self.camera.loc_x = x as f32;
+            self.camera.loc_y = y as f32;
+            if let Some(ext) = self.map_extent() {
+                playfeel::CameraFeel::clamp_to_map(&mut self.camera, ext);
+            }
+        }
     }
 
     /// The map's key for a bare virtual key with the held modifiers:
@@ -2168,6 +2206,7 @@ impl App {
         self.world.pause = self.input.paused.then(|| frame::left::graphic_tick(now));
         // Item 4977: the panel's clock, the same wall clock.
         self.world.graphic_tick = frame::left::graphic_tick(now);
+        self.input.hilite.tick = self.world.graphic_tick as i32;
         if running && !self.running {
             self.clock.rebase(now);
         }
@@ -2199,6 +2238,9 @@ impl App {
                 && self.left_down.is_none()
                 && self.input.line.is_none();
             let ext = self.world.minimap.as_ref().map(|b| b.extent);
+            // `Camera::check_scroll@008440f0` reads the arrows only while
+            // neither ctrl (`keystate[0x11]`) nor alt (`[0x12]`) is down.
+            self.feel.arrows_held_off = self.input.mods.ctrl || self.input.mods.alt;
             self.feel
                 .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
         }

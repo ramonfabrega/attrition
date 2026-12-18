@@ -758,9 +758,14 @@ SIM_CRATE = 'crates/sim/'
 # And the two files its library tests read from outside the crate (item
 # 5367, the review of 5363): `docs/NATIONS.md` (`cities::nations`' audit
 # table) and `tools/memcap.sh` (`memcap_guard`). `docs/` is otherwise the
-# paperwork guards', which the guard step runs on every lane.
+# paperwork guards', which the guard step runs on every lane. And the file a
+# NATIONS row's `loaded at <f>` names under `crates/rondata/src/` (item 5368,
+# the review of 5367): the same audit reads it for the field the row cites,
+# twenty rows, all `load.rs`. Not the whole of `crates/rondata/src/`, which
+# nearly every row lane touches; `TheGuardStepOnALane` reads the table and is
+# red on a row naming a file this list does not hold.
 SIM_BUILD_INPUTS = (SIM_CRATE, 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/',
-                    'tools/emu/', 'docs/NATIONS.md', 'tools/memcap.sh')
+                    'tools/emu/', 'docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs')
 
 
 # **A `--no-widen` lane that moves the sim's own source keeps the widenings**
@@ -813,9 +818,11 @@ UNREAD_BRANCH = 'the base is not a ref this tree knows'
 def game_end_moves(base, touched, run=subprocess.run):
     """The paths of a branch (`touched`, from `branch_paths`) that can move
     `diff::game_end`'s pins: `game_end.rs` itself, and a `held_*.rs` battery
-    module with an added line `ROW_ENDS` matches. A battery module whose
-    hunks cannot be read counts, the safe side, and so does a branch that
-    cannot be read at all (`touched` None)."""
+    module with an added line `ROW_ENDS` matches or a removed line
+    `ROW_ENDS_REMOVED` matches. A battery module whose hunks cannot be read
+    counts, the safe side, and so does a branch that cannot be read at all
+    (`touched` None), named by the one sentence `UNREAD_BRANCH` in place of
+    a path."""
     if touched is None:
         return [UNREAD_BRANCH]
     found = {p for p in touched if p == GAME_END_SOURCE}

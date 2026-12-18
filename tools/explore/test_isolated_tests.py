@@ -230,6 +230,91 @@ class Admission(unittest.TestCase):
                 for lease in (busy, whole, partial, late):
                     lease.close()
 
+    def _drain_beside(self, d, *, patience, yields, hold_after_yield):
+        """Item 5368: a whole-host drain under `supervise` in a thread beside
+        one lease that holds three slots (`busy`, recorded as a worker's debug
+        suite). Returns what a newcomer saw while the drain waited, the
+        drain's exit and its stderr."""
+        import threading
+        busy = budget.Lease(d, 3, 1024)
+        busy.command, busy.cwd = ['cargo', 'test', '-p', 'client', '--bins'], '/x/att-5365'
+        self.assertTrue(busy.try_acquire())
+        late = budget.Lease(d, 1, 256)
+        err, result = io.StringIO(), {}
+        def drain():
+            result['exit'] = budget.supervise([sys.executable, '-c', 'raise SystemExit(3)'], directory=d,
+                                              cpu=budget.CPU, memory_mib=budget.MEMORY_MIB, drain=True,
+                                              drain_patience=patience, drain_yields=yields)
+        admitted_at = None
+        # A thread cannot install signal handlers; `supervise`'s are not what is tested.
+        with contextlib.redirect_stderr(err), patch.object(budget, 'sample_rss', return_value=(1, 1)), \
+                patch.object(budget.signal, 'signal', return_value=None):
+            thread = threading.Thread(target=drain)
+            began = time.monotonic()
+            thread.start()
+            # The newcomer starts asking once the drain holds every free slot.
+            while len(budget.status(d)) < budget.CPU:
+                self.assertLess(time.monotonic() - began, 5, 'the drain never took the free slots')
+                time.sleep(0.01)
+            deadline = began + patience + hold_after_yield
+            while time.monotonic() < deadline:
+                if admitted_at is None and late.try_acquire():
+                    admitted_at = time.monotonic() - began
+                    late.close()
+                time.sleep(0.05)
+            busy.close()
+            thread.join(10)
+        self.assertFalse(thread.is_alive(), err.getvalue())
+        return admitted_at, result.get('exit'), err.getvalue()
+
+    def test_a_drain_past_its_patience_yields_to_the_leases_it_names_then_drains(self):
+        # Item 5368: `gate-book-5358-5364`'s drain waited 1,274.9 s on one
+        # worker's suite, and every lane on the host waited with it. Past its
+        # patience the drain names that lease, lets the host go and waits
+        # for it alone; a newcomer is admitted meanwhile, and the drain
+        # completes once the named lease ends, yielding once.
+        with tempfile.TemporaryDirectory() as d:
+            admitted_at, code, err = self._drain_beside(d, patience=0.4, yields=2, hold_after_yield=1.6)
+        self.assertEqual(code, 3, err)
+        self.assertIsNotNone(admitted_at, err)
+        self.assertGreaterEqual(admitted_at, 0.4, 'a newcomer was admitted before the drain yielded')
+        self.assertIn('yielding every slot until they end (yield 1', err)
+        self.assertNotIn('(yield 2', err)
+        self.assertIn('waiting on supervisor', err)
+        self.assertIn('(3 CPU, 1024 MiB', err)
+        self.assertIn('cargo test -p client --bins in /x/att-5365', err)
+        self.assertIn('ended after', err)
+
+    def test_a_drain_with_no_yields_left_holds_the_host_as_before(self):
+        # The bound: past `DRAIN_YIELDS` a drain keeps what it takes, so it
+        # always completes; with none, no newcomer is admitted while it waits.
+        with tempfile.TemporaryDirectory() as d:
+            admitted_at, code, err = self._drain_beside(d, patience=0.1, yields=0, hold_after_yield=1.0)
+        self.assertEqual(code, 3, err)
+        self.assertIsNone(admitted_at, err)
+        self.assertNotIn('yielding', err)
+
+    def test_a_lease_s_record_names_its_command_and_a_drain_s_holders_leave_itself_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            busy = budget.Lease(d, 2, 512)
+            busy.command, busy.cwd = ['zsh', 'tools/check.sh', 'test'], '/w'
+            bare = budget.Lease(d, 1, 256)
+            whole = budget.Lease(d, budget.CPU, budget.MEMORY_MIB)
+            try:
+                self.assertTrue(busy.try_acquire())
+                self.assertTrue(bare.try_acquire())
+                self.assertFalse(whole.try_drain())
+                held = whole.holders()
+                self.assertEqual(set(held), {busy.identity, bare.identity})
+                self.assertEqual(held[busy.identity]['command'], 'zsh tools/check.sh test')
+                self.assertEqual(held[busy.identity]['cwd'], '/w')
+                self.assertNotIn('command', held[bare.identity])
+                self.assertIn('a lease with no command on record', budget.describe_holder(held[bare.identity]))
+                self.assertEqual(budget.DRAIN_PATIENCE, 180)
+            finally:
+                for lease in (busy, bare, whole):
+                    lease.close()
+
     def test_supervise_drains_when_asked(self):
         with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(1, 1)):
             with patch.object(budget.Lease, 'try_acquire', side_effect=AssertionError('all-or-nothing')):

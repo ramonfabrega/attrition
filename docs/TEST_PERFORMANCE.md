@@ -32,6 +32,23 @@ again. That wait counts as run time. The whole-host clock gives already
 running jobs time to finish and has priority over new ordinary leases.
 The [clock journal](journal/2026-11-24-item-4638.md) records the controls.
 
+**A drain yields past 180 s** (item 5368, `resource_budget.DRAIN_PATIENCE`).
+The thirteen drained clocks kept before `gate-book-5358-5364` waited 26.6 to
+145.8 s (median 91.8). That gate's waited 1,274.9 s, on one lease: a worker's
+debug `check.sh test -p client --bins`, eight slots, admitted nine minutes
+before the drain began and ended by its own 1,800 s timeout. While a drain waits
+it holds `whole-drain.lock`, which refuses every newcomer, so every lane waited
+with it: item 5359's `game_end::` 1,298 s, its side lane 1,340, and item 5367's
+guard step 1,349. Past the patience a drain prints `waiting on supervisor …`
+for each lease still holding a slot (its slots, its command and its directory,
+which a lease's slot record now carries), lets every slot go, waits holding
+nothing until those leases end, and drains again. It yields at most twice
+(`DRAIN_YIELDS`), then holds as before, so it always completes. The clock is
+measured under the same lease, the whole host, alone. What it saves is the
+lanes' wait, not the booking gate's own: that gate still waits for the lease it
+names. What is not established: how often a lease outlives the patience, and
+whether a lane admitted during a yield lengthens the second drain past the first.
+
 **A lane's clock waits 30 s, not 600** (item 5348). A lane's attempt is the
 first attempt alone, and its red is left to the booking gate whatever the
 second session reads, so the test's 600 s wait for a quiet host bought a lane
@@ -1607,7 +1624,7 @@ selection except the fourth, which leaves one more closed row to tier 2.
    otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state;
    `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367).
    Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
-   receipt's `lane.game_end` lists the paths (`null` where the brief named the filter). A module that cannot be read
+   receipt's `lane.game_end` lists the paths (`null` where the brief named the filter; where the branch cannot be read, the one sentence `UNREAD_BRANCH`, item 5368). A module that cannot be read
    counts, the safe side, and so does a branch that cannot be read (item 5367). `over: Some` is one clause wider than the ruling's words: a game ended on another state
    moves `ENDS` as surely as a row taken whole.
 2. **`coverage::` leaves the row brief** (`ROW_LEAVES`). The residue and chapter kinds keep it for a widening

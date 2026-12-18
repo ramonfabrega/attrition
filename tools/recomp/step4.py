@@ -168,6 +168,11 @@ class Stubs:
             self.ret(4, 0)
         elif name == "GetLastError":
             self.ret(0, 0)
+        elif name == "_crt_atexit":
+            # cdecl (fn) -> 0: a function-level static's destructor
+            # registered at its first use (item 5370: `find_target_daemon`'s
+            # path); nothing runs at exit under unicorn.
+            self.ret(0, 0)
         elif name == "SetLastError":
             self.ret(4, 0)
         elif name == "GetCurrentThreadId":

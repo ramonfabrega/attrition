@@ -7,6 +7,7 @@ import io
 import contextlib
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -3686,13 +3687,30 @@ class TheGuardStepOnALane(unittest.TestCase):
         self.assertEqual(self.guard(['Cargo.lock'], lane=True, tests=WORD),
                          ['zsh', 'tools/guard.sh', '--built'])
         # The two files the sim's library tests read outside the crate (item 5367).
-        for path in ('docs/NATIONS.md', 'tools/memcap.sh'):
+        for path in ('docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs'):
             self.assertEqual(self.guard([path], lane=True, tests=WORD), ['zsh', 'tools/guard.sh', '--built'])
+        # A sibling of `load.rs` is a row lane's leaf: it leaves the sim (item 5368).
+        self.assertEqual(self.guard(['crates/rondata/src/loader.rs'], lane=True, tests=WORD),
+                         ['zsh', 'tools/guard.sh', '--built', '--sim-left'])
         # `--whole` keeps it, as it keeps the release binaries; the booking gate always.
         self.assertEqual(self.guard(['tools/brief.py'], lane=True, whole=True),
                          ['zsh', 'tools/guard.sh', '--built'])
         self.assertEqual(self.guard(['tools/brief.py'], scope='abc1234'), ['zsh', 'tools/guard.sh', '--built'])
         self.assertEqual(gate.step_name(['zsh', 'tools/guard.sh', '--built', '--sim-left']), 'guard')
+
+    def test_every_file_a_nations_row_says_it_is_loaded_at_keeps_the_sim(self):
+        # Item 5368, the review of 5367: `cities::nations`' audit reads
+        # `crates/rondata/src/<f>` for every row whose status is `loaded at <f>`,
+        # so a lane that edits only that file moves a sim library test. Read off
+        # the table itself, so a row naming a new file is red here until the
+        # list holds it.
+        table = (gate.ROOT / 'docs/NATIONS.md').read_text()
+        files = {f'crates/rondata/src/{f}' for f in re.findall(r'\|\s*loaded at ([A-Za-z0-9_/]+\.rs)\s*\|', table)}
+        # A status cell, not the legend's backticked `loaded at F.rs`.
+        self.assertEqual(files, {'crates/rondata/src/load.rs'})
+        for path in sorted(files):
+            self.assertTrue(path.startswith(gate.SIM_BUILD_INPUTS), path)
+            self.assertFalse(gate.sim_crate_left([path], lane=True, whole=False), path)
 
 
 class Tier1Gate(unittest.TestCase):
