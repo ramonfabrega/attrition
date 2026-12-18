@@ -338,6 +338,43 @@ fn a_finished_wonder_is_relit_after_the_clear() {
     assert_eq!(lit_for_all(&s), 0, "an ordinary building is not");
 }
 
+/// **Under `REVEAL_MAP` 3 the resync does nothing** (item 5361,
+/// `docs/RECGAME.md` §188): `GameDaemon::update_all_seen@00732840`'s
+/// body sits inside `reveal_map != 3`, so the current plane keeps what it
+/// held (no clear), the finished wonder is not relit, and the frame-0
+/// share gives no teammate a bit. Row 160 parted on its state 1 by the
+/// share (fog byte 3731, `seen2` 0x05 against 0x01) and on 233 by the
+/// clear.
+#[test]
+fn a_revealed_map_neither_clears_nor_relights_nor_shares() {
+    let (mut s, b) = site(true);
+    s.buildings[b].started = true;
+    s.buildings[b].active = true;
+    s.ai.lobby.reveal_map = 3;
+    s.make_allies(0, 1);
+    s.world.set_seen(0, 0, 0x01);
+    s.update_all_seen();
+    assert_eq!(
+        s.world.seen(0, 0),
+        Some(0x01),
+        "the current plane is not cleared"
+    );
+    assert_eq!(
+        s.world.seen2(0, 0),
+        Some(0x01),
+        "no teammate's bit is shared"
+    );
+    assert_eq!(lit_for_all(&s), 0, "the finished wonder is not relit");
+    s.ai.lobby.reveal_map = 1;
+    s.update_all_seen();
+    assert_eq!(
+        s.world.seen2(0, 0),
+        Some(0x03),
+        "on a normal map, the share"
+    );
+    assert_eq!(lit_for_all(&s), 16, "and the relight");
+}
+
 /// **§6.4: the resync relights a wonder under construction** and lights
 /// no disc for an unfinished ordinary site (`GameDaemon::update_all_seen
 /// @00732840`'s not-active arm; `Wall::update_los` is 0 for such a site

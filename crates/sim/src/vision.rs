@@ -752,8 +752,17 @@ impl Sim {
     /// rest light nothing. So a wonder under construction is lit for every
     /// player after each clear, and an unfinished ordinary site — whose
     /// `Wall::update_los` is 0 in any case — contributes no disc.
+    ///
+    /// **Under `reveal_map` 3 the pass does nothing** (item 5361,
+    /// `docs/RECGAME.md` §188): its whole body sits inside `if
+    /// (game->info.reveal_map != 3)` (`00732840`'s first test), so neither
+    /// the clear, nor the relight, nor the frame-0 team share of `seen2`
+    /// runs. Row 160 holds the only `REVEAL_MAP` 3 on file: the share gave
+    /// teammates 0 and 2 (and 5 and 7) each other's `seen2` bits on state 1
+    /// (fog byte 3731 `0x05` against `0x01`), and leader 7's `explored`
+    /// read the extra region cell (`0x2d` against `0x2c`).
     pub(crate) fn update_all_seen(&mut self) {
-        if !self.world.has_fog() {
+        if !self.world.has_fog() || self.ai.lobby.reveal_map == 3 {
             return;
         }
         self.world.clear_seen();
