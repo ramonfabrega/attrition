@@ -38,6 +38,17 @@ impl Sim {
     /// A group of units' alarm is [`Sim::action_alarm_peasant`], which the
     /// harness calls directly (item 3916).
     pub fn action_alarm(&mut self, who: Player, list: &[usize]) {
+        if std::env::var("RON_PROBE_ALARM").is_ok() && self.frame > 16290 && self.frame < 16320 {
+            let l: Vec<_> = list
+                .iter()
+                .map(|&b| (self.buildings[b].index, self.buildings[b].pos))
+                .collect();
+            eprintln!(
+                "PROBE alarm frame {} who {who} list {l:?}\n{}",
+                self.frame,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         let mut view = crate::groups::alarm_view::SimAlarm::new(self, who, list);
         crate::groups::alarm_view::action_alarm_steps(&mut view);
     }
@@ -125,6 +136,20 @@ impl Sim {
         if self.cities.nation[who as usize].human || self.ai_difficulty() < 2 || !self.is_peasant(u)
         {
             return;
+        }
+        if std::env::var("RON_PROBE_ALARM").is_ok() && self.frame > 16300 && self.frame < 16320 {
+            let p = self.units[u].pos;
+            let t = p.tile();
+            eprintln!("PROBE peasant {}/{} pos {p:?} tile {t:?} mask {:#x} owner {:?} frac {}", who, self.units[u].index, self.world.tile_mask(t), self.world.owner_at(p), self.units[u].damage_frac);
+            for (ci, c) in self.cities.cities.iter().enumerate() {
+                if ci == 13 {
+                    eprintln!("PROBE   city13 alive {} owner {} b {} b.alive {} b.owner {} b.active {} alarm {}", c.alive, c.owner, self.buildings[c.building].index, self.buildings[c.building].alive, self.buildings[c.building].owner, self.buildings[c.building].active, c.alarm);
+                }
+                if !c.alive || c.owner != who { continue; }
+                let cp = c.pos.tile();
+                let d = crate::world::vector_dist(cp.x - t.x, cp.y - t.y);
+                eprintln!("PROBE   city {ci} b {} pos {:?} tile {cp:?} d {d} r {} alarm {} active {}", self.buildings[c.building].index, c.pos, self.radius_of(ci), c.alarm, self.buildings[c.building].active);
+            }
         }
         let Some(c) = self.find_city_at(who, self.units[u].pos, None) else {
             return;

@@ -820,6 +820,15 @@ impl Sim {
                 // arm's `close` clears, so the struck Citizen takes its
                 // own room. This crate reads that bit as `health > 0`, so
                 // the health is written after the bell.
+                if std::env::var("RON_PROBE_ALARM").is_ok() && self.frame > 16300 && self.frame < 16320 {
+                    let u = &self.units[i];
+                    let byd = match _by {
+                        Obj::Unit(k) => format!("unit {}/{} ty {} at {:?}", self.units[k].owner, self.units[k].index, self.units[k].type_index, self.units[k].pos),
+                        Obj::Building(k) => format!("build {}/{}", self.buildings[k].owner, self.buildings[k].index),
+                        o => format!("{o:?}"),
+                    };
+                    eprintln!("PROBE struck frame {} {}/{} ty {} at {:?} health {} -> {after} hit {hit:?} by {byd}", self.frame, u.owner, u.index, u.type_index, u.pos, u.health);
+                }
                 self.peasant_alarm(i);
                 self.units[i].health = after;
                 if matches!(taken, Taken::Alive { .. }) {

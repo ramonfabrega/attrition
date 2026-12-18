@@ -2845,6 +2845,9 @@ impl Sim {
         if self.building_is(b, Ident::Farm) {
             self.close_pasture_animals(b);
         }
+        if std::env::var("RON_PROBE_ALARM").is_ok() && self.frame > 16300 && self.frame < 16320 {
+            eprintln!("PROBE close frame {} b {}/{} \n{}", self.frame, self.buildings[b].owner, self.buildings[b].index, std::backtrace::Backtrace::force_capture());
+        }
         self.buildings[b].alive = false;
         // `Object::close@00647160` → `remove_from_world`: a building's type
         // never blocks while dead (`blocks_while_dead`, type slot `+0x120`,
