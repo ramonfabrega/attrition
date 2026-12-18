@@ -776,12 +776,27 @@ The fixtures are `tools/explore/test_isolated_tests.py`'s `Lanes`. They were red
 - **Scoped gate with every timed test, from `38726faf9`'s rows.** About 2 + 609 + 2 = 613 s (10.2 minutes)
   against 691 (11.5).
 
+**Item 5344: at most two lane gates in the release step** (item 5343's lever 1(a),
+`docs/journal/2026-12-18-item-5343.md`). Over the tranche booked after the pass of 2026-12-17, fourth, a full
+lane gate took 12.1 minutes beside fewer than 1.5 other gates and 30.1 beside two or more
+(`tools/lane_gates.py --base f6bbf114a`). Under saturation the gates' summed CPU is the throughput, so a third
+gate on the host adds wall to all three and finishes none sooner. A lane gate now takes one of two host-wide
+flocks (`~/Library/Caches/attrition/lane-release-{0,1}.lock`, `LANE_RELEASE_SLOTS`) before its release step
+and frees it after; a third prints `Lane release: waiting, 2 of 2 lane gates hold the release step: <holder>;
+<holder>`, polls every 5 s and takes the first slot freed. The wait is outside the step's clock, so
+`Gate minutes:` stays the steps' own and the wait has its own `Lane release: waited N s` line. No step,
+filter, order or verdict moved: the release step runs the same tests, later. A booking gate takes no slot
+(it holds the gate lock), nor does a mock gate or the admission kill switch. **Not measured yet**: what the
+cap saves. The first tranche under it is the measure, with `lane_gates.py`'s `beside` column.
+
 **What is not established.**
 
 - **The contention.** No library ran beside a sweep here, so the 12/16 dilation is a bound I chose, not a
   measurement.
 - **The host share.** For about eight minutes of a whole gate, the gate holds 16 of 20 CPU slots. A lane gate
-  admitted then may wait longer than it did. Nothing here measured those waits.
+  admitted then may wait longer than it did. ~~Nothing here measured those waits.~~ Item 5343 measured them
+  (a full lane gate 12.1 minutes beside fewer than 1.5 other gates, 30.1 beside two or more), and item 5344
+  caps the lane gates in the release step at two (the paragraph above).
 - **Why the verifiers double the library's CPU.** The 609 s gate and the 1,250 s gate also differ in host load
   (26 to 14 against 8 to 44), so not all of the 2× is the verifiers. I did not split it by test.
 - **A real run of the new step.** The runner has run only on fixtures and on one real libtest binary: `fixed`,

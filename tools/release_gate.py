@@ -90,6 +90,7 @@ search for a re-pin. Suites a landing: three to two.
 import argparse
 import fcntl
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -116,6 +117,9 @@ BARE_GATE_LOCK_FALLBACK = Path.home() / 'Library/Caches/attrition/gate-run.lock'
 # At most two lane gates hold the release step at once, host-wide (item 5344).
 LANE_RELEASE_SLOTS = 2
 LANE_RELEASE_DIR = Path.home() / 'Library/Caches/attrition'
+# Where a lane gate with `--item` keeps its report and its own log by default
+# (item 5344, parked 5343b).
+GATE_LOGS = Path.home() / 'Library/Caches/attrition/gates'
 
 RUNNING = re.compile(r'^\s*Running (?:unittests )?\S+ \((\S+)\)$')
 DOC_TESTS = re.compile(r'^\s*Doc-tests (\S+)$')
@@ -1720,9 +1724,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         print(load_line(load_at_start, host_load(), os.cpu_count() or 0), flush=True)
         print(top_line(host_top(), top_at_start), flush=True)
         if gate_held is not None:
-            os.close(gate_held)
+            free_slot(gate_held)
         if held is not None:
-            os.close(held)
+            free_slot(held)
     return report_dir
 
 
@@ -1765,7 +1769,7 @@ def bare_gate_lock(*, lane, env=None, path=None, clock=time.monotonic):
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            holder = os.pread(fd, 512, 0).decode(errors='replace').strip() or str(path)
+            holder = os.pread(fd, 512, 0).decode(errors='replace').strip() or unnamed_holder(path)
             print(f"Gate lock: waiting on {holder}", flush=True)
             started = clock()
             fcntl.flock(fd, fcntl.LOCK_EX)
@@ -1779,6 +1783,14 @@ def bare_gate_lock(*, lane, env=None, path=None, clock=time.monotonic):
     os.ftruncate(fd, 0)
     os.pwrite(fd, f"pid {os.getpid()} started {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n".encode(), 0)
     return fd
+
+
+def unnamed_holder(path):
+    """The waiting line's holder when the lock file is empty (Neon's B2 on
+    DECISIONS 193 §2): a bare gate empties the file when it lets go, so an
+    empty file under a held lock is `gate_run.sh`'s `lockf -k`, which writes
+    no name. It used to name the last bare gate to hold it, a dead pid."""
+    return f"{path}, held by a holder that wrote no name (a gate_run.sh gate: lockf writes none)"
 
 
 def whole_lane_lock(*, lane, whole, item=None, path=None, off=None, clock=time.monotonic):
@@ -2439,10 +2451,60 @@ def refuse_a_bare_booking_gate(lane, env):
                      "a worker's gate is `--lane`")
 
 
+def kept_report_dir(item, root=None, now=None):
+    """Item 5344, parked 5343b: 23 of a tranche's 36 lane-gate logs were gone
+    a day later, in jobs' tmp dirs, and the per-test measurements
+    (`isolated/*/measurements.jsonl`) with them; item 5343's measure could
+    read them for one item. A lane gate that names its item and no
+    `--report-dir` keeps its report under `gates/item-<N>/gate-<stamp>-<pid>/`
+    and its own output beside it as `<that>.log`. A path, not yet made."""
+    stamp = time.strftime('%Y%m%dT%H%M%S', time.localtime(now))
+    return Path(root or GATE_LOGS) / f'item-{item}' / f'gate-{stamp}-{os.getpid()}'
+
+
+class _TeeBuffer(io.BufferedIOBase):
+    """A binary stream that writes to the stream it wraps and to a file."""
+
+    def __init__(self, raw, sink):
+        super().__init__()
+        self._raw, self._sink = raw, sink
+
+    def writable(self):
+        return True
+
+    def write(self, data):
+        self._raw.write(data)
+        self._sink.write(data)
+        return len(data)
+
+    def flush(self):
+        self._raw.flush()
+        self._sink.flush()
+
+
+def keep_log(path):
+    """Copy everything this process writes to stdout and stderr — its own
+    lines and every step's, which `run_logged` writes through
+    `sys.stdout.buffer` — to `path` as well. The caller's own redirect is
+    unchanged."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    sink = open(path, 'ab', buffering=0)
+    for name in ('stdout', 'stderr'):
+        stream = getattr(sys, name)
+        stream.flush()
+        setattr(sys, name, io.TextIOWrapper(_TeeBuffer(stream.buffer, sink), encoding=stream.encoding,
+                                            errors=stream.errors, line_buffering=True, write_through=True))
+    print(f"Gate log: kept at {path} and its report beside it (item 5344, parked 5343b)", flush=True)
+    return path
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('install', type=Path, help='owned install directory; always exported as RON_INSTALL')
-    parser.add_argument('--report-dir', type=Path, help='fresh output directory; defaults to a retained temporary directory')
+    parser.add_argument('--report-dir', type=Path, help='fresh output directory; defaults to '
+                        'gates/item-<N>/gate-<stamp>-<pid>/ under the cache for a lane gate with --item '
+                        '(its log beside it), else a retained temporary directory')
     parser.add_argument('--require-fixtures', action='store_true', help='fail if any observed fixture request was missing')
     parser.add_argument('--test-threads', type=int, choices=WIDTHS, default=2,
                         help='release width: 2-4 under 20 GiB in combined mode, 6/8 under 32 GiB; '
@@ -2483,17 +2545,33 @@ def main():
                              'sim code outside sweep/ or a rondata::diff row list since it runs every '
                              'timed test (Loop 2415); default: worktree-replan-pdb')
     args = parser.parse_args()
+    held = None
     try:
         check_whole(lane=args.lane, tests=args.tests, whole=args.whole, no_widen=args.no_widen)
         refuse_a_bare_booking_gate(args.lane, os.environ)
         refuse_stale_agent_worktrees(stale_agent_worktrees_now(), lane=args.lane, merged=agent_tip_is_merged)
-        gate(args.install, report_dir=args.report_dir, require_fixtures=args.require_fixtures,
+        # Neon's B3 (DECISIONS 193 §2): a bare scoped gate planned its skip
+        # list from git and only then waited on the gate lock, so a merge
+        # landed in the wait was planned without. The lock comes first; a
+        # mock gate (`run_logged` patched) still never waits on it.
+        if run_logged is _REAL_RUN:
+            held = bare_gate_lock(lane=args.lane, env=os.environ)
+            if held is not None:
+                os.environ[GATE_RUN_LOCKED] = '1'
+        report_dir = args.report_dir
+        if report_dir is None and args.lane and args.item is not None:
+            report_dir = kept_report_dir(args.item)
+            keep_log(report_dir.with_suffix('.log'))
+        gate(args.install, report_dir=report_dir, require_fixtures=args.require_fixtures,
              test_threads=args.test_threads, lane=args.lane, tests=args.tests, item=args.item,
              base=args.base, scope=args.scope, isolated=args.isolated, no_widen=args.no_widen,
              whole=args.whole, shadow_from=args.shadow_from, library_slots=args.library_slots,
              tier=args.tier)
     except ValueError as exc:
         parser.error(str(exc))
+    finally:
+        if held is not None:
+            free_slot(held)
 
 
 if __name__ == '__main__':

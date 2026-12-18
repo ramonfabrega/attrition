@@ -2781,6 +2781,108 @@ class LaneReleaseSlots(unittest.TestCase):
                 self.assertNotIn('Lane release:', said)
 
 
+# `main()` with `gate()` replaced by a probe: what it was handed, whether the
+# gate lock was held when it was called, and lines on stdout, through
+# `sys.stdout.buffer` (as `run_logged` writes a step's) and on stderr.
+MAIN_PROBE = """import fcntl, importlib.util, os, subprocess, sys
+from pathlib import Path
+from unittest.mock import patch
+spec = importlib.util.spec_from_file_location('release_gate', sys.argv[1])
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+logs, lock = Path(sys.argv[2]), Path(sys.argv[3])
+
+def probe(install, **kw):
+    fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        locked = False
+    except BlockingIOError:
+        locked = True
+    os.close(fd)
+    print('probe report_dir', kw['report_dir'], flush=True)
+    print('probe locked', locked, os.environ.get(gate.GATE_RUN_LOCKED), flush=True)
+    sys.stdout.buffer.write(b'a step line through the buffer\\n')
+    sys.stdout.buffer.flush()
+    print('a line on stderr', file=sys.stderr, flush=True)
+
+with patch.object(gate, 'gate', side_effect=probe), patch.object(gate, 'GATE_LOGS', logs), \\
+     patch.object(gate, 'gate_run_lock_path', return_value=lock), \\
+     patch.object(gate, 'stale_agent_worktrees_now', return_value=[]), \\
+     patch.object(sys, 'argv', ['release_gate.py', '/nowhere'] + sys.argv[4:]):
+    gate.main()
+"""
+
+
+class KeptGateLog(unittest.TestCase):
+    """Item 5344, parked 5343b: 23 of a tranche's 36 lane-gate logs were gone
+    a day later; a lane gate with `--item` keeps its report and its own
+    output under `gates/item-<N>/` by default. And Neon's B3 (DECISIONS 193
+    §2): a bare gate holds the gate lock before `gate()` plans anything."""
+
+    def main(self, d, *argv):
+        env = {k: v for k, v in os.environ.items()
+               if k not in (gate.GATE_RUN_LOCKED, gate.GATE_RUN, 'CLAUDE_CODE_SESSION_ID')}
+        done = subprocess.run([sys.executable, '-c', MAIN_PROBE, str(Path(gate.__file__)), str(Path(d)/'gates'),
+                               str(Path(d)/'gate-run.lock'), *argv],
+                              env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
+        return done
+
+    def test_a_lane_gate_with_an_item_keeps_its_report_and_its_log(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.main(d, '--lane', '--item', '5344', '--tests', 'x')
+            logs = sorted((Path(d)/'gates/item-5344').glob('gate-*.log'))
+            self.assertEqual(len(logs), 1, done.stdout)
+            report = logs[0].with_suffix('')
+            self.assertIn(f'probe report_dir {report}\n', done.stdout)
+            kept = logs[0].read_text()
+            for line in (f'Gate log: kept at {logs[0]}', f'probe report_dir {report}',
+                         'a step line through the buffer', 'a line on stderr'):
+                self.assertIn(line, kept)
+            self.assertIn('a step line through the buffer', done.stdout)  # the caller's copy unchanged
+            self.assertIn('a line on stderr', done.stderr)
+            self.assertIn('probe locked False None', kept)  # a lane takes no gate lock
+
+    def test_a_named_report_dir_and_a_gate_without_an_item_keep_nothing(self):
+        for argv in (('--lane', '--tests', 'x'), ('--lane', '--item', '5344', '--tests', 'x', '--report-dir', 'r')):
+            with self.subTest(argv=argv), tempfile.TemporaryDirectory() as d:
+                done = self.main(d, *argv)
+                self.assertFalse((Path(d)/'gates').exists())
+                self.assertNotIn('Gate log:', done.stdout)
+
+    def test_a_bare_gate_holds_the_gate_lock_before_it_plans_and_empties_it_after(self):
+        with tempfile.TemporaryDirectory() as d:
+            done = self.main(d)
+            self.assertIn('probe locked True 1\n', done.stdout)
+            self.assertEqual((Path(d)/'gate-run.lock').read_text(), '')
+
+
+class StaleHolder(unittest.TestCase):
+    """Neon's B2 (DECISIONS 193 §2): a bare gate waiting behind `gate_run.sh`
+    named the last bare gate to hold the lock, a dead pid, because nothing
+    emptied the file and `lockf -k` writes no name."""
+
+    def test_a_waiter_behind_lockf_names_no_dead_bare_gate(self):
+        with tempfile.TemporaryDirectory() as d:
+            lock = Path(d)/'gate-run.lock'
+            with patch('builtins.print'):
+                fd = gate.bare_gate_lock(lane=False, env={}, path=lock)
+            self.assertTrue(lock.read_text().startswith(f'pid {os.getpid()} '))
+            gate.free_slot(fd)
+            lockf = subprocess.Popen(['/usr/bin/lockf', '-k', str(lock), sys.executable, '-c',
+                                      'import sys; print("ready", flush=True); sys.stdin.read()'],
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            self.addCleanup(lambda: (lockf.kill(), lockf.wait(), lockf.stdout.close(), lockf.stdin.close()))
+            self.assertEqual(lockf.stdout.readline(), 'ready\n')
+            waiter = subprocess.Popen([sys.executable, '-c', BARE_HOLDER, str(Path(gate.__file__)), str(lock)],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            self.addCleanup(lambda: (waiter.kill(), waiter.wait(), waiter.stdout.close(), waiter.stdin.close()))
+            waiting = waiter.stdout.readline()
+            self.assertEqual(waiting, f'Gate lock: waiting on {gate.unnamed_holder(lock)}\n')
+            self.assertNotIn(f'pid {os.getpid()}', waiting)
+
+
 def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,
                   clock_log=CLOCK_LOG, merge_log=merge_pins_log(gate.MERGE_PINS), **kw):
     """Every command a gate ran, with what it printed; `fail` names a step
@@ -3363,6 +3465,23 @@ class Tier1Gate(unittest.TestCase):
     """Opt-in `--tier 1` scoped booking gate: defers closed historical held-out
     score tests to Tier 2 (whole / drain / pass) while keeping core held-out
     anchors, open batteries (e.g., 28th/29th+), and all non-held-out tests."""
+
+    def test_the_core_s_substring_match_keeps_one_closed_row_beyond_the_core(self):
+        # Neon's fix-after on DECISIONS 193 §2: `tier1_skips` matches a core
+        # name by substring, so `..._row_6` also keeps `..._row_66` in every
+        # tier-1 booking gate. Matching exactly would leave row 66 to tier 2,
+        # which moves what a booking gate proves: a write-up for Ramon (item
+        # 5344's journal), not a mend. Until then the accident is pinned: a
+        # new name the substring catches goes red here rather than running
+        # unseen, and so does a mend made without the write-up.
+        timings = gate.TIMINGS.read_text()
+        closed = {name for name in {n for _, n in gate._timed_rows(timings)} | gate.held_out_score_tests_in_source()
+                  if 'held_out_games_score_as_pinned' in name
+                  and any(name.startswith(p) for p in gate.TIER1_CLOSED_HELD_OUT_PREFIXES)}
+        kept = closed - set(gate.tier1_skips(timings))
+        self.assertEqual(kept - set(gate.TIER1_CORE_HELD_OUT),
+                         {'diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66'})
+        self.assertTrue(set(gate.TIER1_CORE_HELD_OUT) <= kept)
 
     def test_tier1_skips_closed_historical_batteries_but_keeps_core_open_and_non_held(self):
         timings = (
