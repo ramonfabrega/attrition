@@ -7324,12 +7324,85 @@ Not established:
 - why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
   unit selected (parked 5356a; the driven test moves only the clock).
 
-## 67. Reserved for the next item on the client track
+## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The first act of DECISIONS 197 §5: the unanswered bound entries of option −1, split by the arm
+`Console::exec_keymap@007c2ce0` runs for each in a retail game. **P21 does not move** (185 of 403): the act is the
+split, held by a lister; no entry is answered by it. **`crates/sim` is not touched.**
+
+### 67.1 The path, read
+
+`Console::on_key_down@007cc210` hands every entry `KeyMap::lookup@007d4780` finds to `exec_keymap(entry, 0)`.
+`lookup` walks the entries in enum order in the panel's `Options::mode`, then in mode 0. `exec_keymap` switches on
+the entry's number: `cmp esi, 0x6f; ja` the default; a byte table at `0x7c37a0` indexes a jump table at `0x7c3718`.
+The lister reads all three from the bytes at the map's address for the function, not from this page. It sorts each
+arm into one of five:
+
+- **Nothing**: the target is the function's epilogue (`0x7c3705`). 36 entries.
+- **Cheat**: the arm opens on `cmp [ecx + 0x1cf0], 0; je` (`Console::cheat_keys`, the offset the PDB's field list
+  gives; the test reads it), or on `semaphore[0] & 4`'s `jne` and then that. 21 entries. `System::init@00599700`
+  sets `cheat_keys` from `prefs2_get`, and `ConsoleWin::run_cmd`'s case `0x11` and a CtW chat line set it. In a game
+  where neither has run, the press does nothing.
+- **Acts**: any other arm. 11 entries: 5 (the multiplayer stats window), 9 (scene flag `0x12`, `SCREENSHOT`), 73
+  (`END_SCENARIO_TEST`, inside a scenario test only: `semaphore[1] & 0x40`), 74 (the script editor, opened unless
+  `semaphore[0] & 4`), 75 (the script log window), 83 and 84 (the selection's hilite index, `+0x9e8`), 103 and 104
+  (the save and load screens), 108 and 109 (`MessageWin::next_event(1)` and `(0)`).
+- **Default**: the `ja` target (`0x7c3651`). 6 entries: 31, 51, 53, 80, 459, 460. It plays `S_FEEDBACK` (`0x25`),
+  bumps the player's `accum_hotkeys` (`Player +0x84`), and calls `Options::exec@0072c4b0(−1, get_key_type(−1, −1) =
+  −1, 0)`. From the listing, option −1 sets `rebuild` and clears the feedback line. It falls out of the first
+  switch's range to `0x71908a`, which stores the option as the panel's own (`+0x7c`) and calls `Cursors::set(−1)`.
+  It falls out of the second switch's range to `0x719d37` and the third's to `0x71a24a`, then out of the fourth's
+  (`cmp 0xaa; ja`) to the return. Before any of that, `Options::exec` issues `unitmask(0x40000, 1)` for a unit
+  selection when `info.flags & 0x10` and the owner's `LEADER_COOP_SOLO` (`leader_flags & 8`), which no game on
+  disk sets (`docs/AI.md`).
+- **The script editor's**: mode 4, `SCRIPT_IDE_OPTIONS` (`OptionMode` in the PDB). 40 entries, 397 to 436, the
+  `KEYMAP_MENU_*` entries. No `Options::set_mode` caller in the export passes the mode. `DropButton::find_key_map
+  @007d31e0` reads these entries' names for the editor's menus, and that is all. A game's press never reaches one.
+  18 of the 40 share their key with a mode-0 entry, which takes the press. Of the other 22, ctrl 1 to 5, F1 to F5
+  and F8, and ctrl F5 reach `on_key_down`'s hot-key fallback once `lookup` finds nothing.
+
+**Masked matches** (parked 5354a), listed once: the masked arms run only in mode 0. They are `OPTION_TRAIN`'s with
+shift masked and `OPTION_QUEUE`'s with shift and ctrl masked. Neither takes the key of any of the 114. **Behind an
+entry on its own key**: one. 61 (`TOGGLE_SCENE_REGIONS`, alt F3) comes after 27 (`TOGGLE_PROFILE_RUNNING`), both
+mode 0 and kind −1, and both are Nothing.
+
+### 67.2 The test, and its red
+
+`play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` reads the four tables, `default_modes`, the switch
+(`play::keys::exec_keymap_arms`), `cheat_keys`' offset, and the `KeyMapType` and `OptionMode` enumerators. It
+prints each arm's entries by name and key and asserts the following: no masked match; `[(61, 27)]` behind; 18 of
+the script editor's bound in mode 0; and the counts, `NO_OPTION_ARMS`. Seen red with the classifier's
+semaphore-first clause dropped:
+`left: [(Nothing, 36), (Cheat, 18), (Acts, 14), (Default, 6), (ScriptIde, 40)]`,
+`right: [(Nothing, 36), (Cheat, 21), (Acts, 11), (Default, 6), (ScriptIde, 40)]`.
+
+### 67.3 What the split leaves for the build
+
+- **Nothing, 36**: each counts in K once a test holds that the press mints no order and changes no state here. The
+  window takes none of these keys by entry today. It reads a bare letter with ctrl held as the letter (the final
+  `Key::Character` arm of `main.rs`'s `key`), and with alt held it drops only alt's composed glyph. So ctrl alt D
+  (22, Cheat) can reach `Input::event` as `d` with the modifiers set, and ctrl alt P (21, Nothing) can reach
+  the `p` arm, the pause. The build
+  item gives the window's key a pure function from the whole key (virtual key and modifier bits, as `map_key`
+  writes it) to an action, and holds each Nothing entry's key to no action. Not built here: the context
+  stopped the act (DECISIONS 134 §9).
+- **Cheat, 21**: nothing in a game with the switch off. Whether they count in K with the client as the switch off
+  is the pass's to rule.
+- **Default, 6**: the feedback sound and the panel's option cleared, but no order (outside `LEADER_COOP_SOLO`).
+- **The script editor's, 40**: the 22 whose key reaches no mode-0 entry are 10 with no fallback either (399, 402,
+  403, 409, 412, 413, 414, 416, 420, 433) and 12 the hot-key fallback takes.
+- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest.
+
+### 67.4 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: each entry's arm, which the test reads (the jump table, the epilogue, the
+  `cheat_keys` test), and its mode.
+- **One reading**: what each Acts arm does, the default arm's path through `Options::exec`, and that no caller sets
+  mode 4. The fallback's F1 to F8 without ctrl recalls hot-key groups 10 to 17. Ours answers F1 to F8 only with
+  ctrl held (parked 5358a).
+- **Not established**: `prefs2_get`'s key and default for `cheat_keys` (the decompile prints a null string).
+  Whether the window layer in front of `on_key_down` (`d3dgl.dll`'s `window_proc`) takes any of these keys first.
+  Whether `accum_hotkeys` is in any state a dump prints.
 
 ## 68. Reserved for the next item on the client track
 
