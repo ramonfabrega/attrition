@@ -96,7 +96,8 @@ held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace
   no diff (`docs/FORMATS.md`, the sound tables); the sound is still full volume and centred, and a large fight on
   screen still starts a player a hit. The listener the tick builds is held by
   `the_tick_s_listener_is_the_window_s_camera`, the pass's. **P28 is not built**: a group still answers in the
-  voice of a member picked on `moves` and `health`.
+  voice of a member picked on `moves` and `health`. It is item 5342's: Neon ended on Ramon's word of 2026-12-18
+  and sound is the loop's (`docs/DECISIONS.md` entry 196 §1).
 - **P13's band is the original's 2 px since the pass of 2026-12-17, fifth** (it was 14): measured in four runs'
   packets, and in a window the pointer leaves it is hard to reach (`docs/CLIENT_FIDELITY.md` F37). A diagonal of
   two arrows now pans both axes at the full step, and a quick box needs more than 64 px in its first five

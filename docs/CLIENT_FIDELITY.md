@@ -63,7 +63,7 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F31 | Native save and restore (P25) | Missing | CLIENT_INPUT §46. Replaying the client's recorded orders does not read a retail save |
 | F32 | Order, age and music playback (P7, P20, P24) | Unverified | Compare actual voice, throttling, overlap, music order and exit. File resolution alone is insufficient |
 | F33 | Audibility by visibility and distance (P27) | Provisional | PLAY §2, FORMATS (the sound tables). Both gates are built from readings, the window's numbers from two that were not blind; no capture holds the original's sounds. Compare unseen and distant fights. Volume and pan stay F32's |
-| F34 | Voice selected for a mixed group (P28) | Divergent | PLAY §2, sound review F5. Compare active and inactive leaders. Neon owns the work |
+| F34 | Voice selected for a mixed group (P28) | Divergent | PLAY §2, sound review F5. Compare active and inactive leaders. Item 5342 |
 | F35 | Solo frame timing table | Verified | `pace::tests::the_timings_are_the_executable_s`, five entries. Scheduling under load is separate |
 | F36 | Pause, speed changes and stall rebasing | Provisional | CLIENT_INPUT §40 and `pace.rs`. Diff the same elapsed times and pauses against the turn controller |
 | F37 | Reaching the edge band in a window (P13) | Divergent | §3's width is 2 px, measured where the original holds the pointer inside a full screen. The client is a window the pointer leaves, with no full-screen path, so the band is a strip two physical pixels wide. Confine the pointer or go full screen, then compare; widening the band is an improvement, after the baseline (§1) |

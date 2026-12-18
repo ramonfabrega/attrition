@@ -218,7 +218,8 @@ is append-only and amended in place, as it always was.
 - 192 standing — The pass of 2026-12-17, third: the four open rows taken and read against each other (runs 2517 to 2520), four leaves and four seats: row 57 one unit's speed (25 against 40), row 157 a Fishermen the original makes, row 37 one computer's march, row 111 an Assault Infantry the original holds; row 57 seats first on entry 162 §2 and the thirty-second waits until two rows or fewer stand open; `docs/CLIENT_INPUT.md` has a stub pool after two conflicts in four landings; a take's section is one call of `tools/runs_section.py`, after a lane's shell loop read as blocked to a person; Ramon's words: saving from the menu (P25) takes the client's second seat, a save being the recording so far, and Neon is restarted for about two runs, sound first; seven landings at 5.14 USD a landing, a lane waiting 31.7 of 43.7 minutes, no booking gate red.
 - 193 standing — The pass of 2026-12-17, fourth: Neon's `neon/sound-1220` and `neon/lab-1220` settled on one Opus reader each and the guards on the merged tree, nothing blocking; the sound reader's two misreadings, read at the address, are play rows P27 and P28, Neon's by Ramon's word, `Play:` 23 of 28; P21's M is 403 (5320a: thirteen entries no key and no button reaches); `print_ranges` names a lone range by its call site (5314a); diplomacy takes the client's second seat ahead of the keys; a tranche stops at the backstop of twenty, the seventh landing having been one opener's arithmetic copied by four.
 - 194 amended by 195 — Ramon, 2026-12-17: the tranche runs to Fable's 99 % and the pass is held here; the day's line and Fable's 90 % set aside for it.
-- 195 standing — The pass of 2026-12-17, fifth: stopped at Fable's 99 % nine minutes in and resumed from its note on the window's reset; Neon's P27 and Astra's `codex/client-fidelity` settled on one Opus reader each, `Play:` 26 of 28; an inventory a side branch brings is re-taken at its merge, the edge band stays the original's 2 px, `Client fidelity:` is a line and no score; the seat guard counts the two parity seats and the thirty-second takes the client's second seat; rows 57 and 111's leaves off runs 2526 and 2525.
+- 195 amended by 196 — The pass of 2026-12-17, fifth: stopped at Fable's 99 % nine minutes in and resumed from its note on the window's reset; Neon's P27 and Astra's `codex/client-fidelity` settled on one Opus reader each, `Play:` 26 of 28; an inventory a side branch brings is re-taken at its merge, the edge band stays the original's 2 px, `Client fidelity:` is a line and no score; the seat guard counts the two parity seats and the thirty-second takes the client's second seat; rows 57 and 111's leaves off runs 2526 and 2525.
+- 196 standing — Ramon, 2026-12-18: Neon has ended and sound is the loop's (P28 item 5342); a fifth seat is the gate lane's (item 5343), its count a lane's wait a landing; the battery waits for a parity seat and is chosen by what no game has covered; the client is the finish line; the two stopped takes of run2473 deleted.
 
 ## 1. Fidelity before divergence
 
@@ -23811,6 +23812,9 @@ at the merge.**
   lister of the 327 unanswered entries by handler, since three items have
   each picked a key group by hand.
 - **The seats' count is unmoved**, and is Ramon's.
+- *Amended by entry 196, the same night: the client's second seat is
+  P28's, the battery waits for a parity seat, the guard asks for a seat
+  only when one stands free, and the seats are five.*
 
 **§4. The leaves.**
 
@@ -23879,3 +23883,85 @@ at the merge.**
   parting on it), 5312a (two reach cases, now in F22's cell), 5336a (in
   F30's).
 - **No person has played the client since 2026-11-25.**
+
+## 196. Neon has ended and sound is the loop's, a fifth seat is the gate's, a battery is chosen by what no game has covered, and the client is the finish line (2026-12-18, Ramon)
+
+**Ramon's words, on the `steer` row from about 00:20 −05:00, while the
+pass's whole gate ran.** In his order: the two stopped takes of run2473 can
+be deleted; there is no more Neon; a lane is dedicated to the gates, "gate
+times and time waiting to run and anything else", and a fifth seat is good;
+throughput is gate-bound, so it is worth a lane; the client is the finish
+line right now; is there anywhere batteries can be made more concise; he
+will play, not today.
+
+**§1. Neon has ended, and sound is the loop's.**
+
+- Entry 193 §2 gave P27 and P28 to Neon and made
+  `crates/client/src/audio.rs` no lane's. P27 merged at entry 195 §1.
+  **P28 is item 5342**, on the client's second seat, with as much of the
+  sound reader's list as one landing reaches. Neon's four fix-afters in
+  the gate and the caches go to the gate lane.
+- Neon's worktree and its `neon/*` branches stand; nothing of them is
+  unmerged but notes. The pass wrote Neon an opener before the word and
+  it is void.
+
+**§2. A fifth seat, the gate lane (item 5343).**
+
+- **What the tranche measured**: a lane waited 42.9 of 53.0 minutes a
+  landing, 24.6 in its own gate. Gates held the one gate lock for about
+  255 of the tranche's 360 minutes. Two booking gates were cancelled
+  while queued.
+- **Why the loop never found what Neon and Astra did.** An item is booked
+  with the score it moves, and gate minutes move none: a lane that met a
+  slow gate parked it. Both lanes outside the loop that were pointed at
+  the gate found gains (a whole gate 29 → 23 minutes in November, 66 → 38
+  on 2026-12-15, a booking gate 71 → 28). The gains were the charter's.
+- **Ruled, on Ramon's word**: five seats. The fifth holds a standing
+  item whose count is a lane's wait a landing, 42.9 as found, and whose
+  scope is the whole wait: a gate's steps, the queue on the lock,
+  admission, the lane's own suite, and how many gates a landing takes.
+  It measures before it builds.
+- **Its fence is Neon's**: nothing changes what a gate proves without a
+  write-up for Ramon; a speed change inside `crates/sim` lands with a
+  differential test against the code it replaces; its branch is read
+  before it merges where it touches what a gate runs.
+- `tools/handover.py`'s `SEATS` is 5. `tools/brief.py` has no kind for
+  it: its brief is a structure item's with the charter written in, and a
+  kind of its own is the lane's to add.
+
+**§3. The battery waits for a parity seat, and the guard says so.**
+
+- Entry 195 §3 put the thirty-second on the client's second seat and
+  made the guard ask for a seat at two rows or fewer open. An hour later
+  that seat was P28's. **Ruled: the guard asks for a seat when the open
+  rows are fewer than the parity seats**, which is when one stands free.
+  Two rows on two seats leave none, and the battery takes the first a
+  landing frees. The pass had fitted the guard to its own seating; this
+  is the predicate the stopped row's note had intended. Seen red with
+  the parity seats put at three.
+
+**§4. A battery is chosen by what no game has covered.**
+
+- **Ramon's question**: can batteries be made more concise.
+- **What is on disk**: the last two batteries took sixteen games by the
+  row rule, the next residue class on the Huge map. Six parted as found
+  and ten came whole. A game whole on arrival confirms and finds
+  nothing. Cutting games short is not the lever: the six partings stood
+  at 3,415, 3,766, 5,785, 9,310, 11,513 and 23,583.
+- **Ruled**: the thirty-second opens on a lister of what the 256 games'
+  lobbies cover, by setting and by the functions their traces enter, and
+  takes the eight least covered; the row rule stands where the lister
+  shows no difference. **Not measured**: whether a directed battery
+  parts more often. Its line as found is the measure.
+
+**§5. The client is the finish line.**
+
+- Two of five seats are the client's. `Play:` reads 26 of 28 and the
+  fidelity inventory 4 verified of 37; a freed client seat takes the play
+  list's next open row, then a row of the inventory Astra does not hold.
+- **Ramon will play, not today.** Every play row so far was found by
+  reading.
+
+**§6. Done on his word.** The two stopped takes under
+`~/Library/Caches/attrition/gates/item-5256/` are deleted, 126 → 138 GB
+free; the item's logs stay.

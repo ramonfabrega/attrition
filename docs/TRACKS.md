@@ -157,7 +157,9 @@ checkable; then breadth — the other lobbies' start blocks, M on more
 lobbies, the census filler — as filler for an idle worker. The rules track
 is whole and stays whole: its floors run on every gate forever.
 
-**The workers** (entries 116, 126, 128 §4, 129 §1, 134 §2): three gating
+**The workers** (entries 116, 126, 128 §4, 129 §1, 134 §2, 196 §2): five
+seats since 2026-12-18, two on parity, two on the client and one on the
+gate itself, Ramon's word; three gating
 seats since 2026-11-14, on a day's budget of about fourteen points: since
 2026-11-15, with parity's four lines whole, one lane on render, one on the
 client's input, and the driver's builders on the chain's leaders line. At

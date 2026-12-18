@@ -24123,4 +24123,16 @@ The leaves are short. Row 57 is one unit's path, fifty steps' bytes
 against forty, on a line that agrees everywhere else for 23,759 of 24,001
 states. Row 111 is fourteen units of one player and one type, each
 holding an order the original's do not.
-Record: `docs/audit/2026-12-17-fable-pass-thirty-second.md`; entry 195.
+
+Ramon came onto the row while the gate ran, and four things changed in
+twenty minutes. Neon has ended, so the last sound row is the loop's. He
+asked why Neon found gate improvements where the loop had not, and the
+answer was in the loop's own rule: an item is booked with the score it
+moves, and gate minutes moved none, so every lane that met a slow gate
+parked it. The gate gets a fifth seat and a count. He asked whether
+batteries could be more concise: sixteen games by the row rule found six
+faults, so the next battery is chosen by what no game has covered. And
+the pass took back a predicate it had written an hour earlier, having
+fitted the seat guard to its own seating.
+Record: `docs/audit/2026-12-17-fable-pass-thirty-second.md`; entries 195
+and 196.

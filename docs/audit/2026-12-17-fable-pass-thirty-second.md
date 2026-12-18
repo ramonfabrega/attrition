@@ -26,15 +26,15 @@ outside both archives. The pass before it is
 - **Edge scroll is now a 2 px band, the original's, and hard to reach in
   a window the pointer leaves.** It was 14. I kept it by your direction of
   2026-12-17 (reproduce first). Say if you want 14 back before you play.
-- **A deletion for your word**: 12.9 GiB, two stopped takes of run2473
-  that item 5273 superseded. `rm -rf
-  ~/Library/Caches/attrition/gates/item-5256/run2473-take*`.
+- **Deleted on your word**: the two stopped takes of run2473, 12.9 GiB;
+  138 GB free.
 - **A recommendation**: when `Play:` is whole, the fidelity inventory's
   verified count becomes the client's score. It reads 4 of 37 today.
 - **Your game**: `git pull` in the root checkout, then `cargo run
   --release -p client -- --record ~/play-1221.rcx --play`.
-- **Neon**: clear it and paste `Read
-  ~/Library/Caches/attrition/handover/opener-neon-1222.md and follow it.`
+- **Your words after the gate started are entry 196**: Neon ended, a
+  fifth seat on the gate, the battery chosen by coverage. See the last
+  section.
 - **Stills**: https://cdn.ramonfabrega.com/attrition/pass-1221/ (seven,
   each identical to the last pass's).
 - **The tranche**: twenty landings in six hours, 90.26 USD at list, 4.51
@@ -107,7 +107,7 @@ The two share no field. The pass named no mechanism for either.
 |---|---|---|---|
 | 5339 the thirty-first's row 57 from 20,382 | rules, scoped; the first parity seat | row 57's first parting | what set unit 9219's path on 20,381 on each side, off run2526 |
 | 5340 the thirtieth's row 111 from 16,311 | rules, scoped; the second parity seat | row 111's first parting | what gave who 6's fourteen an order of type 26 on 16,310 in ours, off run2525 |
-| 5317 the thirty-second | rules, whole; the client's second seat | its line as found | declared on the twenty-ninth's recipe |
+| 5317 the thirty-second | rules, whole; the client's second seat (unseated since entry 196) | its line as found | declared on the twenty-ninth's recipe (a lister first, since entry 196) |
 | 5341 the original's keys, P21 from 76 of 403 | input, scoped; the client's first seat, `main.rs` | P21's K | a lister of the 327 unanswered entries by handler |
 
 ## Built
@@ -126,8 +126,7 @@ The two share no field. The pass named no mechanism for either.
 - `docs/RUNS.md`: run2525 and run2526.
 - This record; entry 195; the tracks' paragraph (the pass of
   2026-12-15's retired to its record); the journal's entry; the queue.
-- `~/Library/Caches/attrition/handover/opener-commander-1222.md` and
-  `opener-neon-1222.md`.
+- `~/Library/Caches/attrition/handover/opener-commander-1222.md`.
 
 ## Not done, and said
 
@@ -145,6 +144,34 @@ The two share no field. The pass named no mechanism for either.
 - **No still was read**; each is the pass before's to the byte.
 - **No person has played the client since 2026-11-25.**
 - **The Wine page fault of item 5288 was not chased**; no take met it.
+
+## After the commit: Ramon on the row (entry 196)
+
+Ramon came onto the row while the gate ran. A second commit carries his
+words and what they change, behind a booking gate:
+
+- **Neon has ended.** P28 is item 5342 on the client's second seat; the
+  opener the pass wrote Neon is void.
+- **Five seats, the fifth the gate lane** (item 5343): its count a lane's
+  wait a landing, 42.9 as found; it measures before it builds.
+- **The battery waits** for the first parity seat a landing frees, and
+  opens on a lister of what the 256 games cover. The seat guard asks for
+  a seat only when one stands free; the pass had fitted it to its own
+  seating an hour before.
+- **The two stopped takes are deleted.**
+- **The pass's whole gate**: `gate-pass-1221.log`, `gate exit 0` on
+  `cd4a0e992`, nine of nine steps, release 24.5 minutes, 274,588 fixture
+  requests and none missing; pushed. The six quarantined records were
+  deleted on its proof, 1.3 GiB.
+- **The corrected seat guard** was seen red with the parity seats put at
+  three (`pass-1221/seat-test2.log`); `tools/guard.sh` green after.
+- **The second commit's gate**: `gate-book-196.log`, a booking gate.
+
+| item | kind, mark | the score | first act |
+|---|---|---|---|
+| 5342 the group's voice, P28 | input, scoped; the client's second seat, `audio.rs` | `Play:` | the test, red on a garrisoned member beside one on the map |
+| 5343 the gate lane | structure, whole; the fifth seat | a lane's wait a landing, 42.9 as found | where the waiting minutes go, off the logs on disk |
+| 5317 the thirty-second | rules, whole; unseated, the first parity seat freed | its line as found | a lister of what the 256 games' lobbies cover |
 
 ## The gate
 

@@ -84,11 +84,12 @@ DRIVERS = {
 IDLE_WAIT_S = 180
 STOP_WAIT_S = 90
 
-# Twenty landings without a pass is a boundary (DECISIONS 126 §4); the four
-# seats (three lanes and the chain's builder, DECISIONS 129 §1) are what can
-# still be out when the count reaches it.
+# Twenty landings without a pass is a boundary (DECISIONS 126 §4); the
+# seats are what can still be out when the count reaches it: four (three
+# lanes and the chain's builder, DECISIONS 129 §1) until 2026-12-18, five
+# with the gate lane (Ramon, DECISIONS 196 §2).
 BACKSTOP = 20
-SEATS = 4
+SEATS = 5
 # The driver clears when its next turn would carry more than 400 k
 # (DECISIONS 131 §6). Its context grew 38 k an hour on 2026-11-15 and a
 # builder ran 24 to 104 minutes, so fifty thousand above the line is one
