@@ -3136,7 +3136,14 @@ fn a_building_s_hit_spills_onto_its_repairers_by_the_attacker_s_domain() {
             false,
             700,
         );
-        assert_eq!(sim.combat.hits[0].killed, health == 1);
+        // The outer blow's record, which follows the spill's (item 5346).
+        let outer = sim
+            .combat
+            .hits
+            .iter()
+            .find(|h| h.target == Obj::Building(b))
+            .expect("the blow on the building");
+        assert_eq!(outer.killed, health == 1);
         let spilt: Vec<_> = sim
             .combat
             .hits

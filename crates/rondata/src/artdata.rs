@@ -1418,6 +1418,53 @@ pub struct UnitArt {
     /// `GraphicPieces::draw_unit_shadow@008e8fa0` lays under the guy, its
     /// type a name of [`shadow_files`].
     pub shadow: [String; 3],
+    /// **`<BOUNDINGVOLUMES>`**, what a left click is scored against (item
+    /// 5345, `docs/CLIENT_INPUT.md` §60): its `<SPHERE>`s, then its
+    /// `<BOX>`es, in the order `GraphicPieces::init_bounding_volumes
+    /// @00904380` appends them to the piece's `BoundingVolumePacket`.
+    pub volumes: Vec<Volume>,
+}
+
+/// **One bounding volume of a unit's piece** (item 5345,
+/// `docs/CLIENT_INPUT.md` §60), its attributes as the XML writes them;
+/// `GraphicPieces::init_bounding_volumes@00904380` reads each with
+/// `get_attrib_num(…, -1)` and multiplies it by 3 (`lea (%eax,%eax,2)`,
+/// listing `90463f`–`904696`) before it converts it to a float. A missing
+/// attribute is −1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Volume {
+    /// `<SPHERE x y z rad>`: a centre offset from the figure and a radius.
+    Sphere { at: [i32; 3], rad: i32 },
+    /// `<BOX x y z x_width y_width z_width>`.
+    Box { at: [i32; 3], width: [i32; 3] },
+}
+
+/// The `<BOUNDINGVOLUMES>` of one `<UNIT>`: spheres first, then boxes.
+fn volumes(u: roxmltree::Node) -> Vec<Volume> {
+    let num = |n: roxmltree::Node, k: &str| -> i32 {
+        n.attribute(k)
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(-1)
+    };
+    let Some(bv) = u.children().find(|c| c.has_tag_name("BOUNDINGVOLUMES")) else {
+        return Vec::new();
+    };
+    let at = |n| [num(n, "x"), num(n, "y"), num(n, "z")];
+    let spheres = bv
+        .children()
+        .filter(|c| c.has_tag_name("SPHERE"))
+        .map(|n| Volume::Sphere {
+            at: at(n),
+            rad: num(n, "rad"),
+        });
+    let boxes = bv
+        .children()
+        .filter(|c| c.has_tag_name("BOX"))
+        .map(|n| Volume::Box {
+            at: at(n),
+            width: [num(n, "x_width"), num(n, "y_width"), num(n, "z_width")],
+        });
+    spheres.chain(boxes).collect()
 }
 
 /// `effects_graphics.xml`'s `<SHADOWS>`: each `<SHADOW>`'s `name` and
@@ -1489,6 +1536,7 @@ pub fn unit_art(install: &Install, graphs: &[String]) -> Vec<UnitArt> {
             pieces,
             shadow: ["shadowtype", "shadowwidth", "shadowheight"]
                 .map(|k| u.attribute(k).unwrap_or_default().trim().to_string()),
+            volumes: volumes(u),
         });
     }
     // A `<SCORCH>` is an entry too, on its own piece (item 4747): a burning
@@ -1522,6 +1570,7 @@ pub fn unit_art(install: &Install, graphs: &[String]) -> Vec<UnitArt> {
             pieces: vec![piece],
             shadow: ["shadowtype", "shadowwidth", "shadowheight"]
                 .map(|k| n.attribute(k).unwrap_or_default().trim().to_string()),
+            volumes: volumes(n),
         });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
@@ -3352,6 +3401,47 @@ mod tests {
     /// Item 3329: the Dutch caravan's `GRAPH` is `ArmedCaravan` and its
     /// art is `ARMEDCARAVAN-…`; the original plays it (run963's `1/14`,
     /// pieces 10 and 12682 on block 1765), so the piece table holds both.
+    /// **The click's volumes, off the install** (item 5345,
+    /// `docs/CLIENT_INPUT.md` §60.1): the machine gunner's entry carries one
+    /// sphere and nothing else; the counts of entries with spheres, with
+    /// boxes, and with both are pinned, so a parser that drops either kind
+    /// turns red.
+    #[test]
+    fn a_unit_entrys_bounding_volumes_are_read() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let art = unit_art(&inst, &[]);
+        let gunner = art
+            .iter()
+            .find(|e| e.name == "MACHINEGUN-DEFAULT-AGE0")
+            .expect("the gunner's entry");
+        assert_eq!(
+            gunner.volumes,
+            vec![Volume::Sphere {
+                at: [5, 0, 30],
+                rad: 55
+            }]
+        );
+        let has = |f: fn(&Volume) -> bool| art.iter().filter(|e| e.volumes.iter().any(f)).count();
+        let sphere = has(|v| matches!(v, Volume::Sphere { .. }));
+        let boxed = has(|v| matches!(v, Volume::Box { .. }));
+        let both = art
+            .iter()
+            .filter(|e| {
+                e.volumes.iter().any(|v| matches!(v, Volume::Sphere { .. }))
+                    && e.volumes.iter().any(|v| matches!(v, Volume::Box { .. }))
+            })
+            .count();
+        let none = art.iter().filter(|e| e.volumes.is_empty()).count();
+        assert_eq!((sphere, boxed, both, none, art.len()), UNIT_VOLUMES);
+    }
+
+    /// [`a_unit_entrys_bounding_volumes_are_read`]'s counts: entries with a
+    /// sphere, with a box, with both, with none, and all.
+    const UNIT_VOLUMES: (usize, usize, usize, usize, usize) = (767, 213, 0, 461, 1441);
+
     #[test]
     fn a_unit_piece_binds_by_graph_whatever_its_case() {
         let Some(inst) = crate::testenv::install() else {

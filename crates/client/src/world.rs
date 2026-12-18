@@ -140,6 +140,10 @@ pub struct World {
     /// Each piece's mesh, `None` where it resolves to nothing that decodes.
     meshes: BTreeMap<i32, Option<std::sync::Arc<Mesh>>>,
     unit_models: BTreeMap<i32, UnitModel>,
+    /// Each unit piece's `<BOUNDINGVOLUMES>` (item 5345,
+    /// `docs/CLIENT_INPUT.md` §60), what a left click is scored against;
+    /// the session's [`crate::input::Input::volumes`] is a copy.
+    pub volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
     /// Each unit piece's `<UNIT>` `texture=` (item 4099), where it names one.
     unit_textures: BTreeMap<i32, String>,
     /// The shadows' art (item 4182).
@@ -1145,6 +1149,7 @@ impl World {
             .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
             .collect();
         let mut unit_models = BTreeMap::new();
+        let mut volumes = BTreeMap::new();
         let mut unit_textures = BTreeMap::new();
         let shadow_files = rondata::artdata::shadow_files(&install);
         let mut shadow_art = ShadowArt {
@@ -1169,6 +1174,9 @@ impl World {
                 .zip(h.parse::<f32>().ok())
                 .map(|((k, w), h)| (w, h, k));
             for p in &e.pieces {
+                if !e.volumes.is_empty() {
+                    volumes.entry(*p).or_insert_with(|| e.volumes.clone());
+                }
                 if let Some(sh) = shadow {
                     shadow_art.units.entry(*p).or_insert(sh);
                 }
@@ -1427,6 +1435,7 @@ impl World {
             tribes,
             meshes: BTreeMap::new(),
             unit_models,
+            volumes: std::sync::Arc::new(volumes),
             unit_textures,
             shadow_art,
             scroll_art: crate::selection::ScrollArt::load(install.root()).ok(),
