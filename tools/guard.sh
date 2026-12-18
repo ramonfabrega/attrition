@@ -17,7 +17,12 @@ cd "$(dirname "$0")/.."
 # Standalone guards join the same budget as gates, with the reflex's own
 # reservation: 2 slots and 4 GiB (3 GiB measured), a 16 GiB ceiling for the debug rebuild an
 # edit can cost (DECISIONS 75 — the first cut reserved the whole host and a
-# lane's reflex waited behind every gate on the box). Gate admission supplies
+# lane's reflex waited behind every gate on the box). The 2 slots are its
+# draw, not an under-count of `CARGO_BUILD_JOBS=8` (item 5357, at host load 58
+# to 15): 1.33 cores on the wall's mean cold (160 CPU-s over 120 s, 3,704 MiB),
+# 1.13 warm, 1.00 and 1.07 after a `sim` and a `rondata` edit, never more than
+# three `rustc` at once. Eight jobs is a ceiling the debug chain does not
+# reach, so a lower one would buy no core. Gate admission supplies
 # the child-local marker to avoid acquiring a second lease while holding the
 # first. This is a cooperative marker, not a security boundary.
 export CARGO_BUILD_JOBS=8
