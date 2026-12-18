@@ -15192,7 +15192,8 @@ chosen row's settings are then counted as a Huge game's. **Seventeen rule lobbie
 
 **The eight, in the order chosen** (`THIRTY_SECOND_CHOSEN`; `THIRTY_SECOND_ROWS` is the same rows in row order).
 Every row holds two seats of its own, starts in the first age and ends in the seventh (`ENDING_TECHNOLOGY` 7), and
-plays at `STARTING_RESOURCES` 1.
+plays at `STARTING_RESOURCES` 1. **Amended by item 5350 (§184)**: rows 22 and 119 the recipe refuses;
+passed over, the lister takes 142 and 27 in their place.
 
 | pick | row | capture | what no Huge game holds (games at any size) |
 |---|---|---|---|
@@ -15924,12 +15925,51 @@ alone.
 `+0x20` answering 0 returns before `:1155`), so a struck non-Build-proper building spills onto nobody; ours spills for
 any surviving building target with combat columns. No capture on disk parts on it (parked 5346a).
 
-## 184. Reserved for the next item on the parity track
+## 184. Parity held out, thirty-second: declared, the lister's eight less the two the recipe refuses (item 5350)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Declared on the thirty-first's recipe** (§165): the Huge map (`MAP_SIZE` 5) with eight seats, the eighteenth's
+additions and teams (0, 1, 0, 1, 2, 3, 2, 3), to 24,000, the human fighting from round 1 (`WAR_FROM_START`) and the
+`ai off` toggle a pair. `held_thirty_second.rs` was generated from the thirty-first's declared file (`86033e800`)
+around §170's lister; the tables are the crate's own print (`RON_HELD_OUT_PRINT=32`). Row `k` is `run2527 + k`;
+`THIRTY_SECOND_WARS` is `None` until the mint.
+
+**Two of §170's eight are refused.** The first print named no human on row 22 (`slot 0 has no unit 0`) and row 119
+(`no clear Farm site near the capital`), the refusals residues 2 and 19 met at the small map (§26, §27): the lister
+counted lobbies and never asked the recipe. `REFUSED` records both with their prints, the declaration's test holds
+each refusal, and the lister passes over them as the row rule passes over residues 2 and 19. **Passed over, the
+lister keeps the other six in their order and takes 142 and 27 as its seventh and eighth**, the same rows a ninth
+and tenth pick would have named: `THIRTY_SECOND_CHOSEN` 160, 19, 14, 24, 159, 114, 142, 27, and the rows
+14, 19, 24, 27, 114, 142, 159, 160. Lost with row 119 are `STARTING_TOWN` 3 and map 22's first Huge game (row 24
+holds map 22 now). Row 160 (`REVEAL_MAP` 3) seated, so the one setting no game has held stays in. Every row holds
+two seats of its own and builds at 90 by 90.
+
+| row | capture | map | `DIFFICULTY` | start age | `STARTING_RESOURCES` |
+|---|---|---|---|---|---|
+| 14 | run1117, Old World | 6 | 0 | 0 | 1 |
+| 19 | run1122, Warring States | 15 | 0 | 0 | 1 |
+| 24 | run1127, British Isles | 22 | 0 | 0 | 1 |
+| 27 | run1146, Great Sahara | 7 | 3 | 8 | 7 |
+| 114 | run1525, Southwest Mesa | 10 | 2 | 0 | 1 |
+| 142 | run957, Great Sahara | 7 | 1 | 0 | 1 |
+| 159 | run998, East Indies | 18 | 1 | 0 | 1 |
+| 160 | the scratch capture of 2026-08-20, `REVEAL_MAP` 3 | 7 | 0 | 0 | 1 |
+
+**Seven of the eight start in the first age at resources 1**, the settings that parted least as found (§170).
+Row 27, a replacement, starts at `STARTING_TECHNOLOGY` 8 with resources 7, the settings that parted most.
+
+**The three seams that assumed one residue a battery**, each seen red on the old assumption first:
+
+- `a_battery_s_rows_are_the_row_rule_s`: red on the thirty-second (`[14, 19, 24, 27, …]` against residue 14's
+  `[14, 34, …, 154]`). A battery on `CHOSEN` is held to the lister's rows. Its rows still count as played, so the
+  Huge map's next by the rule passes over residues 14, 4 and 7, and the next is residue 9.
+- `tools/repin_held.py`: `REPLAYED` is keyed by row set and runs (`residue_rows(r)` for a residue battery), and
+  `entry_span` places a row by its index in that set. Red first on `battery_of(19, '2528')` → `None`, then on
+  row 160's place (`row // 20` = 8 of 8).
+- The thirty-first's `residue_17_s_eight…`: dropped. The lister's pin holds the rows, and it counts only the
+  batteries before the thirty-second (`before()`): counted with its own eight, it would read its choices as played.
+
+**Not established**: whether rows 22 and 119 refuse for the recipe's reasons or the start's. Both refusals are
+`building_rule`'s, and no take has asked the original.
 
 ## 185. Reserved for the next item on the parity track
 

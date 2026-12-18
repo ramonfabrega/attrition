@@ -20563,7 +20563,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 32] = [
+    const ORDINALS: [&str; 33] = [
         "first",
         "second",
         "third",
@@ -20596,6 +20596,7 @@ pub(crate) mod tests {
         "thirtieth",
         "thirty-first",
         "thirty-second",
+        "thirty-third",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20741,8 +20742,14 @@ pub(crate) mod tests {
     /// twenty-sixth (item 5241) residue 18, the twenty-seventh (item
     /// 5245) residue 6, the twenty-eighth (item 5256) residue 16, the
     /// twenty-ninth (item 5272) residue 1, the thirtieth (item 5288)
-    /// residue 11 and the thirty-first (item 5300) residue 17; past it the
-    /// Huge map's next is residue 14.
+    /// residue 11 and the thirty-first (item 5300) residue 17.
+    ///
+    /// **A battery the lister chose is held to the lister's rows instead**
+    /// ([`CHOSEN`]; item 5350, DECISIONS 196 §4): the thirty-second's eight
+    /// are no residue, and its lister's own test pins them. They still count
+    /// as played, so the rule's next at the Huge size passes over every
+    /// residue they touch: 14 (rows 14, 114), 4 (24) and 7 (27), and the
+    /// next is residue 9.
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20754,34 +20761,38 @@ pub(crate) mod tests {
                 "{}: its games are of one map size",
                 b.label
             );
+            let rows: Vec<usize> = keys.iter().map(|k| k.0).collect();
+            played.extend(keys);
+            if let Some((_, chosen)) = CHOSEN.iter().find(|(label, _)| *label == b.label) {
+                assert_eq!(rows, chosen.to_vec(), "{}: the lister's rows", b.label);
+                continue;
+            }
             let residue = match RESIDUE_ORDER.get(k) {
                 Some(r) => *r,
-                None => next_residue(&played, size)
+                None => next_residue(&played[..played.len() - 8], size)
                     .unwrap_or_else(|| panic!("{}: MAP_SIZE {size} is spent", b.label)),
             };
             let want: Vec<usize> = (0..8).map(|j| residue + 20 * j).collect();
-            let rows: Vec<usize> = keys.iter().map(|k| k.0).collect();
             assert_eq!(
                 rows, want,
                 "{}: residue {residue} at MAP_SIZE {size}",
                 b.label
             );
-            played.extend(keys);
         }
         assert_eq!(
             BATTERIES.len(),
-            31,
-            "the pins below are the thirty-second's; move them with it"
+            32,
+            "the pins below are the thirty-third's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
-            Some(14),
+            Some(9),
             "the Huge map: the eighteenth played residue 12, the nineteenth residue 0, the \
              twentieth residue 10, the twenty-first residue 5, the twenty-second residue 15, \
              the twenty-third residue 3, the twenty-fourth residue 13, the twenty-fifth \
              residue 8, the twenty-sixth residue 18, the twenty-seventh residue 6, the \
              twenty-eighth residue 16, the twenty-ninth residue 1, the thirtieth residue 11, \
-             the thirty-first residue 17"
+             the thirty-first residue 17, the thirty-second's chosen rows residues 14, 4 and 7"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -20809,6 +20820,14 @@ pub(crate) mod tests {
         let refused: Vec<usize> = (0..20).filter(|r| !sorted.contains(r)).collect();
         assert_eq!(refused, [2, 19]);
     }
+
+    /// **The batteries the lister chose**, each with its rows as the
+    /// lister's test pins them (item 5350): no residue names them, so
+    /// [`a_battery_s_rows_are_the_row_rule_s`] holds them here.
+    const CHOSEN: [(&str, &[usize]); 1] = [(
+        super::super::held_thirty_second::THIRTY_SECOND.label,
+        &super::super::held_thirty_second::THIRTY_SECOND_ROWS,
+    )];
 
     /// The rows whole in the newest battery at which the next is taken
     /// (`docs/LOOP.md`, "The lanes"; DECISIONS 151 §6, 153 §6, 155 §2).
@@ -25546,6 +25565,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_twenty_ninth::TWENTY_NINTH,
     &super::held_thirtieth::THIRTIETH,
     &super::held_thirty_first::THIRTY_FIRST,
+    &super::held_thirty_second::THIRTY_SECOND,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row
