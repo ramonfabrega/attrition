@@ -185,6 +185,56 @@ pub const TYPED_RESEARCH_ENTRIES: [usize; 40] = [
     349, 350,
 ];
 
+/// **The build page's keys** (item 5351, `docs/CLIENT_INPUT.md` §63): the
+/// entries `KeyMap::default_modes` puts in mode 1, `BUILD_OPTIONS`, which
+/// `KeyMap::lookup@007d4780` walks first while a citizen's page is open,
+/// each `(key, shift, option, param)` in enum order. Every one is for any
+/// selection (`default_types` −1). A building's entry (option 0 or 1, a
+/// building `TypeIndex`) arms the placement of `get_key_type`'s answer,
+/// [`built_as`]; `_NEXT` (B) and `_BACK` (shift B) turn the page, as the
+/// page's own buttons do ([`turn`]). A key no row binds falls to mode 0.
+pub const PAGE_KEYS: [(char, bool, i32, i32); 25] = [
+    ('a', false, OPTION_BUILD_MILITARY, 521),
+    ('f', false, OPTION_BUILD, 417),
+    ('g', false, OPTION_BUILD, 423),
+    ('m', false, OPTION_BUILD, 419),
+    ('h', false, OPTION_BUILD, 425),
+    ('u', false, OPTION_BUILD, 420),
+    ('w', false, OPTION_BUILD, 418),
+    ('j', false, OPTION_BUILD, 424),
+    ('z', false, OPTION_BUILD, 421),
+    ('q', false, OPTION_BUILD, 426),
+    ('n', false, OPTION_BUILD, 436),
+    ('k', false, OPTION_BUILD_MILITARY, 427),
+    ('s', false, OPTION_BUILD_MILITARY, 428),
+    ('o', false, OPTION_BUILD_MILITARY, 430),
+    ('c', false, OPTION_BUILD, 414),
+    ('e', false, OPTION_BUILD, 437),
+    ('l', false, OPTION_BUILD, 435),
+    ('r', false, OPTION_BUILD_MILITARY, 443),
+    ('t', false, OPTION_BUILD_MILITARY, 439),
+    ('i', false, OPTION_BUILD_MILITARY, 447),
+    ('d', false, OPTION_BUILD_MILITARY, 432),
+    ('x', false, OPTION_BUILD_MILITARY, 520),
+    ('[', false, OPTION_BUILD, 438),
+    ('b', false, OPTION_NEXT, -1),
+    ('b', true, OPTION_BACK, -1),
+];
+
+/// **The page keys of the standard panel** (item 5351, §63): mode-0
+/// entries for a selection holding a citizen (`default_types` 50, which
+/// `lookup` counts as `COUNT_PEASANTS` for options 0 to 3), each `(key,
+/// shift, ctrl, option)` with no type, so `Options::exec`'s cases 0 to 2
+/// open that page: Y and shift B the military page, W and ctrl B the
+/// wonders'. B itself (387, the economic page) is ours' Barracks
+/// ([`BUILD_KEYS`]), and V (392, `OPTION_REPAIR`) is not built.
+pub const PAGE_OPENERS: [(char, bool, bool, i32); 4] = [
+    ('y', false, false, OPTION_BUILD_MILITARY),
+    ('b', true, false, OPTION_BUILD_MILITARY),
+    ('w', false, false, OPTION_BUILD_WONDER),
+    ('b', false, true, OPTION_BUILD_WONDER),
+];
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -223,8 +273,8 @@ pub fn typed_rows() -> Vec<(usize, char, bool, i32, i32, i32)> {
 /// type is a unit type that `is(param, 0)` (the unit type's vslot `+0x60`,
 /// `ObjectTypeData::is@0065f7d0`), else −1. A technology (`0x220..=0x274`)
 /// under `OPTION_RESEARCH` is [`researched_as`]. Anything else is the
-/// param. Not built: the building arm (`current_upgrade` of a building
-/// type), which only `OPTION_BUILD`'s entries reach.
+/// param. A building type (`0x19e..0x21f`), under any option and first,
+/// is [`built_as`] (item 5351, §63).
 pub fn key_type(
     sim: Option<&sim::Sim>,
     who: usize,
@@ -236,6 +286,10 @@ pub fn key_type(
     let unit = |ti: i32| (BASE_UNITTYPES..BASE_BUILDTYPES).contains(&ti);
     if param < 0 {
         return param;
+    }
+    // The first arm: a building type, under any option (item 5351).
+    if (BASE_BUILDTYPES..0x21f).contains(&param) {
+        return built_as(sim, who, param);
     }
     if unit(param) {
         return match option {
@@ -355,6 +409,37 @@ pub fn researched_as(sim: Option<&sim::Sim>, who: usize, ti: i32) -> i32 {
             ti
         }
     }
+}
+
+/// **The building a build key places** (item 5351, `docs/CLIENT_INPUT.md`
+/// §63): `LeaderData::get_key_type@006d6ac0`'s first arm, a building type
+/// (`TypeData::is_build_type`, vslot `+0x14`: `0x19d < t < 0x21f`) under
+/// any option, `current_upgrade(param)` of the console's leader, with no
+/// graft. Any other type, and a game with no sim or no tree for the type,
+/// is the param.
+pub fn built_as(sim: Option<&sim::Sim>, who: usize, ti: i32) -> i32 {
+    use rondata::load::BASE_BUILDTYPES;
+    if !(BASE_BUILDTYPES..0x21f).contains(&ti) {
+        return ti;
+    }
+    let Some(sim) = sim else {
+        return ti;
+    };
+    let types = &sim.tables.build_types;
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let resolved = (|| {
+        let p = sim.tech.get(who)?;
+        let t = types
+            .get(usize::try_from(ti - BASE_BUILDTYPES).ok()?)?
+            .tree?;
+        if t >= tree.types.len() {
+            return None;
+        }
+        let up = tree.current_upgrade(setup, p, t);
+        let b = types.iter().position(|b| b.tree == Some(up))?;
+        Some(b as i32 + BASE_BUILDTYPES)
+    })();
+    resolved.unwrap_or(ti)
 }
 
 /// **The unit a train key queues** (item 5341, `docs/CLIENT_INPUT.md`
@@ -4012,6 +4097,47 @@ impl Input {
         })
     }
 
+    /// **The build page's entry a key reaches** (item 5351, §63), `(option,
+    /// param)`: with a page open on a unit selection, the first
+    /// [`PAGE_KEYS`] row on the whole key (shift as typed, no ctrl or alt).
+    /// `None` with the page shut, a building selection, or no row: the key
+    /// is mode 0's. The window asks it before the building cycles, whose
+    /// keys are the page's buildings in mode 1 (§41.1).
+    pub fn page_key(&self, k: char) -> Option<(i32, i32)> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if self.page.is_none() || self.building || self.selection.is_empty() || ctrl || alt {
+            return None;
+        }
+        let shift = shift || k.is_ascii_uppercase();
+        let k = k.to_ascii_lowercase();
+        PAGE_KEYS
+            .iter()
+            .find(|r| r.0 == k && r.1 == shift)
+            .map(|r| (r.2, r.3))
+    }
+
+    /// **The page a mode-0 key opens** (item 5351, §63): a [`PAGE_OPENERS`]
+    /// row on the whole key, for a unit selection holding one of the slot's
+    /// citizens (`lookup`'s `COUNT_PEASANTS` on type 50; any unit selection
+    /// with no sim, as [`Input::may_place`]), the option `Options::exec`'s
+    /// cases 1 and 2 open. No earlier mode-0 entry on these four keys is
+    /// one a citizen selection passes (the keys test reads the tables).
+    fn page_opener(&self, k: char, sim: Option<&sim::Sim>) -> Option<i32> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if self.building || alt {
+            return None;
+        }
+        let shift = shift || k.is_ascii_uppercase();
+        let k = k.to_ascii_lowercase();
+        let &(.., option) = PAGE_OPENERS
+            .iter()
+            .find(|r| r.0 == k && r.1 == shift && r.2 == ctrl)?;
+        if sim.is_some_and(|sim| self.citizen(sim).is_none()) {
+            return None;
+        }
+        Some(option)
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()
@@ -4662,6 +4788,34 @@ impl Input {
                     let cmd = Command::QueueUp { unit, num: 1 };
                     Some((frame, play, vec![self.group(view.scene), cmd]))
                 } else {
+                    // The build page's keys and the page openers (item
+                    // 5351, §63): `lookup` walks mode 1 first while a page
+                    // is open, then mode 0.
+                    if let Some((option, param)) = self.page_key(k) {
+                        if option == OPTION_NEXT || option == OPTION_BACK {
+                            self.page = turn(option, self.page, view.sim.map_or(3, pages_of));
+                            return None;
+                        }
+                        // `get_key_type`'s object, then `Options::exec`'s
+                        // arm of 0 to 2 with a type: the placement.
+                        let panel: Vec<Button> = Vec::new();
+                        let ty = key_type(view.sim, play as usize, option, param, &panel);
+                        if self.may_place(ty, view.sim) {
+                            self.garrisoning = false;
+                            self.picking = None;
+                            self.placing = Some(ty);
+                        }
+                        return None;
+                    }
+                    if let Some(option) = self.page_opener(k, view.sim) {
+                        let n = view.sim.map_or(3, pages_of);
+                        self.page = turn(option, self.page, n);
+                        return None;
+                    }
+                    let Mods { ctrl, alt, .. } = self.mods;
+                    if ctrl || alt {
+                        return None;
+                    }
                     let &(_, ty) = BUILD_KEYS.iter().find(|(c, _)| *c == k)?;
                     if !self.may_place(ty, view.sim) {
                         return None;
@@ -8696,6 +8850,195 @@ pub(crate) mod tests {
         assert_eq!(press(&[420, 427], 'a', false), q(615));
         assert_eq!(press(&[427, 420], 'a', false), q(615));
         assert_eq!(press(&[423, 427], 'a', false), q(170));
+    }
+
+    /// **The build page's keys arm the placement** (item 5351,
+    /// `docs/CLIENT_INPUT.md` §63), with no sim: on a unit selection with
+    /// a page open (`BUILD_OPTIONS`, mode 1), each [`PAGE_KEYS`] building
+    /// row arms its param; B turns the page forward and shift B back. With
+    /// the page shut, Y and shift B open the military page and W and ctrl
+    /// B the wonders'; F and B stay ours ([`BUILD_KEYS`]).
+    #[test]
+    fn the_original_s_build_keys_arm_the_page_s_placement() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let v = view(&c, &scene, &terrain);
+        // A press on one of slot 0's units, with the panel on `page`;
+        // what it arms and the page it leaves.
+        let press = |page: Option<i32>, k: char, shift: bool, ctrl: bool| {
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who: 0, o: 7 }];
+            input.page = page;
+            input.mods.shift = shift;
+            input.mods.ctrl = ctrl;
+            let k = if shift { k.to_ascii_uppercase() } else { k };
+            assert_eq!(input.event(6718, Event::Key(k), &v), None, "{k} mints");
+            (input.placing, input.page)
+        };
+        // Red first: Z on the economic page is the Oil Well's entry (202).
+        assert_eq!(
+            press(Some(0), 'z', false, false),
+            (Some(421), Some(0)),
+            "Z, the Oil Well"
+        );
+        for (k, shift, option, param) in PAGE_KEYS {
+            if option == OPTION_NEXT || option == OPTION_BACK {
+                continue;
+            }
+            for page in 0..3 {
+                assert_eq!(
+                    press(Some(page), k, shift, false),
+                    (Some(param), Some(page)),
+                    "{k} on page {page}"
+                );
+            }
+        }
+        // The page's own two: forward and back, with the wrap.
+        assert_eq!(
+            press(Some(0), 'b', false, false),
+            (None, Some(1)),
+            "B, _NEXT"
+        );
+        assert_eq!(
+            press(Some(2), 'b', false, false),
+            (None, Some(0)),
+            "B wraps"
+        );
+        assert_eq!(
+            press(Some(0), 'b', true, false),
+            (None, Some(2)),
+            "shift B, _BACK"
+        );
+        // Mode 0: the openers; B and F ours.
+        assert_eq!(
+            press(None, 'y', false, false),
+            (None, Some(1)),
+            "Y, military"
+        );
+        assert_eq!(
+            press(None, 'b', true, false),
+            (None, Some(1)),
+            "shift B, military"
+        );
+        assert_eq!(
+            press(None, 'w', false, false),
+            (None, Some(2)),
+            "W, wonders"
+        );
+        assert_eq!(
+            press(None, 'b', false, true),
+            (None, Some(2)),
+            "ctrl B, wonders"
+        );
+        assert_eq!(
+            press(None, 'b', false, false),
+            (Some(427), None),
+            "B is ours"
+        );
+        assert_eq!(
+            press(None, 'f', false, false),
+            (Some(417), None),
+            "F is ours"
+        );
+        // A page key with the page shut is mode 0's: K is no Barracks.
+        assert_eq!(press(None, 'k', false, false), (None, None), "K shut");
+        // Ctrl or alt reach no page key: the whole key is matched.
+        assert_eq!(press(Some(0), 'k', false, true), (None, Some(0)), "ctrl K");
+    }
+
+    /// **A build key places `get_key_type`'s answer** (item 5351,
+    /// `docs/CLIENT_INPUT.md` §63), on the script's lobby with the game's
+    /// sim and the install's roster, through the window's key path: slot
+    /// 0's citizen selected, the page open, each [`PAGE_KEYS`] building
+    /// row arms `current_upgrade(param)` where the page offers it clear,
+    /// and nothing where it does not; the openers need a citizen.
+    #[test]
+    fn a_build_key_places_get_key_type_s_answer() {
+        let Ok(mut runner) = lobby() else {
+            println!("skipping: no lobby");
+            return;
+        };
+        let Some(roster) = install_roster() else {
+            println!("skipping: no roster");
+            return;
+        };
+        let roster = std::sync::Arc::new(roster);
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let citizen = {
+            let sim = runner.sim();
+            let u = sim
+                .units
+                .iter()
+                .find(|u| {
+                    u.alive()
+                        && u.owner == 0
+                        && u.ty.is_some_and(|t| CITIZENS.contains(&(t as i32 + 50)))
+                })
+                .expect("slot 0 has a citizen");
+            ObjId { who: 0, o: u.index }
+        };
+        let soldier = ObjId { who: 0, o: 0x7fff };
+        let press = |sim: &sim::Sim, sel: ObjId, page: Option<i32>, k: char| {
+            let mut v = view(&c, &scene, &terrain);
+            v.sim = Some(sim);
+            let mut input = Input::new(0);
+            input.roster = roster.clone();
+            input.selection = vec![sel];
+            input.page = page;
+            assert_eq!(input.event(6718, Event::Key(k), &v), None);
+            (input.placing, input.page)
+        };
+        let builds: Vec<(char, i32)> = PAGE_KEYS
+            .iter()
+            .filter(|r| r.3 >= 0)
+            .map(|r| (r.0, r.3))
+            .collect();
+        let arms = |sim: &sim::Sim| -> Vec<(char, i32, Option<i32>)> {
+            builds
+                .iter()
+                .map(|&(k, p)| (k, p, press(sim, citizen, Some(0), k).0))
+                .collect()
+        };
+        let sim = runner.sim();
+        // At the start: the five the page offers clear arm their param;
+        // the rest, greyed or not offered, arm nothing.
+        let clear = [521, 417, 418, 436, 435];
+        let want: Vec<_> = builds
+            .iter()
+            .map(|&(k, p)| (k, p, clear.contains(&p).then_some(p)))
+            .collect();
+        assert_eq!(arms(sim), want, "the start");
+        // The openers: a citizen's selection opens, another's does not.
+        assert_eq!(press(sim, citizen, None, 'y'), (None, Some(1)));
+        assert_eq!(press(sim, soldier, None, 'y'), (None, None));
+        assert_eq!(press(sim, citizen, Some(1), 'b'), (None, Some(2)));
+        // Every technology had, in the last age: each line at its newest
+        // (`current_upgrade`), the City greyed by the city limit.
+        let sim = runner.sim_mut_for_a_test();
+        sim.tech[0].ages = 9;
+        for t in 0..sim.tech[0].tech.len() {
+            sim.tech[0].tech[t] = true;
+        }
+        let newest = [
+            (521, 525),
+            (428, 429),
+            (430, 431),
+            (443, 446),
+            (439, 442),
+            (432, 434),
+        ];
+        let want: Vec<_> = builds
+            .iter()
+            .map(|&(k, p)| {
+                let up = newest.iter().find(|n| n.0 == p).map_or(p, |n| n.1);
+                (k, p, (p != 414).then_some(up))
+            })
+            .collect();
+        assert!(sim.at_city_limit(0), "the limit greys the City");
+        assert_eq!(arms(sim), want, "every technology");
     }
 
     /// **A research key queues `get_key_type`'s answer** (item 5347,

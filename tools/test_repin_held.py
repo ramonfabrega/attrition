@@ -245,6 +245,15 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(17, '2517'), 'SCORES_THIRTEENTH')
         self.assertEqual(rh.battery_of(11, '2509'), 'SCORES_TWELFTH')
         self.assertEqual(rh.FILES[rh.battery_of(17, '2509')].name, 'held_thirty_first.rs')
+        # The thirty-second is the lister's eight, no residue (item 5350): keyed by its row set
+        # and its runs. Row 19 has no residue table; rows 14 and 114 are also the fourteenth's.
+        self.assertEqual(rh.battery_of(19, '2528'), 'THIRTY_SECOND_SCORES')
+        self.assertEqual(rh.battery_of(160, '2534'), 'THIRTY_SECOND_SCORES')
+        self.assertEqual(rh.battery_of(14, '2527'), 'THIRTY_SECOND_SCORES')
+        self.assertEqual(rh.battery_of(14, '2535'), 'SCORES_FOURTEENTH')
+        self.assertEqual(rh.battery_of(34, '2527'), 'SCORES_FOURTEENTH')
+        self.assertEqual(rh.battery_of(19, '2509'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(142, '2532')].name, 'held_thirty_second.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
@@ -269,14 +278,15 @@ class RepinHeld(unittest.TestCase):
     def test_the_real_table_parses(self):
         seen = 0
         untaken = []
-        tables = list(rh.BATTERIES.items()) + [(r, c) for c, (r, _) in rh.REPLAYED.items()]
-        for residue, const in tables:
+        tables = [(rh.residue_rows(r), c) for r, c in rh.BATTERIES.items()] + [
+            (rows, c) for c, (rows, _) in rh.REPLAYED.items()]
+        for rows, const in tables:
             text = rh.FILES.get(const, rh.HELD).read_text()
             if f'const {const}:' not in text:
                 continue
-            for k in range(8):
+            for row in rows:
                 try:
-                    start, end, named = rh.entry_span(text, residue + 20 * k, const)
+                    start, end, named = rh.entry_span(text, row, const)
                 except ValueError as e:
                     # A battery declared and not all taken holds a bare `None,` for a row no
                     # take has scored, under no comment (the tenth's six, 2026-12-01); one
@@ -289,13 +299,13 @@ class RepinHeld(unittest.TestCase):
                         self.assertIn(f'no `{const}` table', str(e))
                     else:
                         self.assertIn('names no row', str(e))
-                    untaken.append((const, residue + 20 * k))
+                    untaken.append((const, row))
                     continue
                 self.assertEqual(named, const)
                 # A declared row no take has scored: `None,`, under its run comment
                 # (item 5212's declaration, the twenty-third's eight).
                 if text[start:end].lstrip().startswith('None,'):
-                    untaken.append((const, residue + 20 * k))
+                    untaken.append((const, row))
                     continue
                 a, b = rh.moved_span(text, start, end)
                 got = rh.read_moved(text[a:b])

@@ -3141,7 +3141,14 @@ class LaneClock(unittest.TestCase):
     the host, which would stall the booking gate and the other lanes; and a
     red beside load is printed and left to the booking gate, which measures
     the merged tree alone. Red first: the release step ran it, nothing came
-    after, and the red was the lane's own."""
+    after, and the red was the lane's own.
+
+    Item 5348: a lane's attempt waits for a quiet host as the booking gate's
+    first attempt does (30 s, `RON_CLOCK_BOOKING_PROBE=1`), not the 600 s of
+    a hand run. Its red is left to the booking gate either way, so the ten
+    minutes bought no verdict: item 5344's lane gate waited all 600 s beside
+    load 41, read red again and left it (`gates/item-5344/gate-2.log`). Red
+    first: the lane passed `0`."""
 
     def test_a_lane_that_touches_the_client_runs_the_clock_after_its_release_step(self):
         for isolated in (True, False):
@@ -3156,7 +3163,7 @@ class LaneClock(unittest.TestCase):
                     self.assertIn(gate.CLOCK_TEST, skips_of(release_of(calls)))
                     self.assertEqual(calls[-1], gate.clock_command())
                     self.assertFalse(seen[-1][1].get('drain'))
-                    self.assertEqual(seen[-1][1]['env']['RON_CLOCK_BOOKING_PROBE'], '0')
+                    self.assertEqual(seen[-1][1]['env']['RON_CLOCK_BOOKING_PROBE'], '1')
                     self.assertIn('Clock: green beside load\n', out)
                     self.assertIn(f'Gate steps: {len(names)} of {len(names)} ran', out)
                     self.assertTrue(next(l for l in out.splitlines() if l.startswith('Gate steps:'))
@@ -3172,6 +3179,8 @@ class LaneClock(unittest.TestCase):
         # One attempt, and it never drains the host from a lane.
         self.assertEqual(len(clocks), 1)
         self.assertFalse(clocks[0][1].get('drain'))
+        # The booking probe's short wait: a lane's red has the booking gate's measure as its remedy.
+        self.assertEqual(clocks[0][1]['env']['RON_CLOCK_BOOKING_PROBE'], '1')
         self.assertIn('Clock: red beside load (exit 101) — left to the booking gate, which measures it alone',
                       out)
         self.assertNotIn('drained lease', out)
@@ -3529,16 +3538,16 @@ class Tier1Gate(unittest.TestCase):
         self.assertEqual(gate.tier1_unclassified(), [])
         closed = {p.split('::')[1] for p in gate.TIER1_CLOSED_HELD_OUT_PREFIXES}
         self.assertEqual(closed & set(gate.TIER1_KEPT_HELD_OUT_MODULES), set())
-        # A module on neither list is named: the thirty-second's, the day it is declared
-        # (the thirty-first's is kept since item 5300's declaration).
+        # A module on neither list is named: the thirty-third's, the day it is declared
+        # (the thirty-second's is kept since item 5350's declaration).
         with tempfile.TemporaryDirectory() as tmp:
             diff = Path(tmp) / 'crates/rondata/src/diff'
             diff.mkdir(parents=True)
-            (diff / 'held_thirty_second.rs').write_text(
-                'fn the_thirty_second_held_out_games_score_as_pinned_row_14() {}\n')
+            (diff / 'held_thirty_third.rs').write_text(
+                'fn the_thirty_third_held_out_games_score_as_pinned_row_9() {}\n')
             (diff / 'held_twentieth.rs').write_text(
                 'fn the_twentieth_held_out_games_score_as_pinned_row_4() {}\n')
-            self.assertEqual(gate.tier1_unclassified(tmp), ['held_thirty_second'])
+            self.assertEqual(gate.tier1_unclassified(tmp), ['held_thirty_third'])
 
     def test_every_core_anchor_names_a_test_in_source(self):
         declared = gate.held_out_score_tests_in_source()

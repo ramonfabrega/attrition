@@ -33,6 +33,8 @@ fn gamelog_dir() -> PathBuf {
 const QUIET_WITHIN: Duration = Duration::from_secs(600);
 /// The booking probe has an exclusive remeasurement available. Give a
 /// short burst time to finish before making new jobs wait for that lease.
+/// A lane gate's attempt sets it too (item 5348): its red is left to the
+/// booking gate, which measures the merged tree alone.
 const BOOKING_QUIET_WITHIN: Duration = Duration::from_secs(30);
 /// The load average is a one-minute mean; five seconds between reads is
 /// fine-grained against it.

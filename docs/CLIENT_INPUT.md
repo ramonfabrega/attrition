@@ -6552,7 +6552,7 @@ Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selecti
   name the lister prints.
 - **One reading**: `exec_keymap`'s hand-off through `get_key_type`, the shared queue-up arm, and the train branch.
   The tree functions `trained_as` calls are the sim's, and the sim's diffs hold them.
-- **Not established**: ~~the research branches~~ (built, §61) and the build branch (58.2). Whether `n` 5 is reached from a key at
+- **Not established**: ~~the research branches~~ (built, §61) and ~~the build branch (58.2)~~ (built, §63). Whether `n` 5 is reached from a key at
   all. A train key on a selection that holds two buildings of one key's types is ours' first row in enum order,
   which is the reading of `lookup` and is not driven.
 - **Not played**: no capture presses a train key.
@@ -6840,8 +6840,8 @@ uses as numbers (`NUM_ITEMTYPES` 1, `WEALTH` 2, from `enums/TypeIndex.txt`). Wit
 - **One reading**: the four tech arms and the panel walk (61.2), with the listing for the epoch arm's registers.
   The sim's `has_tech`, `type_avail`, `is` and `is_ultimate_preq` are the twins the sim's diffs hold.
 - **Not established**: `issue_queue_up`'s own refusals, `can_pay_cost` (`+0x84`) and `researching`, are not
-  modelled on the client for any key (parked 5347a). The building arm of `get_key_type` (`current_upgrade` of a
-  building type) is not built; only `OPTION_BUILD`'s entries reach it.
+  modelled on the client for any key (parked 5347a). ~~The building arm of `get_key_type` (`current_upgrade` of a
+  building type) is not built; only `OPTION_BUILD`'s entries reach it.~~ Built, §63.
 - **Not played**: no capture presses a research key.
 
 ## 62. Which object a left click picks: boxes and buildings (item 5349, `docs/CLIENT_FIDELITY.md` F05)
@@ -6943,12 +6943,93 @@ Not established:
 - that an unfinished building really cannot be clicked except within its construction box, which a capture could
   show in a minute.
 
-## 63. Reserved for the next item on the client track
+## 63. The build keys: the page's entries and `get_key_type`'s building arm (item 5351, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The 23 building entries of the citizen's build page, its two turns, and four of the six keys that open it, built
+and wired through the window's key path. **P21 moves 144 → 173 of 403** (`ORIGINAL_KEYS` re-pinned); the lister's
+groups are −1 114, spell 13, stance 6, form 6, buy 4, with 230 in all (`UNANSWERED`). **`crates/sim` is not
+touched.**
+
+### 63.1 The modes, read off the executable
+
+`play::keys::default_modes` (new) reads `KeyMap::default_modes` from the install as `default_tables` reads the
+others. Mode 1 is `BUILD_OPTIONS`, the citizen's page. It holds exactly entries 194 to 219: the 23 bound
+`KEYMAP_OPTION_BUILD_*` (209 is unbound), `_NEXT` on B and `_BACK` on shift B. Every one is `default_types` −1. Six
+mode-0 entries open the page for a selection holding a citizen (`default_types` 50, which `KeyMap::lookup@007d4780`
+counts as `COUNT_PEASANTS` for options 0 to 3): 387 B the economic page, 388 Y and 389 shift B the military, 390 W and
+391 ctrl B the wonders', 392 V `OPTION_REPAIR`. `lookup` walks the panel's mode first and mode 0 after (§41.1), so
+with the page open K is the Barracks and never the Barracks' cycle.
+
+### 63.2 The arms, read
+
+- **`LeaderData::get_key_type@006d6ac0`'s first arm**: a type whose vslot `+0x14` (`TypeData::is_build_type`, which
+  the decompile compares the slot against; `0x19d < t < 0x21f`) holds answers `current_upgrade(this, param)`, under
+  any option and with no graft. It comes before the unit and tech arms of §58.2 and §61.2.
+- **`Options::exec@007188c0`'s cases 0 to 2 with a type** (`0071ae5b..0071b26f`): the group must have a leader and
+  a citizen (`COUNT_PEASANTS`), and a scenario's wonder is refused. Then `preq[1]` must not be disabled,
+  `type_avail > 3`, the type not masked obsolete (`+0x6cf4`) nor obsoleted by its `+0x4c` tech. Under the city
+  limit a city is refused with `S_CITY_LIMIT_REACHED`, and without the cost (vslot `+0x84`) `warn_resources`. Else
+  `drop_type` is the object and `selecting_spot` 1: the placement is armed. With no type the case opens its page
+  (`set_mode(BUILD_OPTIONS, option)`, §32.7).
+
+### 63.3 What is built
+
+- **`input::PAGE_KEYS`**: the 25 mode-1 rows `(key, shift, option, param)` in enum order, and
+  **`input::PAGE_OPENERS`**: the four openers `(key, shift, ctrl, option)`. Their entries are
+  `play::keys::PAGE_KEY_ENTRIES` and `PAGE_OPENER_ENTRIES`. The keys test checks each against the install: key,
+  kind, mode, option and param. It also checks that no earlier mode-0 entry on an opener's key is one a citizen's
+  selection passes.
+- **`Input::page_key`**: with a page open on a unit selection, the row on the whole key (shift as typed, no ctrl or
+  alt). A building row arms `key_type`'s answer where `may_place` admits it, the same test a page button's press
+  takes (`Event::Place`). `_NEXT` and `_BACK` turn the page through `turn`. `Input::page_opener`: a mode-0 opener
+  on a selection holding the slot's citizen (any unit selection with no sim) opens its page.
+- **`input::built_as`**: the building arm, `current_upgrade` of the leader's tree through
+  `build_types[ti − 0x19e].tree` and back. `input::key_type` takes it first for any building param.
+- **`main.rs`**: the building cycles yield to `page_key`, so C, L, N, K, S, O, D, I, X, U and `[` are the page's
+  while it is open. `play::keys::virtual_key` maps `[` to `VK_OEM_4` (`0xdb`).
+
+### 63.4 The tests, and their red
+
+- `input::tests::the_original_s_build_keys_arm_the_page_s_placement` (no sim): each building row arms its param on
+  every page (red first, before the wiring: Z on page 0, `left: (None, Some(0))`). B turns 0 → 1 and wraps 2 → 0,
+  shift B turns 0 → 2. With the page shut, Y and shift B open 1 and W and ctrl B open 2. B and F still arm 427 and
+  417 (ours), and K arms nothing. Ctrl K on the page answers nothing.
+- `input::tests::a_build_key_places_get_key_type_s_answer` (the script's lobby, the sim, the install's roster),
+  slot 0's citizen selected:
+  - At the start the five the page offers clear arm their param (A 521, F 417, W 418, N 436, L 435), and the rest
+    arm nothing.
+  - Y opens the military page for the citizen and nothing for another unit.
+  - With every technology had and `ages` 9, each line arms its newest: A 521 → 525, S 428 → 429, O 430 → 431,
+    R 443 → 446, T 439 → 442, D 432 → 434, the rest their param. C arms nothing, because the city limit greys the
+    City.
+- The keys test counts the 29: `keys: 173 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | no page walk (before the wiring) | Z on page 0: `left: (None, Some(0))`, `right: (Some(421), Some(0))` |
+| 2 | `built_as` without `current_upgrade` | `every technology`: `left: [('a', 521, Some(521)), …`, `right: [('a', 521, Some(525)), …` |
+| 3 | the opener without its citizen | Y on another unit: `left: (None, Some(1))`, `right: (None, None)` |
+| 4 | `[` as its ASCII code | `entry 217: the client answers 0x5b, the original binds 0xdb` |
+
+### 63.5 Ours, not the original's
+
+- **B on a citizen with the page shut is ours, the Barracks** (`BUILD_KEYS`), and so is F (the original's
+  `_FORWARD`, 156, for units). The original's B there is 387, the economic page, and it stays unanswered.
+  With the page open, B is the original's `_NEXT`. Ctrl and alt now reach no ours' build key, because ctrl B is
+  the original's wonders page.
+- A key's placement is admitted by `may_place`, the page's own test (the page offers the type, clear). That is not
+  `exec`'s list of 63.2. Every answer the lobby test reaches is a button of the page, and the cost test
+  (`+0x84`, `warn_resources`) is not modelled for a key or a button (as parked 5347a for `issue_queue_up`).
+- `OPTION_REPAIR` (392, V on a citizen) is not built.
+
+### 63.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 29 entries' keys, kinds, modes, options and params (the keys test).
+- **One reading**: `get_key_type`'s building arm, `exec`'s build arm, and `lookup`'s mode walk. The sim's
+  `current_upgrade` is the twin the sim's diffs hold.
+- **Not established**: whether the original leaves the page open after a key arms a placement. Ours leaves it, as
+  a page button's press does. 387 and 392.
+- **Not played**: no capture presses a build key.
 
 ## 64. Which units a box includes: the volumes' centres (item 5352, `docs/CLIENT_FIDELITY.md` F06)
 
@@ -7045,6 +7126,13 @@ Not established:
 - what vslot `+0x48` tests (seen by `console->who` is assumed; it is not named here);
 - that a box over an enemy's units alone selects them on the unmodified game, which a capture could show in a
   minute.
+
+## 65. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
 
 ## 65. Reserved for the next item on the client track
 
