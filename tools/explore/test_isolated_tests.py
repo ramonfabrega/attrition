@@ -14,6 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import isolated_tests as runner
 import resource_budget as budget
+import drain_replay
 from explore.gate_fixtures import MockGateCase
 import importlib.util
 _spec = importlib.util.spec_from_file_location('release_gate', Path(__file__).resolve().parents[1] / 'release_gate.py')
@@ -310,7 +311,7 @@ class Admission(unittest.TestCase):
                 self.assertEqual(held[busy.identity]['cwd'], '/w')
                 self.assertNotIn('command', held[bare.identity])
                 self.assertIn('a lease with no command on record', budget.describe_holder(held[bare.identity]))
-                self.assertEqual(budget.DRAIN_PATIENCE, 180)
+                self.assertEqual(budget.DRAIN_PATIENCE, 300)
             finally:
                 for lease in (busy, bare, whole):
                     lease.close()
@@ -508,6 +509,97 @@ class Admission(unittest.TestCase):
             lease = budget.Lease(d, 16, 32768)
             self.assertTrue(lease.try_acquire())
             lease.close()
+
+
+class LeaseLedger(unittest.TestCase):
+    """Item 5374: every lease leaves a line once it ends, and a supervised
+    run goes on in a working directory deleted under it."""
+
+    def run_one(self, d, code=3):
+        with patch.object(budget, 'sample_rss', return_value=(1, 1)):
+            return budget.supervise([sys.executable, '-c', f'raise SystemExit({code})'], directory=d,
+                                    cpu=2, memory_mib=512)
+
+    def rows(self, d, name=budget.LEDGER):
+        return [json.loads(line) for line in (Path(d) / name).read_text().splitlines()]
+
+    def test_every_lease_leaves_a_line_the_replay_reads_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(self.run_one(d), 3)
+            [row] = self.rows(d)
+            self.assertEqual((row['exit'], row['admitted'], row['cpu'], row['memory_mib'], row['admission']),
+                             (3, True, 2, 512, 'on'))
+            self.assertLessEqual(row['since'], row['end'])
+            self.assertIn('SystemExit(3)', row['command'])
+            self.assertEqual(row['cwd'], os.getcwd()[-200:])
+            self.assertEqual(drain_replay.ledger_leases(d), [(row['since'], row['end'], 2, f"{row['command']} in {row['cwd']}")])
+
+    def test_the_ledger_rotates_and_the_replay_reads_both_files(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(budget, 'LEDGER_ROTATE_BYTES', 10):
+            self.run_one(d, 4)
+            self.run_one(d, 5)
+            self.assertEqual([r['exit'] for r in self.rows(d, 'ledger.1.jsonl')], [4])
+            self.assertEqual([r['exit'] for r in self.rows(d)], [5])
+            self.assertEqual(len(drain_replay.ledger_leases(d)), 2)
+
+    def test_a_ledger_that_cannot_be_written_leaves_the_exit_alone(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / budget.LEDGER).mkdir()
+            self.assertEqual(self.run_one(d), 3)
+
+    def test_a_supervised_run_in_a_deleted_directory_still_runs(self):
+        # The reader of item 5368: `os.getcwd()` raised in a deleted
+        # directory before admission, and `main` turned it into exit 125.
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            gone = Path(d) / 'gone'
+            gone.mkdir()
+            os.chdir(gone)
+            try:
+                gone.rmdir()
+                with patch.object(budget, 'sample_rss', return_value=(1, 1)):
+                    code = budget.supervise(['true'], directory=Path(d) / 'budget', cpu=1, memory_mib=256)
+            finally:
+                os.chdir(here)
+            self.assertEqual(code, 0)
+            self.assertEqual(self.rows(Path(d) / 'budget')[0]['cwd'], '')
+
+
+class DrainReplay(unittest.TestCase):
+    """Item 5374: `tools/drain_replay.py` replays item 5368's yielding drain
+    against a lease timeline, `(start, end, cpu, what)`."""
+
+    def test_a_lease_outside_the_gates_is_yielded_to_and_the_lanes_wait_the_patience(self):
+        worker = [(0, 1000, 8, 'check.sh')]
+        self.assertEqual(drain_replay.wait(worker, 100), 900)
+        self.assertEqual(drain_replay.replay(worker, 100, patience=180, yields=2), (900, 180, [180, 0]))
+        self.assertEqual(drain_replay.replay(worker, 100, patience=180, yields=0), (900, 900, [900]))
+
+    def test_a_lane_admitted_during_the_yield_holds_the_second_drain(self):
+        leases = [(0, 1000, 8, 'check.sh'), (300, 1500, 8, 'a second check.sh')]
+        self.assertEqual(drain_replay.replay(leases, 100, patience=180, yields=2), (1400, 360, [180, 180, 0]))
+        self.assertEqual(drain_replay.replay(leases, 100, patience=180, yields=1), (1400, 680, [180, 500]))
+
+    def test_at_300_a_gate_s_own_guard_step_is_held_not_yielded_to(self):
+        # The tranche's longest lane-gate lease, item 5365's guard step: 284 s.
+        # At 180 the drain yielded, and its second drain waited on the lane's
+        # next lease; at 300 it holds, as a drain did before item 5368.
+        leases = [(0, 284, 8, 'guard step'), (100, 284, 4, 'release'), (250, 450, 4, 'admitted in the yield')]
+        self.assertEqual(drain_replay.replay(leases, 0, patience=180, yields=2), (450, 346, [180, 166]))
+        self.assertEqual(drain_replay.replay(leases, 0, patience=budget.DRAIN_PATIENCE), (284, 284, [284]))
+
+    def test_a_step_log_s_leases_are_laid_back_to_back_from_its_mtime(self):
+        with tempfile.TemporaryDirectory() as d:
+            gate = Path(d) / 'item-1' / 'gate-x'
+            gate.mkdir(parents=True)
+            step = gate / 'guard.log'
+            step.write_text(
+                'resource budget timing: {"wait_seconds": 5, "run_seconds": 10, "admitted": true, "cpu_slots": 8, "admission": "on"}\n'
+                '[mock gate] resource budget timing: {"wait_seconds": 0, "run_seconds": 99, "admitted": true, "cpu_slots": 1, "admission": "on"}\n'
+                'resource budget timing: {"wait_seconds": 1, "run_seconds": 20, "admitted": true, "cpu_slots": 2, "admission": "on"}\n')
+            os.utime(step, (1000, 1000))
+            self.assertEqual(sorted(drain_replay.gate_leases(d)),
+                             [(969, 979, 8, 'item-1 guard.log'), (980, 1000, 2, 'item-1 guard.log')])
 
 
 class Manifest(MockGateCase):
