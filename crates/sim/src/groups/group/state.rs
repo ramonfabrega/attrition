@@ -416,7 +416,15 @@ impl GroupState {
             curr: vec![Pos::new(0, 0); n],
             angles: vec![0; n],
             unlinked: false,
-            names: None,
+            // **`copy_group` leaves `+0x8 army`** (item 5337,
+            // `docs/RECGAME.md` §180): it writes no army byte, so the number
+            // a record kept (an army `Army::init` took over, item 5229) is
+            // still the record's after a push copies into it, until
+            // `Army::add_group` writes its own ([`Sim::army_add_unit`]
+            // clears it there). Row 57's who=6 Corvette `6/68` is pushed
+            // onto record 402 on 19683, which named army 14: run2524 prints
+            // `army` 14 on 19684, where `None` printed −1.
+            names: prev.names,
             who_zero: false,
             buildings: false,
             ..prev
