@@ -77,6 +77,7 @@ impl Sim {
         self.sync_object_slots();
         self.sync_piece_cache();
         let frame = self.frame;
+        self.probe5337("head");
         let mut events = Vec::new();
         // The staged input's marks, taken before the clear and put back at
         // the head of the frame's own — `do_frame`'s entry, which is where
@@ -580,6 +581,7 @@ impl Sim {
         // slot in use folds its combat rates on a fiftieth frame
         // (`Leader::process_event_frame@006ec180`, `docs/LEADERS.md` §3.2).
         self.fold_rates(frame);
+        self.probe5337("end");
         self.frame += 1;
         // `Game::do_frame`, after the increment: the stray-road sweep
         // (`crate::movement::mesh`, `docs/ROADS.md` §10).
