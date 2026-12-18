@@ -2032,32 +2032,6 @@ mod tests {
         super::super::held_out::tests::games_score_rows_as_pinned(&THIRTY_FIRST, &[0]);
     }
 
-    /// PROBE 5315: row 37 stepped to `RON_PROBE_5315` with the armies printed.
-    #[test]
-    fn probe_5315_row_37() {
-        let Some(to) = std::env::var("RON_PROBE_5315").ok().and_then(|v| v.parse::<i64>().ok()) else {
-            return;
-        };
-        let Some(inst) = crate::testenv::install() else {
-            return;
-        };
-        let (Some(rcx), _) = paths(1) else {
-            return;
-        };
-        let rec = crate::recgame::read(&rcx.to_string_lossy()).expect("row 37's file");
-        let loaded = crate::load::load(&inst).expect("the install loads");
-        let mut built = crate::checksum::playback::recording_start(&loaded, &rec);
-        let mut stream = crate::input::Stream::pump(&rec);
-        while built.sim.frame < to {
-            crate::diff::harness::debug_watch(&built, built.sim.frame);
-            crate::diff::harness::debug_armies(&built, built.sim.frame);
-            stream.apply(built.sim.frame as i32, &mut built);
-            built.sim.command().tick();
-        }
-        crate::diff::harness::debug_watch(&built, built.sim.frame);
-        crate::diff::harness::debug_armies(&built, built.sim.frame);
-    }
-
     /// Row 37 of [`the_thirty_first_held_out_games_score_as_pinned_row_17`]'s eight.
     #[test]
     fn the_thirty_first_held_out_games_score_as_pinned_row_37() {
