@@ -1970,6 +1970,9 @@ folded back into §2's prose.
 
 ## 13. What is not established
 
+- **`do_marching`'s city bit** (item 5315, parked 5315a, `docs/RECGAME.md` §168): `Army::do_marching@006f3df0`
+  reads the target's `+0x8 & 0x20` as `march_to_target` does, and ours' `MarchSim::target_city_centre`
+  answers yes for every building. No capture has parted on it.
 - ~~**The site-abandon disband** (item 4455, parked 4455a): `Object::take_damage@00652020`'s
   alive arm disbands an unfinished computer site with `hits(0) <= 2 * damage` and
   `build_masks & 0x2000` and returns 1, a raze credited with no death. The bit is carried
