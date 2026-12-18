@@ -1453,7 +1453,16 @@ pub(crate) const THIRTY_THIRD_HUMANS: [Builds; 8] = [
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
 /// mint's walk (`RON_THIRTY_THIRD_OUT`, item 5377's drafts of 2026-12-18)
 /// and held against each file. Every row carries one.
-pub(crate) const THIRTY_THIRD_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const THIRTY_THIRD_WARS: [Option<(usize, u64)>; 8] = [
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 9
+    Some((108, 0x900946ab861cb3ee)), // row 29
+    Some((151, 0x76254a11cb9d6306)), // row 49
+    Some((153, 0x0393e0aa778fed25)), // row 69
+    Some((58, 0xe168972529593977)),  // row 89
+    Some((182, 0xddcbb77c3c06ee54)), // row 109
+    Some((19, 0xe3a2accd363c1c44)),  // row 129
+    Some((128, 0x1124a15695c6d376)), // row 149
+];
 
 /// **The thirty-third's pins**, row for row with [`THIRTY_THIRD_ROWS`]:
 /// `None` while a row is untaken (item 5377's declaration).
