@@ -19,7 +19,8 @@ The layer takes events, the session's state and a view, and mints orders in the 
 
 Each event does one thing:
 
-- **A press** selects the issuing slot's drawn object whose anchor is nearest the pixel, within `PICK_RADIUS` (24 px).
+- **A press** selects the issuing slot's unit whose figures' bounding spheres the pixel's sight passes nearest (§60).
+  Failing one, it selects the slot's drawn object whose anchor is nearest the pixel, within `PICK_RADIUS` (24 px).
   The anchor is the object's point at its own `z`, through `render::camera::world_to_screen`. A press on nothing clears
   the selection. If a building has been chosen, the press places it instead: a `build` at the ground under the pixel,
   with `x2`/`y2` equal to `x`/`y`, and `queued` 2.
@@ -118,7 +119,7 @@ the original played in lockstep. The stage 0 projections are the original's own 
 
 **Ours, not the original's.** These rest on no reading:
 
-- the pick: the nearest anchor within 24 px;
+- the pick: the nearest anchor within 24 px, ~~for every object~~ for buildings and for units with no sphere (§60.3);
 - the keys `c` and `f`;
 - the inverse's rounding;
 - ~~that a right press always moves~~ a right press on an object mints what `Console::execute_at_cursor` issues
@@ -138,7 +139,8 @@ the original played in lockstep. The stage 0 projections are the original's own 
   the build's (+2, +4) is compared by no field (parked 4149b).
 - **The clicked file past frame 300.** The long take's draws and closing record cannot tell it from the first
   script's file (§5).
-- **The original's hit test**, which uses a piece's drawn pixels.
+- ~~**The original's hit test**, which uses a piece's drawn pixels.~~ It scores bounding volumes declared in the XML,
+  not drawn pixels (§60.1).
 - **The interface**: hotkeys, the build menu and the cursor.
 - **Ground height**: the ocean arm of `object_z`, and any point off the map.
 - **Everything the item ruled out**: ~~a right press on an object (gather, attack, garrison)~~ the gather and the help
@@ -6639,12 +6641,108 @@ a death no hit reports: expected at least 4 played sounds, got 3 ([… horse_mov
   (5342b). Ours starts one `afplay` a sound and cuts at eight.
 - **Not played**: no capture puts a mixed group's voice beside the original's.
 
-## 60. Reserved for the next item on the client track
+## 60. Which object a left click picks: the figures' bounding spheres (item 5345, `docs/CLIENT_FIDELITY.md` F05)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Until this item a left press selected the issuing slot's object whose projected anchor lay nearest the pixel, within
+`PICK_RADIUS` (24 px). The original does not test a radius on the screen. It scores each drawn figure along the
+pixel's line of sight against the bounding volumes its graphic piece declares in the XML. This section reads that
+test, holds it with two tests that the anchor pick fails, and builds it for figures whose piece declares a sphere.
+
+### 60.1 The test, read
+
+From the decompile, with the listing where the decompiler loses a float:
+
+- **The click.** `Console::on_left_up@007cde90` sends a click to `Console::left_click@007c3bc0`. That function calls
+  `find_cam_vec@007c63a0` at the release pixel and sets the pick pixel to the midpoint of the press and the release
+  (`select_x2 = select_x + select_x2 >> 1`). It walks the drawn objects (the render tree, then the unit list) and keeps
+  the least score below `__real_47c35000` (`0xb69758`, 100000.0, read from the PE). The comparison is strict
+  (`fVar30 < fStack_50`), so on a tie the first object in the walk wins.
+- **A unit.** `UnitOut::distance_to_bounding_volume@00608c00` returns the least of its figures' scores (`minss`,
+  listing `608df3`) over `0xb5` figures. Before the loop it applies the alive/drawn vslots (`+8`, `+0xbc`) and a
+  detection gate for another slot's hidden units.
+- **A figure.** `GuyOut::distance_to_bounding_volume@005dbe30` builds a `GraphicChad` from the figure's point and its
+  angle (+180). It asks the piece's `RData` packet `0x14`, a `BoundingVolumePacket`, with scale 1.0.
+- **The packet keeps the last hit, not the least.** `BoundingVolumePacket::distance_to_bounding_volume@00918b20`
+  calls each volume's vslot `+4`. It overwrites its result with any answer below 100000.0 (`comiss` and `jbe`,
+  listing `918bac`–`918bb6`). Its `internal_scale` is the 1.0 written by `BoundingVolumePacket::BoundingVolumePacket
+  @004ad650` and has no other writer in the export.
+- **A sphere.** `BoundingSphere::distance@00545630` takes the line's distance from the sphere's centre (the figure's
+  point plus the offset, not turned by the facing) as `|(c − p) × v|`. Past the radius it returns a miss. Below half
+  the radius it halves the distance (the caller's `0.5, 0.5`).
+- **A box.** `BoundingBox::distance@005440e0` first tests the same distance against the box's bounding radius. It then
+  projects the box's corners (turned by −angle, scaled by the three widths) to the screen. If the pick pixel falls
+  inside any projected face, it returns that distance. Otherwise it returns a miss.
+- **The volumes are XML.** `GraphicPieces::init_bounding_volumes@00904380` reads each `<UNIT>`'s `<BOUNDINGVOLUMES>`:
+  every `<SPHERE x y z rad>`, then every `<BOX x y z x_width y_width z_width>`. Each attribute is
+  `get_attrib_num(…, -1)` times 3 (`lea (%eax,%eax,2)`, listing `90463f`–`904696`). The machine gunner's
+  `<SPHERE x="5" y="0" z="30" rad="55"/>` is a centre (15, 0, 90) world units from the figure and a radius of 165.
+- **Buildings** take `WallOut::distance_to_bounding_volume@0063dab0` (the render tree's vslot `+0x1c` arm). Resources
+  take `GoodOut`'s, items `ItemOut`'s. None of these was read here.
+
+So the original tests a volume in world units, not a radius in pixels. On the screen its reach grows and shrinks with
+the zoom. On overlap, the figure whose sphere centre the sight passes nearest wins, and that figure's score is
+halved when the sight passes inside half its radius.
+
+### 60.2 The tests, and their red
+
+The data test is `rondata::artdata::tests::a_unit_entrys_bounding_volumes_are_read`. On the install, the gunner's
+entry carries exactly that one sphere. Of the 1,441 unit entries, 767 carry a sphere, 213 a box, none both, and 461
+neither (`UNIT_VOLUMES`, seen red on a zero pin).
+
+The pick tests are in `client::input::tests`. Each one also presses with the volumes emptied, which is the anchor
+pick every press took before this item, and asserts that it answers differently. That is the red on ours, kept
+inside the test:
+
+- `a_press_picks_the_sphere_the_sight_passes_nearest`: two overlapping gunners at zooms 1 and 2. The pointer is on
+  B's sphere centre. A stands on the ground under that same pixel, so A's anchor is the pixel and B's lies 18 px
+  (zoom 1) or 35 px (zoom 2) below it. The anchor pick takes A. The spheres take B.
+- `the_pick_reaches_the_sphere_at_every_zoom`: one gunner, pressed along the screen's horizontal from its centre.
+  Zoomed out (`parallel_distance × 2`), a press 180 units away (past 165) lies inside 24 px of the anchor: the anchor
+  pick took it and the sphere misses. Zoomed in (`/ 2`), a press 150 units away (inside) lies about 66 px out: the
+  anchor pick missed it and the sphere takes it.
+
+Measured on the pinned camera: about 0.11, 0.22 and 0.44 px per world unit at the three zooms. The sight rises at
+30° (`View::sight`'s direction z is 0.5).
+
+### 60.3 What is built, and ours
+
+- `artdata::Volume` and `UnitArt::volumes` hold the XML. `World::volumes` keys them by piece, and the window copies
+  them to `Input::volumes`.
+- `View::sight` is the line of sight through a pixel: our projection's inverse solved at heights 0 and 1000.
+- `figure_score` and `unit_score` follow §60.1 for spheres: the centre offset ×3 and unturned, the halving inside
+  half the radius, the last hit in a packet, and the least over a unit's figures.
+- `press_select` takes the least-scored of the slot's units that carry a sphere. Failing one, it takes the anchor
+  pick over the slot's buildings and its units that carry no sphere.
+
+**Ours, not the original's:**
+
+- The sight is our matrix's own line. `find_cam_vec` builds the original's from the near plane, and whether its
+  vector has unit length was not settled. If it does not, the original's distances are scaled by that length.
+- The pick pixel is the press, not the midpoint of the press and the release. They are equal for a click, which
+  moves at most 20 px (§3 of `CLIENT_FIDELITY.md`).
+- A box is not scored. A unit whose piece declares only boxes (213 entries), every building, and a resource keep the
+  24 px anchor pick.
+- Scored units win over anchored objects outright. The original compares both kinds in one world-unit score.
+- A tie goes to the lower object id, not to the first object in the walk.
+- Only the issuing slot's objects are candidates, as before. The original's walk takes any slot's object that is
+  seen (with a condition on later candidates' owner, read but not ported).
+- The alive/drawn vslots and the detection gate are not applied. Every scene unit of the slot is a candidate.
+
+### 60.4 Confidence, and what is not established
+
+The formula rests on one reading, not a blind second. The four places the decompile loses a float (the radius ×3,
+the packet's last hit, the unit's least, the miss value) were each settled from the listing or the PE. No diff backs
+the pick. No capture or packet holds the original's pick over two figures, and F05 stays **Divergent** until one does
+and the box and building arms are built.
+
+Not established:
+
+- the length of `find_cam_vec`'s vector, and whether the original's sight under the parallel camera is parallel;
+- `BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
+  scorers;
+- the walk's order, and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte);
+- the figure's point as `GuyOut` reads it (the decompile's three `_padding_` fields): assumed to be the `FigureScene`
+  point at its own `z`.
 
 ## 61. Reserved for the next item on the client track
 
