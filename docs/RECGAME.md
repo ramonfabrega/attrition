@@ -16077,12 +16077,80 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 188. Reserved for the next item on the parity track
+## 188. Row 160 of the thirty-second from state 0: a revealed map runs no resync and opens every seat met (item 5361)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The lobby.** Row 160 is the only game on file with `REVEAL_MAP` 3. It
+has eight seats on four teams under `TEAM_STYLE` 1: 0 and 2, 1 and 3, 4
+and 6, 5 and 7 (run2536's `GAME INFO`).
+
+**The value diff** (run2536's ranges, `print-c-row160.txt`). The record
+holds no set on state 0. On state 1, two things part, and in both ours
+has a bit the original does not:
+
+- **World `seen2`.** Twelve fog bytes each hold one bit more in ours.
+  Bytes 3731 and 3912 (fog (111, 20) and (111, 21)) read 0x05 in ours
+  and 0x01 in the original. Bytes 20864 to 21947 (fog x 46..50,
+  y 115..121) read 0xa0 in ours and 0x20 in the original. So ours gave
+  who 2 a cell of who 0's, and who 7 a strip of who 5's: a teammate's bit
+  each time.
+- **Leaders record 7, byte 2508** (`+0x9d4`, `explored`) reads 0x2d in
+  ours and 0x2c in the original. `Leader::check_explore` counts region
+  cells by the `seen2` sample, so it is the same extra bit.
+
+On 233, ours' `seen`, `seen3` and `wcoord_seen` read 0 on hundreds of
+cells where the original holds a bit (`print-c-row160-234.txt`). On 234,
+good 18's `ever_seen` reads 0x04 in ours and 0 in the original. Builds
+part on 2,277.
+
+**The rule.** `GameDaemon::update_all_seen@00732840` puts its whole body
+inside `if (reveal_map != 3)`. Under a revealed map it does nothing:
+
+- no clear of the current plane, which is why ours' `seen` was empty on 233
+  (the resync at `frame % 100 == 0x21`);
+- no relight;
+- no frame-0 team share of `seen2`, which is the state-1 parting.
+
+Ours ran all three regardless. `Sim::update_all_seen` now returns at once
+under `reveal_map == 3`. The gate also covers the call that a Space
+Program's close makes.
+
+With that alone, row 160's leaders still parted on state 0 and on no
+other state. `Leader::init@006e3930:191` writes `treaties[u] =
+(reveal_map == 3)` on every slot, and `:239` ors in the team bit. Ours
+wrote `treaties` only on unseated slots. A seated slot started at 0 and
+took the met bit from `meet` once the first frame's `check_ever_seen`
+saw the other's buildings, which under a revealed map is every building.
+`Sim::init_diplos` now writes the seated slots as well. `meet` writes
+only the bit, so writing it early skips nothing.
+
+**The build.** `crates/sim/src/vision.rs` (`update_all_seen`) and
+`crates/sim/src/leaders/relations.rs` (`init_diplos`). The second
+retires the SEAM sentence on the loop's `treaties`.
+
+**The score.** Row 160 goes from 8 of 12 lines whole to all 12, on
+24,001 of 24,001 states. Leaders and world go 0 → 24,001, items 23,999
+→ 24,001, builds 5,099 → 24,001. The pin is
+`THIRTY_SECOND_SCORES[8].moved`.
+
+**Coverage.** *Diff-backed*: the gate, by row 160's world line from
+state 1 and its leaders line from state 1. `treaties[u] = (reveal_map ==
+3)` on a seated slot is backed by row 160's leaders line on state 0.
+*One reading*: the team bit at `:239` on a seated slot. In row 160,
+`reveal_map == 3` already sets the bit, and no capture before this one
+ran a team game whose teammates had not met by state 0. The tests:
+
+- `a_revealed_map_neither_clears_nor_relights_nor_shares` holds the gate.
+- `a_revealed_map_opens_every_seat_met_and_a_normal_one_only_teammates`
+  holds both halves of the init write.
+
+Each was run through `tools/mutate.py` against its arm and failed.
+
+**What is not established.** The state 0 parting is read off the
+checksum alone: the take printed no range on state 0, so the treaties
+field was never seen by value there. `Leader::plan_strategy:322`'s good
+arm reads `reveal_map != 3` too, and its write (`GoodData::ever_seen`,
+the census's step 9) is not modelled (`docs/CHECKSUM.md` §13). Row 160
+did not part on it.
 
 ## 189. Reserved for the next item on the parity track
 

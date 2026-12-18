@@ -192,10 +192,12 @@ impl Sim {
     ///
     /// Only this leader's row is written; the other's own `Leader::init`
     /// writes the mirror. The diagonal is the crate's untouched `false`.
+    /// **`treaties[u]`** (`+0x94`, `puVar23[-0x10]`, `:191`, `:239`) is the
+    /// same loop's too: `reveal_map == 3`, or'd with the team bit, on every
+    /// slot (item 5361; the unseated slots' in `unseated_treaties`).
+    ///
     /// SEAM: the arm after it, `semaphore[1] & 2` forcing war with every
-    /// other leader, is not a lobby field and is not carried; nor is the
-    /// loop's `treaties` (`reveal_map == 3` or'd with the team bit), which
-    /// the start block does not compare.
+    /// other leader, is not a lobby field and is not carried.
     pub fn init_diplos(&mut self, who: Player, seats: &[Seat]) {
         let w = who as usize;
         let seat = |p: usize| seats.iter().find(|s| s.who as usize == p);
@@ -266,6 +268,16 @@ impl Sim {
             if u != w && u < n {
                 self.leaders.at_war[w][u] = d == 0;
                 self.leaders.allied[w][u] = d == 2;
+                // `:191`, `:239`: a seated slot's `treaties[u]` (`+0x94`)
+                // starts as `reveal_map == 3`, or'd with the team bit
+                // (item 5361, `docs/RECGAME.md` §188): under a revealed
+                // map every leader has met every other from `Leader::init`
+                // on, where `meet` would otherwise write the bit on the
+                // first frame (row 160's state 0).
+                let t = reveal_all | i32::from(is_team(w, u));
+                if let Some(x) = self.leaders.treaties.get_mut(w).and_then(|r| r.get_mut(u)) {
+                    *x |= t;
+                }
             }
         }
         // `:229`–`:235`: each other slot `LeaderData::is_ally@006edb50`

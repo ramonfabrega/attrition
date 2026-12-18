@@ -310,6 +310,19 @@ class SharedEntryPoints(MockGateCase):
             self.assertEqual(sum('authored_filter' in line for line in calls), 2)
             self.assertEqual(sum('the_handoff' in line for line in calls), 1)
             self.assertTrue(all('|8|2|' in line for line in calls))
+            debug = '-q -p sim --lib -- --test-threads='
+            self.assertEqual(sum(debug in line for line in calls), 2)
+            # `--sim-left` (DECISIONS 197 §2, item 5363): the debug library
+            # is left, and the filter after it is still the item's.
+            env.pop('RON_GUARD_ADMITTED', None)
+            done = subprocess.run(['zsh', str(tools/'guard.sh'), '--built', '--sim-left', 'authored_filter'],
+                                  env=env, capture_output=True, text=True, timeout=10)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            after = (root/'cargo-calls').read_text().splitlines()[len(calls):]
+            self.assertEqual(sum(debug in line for line in after), 0)
+            self.assertEqual(sum('authored_filter' in line for line in after), 1)
+            self.assertTrue(any('--release -p sim --lib no_float' in line for line in after))
+            (root/'admissions').write_text('\n'.join((root/'admissions').read_text().splitlines()[:2]) + '\n')
             (tools/'check.sh').write_text((gate.ROOT/'tools/check.sh').read_text())
             env.pop('RON_GUARD_ADMITTED', None)
             done = subprocess.run(['zsh', str(tools/'check.sh'), 'test', '-p', 'sim', 'authored_filter'],
@@ -3515,27 +3528,167 @@ class SplitFilter(unittest.TestCase):
                       'the booking gate (DECISIONS 132 §6)\n', out)
 
 
+class GameEndOnALane(unittest.TestCase):
+    """DECISIONS 197 §2 (item 5363): a lane's gate runs `game_end::` only
+    where its branch can move the pins; the booking gate runs it always."""
+
+    WHOLE_ROW = ('@@ -1534,24 +1534,17 @@\n'
+                 '-            agreed: [\n'
+                 '+            agreed: [17788; 12],\n'
+                 '+            first: &[],\n')
+    MOVED_ROW = ('@@ -1534,4 +1534,4 @@\n'
+                 '-            agreed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],\n'
+                 '+            agreed: [2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],\n'
+                 '+            first: &[("units", (16311, Some(1), 2))],\n'
+                 '+            over: None,\n')
+
+    @staticmethod
+    def git(diffs, fail=False):
+        def run(args, **kwargs):
+            if args[:2] == ['git', 'merge-base']:
+                if fail:
+                    raise subprocess.CalledProcessError(128, args)
+                return SimpleNamespace(stdout='f0rk\n', returncode=0)
+            if args[:3] == ['git', 'diff', '-U0']:
+                return SimpleNamespace(stdout=diffs.get(args[-1], ''), returncode=0)
+            raise AssertionError(f'unexpected git: {args}')
+        return run
+
+    def test_a_row_taken_whole_or_game_end_rs_keeps_it_and_a_moved_row_does_not(self):
+        held = 'crates/rondata/src/diff/held_thirtieth.rs'
+        sim = 'crates/sim/src/combat/fight/delivery.rs'
+        self.assertEqual(gate.game_end_moves('base', [held, sim], run=self.git({held: self.WHOLE_ROW})), [held])
+        self.assertEqual(gate.game_end_moves('base', [held, sim], run=self.git({held: self.MOVED_ROW})), [])
+        self.assertEqual(gate.game_end_moves('base', [gate.GAME_END_SOURCE, sim], run=self.git({})),
+                         [gate.GAME_END_SOURCE])
+        over = '+        over: Some(11514),\n'
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: over})), [held])
+        # A removed `first: &[]` is a row that parts again: the pins it moves
+        # are the battery's, and its score test is the lane's own filter.
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: '-            first: &[],\n'})), [])
+        # The safe side: a fork that cannot be read keeps it.
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({}, fail=True)), [held])
+        self.assertEqual(gate.game_end_moves('base', None, run=self.git({})), [])
+        self.assertEqual(gate.game_end_moves('base', ['tools/brief.py'], run=self.git({})), [])
+
+    LOG = ('test diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours ... ok\n'
+           + GREEN_LOG)
+
+    def lane(self, game_end, tests=tuple(WORD), **kw):
+        kw.setdefault('isolated', False)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
+            kw.setdefault('whole_lock', path/'whole-lane.lock')
+            calls = []
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                calls.append(command)
+                if '--release' in command:
+                    release_ran(kwargs, log=self.LOG)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    patch.object(gate, 'branch_paths', return_value=['crates/rondata/src/diff/held_thirtieth.rs']), \
+                    patch.object(gate, 'row_only_edits', return_value=set()), \
+                    patch.object(gate, 'game_end_moves', return_value=game_end):
+                gate.gate(path, report_dir=path/'report', run=run, test_threads=4, git=UNMOVED, lane=True,
+                          tests=list(tests), no_widen=True, **kw)
+            policy = json.loads((path/'report/gate-policy.json').read_text())
+        return skips_of(release_of(calls)), policy, out.getvalue()
+
+    def test_a_lane_keeps_game_end_only_where_its_branch_can_move_it(self):
+        name = 'diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours'
+        skipped, policy, out = self.lane([])
+        self.assertIn(name, skipped)
+        self.assertNotIn('game_end::', policy['lane']['tests'])
+        self.assertEqual(policy['lane']['game_end'], [])
+        self.assertIn('Lane game end: game_end:: left to the booking gate', out)
+        held = ['crates/rondata/src/diff/held_thirtieth.rs']
+        skipped, policy, out = self.lane(held)
+        self.assertNotIn(name, skipped)
+        self.assertIn('game_end::', policy['lane']['tests'])
+        self.assertIn('Lane game end: game_end:: kept — the branch can move its pins '
+                      '(crates/rondata/src/diff/held_thirtieth.rs; DECISIONS 197 §2)', out)
+        # A brief that still names it (a lane briefed before item 5363) is not asked.
+        skipped, policy, out = self.lane([], tests=(*WORD, 'game_end::'))
+        self.assertNotIn(name, skipped)
+        self.assertIsNone(policy['lane']['game_end'])
+        self.assertNotIn('Lane game end:', out)
+
+    def test_every_booking_gate_runs_game_end_and_coverage(self):
+        # Item 5363's first act: what a lane leaves is caught at the booking
+        # gate. Whole, scoped (widened on a row's battery module or on
+        # `game_end.rs`) and tier 1 alike, the release step skips neither.
+        slow = ('diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours',
+                'diff::coverage::every_key_the_dump_prints_is_read_or_pinned',
+                'diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned')
+        for touched, kw in ((['crates/rondata/src/diff/held_thirtieth.rs'], {}),
+                            (['crates/rondata/src/diff/held_thirtieth.rs'], {'scope': 'abc1234'}),
+                            ([gate.GAME_END_SOURCE], {'scope': 'abc1234'}),
+                            (['crates/sim/src/ai/army.rs'], {'scope': 'abc1234', 'tier': 1}),
+                            ([gate.GAME_END_SOURCE], {'scope': 'abc1234', 'tier': 1})):
+            calls, out, error = booking_calls(touched, **kw)
+            self.assertIsNone(error, out)
+            skipped = set(skips_of(release_of(calls)))
+            for name in slow:
+                self.assertNotIn(name, skipped, (touched, kw))
+            self.assertIn(gate.CLOCK_TEST, skipped)
+
+
+class TheGuardStepOnALane(unittest.TestCase):
+    """DECISIONS 197 §2 (item 5363): the guard step's debug sim library is
+    left to the booking gate where the release binaries are (`sim_crate_left`)."""
+
+    def guard(self, touched, **kw):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
+            kw.setdefault('whole_lock', path/'whole-lane.lock')
+            calls = []
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                calls.append(command)
+                if '--release' in command or 'tools/isolated_tests.py' in command:
+                    release_ran(kwargs)
+            with patch('builtins.print'), patch.object(gate, 'branch_paths', return_value=list(touched)), \
+                    patch.object(gate, 'row_only_edits', return_value=set()), \
+                    patch.object(gate, 'game_end_moves', return_value=[]):
+                gate.gate(path, report_dir=path/'report', run=run, test_threads=4, git=UNMOVED, **kw)
+        return next(c for c in calls if gate.step_name(c) == 'guard')
+
+    def test_a_lane_off_the_sim_leaves_its_debug_library(self):
+        self.assertEqual(self.guard(['tools/brief.py'], lane=True, tests=WORD),
+                         ['zsh', 'tools/guard.sh', '--built', '--sim-left'])
+        self.assertEqual(self.guard(['crates/sim/src/ai/army.rs'], lane=True, tests=WORD),
+                         ['zsh', 'tools/guard.sh', '--built'])
+        self.assertEqual(self.guard(['Cargo.lock'], lane=True, tests=WORD),
+                         ['zsh', 'tools/guard.sh', '--built'])
+        # `--whole` keeps it, as it keeps the release binaries; the booking gate always.
+        self.assertEqual(self.guard(['tools/brief.py'], lane=True, whole=True),
+                         ['zsh', 'tools/guard.sh', '--built'])
+        self.assertEqual(self.guard(['tools/brief.py'], scope='abc1234'), ['zsh', 'tools/guard.sh', '--built'])
+        self.assertEqual(gate.step_name(['zsh', 'tools/guard.sh', '--built', '--sim-left']), 'guard')
+
+
 class Tier1Gate(unittest.TestCase):
     """Opt-in `--tier 1` scoped booking gate: defers closed historical held-out
     score tests to Tier 2 (whole / drain / pass) while keeping core held-out
     anchors, open batteries (e.g., 28th/29th+), and all non-held-out tests."""
 
-    def test_the_core_s_substring_match_keeps_one_closed_row_beyond_the_core(self):
-        # Neon's fix-after on DECISIONS 193 §2: `tier1_skips` matches a core
-        # name by substring, so `..._row_6` also keeps `..._row_66` in every
-        # tier-1 booking gate. Matching exactly would leave row 66 to tier 2,
-        # which moves what a booking gate proves: a write-up for Ramon (item
-        # 5344's journal), not a mend. Until then the accident is pinned: a
-        # new name the substring catches goes red here rather than running
-        # unseen, and so does a mend made without the write-up.
+    def test_the_core_is_kept_by_its_whole_names_and_no_closed_row_beyond_it(self):
+        # Neon's fix-after on DECISIONS 193 §2, mended by DECISIONS 197 §2
+        # (item 5363): `tier1_skips` matched a core name by substring, so
+        # `..._row_6` also kept `..._row_66` in every tier-1 booking gate.
+        # A core anchor is kept by its exact name now, and row 66 waits for
+        # tier 2 with its battery's other rows. A substring match is red here.
         timings = gate.TIMINGS.read_text()
         closed = {name for name in {n for _, n in gate._timed_rows(timings)} | gate.held_out_score_tests_in_source()
                   if 'held_out_games_score_as_pinned' in name
                   and any(name.startswith(p) for p in gate.TIER1_CLOSED_HELD_OUT_PREFIXES)}
-        kept = closed - set(gate.tier1_skips(timings))
-        self.assertEqual(kept - set(gate.TIER1_CORE_HELD_OUT),
-                         {'diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66'})
+        skipped = set(gate.tier1_skips(timings))
+        kept = closed - skipped
+        self.assertEqual(kept, set(gate.TIER1_CORE_HELD_OUT) & closed)
         self.assertTrue(set(gate.TIER1_CORE_HELD_OUT) <= kept)
+        self.assertIn('diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66',
+                      skipped)
 
     def test_tier1_skips_closed_historical_batteries_but_keeps_core_open_and_non_held(self):
         timings = (

@@ -7321,22 +7321,156 @@ Not established:
 - Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
 - that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
 - the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;
-- why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
-  unit selected (parked 5356a; the driven test moves only the clock).
+- ~~why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
+  unit selected (parked 5356a; the driven test moves only the clock).~~ The frames walk the citizen off its pixel,
+  selected or not; the original's walk is the same: §68.
 
-## 67. Reserved for the next item on the client track
+## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The first act of DECISIONS 197 §5: the unanswered bound entries of option −1, split by the arm
+`Console::exec_keymap@007c2ce0` runs for each in a retail game. **P21 does not move** (185 of 403): the act is the
+split, held by a lister; no entry is answered by it. **`crates/sim` is not touched.**
 
-## 68. Reserved for the next item on the client track
+### 67.1 The path, read
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Console::on_key_down@007cc210` hands every entry `KeyMap::lookup@007d4780` finds to `exec_keymap(entry, 0)`.
+`lookup` walks the entries in enum order in the panel's `Options::mode`, then in mode 0. `exec_keymap` switches on
+the entry's number: `cmp esi, 0x6f; ja` the default; a byte table at `0x7c37a0` indexes a jump table at `0x7c3718`.
+The lister reads all three from the bytes at the map's address for the function, not from this page. It sorts each
+arm into one of five:
+
+- **Nothing**: the target is the function's epilogue (`0x7c3705`). 36 entries.
+- **Cheat**: the arm opens on `cmp [ecx + 0x1cf0], 0; je` (`Console::cheat_keys`, the offset the PDB's field list
+  gives; the test reads it), or on `semaphore[0] & 4`'s `jne` and then that. 21 entries. `System::init@00599700`
+  sets `cheat_keys` from `prefs2_get`, and `ConsoleWin::run_cmd`'s case `0x11` and a CtW chat line set it. In a game
+  where neither has run, the press does nothing.
+- **Acts**: any other arm. 11 entries: 5 (the multiplayer stats window), 9 (scene flag `0x12`, `SCREENSHOT`), 73
+  (`END_SCENARIO_TEST`, inside a scenario test only: `semaphore[1] & 0x40`), 74 (the script editor, opened unless
+  `semaphore[0] & 4`), 75 (the script log window), 83 and 84 (the selection's hilite index, `+0x9e8`), 103 and 104
+  (the save and load screens), 108 and 109 (`MessageWin::next_event(1)` and `(0)`).
+- **Default**: the `ja` target (`0x7c3651`). 6 entries: 31, 51, 53, 80, 459, 460. It plays `S_FEEDBACK` (`0x25`),
+  bumps the player's `accum_hotkeys` (`Player +0x84`), and calls `Options::exec@0072c4b0(−1, get_key_type(−1, −1) =
+  −1, 0)`. From the listing, option −1 sets `rebuild` and clears the feedback line. It falls out of the first
+  switch's range to `0x71908a`, which stores the option as the panel's own (`+0x7c`) and calls `Cursors::set(−1)`.
+  It falls out of the second switch's range to `0x719d37` and the third's to `0x71a24a`, then out of the fourth's
+  (`cmp 0xaa; ja`) to the return. Before any of that, `Options::exec` issues `unitmask(0x40000, 1)` for a unit
+  selection when `info.flags & 0x10` and the owner's `LEADER_COOP_SOLO` (`leader_flags & 8`), which no game on
+  disk sets (`docs/AI.md`).
+- **The script editor's**: mode 4, `SCRIPT_IDE_OPTIONS` (`OptionMode` in the PDB). 40 entries, 397 to 436, the
+  `KEYMAP_MENU_*` entries. No `Options::set_mode` caller in the export passes the mode. `DropButton::find_key_map
+  @007d31e0` reads these entries' names for the editor's menus, and that is all. A game's press never reaches one.
+  18 of the 40 share their key with a mode-0 entry, which takes the press. Of the other 22, ctrl 1 to 5, F1 to F5
+  and F8, and ctrl F5 reach `on_key_down`'s hot-key fallback once `lookup` finds nothing.
+
+**Masked matches** (parked 5354a), listed once: the masked arms run only in mode 0. They are `OPTION_TRAIN`'s with
+shift masked and `OPTION_QUEUE`'s with shift and ctrl masked. Neither takes the key of any of the 114. **Behind an
+entry on its own key**: one. 61 (`TOGGLE_SCENE_REGIONS`, alt F3) comes after 27 (`TOGGLE_PROFILE_RUNNING`), both
+mode 0 and kind −1, and both are Nothing.
+
+### 67.2 The test, and its red
+
+`play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` reads the four tables, `default_modes`, the switch
+(`play::keys::exec_keymap_arms`), `cheat_keys`' offset, and the `KeyMapType` and `OptionMode` enumerators. It
+prints each arm's entries by name and key and asserts the following: no masked match; `[(61, 27)]` behind; 18 of
+the script editor's bound in mode 0; and the counts, `NO_OPTION_ARMS`. Seen red with the classifier's
+semaphore-first clause dropped:
+`left: [(Nothing, 36), (Cheat, 18), (Acts, 14), (Default, 6), (ScriptIde, 40)]`,
+`right: [(Nothing, 36), (Cheat, 21), (Acts, 11), (Default, 6), (ScriptIde, 40)]`.
+
+### 67.3 What the split leaves for the build
+
+- **Nothing, 36**: each counts in K once a test holds that the press mints no order and changes no state here. The
+  window takes none of these keys by entry today. It reads a bare letter with ctrl held as the letter (the final
+  `Key::Character` arm of `main.rs`'s `key`), and with alt held it drops only alt's composed glyph. So ctrl alt D
+  (22, Cheat) can reach `Input::event` as `d` with the modifiers set, and ctrl alt P (21, Nothing) can reach
+  the `p` arm, the pause. The build
+  item gives the window's key a pure function from the whole key (virtual key and modifier bits, as `map_key`
+  writes it) to an action, and holds each Nothing entry's key to no action. Not built here: the context
+  stopped the act (DECISIONS 134 §9).
+- **Cheat, 21**: nothing in a game with the switch off. Whether they count in K with the client as the switch off
+  is the pass's to rule.
+- **Default, 6**: the feedback sound and the panel's option cleared, but no order (outside `LEADER_COOP_SOLO`).
+- **The script editor's, 40**: the 22 whose key reaches no mode-0 entry are 10 with no fallback either (399, 402,
+  403, 409, 412, 413, 414, 416, 420, 433) and 12 the hot-key fallback takes.
+- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest.
+
+### 67.4 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: each entry's arm, which the test reads (the jump table, the epilogue, the
+  `cheat_keys` test), and its mode.
+- **One reading**: what each Acts arm does, the default arm's path through `Options::exec`, and that no caller sets
+  mode 4. The fallback's F1 to F8 without ctrl recalls hot-key groups 10 to 17. Ours answers F1 to F8 only with
+  ctrl held (parked 5358a).
+- **Not established**: `prefs2_get`'s key and default for `cheat_keys` (the decompile prints a null string).
+  Whether the window layer in front of `on_key_down` (`d3dgl.dll`'s `window_proc`) takes any of these keys first.
+  Whether `accum_hotkeys` is in any state a dump prints.
+
+## 68. A second press at a unit's pixel after frames step: the walk, not the pick (item 5364, parked 5356a)
+
+Item 5356 saw this in the driven harness and did not diagnose it. At the opening, a press at (1465, 362) selects
+slot 0's citizen `(0, 1)`. Once a frame is presented with it selected, a press at the same pixel selects the town
+center `(0, 2001)`, and `Input::picked` is `None`. With no present between the two presses, the second press picks
+the unit again. The comparison this item owed is the original's pick on that second press against ours.
+
+### 68.1 What answers the second press
+
+The citizen has walked off the pixel. Neither the selection nor the present changes the pick. Measured in the
+driven harness, on the opening camera (`parallel_distance` 10429.4), at the pixel (1465, 362):
+
+| frame | `(0, 1)` at | its sphere's score | `(0, 2001)`'s box | the press takes |
+|---|---|---|---|---|
+| 1 | (4248, 28680, 496) | 26.57 (53.1, halved) | 103.72 | `(0, 1)` |
+| 3 | (4248, 28680, 496) | 26.57 | 103.72 | `(0, 1)` |
+| 6 | (4206, 28617, 496) | 91.72 | 103.72 | `(0, 1)` |
+| 10 | (4151, 28533, 496) | miss | 103.72 | `(0, 2001)` |
+| 14 | (4099, 28449, 496) | miss (196.7 past a radius of 165) | 103.72 | `(0, 2001)` |
+
+- **Selection does not matter.** The same walk runs with nothing selected, and the press at frame 14 takes
+  `(0, 2001)` either way.
+- **A present does not matter.** The driver's first tick only rebases the clock and steps no frame. That is why
+  "no present between the presses" and "a tick that stepped nothing" both pick the unit. Item 5356's tick moved the
+  clock 10 s at once, and the ticks after it stepped frames.
+- **What is under the pixel.** The town center's `<BUILD>` box contains the pixel at every frame, at a centre
+  distance of 103.72 world units. From frame 1 to 6 the citizen's sphere scores less and wins (one score with the
+  buildings, §62.3). From frame 10 the sight misses the sphere, and the box is the only hit.
+
+### 68.2 The original's answer
+
+The original picks the building too. The citizen's walk belongs to the simulation, not the client. The harness
+lobby (Great Lakes, seed 12345) is the game the original plays in lockstep with ours for 24,000 of 24,000 frames
+(run1560, `docs/RECGAME.md` §8), so the citizen stands where ours does on every frame. The pick the original makes
+from there is §60.1 and §62.1's: the sight misses the citizen's sphere and hits the town center's box, so
+`left_click` keeps the box's score.
+
+So nothing is mended, and no row is added to `docs/PLAY.md`. The row the item proposed would have held the client to
+a pick the original does not make.
+
+### 68.3 The test, and its red
+
+`client::driven::a_press_follows_the_citizen_off_its_pixel` runs the two presses on the window's own event path:
+
+- the first press takes `(0, 1)`;
+- after a tick that steps no frame, a second press takes it again;
+- the citizen's walk is pinned from frame 1 to frame 14, (4248, 28680) to (4099, 28449);
+- at frame 14 the citizen's `unit_score` at the old pixel is a miss, and the press takes `(0, 2001)` as a
+  building, with `picked` empty;
+- a press at the citizen's new pixel takes `(0, 1)` again.
+
+Red first, in the form the item booked, with the second press after the walk expected to take the unit:
+`left: [ObjId { who: 0, o: 2001 }]`, `right: [ObjId { who: 0, o: 1 }]`. As a mutation, a sphere that reaches twice
+its radius keeps the citizen at the old pixel: `left: Some(Some(196.69780020735453))`, `right: Some(None)`.
+
+### 68.4 Confidence, and what is not established
+
+The walk is diff-backed: run1560's lockstep covers every unit's position on the harness lobby. The pick on top of it
+is §60's and §62's single reading, and F05 stays **Divergent** for the reasons those sections give. No capture holds
+the original's press at this pixel on frame 14.
+
+Not established:
+
+- the position the original's `GuyOut` reads for a figure between frames. Ours picks at the simulation's current
+  frame while the window draws a blend (§60.4). Here the citizen has moved 176 units by frame 10, and one frame's step is about 25, so no
+  blend can bring it back. For a figure at the edge of a volume the two can part.
 
 ## 69. Reserved for the next item on the client track
 
