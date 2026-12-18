@@ -1626,7 +1626,15 @@ impl App {
             // The building cycles (item 5309, `docs/CLIENT_INPUT.md` §43):
             // `KEYMAP_OPTION_CYCLE_*` win in every selection in the panel's
             // standard mode (§41.1).
-            Key::Character(c) if self.cycle(c.as_str()) => {}
+            // With a citizen's build page open, the cycles' keys are the
+            // page's buildings (mode 1, item 5351, §63): `lookup` walks
+            // the page's entries first.
+            Key::Character(c)
+                if !c
+                    .chars()
+                    .next()
+                    .is_some_and(|k| self.input.page_key(k).is_some())
+                    && self.cycle(c.as_str()) => {}
             // With ctrl held, the bare key (item 5347): a ctrl `_UPGRADE`
             // research entry is ctrl on the plain letter's key, and a
             // platform may hand ctrl G over as a control character.
