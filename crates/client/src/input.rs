@@ -8197,8 +8197,10 @@ pub(crate) mod tests {
         // its building and nowhere else; with no sim the param itself.
         for (k, ty, unit) in TYPED_TRAINS {
             assert_eq!(key(of(ty), k), q(unit), "{k} at {ty}");
+            // The Library's own keys: W trains, and Q, E, R and T research
+            // (item 5347, §61).
             assert_eq!(
-                key(library, k).filter(|_| k != 'w'),
+                key(library, k).filter(|_| !"wqert".contains(k)),
                 None,
                 "{k} at a Library"
             );
