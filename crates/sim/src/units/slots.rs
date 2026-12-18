@@ -89,6 +89,26 @@ impl std::fmt::Debug for PieceCache {
     }
 }
 
+/// **The unit record of each `TypeIndex`**, the first where a nation's twin
+/// shares one: [`Sim::unit_rec_of_index`]'s walk of the unit types made
+/// once a tick. A leader's count of a hero type (`has_general`'s early
+/// return, the CEO's range and sight) asked the walk once a unit. Rebuilt
+/// at every `Sim::tick`'s entry and dropped at its end, and read only
+/// while the unit types are as many as it was built from; else the walk.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct TypeRows {
+    /// `TypeIndex` to record + 1; 0 for none.
+    pub(crate) by_index: Vec<u32>,
+    pub(crate) types_len: usize,
+    pub(crate) ready: bool,
+}
+
+impl std::fmt::Debug for TypeRows {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("TypeRows(..)")
+    }
+}
+
 pub(crate) enum PieceLookup {
     /// Piece is in `piece_lengths` and slot `anim` has this length (`None` = absent).
     Hit(Option<u32>),
@@ -472,6 +492,26 @@ impl Sim {
             c.table[i] = (gpiece, row_idx);
         }
         c.ready = true;
+    }
+
+    /// Synchronize [`TypeRows`] at `Sim::tick` entry: every unit type's
+    /// record under its `TypeIndex`, the first kept.
+    pub(crate) fn sync_type_rows(&mut self) {
+        let rows = &mut self.roster.type_rows;
+        rows.by_index.clear();
+        for (r, t) in self.tables.unit_types.iter().enumerate() {
+            let Ok(ti) = usize::try_from(t.type_index) else {
+                continue;
+            };
+            if rows.by_index.len() <= ti {
+                rows.by_index.resize(ti + 1, 0);
+            }
+            if rows.by_index[ti] == 0 {
+                rows.by_index[ti] = r as u32 + 1;
+            }
+        }
+        rows.types_len = self.tables.unit_types.len();
+        rows.ready = true;
     }
 
     /// Record a newly added unit in the O(1) slot table when active.

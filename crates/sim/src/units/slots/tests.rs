@@ -338,3 +338,46 @@ fn hero_and_wonder_indices_catch_same_length_mutations() {
     assert!(sim.roster.hero_index.fouche_present);
     assert_eq!(sim.wonders_held(0), 1 << crate::tech::wonder::RED_FORT);
 }
+
+/// **The tick's type table answers as the walk of the unit types does**
+/// ([`TypeRows`], [`Sim::unit_rec_of_index`]): the first record of a
+/// `TypeIndex` two records share (a nation's twin), none for an index no
+/// record carries, and the walk again once a type is added behind the
+/// table's back. Seen red with the table keeping the last record of an
+/// index, and with its rows one off.
+#[test]
+fn the_type_table_is_the_first_record_of_each_type_index() {
+    use crate::{Tuning, UnitType, World};
+
+    let mut sim = Sim::new(Tuning::RON, World::new(16, 16), 2);
+    let typed = |ti: i32| UnitType {
+        hits: 100,
+        type_index: ti,
+        ..UnitType::default()
+    };
+    let first = sim.add_unit_type(typed(0x165));
+    let other = sim.add_unit_type(typed(0x40));
+    let twin = sim.add_unit_type(typed(0x165));
+    assert_ne!(first, twin);
+
+    // Out of a tick: the walk.
+    assert!(!sim.roster.type_rows.ready);
+    assert_eq!(sim.unit_rec_of_index(0x165), Some(first));
+
+    // In one: the table, held to the walk by `unit_rec_of_index` itself.
+    sim.sync_type_rows();
+    assert!(sim.roster.type_rows.ready);
+    assert_eq!(sim.unit_rec_of_index(0x165), Some(first));
+    assert_eq!(sim.unit_rec_of_index(0x40), Some(other));
+    assert_eq!(sim.unit_rec_of_index(0x41), None);
+    assert_eq!(sim.unit_rec_of_index(-1), None);
+    assert_eq!(sim.unit_rec_of_index(0x7fff_0000), None);
+
+    // A type added since the table was built: the table is not read.
+    let late = sim.add_unit_type(typed(0x41));
+    assert_eq!(sim.unit_rec_of_index(0x41), Some(late));
+
+    // A tick drops the table at its end.
+    sim.tick();
+    assert!(!sim.roster.type_rows.ready);
+}

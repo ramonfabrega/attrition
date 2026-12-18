@@ -257,6 +257,7 @@ impl Sim {
                 hero_index: crate::units::slots::UnitIndex::default(),
                 object_slots: crate::units::slots::ObjectSlots::default(),
                 piece_cache: crate::units::slots::PieceCache::default(),
+                type_rows: crate::units::slots::TypeRows::default(),
             },
             ai: crate::ai::AiState {
                 transport: vec![crate::ai::transport::LeaderTransport::default(); players],

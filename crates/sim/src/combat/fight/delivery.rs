@@ -1152,10 +1152,7 @@ impl Sim {
     /// The leader's per-type count at `+0x56fe + ti × 2` — the muster's
     /// count of type `ti` — non-zero: `has_general`'s early `return -1`.
     pub(crate) fn hero_counted(&self, who: Player, ti: i32) -> bool {
-        self.tables
-            .unit_types
-            .iter()
-            .position(|t| t.type_index == ti)
+        self.unit_rec_of_index(ti)
             .and_then(|r| {
                 self.roster
                     .muster
