@@ -569,11 +569,13 @@ def tier1_skips(timings, *, root=ROOT, closed_prefixes=TIER1_CLOSED_HELD_OUT_PRE
     booking gate to Tier 2 (whole / drain / pass). Never skips non-held-out
     tests, open batteries, or `core` anchors."""
     candidates = {name for _, name in _timed_rows(timings)} | held_out_score_tests_in_source(root)
+    # A core anchor is kept by its whole name (DECISIONS 197 §2): a substring
+    # kept `..._row_66` beside `..._row_6` in every tier-1 booking gate.
     return sorted(
         name for name in candidates
         if 'held_out_games_score_as_pinned' in name
         and any(name.startswith(prefix) for prefix in closed_prefixes)
-        and not any(c in name for c in core)
+        and name not in set(core)
     )
 
 
@@ -774,6 +776,61 @@ SIM_BUILD_INPUTS = (SIM_CRATE, 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'
 # window's). The kept set is the suffix: 613 tests, 1,363 s one at a time.
 SIM_WIDENINGS = ('_widened_whole', '_walked_whole')
 SIM_SOURCE = 'crates/sim/src/'
+
+
+# **A lane's gate runs `game_end::` only where its branch can move it**
+# (DECISIONS 197 §2, item 5363). Every row's brief named the filter after a
+# booking gate went red on it (DECISIONS 181 §2), and it is about a fifth of
+# a parity lane's library CPU (item 5343: 714 CPU-s of item 5337's 2,526).
+# In 36 lane gates of the tranche of 2026-12-17 one was red on it, item
+# 5315's, on the row it took whole. So the brief no longer names it, and the
+# gate keeps it where the branch edits `game_end.rs` (its pins) or a battery
+# module's added lines say a row's game ends otherwise in ours: a row whole
+# (`first: &[],`, or every line agreed, `agreed: [N; 12],`), or our game over
+# on a state (`over: Some(…)`). A new battery whose rows come whole as found
+# adds those lines too. Elsewhere the booking gate runs it on the merged tree
+# (whole, scoped and tier 1 alike: `held_out_games_score_as_pinned` is all
+# tier 1 defers), and a red moves from before the merge to after it.
+GAME_END_FILTER = 'game_end::'
+GAME_END_SOURCE = 'crates/rondata/src/diff/game_end.rs'
+HELD_MODULE = re.compile(r'^crates/rondata/src/diff/held_[a-z0-9_]+\.rs$')
+ROW_ENDS = re.compile(r'^\s*(?:first: &\[\],?|agreed: \[[\d_]+; 12\],?|over: Some\(.*)$')
+
+
+def game_end_moves(base, touched, run=subprocess.run):
+    """The paths of a branch (`touched`, from `branch_paths`) that can move
+    `diff::game_end`'s pins: `game_end.rs` itself, and a `held_*.rs` battery
+    module with an added line `ROW_ENDS` matches. A battery module whose
+    hunks cannot be read counts, the safe side."""
+    found = {p for p in (touched or ()) if p == GAME_END_SOURCE}
+    held = [p for p in (touched or ()) if HELD_MODULE.match(p)]
+    if not held:
+        return sorted(found)
+    try:
+        fork = run(['git', 'merge-base', base, 'HEAD'], capture_output=True, text=True,
+                   cwd=ROOT, check=True).stdout.strip()
+    except subprocess.CalledProcessError:
+        return sorted(found | set(held))
+    for path in held:
+        try:
+            diff = run(['git', 'diff', '-U0', fork, 'HEAD', '--', path], capture_output=True, text=True,
+                       cwd=ROOT, check=True).stdout
+        except subprocess.CalledProcessError:
+            found.add(path)
+            continue
+        if any(l.startswith('+') and not l.startswith('+++') and ROW_ENDS.match(l[1:])
+               for l in diff.splitlines()):
+            found.add(path)
+    return sorted(found)
+
+
+def game_end_line(ends):
+    """The receipt's line for a lane whose brief did not name the filter."""
+    if ends:
+        return (f"Lane game end: {GAME_END_FILTER} kept — the branch can move its pins "
+                f"({', '.join(ends)}; DECISIONS 197 §2)")
+    return (f"Lane game end: {GAME_END_FILTER} left to the booking gate — the branch takes no row whole, "
+            "ends no game otherwise and leaves game_end.rs (DECISIONS 197 §2)")
 
 
 def sim_source_moved(touched):
@@ -1481,6 +1538,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              f"{', '.join(blocking)}: refused before the offline step, nothing ran; "
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
+    game_end = None
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -1490,6 +1548,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # widen it; the booking gate's scope keeps the path rule.
         row_only = sorted(row_only_edits(base, run=git)) if lane else []
         widened = lane_widens(touched or [], row_only=row_only)
+        if lane and not whole and not any(GAME_END_FILTER in t for t in tests):
+            game_end = game_end_moves(base, touched, run=git)
+            if game_end:
+                tests.append(GAME_END_FILTER)
+            print(game_end_line(game_end), flush=True)
         # DECISIONS 83 (the forty-fourth steer): every lane of one tranche
         # touched a sim path and every lane gate ran the whole timed suite
         # at four threads (6–26 minutes, median 18.9) while fifteen of the
@@ -1511,7 +1574,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             skips = tier1_skips(timings)
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
-                  f"{SIM_CRATE} touched (Loop 3653)" if sim_left else '')
+                  f"{SIM_CRATE} touched (Loop 3653) — and its debug library in the guard step "
+                  "(DECISIONS 197 §2)" if sim_left else '')
     client_left = client_crate_left(touched, lane=lane, whole=whole)
     client_clause = ("; the client crate's test targets left to the booking gate — no path under "
                      "crates/client/ or crates/render/ touched, and its clock test is a wall-clock "
@@ -1588,6 +1652,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                           'budget_seconds': budget, 'skipped': len(skips),
                           'paperwork_kept': len(paperwork), 'base': base, 'widened': widened,
                           'row_only': row_only, 'dropped': dropped, 'sim_source': sim_source,
+                          'game_end': game_end,
+                          'sim_debug': 'left to the booking gate' if sim_left else 'run',
                           'base_overlap': base_overlap,
                           'sim_crate': 'left to the booking gate' if sim_left else 'run',
                           'client_crate': 'left to the booking gate' if client_left else 'run',
@@ -1630,7 +1696,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         # release run. It also runs the sim's library in debug (item 5096,
         # DECISIONS 177 §6), the one place a `debug_assert` a fixture trips is
         # a red.
-        ['zsh', 'tools/guard.sh', '--built'],
+        # A lane that leaves the sim crate's release binaries leaves its debug
+        # library too (`--sim-left`, DECISIONS 197 §2): no path it builds from moved.
+        ['zsh', 'tools/guard.sh', '--built'] + (['--sim-left'] if sim_left else []),
     ]
     # The booking gate's two (the pass of 2026-11-15): the pins a merge moves
     # before its release step (`MERGE_PINS`), and the clock after it
