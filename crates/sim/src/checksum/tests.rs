@@ -1313,7 +1313,11 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     sim.sync_hero_index();
     sim.sync_wonder_index();
     sim.sync_object_slots();
-    assert!(sim.roster.hero_index.ready && sim.roster.object_slots.ready && sim.cities.wonder_index.ready);
+    assert!(
+        sim.roster.hero_index.ready
+            && sim.roster.object_slots.ready
+            && sim.cities.wonder_index.ready
+    );
 
     // Add a Fouché mid-run and verify fouche_stands flips to true.
     let mut fouche = crate::Unit::new(0, 2, Pos::new(1300, 1300), 100);
