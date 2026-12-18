@@ -487,8 +487,8 @@ fn a_unit_the_ground_and_a_unit_is_no_double_click() {
 /// host's rule, timed press to press. A first press held 300 ms and a
 /// second 499 ms after it are a double; 500 ms after, or two pixels
 /// across, they are two clicks. Only the window's clock moves between
-/// the presses, no frame: a frame drawn with the unit selected moves what
-/// its pixel picks (parked 5356a).
+/// the presses, no frame: a stepped frame walks the opening's citizen off
+/// its pixel (§68, [`a_press_follows_the_citizen_off_its_pixel`]).
 #[test]
 fn a_double_click_is_the_hosts_from_press_to_press() {
     let Some(mut d) = Driver::game() else {
@@ -1431,3 +1431,107 @@ fn the_tick_s_listener_is_the_window_s_camera() {
 }
 
 mod controls;
+
+/// **Parked 5356a, diagnosed** (item 5364, `docs/CLIENT_INPUT.md` §68):
+/// what answers a second press at a unit's pixel once frames have stepped
+/// is the walk, not the selection. At the opening slot 0's `(0, 1)` stands
+/// at its pixel; a press there takes it, and with no frame stepped (the
+/// first tick rebases the clock) so does a second. From frame 6 the
+/// citizen walks, as the original's does (the harness lobby plays in
+/// lockstep, run1560); by frame 14 its sphere no longer meets the pixel's
+/// sight and the town center's box, behind it, is all the pixel holds. A
+/// press at the citizen's new pixel takes it again.
+#[test]
+fn a_press_follows_the_citizen_off_its_pixel() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let left = MouseButton::Left;
+    let (u, (x, y)) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    let unit = |d: &Driver| {
+        let scene = d.app.world.runner.scene(Some(0));
+        let v = scene
+            .units
+            .into_iter()
+            .find(|v| v.id == u)
+            .expect("the unit");
+        (v.pos, v.z)
+    };
+    let at_start = unit(&d);
+    d.click(left, x, y);
+    assert_eq!(d.app.input.selection, [u], "a press at ({x}, {y}) takes it");
+    // A present that steps no frame: the same pixel takes it again.
+    d.tick(10_000);
+    assert_eq!(d.app.world.runner.frame(), 1, "the first tick rebases");
+    d.click(left, x, y);
+    assert_eq!(
+        d.app.input.selection,
+        [u],
+        "no frame stepped, the pixel holds it"
+    );
+    // Thirteen frames: the citizen has walked.
+    let mut now = 10_000;
+    while d.app.world.runner.frame() < 14 {
+        now += 100;
+        d.tick(now);
+    }
+    assert_eq!(d.app.world.runner.frame(), 14);
+    let (pos, z) = unit(&d);
+    assert_eq!(
+        (at_start, (pos, z)),
+        (
+            (sim::Pos { x: 4248, y: 28680 }, 496),
+            (sim::Pos { x: 4099, y: 28449 }, 496)
+        ),
+        "the citizen's walk, frame 1 to frame 14"
+    );
+    // What the old pixel's sight meets now: the citizen's sphere misses,
+    // the town center's box does not.
+    let scene = d.app.world.runner.scene(Some(0));
+    let terrain = d.app.world.runner.terrain();
+    let view = input::View {
+        matrix: d.app.camera.to_screen_matrix(),
+        screen: pinned_screen(),
+        size: d.app.size(),
+        scene: &scene,
+        terrain: &terrain,
+        sim: None,
+        cells: &[],
+        bar: false,
+    };
+    let s = view.sight(x, y).expect("the pixel's sight");
+    let v = scene.units.iter().find(|v| v.id == u).expect("the unit");
+    assert_eq!(
+        input::unit_score(&view, &s, v, &d.app.input.volumes, x, y),
+        Some(None),
+        "the citizen's sphere still meets ({x}, {y})"
+    );
+    d.click(left, x, y);
+    assert_eq!(
+        d.app.input.selection,
+        [sim::observe::ObjId { who: 0, o: 2001 }],
+        "the pixel ({x}, {y}) after the walk"
+    );
+    assert!(d.app.input.building && d.app.input.picked.is_none());
+    // Where the citizen stands now, a press takes it again.
+    let a = render::camera::world_to_screen(
+        &d.app.camera.to_screen_matrix(),
+        &pinned_screen(),
+        pos.x,
+        pos.y,
+        z,
+        d.app.size(),
+    );
+    // Apart in time, and stepping no frame.
+    d.app.bare.as_mut().expect("bare").ms = now + 1_000;
+    d.click(left, a.x, a.y);
+    assert_eq!(
+        d.app.input.selection,
+        [u],
+        "a press at its new pixel ({}, {})",
+        a.x,
+        a.y
+    );
+}

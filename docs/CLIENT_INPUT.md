@@ -7321,8 +7321,9 @@ Not established:
 - Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
 - that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
 - the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;
-- why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
-  unit selected (parked 5356a; the driven test moves only the clock).
+- ~~why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
+  unit selected (parked 5356a; the driven test moves only the clock).~~ The frames walk the citizen off its pixel,
+  selected or not; the original's walk is the same: §68.
 
 ## 67. The 114 entries with no option, by what `exec_keymap` does with each (item 5358, `docs/PLAY.md` P21)
 
@@ -7404,12 +7405,72 @@ semaphore-first clause dropped:
   Whether the window layer in front of `on_key_down` (`d3dgl.dll`'s `window_proc`) takes any of these keys first.
   Whether `accum_hotkeys` is in any state a dump prints.
 
-## 68. Reserved for the next item on the client track
+## 68. A second press at a unit's pixel after frames step: the walk, not the pick (item 5364, parked 5356a)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Item 5356 saw this in the driven harness and did not diagnose it. At the opening, a press at (1465, 362) selects
+slot 0's citizen `(0, 1)`. Once a frame is presented with it selected, a press at the same pixel selects the town
+center `(0, 2001)`, and `Input::picked` is `None`. With no present between the two presses, the second press picks
+the unit again. The comparison this item owed is the original's pick on that second press against ours.
+
+### 68.1 What answers the second press
+
+The citizen has walked off the pixel. Neither the selection nor the present changes the pick. Measured in the
+driven harness, on the opening camera (`parallel_distance` 10429.4), at the pixel (1465, 362):
+
+| frame | `(0, 1)` at | its sphere's score | `(0, 2001)`'s box | the press takes |
+|---|---|---|---|---|
+| 1 | (4248, 28680, 496) | 26.57 (53.1, halved) | 103.72 | `(0, 1)` |
+| 3 | (4248, 28680, 496) | 26.57 | 103.72 | `(0, 1)` |
+| 6 | (4206, 28617, 496) | 91.72 | 103.72 | `(0, 1)` |
+| 10 | (4151, 28533, 496) | miss | 103.72 | `(0, 2001)` |
+| 14 | (4099, 28449, 496) | miss (196.7 past a radius of 165) | 103.72 | `(0, 2001)` |
+
+- **Selection does not matter.** The same walk runs with nothing selected, and the press at frame 14 takes
+  `(0, 2001)` either way.
+- **A present does not matter.** The driver's first tick only rebases the clock and steps no frame. That is why
+  "no present between the presses" and "a tick that stepped nothing" both pick the unit. Item 5356's tick moved the
+  clock 10 s at once, and the ticks after it stepped frames.
+- **What is under the pixel.** The town center's `<BUILD>` box contains the pixel at every frame, at a centre
+  distance of 103.72 world units. From frame 1 to 6 the citizen's sphere scores less and wins (one score with the
+  buildings, §62.3). From frame 10 the sight misses the sphere, and the box is the only hit.
+
+### 68.2 The original's answer
+
+The original picks the building too. The citizen's walk belongs to the simulation, not the client. The harness
+lobby (Great Lakes, seed 12345) is the game the original plays in lockstep with ours for 24,000 of 24,000 frames
+(run1560, `docs/RECGAME.md` §8), so the citizen stands where ours does on every frame. The pick the original makes
+from there is §60.1 and §62.1's: the sight misses the citizen's sphere and hits the town center's box, so
+`left_click` keeps the box's score.
+
+So nothing is mended, and no row is added to `docs/PLAY.md`. The row the item proposed would have held the client to
+a pick the original does not make.
+
+### 68.3 The test, and its red
+
+`client::driven::a_press_follows_the_citizen_off_its_pixel` runs the two presses on the window's own event path:
+
+- the first press takes `(0, 1)`;
+- after a tick that steps no frame, a second press takes it again;
+- the citizen's walk is pinned from frame 1 to frame 14, (4248, 28680) to (4099, 28449);
+- at frame 14 the citizen's `unit_score` at the old pixel is a miss, and the press takes `(0, 2001)` as a
+  building, with `picked` empty;
+- a press at the citizen's new pixel takes `(0, 1)` again.
+
+Red first, in the form the item booked, with the second press after the walk expected to take the unit:
+`left: [ObjId { who: 0, o: 2001 }]`, `right: [ObjId { who: 0, o: 1 }]`. As a mutation, a sphere that reaches twice
+its radius keeps the citizen at the old pixel: `left: Some(Some(196.69780020735453))`, `right: Some(None)`.
+
+### 68.4 Confidence, and what is not established
+
+The walk is diff-backed: run1560's lockstep covers every unit's position on the harness lobby. The pick on top of it
+is §60's and §62's single reading, and F05 stays **Divergent** for the reasons those sections give. No capture holds
+the original's press at this pixel on frame 14.
+
+Not established:
+
+- the position the original's `GuyOut` reads for a figure between frames. Ours picks at the simulation's current
+  frame while the window draws a blend (§60.4). Here the citizen has moved 176 units by frame 10, and one frame's step is about 25, so no
+  blend can bring it back. For a figure at the edge of a volume the two can part.
 
 ## 69. Reserved for the next item on the client track
 
