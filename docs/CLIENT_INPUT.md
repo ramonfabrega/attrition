@@ -7399,12 +7399,89 @@ Not established:
   frame while the window draws a blend (§60.4). Here the citizen has moved 176 units by frame 10, and one frame's step is about 25, so no
   blend can bring it back. For a figure at the edge of a volume the two can part.
 
-## 69. Reserved for the next item on the client track
+## 69. Another slot's objects in a selection (item 5365, `docs/CLIENT_FIDELITY.md` F05, F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§60, §62 and §64 scored the click and the box on the issuing slot's objects alone. The original takes any slot's
+object the console's slot sees. This section reads what decides that on each side, builds it for the click and the
+box, and reads what the original does with such a selection: no panel, and no order that acts.
+
+### 69.1 What decides, on each side
+
+- **The original's click.** `Console::left_click@007c3bc0` walks the render tree and then the unit list of every
+  slot (the list's `slot < 8`). An object is a candidate when the game shows everything (`semaphore & 0x42`), or the
+  console's player is out (`player.flags & 0x100` or `& 0xd0`, outside a tournament's `semaphore & 4` with
+  `info.flags & 0x80`), or the object answers vslot `+0x48` with `(console->who, 0)`. `vtables.txt` names that slot
+  `UnitData::is_seen`, `WallData::is_seen` and `BuildData::is_seen`. No test of the owner stands before the
+  score. A plain click then clears the group and adds the best through `SelectGroup::add` (vslot `+0x18`) with its
+  own slot, so the group's owner byte (`+0x4a`) becomes that slot.
+- **Ours, before this item.** `Input::press_select` kept `u.id.who == self.player` and `b.id.who == self.player`.
+- **The original's box.** `Console::on_left_up@007cde90`'s walk runs the kinds outermost (units, then buildings once
+  the group holds no units), and inside a kind the slots `who + i & 7` from the console's own. A slot is walked when
+  its leader is alive (`& 1`) and the group is empty or the slot is the group's owner. The candidate test is the
+  click's, with `Player::is_over` outside a tournament for the player's flags. So the first slot in that order that
+  the box takes anything of fills it, and no other slot is walked after it.
+- **Ours, before this item.** `View::boxed` and `View::boxed_buildings` took the issuing slot's alone.
+- **The panel.** `SelectGroup::make_options@00716320` returns before it lays a button when the group's owner is not
+  `console->who` (outside `semaphore & 0x40`), unless the group is one object that the console has infiltrated
+  (`ObjectData::is_infiltrated`, vslot `+0xdc`) or holds the console's units (`count_inside(COUNT_WHO_INSIDE)`).
+- **An order.** No issuer read here tests the group's owner before it issues. `CommandPackage::add_group@0094bb60`
+  writes the group's own owner byte, not the console's. The receiver, `CommandPackage::process_group@0094a0c0`,
+  compares that byte with the sender's slot (`game.info.player[play].who`). When they differ it reads `is_team` and
+  skips `Groups::push_group`, so the command behind it finds no group and does nothing
+  (`process_attack@00949c30` acts only on `group > −1`). Some issuers do refuse first: `Options::do_disband`,
+  `do_stance`, `target_spell`, `GroupOut::validate_spell` and `issue_queue_up` compare `+0x4a` with `console->who`.
+
+### 69.2 The tests, and their red
+
+All three are in `client::input::tests`.
+
+- `a_press_selects_another_slots_seen_unit`: slot 1's gunner under the pixel is taken. With `seen` false, the press
+  takes nothing. Red first: `left: []`, `right: [ObjId { who: 1, o: 7 }]`.
+- `a_box_takes_another_slots_seen_units`: slot 2's and slot 1's gunners in one box. Slot 1, first after the console's
+  own, is taken alone. With slot 0's gunner in the box too, only it is taken. With slot 1's hidden, slot 2's is taken.
+  Red first: `left: []`, `right: [ObjId { who: 1, o: 9 }]`.
+- `another_slots_selection_mints_no_order`: with slot 1's unit selected, a right press on the ground mints nothing,
+  keeps no group as sent, and the panel is empty. With slot 0's own unit selected, the same press mints. Red first,
+  and the red shows the hazard: `left: Some((0, 0, [Group { who: 0, objects: [7] }, MoveTo { … }]))`. Ours writes
+  the issuing slot as the group's owner, so the order would have moved slot 0's own object 7.
+
+### 69.3 What is built, and ours
+
+- `press_select` scores any slot's units and buildings that are the issuing slot's or whose scene `seen` is true.
+  The scene's `seen` is `Sim::target_seen_by` and `Sim::build_is_seen` of the viewer (item 4202).
+- `View::boxed_seen` and `View::boxed_buildings_seen` take one slot's objects, and only the seen ones unless the slot
+  is the issuing one. The drag walks each kind over the slots from the issuing slot's own and keeps the first slot
+  that gives anything. `boxed` and `boxed_buildings` keep their old meaning.
+- `Input::foreign` is whether the selection holds another slot's object. `Input::panel` lays nothing for one.
+  `Input::event` drops any order a foreign selection mints with a `group`, and restores `Sent`.
+
+**Ours, not the original's:**
+
+- The original may write a package for such a group, which its receiver drops. Ours mints none. The effect is the
+  same: nothing acts. A recording made from ours lacks the package the original's might carry.
+- The panel's two exceptions, an infiltrated object and a building holding the slot's units, are not ported. Ours
+  lays no button for either.
+- The candidate test's other arms are not ported: everything shown (`semaphore & 0x42`), and a player who is out.
+- Only an object that declares a volume is a candidate from another slot. Another slot's objects are not anchor
+  candidates. The anchor stays ours for the slot's own (§62.3).
+- The click's walk order and its owner condition on later candidates (`iStack_54 < 0 ||` the slot is the group's
+  owner) are not ported. The group is cleared only after the walk, so once a candidate stands, a later one must be
+  the previous selection's owner's. Ours takes the least score over every candidate, and the lower id on a tie.
+- The box does not read the leader's alive bit, and a held shift does not keep a previous group's owner.
+- A double click on another slot's unit is not read here (P10 keys on `Input::picked`).
+
+### 69.4 Confidence, and what is not established
+
+This rests on one reading, not a blind second. No capture or packet holds the original's selection after a press or
+a drag on another slot's objects. F05 and F06 stay **Divergent**. F05 still lacks goods, herds and items as
+candidates. Both rows still keep the anchor for objects that declare no volume, and neither is compared on the
+unmodified game. The `Client fidelity:` count did not move.
+
+Not established:
+
+- whether `UnitData::is_seen` answers yes for the console's own cloaked unit (its `param_2 == 0` arm reads
+  `is_detected`). Ours keeps the slot's own units as candidates regardless;
+- that a press on an enemy's unit selects it on the unmodified game, which a capture could show in a minute.
 
 ## 70. Reserved for the next item on the client track
 

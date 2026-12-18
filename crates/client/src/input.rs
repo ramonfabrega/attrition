@@ -7,14 +7,16 @@
 //! `recgame::minted_packages` — the door the script uses
 //! (`docs/RECGAME.md` §9.2). Nothing here needs a window.
 //!
-//! - **A press selects** the issuing slot's unit whose figures' bounding
+//! - **A press selects** the unit, of any slot the issuing slot sees
+//!   (item 5365, §69), whose figures' bounding
 //!   spheres the pixel's sight passes nearest ([`unit_score`], item 5345,
 //!   `docs/CLIENT_INPUT.md` §60), failing one the drawn object whose anchor
 //!   (its point at its own height, through `world_to_screen`) is nearest
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
 //! - **A drag selects a box** ([`View::boxed`], item 4180,
-//!   `docs/CLIENT_INPUT.md` §7, §64): every unit of the issuing slot one of
+//!   `docs/CLIENT_INPUT.md` §7, §64, §69): every unit of the first slot,
+//!   from the issuing slot's own, that it holds a seen unit of, one of
 //!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
 //!   dragged rectangle ([`unit_around`]; its anchor where it declares none), as
 //!   `Console::on_left_up@007cde90` takes them — in object order, listed by
@@ -1790,9 +1792,18 @@ impl View<'_> {
     ///    Merchants and fishermen is a worker, and there is a worker, only
     ///    the workers stay; otherwise the civilians go — the workers, the
     ///    merchants and the fishing and merchant fleets.
-    pub fn boxed(
+    pub fn boxed(&self, who: u8, p0: (i32, i32), p1: (i32, i32), volumes: Volumes) -> Vec<ObjId> {
+        self.boxed_seen(who, true, p0, p1, volumes)
+    }
+
+    /// [`View::boxed`] over slot `who`'s units, and only those the
+    /// issuing slot sees unless `own` (item 5365, §69): the candidate
+    /// test of `Console::on_left_up@007cde90`'s walk, `is_seen` (vslot
+    /// `+0x48`) by the console's slot, as the scene's `seen` carries it.
+    pub fn boxed_seen(
         &self,
         who: u8,
+        own: bool,
         (x0, y0): (i32, i32),
         (x1, y1): (i32, i32),
         volumes: Volumes,
@@ -1803,7 +1814,7 @@ impl View<'_> {
             .scene
             .units
             .iter()
-            .filter(|u| u.id.who == who)
+            .filter(|u| u.id.who == who && (own || u.seen))
             .filter(|u| {
                 unit_around(self, u, volumes.units, (x0, y0), (x1, y1)).unwrap_or_else(|| {
                     let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
@@ -1843,6 +1854,19 @@ impl View<'_> {
     pub fn boxed_buildings(
         &self,
         who: u8,
+        p0: (i32, i32),
+        p1: (i32, i32),
+        volumes: Volumes,
+    ) -> Vec<ObjId> {
+        self.boxed_buildings_seen(who, true, p0, p1, volumes)
+    }
+
+    /// [`View::boxed_buildings`] over slot `who`'s buildings, and only
+    /// those the issuing slot sees unless `own` (item 5365, §69).
+    pub fn boxed_buildings_seen(
+        &self,
+        who: u8,
+        own: bool,
         (x0, y0): (i32, i32),
         (x1, y1): (i32, i32),
         volumes: Volumes,
@@ -1853,7 +1877,7 @@ impl View<'_> {
             self.scene
                 .buildings
                 .iter()
-                .filter(|b| b.id.who == who)
+                .filter(|b| b.id.who == who && (own || b.seen))
                 .filter(|bd| {
                     let key = volumes.keys.get(&bd.id).copied();
                     building_around(self, bd, key, volumes.builds, (x0, y0), (x1, y1))
@@ -3439,7 +3463,7 @@ impl Input {
     /// item 4337), else nothing; without `sim`, the static pages, clear,
     /// for any unit selection, as [`BUILD_KEYS`] does.
     pub fn panel(&self, scene: &Scene, sim: Option<&sim::Sim>) -> Vec<(Event, Button)> {
-        if self.selection.is_empty() || self.line.is_some() {
+        if self.selection.is_empty() || self.line.is_some() || self.foreign() {
             return Vec::new();
         }
         let clear = |ty, option| Button {
@@ -3560,8 +3584,9 @@ impl Input {
     }
 
     /// **A left press's selection** (`Console::on_left_up@007cde90`'s
-    /// click into `Console::left_click@007c3bc0`, §1, §60, §62): of the
-    /// issuing slot's units whose figures declare a volume
+    /// click into `Console::left_click@007c3bc0`, §1, §60, §62): of any
+    /// slot's units the issuing slot sees (§69, `UnitData::is_seen`, the
+    /// scene's `seen`) whose figures declare a volume
     /// ([`Input::volumes`]) and its buildings that have a [`BuildKey`], the
     /// one whose [`unit_score`] or [`building_score`] along the pixel's line
     /// of sight is least, in one world-unit comparison; failing one, of its
@@ -3578,7 +3603,7 @@ impl Input {
         let figure = view.sight(x, y).and_then(|s| {
             let scored_units = units
                 .iter()
-                .filter(|u| u.id.who == self.player)
+                .filter(|u| u.id.who == self.player || u.seen)
                 .filter_map(|u| {
                     Some((unit_score(view, &s, u, &self.volumes, x, y)??, u.id, false))
                 });
@@ -3586,7 +3611,7 @@ impl Input {
                 .scene
                 .buildings
                 .iter()
-                .filter(|b| b.id.who == self.player)
+                .filter(|b| b.id.who == self.player || b.seen)
                 .filter_map(|b| {
                     let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
                     Some((d, b.id, true))
@@ -4279,6 +4304,34 @@ impl Input {
     }
 
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
+        // **Another slot's selection orders nothing** (item 5365, §69):
+        // the original's receiver drops a group whose owner is not the
+        // sender's slot (`CommandPackage::process_group@0094a0c0`), and
+        // ours writes the issuing slot as the group's owner, so an order
+        // made from it would move the slot's own object of that number.
+        if !self.foreign() {
+            return self.event_own(frame, ev, view);
+        }
+        let sent = self.sent.clone();
+        let order = self.event_own(frame, ev, view);
+        if order
+            .as_ref()
+            .is_some_and(|(_, _, cmds)| cmds.iter().any(|c| matches!(c, Command::Group { .. })))
+        {
+            self.sent = sent;
+            return None;
+        }
+        order
+    }
+
+    /// Whether the selection holds another slot's object (item 5365,
+    /// §69): what a press or a box on another slot's seen objects leaves.
+    pub fn foreign(&self) -> bool {
+        self.selection.iter().any(|id| id.who != self.player)
+    }
+
+    /// [`Input::event`] for a selection of the slot's own, or none.
+    fn event_own(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         let play = i32::from(self.player);
         match ev {
             Event::Enter => match (self.line.take(), self.renaming.take()) {
@@ -4687,11 +4740,29 @@ impl Input {
                     builds: &self.build_volumes,
                     keys: &self.buildings,
                 };
-                self.selection = view.boxed(self.player, (x0, y0), (x1, y1), volumes);
+                // Each kind walks the slots from the console's own, and
+                // the first slot the box takes anything of fills it
+                // (§69, §64.1's walk).
+                let slots = || (0..8u8).map(|i| (self.player + i) & 7);
+                self.selection = slots()
+                    .map(|w| view.boxed_seen(w, w == self.player, (x0, y0), (x1, y1), volumes))
+                    .find(|s| !s.is_empty())
+                    .unwrap_or_default();
                 self.building = false;
                 self.page = None;
                 if self.selection.is_empty() {
-                    self.selection = view.boxed_buildings(self.player, (x0, y0), (x1, y1), volumes);
+                    self.selection = slots()
+                        .map(|w| {
+                            view.boxed_buildings_seen(
+                                w,
+                                w == self.player,
+                                (x0, y0),
+                                (x1, y1),
+                                volumes,
+                            )
+                        })
+                        .find(|s| !s.is_empty())
+                        .unwrap_or_default();
                     self.building = !self.selection.is_empty();
                 }
                 None
@@ -10170,6 +10241,138 @@ pub(crate) mod tests {
                 "zoom {k}: unfinished"
             );
         }
+    }
+
+    /// **A press on another slot's seen unit selects it** (item 5365,
+    /// `docs/CLIENT_INPUT.md` §69): `Console::left_click@007c3bc0` walks
+    /// every slot's drawn objects and keeps any that `is_seen` (vslot
+    /// `+0x48`, `UnitData::is_seen@00607a60`) by the console's slot. The
+    /// gunner of slot 1 under the pixel is taken; the same gunner the fog
+    /// hides is not, and the press clears the selection.
+    #[test]
+    fn a_press_selects_another_slots_seen_unit() {
+        let terrain = TerrainScene::default();
+        let c = pick_camera(1.0);
+        let enemy = ObjId { who: 1, o: 7 };
+        let mut u = gunner(1, 7, PICK_AT);
+        let empty = Scene::default();
+        let probe = view(&c, &empty, &terrain);
+        let [cx, cy, cz] = gunner_centre(PICK_AT);
+        let (px, py) = probe.pixel(cx, cy, cz);
+        let scene = Scene {
+            units: vec![u.clone()],
+            ..Scene::default()
+        };
+        let v = view(&c, &scene, &terrain);
+        let mut input = picking(true);
+        assert_eq!(pressed(&mut input, &v, px, py), vec![enemy], "the seen one");
+        assert!(!input.building);
+        u.seen = false;
+        let hidden = Scene {
+            units: vec![u],
+            ..Scene::default()
+        };
+        let v = view(&c, &hidden, &terrain);
+        assert!(
+            pressed(&mut input, &v, px, py).is_empty(),
+            "the one the fog hides"
+        );
+    }
+
+    /// **A selection of another slot's objects orders nothing** (item
+    /// 5365, §69): `SelectGroup::make_options@00716320` lays no button
+    /// for another slot's group that the console has neither infiltrated
+    /// nor garrisoned, and `CommandPackage::process_group@0094a0c0` drops
+    /// a group whose owner is not the sender's slot. A right press on the
+    /// ground mints no order, and the panel is empty; with the slot's own
+    /// unit the same press moves it.
+    #[test]
+    fn another_slots_selection_mints_no_order() {
+        let terrain = TerrainScene::default();
+        let c = pick_camera(1.0);
+        let scene = Scene {
+            units: vec![gunner(1, 7, PICK_AT), gunner(0, 3, PICK_AT)],
+            ..Scene::default()
+        };
+        let v = view(&c, &scene, &terrain);
+        let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+        let (gx, gy) = (ax + 300, ay + 200);
+        let mut input = Input::new(0);
+        input.roster = std::sync::Arc::new(Roster {
+            builds: vec![0x1a],
+            ..Roster::default()
+        });
+        input.selection = vec![ObjId { who: 1, o: 7 }];
+        let sent = input.sent.clone();
+        assert_eq!(
+            input.event(0, Event::RightPress { x: gx, y: gy }, &v),
+            None,
+            "another slot's unit"
+        );
+        assert_eq!(input.sent, sent, "no group is kept as sent");
+        assert!(input.panel(&scene, None).is_empty(), "its panel");
+        input.selection = vec![ObjId { who: 0, o: 3 }];
+        assert!(
+            !input.panel(&scene, None).is_empty(),
+            "the own unit's panel"
+        );
+        assert!(
+            input
+                .event(0, Event::RightPress { x: gx, y: gy }, &v)
+                .is_some(),
+            "the slot's own"
+        );
+    }
+
+    /// **A box takes another slot's seen units when it holds none of the
+    /// console's own** (item 5365, §69, §64.1's walk): the kinds from
+    /// units on, the slots from the console's own (`who + i & 7`), and a
+    /// slot walked only while the group is empty or is that slot's. Slot
+    /// 2's gunner and slot 1's both stand in the box: slot 1, the nearer
+    /// in that order, is taken alone. With slot 0's own gunner there too,
+    /// only it is; with slot 1's hidden, slot 2's.
+    #[test]
+    fn a_box_takes_another_slots_seen_units() {
+        let terrain = TerrainScene::default();
+        let c = pick_camera(1.0);
+        let at = |dx| Pos {
+            x: PICK_AT.x + dx,
+            ..PICK_AT
+        };
+        let empty = Scene::default();
+        let probe = view(&c, &empty, &terrain);
+        let (ax, ay) = probe.pixel(PICK_AT.x, PICK_AT.y, 0);
+        let (p0, p1) = ((ax - 150, ay - 150), (ax + 150, ay + 100));
+        let run = |units: Vec<sim::observe::UnitScene>| {
+            let scene = Scene {
+                units,
+                ..Scene::default()
+            };
+            let v = view(&c, &scene, &terrain);
+            dragged(&mut picking(true), &v, p0, p1)
+        };
+        let (two, one, own) = (
+            gunner(2, 4, at(0)),
+            gunner(1, 9, at(60)),
+            gunner(0, 5, at(-60)),
+        );
+        assert_eq!(
+            run(vec![two.clone(), one.clone()]),
+            vec![ObjId { who: 1, o: 9 }],
+            "slot 1 first"
+        );
+        assert_eq!(
+            run(vec![two.clone(), one.clone(), own]),
+            vec![ObjId { who: 0, o: 5 }],
+            "the console's own"
+        );
+        let mut hidden = one;
+        hidden.seen = false;
+        assert_eq!(
+            run(vec![two, hidden]),
+            vec![ObjId { who: 2, o: 4 }],
+            "slot 1's hidden"
+        );
     }
 
     /// [`camera_at`] [`PICK_AT`], zoomed by `k` (`parallel_distance / k`).
