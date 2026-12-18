@@ -748,6 +748,24 @@ impl CollGrid {
     }
 
     /// Whether a unit cell is occupied.
+    /// The world cell `(cx, cy)`'s sixteen rows of unit-cell bits, one
+    /// row a word with bit `dx` the cell `x0 + dx` — what reading
+    /// [`CollGrid::get`] at each of its 256 cells assembles, in sixteen
+    /// loads: a block's row is sixteen bits at a sixteen-aligned index,
+    /// so it never straddles a `u64`. All zero off the map.
+    pub fn cell_rows(&self, cx: i32, cy: i32) -> [u16; 16] {
+        let mut out = [0u16; 16];
+        if cx < 0 || cy < 0 || cx >= self.cells_wide() || cy >= self.h / UCELLS_PER_CELL {
+            return out;
+        }
+        let (w, x0, y0) = (self.w as usize, (cx as usize) * 16, (cy as usize) * 16);
+        for (dy, row) in out.iter_mut().enumerate() {
+            let idx = (y0 + dy) * w + x0;
+            *row = ((self.bits[idx >> 6] >> (idx & 63)) & 0xffff) as u16;
+        }
+        out
+    }
+
     pub fn get(&self, x: i32, y: i32) -> bool {
         self.index(x, y)
             .is_some_and(|i| self.bits[i / 64] & (1u64 << (i % 64)) != 0)
@@ -2445,16 +2463,23 @@ impl Sim {
                 continue;
             }
             let block = *copies.entry((cx, cy)).or_insert_with(|| {
-                let mut b = [0u16; 16];
                 let base = Pos::new(cx * UCELLS_PER_CELL, cy * UCELLS_PER_CELL);
-                if slots.readable(self, base) {
-                    for (dy, row) in b.iter_mut().enumerate() {
+                if !slots.readable(self, base) {
+                    return [0u16; 16];
+                }
+                let b = self.movement.coll.cell_rows(cx, cy);
+                #[cfg(test)]
+                {
+                    // The cell-by-cell read the row loads replace.
+                    let mut reference = [0u16; 16];
+                    for (dy, row) in reference.iter_mut().enumerate() {
                         for dx in 0..UCELLS_PER_CELL {
                             if self.movement.coll.get(base.x + dx, base.y + dy as i32) {
                                 *row |= 1 << dx;
                             }
                         }
                     }
+                    assert_eq!(b, reference, "block copy of {cx},{cy}");
                 }
                 b
             });
