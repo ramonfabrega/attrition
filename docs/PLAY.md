@@ -75,29 +75,32 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
 | P26 | Peace, war and alliance are offered and answered in the window: F9's screen mints the negotiated script (a peace asked and a food tribute, who 0 to 1 on frame 5), and the original's playback of that file (run2523) holds both seats' `DIPLOMACY` records and buckets equal to ours (`diff::negotiated`, `docs/CLIENT_INPUT.md` §56) | F | held | `a_diplomacy_click_in_the_window_mints_the_handler_s_order` |
 | P27 | A fight is heard only where the original lets it be: a hit or a death the player's side sees, near the camera, and never a fight in the fog or across the map | R | held | `a_fight_is_heard_only_where_seen_and_near_the_camera` |
-| P28 | A group answers in the voice of the leader the original picks: the active, top-level members on the map first, then the active, top-level ones | R | open | |
+| P28 | A group answers in the voice of the leader the original picks: the active, top-level members on the map first, then the active, top-level ones (`Sim::group_find_leader`, `docs/CLIENT_INPUT.md` §59) | R | held | `a_group_answers_in_the_voice_of_the_leader_the_original_picks` |
 
 ## 3. Confidence, and what is not established
 
 *Rewritten by the pass of 2026-12-17, fourth, and amended by the fifth. The section as first written (one row
 held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **26 of 28 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **27 of 28 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
 - **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
   (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
-  played before it checks how many there are, so two of its four reds are index panics that name nothing; its
-  deaths path is run by no test; its install half checks the engine against the branch's own `<UNIT>` reader and
-  not `rondata`'s (the reader's F7 and F8). Sound has no throttle: one `afplay` a sound, cut at eight (F4).
+  ~~played before it checks how many there are, so two of its four reds are index panics that name nothing; its
+  deaths path is run by no test;~~ (both mended by item 5342, `docs/CLIENT_INPUT.md` §59.3) its install half checks
+  the engine against the branch's own `<UNIT>` reader and not `rondata`'s (the reader's F7 and F8). Sound has no
+  throttle: one `afplay` a sound, cut at eight (F4); what the original's `SoundRef::play` does with a file already
+  sounding is not read (§59.5).
 - **P27 and P28 are that reader's findings, each read at the address by the pass. P27 is held, Neon's, read by
   one Opus reader from the diff and not run** (`~/Library/Caches/attrition/pass-1221/neon-sound-review.md`): a
   hit or a death plays when its object passes `is_seen` for the player and stands inside `localize_sound`'s
   window round the camera, both reds quoted in its journal. The window is two readings that were not blind and
   no diff (`docs/FORMATS.md`, the sound tables); the sound is still full volume and centred, and a large fight on
   screen still starts a player a hit. The listener the tick builds is held by
-  `the_tick_s_listener_is_the_window_s_camera`, the pass's. **P28 is not built**: a group still answers in the
-  voice of a member picked on `moves` and `health`. It is item 5342's: Neon ended on Ramon's word of 2026-12-18
-  and sound is the loop's (`docs/DECISIONS.md` entry 196 §1).
+  `the_tick_s_listener_is_the_window_s_camera`, the pass's. ~~**P28 is not built**: a group still answers in the
+  voice of a member picked on `moves` and `health`.~~ **P28 is held by item 5342** (`docs/CLIENT_INPUT.md` §59): the
+  client asks the sim's own `find_leader`, and its test was red on a garrisoned member beside one on the map. Neon
+  ended on Ramon's word of 2026-12-18 and sound is the loop's (`docs/DECISIONS.md` entry 196 §1).
 - **P13's band is the original's 2 px since the pass of 2026-12-17, fifth** (it was 14): measured in four runs'
   packets, and in a window the pointer leaves it is hard to reach (`docs/CLIENT_FIDELITY.md` F37). A diagonal of
   two arrows now pans both axes at the full step, and a quick box needs more than 64 px in its first five

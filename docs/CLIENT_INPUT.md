@@ -6553,12 +6553,91 @@ Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selecti
   which is the reading of `lookup` and is not driven.
 - **Not played**: no capture presses a train key.
 
-## 59. Reserved for the next item on the client track
+## 59. A group's voice: the original's `find_leader` (item 5342, `docs/PLAY.md` P28)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+An order a group answers plays the acknowledgment of one member: `GroupData::play_sound@0070d060` takes
+`list[0]` for a building group and `GroupData::find_leader@0070ccb0` otherwise, and plays that member's sound
+through `SubObjectData::play_sound_nonlocal@00662600` when its slot is open. **P28 moves open → held, `Play:` 26 →
+27 of 28** (`play::PLAY_ROWS` re-pinned). **`crates/sim` is not touched.**
+
+### 59.1 The walk, read
+
+`find_leader` walks `list` twice. A member passes on three virtual calls on `objects[who][o]`. Each slot is named by
+`Unit::vftable@00b417d0` in `vtables.txt`, and each body is one line:
+
+| slot | name | body | ours |
+|---|---|---|---|
+| `+0x8` | `SubObjectData::is_active@0046cda0` | `flags & 1` | `Unit::alive()` in the sim's walk (59.5) |
+| `+0xe8` | `UnitData::is_captain@0046ceb0` | `o_up < 0` | `Unit::captain` |
+| `+0xbc`, first pass only | `UnitData::is_on_map@0046ce30` | `inside_up`'s sign bit | `Unit::on_map` |
+
+The key is `FormData::type_cat@0072dfc0` of the member's type, with the walk's `who`. The winner test is `local_8 < 0
+|| cat < best`, so the first member that passes leads and only a strictly lower key displaces it. The second pass
+runs only when the first found nobody, and a walk that finds nobody twice returns −1, which plays nothing. Nothing in
+the walk reads a type's speed or a unit's hit points.
+
+That walk is already ours: `Sim::group_find_leader` (`docs/GROUPS.md` §4.4), built for `Form::compute` and read by
+the attack and formation views. The client kept a second copy, `audio::group_leader_unit_ty`, which skipped a type
+with `moves <= 0` on its first pass and a unit at `health <= 0` on both. It asked neither `is_captain` nor
+`is_on_map`, and it keyed every type as a human's. It now builds a stack `Group` (`Group::stack`) from the order's
+object numbers and asks `Sim::group_find_leader`. Each number is `objects[who][o]`: the newest unit given it, alive
+or not, which is `Sim::object_holding`'s answer between ticks. The walk, not the lookup, decides who is active.
+
+### 59.2 The test, and its red
+
+`audio::tests::a_group_answers_in_the_voice_of_the_leader_the_original_picks` (no install) uses four synthetic
+types: a commander (`FORM_CAT_COMMAND`), a swordsman that does not move and a spearman (both `FORM_CAT_FOOT`), and a
+citizen (`FORM_CAT_CIVILIAN`). The keys are asserted first. Each group below is one order, and the test checks the
+file the recording player was handed:
+
+- a garrisoned spearman beside a commander on the map: the commander;
+- a spearman figure under a captain (`captain` false, `o_up` set) beside the captain: the captain;
+- the swordsman that does not move beside a citizen: the swordsman;
+- every member garrisoned: the second pass, the spearman;
+- a dead spearman beside a citizen: the citizen;
+- a tie on the key, either way round: the first.
+
+Against the old copy, the first case was red:
+
+```
+a garrisoned member beside one on the map: expected commander_move.wav, got "-v\t0.75\t…/wavs/spear_move.wav"
+```
+
+### 59.3 P24's test, mended
+
+The reader of `neon/client-audio` found two faults in P24's test,
+`a_unit_answers_in_its_own_voice_and_a_fight_is_heard`. It indexed the played lines before checking how many there
+were, and no test ran the engine's second death path, a `sim.combat.deaths` record with no hit beside it
+(`Objects::kill_guy@00659410` for a unit closed by attrition or a disband). Each line is now read through
+`nth_line`, which names the sound it expected when the log falls short. Both halves, the install's and the synthetic
+one, push a death record for a unit no hit killed. They hear its `DEATH` once, and a second poll plays nothing. With
+the deaths loop switched off, the synthetic half is red on the length and not on an index:
+
+```
+a death no hit reports: expected at least 4 played sounds, got 3 ([… horse_move.wav, … sword_hit.wav, … die.wav])
+```
+
+### 59.4 Ours, not the original's
+
+- The voice is chosen when the window mints the order, from the sim as it stands then. The original plays it from
+  the console's handlers (`Console::execute_at_cursor`, `Options::exec`, …); whether a frame can pass between the
+  two in either is not read.
+- An order whose `Group` names no members repeats the last group's members (`AudioEngine::last_group`), unchanged by
+  this item.
+
+### 59.5 Confidence, and what is not established
+
+- **One reading, at the address**: the three predicates and the walk, which the pass of 2026-12-17, fourth, had read
+  at the same address (`docs/FORMATS.md`, the sound tables). No diff reaches a voice; the original writes no record
+  of the sound it played.
+- **`is_active` is `flags & 1`, and the sim's walk asks `alive()`**: an open slot past its hits passes the original's
+  walk and fails ours (item 5330's four readers; §57.5 says the same of the military cycle). Mending it touches
+  `crates/sim`, where `group_find_leader` also leads a formation, so it is parked (5342a).
+- **No throttle.** `SoundType::play@009805b0` picks a file with `Random::get` and calls `SoundRef::play@0097fb30`. That
+  function sets the volume and calls the buffer's vslot `+0x10` with the ref's `priority`, one buffer a file. What
+  that call does with a buffer already sounding, and so whether a large fight is one hit at a time, is not read
+  (5342b). Ours starts one `afplay` a sound and cuts at eight.
+- **Not played**: no capture puts a mixed group's voice beside the original's.
 
 ## 60. Reserved for the next item on the client track
 

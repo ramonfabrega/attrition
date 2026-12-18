@@ -1459,8 +1459,10 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   `+0xbc`; `vtables.txt` names the slots of `Unit`'s table `is_active`,
   `is_captain` and `is_on_map`. So the first pass takes the active, top-level
   members on the map and the second the active, top-level members; neither
-  asks whether a type moves. The client's pick (`moves <= 0`, `health > 0`)
-  is not this filter: `docs/PLAY.md` row P28.
+  asks whether a type moves. ~~The client's pick (`moves <= 0`, `health > 0`)
+  is not this filter: `docs/PLAY.md` row P28.~~ The client asks
+  `Sim::group_find_leader`, this walk, since item 5342 (`docs/PLAY.md` P28,
+  `docs/CLIENT_INPUT.md` §59).
 - **Combat sounds:** Ranged and animation attacks play `S_ATTACK`
   (`Object::fire_ammo@0064c8b0`, `Guy::execute_events@005d99c0` via
   `GraphicEventsOut::play_sound_if_seen@008e3bd0`); direct hits play
