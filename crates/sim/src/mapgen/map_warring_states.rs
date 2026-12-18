@@ -285,11 +285,6 @@ pub fn warring_states_make_continents(
             g.grid.add_starting_location(sx, sy);
         }
     }
-    if std::env::var("RON_WS_PROBE").is_ok() {
-        eprintln!(
-            "WS_PROBE players {players} n {n} shift {shift} ends {ends:?} cont {cont:?} teams {teams:?} order {order:?} seats {seat_of:?} walk {walk:?}"
-        );
-    }
     order.retain(|&i| i >= 0);
     // 4. The continent.
     let mut passes = 0;
