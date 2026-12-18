@@ -848,6 +848,23 @@ pub fn empire_order(
     order
 }
 
+/// **`Setup::build_game`'s start cell for the `k`-th empire built**
+/// (item 5360, `docs/START.md` §2 step 7): `build_empire(who, slot)`
+/// takes as its slot the build counter `k` when the map randomises its
+/// starts, and otherwise `local_88[who]`, the seat's rank among the active
+/// seats, written ahead of the loop off each leader's `leader_flags & 1`
+/// (`build_game@005ac190:513`–`:560`, `:809`, `:838`). So East Meets West
+/// and Warring States, whose masks add each seat's start in seat order and
+/// write `randomize_starts` 0, keep a teammate built early on its own
+/// start cell; a randomised map's teammate takes the next cell.
+pub fn empire_slot(k: usize, who: usize, randomize: bool, active: impl Fn(usize) -> bool) -> usize {
+    if randomize {
+        k
+    } else {
+        (0..who).filter(|&w| active(w)).count()
+    }
+}
+
 /// **The map's grid as the sim's `World`** (`docs/START.md` §2 step 4):
 /// what [`super::world_from`] reads off a `WORLD` dump, read off the
 /// composed chain's [`sim::mapgen::MapGrid`] instead — each distinct region
@@ -1397,7 +1414,8 @@ pub fn from_lobby(
             })
             .collect();
         let order = empire_order(&start_list, &teams, int("MAP_STYLE"));
-        for (slot, &who) in order.iter().enumerate() {
+        for (k, &who) in order.iter().enumerate() {
+            let slot = empire_slot(k, who, randomize, |w| w < players);
             let (Some(ty), Some(&(sx, sy))) = (village, starts.get(slot)) else {
                 notes.push(format!(
                     "build_cities: no village type or no start cell {slot}"
@@ -1628,6 +1646,32 @@ mod tests {
         assert_eq!(empire_order(&list, &sample, Some(22)), [2, 3, 0, 4, 1]);
         let unteamed = [Some(8); 5];
         assert_eq!(empire_order(&list, &unteamed, Some(7)), [2, 3, 0, 4, 1]);
+    }
+
+    /// **A map that keeps its starts gives a teammate built early its own
+    /// cell** (item 5360, `docs/START.md` §2 step 7): row 19 of the
+    /// thirty-second, Warring States at the Huge size, teams 0, 1, 0, 1,
+    /// 2, 3, 2, 3. The identity permutation builds 0, 2, 1, 3, 4, 6, 5, 7;
+    /// with `randomize_starts` 0 each takes the cell of its rank among the
+    /// active seats, so seat 2 stands on cell 2 and not on seat 1's. A
+    /// randomised map's teammate takes the build counter's cell.
+    #[test]
+    fn a_kept_start_seats_a_teammate_built_early_on_its_own_cell() {
+        let list = [0, 1, 2, 3, 4, 5, 6, 7];
+        let teams = [0, 1, 0, 1, 2, 3, 2, 3].map(Some);
+        let order = empire_order(&list, &teams, Some(15));
+        assert_eq!(order, [0, 2, 1, 3, 4, 6, 5, 7]);
+        let cells = |randomize: bool| -> Vec<usize> {
+            order
+                .iter()
+                .enumerate()
+                .map(|(k, &who)| empire_slot(k, who, randomize, |w| w < 8))
+                .collect()
+        };
+        assert_eq!(cells(false), [0, 2, 1, 3, 4, 6, 5, 7]);
+        assert_eq!(cells(true), [0, 1, 2, 3, 4, 5, 6, 7]);
+        // A seat past an empty one counts only the active seats below it.
+        assert_eq!(empire_slot(5, 3, false, |w| w != 1), 2);
     }
 
     /// `Game::init`'s extent off the install's `mapsizes`: Small is 60.
