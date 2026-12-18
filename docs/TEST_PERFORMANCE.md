@@ -1661,7 +1661,9 @@ selection except the fourth, which leaves one more closed row to tier 2.
    `crates/rondata/src/diff/game_end.rs`, or a `held_*.rs` battery module gains a line that says a row's game ends
    otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state;
    `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367),
-   or changes a row entry that carries `last: Some(…)` at all (`closed_rows_moved`, item 5375). Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
+   or changes a row entry that carries `last: Some(…)` (`closed_rows_moved`, item 5375: an entry runs from a
+   `// runNNNN: row R` marker, or `held_out.rs`'s two-line `// runNNNN` and `// row R, …`, to the next marker or the
+   array's `];`; over the 21 modules, 256 entries, 128 closed). Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
    receipt's `lane.game_end` lists the paths (`null` where the brief named the filter; where the branch cannot be read, the one sentence `UNREAD_BRANCH`, item 5368). A module that cannot be read
    counts, the safe side, and so does a branch that cannot be read (item 5367). `over: Some` is one clause wider than the ruling's words: a game ended on another state
    moves `ENDS` as surely as a row taken whole.
@@ -1698,7 +1700,7 @@ minutes and one beside fewer ran 14.0 in that tranche, and the CPU-seconds one g
 **What lever 1 cost, and the clause it lacked** (item 5375). `gate-book-5360` went red on `game_end::`, which row
 19's lane had left: the row's first parting moved 0 → 1 and its game no longer ended in ours, with no line lever 1's
 patterns match. It cost about 21 booking-gate minutes and a second booking gate, against about 4.5 lane minutes the
-lever saved this tranche. The predicate, replayed over the 271 `att-N` merges from item 5035's to item 5371's with
+lever saved this tranche. The predicate, replayed over the 271 `att-N` merges after item 5035's, to item 5374's, with
 `game_end.rs` taken out of each branch's paths (so a lane's own re-pin does not answer for it):
 
 | predicate | landings left | of them, touching the sim or a battery | left, and `ENDS` or `GAME_END` moved |

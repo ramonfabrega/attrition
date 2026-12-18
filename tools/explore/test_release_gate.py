@@ -3623,6 +3623,38 @@ class GameEndOnALane(unittest.TestCase):
         self.assertEqual(gate.closed_rows_moved('f0rk', held, run=self.git({})), [])
         self.assertEqual(list(gate.row_entries(after)), ['2527', '2528'])
 
+    # `held_out.rs`'s shape (the review of item 5375): the marker on two lines,
+    # a bare `// runNNNN` then `// row R, …`, over the first battery's rows.
+    @staticmethod
+    def held_out_module(units_first):
+        return ('pub(crate) const SCORES: [Option<FirstScore>; 2] = [\n'
+                '    // run1701\n'
+                '    // row 20, New World (seed 12345), as found 2026-11-19: ten lines whole;\n'
+                '    // units 5,073 of 6,001, first parting state 3694.\n'
+                '    Some(FirstScore {\n'
+                '        last: None,\n'
+                '        found: Score { first: &[("units", (3694, Some(1), 2))], over: None },\n'
+                '    }),\n'
+                '    // run1702\n'
+                '    // row 40, East Indies at Medieval (seed 12345), as found 2026-11-19: the\n'
+                '    // original ended the game itself on 4973.\n'
+                '    Some(FirstScore {\n'
+                '        last: Some(4973),\n'
+                f'        found: Score {{ first: &[("units", ({units_first}, Some(2347968956), 4143655355))], over: None }},\n'
+                '    }),\n'
+                '];\n'
+                '// run1703\n'
+                'const NOT_A_ROW: usize = 0; // a bare run line with no `// row` under it\n')
+
+    def test_held_out_s_two_line_marker_is_read(self):
+        # The reader's probe: run1702's units first parting 1858 -> 1859, a row
+        # the original closes on 4973, must keep `game_end::` as 5360's did.
+        held = 'crates/rondata/src/diff/held_out.rs'
+        shows = {f'f0rk:{held}': self.held_out_module(1858), f'HEAD:{held}': self.held_out_module(1859)}
+        self.assertEqual(list(gate.row_entries(self.held_out_module(1858))), ['1701', '1702'])
+        self.assertEqual(gate.closed_rows_moved('f0rk', held, run=self.git({}, shows=shows)), ['1702'])
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: self.MOVED_ROW}, shows=shows)), [held])
+
     def test_a_row_taken_whole_or_game_end_rs_keeps_it_and_a_moved_row_does_not(self):
         held = 'crates/rondata/src/diff/held_thirtieth.rs'
         sim = 'crates/sim/src/combat/fight/delivery.rs'
