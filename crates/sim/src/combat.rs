@@ -950,6 +950,35 @@ pub const fn ring_of(dx: i32, dy: i32) -> i32 {
     }
 }
 
+/// The widest ring a search asks for (`find_nearby_target`'s `rings.min(32)`).
+pub(crate) const MAX_RING: i32 = 32;
+
+/// **Ring `r`'s cell offsets, in the search's order**: every `(dx, dy)` of
+/// the square `-r..=r` whose [`ring_of`] is `r`, `dx` ascending then `dy`,
+/// for `r` in `0..=`[`MAX_RING`]. The ring search walked the whole square
+/// for each ring and kept the offsets on it (`(2r + 1)²` tests a ring,
+/// 0.6 % of a held-out walk); the table is that walk made once.
+pub(crate) fn ring_cells(r: i32) -> &'static [(i32, i32)] {
+    static RINGS: std::sync::OnceLock<(Vec<(i32, i32)>, Vec<usize>)> = std::sync::OnceLock::new();
+    let (cells, ends) = RINGS.get_or_init(|| {
+        let mut cells = Vec::new();
+        let mut ends = vec![0];
+        for r in 0..=MAX_RING {
+            for dx in -r..=r {
+                for dy in -r..=r {
+                    if ring_of(dx, dy) == r {
+                        cells.push((dx, dy));
+                    }
+                }
+            }
+            ends.push(cells.len());
+        }
+        (cells, ends)
+    });
+    let r = usize::try_from(r).expect("a ring");
+    &cells[ends[r]..ends[r + 1]]
+}
+
 impl Profile {
     pub const fn has(&self, m: u32) -> bool {
         self.obj_masks & m != 0
