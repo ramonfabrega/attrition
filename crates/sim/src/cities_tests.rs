@@ -735,6 +735,87 @@ fn a_footprint_more_than_half_unseen_is_refused_seen() {
     assert_ne!(sim.blocked_site(Some(0), dock, pos, None), Blocked::Seen);
 }
 
+/// **Setup's territory pass leaves every region flagged for a gather
+/// refind** (item 5371, `docs/RECGAME.md` §190): `compute_all_territory@
+/// 006b5700` runs `compute_reg_territory(r, 1)` on each region of regions 0
+/// to 63 with a size, and its tail (`006b0bb0:280`–`:282`) sets `0x20`; the
+/// first tick's cycle trades it for the refind. In play the wholesale call
+/// is a test's, and it flags nothing.
+#[test]
+fn setup_s_territory_pass_flags_every_region_for_a_gather_refind() {
+    use crate::world::{REGION_REFIND_GATHER, REGION_VERIFY_GATHER};
+    let mut sim = world_sim();
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 20, 20);
+    let sized: Vec<u16> = (0..64u16)
+        .filter(|&r| sim.world.region_size(r) != 0)
+        .collect();
+    assert!(!sized.is_empty());
+    for &r in &sized {
+        sim.world.set_region_flags(r, 0);
+    }
+    sim.in_play = true;
+    sim.settle_borders();
+    assert!(
+        sized
+            .iter()
+            .all(|&r| sim.world.region_flags(r) & REGION_VERIFY_GATHER == 0),
+        "in play the wholesale pass flags nothing"
+    );
+    sim.in_play = false;
+    sim.settle_borders();
+    assert!(
+        sized
+            .iter()
+            .all(|&r| sim.world.region_flags(r) & REGION_VERIFY_GATHER != 0),
+        "every region with a size"
+    );
+    sim.world.cycle_gather_flags();
+    assert!(
+        sized
+            .iter()
+            .all(|&r| sim.world.region_flags(r) & REGION_REFIND_GATHER != 0),
+        "the first tick refinds"
+    );
+}
+
+/// **Setup's territory pass walks by slot, so the water keeps 0** (item 5371,
+/// `docs/RECGAME.md` §190): `compute_all_territory@006b5700`'s loop stops at
+/// `0x2200` (64 records of 0x88), the land slots; a water region is numbered
+/// from 0x40 and is never walked, whatever index this crate gives it. The
+/// harness lobby's installed start holds 0 on its regions 65 to 70, which
+/// this crate's loader indexes ahead of the land.
+#[test]
+fn setup_s_territory_pass_leaves_the_water_regions_unflagged() {
+    use crate::world::REGION_VERIFY_GATHER;
+    let mut w = World::new(16, 16);
+    let sea = w.fill_region(Terrain::Sea, Cell::new(0, 0), Cell::new(15, 3));
+    let land = w.fill_region(Terrain::Land, Cell::new(0, 4), Cell::new(15, 15));
+    w.set_region_number(sea, 0x41);
+    w.set_region_number(land, 1);
+    assert_eq!(
+        (sea, land),
+        (0, 1),
+        "the sea indexed first, as the loader does"
+    );
+    assert!(w.region_size(sea) != 0 && w.region_size(land) != 0);
+    let mut sim = Sim::new(Tuning::RON, w, 2);
+    sim.world.set_region_flags(sea, 0);
+    sim.world.set_region_flags(land, 0);
+    sim.in_play = false;
+    sim.settle_borders();
+    assert_eq!(
+        sim.world.region_flags(sea) & REGION_VERIFY_GATHER,
+        0,
+        "slot 0x41 is past the walk"
+    );
+    assert_ne!(
+        sim.world.region_flags(land) & REGION_VERIFY_GATHER,
+        0,
+        "slot 1 is walked"
+    );
+}
+
 /// **A fort's close fixes the borders only once it is built** (item 3901,
 /// `docs/GOLDEN.md` §157): `Build::close@00628980:211`–`:222` reaches
 /// `Forts::close_fort` — and its `Region::fix_borders` — only for a fort

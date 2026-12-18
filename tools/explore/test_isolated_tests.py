@@ -601,6 +601,31 @@ class DrainReplay(unittest.TestCase):
             self.assertEqual(sorted(drain_replay.gate_leases(d)),
                              [(969, 979, 8, 'item-1 guard.log'), (980, 1000, 2, 'item-1 guard.log')])
 
+    def test_an_admission_off_run_in_the_ledger_is_no_lease(self):
+        # The reader of item 5374 (item 5375): an off run holds no slot, so a
+        # drain never waits on it; `gate_leases` already left it out.
+        with tempfile.TemporaryDirectory() as d:
+            rows = [dict(since=10, end=20, admitted=True, cpu=2, admission='on', command='a', cwd='x'),
+                    dict(since=10, end=900, admitted=True, cpu=8, admission='off', command='b', cwd='y')]
+            (Path(d) / budget.LEDGER).write_text(''.join(json.dumps(r) + '\n' for r in rows))
+            self.assertEqual(drain_replay.ledger_leases(d), [(10, 20, 2, 'a in x')])
+
+    def test_the_patience_is_a_flag(self):
+        # The reader of item 5374 (item 5375): the 180 s rows of its table
+        # replay by `--patience`, not by editing the constant.
+        with tempfile.TemporaryDirectory() as d:
+            row = dict(since=0, end=1000, admitted=True, cpu=8, admission='on', command='check.sh', cwd='w')
+            (Path(d) / budget.LEDGER).write_text(json.dumps(row) + '\n')
+            empty = Path(d) / 'gates'
+            empty.mkdir()
+            for patience, expected in [(180, 'the lanes 180 s'), (None, f'the lanes {budget.DRAIN_PATIENCE} s')]:
+                out = io.StringIO()
+                argv = ['--at', '100', '--ledger', d, '--gates', str(empty)]
+                argv += ['--patience', str(patience)] if patience else []
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(drain_replay.main(argv), 0)
+                self.assertIn(expected, out.getvalue())
+
 
 class Manifest(MockGateCase):
     def test_target_budgets_preserve_requested_cpu_width(self):
