@@ -115,17 +115,6 @@ impl Sim {
                         .get(i)
                         .is_some_and(|a| !a.group.unlinked)
                 });
-                if std::env::var("RON_PROBE_5339").is_ok() && (20378..=20384).contains(&self.frame) && g.who == 6 {
-                    let pool = g.pushed.and_then(|i| self.orders.pushed.get(i)).and_then(|e| e.state.pool);
-                    let names = g.pushed.and_then(|i| self.orders.pushed.get(i)).and_then(|e| e.state.names);
-                    let on: Vec<_> = self.ai.armies[6].list.iter().enumerate()
-                        .filter(|(_, a)| pool.is_some() && a.group.pool == pool)
-                        .map(|(k, a)| (k, a.army, a.valid, a.num_units, a.group.unlinked, a.group.names, a.group.stamp))
-                        .collect();
-                    eprintln!("P5339 plan f{} leader 6/{} army {:?} linked {} keeps {} pushed {:?} pool {:?} names {:?} pool_army {:?} on {:?}",
-                        self.frame, self.units[l].index, g.army, linked, self.slot_keeps_army_link(g), g.pushed, pool, names,
-                        pool.and_then(|s| self.pool_army(6, s)), on);
-                }
                 self.find_wpath_from(l, start, linked || self.slot_keeps_army_link(g));
                 chain = std::mem::replace(&mut self.units[l].path, saved).into_nodes();
             }
