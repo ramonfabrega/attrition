@@ -122,7 +122,8 @@ listed them here to 2026-12-18, each count with its items and runs, are whole in
   `crates/client/src/input.rs` (`Recording:`, `Hud:`). The state lines on the packets are `PACKETS_SCORE` in
   `crates/rondata/src/diff/checksum_lines/packets.rs` and `LEADERS_HELD_OUT` in `checksum_lines.rs` (`Checksum:`).
 - **The renderer's rows** (entries 129, 133 §5, 139 §1; `docs/RENDERER.md` §5.4) are constants named for their
-  photograph (`RUN1559B_3279_*`, `RUN1564_3279_*`, `RUN1570_*`, `RUN1665_3279_*`) in `crates/client/src`
-  (`ground.rs`, `borders.rs`, `goods.rs`, `tint.rs`, `patch.rs`, `roads/tests.rs`) and
-  `crates/render/src/silhouette.rs` (`Renderer:`). What a pass saw that no row counts is in its record, "What the
-  pass looked at".
+  photograph (`RUN1559B_3279_*`, `RUN1564_3279_*`, `RUN1564_3294_*`, `RUN1570_*`, `RUN1665_3279_*`) in
+  `crates/client/src` (`borders.rs`, `dead.rs`, `fire.rs`, `goods.rs`, `ground.rs`, `minimap.rs`, `patch.rs`,
+  `roads/tests.rs`, `selection.rs`, `shadows.rs`, `weathering.rs`; `GRASS_HUE` in `tint.rs`) and
+  `crates/render/src/silhouette.rs` (`Renderer:`). What a pass saw that no row counts is in that pass's record
+  under `docs/audit/`, "What the pass looked at", and the open differences are `docs/RENDERER.md`'s.

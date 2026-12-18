@@ -6,7 +6,7 @@ row's lane reads `docs/METHOD.md` before its first probe, 20,203 bytes on
 that day, and by the file's own preamble it kept "the clause as it stood,
 with the case that taught it". The live file now keeps the clauses a
 `residue`, `chapter`, `coverage`, `reading` or `sweep` item needs beyond
-`CLAUDE.md`'s sentences, 9,613 bytes, and this is every section as it stood,
+`CLAUDE.md`'s sentences, 9,894 bytes, and this is every section as it stood,
 byte for byte.
 
 **What left with no copy in the live file**, and why: "Phase 3's scoring and

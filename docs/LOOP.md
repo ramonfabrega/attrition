@@ -15,8 +15,9 @@ pass's, and a commander does not read it.
 **A clause here is the rule, its tool and its decision's number.** The case
 that taught each one, and every clause that has retired, is
 `docs/audit/2026-11-09-loop-retired-clauses.md`: the sections as they stood
-on 2026-12-18 are there whole, and a rule is not changed before its case is
-read. A rule a tool or a guard holds is said once, by the tool's name.
+on 2026-12-18 are there whole, and the case behind a clause is found by
+its decision's number. A rule a tool or a guard holds is said once, by the
+tool's name.
 
 ## The driver
 
@@ -29,8 +30,8 @@ exists in the tree, and a handover is a spawn and a reap**:
 
 - The row that hands over banks, writes the other's opener to a file and
   runs `python3 tools/handover.py to <commander|steer> --opener-file <file>`
-  as its last act. The tool refuses a tree that is not banked, reaps any
-  other driver row, spawns the new one with the opener as its prompt and
+  as its last act. The tool refuses an unpushed tree and a background
+  command still running under the row, reaps any other driver row, spawns the new one with the opener as its prompt and
   starts its watcher.
 - The new row's first act is `python3 tools/handover.py reap <the old ref>`:
   stop, then forget, never `ccc rm`, which reaches the tree.
@@ -51,7 +52,7 @@ rows in the tree (`handover.py check`).
 **Ramon steers at will, in this row.** A message he types here arrives
 inside the running turn and is answered in it. A decision of his is written
 to `docs/DECISIONS.md` before the next clear, because a clear forgets the
-conversation.
+conversation. There is no rule against talking while workers are out.
 
 **The driver banks, then clears itself.** Banked is all of: the tree
 committed, the gate log's own `gate exit 0` read, the branch pushed and
@@ -71,7 +72,7 @@ Ramon in the closing message.
 boundary, and whenever its next turn would carry more than 400 k**
 (DECISIONS 131 §6). **What is dear is a read past the hour the cache
 lives**: a row or a lane that will sit longer than that on a deep context
-is cleared first. Idle compaction is the fallback: a session that resumes
+is cleared first. Idle compaction is the fallback, never the mechanism: a session that resumes
 summarised re-reads the queue before it acts. **The line is asked at the
 gate** (DECISIONS 135 §2): every gate log carries a `Driver:` line with the
 row's context and the backstop's count. **Past 350 k the driver cuts no
@@ -145,7 +146,7 @@ is pushed. On it the chain goes to an Opus lane under the frame, and Ramon
 is told at once.
 
 - **The stop: 99 % of the weekly window**, Ramon's to move at will by a
-  word on this row. **Fable's week stops at 90 %** (DECISIONS 142 §2): at
+  word on this row. **Fable's week stops at 90 %** (DECISIONS 134 §1): at
   it the steer row starts no pass, and one in flight writes its record and
   hands back.
 - **The day's budget: about fourteen points of the week a day** (DECISIONS
@@ -314,16 +315,18 @@ authority.
    --test-threads 8`**, never the bare `release_gate.py`, which refuses a
    session (DECISIONS 135 §3). **Whole, no `--scope`, at the drain and at
    a pass** (DECISIONS 132 §5). `last` is the commit the last green gate
-   ran on, whole or scoped; a scoped booking gate is tier 1 (189 §2) and
-   leaves the closed batteries' score tests to the drain's whole gate.
+   ran on, whole or scoped, never the pass's (168 §5); a scoped booking
+   gate is tier 1 (189 §2) and leaves the closed batteries' score tests to
+   the drain's whole gate, and a row's lane names its own row's test, one
+   row a test. A booking gate forgives nothing.
 6. **`python3 tools/handover.py push <the gate's log>`** (DECISIONS 177
    §5), which sends the commit the log's green verdict stands on to the
    branch and to `main` and refuses a red log, a lane's and a commit off
    HEAD's line; never `ccc push`, never a bare `git push`.
 7. `ccc rm <ref>`, never a hand-rolled reap. `ccc rm` deletes only the
    worktree and the local branch: **the push deletes the lanes' merged
-   branches on origin** (its `Pruned:` line; DECISIONS 187 §3) and no hand
-   does.
+   branches on origin** (its `Pruned:` line, `tools/prune_origin.py
+   --lanes`; DECISIONS 187 §3) and no hand does.
 
 What holds round those steps:
 
@@ -382,7 +385,8 @@ What holds round those steps:
 - **A finding goes in the lane's own journal** (DECISIONS 125): a
   `## Parked` row, `- **<item><letter>. title**`, and one line under the
   mechanic's "What is not established" when it is about one. There is no
-  parked file.
+  parked file. **A worker parks what names the headline's frame, and the
+  commander books it at the merge.**
 - **A pinned constant and its comment are the worker's to re-pin; the
   queue's lines are the commander's to write.** A worker whose gate is red
   only on those lines has done its half, **which its gate says, under
@@ -406,7 +410,8 @@ to do by hand; each is a line of the log the driver reads beside `gate exit
   brief, for `game_end::`, `coverage::`, the widenings (every test ending
   `_widened_whole` or `_walked_whole`; 134 §3, 135 §6), the harness
   lobby's start and the guard's debug sim library, and it keeps the pins
-  that count the shared corpus (`release_gate.CORPUS_PINS`, 178 §2). A
+  that count the shared corpus (`release_gate.CORPUS_PINS`, 178 §2),
+  whose reds are the worker's. A
   lane that keeps the client crate runs the clock beside load, never
   drains, and leaves a red there to the booking gate (154 §4). The rest is
   the booking gate's, on the merged tree. A test that lists the corpus is
@@ -467,8 +472,9 @@ what the queue's order names next. **The count is of builds** (DECISIONS
 157 §3): a landing that ends at its first act under entry 134 §9 and names
 a term with both sides' values is not one of the two, the item after it
 builds before it reads, and three landings running with no build end the
-line. **A measure an item carries beside its build, left unbegun by two
-landings, is minted as an item of its own** (DECISIONS 169 §6). **A
+line. **The count of games whole is never the number** (DECISIONS 151 §1):
+a landing that moves its row's first parting has moved one. **A measure an
+item carries beside its build, left unbegun by two landings, is minted as an item of its own** (DECISIONS 169 §6). **A
 fidelity item names in its first act the comparison that moves its row**
 (DECISIONS 197 §6).
 
@@ -483,7 +489,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   a game one line or one field from whole first, then the game with the
   fewest states between its first parting and its last state. The queue's
   unseated row items stand in that order, and the booking that moves a
-  row's first parting moves its paragraph. A row's seat is refilled with
+  row's first parting, or leaves it one line from whole, moves its
+  paragraph. A row's seat is refilled with
   the row's next word while its column moves. **A row that shares its
   seat's leaf takes that seat next and opens on its score on the seat's
   tree** (DECISIONS 179 §5).
@@ -529,10 +536,11 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 - **A declared battery's games are taken and pinned by the pass that finds
   them owed** (DECISIONS 198 §3: `tools/battery_takes.sh`,
   `tools/pin_found.py`), and an untaken declared row files no fixture
-  request. The chain holds the takes' rules (each a recording, two at a
-  time on the pool, a fighting battery's with `RON_IGNORE_BROKEN_REPLAY`,
-  `away.sh` before each and `waitrun.sh` after; DECISIONS 188 §4, §5), and
-  `lanes.py`'s rates are quoted in the journal.
+  request. `battery_takes.sh` holds the takes' rules (each a recording, two
+  at a time on the pool, a take with no recording alone on lane 1, a
+  fighting battery's with `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before
+  each and `waitrun.sh` after; DECISIONS 188 §4, §5), and `lanes.py`'s
+  rates are quoted in the journal.
 - **A battery's first leaf is seated after its last row is pinned as
   found, and the battery joins `SPENT` at that leaf, never at its
   declaration** (DECISIONS 151 §2, 170 §3, §4; held by
@@ -553,7 +561,8 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 - **A lone range in a row's print carries ours' name for it and its uid**
   (DECISIONS 193 §4): a record one side alone holds is read by that note
   before it is called a unit made or a unit lost, and the driver's note
-  says so.
+  says so. **The note names `seams.py --field` with the leaf's own field**
+  (DECISIONS 153 §9).
 - **A row whose print and score disagree, or whose parting no reading
   explains, asks its takes first** (DECISIONS 183 §2): `python3
   tools/takes_agree.py --of <take>`; where two part, a third take decides,
@@ -579,16 +588,17 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   (DECISIONS 158 §2): an item books a take only for a row with no ranges
   record to its last state, and a window is a packet's or a log's. A row
   that holds sums alone at a pass is taken by the pass (act 9).
-- **It starts at its word and keeps the lines its score parts on**, by the
-  arguments `score_recording` prints, never all twelve (DECISIONS 148 §4,
-  173 §4): `--tracer-def RNG_FROM=<the word's state less four>`; every line to 12,000
-  states, and past that the lines of the row's first parting and the next
-  two to part (`RNG_MASK`; DECISIONS 170 §5, 180 §7); the original's own
-  close allowed (`--allow-early-end`, DECISIONS 175 §3). A record ends at
-  the tracer's 20 GiB, 4,400 to 5,300 states of an eight-seat game on the
-  Huge map, and a row's item names where its take ends (DECISIONS 182 §7).
-  A take's end may run past the first parting it is taken for (DECISIONS
-  149 §2).
+- **It starts at its word, keeps every line to 12,000 states, and past
+  that the lines of the row's first parting and the next two to part**
+  (DECISIONS 173 §4, 170 §5, 180 §7): `--tracer-def RNG_FROM=<the word's
+  state less four>`, `RNG_MASK=0xfff` or the three lines' mask, by the
+  arguments `score_recording` prints, and the original's own close allowed
+  (`--allow-early-end`, DECISIONS 175 §3). **A take that starts at frame 0
+  keeps only the lines its score parts on, never all twelve** (DECISIONS
+  148 §4). A record ends at the tracer's 20 GiB, 4,400 to 5,300 states of
+  an eight-seat game on the Huge map, and a row's item names where its
+  take ends (DECISIONS 182 §7). A take's end may run past the first
+  parting it is taken for (DECISIONS 149 §2).
 - **The runner refuses a ranges take on its raw peak** (DECISIONS 159 §2):
   it asks for the peak above the disk tool's low mark of 30 GB before it
   takes the lane. The disk's floor is 100 GB free, read by `python3
@@ -761,15 +771,18 @@ reason, 168 §3):
    run on the merged tree before the reader is waited on** (193 §1). A
    speed change inside `crates/sim` lands with a differential test against
    the code it replaces, and what changes what a gate proves is a write-up
-   for Ramon (188 §2).
+   for Ramon and never a landing (188 §2; the queue's Neon paragraph to
+   2026-12-18).
 
 **It never moves what is the user's**: the roster, the worker count, the
 phase, the finish line, the thesis, a hard constraint, or anything a
 decision entry reserves. Those it writes as recommendations at the top of
 its record, under "For Ramon", in twelve lines or fewer, with the tranche's
 landings a day, its list price and what the pass changed, and it sends one
-push notification saying the record is there. The user's silence is consent
-to nothing on the fenced list.
+push notification saying the record is there. **Three things reach the user
+at once, from the commander or the pass**: the kill rule tripped, a
+permission-shaped block, and a booking gate still red after its second
+commit. The user's silence is consent to nothing on the fenced list.
 
 **A pass that designs a render step looks first** (DECISIONS 127): it draws
 the client's still at each photograph's camera (`client --frame N --still`)

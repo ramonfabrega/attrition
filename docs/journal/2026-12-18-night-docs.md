@@ -34,10 +34,10 @@ bytes. The pin held and the cost it was written to bound did not.
 
 | file | before | after | where the rest went |
 |---|---|---|---|
-| `docs/LOOP.md` | 68,539 | 47,885 | every section as it stood, whole, in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18" |
-| `docs/QUEUE.md` | 41,438 | 18,627 | the lanes line and the maintenance notes in the same file, each under its own "Retired 2026-12-18" heading, the lanes line with a table of where each clause lives now; the settled branches and the handoff's standing block in `docs/audit/2026-12-18-queue-history.md` |
-| `docs/TRACKS.md` | 26,291 | 11,581 | `docs/audit/2026-12-18-tracks-history.md` |
-| `docs/METHOD.md` | 20,203 | 9,613 | `docs/audit/2026-12-18-method-as-it-stood.md` |
+| `docs/LOOP.md` | 68,539 | 48,932 | every section as it stood, whole, in `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18" |
+| `docs/QUEUE.md` | 41,438 | 18,786 | the lanes line and the maintenance notes in the same file, each under its own "Retired 2026-12-18" heading, the lanes line with a table of where each clause lives now; the settled branches and the handoff's standing block in `docs/audit/2026-12-18-queue-history.md` |
+| `docs/TRACKS.md` | 26,291 | 11,778 | `docs/audit/2026-12-18-tracks-history.md` |
+| `docs/METHOD.md` | 20,203 | 9,894 | `docs/audit/2026-12-18-method-as-it-stood.md` |
 | `CLAUDE.md` | 25,984 | 25,984 | not this row's to edit; a diff to 23,761 is put to Ramon |
 
 Nothing was deleted. Each audit file opens with what left with no live
@@ -56,17 +56,17 @@ DECISIONS 175 §3 (a lane asks `away.sh`), 179 §5, 182 §7, 188 §4 and §5,
 
 | session | before | after |
 |---|---|---|
-| a commander, before its first brief (`CLAUDE.md`, its opener, the queue, the tracks, and of `docs/LOOP.md` what its preamble names) | 169,372 | 89,759 |
-| a commander, by its first merge (`docs/LOOP.md` less the pass's section) | 169,372 | 99,950 |
-| a pass (all of it) | 169,372 | 111,197 |
-| a row's lane (`CLAUDE.md`, its brief, the handoff's dated line, `docs/METHOD.md`) | 69,310 | 56,468 |
+| a commander, before its first brief (`CLAUDE.md`, its opener, the queue, the tracks, and of `docs/LOOP.md` what its preamble names) | 169,372 | 90,700 |
+| a commander, by its first merge (`docs/LOOP.md` less the pass's section) | 169,372 | 101,111 |
+| a pass (all of it) | 169,372 | 112,600 |
+| a row's lane (`CLAUDE.md`, its brief, the handoff's dated line, `docs/METHOD.md`) | 69,310 | 56,749 |
 | a client lane (`CLAUDE.md`, its brief, the dated line) | 42,521 | 40,269 |
-| either lane, if it also reads `docs/TRACKS.md` as `CLAUDE.md` tells it | +26,291 | +11,581 |
+| either lane, if it also reads `docs/TRACKS.md` as `CLAUDE.md` tells it | +26,291 | +11,778 |
 | a subagent or a gate's reader (`CLAUDE.md`) | 25,984 | 25,984 |
 
-**The aim was half for a commander, and this lands at 53 % before its
-first brief and 59 % by its first merge.** What is left is not this row's:
-`CLAUDE.md` (26 KB of the 90), the opener the pass writes (7 KB), and the
+**The aim was half for a commander, and this lands at 54 % before its
+first brief and 60 % by its first merge.** What is left is not this row's:
+`CLAUDE.md` (26 KB of the 91), the opener the pass writes (7 KB), and the
 scoreboard lines a guard parses (6 KB).
 
 ### What held
@@ -82,6 +82,44 @@ frame and the item and neither was touched. The script that cut the queue
 asserts every scoreboard line, the opener, the six items and the preamble
 byte for byte. One constant moved in code: `QUEUE_SECTIONS`' pin for "How
 to maintain this file", 34 lines → 21, the direction the guard asks for.
+
+### The second reading
+
+Two Opus 5.5 readers, neither shown this row's reasoning, compared the
+documents as they stood against what stands now and listed every rule in
+force that was missing, weakened or new. Their reports are
+`docs-review-loop.md` and `docs-review-rest.md` beside the row's report.
+
+- **`docs/LOOP.md` and the queue's lanes line**: 4 lost, 9 weakened, 2
+  invented, 2 doubted. All seventeen are mended in the commit after the
+  cuts but one, which was the reader's miss ("sound is the loop's" stands
+  in the queue's "Direct branch handoff"). Put back: the driver's note
+  naming `seams.py --field` (DECISIONS 153 §9); a row's lane naming its own
+  row's test (189 §2); `tools/prune_origin.py --lanes`; "or leaves it one
+  line from whole"; whose a red on the corpus pins is; "never the pass's"
+  and "never the mechanism"; what `handover.py to` refuses; the three
+  things that reach the user, in the pass's own section; and that the
+  count of games whole is never the number (151 §1), which this row had
+  retired with the sample and which is a general rule. Corrected: "Fable's
+  week stops at 90 %" is DECISIONS 134 §1, where this row had written 142
+  §2. Removed: a sentence of this row's own in the preamble that no
+  decision holds.
+- **One the readers found that this row made, and could not settle**: the
+  old text held "never all twelve" (148 §4) in one section and "every line
+  kept" (173 §4) in another, and this row's first draft put both in one
+  sentence. It now reads 173 §4 for a take that starts at its word and 148
+  §4 for a take from frame 0, which is 173 §4's own reason. Item 10 below.
+- **`docs/METHOD.md`, `docs/TRACKS.md` and the rest of the queue**: 1 lost,
+  1 weakened, 1 wrong, all mended. Put back: a claim that needs a
+  behavioural check is written into the open questions with the check
+  named; a worker parks what names the headline's frame and the commander
+  books it at the merge. Corrected: the list of files that hold the
+  renderer's constants, which named six of twelve and one that holds none.
+  The table's first four columns, every scoreboard line and the six items
+  were confirmed byte for byte, and each of the eleven new state cells was
+  judged fair against the newest pass's paragraph.
+
+The two readers cost 277,316 tokens between them and eight minutes.
 
 ### For the pass
 
@@ -113,12 +151,17 @@ Left where they stood, because each needs a ruling:
 9. **`CLAUDE.md` says of `docs/METHOD.md` "each with the case that taught
    it".** The cases are one hop further now, in the audit file its
    preamble names.
+10. **A ranges take's lines.** `docs/LOOP.md`, "Takes", scopes DECISIONS
+   148 §4 ("never all twelve") to a take from frame 0 and gives a take from
+   its word every line to 12,000 (173 §4). That is this row's reading of
+   two clauses the old file held apart, not a ruling.
 
 ### What is not established
 
 Whether a commander obeys a preamble that tells it which sections to read:
 the next tranche's first gate log carries its `Driver:` depth, and
 `gate-pass-1223.log`'s is the figure to set it beside. Whether any rule a
-driver needs was lost in shortening `docs/LOOP.md`: the old sections are
-whole in the retired file, and the first clause a driver cannot follow
-without its case is the one to put back.
+driver needs was lost in shortening `docs/LOOP.md`: the two readers
+found twenty and the old sections are whole in the retired file, so the
+first clause a driver cannot follow without its case is the one to put
+back.

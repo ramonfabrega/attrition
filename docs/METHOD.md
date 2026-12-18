@@ -114,6 +114,10 @@ own dump is how we *know*, and it keeps knowing on every later commit.
   "additions, as cited" is exactly the row nobody re-derived. A mechanic
   whose reading yields predicates and call graphs does not have to wait.
   This one is a **default, not a gate**.
+- **A claim that needs a behavioural check is written into the document's
+  open questions with the check named**, and when the check is the cheapest
+  way to settle it, it is run rather than deferred (the recipe is
+  `docs/ORACLE.md`, "Running a check: the recipe in one place").
 
 The reason reading does not go away is coverage, and it is measurable: the
 trace's report (`tools/trace/report.py … blind docs/`) lists the functions
