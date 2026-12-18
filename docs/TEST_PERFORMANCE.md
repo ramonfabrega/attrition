@@ -52,9 +52,12 @@ names.
 line** (item 5374). `tools/drain_replay.py` replays a drain begun at any instant
 against the leases on record: the host ledger (`resources-v3/ledger.jsonl`,
 written by `supervise` at every lease's end since item 5374, rotated past 32 MiB)
-and, before it, the lane gates' kept reports. It reproduces
-`gate-book-5358-5364`'s drained wait, 1,280 s against the 1,274.9 logged, with
-the worker's lease passed by hand (`--lease`). Over 08:43 to 11:43 on
+and, before it, the lane gates' kept reports. It does not reproduce
+`gate-book-5358-5364`'s drained wait from those records (item 5375, off the
+reader of item 5374): `--at 09:54:40` alone replays 4 s. With the worker's lease
+passed by hand (`--lease`, its end entered as 10:16:00) it reads 1,280 s, which
+is that entered end less the drain's start. What it shows is that the logged
+1,274.9 s fits a worker lease killed at its 1,800 s timeout. Over 08:43 to 11:43 on
 2026-12-18, a drain begun every 10 s (1,082 instants):
 
 | leases | patience | booking gate, p99 / max | lanes frozen, p99 / max |
@@ -75,8 +78,8 @@ shorter: four lane clock steps of 628 to 640 s (items 5344 to 5352, the clock's
 600 s wait that item 5348 cut to 30) and one 391 s release build. Beside a lease outside the gates, the lanes wait the
 patience once. Unlimited yields need at most three attempts on this window, the
 same as two yields, so the bound of two did not bind. What a drain cannot save
-is the booking gate's own wait: 1,280 s at every patience, the length of the
-lease outside the gates.
+is the booking gate's own wait: 1,280 s at every patience, the remaining length
+of the hand-passed lease outside the gates.
 
 What is not established: the replay keeps each lease's real start, so a lane
 that a real drain refused starts later in the record than it would have beside
