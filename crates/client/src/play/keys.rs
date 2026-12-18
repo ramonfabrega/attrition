@@ -43,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (185, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (240, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -121,8 +121,12 @@ pub const CTRL: i32 = 0x2_0000;
 /// Since item 5347 (§61) no `OPTION_RESEARCH` entry is among them, and
 /// since item 5351 (§63) of `OPTION_BUILD` and `_BUILD_MILITARY` only
 /// 387, B on a citizen, which is ours ([`OURS`]); and no `_BUILD_WONDER`.
+///
+/// Since item 5366 (§70) the 36 no-option entries that do nothing and
+/// 19 of the 21 behind the cheat switch are answered
+/// ([`crate::wholekey`]): option −1 holds 59.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 114), (4, 13), (57, 4), (60, 4), (126, 4)], 218);
+    ([(-1, 59), (4, 13), (57, 4), (60, 4), (126, 4)], 163);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -165,6 +169,11 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`.
 pub const OURS: [i32; 7] = [0x42, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
+
+/// The key of [`OURS`] the console opens on, `` ` `` (`VK_OEM_3`): the
+/// original's `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and
+/// shift), behind its cheat switch (item 5366, §70).
+pub const CONSOLE_KEY: i32 = 0xc0;
 
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital,
 /// [`DELETE`] the Delete key's `0x2e`, and `[` `VK_OEM_4`, `0xdb` (the
@@ -321,6 +330,10 @@ pub const SCRIPT_IDE_OPTIONS: i32 = 4;
 /// `docs/CLIENT_INPUT.md` §67): the 114 unanswered bound entries whose
 /// option is −1, each under the arm `exec_keymap` runs for it, read from
 /// the executable's own jump table.
+/// The 114 as item 5358 found them, before item 5366 answered the
+/// Nothing and Cheat arms' ([`crate::wholekey`]).
+pub const NO_OPTION_ENTRIES: usize = 114;
+
 pub const NO_OPTION_ARMS: [(Arm, usize); 5] = [
     (Arm::Nothing, 36),
     (Arm::Cheat, 21),
@@ -538,6 +551,8 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
         .chain(GENERAL_CYCLES.iter().map(|c| (c.entry, c.key)))
         .chain(MILITARY_CYCLES.iter().map(|c| (c.entry, c.key)))
+        .chain(crate::wholekey::DOES_NOTHING)
+        .chain(crate::wholekey::CHEAT_OFF)
         .collect()
 }
 
@@ -892,11 +907,20 @@ mod tests {
             .enumerators("OptionMode")
             .and_then(|e| e.into_iter().find(|(n, _)| n == "SCRIPT_IDE_OPTIONS"));
         assert_eq!(ide.map(|i| i.1), Some(SCRIPT_IDE_OPTIONS as i64));
-        let none: Vec<usize> = unanswered_by_option(&map, &options, &answered())
+        let left: Vec<usize> = unanswered_by_option(&map, &options, &answered())
             .into_iter()
             .find(|g| g.0 == -1)
             .map(|g| g.1)
             .unwrap_or_default();
+        assert_eq!(left.len(), UNANSWERED.0[0].1);
+        let whole: Vec<(usize, i32)> = crate::wholekey::DOES_NOTHING
+            .iter()
+            .chain(&crate::wholekey::CHEAT_OFF)
+            .copied()
+            .collect();
+        let mut none = left;
+        none.extend(whole.iter().map(|w| w.0));
+        none.sort_unstable();
         let mut by: std::collections::BTreeMap<Arm, Vec<usize>> = Default::default();
         for &e in &none {
             by.entry(arms[e]).or_default().push(e);
@@ -942,7 +966,49 @@ mod tests {
         assert_eq!(ide_bound, 18);
         let counts: Vec<(Arm, usize)> = by.iter().map(|(a, es)| (*a, es.len())).collect();
         assert_eq!(counts, NO_OPTION_ARMS.to_vec());
-        assert_eq!(none.len(), UNANSWERED.0[0].1);
+        assert_eq!(none.len(), NO_OPTION_ENTRIES);
+        // Item 5366 (§70): the window's whole key answers the Nothing arm's
+        // entries and the Cheat arm's but the two on ours' console key,
+        // each on the install's key; and each key's first entry in
+        // `lookup`'s walk is one of them, in every mode a game reaches.
+        let keyed =
+            |arm: Arm| -> Vec<(usize, i32)> { by[&arm].iter().map(|&e| (e, map[e].0)).collect() };
+        assert_eq!(keyed(Arm::Nothing), crate::wholekey::DOES_NOTHING.to_vec());
+        let cheat = keyed(Arm::Cheat);
+        let (console, off): (Vec<_>, Vec<_>) = cheat
+            .into_iter()
+            .partition(|&(_, k)| k & 0xffff == CONSOLE_KEY);
+        assert_eq!(off, crate::wholekey::CHEAT_OFF.to_vec());
+        assert_eq!(console, vec![(2, 0xc0), (3, 0x100c0)], "ours' console key");
+        let others: Vec<(usize, i32)> = answered()
+            .into_iter()
+            .filter(|a| !whole.contains(a))
+            .collect();
+        for &(e, k) in &whole {
+            let first = (0..ENTRIES)
+                .find(|&f| modes[f] == 0 && map[f].0 == k)
+                .expect("an entry on the key");
+            assert_eq!(
+                crate::wholekey::action(k),
+                crate::wholekey::Action::Nothing(first),
+                "entry {e}'s key {k:#x}"
+            );
+            assert!(
+                whole.iter().any(|w| w.0 == first),
+                "entry {first} is first on entry {e}'s key {k:#x}"
+            );
+            for f in (0..ENTRIES).filter(|&f| map[f].0 == k && f != e) {
+                assert!(
+                    modes[f] == 0 || modes[f] == SCRIPT_IDE_OPTIONS,
+                    "entry {f} of mode {} is on entry {e}'s key {k:#x}",
+                    modes[f]
+                );
+            }
+            assert!(
+                others.iter().all(|a| a.1 != k),
+                "the window answers another entry on entry {e}'s key {k:#x}"
+            );
+        }
     }
 
     /// The pieces the lister rests on, with no install: a map line's
@@ -987,5 +1053,37 @@ mod tests {
             unanswered_by_option(&table, &options, &[(0, 0x41), (1, 0x99)]),
             vec![(-1, vec![3, 5]), (47, vec![4]), (48, vec![1])]
         );
+    }
+
+    /// The pure function, with no install: ctrl alt P is entry 21's and
+    /// does nothing; P alone, ctrl P and alt P (cheat 20's) by their arms;
+    /// alt F3 is 27's, ahead of 61; a key with a named key and the bare
+    /// character of a composed one.
+    #[test]
+    fn the_whole_key_answers_the_original_s_empty_entries() {
+        use crate::input::Mods;
+        use crate::wholekey::{Action, action, virtual_key, whole};
+        use winit::keyboard::{Key, NamedKey};
+        let p = Key::Character(winit::keyboard::SmolStr::new("p"));
+        let vk = virtual_key(&p, None).unwrap();
+        let m = |shift, ctrl, alt| Mods { shift, ctrl, alt };
+        assert_eq!(action(whole(vk, m(false, true, true))), Action::Nothing(21));
+        assert_eq!(action(whole(vk, m(false, false, false))), Action::Window);
+        assert_eq!(action(whole(vk, m(false, true, false))), Action::Window);
+        assert_eq!(
+            action(whole(vk, m(false, false, true))),
+            Action::Nothing(20)
+        );
+        let f3 = virtual_key(&Key::Named(NamedKey::F3), None).unwrap();
+        assert_eq!(
+            action(whole(f3, m(false, false, true))),
+            Action::Nothing(27)
+        );
+        assert_eq!(action(f3), Action::Window);
+        // Alt W composed as `∑`: the bare key is the letter.
+        let sigma = Key::Character(winit::keyboard::SmolStr::new("∑"));
+        assert_eq!(virtual_key(&sigma, None), None);
+        let w = virtual_key(&sigma, Some('w')).unwrap();
+        assert_eq!(action(whole(w, m(true, false, true))), Action::Nothing(12));
     }
 }

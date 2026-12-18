@@ -1,0 +1,153 @@
+//! **P21: the original's keys that do nothing do nothing here** (item
+//! 5366, `docs/CLIENT_INPUT.md` §70). Each key of
+//! [`wholekey::DOES_NOTHING`] and [`wholekey::CHEAT_OFF`] pressed through
+//! the window's own key path, as `window_event` hands it (the bare key,
+//! the modifiers, then the logical key), on a started game with one of
+//! slot 0's units selected: no event reaches `Input::event`, no order is
+//! issued, and the window's state is as it was.
+use super::*;
+
+/// The press a whole key is: the logical key, the bare character, and the
+/// modifiers.
+fn press_of(whole: i32) -> (Key, Option<char>, input::Mods) {
+    let mods = input::Mods {
+        shift: whole & wholekey::SHIFT != 0,
+        ctrl: whole & wholekey::CTRL != 0,
+        alt: whole & wholekey::ALT != 0,
+    };
+    let vk = whole & 0xffff;
+    let n = |k| (named(k), None, mods);
+    match vk {
+        0x08 => n(NamedKey::Backspace),
+        0x21 => n(NamedKey::PageUp),
+        0x22 => n(NamedKey::PageDown),
+        0x23 => n(NamedKey::End),
+        0x24 => n(NamedKey::Home),
+        0x2d => n(NamedKey::Insert),
+        0x2e => n(NamedKey::Delete),
+        0x70..=0x7b => n(wholekey::F_KEYS[(vk - 0x70) as usize]),
+        0xbb => (ch("="), Some('='), mods),
+        0xbd => (ch("-"), Some('-'), mods),
+        0x41..=0x5a => {
+            let c = (vk as u8 as char).to_ascii_lowercase();
+            (ch(&c.to_string()), Some(c), mods)
+        }
+        _ => panic!("no press for {whole:#x}"),
+    }
+}
+
+/// What a press may change: the events fed, the orders issued, and the
+/// window's own state.
+#[derive(Debug, PartialEq)]
+struct Seen {
+    fed: usize,
+    issued: usize,
+    paused: bool,
+    menu: bool,
+    quitting: bool,
+    diplomacy: bool,
+    line: bool,
+    playing: bool,
+    selection: Vec<sim::observe::ObjId>,
+    building: bool,
+    camera: render::Camera,
+    quit: bool,
+}
+
+/// The fields a press changed, by name.
+fn changed(a: &Seen, b: &Seen) -> String {
+    let mut out = Vec::new();
+    let mut f = |n: &str, d: bool| {
+        if d {
+            out.push(n.to_string())
+        }
+    };
+    f("fed", a.fed != b.fed);
+    f("issued", a.issued != b.issued);
+    f("paused", a.paused != b.paused);
+    f("menu", a.menu != b.menu);
+    f("quitting", a.quitting != b.quitting);
+    f("diplomacy", a.diplomacy != b.diplomacy);
+    f("line", a.line != b.line);
+    f("playing", a.playing != b.playing);
+    f("selection", a.selection != b.selection);
+    f("building", a.building != b.building);
+    f("camera", a.camera != b.camera);
+    f("quit", a.quit != b.quit);
+    out.join(", ")
+}
+
+fn seen(d: &Driver) -> Seen {
+    Seen {
+        fed: d.app.fed.len(),
+        issued: d.app.issued.len(),
+        paused: d.app.input.paused,
+        menu: d.app.input.menu,
+        quitting: d.app.input.quitting,
+        diplomacy: d.app.diplomacy.open,
+        line: d.app.input.line.is_some(),
+        playing: d.app.playing,
+        selection: d.app.input.selection.clone(),
+        building: d.app.input.building,
+        camera: d.app.camera,
+        quit: d.app.quit,
+    }
+}
+
+/// **The 36 and the 19, each a press that changes nothing.** A failing
+/// key is listed with what it changed; the count of them is the assert.
+#[test]
+fn the_original_s_empty_keys_change_nothing_here() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let own = d
+        .app
+        .world
+        .runner
+        .scene(Some(0))
+        .units
+        .iter()
+        .find(|u| u.owner == 0)
+        .expect("slot 0 has a unit")
+        .id;
+    let mut acted = Vec::new();
+    for &(entry, key) in wholekey::DOES_NOTHING.iter().chain(&wholekey::CHEAT_OFF) {
+        d.app.input.selection = vec![own];
+        d.app.input.building = false;
+        let before = seen(&d);
+        let (k, bare, mods) = press_of(key);
+        d.app.input.mods = mods;
+        d.app.ctrl = mods.ctrl;
+        d.app.bare_key = bare;
+        d.key(k);
+        d.app.bare_key = None;
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        let after = seen(&d);
+        if after != before {
+            println!("entry {entry} {key:#x} acted: {}", changed(&before, &after));
+            acted.push(entry);
+        }
+        // Put back what a key changed, so the next starts as this one did.
+        d.app.input.paused = before.paused;
+        d.app.input.menu = false;
+        d.app.input.quitting = false;
+        d.app.input.line = None;
+        d.app.input.console = false;
+        if d.app.diplomacy.open {
+            d.app.diplomacy.close();
+        }
+        d.app.playing = before.playing;
+        d.app.camera = before.camera;
+        d.app.quit = false;
+    }
+    println!(
+        "keys that do nothing in the original: {} pressed, {} acted here",
+        wholekey::DOES_NOTHING.len() + wholekey::CHEAT_OFF.len(),
+        acted.len()
+    );
+    assert_eq!(acted, Vec::<usize>::new(), "entries whose key acted here");
+}

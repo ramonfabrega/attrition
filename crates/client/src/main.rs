@@ -99,6 +99,7 @@ mod tint;
 mod trace;
 mod trees;
 mod weathering;
+mod wholekey;
 mod world;
 
 #[cfg(test)]
@@ -1475,6 +1476,16 @@ impl App {
             }
             return;
         }
+        // The whole key first (item 5366, `docs/CLIENT_INPUT.md` §70): the
+        // original's entries that do nothing in a retail game take their
+        // key before any arm below reads the logical key without its
+        // modifiers (ctrl alt P is entry 21's, not the pause).
+        if let Some(vk) = wholekey::virtual_key(key, self.bare_key)
+            && let wholekey::Action::Nothing(_) =
+                wholekey::action(wholekey::whole(vk, self.input.mods))
+        {
+            return;
+        }
         // The hot keys (item 4270, `docs/CLIENT_INPUT.md` §22): ctrl and
         // `0`..`9`, or F1..F8 as 10..17, as `Console::on_key_down` numbers
         // them.
@@ -1772,10 +1783,7 @@ impl App {
     /// `0x10000` shift, `0x20000` ctrl, `0x40000` alt, as `KeyMap::lookup`
     /// matches the whole key.
     fn map_key(&self, vk: i32) -> i32 {
-        let m = self.input.mods;
-        vk | if m.shift { 0x1_0000 } else { 0 }
-            | if m.ctrl { 0x2_0000 } else { 0 }
-            | if m.alt { 0x4_0000 } else { 0 }
+        wholekey::whole(vk, self.input.mods)
     }
 
     /// A cycle's pick: the selection, and the camera on it when the walk
