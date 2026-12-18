@@ -1571,7 +1571,22 @@ impl Sim {
         !combat || n
     }
 
+    #[track_caller]
     pub(crate) fn find_new_target(&mut self, u: usize, stand: bool) -> Option<Obj> {
+        if std::env::var("RON_PROBE_5359").is_ok()
+            && (23828..=23834).contains(&self.frame)
+            && self.units[u].owner == 5
+            && self.units[u].index == 61
+        {
+            eprintln!(
+                "P5359 f{} find_new_target from {} stand {stand} orders {:?} recharging {} captain {}",
+                self.frame,
+                std::panic::Location::caller(),
+                self.units[u].orders,
+                self.units[u].combat.recharging,
+                self.units[u].combat.captain
+            );
+        }
         // `bVar3` (`005ff6a0`–`005ff70d`): a `DEFENSIVE` unit whose
         // `find_def_pos` answers, read before the order goes.
         let post = if self.units[u].combat.stance == combat::Stance::Defensive {
