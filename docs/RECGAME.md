@@ -15156,7 +15156,8 @@ guys and world move to 16,312. Ammo, deaths and leaders move to 16,313, goods
 4,981 → 16,867, and items are whole (5,842 → 17,788). Ours' over is 11,514 →
 none inside the score's window. `game_end` reads the game over in ours on its
 tick, 17,788, as the original closes it on 17,787, a team's victory: won
-`0x50`, defeated `0xaf` (1, 5). `GAME_END` moves (124, 126) → (125, 126).
+`0x50`, defeated `0xaf` (1, 5). `GAME_END` moves (125, 126) → (126, 126) on
+the tree merged past item 5315's row 37.
 
 **The killer**: `combat::nuke::tests::a_blast_passes_over_the_number_it_struck_whoever_holds_it_now`.
 A is struck and leaves, B takes A's `(who, o)` at the point, and C, a fresh
