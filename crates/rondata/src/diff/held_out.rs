@@ -20563,7 +20563,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 33] = [
+    const ORDINALS: [&str; 34] = [
         "first",
         "second",
         "third",
@@ -20597,6 +20597,7 @@ pub(crate) mod tests {
         "thirty-first",
         "thirty-second",
         "thirty-third",
+        "thirty-fourth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20749,7 +20750,9 @@ pub(crate) mod tests {
     /// are no residue, and its lister's own test pins them. They still count
     /// as played, so the rule's next at the Huge size passes over every
     /// residue they touch: 14 (rows 14, 114), 4 (24) and 7 (27), and the
-    /// next is residue 9.
+    /// next is residue 9, the thirty-third's (item 5377). **Past it the
+    /// Huge map is spent**: every residue of [`RESIDUE_ORDER`] has a game
+    /// there.
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20781,18 +20784,19 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            32,
-            "the pins below are the thirty-third's; move them with it"
+            33,
+            "the pins below are the thirty-fourth's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
-            Some(9),
+            None,
             "the Huge map: the eighteenth played residue 12, the nineteenth residue 0, the \
              twentieth residue 10, the twenty-first residue 5, the twenty-second residue 15, \
              the twenty-third residue 3, the twenty-fourth residue 13, the twenty-fifth \
              residue 8, the twenty-sixth residue 18, the twenty-seventh residue 6, the \
              twenty-eighth residue 16, the twenty-ninth residue 1, the thirtieth residue 11, \
-             the thirty-first residue 17, the thirty-second's chosen rows residues 14, 4 and 7"
+             the thirty-first residue 17, the thirty-second's chosen rows residues 14, 4 and 7, \
+             the thirty-third residue 9: the Huge map is spent"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -25578,6 +25582,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_thirtieth::THIRTIETH,
     &super::held_thirty_first::THIRTY_FIRST,
     &super::held_thirty_second::THIRTY_SECOND,
+    &super::held_thirty_third::THIRTY_THIRD,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

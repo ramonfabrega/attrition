@@ -16295,12 +16295,49 @@ add_border_region`). In play, `settle_borders` is a test's wholesale
 pass and flags nothing; the original's in-play callers of
 `compute_all_territory` are not read.
 
-## 191. Reserved for the next item on the parity track
+## 191. Parity held out, thirty-third: residue 9, declared with its mint (item 5377)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Declared on the thirty-first's recipe** (§165): residue 9's eight rows (9, 29, 49, 69, 89, 109, 129, 149, the
+seventeenth battery's at the Standard size) at `MAP_SIZE` 5 with eight seats, the eighteenth's additions and teams
+(0, 1, 0, 1, 2, 3, 2, 3), to 24,000, the human fighting from round 1 (`WAR_FROM_START`) and the `ai off` toggle a
+pair. The battery is in `held_thirty_third.rs` beside §189's sweep. Its tables are the crate's own print
+(`RON_HELD_OUT_PRINT=33`), and row `k` is `run2582 + k`. **None is refused**: the recipe gives every row a human,
+and none of `SWEEP_REFUSED`'s rows (22 and 119) is residue 9's. The residue test filters the rule's eight through
+that list and holds each row swept whole to state 254 (`SWEEP_FOUND`). Row 109 holds three seats of its own and
+takes five additions; the other seven hold two. Every row builds at 90 by 90. **Past residue 9 the Huge map is
+spent**: every residue of the row rule's order has a game there (`a_battery_s_rows_are_the_row_rule_s`,
+`next_residue(…, 5)` → `None`). The sweep's lister counts only the 32 batteries before this one (`before()`).
+
+**Declared with its mint** (DECISIONS 197 §4). The eight files are the client's idle drafts, re-minted with the
+fighting human's orders (`item5377-row<RRR>-24000.rcx`), and `THIRTY_THIRD_WARS` is pinned off the mint's walk in
+the same landing. **`a_declared_battery_s_wars_read_no_none`** holds every fighting battery's wars (the
+twenty-eighth to the thirty-third): it is red on any `None`, and red when a module under `src/diff` pins a `_WARS`
+table the list does not name. It was seen red on the declaration's `[None; 8]` (`the wars of games [0, 1, 2, 3, 4,
+5, 6, 7] read None`).
+
+**The war, measured on the drafts** (our walk alone): every row marches, 167 marches of 1,975 soldiers, every one
+with the AI on.
+
+| row | packages | levies | placed | marches | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|
+| 9 | 85 | 63 | 5 | 16 | 98, 15 | 5,420 to 15,620 | 17,053 |
+| 29 | 108 | 84 | 2 | 21 | 149, 13 | 2,420 to 14,420 | 14,966 |
+| 49 | 151 | 119 | 1 | 30 | 572, 44 | 2,420 to 23,420 | 24,000 |
+| 69 | 153 | 123 | 1 | 28 | 334, 33 | 2,420 to 21,020 | 24,000 |
+| 89 | 58 | 42 | 2 | 13 | 363, 50 | 2,420 to 9,620 | 10,071 |
+| 109 | 182 | 148 | 1 | 32 | 300, 20 | 2,420 to 23,420 | 24,000 |
+| 129 | 19 | 12 | 5 | 1 | 1, 1 | 6,020 | 6,010 |
+| 149 | 128 | 96 | 5 | 26 | 158, 11 | 5,420 to 20,420 | 24,000 |
+
+**Row 129's war is one soldier**, sent on 6,020, after our walk has already ended the game on 6,010. Its lobby is
+run645's Great Sahara at difficulty 4.
+
+**The takes are owed** (runs 2582 to 2589, reserved by the declaration): the landing stopped at the declaration
+and its mint on the context line (DECISIONS 134 §9). `THIRTY_THIRD_SCORES` reads `None` on every row, and the line
+is (0, 0).
+
+**Not established**: how many of the eight part as found, against the thirty-second's 3 of 8; whether row 129 is
+over in the original before its one march.
 
 ## 192. Reserved for the next item on the parity track
 
