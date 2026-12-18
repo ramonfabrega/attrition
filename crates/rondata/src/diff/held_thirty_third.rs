@@ -2356,10 +2356,13 @@ pub(crate) mod tests {
         super::super::held_out::tests::line_reads_as_pinned(&THIRTY_THIRD);
     }
 
+    /// A battery's war pins, one entry a game: `(count, war_digest)`.
+    type Wars = [Option<(usize, u64)>; 8];
+
     /// **Every fighting battery's wars, by its label** (DECISIONS 197 §4):
     /// a battery whose human fights carries a `_WARS` pin, one entry a row,
     /// pinned off its mint's walk.
-    const DECLARED_WARS: [(&str, &[Option<(usize, u64)>; 8]); 6] = [
+    const DECLARED_WARS: [(&str, &Wars); 6] = [
         (
             super::super::held_twenty_eighth::TWENTY_EIGHTH.label,
             &super::super::held_twenty_eighth::TWENTY_EIGHTH_WARS,
