@@ -169,6 +169,18 @@ class Tables(unittest.TestCase):
         self.assertIn('- units: 2 (s001, s004)', text)
         self.assertIn('- by map: 0: 1/1 · 1: 0/2 · 2: 1/1', text)
 
+    def test_the_start_s_words_class_a_game(self):
+        self.assertEqual(survey.start_class('the map: style Some(5) has no composed chain | the walk stops at the map'),
+                         'map style has no composed chain')
+        self.assertEqual(survey.start_class('the map: the chain refused, Continents | build_cities: no village type'),
+                         'map chain refused, Continents')
+        self.assertEqual(survey.start_class(''), 'nothing said')
+        rows = [self.row(1, 'parted', 'units', 0), self.row(2, 'whole'), self.row(3, 'parted', 'leaders', 40)]
+        t = survey.start_table(rows, {'s001': 'x has no composed chain', 's003': ''})
+        self.assertEqual(t['map style has no composed chain'], {'n': 1, 'whole': 0, 'at0': 1, 'later': 0,
+                                                                 'sigs': {'units': 1}})
+        self.assertEqual(t['nothing said'], {'n': 2, 'whole': 1, 'at0': 0, 'later': 1, 'sigs': {'leaders': 1}})
+
     def test_a_claim_is_taken_once(self):
         p = survey.SURVEY / 'x.claim'
         self.assertTrue(survey.claim(p))

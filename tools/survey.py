@@ -550,7 +550,44 @@ def by(rows, key):
     return out
 
 
-def report(rows):
+# Our client's own `the start:` words, most telling first: the class a
+# game's start falls in, by the first phrase it holds.
+START_WORDS = (
+    ('has no composed chain', 'map style has no composed chain'),
+    ('chain refused, Continents', 'map chain refused, Continents'),
+    ('chain refused, Unported', 'map chain refused, Unported'),
+    ('is not built', 'place_unit: a kind is not built'),
+    ('Senate constant is not loaded', "the Iroquois' Senate constant is not loaded"),
+    ('whose draws are not walked', 'init_starting_resources: a spread whose draws are not walked'),
+)
+
+
+def start_class(words):
+    for needle, name in START_WORDS:
+        if needle in words:
+            return name
+    return 'nothing said' if not words.strip() else 'other: ' + words[:80]
+
+
+def start_table(rows, starts):
+    """By the start's words: games, whole, parted on state 0, parted later,
+    and the first lines' signatures."""
+    out = {}
+    for r in rows:
+        if r['verdict'] not in ('whole', 'parted'):
+            continue
+        c = start_class(starts.get(r['id'], ''))
+        t = out.setdefault(c, {'n': 0, 'whole': 0, 'at0': 0, 'later': 0, 'sigs': {}})
+        t['n'] += 1
+        if r['verdict'] == 'whole':
+            t['whole'] += 1
+        else:
+            t['at0' if str(r['first_state']) == '0' else 'later'] += 1
+            t['sigs'][r['first_lines']] = t['sigs'].get(r['first_lines'], 0) + 1
+    return out
+
+
+def report(rows, starts=None):
     lines = []
     w, n = share(rows)
     lines.append(f'Whole as found: {w} of {n}' + (f' ({100 * w // n}%)' if n else ''))
@@ -560,6 +597,12 @@ def report(rows):
             a, b = share(rs)
             cells.append(f'{v}: {a}/{b}')
         lines.append(f'- by {key}: ' + ' · '.join(cells))
+    if starts is not None:
+        lines.append("By our start's own words:")
+        for c, t in sorted(start_table(rows, starts).items(), key=lambda kv: -kv[1]['n']):
+            sigs = ', '.join(f'{k} {v}' for k, v in sorted(t['sigs'].items(), key=lambda kv: -kv[1]))
+            lines.append(f"- {c}: {t['n']} games, {t['whole']} whole, {t['at0']} part on state 0, "
+                         f"{t['later']} later" + (f' ({sigs})' if sigs else ''))
     clusters = by([r for r in rows if r['verdict'] == 'parted'], 'first_lines')
     lines.append('Partings by the lines that part first:')
     for k, rs in sorted(clusters.items(), key=lambda kv: -len(kv[1])):
@@ -639,7 +682,8 @@ def main(argv=None):
     elif a.cmd == 'window':
         return window(a.id)
     elif a.cmd == 'report':
-        print(report(read_tsv(SURVEY / 'survey.tsv')))
+        starts = {r['id']: r['start'] for r in read_tsv(SURVEY / 'start.tsv')}
+        print(report(read_tsv(SURVEY / 'survey.tsv'), starts))
     return 0
 
 
