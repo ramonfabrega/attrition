@@ -96,15 +96,29 @@ pub const CHEAT_OFF: [(usize, i32); 19] = [
 /// and so does nothing in a game; `SYSTEM_HILITE_UP` and `_DOWN` (83, 84),
 /// the selection's hilite index ([`crate::hilite`]); `OPTION_NEXT_MESSAGE`
 /// and `_PREV_MESSAGE` (108, 109), `MessageWin::next_event(1)` and `(0)`
-/// ([`crate::event_walk`]). The other six of the 11 open windows ours has
-/// none of.
-pub const ACTS: [(usize, i32, Action); 5] = [
+/// ([`crate::event_walk`]). Item 5376 (§75): three of the six windows,
+/// `SYSTEM_SCREENSHOT` (9), the scene's `SCREENSHOT` flag toggled for the
+/// next drawn frame, and `SYSTEM_SAVE_GAME` and `_LOAD_GAME` (103, 104),
+/// the save and load screens, here the menu's SAVE GAME and LOAD GAME.
+pub const ACTS: [(usize, i32, Action); 8] = [
+    (9, 0x60053, Action::Screenshot),
     (73, 0x6007b, Action::Nothing(73)),
     (83, 0x40026, Action::Hilite { up: true }),
     (84, 0x40028, Action::Hilite { up: false }),
+    (103, 0x40053, Action::Save),
+    (104, 0x4004c, Action::Load),
     (108, 0x20, Action::Event { forward: true }),
     (109, 0x10020, Action::Event { forward: false }),
 ];
+
+/// **The acting arms that open a screen v1 cuts** (item 5376, §75;
+/// CLAUDE.md, "Cut from v1"), `(entry, key)`: `SYSTEM_TOGGLE_MP_STAT_WIN`
+/// (5, the multiplayer stats window, `mp_stat_win`), `SYSTEM_SCRIPT_EDITOR`
+/// (74, `ScriptEditor::exec`) and `SYSTEM_SCRIPT_LOG` (75,
+/// `ScriptLogWin::exec`). The window takes the key and does nothing, so no
+/// arm below reads it without its modifiers; they are not counted in
+/// `play::keys::ORIGINAL_KEYS`.
+pub const CUT: [(usize, i32); 3] = [(5, 0x5004e), (74, 0x6005a), (75, 0x60058)];
 
 /// What the window does with a whole key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,6 +130,14 @@ pub enum Action {
     Hilite { up: bool },
     /// Entries 108 and 109: the message window's events walked.
     Event { forward: bool },
+    /// Entry 9: the next drawn frame's shot owed, toggled.
+    Screenshot,
+    /// Entry 103: the menu's SAVE GAME.
+    Save,
+    /// Entry 104: the menu's LOAD GAME.
+    Load,
+    /// A [`CUT`] entry: a screen v1 cuts; the window does nothing.
+    Cut(usize),
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -201,16 +223,17 @@ fn char_vk(c: char) -> Option<i32> {
 }
 
 /// **What the window does with a whole key**: the first entry of
-/// [`DOES_NOTHING`], [`CHEAT_OFF`] or [`ACTS`] on it, as `lookup` walks
-/// them in enum order, by its action ([`Action::Nothing`] for the first
-/// two); else [`Action::Window`].
+/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`] or [`ACTS`] on it, as `lookup`
+/// walks them in enum order, by its action ([`Action::Nothing`] for the
+/// first two, [`Action::Cut`] for the third); else [`Action::Window`].
 pub fn action(whole: i32) -> Action {
     let mut taken: Option<(usize, Action)> = None;
     let nothing = DOES_NOTHING
         .iter()
         .chain(&CHEAT_OFF)
         .map(|&(e, k)| (e, k, Action::Nothing(e)));
-    for (e, k, a) in nothing.chain(ACTS) {
+    let cut = CUT.iter().map(|&(e, k)| (e, k, Action::Cut(e)));
+    for (e, k, a) in nothing.chain(cut).chain(ACTS) {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {
             taken = Some((e, a));
         }
