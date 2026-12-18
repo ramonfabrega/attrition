@@ -1093,6 +1093,36 @@ fn a_decoy_is_no_unit_of_the_census() {
     assert_eq!((c.active, c.combat, c.non_siege), (1, 1, 1));
 }
 
+/// **An open boat past its hits is one of my units** (item 5334,
+/// `docs/RECGAME.md` §179): `Leader::plan_strategy@006b9620`'s step 10
+/// admits by the object's `flags & 1` and reads no hit points. Row 157's
+/// Fishermen `2/98`, open at 170 hits under 182 damage, is counted in who
+/// 2's `active`, `naval`, `sea_combat` and `fishermen` on 23,751. A closed
+/// slot is counted in none.
+#[test]
+fn an_open_boat_past_its_hits_is_counted_by_the_census() {
+    let count = |open: bool| {
+        let mut f = fix();
+        build(&mut f.sim, 1, f.village, 20, 20);
+        f.sim.ai.ai[1].census.resize(f.sim.world.region_count(), 2);
+        let boat = f.sim.tables.unit_types[f.scout].clone();
+        let boat = f.sim.add_unit_type(boat);
+        f.sim.tables.unit_types[boat].combat.domain = Domain::Sea;
+        f.sim.tables.unit_types[boat].cols.unit_flags2 |= 4;
+        let u = spawn(&mut f.sim, 1, boat, 52, 20);
+        let r = f.sim.world.region_of(f.sim.units[u].pos.cell()).unwrap();
+        assert!(!f.sim.region_is_land(r), "a sea region");
+        f.sim.units[u].health = 0;
+        f.sim.units[u].open_past_hits = open;
+        assert!(!f.sim.units[u].alive(), "past its hits");
+        f.sim.census(1);
+        let c = &f.sim.ai.ai[1].census;
+        (c.active, c.naval, c.sea_combat, c.fishermen)
+    };
+    assert_eq!(count(true), (1, 10, 1, 1), "the open boat is counted");
+    assert_eq!(count(false), (0, 0, 0, 0), "a closed slot is not");
+}
+
 /// A military unit of mine standing on another leader's land shows up
 /// in *their* `invaders[me]`, and the count is cleared each sweep.
 #[test]
