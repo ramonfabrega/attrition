@@ -24047,7 +24047,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// found by item 5288. The thirty-first joined when item 5334 made row 157
 /// whole (the census's step 10 admits by the open bit, so who 2's boat
 /// `2/98`, open past its hits, is its 81st unit and second fisherman on
-/// 23,751), all eight pinned as found by item 5300.
+/// 23,751), all eight pinned as found by item 5300. The thirty-second joined
+/// when item 5361 made row 160 whole (under `REVEAL_MAP` 3
+/// `GameDaemon::update_all_seen` does nothing and `Leader::init` opens every
+/// seat met, so the frame-0 team share no longer gives who 2 fog byte 3731),
+/// all eight pinned as found by item 5355.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24080,6 +24084,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_ninth::TWENTY_NINTH,
     &super::held_thirtieth::THIRTIETH,
     &super::held_thirty_first::THIRTY_FIRST,
+    &super::held_thirty_second::THIRTY_SECOND,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
