@@ -373,7 +373,9 @@ fn the_building_arm_strikes_outward_from_the_point_s_cell() {
     s.nuke_do_damage(3201);
     assert_eq!(
         s.combat.nukes.blasts[0].struck,
-        [centre, newer, older, far].map(Obj::Building).to_vec()
+        [centre, newer, older, far]
+            .map(|b| (s.buildings[b].owner, s.buildings[b].index))
+            .to_vec()
     );
 }
 
@@ -478,4 +480,66 @@ fn the_missile_shield_turns_the_clock_back_two() {
     s.combat.nukes.armageddon = 1;
     s.armageddon_turned_back(shield);
     assert_eq!(s.combat.nukes.armageddon, 0, "floored");
+}
+
+/// **A blast passes over the number it struck, whoever holds it now**
+/// (item 5311, `docs/RECGAME.md` §169): `Nuke::been_damaged_before@00925c20`
+/// compares the pair `(who, o)`, which both arms add after a strike.
+/// run2498's blast 3 struck `6/92` (uid 128) on 4,542; uid 263 took slot
+/// 92 on 4,548 inside the ring, and the original passed it over on
+/// 4,553, leaving it at `damage` 59 of 180. Here unit A is struck and
+/// leaves, and B takes A's number at the point: B is passed over, while
+/// C, a fresh number beside it, is struck. Red when the list is keyed on
+/// the object, which strikes B.
+#[test]
+fn a_blast_passes_over_the_number_it_struck_whoever_holds_it_now() {
+    use crate::world::UNITS_PER_CELL as C;
+    let mut s = Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(60, 60),
+        2,
+    );
+    s.leaders.at_war[0][1] = true;
+    s.leaders.at_war[1][0] = true;
+    let probe = s.add_unit_type(crate::UnitType {
+        hits: 180,
+        combat: crate::combat::Profile {
+            uber_size: 1,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let put = |s: &mut Sim, who: crate::Player, index: i16, p: Pos| {
+        let hits = s.tables.unit_types[probe].hits;
+        let mut u = crate::Unit::new(who, index, p, hits);
+        u.ty = Some(probe);
+        u.on_map = true;
+        u.kind = s.tables.unit_types[probe].kind;
+        s.add_unit(u)
+    };
+    let at = Pos::new(20 * C + C / 2, 20 * C + C / 2);
+    let shooter = put(&mut s, 1, 0, Pos::new(5 * C, 5 * C));
+    s.units[shooter].on_map = false;
+    let a = put(&mut s, 0, 7, Pos::new(at.x + 200, at.y));
+    s.combat.nukes.blasts.push(Blast {
+        at,
+        min: 1920,
+        max: 1920,
+        start: 3200,
+        who: 1,
+        shooter: Obj::Unit(shooter),
+        struck: Vec::new(),
+    });
+    s.nuke_do_damage(3201);
+    assert!(s.units[a].health < 180, "A is struck");
+    assert_eq!(s.combat.nukes.blasts[0].struck, [(0, 7)]);
+    // A leaves its number; B takes it, C takes a fresh one, both at the
+    // point the ring has already passed.
+    s.units[a].on_map = false;
+    let b = put(&mut s, 0, 7, Pos::new(at.x, at.y + 200));
+    let c = put(&mut s, 0, 8, Pos::new(at.x, at.y - 200));
+    s.nuke_do_damage(3202);
+    assert_eq!(s.units[b].health, 180, "B holds a struck number");
+    assert!(s.units[c].health < 180, "C is struck");
+    assert_eq!(s.combat.nukes.blasts[0].struck, [(0, 7), (0, 8)]);
 }
