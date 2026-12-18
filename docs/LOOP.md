@@ -125,12 +125,11 @@ another model takes that model's own default effort, not the driver's.
 
 - **The driver**: the `commander` row, Opus 5.5. **The pass**: the `steer`
   row, Fable 5.2, spawned at a boundary.
-- **The chain** (start, checksum, orders and save on one lobby, to the
-  milestone `docs/TRACKS.md` names) is the driver's own, built by
-  in-session builders whose model is the driver's call for each step: Opus
-  5.5 for a mechanical build, Fable 5.2 where the step is design. This is
-  the pilot, judged by the chain's milestones landing with every floor
-  held, and by points of the weekly window a milestone.
+- **The chain** (start, checksum, orders and save on one lobby) closed at
+  the milestone `docs/TRACKS.md` names, and the pilot ended there with
+  every floor held (DECISIONS 143 §1, 199 §2). An in-session builder is
+  still the driver's for a step it designs ("Who builds"): Opus 5.5 for a
+  mechanical build, Fable 5.2 where the step is design.
 - **The lanes**: ccc lanes, Opus 5.5 at `--effort high`, under the frame;
   the count is `docs/TRACKS.md`'s, "The workers" (DECISIONS 129 §1, 196
   §2). **At most one lane holds an item the queue marks whole**; a scoped
@@ -140,10 +139,9 @@ another model takes that model's own default effort, not the driver's.
   takes the host-wide lock and prints `Whole lane: waiting on <holder>`).
 - Never Sonnet on a reading or an adjudication.
 
-**One kill rule rides with the pilot, and a soft stop with the week**
-(DECISIONS 121). The rule: a floor that falls with no named regression and
-is pushed. On it the chain goes to an Opus lane under the frame, and Ramon
-is told at once.
+**One kill rule stands, and a soft stop with the week** (DECISIONS 121,
+199 §2). The rule: a floor that falls with no named regression and is
+pushed. On it Ramon is told at once.
 
 - **The stop: 99 % of the weekly window**, Ramon's to move at will by a
   word on this row. **Fable's week stops at 90 %** (DECISIONS 134 §1): at

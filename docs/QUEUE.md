@@ -56,27 +56,30 @@ lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when
 
 5381. **Parity held out, thirty-third: row 129 from 3,744** (a rules item, scoped; the first parity seat; RECGAME
 §193; run2588 the score's take, run2590 its ranges from 3,740 to 3,994). Great Sahara at the Huge size, difficulty 4;
-the original closes the game on 7,331 and ours is over on 6,010 (parked 5377a). On 3,744, 15 ranges in units, guys
-and world: `who` 0's unit slot 255 (type 50) holds order type 1 with flags 4 in ours and type 10 with an attack
-record in the original, and stands two tiles off (`~/Library/Caches/attrition/pass-1223/print-row129.txt`). **The
-seam table names one hook no whole row enters, first on that state**: `found_enemy_armed` in the sim's
-`cities/rally.rs`, an armed trainee coming out onto a point an enemy's unit holds. First act: that arm against the
-order slot 255 holds in the original. Its count is row 129's first parting.
+the original closes the game on 7,331 and ours is over on 6,010 (parked 5377a). **Read at the address, 2026-12-18**
+(`docs/audit/2026-12-19-fable-night.md`, row 129): the parting is the SEAM under the third re-seat in the sim's
+`cities/rally.rs`, hook `found_enemy_armed`. An armed trainee that finds an enemy's unit on its point attacks it
+and takes no move order; on 3,744 who 0's `o` 16 holds order type 10, flags 0, on `3/14` in the original, and type 1,
+flags 4, in ours. First act: build that arm red first on the row, mandatory and action both the point's action.
+Its count is row 129's first parting.
 
 5382. **Parity held out, thirty-third: row 29 from 14,237** (a rules item, scoped; the second parity seat; RECGAME
 §194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Great Sahara at the Huge size, difficulty
-3, a start in age 7; the original closes the game on 14,871 and ours is not over by then. On 14,237, seven ranges of
-one groups record, 259: `num` 87 in ours and 88 in the original, whose list holds one member more, 0x2a at byte 34,
-every later member one place on (`print-row029.txt` beside row 129's); units, ammo and guys follow on 14,241. First
-act: which object member 0x2a is, and what put it in the original's group by 14,237. Its count is row 29's first
-parting.
+3, a start in age 7; the original closes the game on 14,871 and ours is not over by then. **Read at the address,
+2026-12-18** (`docs/audit/2026-12-19-fable-night.md`, row 29): who 4's group 259 holds member 0x2a on both sides to
+14,236 and ours drops it on 14,237, where the unit's `myhits` falls 240 → 200 under `damage` 210 with its slot open.
+The original's group count and normalize test the slot's bit; ours' `seat_get_num` and `seat_normalize` test
+`alive()`. First act: a lister of every `alive()` read in the groups' code whose original reads the slot's bit, then
+`open()` at each, red first on the row. Its count is row 29's first parting.
 
-5378. **East Meets West at the Huge size: ours' start places no object** (a start item, scoped; unseated; RECGAME,
+5378. **East Meets West under teams: the harness refuses the lobby** (a start item, scoped; unseated; RECGAME,
 its section at its seating; parked from 5362's sweep). Row 22 (map 19 with eight seats) parts on state 0 in nine
-lines; on state 1 ours holds no units, builds, cities, guys, items or goods ranges against the original's 4,864,
-1,750, 24, 1,654, 175 and 680 (run2581's ranges), and the recipe refuses it with "slot 0 has no unit 0". Item 5360's
-seat rule did not move it. First act: where ours' start stops on that lobby. Its count is the start sweep's line,
-40 of 41 lobbies whole to state 254.
+lines, and ours holds no object (run2543 the whole take, run2581 its ranges). **Read off its draft's log, 2026-12-18**
+(`docs/audit/2026-12-19-fable-night.md`, row 22): `rondata::mapgen::lakes` returns `Unported("East Meets West's sides
+in a team game")` for any seat on a team, and every lobby of the sweep carries teams; the Huge size is not the
+cause. The side count under teams is the one `Sim::get_armageddon` already computes. First act: lift the refusal,
+pass that count, and score run2543; the style's team arm has never run (DECISIONS 199 §3). Its count is the start
+sweep's line, 40 of 41 lobbies whole to state 254.
 
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; unseated, its shape the pass's, Ramon's to change until its declaration; RECGAME, its section at

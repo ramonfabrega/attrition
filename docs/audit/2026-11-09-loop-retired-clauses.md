@@ -1707,3 +1707,23 @@ DECISIONS 72, 132 §5, 135 §3).
   `Driver:` and `gate exit <code>`; **whole (no `--scope`) at a pass** (DECISIONS 132 §5); **a worker's takes
   `--lane --tests --test-threads 4`** (the brief's, 1623), runs its filters and the paperwork (132 §6), and quotes
   `Lane verdict:` (969).
+
+## Retired 2026-12-18, the night: the roster's pilot
+
+Two clauses of `docs/LOOP.md`, "The driver", as the night row `night-docs`
+left them for the pass to rule (its report's §7, 1), amended by the night's
+`steer` (`docs/DECISIONS.md` entry 199 §2). The milestone closed on
+2026-11-18 (entry 143 §1) and `docs/TRACKS.md`'s "The workers" names five
+seats and no chain builder. As they stood:
+
+> - **The chain** (start, checksum, orders and save on one lobby, to the
+>   milestone `docs/TRACKS.md` names) is the driver's own, built by
+>   in-session builders whose model is the driver's call for each step: Opus
+>   5.5 for a mechanical build, Fable 5.2 where the step is design. This is
+>   the pilot, judged by the chain's milestones landing with every floor
+>   held, and by points of the weekly window a milestone.
+
+> **One kill rule rides with the pilot, and a soft stop with the week**
+> (DECISIONS 121). The rule: a floor that falls with no named regression and
+> is pushed. On it the chain goes to an Opus lane under the frame, and Ramon
+> is told at once.
