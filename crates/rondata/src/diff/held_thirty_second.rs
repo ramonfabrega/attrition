@@ -1455,7 +1455,27 @@ pub(crate) const THIRTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(19832),
         },
-        moved: None,
+        // Item 5360: a kept start gives a teammate built early its own
+        // cell (`empire_slot`), so state 0 agrees on every line and the
+        // first parting is state 1's builds and leaders.
+        moved: Some(super::held_out::Score {
+            states: 23760,
+            agreed: [121, 1, 23760, 6878, 7037, 138, 124, 1, 201, 172, 798, 125],
+            first: &[
+                ("units", (121, Some(3155118073), 3627698521)),
+                ("builds", (1, Some(655456002), 4101797629)),
+                ("ammo", (4445, Some(3302427261), 1)),
+                ("deaths", (7025, Some(1), 3596360126)),
+                ("groups", (138, Some(3422159627), 1586168776)),
+                ("guys", (124, Some(919866406), 2658012217)),
+                ("leaders", (1, Some(3909087250), 2154950714)),
+                ("cities", (201, Some(445919266), 391983137)),
+                ("items", (172, Some(2628849087), 1913720239)),
+                ("goods", (798, Some(4111235554), 561871266)),
+                ("world", (125, Some(834359345), 984830001)),
+            ],
+            over: None,
+        }),
     }),
     // run2529: row 24
     Some(super::held_out::FirstScore {

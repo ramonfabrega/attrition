@@ -16027,12 +16027,48 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 187. Reserved for the next item on the parity track
+## 187. Row 19 of the thirty-second from state 0: a kept start gives a teammate its own cell (item 5360)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The lobby.** Row 19 is Warring States (map 15) at the Huge size, 90 by
+90, eight seats on teams 0, 1, 0, 1, 2, 3, 2, 3 under `TEAM_STYLE` 1
+(run2535's `GAME INFO` prints the same teams as ours).
+
+**The value diff** (run2535's ranges, `print-b-row019.txt`, state 1).
+Not the map: no cell's `land` parts, and the mask's walk (11 regions,
+`shift` 1, ends 10, 9, 8, 7, 3, 2, 1, 0) seats the original's places
+exactly. City records 1 and 2 stand exchanged: record 1 at (22,368,
+33,888) in ours and (41,568, 22,368) in the original, tiles (29, 44) and
+(54, 29); records 5 and 6 likewise, tiles (18, 55) and (70, 27). `who`
+1's first unit (type 69) stands at (41,112, 23,448) in ours and (21,912,
+35,736) in the original. Records 0, 3, 4 and 7 agree.
+
+**The rule.** `Setup::build_game@005ac190` builds each seat in the
+permutation's order and its teammates at once after it, and both sides
+build 0, 2, 1, 3, 4, 6, 5, 7. The cell each takes is `build_empire`'s
+slot: the build counter where `local_8c = game_map->randomize_starts` is
+set, and otherwise `local_88[who]`, the seat's rank among the active
+seats, written before the loop (`:513`–`:560`; the calls at `:809` and
+`:838`). Warring States and East Meets West write `randomize_starts` 0
+and add their starts in seat order, so seat 2, built second, stands on
+cell 2. Ours always took the counter, and seat 2 stood on seat 1's cell.
+`empire_slot` (`rondata::diff::start`) carries the rule; the test is
+`a_kept_start_seats_a_teammate_built_early_on_its_own_cell`, which reads
+cells 0, 1, 2, … 7 back against the counter's 0, 2, 1, 3, 4, 6, 5, 7.
+
+**What it moved** (run2528, 23,760 states): the first parting from state
+0 on eight lines to state 1 on builds and leaders; units 0 → 121, guys 0
+→ 124, cities 0 → 201, world 0 → 125, groups 1 → 138, goods 0 → 798,
+items 4,897 → 172 (its first parting 0 → 172), ammo 5,473 → 6,878,
+deaths 6,920 → 7,037; walls 23,760 as before.
+
+**The next word, state 1** (`print_ranges` over run2535 on this tree): six
+ranges. Build record 2001's `gather_max` reads 5 in ours and 0 in the
+original; leaders 1, 3, 4, 5 and 7 part at `+0xa6e`, a byte of `strategy`
+(`+0xa68`), 0x01 in ours and 0x09 in the original.
+
+**What is not established.** The Warring States mask's stream on this
+lobby is not traced; its seating agrees by the cells and the places, not
+draw for draw. The `team_style` 7 arms of the same loop are not walked.
 
 ## 188. Row 160 of the thirty-second from state 0: a revealed map runs no resync and opens every seat met (item 5361)
 
