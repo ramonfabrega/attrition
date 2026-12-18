@@ -15820,12 +15820,34 @@ ninety-four: both read the same under either rule. What a building
 group's push does with a kept `+0x8`: no game has placed one before a
 search.
 
-## 182. Reserved for the next item on the parity track
+## 182. A blow on a city building spills onto its repairers before the capture
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5340, row 111 of the thirtieth from 16,311 (run2525's ranges, 16,307 to 16,561). **Established by a probe on
+the solve walk and a reading of the listing's order; the reorder is not built** (the item landed its first act at the
+context ceiling, DECISIONS 134 §9). Confidence: high on the order, which is the decompile's straight-line sequence in
+one function; the diff that backs it comes when the reorder is built.
+
+**The parting.** On 16,311 fourteen of who 6's Citizens (TI 50) hold a `GARRISONORDER` (26) at their head in ours,
+where the original's heads read GATHER (7, eleven units), EXPLORETO (3, two) and REPAIR (13, one). Ours holds one
+alarm group more (`last_group[0]` 388 against 387), and city record 16 (building `6/2026` at (6,240, 40,800)) reads
+`city_flags` 0xc9 against 0x89: ours rang its bell (0x40).
+
+**Who acted: ours.** On frame 16,310 the round of `1/79` (TI 273, from (504, 34,776)) lands on city 13's centre
+`6/2017` at (2,400, 37,728), whose bell is already up (`city_flags` 0x194f on 16,310, both sides). In ours
+`do_damage_round` runs `check_capture`, which captures the city (`capture_city` closes `6/2030`, `6/2062` and
+`6/2017`). Only then does it run `spill_onto_builders`, which strikes the repairer `6/42` (slot 1471, at
+(1,704, 37,944); `damage_frac` 10 → 3, the same on both sides on 16,311). `take_damage`'s peasant arm
+(`take_damage@00652020:176`–`:214`) then asks `find_city_at` for who 6. City 13 has left who 6's list, so the nearest
+city is 16, at `vector_dist` 28 against its radius 28. Its bell is down, so ours rings it: `push_group` makes the
+extra group, and `action_alarm` lays a GARRISON on every Citizen in its radius.
+
+**The original's order.** `Object::do_damage@0064a480` walks the builder spill (`:1155`–`:1300`, the nested
+`do_damage(…, 0, 1)` at `:1284`) **after** the dock arm (`:1136`–`:1154`) and **before** the city test and
+`Build::check_capture` (`:1306`–`:1322`), the reduce coming after both. So the repairer is struck while city 13 is
+still who 6's. Its `find_city_at` answers city 13, four tiles off, with the bell up, and nothing rings.
+
+**What is not established.** Whether the original's spill gate also sits inside the Build-proper return that
+`sunkawakan_pay` reads (`:1068`); ours spills for any surviving building target. The reorder keeps ours' gate.
 
 ## 183. Reserved for the next item on the parity track
 
