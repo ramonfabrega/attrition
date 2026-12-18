@@ -320,6 +320,9 @@ pub struct World {
     /// terraform wrote it from corners that all were. [`World::data_z`]
     /// reports a read of one that is not.
     corner_exact: Vec<bool>,
+    /// [`World::data_z`]'s sloped arm, memoised ([`SlopeMemo`]): a derived
+    /// cache keyed by every input the arm reads, never simulation state.
+    slope_memo: SlopeMemo,
     /// The map's goods, in the original's own `goods` list order — the
     /// index `WData.down_who` carries when `down` is `−2`.
     goods: Vec<Good>,
@@ -904,6 +907,58 @@ pub const fn good_is_flat(g: usize) -> bool {
     g != Timber as usize && g != Metal as usize && g != Oil as usize
 }
 
+/// **A memo of [`World::data_z`]'s sloped arm** ([`World::slope_z`]):
+/// direct-mapped, `2^14` entries, each the arm's five inputs as bits and
+/// its answer. The scorer asks the ground under every figure on every
+/// state, and the figures that did not move ask the same sloped triangle
+/// at the same offset again; the arm's soft-float arithmetic was a twentieth
+/// of a replay.
+///
+/// Keyed by every input the arm reads, so no write to the corner grid can
+/// leave it stale, and a collision only recomputes. A derived cache, not
+/// simulation state: a clone starts empty, and `Debug` prints no entry.
+/// Every entry starts as `[0; 6]`, the all-zero key's own answer (corners
+/// of `+0.0` read 0 at any offset; the flat arm answers that key first).
+#[derive(Default)]
+struct SlopeMemo(std::cell::OnceCell<Box<[std::cell::Cell<[u32; 6]>]>>);
+
+impl SlopeMemo {
+    const BITS: u32 = 14;
+
+    /// The memoised answer for `key`, or `compute`'s, kept.
+    #[inline]
+    fn get(&self, key: [u32; 5], compute: impl FnOnce() -> i32) -> i32 {
+        let slots = self.0.get_or_init(|| {
+            vec![std::cell::Cell::new([0u32; 6]); 1 << Self::BITS].into_boxed_slice()
+        });
+        let mix = u64::from(key[0])
+            ^ u64::from(key[1]).rotate_left(21)
+            ^ u64::from(key[2]).rotate_left(42)
+            ^ ((u64::from(key[3]) << 9) ^ u64::from(key[4])).rotate_left(13);
+        let at = (mix.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> (64 - Self::BITS)) as usize;
+        let slot = &slots[at];
+        let e = slot.get();
+        if e[..5] == key {
+            return e[5] as i32;
+        }
+        let z = compute();
+        slot.set([key[0], key[1], key[2], key[3], key[4], z as u32]);
+        z
+    }
+}
+
+impl Clone for SlopeMemo {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl std::fmt::Debug for SlopeMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SlopeMemo")
+    }
+}
+
 impl World {
     /// An unowned world of `width` by `height` cells, with no regions yet.
     pub fn new(width: i32, height: i32) -> World {
@@ -928,6 +983,7 @@ impl World {
             tile_z: Vec::new(),
             corner_z: Vec::new(),
             corner_exact: Vec::new(),
+            slope_memo: SlopeMemo::default(),
             sea_map: 0,
             territory_limits: None,
             fog: Vec::new(),
@@ -1354,8 +1410,6 @@ impl World {
     /// terraform has rewritten, is a choice and not a recovery. A world
     /// with no grid answers `(0, true)`, as [`World::tile_z`] does.
     pub fn data_z(&self, x: i32, y: i32) -> (i32, bool) {
-        /// `0x3baaaaab`, the single nearest 1/192, at `0xb6943c`.
-        const INV_192: Single = Single::from_bits(0x3baa_aaab);
         if self.corner_z.is_empty() {
             return (0, true);
         }
@@ -1387,14 +1441,34 @@ impl World {
         if (base.bits() & 0x7f80_0000) != 0x7f80_0000 && h1 == base && h2 == base {
             return (base.to_i32(), exact);
         }
+        let z = self.slope_memo.get(
+            [base.bits(), h1.bits(), h2.bits(), fx as u32, fy as u32],
+            || Self::slope_z(base, h1, h2, fx, fy),
+        );
+        #[cfg(test)]
+        assert_eq!(
+            z,
+            Self::slope_z(base, h1, h2, fx, fy),
+            "data_z: the slope memo against the arithmetic"
+        );
+        (z, exact)
+    }
+
+    /// [`World::data_z`]'s sloped arm: the triangle's chosen corners `base`,
+    /// `h1`, `h2` and the point's offset `(fx, fy)` in its cell, in the
+    /// listing's own order of roundings. A pure function of its five
+    /// arguments, which is what lets [`SlopeMemo`] key on them alone.
+    fn slope_z(base: Single, h1: Single, h2: Single, fx: i32, fy: i32) -> i32 {
+        /// `0x3baaaaab`, the single nearest 1/192, at `0xb6943c`.
+        const INV_192: Single = Single::from_bits(0x3baa_aaab);
+        let upper = fx > 0xc0 - fy;
         let term = |d: Single, f: i32| d.mulss(INV_192).mulss(Single::from_i32(f));
         let (a, b) = if upper {
             (term(h1.subss(base), fy), term(h2.subss(h1), 0xc0 - fx))
         } else {
             (term(h1.subss(base), fx), term(h2.subss(base), fy))
         };
-        let z = base.addss(a).addss(Single::ZERO).addss(b).to_i32();
-        (z, exact)
+        base.addss(a).addss(Single::ZERO).addss(b).to_i32()
     }
 
     /// Installs the corner grid and derives every tile's height from it.

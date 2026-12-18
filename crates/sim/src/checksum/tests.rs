@@ -1399,3 +1399,40 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
         }
     }
 }
+
+/// **`World::data_z`'s slope memo agrees with the arithmetic** on a rough
+/// grid: every corner a different single (fractions, negatives, a `-0`),
+/// every point asked twice, so the second ask is the memo's. The memo's
+/// own `#[cfg(test)]` check compares each answer with
+/// `World::slope_z`; this test is what reaches the sloped arm on a grid
+/// whose triangles are all different.
+#[test]
+fn data_z_slope_memo_agrees_on_a_rough_grid() {
+    use crate::num::single::Single;
+    let mut w = crate::World::new(3, 3);
+    let n = (w.corner_stride() * (4 * 3 + 1)) as usize;
+    let third = Single::from_i32(1).divss(Single::from_i32(3));
+    let grid: Vec<Single> = (0..n as i32)
+        .map(|i| match i % 7 {
+            0 => Single::from_bits(0x8000_0000),
+            1 => Single::from_i32(-(i % 23)),
+            _ => Single::from_i32((i * 7919) % 311).mulss(third),
+        })
+        .collect();
+    assert!(w.set_corner_singles(grid));
+    let mut seen = Vec::new();
+    for pass in 0..2 {
+        let mut k = 0;
+        for y in (0..12 * 192).step_by(53) {
+            for x in (0..12 * 192).step_by(47) {
+                let z = w.data_z(x, y);
+                if pass == 0 {
+                    seen.push(z);
+                } else {
+                    assert_eq!(z, seen[k], "data_z({x}, {y}) on the second ask");
+                }
+                k += 1;
+            }
+        }
+    }
+}
