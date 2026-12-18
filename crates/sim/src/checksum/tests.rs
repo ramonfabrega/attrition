@@ -1499,3 +1499,18 @@ fn group_slot_holders_agree_with_the_scans_on_crowded_slots() {
     );
     assert_eq!(sim.pool_army(1, 8), Some(4), "the linked army holds slot 8");
 }
+
+/// **The leaders walk's arms answer the fields they name**: every arm of
+/// `Sim::walk_leader_long` matches an index in `LEADER_FIELDS`, found at
+/// compile time from the name it once matched as a string; each index
+/// must be in the table and hold that name, and no two arms share one.
+#[test]
+fn leader_arms_answer_the_fields_they_name() {
+    use super::leaders::{LEADER_FIELDS, arm::NAMES};
+    let mut seen = std::collections::BTreeSet::new();
+    for &(k, name) in NAMES {
+        assert!(k < LEADER_FIELDS.len(), "arm {name} is in the table");
+        assert_eq!(LEADER_FIELDS[k].0, name, "arm {name}'s index");
+        assert!(seen.insert(k), "arm {name}'s index is its own");
+    }
+}

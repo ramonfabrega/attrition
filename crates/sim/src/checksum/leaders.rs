@@ -887,6 +887,451 @@ impl TypeIndexBases {
     }
 }
 
+/// The index in [`LEADER_FIELDS`] of the field named `name`, or
+/// `usize::MAX` for a name the table lacks (an arm that never runs).
+const fn field_index(name: &str) -> usize {
+    let mut i = 0;
+    while i < LEADER_FIELDS.len() {
+        let (a, b) = (LEADER_FIELDS[i].0.as_bytes(), name.as_bytes());
+        if a.len() == b.len() {
+            let mut j = 0;
+            while j < a.len() && a[j] == b[j] {
+                j += 1;
+            }
+            if j == a.len() {
+                return i;
+            }
+        }
+        i += 1;
+    }
+    usize::MAX
+}
+
+/// **[`Sim::walk_leader_long`]'s arms, by field index**: each the index in
+/// [`LEADER_FIELDS`] of the name the arm answers, found at compile time.
+/// The walk matched every leaf's name against the arms' strings in turn,
+/// 181 of them, for every leaf of every leader on every state; it now
+/// matches the leaf's index.
+pub(super) mod arm {
+    pub(super) const F_WHO: usize = super::field_index("who");
+    pub(super) const F_TRIBE: usize = super::field_index("tribe");
+    pub(super) const F_GOV: usize = super::field_index("gov");
+    pub(super) const F_DIPLOS: usize = super::field_index("diplos");
+    pub(super) const F_TREATIES: usize = super::field_index("treaties");
+    pub(super) const F_AGENDAS: usize = super::field_index("agendas");
+    pub(super) const F_CAPITAL_STAMP: usize = super::field_index("capital_stamp");
+    pub(super) const F_AGGRESSION: usize = super::field_index("aggression");
+    pub(super) const F_STRONG: usize = super::field_index("strong");
+    pub(super) const F_WEAK: usize = super::field_index("weak");
+    pub(super) const F_INVADERS: usize = super::field_index("invaders");
+    pub(super) const F_GOT_DIPLO_MESSAGE: usize = super::field_index("got_diplo_message");
+    pub(super) const F_LAST_SPOKE: usize = super::field_index("last_spoke");
+    pub(super) const F_CITY_NUM: usize = super::field_index("city_num");
+    pub(super) const F_VILLAGE_NUM: usize = super::field_index("village_num");
+    pub(super) const F_CITY_MINE: usize = super::field_index("city_mine");
+    pub(super) const F_CITY_MARK: usize = super::field_index("city_mark");
+    pub(super) const F_CITIES_BUILT: usize = super::field_index("cities_built");
+    pub(super) const F_UNITS_BUILT: usize = super::field_index("units_built");
+    pub(super) const F_BUILDINGS_BUILT: usize = super::field_index("buildings_built");
+    pub(super) const F_TEAM_COLOR: usize = super::field_index("team_color");
+    pub(super) const F_CHAT_STATUS: usize = super::field_index("chat_status");
+    pub(super) const F_LOST_CITY_STAMP: usize = super::field_index("lost_city_stamp");
+    pub(super) const F_WONDER_MARK: usize = super::field_index("wonder_mark");
+    pub(super) const F_POPWIN_STAMP: usize = super::field_index("popwin_stamp");
+    pub(super) const F_POPWIN_TIMER: usize = super::field_index("popwin_timer");
+    pub(super) const F_ECON: usize = super::field_index("econ");
+    pub(super) const F_ESCROW: usize = super::field_index("escrow");
+    pub(super) const F_ESCROW_RATE: usize = super::field_index("escrow_rate");
+    pub(super) const F_WORST_GOOD: usize = super::field_index("worst_good");
+    pub(super) const F_BEST_GOOD: usize = super::field_index("best_good");
+    pub(super) const F_SHORTAGES: usize = super::field_index("shortages");
+    pub(super) const F_REG_KNOWN_RARES: usize = super::field_index("reg_known_rares");
+    pub(super) const F_REG_UNPACK_MERCH: usize = super::field_index("reg_unpack_merch");
+    pub(super) const F_KNOWN_RARES: usize = super::field_index("known_rares");
+    pub(super) const F_RARES_COLLECTED: usize = super::field_index("rares_collected");
+    pub(super) const F_PRODUCTION_STEP: usize = super::field_index("production_step");
+    pub(super) const F_PROD_SCRIPT_RUN: usize = super::field_index("prod_script_run");
+    pub(super) const F_SCRIPT_STEP: usize = super::field_index("script_step");
+    pub(super) const F_WONDER_MOD: usize = super::field_index("wonder_mod");
+    pub(super) const F_GROUND_MOD: usize = super::field_index("ground_mod");
+    pub(super) const F_AIR_MOD: usize = super::field_index("air_mod");
+    pub(super) const F_SEA_MOD: usize = super::field_index("sea_mod");
+    pub(super) const F_INFRA_MOD: usize = super::field_index("infra_mod");
+    pub(super) const F_DEFENSE_MOD: usize = super::field_index("defense_mod");
+    pub(super) const F_GATHER_STAMP: usize = super::field_index("gather_stamp");
+    pub(super) const F_FLOCK_STAMP: usize = super::field_index("flock_stamp");
+    pub(super) const F_TECH_FRAME: usize = super::field_index("tech_frame");
+    pub(super) const F_ATT: usize = super::field_index("att");
+    pub(super) const F_MULTI_DIFF: usize = super::field_index("multi_diff");
+    pub(super) const F_HANDICAP: usize = super::field_index("handicap");
+    pub(super) const F_CANNON_TIME: usize = super::field_index("cannon_time");
+    pub(super) const F_MISERY: usize = super::field_index("misery");
+    pub(super) const F_POP_ISSUES: usize = super::field_index("pop_issues");
+    pub(super) const F_CITY_NAME: usize = super::field_index("city_name");
+    pub(super) const F_ANTI_ATT: usize = super::field_index("anti_att");
+    pub(super) const F_FORT_MARK: usize = super::field_index("fort_mark");
+    pub(super) const F_OIL_WELL_MARK: usize = super::field_index("oil_well_mark");
+    pub(super) const F_WONDERS_BUILT: usize = super::field_index("wonders_built");
+    pub(super) const F_WONDERS_HELD: usize = super::field_index("wonders_held");
+    pub(super) const F_SENATES_BUILT: usize = super::field_index("senates_built");
+    pub(super) const F_FORTS_BUILT: usize = super::field_index("forts_built");
+    pub(super) const F_SCHOLAR_MILITIA: usize = super::field_index("scholar_militia");
+    pub(super) const F_SUPPLY_MARK: usize = super::field_index("supply_mark");
+    pub(super) const F_DOCK_QUEUED: usize = super::field_index("dock_queued");
+    pub(super) const F_STABLE_QUEUED: usize = super::field_index("stable_queued");
+    pub(super) const F_FACTORY_QUEUED: usize = super::field_index("factory_queued");
+    pub(super) const F_AIR_QUEUED: usize = super::field_index("air_queued");
+    pub(super) const F_BARRACKS_QUEUED: usize = super::field_index("barracks_queued");
+    pub(super) const F_COMBAT_QUEUED: usize = super::field_index("combat_queued");
+    pub(super) const F_TECH_CAT_FRAME: usize = super::field_index("tech_cat_frame");
+    pub(super) const F_SITE_MARK: usize = super::field_index("site_mark");
+    pub(super) const F_POP_CAP: usize = super::field_index("pop_cap");
+    pub(super) const F_ARMY_HIGH: usize = super::field_index("army_high");
+    pub(super) const F_PEASANT_HIGH: usize = super::field_index("peasant_high");
+    pub(super) const F_SCHOLAR_HIGH: usize = super::field_index("scholar_high");
+    pub(super) const F_CARAVAN_HIGH: usize = super::field_index("caravan_high");
+    pub(super) const F_MERCHANT_HIGH: usize = super::field_index("merchant_high");
+    pub(super) const F_CITY_HIGH: usize = super::field_index("city_high");
+    pub(super) const F_VILLAGE_HIGH: usize = super::field_index("village_high");
+    pub(super) const F_POPULATION_HIGH: usize = super::field_index("population_high");
+    pub(super) const F_CITY_POP_HIGH: usize = super::field_index("city_pop_high");
+    pub(super) const F_RESOURCES_CONTROLLED: usize = super::field_index("resources_controlled");
+    pub(super) const F_GOODY_BOX_RESOURCES: usize = super::field_index("goody_box_resources");
+    pub(super) const F_COLLECTED: usize = super::field_index("collected");
+    pub(super) const F_GATHER_SLOTS: usize = super::field_index("gather_slots");
+    pub(super) const F_FILLED_GATHER_SLOTS: usize = super::field_index("filled_gather_slots");
+    pub(super) const F_GATHER_SLOTS_HIGH: usize = super::field_index("gather_slots_high");
+    pub(super) const F_AGE_STAMP: usize = super::field_index("age_stamp");
+    pub(super) const F_BONUS_CAP: usize = super::field_index("bonus_cap");
+    pub(super) const F_ACTIVE: usize = super::field_index("active");
+    pub(super) const F_CONTROL: usize = super::field_index("control");
+    pub(super) const F_COMBAT: usize = super::field_index("combat");
+    pub(super) const F_NON_SIEGE: usize = super::field_index("non_siege");
+    pub(super) const F_SEA_COMBAT: usize = super::field_index("sea_combat");
+    pub(super) const F_SIEGE: usize = super::field_index("siege");
+    pub(super) const F_DEFENSE: usize = super::field_index("defense");
+    pub(super) const F_ATTACK: usize = super::field_index("attack");
+    pub(super) const F_POP: usize = super::field_index("pop");
+    pub(super) const F_NAVAL: usize = super::field_index("naval");
+    pub(super) const F_AIR: usize = super::field_index("air");
+    pub(super) const F_MISSILE: usize = super::field_index("missile");
+    pub(super) const F_TRANSPORTS: usize = super::field_index("transports");
+    pub(super) const F_FISHERMEN: usize = super::field_index("fishermen");
+    pub(super) const F_IDLE_FISHERMEN: usize = super::field_index("idle_fishermen");
+    pub(super) const F_PEASANTS: usize = super::field_index("peasants");
+    pub(super) const F_SCHOLARS: usize = super::field_index("scholars");
+    pub(super) const F_CARAS: usize = super::field_index("caras");
+    pub(super) const F_MERCHANTS: usize = super::field_index("merchants");
+    pub(super) const F_SCOUTS: usize = super::field_index("scouts");
+    pub(super) const F_FIGHTERS: usize = super::field_index("fighters");
+    pub(super) const F_BOMBERS: usize = super::field_index("bombers");
+    pub(super) const F_CRUISE: usize = super::field_index("cruise");
+    pub(super) const F_NUKE: usize = super::field_index("nuke");
+    pub(super) const F_WARS: usize = super::field_index("wars");
+    pub(super) const F_ALLIES: usize = super::field_index("allies");
+    pub(super) const F_ACTIVE_WARS: usize = super::field_index("active_wars");
+    pub(super) const F_ACTIVE_WARS_WITH: usize = super::field_index("active_wars_with");
+    pub(super) const F_FREE_PEASANTS: usize = super::field_index("free_peasants");
+    pub(super) const F_XPORT_PEASANTS: usize = super::field_index("xport_peasants");
+    pub(super) const F_GATHERERS: usize = super::field_index("gatherers");
+    pub(super) const F_HOME_REG: usize = super::field_index("home_reg");
+    pub(super) const F_ATTACKED: usize = super::field_index("attacked");
+    pub(super) const F_FULL_CITIES: usize = super::field_index("full_cities");
+    pub(super) const F_EXPLORED: usize = super::field_index("explored");
+    pub(super) const F_TERRITORY: usize = super::field_index("territory");
+    pub(super) const F_EFFECTIVE_POP: usize = super::field_index("effective_pop");
+    pub(super) const F_OTHER_TEAM_TERR: usize = super::field_index("other_team_terr");
+    pub(super) const F_MIN_OTHER_TEAM_TERR: usize = super::field_index("min_other_team_terr");
+    pub(super) const F_MY_TEAM_TERR: usize = super::field_index("my_team_terr");
+    pub(super) const F_RETARGETS: usize = super::field_index("retargets");
+    pub(super) const F_PEASANTS_GARR: usize = super::field_index("peasants_garr");
+    pub(super) const F_STABLE_GARR: usize = super::field_index("stable_garr");
+    pub(super) const F_SCOUT_GARR: usize = super::field_index("scout_garr");
+    pub(super) const F_BARRACKS_GARR: usize = super::field_index("barracks_garr");
+    pub(super) const F_FRAME_ATTACKED: usize = super::field_index("frame_attacked");
+    pub(super) const F_ATTACKED_BY: usize = super::field_index("attacked_by");
+    pub(super) const F_GOV_HERO_FRAME: usize = super::field_index("gov_hero_frame");
+    pub(super) const F_STRATEGY: usize = super::field_index("strategy");
+    pub(super) const F_REG_ACTIVE: usize = super::field_index("reg_active");
+    pub(super) const F_REG_COMBAT: usize = super::field_index("reg_combat");
+    pub(super) const F_REG_DEFENSE: usize = super::field_index("reg_defense");
+    pub(super) const F_REG_ATTACK: usize = super::field_index("reg_attack");
+    pub(super) const F_REG_POP: usize = super::field_index("reg_pop");
+    pub(super) const F_REG_NAVAL: usize = super::field_index("reg_naval");
+    pub(super) const F_REG_TRANSPORTS: usize = super::field_index("reg_transports");
+    pub(super) const F_REG_PEASANTS: usize = super::field_index("reg_peasants");
+    pub(super) const F_REG_FREE_PEASANTS: usize = super::field_index("reg_free_peasants");
+    pub(super) const F_REG_XPORT_PEASANTS: usize = super::field_index("reg_xport_peasants");
+    pub(super) const F_REG_GATHERERS: usize = super::field_index("reg_gatherers");
+    pub(super) const F_REG_GATHER_SLOTS: usize = super::field_index("reg_gather_slots");
+    pub(super) const F_REG_CITIES: usize = super::field_index("reg_cities");
+    pub(super) const F_REG_DOCKS: usize = super::field_index("reg_docks");
+    pub(super) const F_REG_LAND: usize = super::field_index("reg_land");
+    pub(super) const F_NUM_UNITS: usize = super::field_index("num_units");
+    pub(super) const F_NUM_QUEUED: usize = super::field_index("num_queued");
+    pub(super) const F_NUM_BUILDINGS: usize = super::field_index("num_buildings");
+    pub(super) const F_REG_BUILDINGS: usize = super::field_index("reg_buildings");
+    pub(super) const F_HERO_MARK: usize = super::field_index("hero_mark");
+    pub(super) const F_SPECIAL_MARK: usize = super::field_index("special_mark");
+    pub(super) const F_CARAVAN_MARK: usize = super::field_index("caravan_mark");
+    pub(super) const F_PLUNDER_SCALE: usize = super::field_index("plunder_scale");
+    pub(super) const F_AGES_QUEUED: usize = super::field_index("ages_queued");
+    pub(super) const F_EPOCHS_QUEUED: usize = super::field_index("epochs_queued");
+    pub(super) const F_REG_ATTACKED: usize = super::field_index("reg_attacked");
+    pub(super) const F_REG_WARS: usize = super::field_index("reg_wars");
+    pub(super) const F_REG_NEUTRALS: usize = super::field_index("reg_neutrals");
+    pub(super) const F_REG_ALLIES: usize = super::field_index("reg_allies");
+    pub(super) const F_ALLY_MASK: usize = super::field_index("ally_mask");
+    pub(super) const F_BEST_POP: usize = super::field_index("best_pop");
+    pub(super) const F_BEST_ATTACK: usize = super::field_index("best_attack");
+    pub(super) const F_BEST_ARMOR: usize = super::field_index("best_armor");
+    pub(super) const F_BEST_MOVE: usize = super::field_index("best_move");
+    pub(super) const F_SUPPORT_STAMP: usize = super::field_index("support_stamp");
+    pub(super) const F_NUKES_IN_FLIGHT: usize = super::field_index("nukes_in_flight");
+    pub(super) const F_VILLAGE_MINE: usize = super::field_index("village_mine");
+    pub(super) const F_COLUMN_ORDERS_ISSUED: usize = super::field_index("column_orders_issued");
+    pub(super) const F_MOVE_ORDERS_ISSUED: usize = super::field_index("move_orders_issued");
+    pub(super) const F_GOODY_BOX_TECHS: usize = super::field_index("goody_box_techs");
+    pub(super) const F_GOODY_BOX_UNITS: usize = super::field_index("goody_box_units");
+    pub(super) const F_TRADE_PROFIT: usize = super::field_index("trade_profit");
+    pub(super) const F_SUPPORTED: usize = super::field_index("supported");
+    pub(super) const F_NEUTRAL_ATTRITION: usize = super::field_index("neutral_attrition");
+    pub(super) const F_TAKE_ATT_DISABLED: usize = super::field_index("take_att_disabled");
+    pub(super) const F_BASE_RATE: usize = super::field_index("base_rate");
+    pub(super) const F_NUM_BONUS_CARDS: usize = super::field_index("num_bonus_cards");
+    pub(super) const F_NUM_CTW_RATE_BONUSES: usize = super::field_index("num_ctw_rate_bonuses");
+    pub(super) const F_CTW_HERO_RETREAT_STAMP: usize = super::field_index("ctw_hero_retreat_stamp");
+    pub(super) const F_DISABLE_BUILDING_ATTRITION: usize =
+        super::field_index("disable_building_attrition");
+    pub(super) const F_CITIES_CAPTURED: usize = super::field_index("cities_captured");
+    pub(super) const F_CITIES_LOST: usize = super::field_index("cities_lost");
+    pub(super) const F_NUKE_STAMP: usize = super::field_index("nuke_stamp");
+    pub(super) const F_NUKES_USED: usize = super::field_index("nukes_used");
+    pub(super) const F_DOCK_MARK: usize = super::field_index("dock_mark");
+    pub(super) const F_REG_FORTS: usize = super::field_index("reg_forts");
+    pub(super) const F_BARRACKS_UNITS: usize = super::field_index("barracks_units");
+    pub(super) const F_STABLE_UNITS: usize = super::field_index("stable_units");
+    pub(super) const F_COMBAT_UNITS: usize = super::field_index("combat_units");
+    pub(super) const F_FACTORY_UNITS: usize = super::field_index("factory_units");
+    pub(super) const F_DOCK_UNITS: usize = super::field_index("dock_units");
+    pub(super) const F_AIR_UNITS: usize = super::field_index("air_units");
+    pub(super) const F_GOOD_DEEDS: usize = super::field_index("good_deeds");
+    pub(super) const F_HIGH_BUILDINGS: usize = super::field_index("high_buildings");
+    pub(super) const F_TERRITORY_HIGH: usize = super::field_index("territory_high");
+    pub(super) const F_REG_TERR: usize = super::field_index("reg_terr");
+
+    /// Every arm's index beside the name it stood for, for the test that
+    /// holds the two together.
+    #[cfg(test)]
+    pub(crate) const NAMES: &[(usize, &str)] = &[
+        (F_WHO, "who"),
+        (F_TRIBE, "tribe"),
+        (F_GOV, "gov"),
+        (F_DIPLOS, "diplos"),
+        (F_TREATIES, "treaties"),
+        (F_AGENDAS, "agendas"),
+        (F_CAPITAL_STAMP, "capital_stamp"),
+        (F_AGGRESSION, "aggression"),
+        (F_STRONG, "strong"),
+        (F_WEAK, "weak"),
+        (F_INVADERS, "invaders"),
+        (F_GOT_DIPLO_MESSAGE, "got_diplo_message"),
+        (F_LAST_SPOKE, "last_spoke"),
+        (F_CITY_NUM, "city_num"),
+        (F_VILLAGE_NUM, "village_num"),
+        (F_CITY_MINE, "city_mine"),
+        (F_CITY_MARK, "city_mark"),
+        (F_CITIES_BUILT, "cities_built"),
+        (F_UNITS_BUILT, "units_built"),
+        (F_BUILDINGS_BUILT, "buildings_built"),
+        (F_TEAM_COLOR, "team_color"),
+        (F_CHAT_STATUS, "chat_status"),
+        (F_LOST_CITY_STAMP, "lost_city_stamp"),
+        (F_WONDER_MARK, "wonder_mark"),
+        (F_POPWIN_STAMP, "popwin_stamp"),
+        (F_POPWIN_TIMER, "popwin_timer"),
+        (F_ECON, "econ"),
+        (F_ESCROW, "escrow"),
+        (F_ESCROW_RATE, "escrow_rate"),
+        (F_WORST_GOOD, "worst_good"),
+        (F_BEST_GOOD, "best_good"),
+        (F_SHORTAGES, "shortages"),
+        (F_REG_KNOWN_RARES, "reg_known_rares"),
+        (F_REG_UNPACK_MERCH, "reg_unpack_merch"),
+        (F_KNOWN_RARES, "known_rares"),
+        (F_RARES_COLLECTED, "rares_collected"),
+        (F_PRODUCTION_STEP, "production_step"),
+        (F_PROD_SCRIPT_RUN, "prod_script_run"),
+        (F_SCRIPT_STEP, "script_step"),
+        (F_WONDER_MOD, "wonder_mod"),
+        (F_GROUND_MOD, "ground_mod"),
+        (F_AIR_MOD, "air_mod"),
+        (F_SEA_MOD, "sea_mod"),
+        (F_INFRA_MOD, "infra_mod"),
+        (F_DEFENSE_MOD, "defense_mod"),
+        (F_GATHER_STAMP, "gather_stamp"),
+        (F_FLOCK_STAMP, "flock_stamp"),
+        (F_TECH_FRAME, "tech_frame"),
+        (F_ATT, "att"),
+        (F_MULTI_DIFF, "multi_diff"),
+        (F_HANDICAP, "handicap"),
+        (F_CANNON_TIME, "cannon_time"),
+        (F_MISERY, "misery"),
+        (F_POP_ISSUES, "pop_issues"),
+        (F_CITY_NAME, "city_name"),
+        (F_ANTI_ATT, "anti_att"),
+        (F_FORT_MARK, "fort_mark"),
+        (F_OIL_WELL_MARK, "oil_well_mark"),
+        (F_WONDERS_BUILT, "wonders_built"),
+        (F_WONDERS_HELD, "wonders_held"),
+        (F_SENATES_BUILT, "senates_built"),
+        (F_FORTS_BUILT, "forts_built"),
+        (F_SCHOLAR_MILITIA, "scholar_militia"),
+        (F_SUPPLY_MARK, "supply_mark"),
+        (F_DOCK_QUEUED, "dock_queued"),
+        (F_STABLE_QUEUED, "stable_queued"),
+        (F_FACTORY_QUEUED, "factory_queued"),
+        (F_AIR_QUEUED, "air_queued"),
+        (F_BARRACKS_QUEUED, "barracks_queued"),
+        (F_COMBAT_QUEUED, "combat_queued"),
+        (F_TECH_CAT_FRAME, "tech_cat_frame"),
+        (F_SITE_MARK, "site_mark"),
+        (F_POP_CAP, "pop_cap"),
+        (F_ARMY_HIGH, "army_high"),
+        (F_PEASANT_HIGH, "peasant_high"),
+        (F_SCHOLAR_HIGH, "scholar_high"),
+        (F_CARAVAN_HIGH, "caravan_high"),
+        (F_MERCHANT_HIGH, "merchant_high"),
+        (F_CITY_HIGH, "city_high"),
+        (F_VILLAGE_HIGH, "village_high"),
+        (F_POPULATION_HIGH, "population_high"),
+        (F_CITY_POP_HIGH, "city_pop_high"),
+        (F_RESOURCES_CONTROLLED, "resources_controlled"),
+        (F_GOODY_BOX_RESOURCES, "goody_box_resources"),
+        (F_COLLECTED, "collected"),
+        (F_GATHER_SLOTS, "gather_slots"),
+        (F_FILLED_GATHER_SLOTS, "filled_gather_slots"),
+        (F_GATHER_SLOTS_HIGH, "gather_slots_high"),
+        (F_AGE_STAMP, "age_stamp"),
+        (F_BONUS_CAP, "bonus_cap"),
+        (F_ACTIVE, "active"),
+        (F_CONTROL, "control"),
+        (F_COMBAT, "combat"),
+        (F_NON_SIEGE, "non_siege"),
+        (F_SEA_COMBAT, "sea_combat"),
+        (F_SIEGE, "siege"),
+        (F_DEFENSE, "defense"),
+        (F_ATTACK, "attack"),
+        (F_POP, "pop"),
+        (F_NAVAL, "naval"),
+        (F_AIR, "air"),
+        (F_MISSILE, "missile"),
+        (F_TRANSPORTS, "transports"),
+        (F_FISHERMEN, "fishermen"),
+        (F_IDLE_FISHERMEN, "idle_fishermen"),
+        (F_PEASANTS, "peasants"),
+        (F_SCHOLARS, "scholars"),
+        (F_CARAS, "caras"),
+        (F_MERCHANTS, "merchants"),
+        (F_SCOUTS, "scouts"),
+        (F_FIGHTERS, "fighters"),
+        (F_BOMBERS, "bombers"),
+        (F_CRUISE, "cruise"),
+        (F_NUKE, "nuke"),
+        (F_WARS, "wars"),
+        (F_ALLIES, "allies"),
+        (F_ACTIVE_WARS, "active_wars"),
+        (F_ACTIVE_WARS_WITH, "active_wars_with"),
+        (F_FREE_PEASANTS, "free_peasants"),
+        (F_XPORT_PEASANTS, "xport_peasants"),
+        (F_GATHERERS, "gatherers"),
+        (F_HOME_REG, "home_reg"),
+        (F_ATTACKED, "attacked"),
+        (F_FULL_CITIES, "full_cities"),
+        (F_EXPLORED, "explored"),
+        (F_TERRITORY, "territory"),
+        (F_EFFECTIVE_POP, "effective_pop"),
+        (F_OTHER_TEAM_TERR, "other_team_terr"),
+        (F_MIN_OTHER_TEAM_TERR, "min_other_team_terr"),
+        (F_MY_TEAM_TERR, "my_team_terr"),
+        (F_RETARGETS, "retargets"),
+        (F_PEASANTS_GARR, "peasants_garr"),
+        (F_STABLE_GARR, "stable_garr"),
+        (F_SCOUT_GARR, "scout_garr"),
+        (F_BARRACKS_GARR, "barracks_garr"),
+        (F_FRAME_ATTACKED, "frame_attacked"),
+        (F_ATTACKED_BY, "attacked_by"),
+        (F_GOV_HERO_FRAME, "gov_hero_frame"),
+        (F_STRATEGY, "strategy"),
+        (F_REG_ACTIVE, "reg_active"),
+        (F_REG_COMBAT, "reg_combat"),
+        (F_REG_DEFENSE, "reg_defense"),
+        (F_REG_ATTACK, "reg_attack"),
+        (F_REG_POP, "reg_pop"),
+        (F_REG_NAVAL, "reg_naval"),
+        (F_REG_TRANSPORTS, "reg_transports"),
+        (F_REG_PEASANTS, "reg_peasants"),
+        (F_REG_FREE_PEASANTS, "reg_free_peasants"),
+        (F_REG_XPORT_PEASANTS, "reg_xport_peasants"),
+        (F_REG_GATHERERS, "reg_gatherers"),
+        (F_REG_GATHER_SLOTS, "reg_gather_slots"),
+        (F_REG_CITIES, "reg_cities"),
+        (F_REG_DOCKS, "reg_docks"),
+        (F_REG_LAND, "reg_land"),
+        (F_NUM_UNITS, "num_units"),
+        (F_NUM_QUEUED, "num_queued"),
+        (F_NUM_BUILDINGS, "num_buildings"),
+        (F_REG_BUILDINGS, "reg_buildings"),
+        (F_HERO_MARK, "hero_mark"),
+        (F_SPECIAL_MARK, "special_mark"),
+        (F_CARAVAN_MARK, "caravan_mark"),
+        (F_PLUNDER_SCALE, "plunder_scale"),
+        (F_AGES_QUEUED, "ages_queued"),
+        (F_EPOCHS_QUEUED, "epochs_queued"),
+        (F_REG_ATTACKED, "reg_attacked"),
+        (F_REG_WARS, "reg_wars"),
+        (F_REG_NEUTRALS, "reg_neutrals"),
+        (F_REG_ALLIES, "reg_allies"),
+        (F_ALLY_MASK, "ally_mask"),
+        (F_BEST_POP, "best_pop"),
+        (F_BEST_ATTACK, "best_attack"),
+        (F_BEST_ARMOR, "best_armor"),
+        (F_BEST_MOVE, "best_move"),
+        (F_SUPPORT_STAMP, "support_stamp"),
+        (F_NUKES_IN_FLIGHT, "nukes_in_flight"),
+        (F_VILLAGE_MINE, "village_mine"),
+        (F_COLUMN_ORDERS_ISSUED, "column_orders_issued"),
+        (F_MOVE_ORDERS_ISSUED, "move_orders_issued"),
+        (F_GOODY_BOX_TECHS, "goody_box_techs"),
+        (F_GOODY_BOX_UNITS, "goody_box_units"),
+        (F_TRADE_PROFIT, "trade_profit"),
+        (F_SUPPORTED, "supported"),
+        (F_NEUTRAL_ATTRITION, "neutral_attrition"),
+        (F_TAKE_ATT_DISABLED, "take_att_disabled"),
+        (F_BASE_RATE, "base_rate"),
+        (F_NUM_BONUS_CARDS, "num_bonus_cards"),
+        (F_NUM_CTW_RATE_BONUSES, "num_ctw_rate_bonuses"),
+        (F_CTW_HERO_RETREAT_STAMP, "ctw_hero_retreat_stamp"),
+        (F_DISABLE_BUILDING_ATTRITION, "disable_building_attrition"),
+        (F_CITIES_CAPTURED, "cities_captured"),
+        (F_CITIES_LOST, "cities_lost"),
+        (F_NUKE_STAMP, "nuke_stamp"),
+        (F_NUKES_USED, "nukes_used"),
+        (F_DOCK_MARK, "dock_mark"),
+        (F_REG_FORTS, "reg_forts"),
+        (F_BARRACKS_UNITS, "barracks_units"),
+        (F_STABLE_UNITS, "stable_units"),
+        (F_COMBAT_UNITS, "combat_units"),
+        (F_FACTORY_UNITS, "factory_units"),
+        (F_DOCK_UNITS, "dock_units"),
+        (F_AIR_UNITS, "air_units"),
+        (F_GOOD_DEEDS, "good_deeds"),
+        (F_HIGH_BUILDINGS, "high_buildings"),
+        (F_TERRITORY_HIGH, "territory_high"),
+        (F_REG_TERR, "reg_terr"),
+    ];
+}
+
 impl Sim {
     /// **The leaders line** (`docs/CHECKSUM.md` §20).
     pub fn checksum_leaders(&self) -> Line {
@@ -1283,13 +1728,13 @@ impl Sim {
         // The long range.
         sink.begin_range(record, "who..ally_mask");
         let mut at = 0x8;
-        for &(name, off, width, count) in LEADER_FIELDS {
+        for (k, &(name, off, width, count)) in LEADER_FIELDS.iter().enumerate() {
             for &(p, pw) in &LEADER_PADDING {
                 if at == p && off == p + pw {
                     sink.leaf_pad(p, pw);
                 }
             }
-            self.walk_leader_long(who, name, width, count, pre, sink);
+            self.walk_leader_long(who, k, name, width, count, pre, sink);
             at = off + width * count;
         }
         sink.end_range();
@@ -1616,15 +2061,23 @@ impl Sim {
     }
 
     /// One leaf of the long range emitted into `sink`.
+    #[allow(clippy::too_many_arguments)]
     fn walk_leader_long(
         &self,
         who: Player,
+        k: usize,
         name: &'static str,
         width: usize,
         count: usize,
         pre: &LeadersPrecomp,
         sink: &mut impl LeaderSink,
     ) {
+        // `k` is the leaf's index in `LEADER_FIELDS`, which the arms match.
+        #[cfg(test)]
+        assert_eq!(
+            LEADER_FIELDS[k].0, name,
+            "walk_leader_long: leaf {k}'s index"
+        );
         let w = who as usize;
         let l = &self.economy.ledgers[w];
         let h = &self.economy.holdings[w];
@@ -1667,12 +2120,12 @@ impl Sim {
                 sink.leaf_opt_vec(name, width, count, Some(vec));
             }
         };
-        match name {
-            "who" => sink.leaf_scalar(name, width, Some(w as i64)),
-            "tribe" => sink.leaf_scalar(name, width, Some(t.tribe as i64)),
-            "gov" => sink.leaf_scalar(name, width, Some(t.gov.map_or(-1, |g| bases.index(g)))),
+        match k {
+            arm::F_WHO => sink.leaf_scalar(name, width, Some(w as i64)),
+            arm::F_TRIBE => sink.leaf_scalar(name, width, Some(t.tribe as i64)),
+            arm::F_GOV => sink.leaf_scalar(name, width, Some(t.gov.map_or(-1, |g| bases.index(g)))),
             // A slot no player takes holds `Leader::init`'s row (item 4388).
-            "diplos" => {
+            arm::F_DIPLOS => {
                 let mut buf = [0i32; 8];
                 for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
                     *slot = if i >= players {
@@ -1689,7 +2142,7 @@ impl Sim {
                 }
                 sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
             }
-            "treaties" => {
+            arm::F_TREATIES => {
                 let mut buf = [0i32; 8];
                 for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
                     *slot = if i >= players {
@@ -1702,7 +2155,7 @@ impl Sim {
                 }
                 sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
             }
-            "agendas" => {
+            arm::F_AGENDAS => {
                 let mut buf = [0i32; 8];
                 let row = self.leaders.agendas.get(w);
                 for (i, slot) in buf[..count.min(8)].iter_mut().enumerate() {
@@ -1714,36 +2167,36 @@ impl Sim {
                 }
                 sink.leaf_slice_i32(name, width, count, &buf[..count.min(8)]);
             }
-            "capital_stamp" => sink.leaf_slice_i64(name, width, count, &a.capital_stamp),
-            "aggression" => sink.leaf_slice_i32(name, width, count, &a.aggression),
-            "strong" => sink.leaf_slice_i32(name, width, count, &a.strong),
-            "weak" => sink.leaf_slice_i32(name, width, count, &a.weak),
-            "invaders" => sink.leaf_slice_i32(name, width, count, &c.invaders),
-            "got_diplo_message" => sink.leaf_scalar(name, width, Some(a.got_diplo_message)),
+            arm::F_CAPITAL_STAMP => sink.leaf_slice_i64(name, width, count, &a.capital_stamp),
+            arm::F_AGGRESSION => sink.leaf_slice_i32(name, width, count, &a.aggression),
+            arm::F_STRONG => sink.leaf_slice_i32(name, width, count, &a.strong),
+            arm::F_WEAK => sink.leaf_slice_i32(name, width, count, &a.weak),
+            arm::F_INVADERS => sink.leaf_slice_i32(name, width, count, &c.invaders),
+            arm::F_GOT_DIPLO_MESSAGE => sink.leaf_scalar(name, width, Some(a.got_diplo_message)),
             // Frozen (item 4159's scan, entry 131 §1): `Leader::init`'s
             // per-slot clear is the one store the executable makes to it,
             // and it writes 0 (`rondata::stores`, `docs/LEADERS.md` §7.5).
-            "last_spoke" => sink.leaf_zeros(name, width, count, true),
-            "city_num" => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
-            "village_num" => sink.leaf_scalar(name, width, Some(i64::from(c.village_num))),
+            arm::F_LAST_SPOKE => sink.leaf_zeros(name, width, count, true),
+            arm::F_CITY_NUM => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
+            arm::F_VILLAGE_NUM => sink.leaf_scalar(name, width, Some(i64::from(c.village_num))),
             // `city_mine` (`+0x400`) moves with `city_num` at every store:
             // `Build::activate`'s founding, `City::close`'s loss and
             // `Leader::init`'s count of a scenario's cities (§20).
-            "city_mine" => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
+            arm::F_CITY_MINE => sink.leaf_scalar(name, width, Some(pre.city_num[w])),
             // `city_mark` (`+0x408`): `Cities::init_city` raises it to the
             // slot taken plus one, and `close_city` and `capture_city` trim
             // it past the dead slots at the top, so it is the last live slot
             // of the leader's list plus one.
-            "city_mark" => sink.leaf_scalar(name, width, Some(pre.city_mark[w])),
+            arm::F_CITY_MARK => sink.leaf_scalar(name, width, Some(pre.city_mark[w])),
             // `cities_built` (`+0x820`): `Build::activate`'s counted
             // founding and `Setup::build_cities`' start city.
-            "cities_built" => sink.leaf_scalar(
+            arm::F_CITIES_BUILT => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(self.cities.city_tally[w].built)),
             ),
-            "units_built" => sink.leaf_scalar(name, width, Some(i64::from(m.units_built))),
-            "buildings_built" => sink.leaf_scalar(
+            arm::F_UNITS_BUILT => sink.leaf_scalar(name, width, Some(i64::from(m.units_built))),
+            arm::F_BUILDINGS_BUILT => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(self.cities.city_tally[w].buildings_built)),
@@ -1751,8 +2204,8 @@ impl Sim {
             // `team_color` (`+0x6928`): `Setup::build_game` runs
             // `Leader::init(who, tribe, who)`, and
             // `Game::init_rules_and_teams` writes the slot's own number.
-            "team_color" => sink.leaf_scalar(name, width, Some(w as i64)),
-            "chat_status" => {
+            arm::F_TEAM_COLOR => sink.leaf_scalar(name, width, Some(w as i64)),
+            arm::F_CHAT_STATUS => {
                 let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
                 let is_team = |a: usize, b: usize| {
                     a == b || ((0..4).contains(&team(a)) && team(a) == team(b))
@@ -1766,7 +2219,7 @@ impl Sim {
             }
             // `lost_city_stamp` (`+0x410`): `City::close` stamps the frame a
             // city is lost; before any, `Leader::init`'s −90 (`0xffffffa6`).
-            "lost_city_stamp" => sink.leaf_scalar(
+            arm::F_LOST_CITY_STAMP => sink.leaf_scalar(
                 name,
                 width,
                 Some(
@@ -1778,37 +2231,39 @@ impl Sim {
                         .unwrap_or(-90),
                 ),
             ),
-            "wonder_mark" => sink.leaf_scalar(name, width, Some(i64::from(c.wonder_mark))),
-            "popwin_stamp" => sink.leaf_scalar(name, width, Some(a.popwin_stamp)),
-            "popwin_timer" => sink.leaf_scalar(name, width, Some(i64::from(a.popwin_timer))),
-            "econ" => sink.leaf_slice_i32(name, width, count, &a.econ),
-            "escrow" => sink.leaf_slice_i32(name, width, count, &l.escrow),
-            "escrow_rate" => sink.leaf_slice_i32(name, width, count, &c.escrow_rate),
-            "worst_good" => sink.leaf_scalar(name, width, Some(a.worst_good as i64)),
-            "best_good" => sink.leaf_scalar(name, width, Some(a.best_good as i64)),
-            "shortages" => sink.leaf_scalar(name, width, Some(i64::from(a.shortages))),
-            "reg_known_rares" => push_reg(&c.reg_known_rares, 0, false),
-            "reg_unpack_merch" => push_reg(&c.reg_unpack_merch, 0, false),
-            "known_rares" => sink.leaf_scalar(name, width, Some(i64::from(a.known_rares))),
-            "rares_collected" => sink.leaf_slice_i32(name, width, count, &h.rares_collected),
-            "production_step" => sink.leaf_scalar(name, width, Some(i64::from(a.step.number()))),
-            "prod_script_run" => sink.leaf_scalar(name, width, Some(i64::from(a.script_live))),
-            "script_step" => sink.leaf_scalar(name, width, Some(i64::from(a.script_step))),
-            "wonder_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.wonder_mod))),
-            "ground_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.ground_mod))),
-            "air_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.air_mod))),
-            "sea_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.sea_mod))),
-            "infra_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.infra_mod))),
-            "defense_mod" => sink.leaf_scalar(name, width, Some(i64::from(a.defense_mod))),
-            "gather_stamp" => sink.leaf_scalar(name, width, Some(l.gather_stamp)),
-            "flock_stamp" => sink.leaf_scalar(
+            arm::F_WONDER_MARK => sink.leaf_scalar(name, width, Some(i64::from(c.wonder_mark))),
+            arm::F_POPWIN_STAMP => sink.leaf_scalar(name, width, Some(a.popwin_stamp)),
+            arm::F_POPWIN_TIMER => sink.leaf_scalar(name, width, Some(i64::from(a.popwin_timer))),
+            arm::F_ECON => sink.leaf_slice_i32(name, width, count, &a.econ),
+            arm::F_ESCROW => sink.leaf_slice_i32(name, width, count, &l.escrow),
+            arm::F_ESCROW_RATE => sink.leaf_slice_i32(name, width, count, &c.escrow_rate),
+            arm::F_WORST_GOOD => sink.leaf_scalar(name, width, Some(a.worst_good as i64)),
+            arm::F_BEST_GOOD => sink.leaf_scalar(name, width, Some(a.best_good as i64)),
+            arm::F_SHORTAGES => sink.leaf_scalar(name, width, Some(i64::from(a.shortages))),
+            arm::F_REG_KNOWN_RARES => push_reg(&c.reg_known_rares, 0, false),
+            arm::F_REG_UNPACK_MERCH => push_reg(&c.reg_unpack_merch, 0, false),
+            arm::F_KNOWN_RARES => sink.leaf_scalar(name, width, Some(i64::from(a.known_rares))),
+            arm::F_RARES_COLLECTED => sink.leaf_slice_i32(name, width, count, &h.rares_collected),
+            arm::F_PRODUCTION_STEP => {
+                sink.leaf_scalar(name, width, Some(i64::from(a.step.number())))
+            }
+            arm::F_PROD_SCRIPT_RUN => sink.leaf_scalar(name, width, Some(i64::from(a.script_live))),
+            arm::F_SCRIPT_STEP => sink.leaf_scalar(name, width, Some(i64::from(a.script_step))),
+            arm::F_WONDER_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.wonder_mod))),
+            arm::F_GROUND_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.ground_mod))),
+            arm::F_AIR_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.air_mod))),
+            arm::F_SEA_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.sea_mod))),
+            arm::F_INFRA_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.infra_mod))),
+            arm::F_DEFENSE_MOD => sink.leaf_scalar(name, width, Some(i64::from(a.defense_mod))),
+            arm::F_GATHER_STAMP => sink.leaf_scalar(name, width, Some(l.gather_stamp)),
+            arm::F_FLOCK_STAMP => sink.leaf_scalar(
                 name,
                 width,
                 Some(self.gaia.flock_stamp.get(w).copied().unwrap_or(0)),
             ),
-            "tech_frame" => sink.leaf_scalar(name, width, Some(a.tech_frame)),
+            arm::F_TECH_FRAME => sink.leaf_scalar(name, width, Some(a.tech_frame)),
             // `Leader::calc_attrition`'s one store (`docs/LEADERS.md` §5.2).
-            "att" => sink.leaf_scalar(
+            arm::F_ATT => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(
@@ -1816,118 +2271,136 @@ impl Sim {
                 )),
             ),
             // Item 4162 (`crate::leaders::words`)
-            "multi_diff" => {
+            arm::F_MULTI_DIFF => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_multi_diff(who))))
             }
-            "handicap" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_handicap(who)))),
-            "cannon_time" => {
+            arm::F_HANDICAP => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_handicap(who))))
+            }
+            arm::F_CANNON_TIME => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_cannon_time(who))))
             }
-            "misery" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_misery(who)))),
-            "pop_issues" => {
+            arm::F_MISERY => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_misery(who))))
+            }
+            arm::F_POP_ISSUES => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_pop_issues(who))))
             }
-            "city_name" => {
+            arm::F_CITY_NAME => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_city_name(who))))
             }
-            "anti_att" => sink.leaf_scalar(name, width, Some(i64::from(self.leader_anti_att(who)))),
+            arm::F_ANTI_ATT => {
+                sink.leaf_scalar(name, width, Some(i64::from(self.leader_anti_att(who))))
+            }
             // Item 4167 (`crate::leaders::marks`)
-            "fort_mark" => {
+            arm::F_FORT_MARK => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_fort_mark(who))))
             }
-            "oil_well_mark" => {
+            arm::F_OIL_WELL_MARK => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_oil_well_mark(who))))
             }
-            "wonders_built" => {
+            arm::F_WONDERS_BUILT => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_wonders_built(who))))
             }
-            "wonders_held" => {
+            arm::F_WONDERS_HELD => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_wonders_held(who))))
             }
-            "senates_built" => {
+            arm::F_SENATES_BUILT => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_senates_built(who))))
             }
-            "forts_built" => {
+            arm::F_FORTS_BUILT => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_forts_built(who))))
             }
-            "scholar_militia" => {
+            arm::F_SCHOLAR_MILITIA => {
                 sink.leaf_scalar(name, width, Some(i64::from(pre.scholar_militia[w])))
             }
-            "supply_mark" => {
+            arm::F_SUPPLY_MARK => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.leader_supply_mark(who))))
             }
-            "dock_queued" | "stable_queued" | "factory_queued" | "air_queued"
-            | "barracks_queued" | "combat_queued" => sink.leaf_scalar(
+            arm::F_DOCK_QUEUED
+            | arm::F_STABLE_QUEUED
+            | arm::F_FACTORY_QUEUED
+            | arm::F_AIR_QUEUED
+            | arm::F_BARRACKS_QUEUED
+            | arm::F_COMBAT_QUEUED => sink.leaf_scalar(
                 name,
                 width,
                 self.leader_armed_queued(who, name).map(i64::from),
             ),
-            "tech_cat_frame" => sink.leaf_slice_i64(name, width, count, &a.tech_cat_frame),
-            "site_mark" => sink.leaf_scalar(name, width, Some(i64::from(a.site_mark))),
-            "pop_cap" => sink.leaf_scalar(name, width, Some(i64::from(m.cap))),
-            "army_high" => sink.leaf_scalar(name, width, Some(i64::from(c.army_high))),
-            "peasant_high" => sink.leaf_scalar(name, width, Some(i64::from(c.peasant_high))),
-            "scholar_high" => sink.leaf_scalar(name, width, Some(i64::from(c.scholar_high))),
-            "caravan_high" => sink.leaf_scalar(name, width, Some(i64::from(c.caravan_high))),
-            "merchant_high" => sink.leaf_scalar(name, width, Some(i64::from(c.merchant_high))),
-            "city_high" => sink.leaf_scalar(name, width, Some(i64::from(c.city_high))),
-            "village_high" => sink.leaf_scalar(name, width, Some(i64::from(c.village_high))),
-            "population_high" => sink.leaf_scalar(name, width, Some(i64::from(c.population_high))),
-            "city_pop_high" => sink.leaf_scalar(name, width, Some(i64::from(c.city_pop_high))),
-            "resources_controlled" => {
+            arm::F_TECH_CAT_FRAME => sink.leaf_slice_i64(name, width, count, &a.tech_cat_frame),
+            arm::F_SITE_MARK => sink.leaf_scalar(name, width, Some(i64::from(a.site_mark))),
+            arm::F_POP_CAP => sink.leaf_scalar(name, width, Some(i64::from(m.cap))),
+            arm::F_ARMY_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.army_high))),
+            arm::F_PEASANT_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.peasant_high))),
+            arm::F_SCHOLAR_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.scholar_high))),
+            arm::F_CARAVAN_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.caravan_high))),
+            arm::F_MERCHANT_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.merchant_high))),
+            arm::F_CITY_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.city_high))),
+            arm::F_VILLAGE_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.village_high))),
+            arm::F_POPULATION_HIGH => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.population_high)))
+            }
+            arm::F_CITY_POP_HIGH => sink.leaf_scalar(name, width, Some(i64::from(c.city_pop_high))),
+            arm::F_RESOURCES_CONTROLLED => {
                 sink.leaf_scalar(name, width, Some(i64::from(c.resources_controlled)))
             }
-            "goody_box_resources" => {
+            arm::F_GOODY_BOX_RESOURCES => {
                 sink.leaf_scalar(name, width, Some(i64::from(l.goody_box_resources)))
             }
-            "collected" => sink.leaf_slice_i32(name, width, count, &l.collected),
-            "gather_slots" => sink.leaf_slice_i32(name, width, count, &l.gather_slots),
-            "filled_gather_slots" => {
+            arm::F_COLLECTED => sink.leaf_slice_i32(name, width, count, &l.collected),
+            arm::F_GATHER_SLOTS => sink.leaf_slice_i32(name, width, count, &l.gather_slots),
+            arm::F_FILLED_GATHER_SLOTS => {
                 sink.leaf_slice_i32(name, width, count, &c.filled_gather_slots)
             }
-            "gather_slots_high" => sink.leaf_slice_i32(name, width, count, &l.gather_slots_high),
-            "age_stamp" => {
+            arm::F_GATHER_SLOTS_HIGH => {
+                sink.leaf_slice_i32(name, width, count, &l.gather_slots_high)
+            }
+            arm::F_AGE_STAMP => {
                 let mut buf = [-1i64; 7];
                 for (i, s) in t.age_stamp.iter().enumerate().take(7) {
                     buf[i] = s.unwrap_or(-1);
                 }
                 sink.leaf_slice_i64(name, width, count, &buf[..count.min(7)]);
             }
-            "bonus_cap" => sink.leaf_slice_i32(name, width, count, &h.bonus_cap),
-            "active" => sink.leaf_scalar(name, width, Some(i64::from(c.active))),
-            "control" => sink.leaf_scalar(name, width, Some(i64::from(m.control))),
-            "combat" => sink.leaf_scalar(name, width, Some(i64::from(c.combat))),
-            "non_siege" => sink.leaf_scalar(name, width, Some(i64::from(c.non_siege))),
-            "sea_combat" => sink.leaf_scalar(name, width, Some(i64::from(c.sea_combat))),
-            "siege" => sink.leaf_scalar(name, width, Some(i64::from(c.siege))),
-            "defense" => sink.leaf_scalar(name, width, Some(i64::from(c.defense))),
-            "attack" => sink.leaf_scalar(name, width, Some(i64::from(c.attack))),
-            "pop" => sink.leaf_scalar(name, width, Some(i64::from(c.pop))),
-            "naval" => sink.leaf_scalar(name, width, Some(i64::from(c.naval))),
-            "air" => sink.leaf_scalar(name, width, Some(i64::from(c.air))),
-            "missile" => sink.leaf_scalar(name, width, Some(i64::from(c.missile))),
-            "transports" => sink.leaf_scalar(name, width, Some(i64::from(c.transports))),
-            "fishermen" => sink.leaf_scalar(name, width, Some(i64::from(c.fishermen))),
-            "idle_fishermen" => sink.leaf_scalar(name, width, Some(i64::from(c.idle_fishermen))),
-            "peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.peasants))),
-            "scholars" => sink.leaf_scalar(name, width, Some(i64::from(c.scholars))),
-            "caras" => sink.leaf_scalar(name, width, Some(i64::from(c.caras))),
-            "merchants" => sink.leaf_scalar(name, width, Some(i64::from(c.merchants))),
-            "scouts" => sink.leaf_scalar(name, width, Some(i64::from(c.scouts))),
-            "fighters" => sink.leaf_scalar(name, width, Some(i64::from(c.fighters))),
-            "bombers" => sink.leaf_scalar(name, width, Some(i64::from(c.bombers))),
-            "cruise" => sink.leaf_scalar(name, width, Some(i64::from(c.cruise))),
-            "nuke" => sink.leaf_scalar(name, width, Some(i64::from(c.nuke))),
-            "wars" => sink.leaf_scalar(name, width, Some(i64::from(c.wars))),
-            "allies" => sink.leaf_scalar(name, width, Some(i64::from(c.allies))),
-            "active_wars" => sink.leaf_scalar(name, width, Some(i64::from(c.active_wars))),
-            "active_wars_with" => {
+            arm::F_BONUS_CAP => sink.leaf_slice_i32(name, width, count, &h.bonus_cap),
+            arm::F_ACTIVE => sink.leaf_scalar(name, width, Some(i64::from(c.active))),
+            arm::F_CONTROL => sink.leaf_scalar(name, width, Some(i64::from(m.control))),
+            arm::F_COMBAT => sink.leaf_scalar(name, width, Some(i64::from(c.combat))),
+            arm::F_NON_SIEGE => sink.leaf_scalar(name, width, Some(i64::from(c.non_siege))),
+            arm::F_SEA_COMBAT => sink.leaf_scalar(name, width, Some(i64::from(c.sea_combat))),
+            arm::F_SIEGE => sink.leaf_scalar(name, width, Some(i64::from(c.siege))),
+            arm::F_DEFENSE => sink.leaf_scalar(name, width, Some(i64::from(c.defense))),
+            arm::F_ATTACK => sink.leaf_scalar(name, width, Some(i64::from(c.attack))),
+            arm::F_POP => sink.leaf_scalar(name, width, Some(i64::from(c.pop))),
+            arm::F_NAVAL => sink.leaf_scalar(name, width, Some(i64::from(c.naval))),
+            arm::F_AIR => sink.leaf_scalar(name, width, Some(i64::from(c.air))),
+            arm::F_MISSILE => sink.leaf_scalar(name, width, Some(i64::from(c.missile))),
+            arm::F_TRANSPORTS => sink.leaf_scalar(name, width, Some(i64::from(c.transports))),
+            arm::F_FISHERMEN => sink.leaf_scalar(name, width, Some(i64::from(c.fishermen))),
+            arm::F_IDLE_FISHERMEN => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.idle_fishermen)))
+            }
+            arm::F_PEASANTS => sink.leaf_scalar(name, width, Some(i64::from(c.peasants))),
+            arm::F_SCHOLARS => sink.leaf_scalar(name, width, Some(i64::from(c.scholars))),
+            arm::F_CARAS => sink.leaf_scalar(name, width, Some(i64::from(c.caras))),
+            arm::F_MERCHANTS => sink.leaf_scalar(name, width, Some(i64::from(c.merchants))),
+            arm::F_SCOUTS => sink.leaf_scalar(name, width, Some(i64::from(c.scouts))),
+            arm::F_FIGHTERS => sink.leaf_scalar(name, width, Some(i64::from(c.fighters))),
+            arm::F_BOMBERS => sink.leaf_scalar(name, width, Some(i64::from(c.bombers))),
+            arm::F_CRUISE => sink.leaf_scalar(name, width, Some(i64::from(c.cruise))),
+            arm::F_NUKE => sink.leaf_scalar(name, width, Some(i64::from(c.nuke))),
+            arm::F_WARS => sink.leaf_scalar(name, width, Some(i64::from(c.wars))),
+            arm::F_ALLIES => sink.leaf_scalar(name, width, Some(i64::from(c.allies))),
+            arm::F_ACTIVE_WARS => sink.leaf_scalar(name, width, Some(i64::from(c.active_wars))),
+            arm::F_ACTIVE_WARS_WITH => {
                 sink.leaf_scalar(name, width, Some(i64::from(c.active_wars_with)))
             }
-            "free_peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.free_peasants))),
-            "xport_peasants" => sink.leaf_scalar(name, width, Some(i64::from(c.xport_peasants))),
-            "gatherers" => sink.leaf_scalar(name, width, Some(i64::from(c.gatherers))),
-            "home_reg" => sink.leaf_scalar(
+            arm::F_FREE_PEASANTS => sink.leaf_scalar(name, width, Some(i64::from(c.free_peasants))),
+            arm::F_XPORT_PEASANTS => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.xport_peasants)))
+            }
+            arm::F_GATHERERS => sink.leaf_scalar(name, width, Some(i64::from(c.gatherers))),
+            arm::F_HOME_REG => sink.leaf_scalar(
                 name,
                 width,
                 Some(
@@ -1938,48 +2411,50 @@ impl Sim {
                     },
                 ),
             ),
-            "attacked" => sink.leaf_scalar(name, width, Some(i64::from(c.attacked))),
-            "full_cities" => sink.leaf_scalar(name, width, Some(i64::from(c.full_cities))),
-            "explored" => sink.leaf_scalar(name, width, Some(i64::from(c.explored))),
-            "territory" => sink.leaf_scalar(name, width, Some(i64::from(h.territory))),
-            "effective_pop" => sink.leaf_scalar(name, width, Some(i64::from(a.effective_pop))),
-            "other_team_terr" => sink.leaf_scalar(name, width, Some(i64::from(c.other_team_terr))),
-            "min_other_team_terr" => {
+            arm::F_ATTACKED => sink.leaf_scalar(name, width, Some(i64::from(c.attacked))),
+            arm::F_FULL_CITIES => sink.leaf_scalar(name, width, Some(i64::from(c.full_cities))),
+            arm::F_EXPLORED => sink.leaf_scalar(name, width, Some(i64::from(c.explored))),
+            arm::F_TERRITORY => sink.leaf_scalar(name, width, Some(i64::from(h.territory))),
+            arm::F_EFFECTIVE_POP => sink.leaf_scalar(name, width, Some(i64::from(a.effective_pop))),
+            arm::F_OTHER_TEAM_TERR => {
+                sink.leaf_scalar(name, width, Some(i64::from(c.other_team_terr)))
+            }
+            arm::F_MIN_OTHER_TEAM_TERR => {
                 sink.leaf_scalar(name, width, Some(i64::from(c.min_other_team_terr)))
             }
-            "my_team_terr" => sink.leaf_scalar(name, width, Some(i64::from(c.my_team_terr))),
-            "retargets" => sink.leaf_scalar(
+            arm::F_MY_TEAM_TERR => sink.leaf_scalar(name, width, Some(i64::from(c.my_team_terr))),
+            arm::F_RETARGETS => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(
                     self.combat.retargets.get(w).copied().unwrap_or(0),
                 )),
             ),
-            "peasants_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.peasants_garr))),
-            "stable_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.stable_garr))),
-            "scout_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.scout_garr))),
-            "barracks_garr" => sink.leaf_scalar(name, width, Some(i64::from(c.barracks_garr))),
-            "frame_attacked" => sink.leaf_scalar(name, width, Some(a.frame_attacked)),
-            "attacked_by" => sink.leaf_scalar(name, width, Some(i64::from(a.attacked_by))),
-            "gov_hero_frame" => sink.leaf_scalar(name, width, Some(t.gov_hero_frame)),
-            "strategy" => push_reg(&c.strategy, 0, false),
-            "reg_active" => push_reg(&c.reg_active, 0, false),
-            "reg_combat" => push_reg(&c.reg_combat, 0, false),
-            "reg_defense" => push_reg(&c.reg_defense, 0, false),
-            "reg_attack" => push_reg(&c.reg_attack, 0, false),
-            "reg_pop" => push_reg(&c.reg_pop, 0, false),
-            "reg_naval" => push_reg(&c.reg_naval, 0x3f, false),
-            "reg_transports" => push_reg(&c.reg_transports, 0x3f, false),
-            "reg_peasants" => push_reg(&c.reg_peasants, 0, false),
-            "reg_free_peasants" => push_reg(&c.reg_free_peasants, 0, true),
-            "reg_xport_peasants" => push_reg(&c.reg_xport_peasants, 0, false),
-            "reg_gatherers" => push_reg(&c.reg_gatherers, 0, false),
-            "reg_gather_slots" => push_reg(&c.reg_gather_slots, 0, false),
-            "reg_cities" => push_reg(&c.reg_cities, 0, false),
-            "reg_docks" => push_reg(&c.reg_docks, 0, false),
-            "reg_land" => push_reg(&c.reg_land, 0, false),
-            "num_units" => sink.leaf_slice_i32(name, width, count, &m.by_type),
-            "num_queued" => {
+            arm::F_PEASANTS_GARR => sink.leaf_scalar(name, width, Some(i64::from(c.peasants_garr))),
+            arm::F_STABLE_GARR => sink.leaf_scalar(name, width, Some(i64::from(c.stable_garr))),
+            arm::F_SCOUT_GARR => sink.leaf_scalar(name, width, Some(i64::from(c.scout_garr))),
+            arm::F_BARRACKS_GARR => sink.leaf_scalar(name, width, Some(i64::from(c.barracks_garr))),
+            arm::F_FRAME_ATTACKED => sink.leaf_scalar(name, width, Some(a.frame_attacked)),
+            arm::F_ATTACKED_BY => sink.leaf_scalar(name, width, Some(i64::from(a.attacked_by))),
+            arm::F_GOV_HERO_FRAME => sink.leaf_scalar(name, width, Some(t.gov_hero_frame)),
+            arm::F_STRATEGY => push_reg(&c.strategy, 0, false),
+            arm::F_REG_ACTIVE => push_reg(&c.reg_active, 0, false),
+            arm::F_REG_COMBAT => push_reg(&c.reg_combat, 0, false),
+            arm::F_REG_DEFENSE => push_reg(&c.reg_defense, 0, false),
+            arm::F_REG_ATTACK => push_reg(&c.reg_attack, 0, false),
+            arm::F_REG_POP => push_reg(&c.reg_pop, 0, false),
+            arm::F_REG_NAVAL => push_reg(&c.reg_naval, 0x3f, false),
+            arm::F_REG_TRANSPORTS => push_reg(&c.reg_transports, 0x3f, false),
+            arm::F_REG_PEASANTS => push_reg(&c.reg_peasants, 0, false),
+            arm::F_REG_FREE_PEASANTS => push_reg(&c.reg_free_peasants, 0, true),
+            arm::F_REG_XPORT_PEASANTS => push_reg(&c.reg_xport_peasants, 0, false),
+            arm::F_REG_GATHERERS => push_reg(&c.reg_gatherers, 0, false),
+            arm::F_REG_GATHER_SLOTS => push_reg(&c.reg_gather_slots, 0, false),
+            arm::F_REG_CITIES => push_reg(&c.reg_cities, 0, false),
+            arm::F_REG_DOCKS => push_reg(&c.reg_docks, 0, false),
+            arm::F_REG_LAND => push_reg(&c.reg_land, 0, false),
+            arm::F_NUM_UNITS => sink.leaf_slice_i32(name, width, count, &m.by_type),
+            arm::F_NUM_QUEUED => {
                 let mut v = [0i32; 806];
                 let cap = count.min(v.len());
                 for (r, &n) in m.queued_by_type.iter().enumerate() {
@@ -2000,73 +2475,77 @@ impl Sim {
                 }
                 sink.leaf_slice_i32(name, width, count, &v[..cap]);
             }
-            "num_buildings" => sink.leaf_u16s(name, count, &pre.num_buildings[w]),
-            "reg_buildings" => sink.leaf_sparse_u16(name, count, &pre.reg_buildings[w]),
-            "hero_mark" => sink.leaf_scalar(
+            arm::F_NUM_BUILDINGS => sink.leaf_u16s(name, count, &pre.num_buildings[w]),
+            arm::F_REG_BUILDINGS => sink.leaf_sparse_u16(name, count, &pre.reg_buildings[w]),
+            arm::F_HERO_MARK => sink.leaf_scalar(
                 name,
                 width,
                 Some(self.roster.heroes.get(w).map_or(0, |x| x.mark as i64)),
             ),
-            "special_mark" => sink.leaf_scalar(
+            arm::F_SPECIAL_MARK => sink.leaf_scalar(
                 name,
                 width,
                 Some(self.roster.specials.get(w).map_or(0, |x| x.mark as i64)),
             ),
-            "caravan_mark" => sink.leaf_scalar(
+            arm::F_CARAVAN_MARK => sink.leaf_scalar(
                 name,
                 width,
                 Some(self.economy.caravans.get(w).map_or(0, |x| x.mark as i64)),
             ),
-            "plunder_scale" => sink.leaf_scalar(name, width, Some(i64::from(PLUNDER_SCALE_BITS))),
-            "ages_queued" => sink.leaf_scalar(name, width, Some(i64::from(t.ages_queued))),
-            "epochs_queued" => sink.leaf_scalar(name, width, Some(i64::from(t.epochs_queued))),
-            "reg_attacked" => push_reg(&c.reg_attacked, 0, false),
-            "reg_wars" => push_reg(&c.reg_wars, 0, false),
-            "reg_neutrals" => push_reg(&c.reg_neutrals, 0, false),
-            "reg_allies" => push_reg(&c.reg_allies, 0, false),
-            "ally_mask" => sink.leaf_scalar(name, width, Some(i64::from(c.ally_mask))),
-            "best_pop"
-            | "best_attack"
-            | "best_armor"
-            | "best_move"
-            | "support_stamp"
-            | "nukes_in_flight"
-            | "village_mine"
-            | "column_orders_issued"
-            | "move_orders_issued"
-            | "goody_box_techs"
-            | "goody_box_units"
-            | "trade_profit"
-            | "supported"
-            | "neutral_attrition"
-            | "take_att_disabled"
-            | "base_rate"
-            | "num_bonus_cards"
-            | "num_ctw_rate_bonuses" => sink.leaf_zeros(name, width, count, true),
-            "ctw_hero_retreat_stamp" => sink.leaf_scalar(name, width, Some(-1000)),
-            "disable_building_attrition" => sink.leaf_scalar(
+            arm::F_PLUNDER_SCALE => {
+                sink.leaf_scalar(name, width, Some(i64::from(PLUNDER_SCALE_BITS)))
+            }
+            arm::F_AGES_QUEUED => sink.leaf_scalar(name, width, Some(i64::from(t.ages_queued))),
+            arm::F_EPOCHS_QUEUED => sink.leaf_scalar(name, width, Some(i64::from(t.epochs_queued))),
+            arm::F_REG_ATTACKED => push_reg(&c.reg_attacked, 0, false),
+            arm::F_REG_WARS => push_reg(&c.reg_wars, 0, false),
+            arm::F_REG_NEUTRALS => push_reg(&c.reg_neutrals, 0, false),
+            arm::F_REG_ALLIES => push_reg(&c.reg_allies, 0, false),
+            arm::F_ALLY_MASK => sink.leaf_scalar(name, width, Some(i64::from(c.ally_mask))),
+            arm::F_BEST_POP
+            | arm::F_BEST_ATTACK
+            | arm::F_BEST_ARMOR
+            | arm::F_BEST_MOVE
+            | arm::F_SUPPORT_STAMP
+            | arm::F_NUKES_IN_FLIGHT
+            | arm::F_VILLAGE_MINE
+            | arm::F_COLUMN_ORDERS_ISSUED
+            | arm::F_MOVE_ORDERS_ISSUED
+            | arm::F_GOODY_BOX_TECHS
+            | arm::F_GOODY_BOX_UNITS
+            | arm::F_TRADE_PROFIT
+            | arm::F_SUPPORTED
+            | arm::F_NEUTRAL_ATTRITION
+            | arm::F_TAKE_ATT_DISABLED
+            | arm::F_BASE_RATE
+            | arm::F_NUM_BONUS_CARDS
+            | arm::F_NUM_CTW_RATE_BONUSES => sink.leaf_zeros(name, width, count, true),
+            arm::F_CTW_HERO_RETREAT_STAMP => sink.leaf_scalar(name, width, Some(-1000)),
+            arm::F_DISABLE_BUILDING_ATTRITION => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(self.cities.nation[w].disable_building_attrition)),
             ),
-            "cities_captured" => sink.leaf_scalar(
+            arm::F_CITIES_CAPTURED => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(self.cities.city_tally[w].captured)),
             ),
-            "cities_lost" => {
+            arm::F_CITIES_LOST => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.cities.city_tally[w].lost)))
             }
-            "nuke_stamp" => sink.leaf_scalar(name, width, Some(self.combat.nukes.stamp_of(who))),
-            "nukes_used" => {
+            arm::F_NUKE_STAMP => {
+                sink.leaf_scalar(name, width, Some(self.combat.nukes.stamp_of(who)))
+            }
+            arm::F_NUKES_USED => {
                 sink.leaf_scalar(name, width, Some(i64::from(self.combat.nukes.used_of(who))))
             }
-            "dock_mark" => sink.leaf_scalar(
+            arm::F_DOCK_MARK => sink.leaf_scalar(
                 name,
                 width,
                 Some(self.ai.docks.get(w).map_or(0, |d| d.mark as i64)),
             ),
-            "reg_forts" => {
+            arm::F_REG_FORTS => {
                 let mut buf = [0i32; 128];
                 let rc = self.world.region_count().min(buf.len());
                 for (r, slot) in buf.iter_mut().enumerate().take(rc) {
@@ -2074,12 +2553,12 @@ impl Sim {
                 }
                 push_reg(&buf[..rc], 0, false);
             }
-            "barracks_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][0])),
-            "stable_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][1])),
-            "combat_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][2])),
-            "factory_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][3])),
-            "dock_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][4])),
-            "air_units" => sink.leaf_scalar(name, width, Some(pre.trained[w][5])),
+            arm::F_BARRACKS_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][0])),
+            arm::F_STABLE_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][1])),
+            arm::F_COMBAT_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][2])),
+            arm::F_FACTORY_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][3])),
+            arm::F_DOCK_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][4])),
+            arm::F_AIR_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][5])),
             _ if crate::leaders::tallies::LEAVES.contains(&name)
                 && !crate::leaders::tallies::OFF_THE_LINE.contains(&name) =>
             {
@@ -2091,7 +2570,7 @@ impl Sim {
             _ if crate::leaders::declare::DECLARE_LEAVES.contains(&name) => {
                 sink.leaf_opt_vec(name, width, count, self.leader_declare_leaf(who, name));
             }
-            "good_deeds" => match self.leaders.declare.get(w) {
+            arm::F_GOOD_DEEDS => match self.leaders.declare.get(w) {
                 Some(d) => sink.leaf_slice_i32(name, width, count, &d.good_deeds),
                 None => sink.leaf_zeros(name, width, count, false),
             },
@@ -2110,7 +2589,7 @@ impl Sim {
             _ if crate::leaders::finished::FINISHED_LEAVES.contains(&name) => {
                 sink.leaf_opt_vec(name, width, count, self.leader_finished_leaf(who, name));
             }
-            "high_buildings" => {
+            arm::F_HIGH_BUILDINGS => {
                 let mut buf = [0u16; 129];
                 if let Some(v) = self.cities.building_high.get(w) {
                     for (r, &n) in v.iter().enumerate().take(count.min(129)) {
@@ -2119,14 +2598,14 @@ impl Sim {
                 }
                 sink.leaf_u16s(name, count, &buf[..count.min(129)]);
             }
-            "territory_high" => sink.leaf_scalar(
+            arm::F_TERRITORY_HIGH => sink.leaf_scalar(
                 name,
                 width,
                 Some(i64::from(
                     self.territory.territory_high.get(w).copied().unwrap_or(0),
                 )),
             ),
-            "reg_terr" => {
+            arm::F_REG_TERR => {
                 let mut buf = [0i32; 128];
                 let rc = self.world.region_count().min(buf.len());
                 for (r, slot) in buf.iter_mut().enumerate().take(rc) {
