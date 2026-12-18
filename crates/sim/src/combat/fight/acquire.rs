@@ -1296,7 +1296,7 @@ impl Sim {
                             );
                             let fog = crate::vision::UNITS_PER_FOG;
                             eprintln!(
-                                "P5359 f{}     fog {:?} seen {:?} ally {:#x} world_sees {} visible {:#x} stealth {} vt {} masks2 {:#x}",
+                                "P5359 f{}     fog {:?} seen {:?} ally {:#x} world_sees {} visible {:#x} stealth {} vt {} masks {:#x} masks2 {:#x}",
                                 self.frame,
                                 (cp.x / fog, cp.y / fog),
                                 self.world.seen(cp.x / fog, cp.y / fog),
@@ -1305,6 +1305,7 @@ impl Sim {
                                 self.units[c].visible,
                                 self.unit_stealth_hides(c, 5),
                                 self.valid_target_const(attacker, o),
+                                self.units[c].unit_masks,
                                 self.units[c].unit_masks2
                             );
                         }
