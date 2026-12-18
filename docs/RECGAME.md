@@ -15823,9 +15823,10 @@ search.
 ## 182. A blow on a city building spills onto its repairers before the capture
 
 Item 5340, row 111 of the thirtieth from 16,311 (run2525's ranges, 16,307 to 16,561). **Established by a probe on
-the solve walk and a reading of the listing's order; the reorder is not built** (the item landed its first act at the
+the solve walk and a reading of the listing's order; ~~the reorder is not built~~** (the item landed its first act at the
 context ceiling, DECISIONS 134 §9). Confidence: high on the order, which is the decompile's straight-line sequence in
-one function; the diff that backs it comes when the reorder is built.
+one function; ~~the diff that backs it comes when the reorder is built~~ — built by item 5346, and diff-backed: row 111
+reads whole (§183).
 
 **The parting.** On 16,311 fourteen of who 6's Citizens (TI 50) hold a `GARRISONORDER` (26) at their head in ours,
 where the original's heads read GATHER (7, eleven units), EXPLORETO (3, two) and REPAIR (13, one). Ours holds one
@@ -15846,15 +15847,39 @@ extra group, and `action_alarm` lays a GARRISON on every Citizen in its radius.
 `Build::check_capture` (`:1306`–`:1322`), the reduce coming after both. So the repairer is struck while city 13 is
 still who 6's. Its `find_city_at` answers city 13, four tiles off, with the bell up, and nothing rings.
 
-**What is not established.** Whether the original's spill gate also sits inside the Build-proper return that
-`sunkawakan_pay` reads (`:1068`); ours spills for any surviving building target. The reorder keeps ours' gate.
+**What is not established.** ~~Whether the original's spill gate also sits inside the Build-proper return that
+`sunkawakan_pay` reads (`:1068`)~~ — it does, by the decompile's order (§183); ours spills for any surviving building
+target. The reorder keeps ours' gate.
 
-## 183. Reserved for the next item on the parity track
+## 183. The spill before the capture, built: row 111 of the thirtieth reads whole
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5346, row 111 of the thirtieth from 16,311 (run2498 the score's take, run2525 the ranges), building §182's
+reading. **Established by a diff**: the held-out score of run2498 agrees on all twelve state checksums for all 17,788
+states. Confidence: high; the reorder is a move of one call, and the dump backs it on every frame after 16,310.
+
+**What was built.** `Sim::do_damage_round` (`crates/sim/src/combat/fight/delivery.rs`) runs `spill_onto_builders`
+straight after the flame, Sunkawakan and dock arms and ahead of its capture and reduce block, as
+`Object::do_damage@0064a480` walks the repairers (`:1155`–`:1300`) ahead of the `is_city` test and
+`Build::check_capture` (`:1306`–`:1322`). The gate is unchanged: a building target the blow did not kill. The trench
+arm, which ours keeps after the hit record, is the unit-target branch of the original's flame block (`:1054`–`:1065`),
+so it never meets the spill.
+
+**The value diff, state 16,311.** Before: fourteen of who 6's Citizens with `GARRISONORDER` (26) at their head against
+the original's GATHER, EXPLORETO and REPAIR; `last_group[0]` 388 against 387; city 16's `city_flags` 0xc9 against
+0x89. After: all three agree with the original's (heads 7, 3 and 13; 387; 0x89), and every line runs to the end:
+units, groups and cities 16,311, builds, guys and world 16,312, ammo and deaths 16,313, leaders 16,314 and goods 17,081
+→ 17,788 of 17,788 (`THIRTIETH_SCORES[5].moved`).
+
+**The killer.** `a_repairer_struck_by_a_capturing_blow_asks_for_its_city_before_the_capture` (`cities_tests.rs`): a
+computer's city A, bell up and at its ceiling, a Citizen repairing it and standing in a second city B's radius; three
+hoplites' blow captures A. B's bell stays down, no group is pushed and the repairer takes no GARRISON. With the spill
+moved back after the capture, B's bell rings (`tools/mutate.py`, exit 101 on that assertion). The domain test of the
+spill finds its outer blow by its target, since the nested hit is now recorded first; `combat.hits` is read by tests
+alone.
+
+**What is not established.** The original's spill sits after the Build-proper return at `:1068`–`:1072` (vslot
+`+0x20` answering 0 returns before `:1155`), so a struck non-Build-proper building spills onto nobody; ours spills for
+any surviving building target with combat columns. No capture on disk parts on it (parked 5346a).
 
 ## 184. Reserved for the next item on the parity track
 

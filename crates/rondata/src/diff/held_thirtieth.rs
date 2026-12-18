@@ -1534,24 +1534,17 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // 5311 (`docs/RECGAME.md` §169): a nuke's struck list is the number
         // `(who, o)`, so blast 3 passes over uid 263 in `6/92`'s slot on
         // 4553 as theirs does; every line 4554 -> 16311..16314, goods 4981
-        // -> 16867, items whole (17788), ours' over 11514 -> none.
+        // -> 16867, items whole (17788), ours' over 11514 -> none. Moved
+        // again by item 5346 (`docs/RECGAME.md` §183): `do_damage` spills
+        // a blow on a city building onto its repairers before the capture,
+        // so `6/42` struck on 16,310 finds city 13, bell up, and city 16's
+        // bell stays down as theirs does; units, groups and cities 16311,
+        // builds, guys and world 16312, ammo and deaths 16313, leaders
+        // 16314 and goods 17081 -> whole (17788): row 111 reads whole.
         moved: Some(super::held_out::Score {
             states: 17788,
-            agreed: [
-                16311, 16312, 17788, 16313, 16313, 16311, 16312, 16314, 16311, 17788, 17081, 16312,
-            ],
-            first: &[
-                ("units", (16311, Some(1233049205), 2136261464)),
-                ("builds", (16312, Some(1126501560), 4037348537)),
-                ("ammo", (16313, Some(3132768491), 2546678025)),
-                ("deaths", (16313, Some(2784095341), 2755128428)),
-                ("groups", (16311, Some(2724536206), 2726568135)),
-                ("guys", (16312, Some(2689885126), 1728603071)),
-                ("leaders", (16313, Some(1407533480), 2110669232)),
-                ("cities", (16311, Some(220696265), 72912521)),
-                ("goods", (16867, Some(1411872947), 624326899)),
-                ("world", (16312, Some(220300904), 691831920)),
-            ],
+            agreed: [17788; 12],
+            first: &[],
             over: None,
         }),
     }),
