@@ -43,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (258, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (261, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -135,9 +135,11 @@ pub const CTRL: i32 = 0x2_0000;
 /// 19 of the 21 behind the cheat switch are answered
 /// ([`crate::wholekey`]): option −1 holds 59. Since item 5369 (§71) five
 /// of the 11 that act: 54. Since item 5372 (§73) the 13 spell keys
-/// (option 4): 145.
+/// (option 4): 145. Since item 5376 (§75) three of the six windows: 51;
+/// the other three ([`crate::wholekey::CUT`]) open screens v1 cuts and
+/// stay unanswered, 142.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 54), (57, 4), (60, 4), (126, 4), (24, 2)], 145);
+    ([(-1, 51), (57, 4), (60, 4), (126, 4), (24, 2)], 142);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -1052,6 +1054,26 @@ mod tests {
             assert!(
                 answered().iter().filter(|x| x.1 == k).count() == 1,
                 "the window answers one entry on entry {e}'s key {k:#x}"
+            );
+        }
+        // The six windows (item 5376, §75): the Acts arm is `ACTS` and
+        // `CUT`, entry for entry on the install's keys; each cut entry is
+        // the first mode-0 entry on its key, taken and answered nothing,
+        // and not counted.
+        let mut built: Vec<(usize, i32)> = crate::wholekey::ACTS
+            .iter()
+            .map(|&(e, k, _)| (e, k))
+            .chain(crate::wholekey::CUT)
+            .collect();
+        built.sort_unstable();
+        assert_eq!(built, acts, "the Acts arm is ACTS and CUT");
+        for &(e, k) in &crate::wholekey::CUT {
+            let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
+            assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
+            assert_eq!(crate::wholekey::action(k), crate::wholekey::Action::Cut(e));
+            assert!(
+                answered().iter().all(|x| x.1 != k),
+                "the window answers an entry on cut entry {e}'s key {k:#x}"
             );
         }
         let others: Vec<(usize, i32)> = answered()
