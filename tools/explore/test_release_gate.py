@@ -2429,13 +2429,18 @@ class WholeLaneGate(unittest.TestCase):
     def test_a_whole_lane_gate_forgives_the_commander_s_lines_and_prints_its_verdict(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
-            calls, run = self.lane_run(RELEASE_LOG)
+            calls, lane_run = self.lane_run(RELEASE_LOG)
             lock = path/'whole-lane.lock'
+            named = []
+            def run(command, **kwargs):
+                named.append(lock.read_text())  # while the gate holds it
+                return lane_run(command, **kwargs)
             with patch('builtins.print') as printed:
                 gate.gate(path, report_dir=path/'report', run=run, lane=True, whole=True, git=UNMOVED,
                           whole_lock=lock)
             said='\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
-            self.assertTrue(lock.read_text().startswith(f'pid {os.getpid()} '), lock.read_text())
+            self.assertTrue(named[0].startswith(f'pid {os.getpid()} '), named)
+            self.assertEqual(lock.read_text(), '')  # emptied when let go (Neon's B2, item 5344)
             self.assertNotIn('Whole lane: waiting', said)
             self.assertEqual([gate.step_name(c) for c, _ in calls],
                              ['pins','offline','clippy','fmt','survey','guard','release','clock'])
