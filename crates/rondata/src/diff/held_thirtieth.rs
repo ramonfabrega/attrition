@@ -1530,26 +1530,29 @@ pub(crate) const THIRTIETH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
         // Spanish arm halves the Sniper's 60 to 30, so the Spanish Elite
         // Special Forces `1/1` kills `0/36` on frame 3414 as theirs does;
         // units, ammo, deaths, guys, leaders and world 3415 -> 4554, items
-        // 4223 -> 5842, ours' over 17183 -> 11514.
+        // 4223 -> 5842, ours' over 17183 -> 11514. Moved again by item
+        // 5311 (`docs/RECGAME.md` §169): a nuke's struck list is the number
+        // `(who, o)`, so blast 3 passes over uid 263 in `6/92`'s slot on
+        // 4553 as theirs does; every line 4554 -> 16311..16314, goods 4981
+        // -> 16867, items whole (17788), ours' over 11514 -> none.
         moved: Some(super::held_out::Score {
             states: 17788,
             agreed: [
-                4554, 4580, 17788, 4555, 4554, 4566, 4554, 4554, 4583, 5842, 4997, 4554,
+                16311, 16312, 17788, 16313, 16313, 16311, 16312, 16314, 16311, 17788, 17081, 16312,
             ],
             first: &[
-                ("units", (4554, Some(2355974697), 3365308618)),
-                ("builds", (4570, Some(2510663423), 3384848627)),
-                ("ammo", (4555, Some(1613636567), 58729765)),
-                ("deaths", (4554, Some(2735820934), 660426834)),
-                ("groups", (4559, Some(693273751), 2906621084)),
-                ("guys", (4554, Some(2130334620), 550133105)),
-                ("leaders", (4554, Some(1946468430), 2220998732)),
-                ("cities", (4583, Some(1756817269), 1185998706)),
-                ("items", (5842, Some(2217027499), 2159355811)),
-                ("goods", (4981, Some(876962465), 1430610609)),
-                ("world", (4554, Some(342776214), 4031666170)),
+                ("units", (16311, Some(1233049205), 2136261464)),
+                ("builds", (16312, Some(1126501560), 4037348537)),
+                ("ammo", (16313, Some(3132768491), 2546678025)),
+                ("deaths", (16313, Some(2784095341), 2755128428)),
+                ("groups", (16311, Some(2724536206), 2726568135)),
+                ("guys", (16312, Some(2689885126), 1728603071)),
+                ("leaders", (16313, Some(1407533480), 2110669232)),
+                ("cities", (16311, Some(220696265), 72912521)),
+                ("goods", (16867, Some(1411872947), 624326899)),
+                ("world", (16312, Some(220300904), 691831920)),
             ],
-            over: Some(11514),
+            over: None,
         }),
     }),
     // run2499: row 131
