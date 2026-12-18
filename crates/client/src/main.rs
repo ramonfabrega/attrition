@@ -1087,6 +1087,7 @@ impl App {
         audio: Option<audio::AudioEngine>,
     ) -> App {
         let roster = world.names.roster.clone();
+        let volumes = world.volumes.clone();
         App {
             ctrl: false,
             session,
@@ -1106,6 +1107,7 @@ impl App {
             last_ms: 0.0,
             input: input::Input {
                 roster,
+                volumes,
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1136,6 +1138,7 @@ impl App {
     fn forget_the_last_game(&mut self) {
         self.input = input::Input {
             roster: self.world.names.roster.clone(),
+            volumes: self.world.volumes.clone(),
             mods: self.input.mods,
             ..input::Input::new(self.input.player)
         };
