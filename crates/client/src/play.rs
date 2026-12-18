@@ -9,7 +9,7 @@
 pub mod keys;
 
 /// `(held, rows)` of `docs/PLAY.md` §2, and the queue's `Play:` line.
-pub const PLAY_ROWS: (usize, usize) = (26, 28);
+pub const PLAY_ROWS: (usize, usize) = (27, 28);
 
 /// One row of the table: its number, its state and the test that holds it.
 #[derive(Debug, PartialEq, Eq)]

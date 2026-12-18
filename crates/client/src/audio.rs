@@ -1047,41 +1047,27 @@ fn voice_cat_for_order(order: &Order) -> Option<SoundTypeCat> {
     None
 }
 
-/// Choose the speaking unit's `Unit.ty` for a group order, following
-/// `GroupData::play_sound@0070d060` → `GroupData::find_leader@0070ccb0`
-/// (two passes over alive units: movable units first, then any alive unit,
-/// selecting the lowest `FormData::type_cat@0072dfc0`, first on tie).
+/// Choose the speaking unit's `Unit.ty` for a group order:
+/// `GroupData::play_sound@0070d060` → `GroupData::find_leader@0070ccb0`,
+/// which is [`sim::Sim::group_find_leader`] (`docs/GROUPS.md` §4.4). A member
+/// passes on `is_active`, `is_captain` and, on the first pass alone,
+/// `is_on_map`; the lowest `FormData::type_cat@0072dfc0` leads, first on a
+/// tie (`docs/PLAY.md` P28). Each object number is `objects[who][o]`, the
+/// newest unit given it, alive or not, as `Sim::object_holding` reads it
+/// between ticks: the walk, not the lookup, decides who is active.
 fn group_leader_unit_ty(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<usize> {
     let owner = u8::try_from(who).ok()?;
-    for pass in 0..2 {
-        let mut best: Option<(usize, usize)> = None;
-        for &obj in objects {
-            let Some(u) = sim
-                .units
+    let mut group = sim::groups::group::Group::stack(owner);
+    group.list = objects
+        .iter()
+        .filter_map(|&o| {
+            sim.units
                 .iter()
-                .find(|u| u.owner == owner && u.index == obj && u.health > 0)
-            else {
-                continue;
-            };
-            let Some(ty) = u.ty else {
-                continue;
-            };
-            let Some(ut) = sim.tables.unit_types.get(ty) else {
-                continue;
-            };
-            if pass == 0 && ut.moves <= 0 {
-                continue;
-            }
-            let cat = sim::groups::form::type_cat(ut, ty, true);
-            if best.is_none_or(|(best_cat, _)| cat < best_cat) {
-                best = Some((cat, ty));
-            }
-        }
-        if let Some((_, ty)) = best {
-            return Some(ty);
-        }
-    }
-    None
+                .rposition(|u| u.owner == owner && u.index == o)
+        })
+        .collect();
+    let leader = sim.group_find_leader(&group)?;
+    sim.units[leader].ty
 }
 
 /// `UnitTypeData::unit_flags` bit `0x40000` (siege), checked by
@@ -2444,10 +2430,10 @@ mod tests {
                 &sim,
             );
             let lines = fix.wait_lines(1, Duration::from_secs(3));
+            let line = nth_line(&lines, 0, "Citizen's order");
             assert!(
-                citizen_moves.iter().any(|p| lines[0].ends_with(p)),
-                "Citizen did not answer in its own voice: expected one of {citizen_moves:?}, got {:?}",
-                lines[0]
+                citizen_moves.iter().any(|p| line.ends_with(p)),
+                "Citizen did not answer in its own voice: expected one of {citizen_moves:?}, got {line:?}"
             );
 
             // Mounted unit answers in its own (horse) voice.
@@ -2466,10 +2452,10 @@ mod tests {
                 &sim,
             );
             let lines = fix.wait_lines(2, Duration::from_secs(3));
+            let line = nth_line(&lines, 1, "the mounted unit's order");
             assert!(
-                horse_moves.iter().any(|p| lines[1].ends_with(p)),
-                "Mounted unit did not answer in its own voice: expected one of {horse_moves:?}, got {:?}",
-                lines[1]
+                horse_moves.iter().any(|p| line.ends_with(p)),
+                "Mounted unit did not answer in its own voice: expected one of {horse_moves:?}, got {line:?}"
             );
 
             // Mixed group [Citizen, Foot Soldier]: `find_leader` picks the
@@ -2489,10 +2475,10 @@ mod tests {
                 &sim,
             );
             let lines = fix.wait_lines(3, Duration::from_secs(3));
+            let line = nth_line(&lines, 2, "the mixed group's order");
             assert!(
-                foot_moves.iter().any(|p| lines[2].ends_with(p)),
-                "Mixed group did not answer in leader's voice: expected one of {foot_moves:?}, got {:?}",
-                lines[2]
+                foot_moves.iter().any(|p| line.ends_with(p)),
+                "Mixed group did not answer in leader's voice: expected one of {foot_moves:?}, got {line:?}"
             );
 
             // Repeated group (`objects: []`) + Attack uses `last_group` leader's ATTACK_ACK.
@@ -2516,10 +2502,10 @@ mod tests {
                 &sim,
             );
             let lines = fix.wait_lines(4, Duration::from_secs(3));
+            let line = nth_line(&lines, 3, "the repeated group's attack");
             assert!(
-                foot_attacks.iter().any(|p| lines[3].ends_with(p)),
-                "Attack order on repeated group did not play leader ATTACK_ACK: expected one of {foot_attacks:?}, got {:?}",
-                lines[3]
+                foot_attacks.iter().any(|p| line.ends_with(p)),
+                "Attack order on repeated group did not play leader ATTACK_ACK: expected one of {foot_attacks:?}, got {line:?}"
             );
 
             // Fight: initial poll silent; non-fatal hit plays attacker's DO_DAMAGE_UNIT;
@@ -2543,10 +2529,10 @@ mod tests {
             });
             engine.poll(&sim, 0, false);
             let lines = fix.wait_lines(5, Duration::from_secs(3));
+            let line = nth_line(&lines, 4, "the non-fatal hit");
             assert!(
-                foot_dmg.iter().any(|p| lines[4].ends_with(p)),
-                "combat hit did not play attacker DO_DAMAGE_UNIT: expected one of {foot_dmg:?}, got {:?}",
-                lines[4]
+                foot_dmg.iter().any(|p| line.ends_with(p)),
+                "combat hit did not play attacker DO_DAMAGE_UNIT: expected one of {foot_dmg:?}, got {line:?}"
             );
 
             sim.combat.hits.push(sim::combat::Hit {
@@ -2560,6 +2546,7 @@ mod tests {
             });
             engine.poll(&sim, 0, false);
             let lines = fix.wait_lines(7, Duration::from_secs(3));
+            nth_line(&lines, 6, "the fatal blow's two sounds");
             assert!(
                 lines[5..7]
                     .iter()
@@ -2573,6 +2560,34 @@ mod tests {
                     .any(|l| citizen_deaths.iter().any(|p| l.ends_with(p))),
                 "fatal blow did not play target DEATH sound: expected one of {citizen_deaths:?}, got {:?}",
                 &lines[5..]
+            );
+
+            // A death no hit reports (`Objects::kill_guy@00659410` for a
+            // unit attrition or a disband closes) plays the dead unit's
+            // DEATH through `sim.combat.deaths`, once.
+            sim.units[u_cit].health = 0;
+            sim.combat.deaths.push(sim::combat::Death {
+                impact: None,
+                who: 0,
+                o: 0,
+                first_frame: 30,
+                cur_anim: 0,
+                life: None,
+                figures: sim::combat::Figures::one(None),
+            });
+            engine.poll(&sim, 0, false);
+            let lines = fix.wait_lines(8, Duration::from_secs(3));
+            let line = nth_line(&lines, 7, "a death no hit reports");
+            assert!(
+                citizen_deaths.iter().any(|p| line.ends_with(p)),
+                "a death record did not play the dead unit's DEATH: expected one of {citizen_deaths:?}, got {line:?}"
+            );
+            engine.poll(&sim, 0, false);
+            std::thread::sleep(Duration::from_millis(60));
+            assert_eq!(
+                fix.wait_lines(9, Duration::from_millis(20)).len(),
+                8,
+                "a death record already heard played again"
             );
         } else {
             println!(
@@ -2646,10 +2661,10 @@ mod tests {
                 &sim,
             );
             let lines = fix.wait_lines(1, Duration::from_secs(3));
+            let line = nth_line(&lines, 0, "the mounted unit's order");
             assert!(
-                lines[0].ends_with("horse_move.wav"),
-                "expected horse_move.wav, got {:?}",
-                lines[0]
+                line.ends_with("horse_move.wav"),
+                "expected horse_move.wav, got {line:?}"
             );
             engine.poll(&sim, 0, false);
             sim.combat.hits.push(sim::combat::Hit {
@@ -2663,9 +2678,209 @@ mod tests {
             });
             engine.poll(&sim, 0, false);
             let lines = fix.wait_lines(3, Duration::from_secs(3));
-            assert!(lines[1..3].iter().any(|l| l.ends_with("sword_hit.wav")));
-            assert!(lines[1..3].iter().any(|l| l.ends_with("die.wav")));
+            nth_line(&lines, 2, "the fatal blow's two sounds");
+            assert!(
+                lines[1..3].iter().any(|l| l.ends_with("sword_hit.wav")),
+                "the fatal blow did not play the attacker's hit: {lines:?}"
+            );
+            assert!(
+                lines[1..3].iter().any(|l| l.ends_with("die.wav")),
+                "the fatal blow did not play the target's DEATH: {lines:?}"
+            );
+
+            // A death no hit reports plays through `sim.combat.deaths`, once.
+            sim.units[u0].health = 0;
+            sim.combat.deaths.push(sim::combat::Death {
+                impact: None,
+                who: 0,
+                o: 0,
+                first_frame: 30,
+                cur_anim: 0,
+                life: None,
+                figures: sim::combat::Figures::one(None),
+            });
+            engine.poll(&sim, 0, false);
+            let lines = fix.wait_lines(4, Duration::from_secs(3));
+            let line = nth_line(&lines, 3, "a death no hit reports");
+            assert!(
+                line.ends_with("die.wav"),
+                "a death record did not play the dead unit's DEATH, got {line:?}"
+            );
+            engine.poll(&sim, 0, false);
+            std::thread::sleep(Duration::from_millis(60));
+            assert_eq!(
+                fix.wait_lines(5, Duration::from_millis(20)).len(),
+                4,
+                "a death record already heard played again"
+            );
         }
+    }
+
+    /// The `i`th line the recording player wrote, after checking that the
+    /// log reached it: a missing line names what was expected rather than
+    /// panicking on an index.
+    fn nth_line<'a>(lines: &'a [String], i: usize, what: &str) -> &'a str {
+        assert!(
+            lines.len() > i,
+            "{what}: expected at least {} played sounds, got {} ({lines:?})",
+            i + 1,
+            lines.len()
+        );
+        &lines[i]
+    }
+
+    /// **P28** (`docs/PLAY.md`): a group answers in the voice of the leader
+    /// the original picks. `GroupData::find_leader@0070ccb0` passes a member
+    /// on `SubObjectData::is_active@0046cda0` (`flags & 1`),
+    /// `UnitData::is_captain@0046ceb0` (`o_up < 0`) and, on its first pass
+    /// alone, `UnitData::is_on_map@0046ce30` (`inside_up`'s sign bit), and
+    /// takes the lowest `FormData::type_cat@0072dfc0`, first on a tie. It
+    /// never asks whether a type moves. Each group below is one where that
+    /// walk and a walk on `moves` and `health` part.
+    #[test]
+    fn a_group_answers_in_the_voice_of_the_leader_the_original_picks() {
+        let fix = RecordingPlayerFixture::new("p28");
+        let graphs = ["COMMANDER", "SWORD", "CITIZEN", "SPEAR"];
+        let mut bank = fix.synthetic_bank();
+        for g in graphs {
+            let key = format!("{}_move", g.to_lowercase());
+            std::fs::write(
+                fix.wav_dir.join(format!("{key}.wav")),
+                make_wav(1, 8_000, &[0; 32]),
+            )
+            .expect("write p28 wav");
+            bank.files.insert(key.clone(), format!("{key}.wav"));
+            let mut cats = HashMap::new();
+            cats.insert(SoundTypeCat::MoveAck, vec![key]);
+            bank.sound_types.insert(g.into(), cats);
+        }
+        bank.unit_graphs = graphs.iter().map(|g| (*g).to_string()).collect();
+
+        // Type 0 keys `FORM_CAT_COMMAND` (8), types 1 and 3 `FORM_CAT_FOOT`
+        // (3), type 2 `FORM_CAT_CIVILIAN` (10). Type 1 does not move.
+        let foot = |moves| sim::UnitType {
+            moves,
+            combat: sim::combat::Profile {
+                attack: 5,
+                obj_masks: sim::combat::mask::FOOT,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
+        sim.tables.unit_types = vec![
+            sim::UnitType {
+                moves: 30,
+                ..Default::default()
+            },
+            foot(0),
+            sim::UnitType {
+                moves: 25,
+                combat: sim::combat::Profile {
+                    obj_masks: sim::combat::mask::CIVILIAN,
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+            foot(25),
+        ];
+        let cat = |ty: usize| sim::groups::form::type_cat(&sim.tables.unit_types[ty], ty, true);
+        assert_eq!(
+            [cat(0), cat(1), cat(2), cat(3)],
+            [
+                sim::groups::form::cat::FORM_CAT_COMMAND,
+                sim::groups::form::cat::FORM_CAT_FOOT,
+                sim::groups::form::cat::FORM_CAT_CIVILIAN,
+                sim::groups::form::cat::FORM_CAT_FOOT,
+            ],
+            "the fixture's types key the categories the cases rest on"
+        );
+        let mut add = |o: i16, ty: usize| {
+            let u = sim.add_unit(sim::Unit::new(
+                0,
+                o,
+                sim::Pos::new(100 + 20 * i32::from(o), 100),
+                40,
+            ));
+            sim.units[u].ty = Some(ty);
+            u
+        };
+        // 0: a commander on the map. 1: a spearman garrisoned in building 0.
+        // 2: a swordsman type that does not move, on the map. 3: a citizen.
+        // 4: a spearman figure under captain 0 (not top-level). 5: a dead
+        // spearman. 6: a second commander, garrisoned. 7: a spearman on the
+        // map, keyed as the swordsman is.
+        let u_cmd = add(0, 0);
+        let u_garr = add(1, 3);
+        add(2, 1);
+        add(3, 2);
+        let u_fig = add(4, 3);
+        let u_dead = add(5, 3);
+        let u_cmd2 = add(6, 0);
+        add(7, 3);
+        for u in [u_garr, u_cmd2] {
+            sim.units[u].on_map = false;
+            sim.units[u].inside = Some(0);
+        }
+        sim.units[u_fig].captain = false;
+        sim.units[u_fig].o_up = Some(u_cmd);
+        sim.units[u_dead].health = 0;
+
+        let mut engine =
+            AudioEngine::with_bank_and_bin(bank, fix.player.clone()).expect("open p28 engine");
+        let mut played = 0usize;
+        let mut hear = |objects: Vec<i16>, want: &str, why: &str| {
+            engine.on_order_in(
+                &(
+                    10 + played as i32,
+                    0,
+                    vec![
+                        Command::Group { who: 0, objects },
+                        Command::MoveTo {
+                            to_x: 300,
+                            to_y: 300,
+                            set_angle: 0,
+                            angle: 0,
+                            orders: 0,
+                            queued: 0,
+                            form: 0,
+                            width: 0,
+                            disembark: 0,
+                        },
+                    ],
+                ),
+                &sim,
+            );
+            played += 1;
+            let lines = fix.wait_lines(played, Duration::from_secs(3));
+            let line = nth_line(&lines, played - 1, why);
+            assert!(
+                line.ends_with(&format!("{want}_move.wav")),
+                "{why}: expected {want}_move.wav, got {line:?}"
+            );
+        };
+        // The garrisoned spearman keys lower, but the first pass asks
+        // `is_on_map` and the commander is the only member on the map.
+        hear(
+            vec![1, 0],
+            "commander",
+            "a garrisoned member beside one on the map",
+        );
+        // A figure under a captain is not `is_captain`, whatever its key.
+        hear(vec![4, 0], "commander", "a squad figure beside a captain");
+        // A type that does not move is never asked about: it keys lowest.
+        hear(
+            vec![3, 2],
+            "sword",
+            "a type that does not move beside a citizen",
+        );
+        // Nothing on the map: the second pass drops `is_on_map`.
+        hear(vec![6, 1], "spear", "every member garrisoned");
+        // A dead member is not `is_active`.
+        hear(vec![5, 3], "citizen", "a dead member beside a live one");
+        // A tie goes to the first, either way round.
+        hear(vec![2, 7], "sword", "a tie on the key, the swordsman first");
+        hear(vec![7, 2], "spear", "a tie on the key, the spearman first");
     }
 
     /// **P27** (`docs/PLAY.md`): a fight is heard only where the original lets
