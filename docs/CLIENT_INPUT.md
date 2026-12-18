@@ -6716,13 +6716,14 @@ Measured on the pinned camera: about 0.11, 0.22 and 0.44 px per world unit at th
 
 **Ours, not the original's:**
 
-- The sight is our matrix's own line. `find_cam_vec` builds the original's from the near plane, and whether its
-  vector has unit length was not settled. If it does not, the original's distances are scaled by that length.
+- The sight is our matrix's own line. ~~`find_cam_vec` builds the original's from the near plane, and whether its
+  vector has unit length was not settled.~~ Its vector is unit length and the same for every pixel: §62.1.
 - The pick pixel is the press, not the midpoint of the press and the release. They are equal for a click, which
   moves at most 20 px (§3 of `CLIENT_FIDELITY.md`).
-- A box is not scored. A unit whose piece declares only boxes (213 entries), every building, and a resource keep the
-  24 px anchor pick.
-- Scored units win over anchored objects outright. The original compares both kinds in one world-unit score.
+- ~~A box is not scored. A unit whose piece declares only boxes (213 entries), every building, and a resource keep the
+  24 px anchor pick.~~ Boxes and buildings are scored: §62. A resource is still not a candidate (§62.3).
+- ~~Scored units win over anchored objects outright.~~ Units and buildings are compared in one score (§62.3). An
+  object that declares no volume still loses to any scored one.
 - A tie goes to the lower object id, not to the first object in the walk.
 - Only the issuing slot's objects are candidates, as before. The original's walk takes any slot's object that is
   seen (with a condition on later candidates' owner, read but not ported).
@@ -6737,9 +6738,10 @@ and the box and building arms are built.
 
 Not established:
 
-- the length of `find_cam_vec`'s vector, and whether the original's sight under the parallel camera is parallel;
-- `BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
-  scorers;
+- ~~the length of `find_cam_vec`'s vector, and whether the original's sight under the parallel camera is
+  parallel;~~ settled from the listing: §62.1;
+- ~~`BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
+  scorers;~~ read: §62.1;
 - the walk's order, and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte);
 - the figure's point as `GuyOut` reads it (the decompile's three `_padding_` fields): assumed to be the `FigureScene`
   point at its own `z`.
@@ -6840,12 +6842,104 @@ uses as numbers (`NUM_ITEMTYPES` 1, `WEALTH` 2, from `enums/TypeIndex.txt`). Wit
   building type) is not built; only `OPTION_BUILD`'s entries reach it.~~ Built, §63.
 - **Not played**: no capture presses a research key.
 
-## 62. Reserved for the next item on the client track
+## 62. Which object a left click picks: boxes and buildings (item 5349, `docs/CLIENT_FIDELITY.md` F05)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§60 scored a unit's spheres. This section reads the box, the building, the good and the item scorers, and settles
+`find_cam_vec`'s vector. It builds the box for units and buildings, and compares units and buildings in one score.
+
+### 62.1 The read
+
+From the decompile, with the listing or the PE wherever the decompiler loses a float:
+
+- **The sight.** `Console::find_cam_vec@007c63a0` turns two camera-space points, `(sx·x_tan·d, sy·y_tan·d, 0)` and
+  the same `(x, y)` at `z = 100.0`, through the camera. Their difference is the camera's axis for every pixel, so
+  the sight under the parallel camera is parallel. It then normalises: `sqrt` of the squared length, `1/` it, and
+  times each component (listing `7c65e7`–`7c661e`). So the vector has unit length, and §60.1's distance is a
+  distance. Its `y` divides by `scaled_screen_ys`, where `world_to_screen` multiplies by `scaled_screen_ys ×
+  natural_ratio`. The two agree while `natural_ratio` is 1.
+- **The packet's arguments.** `BoundingVolumePacket::distance_to_bounding_volume@00918b20` hands each volume the
+  chad's point, its angle (`xmm2`, saved at `918b35`), the sight, the pick pixel, the scale, and the caller's
+  trailing pair (listing `918b5a`–`918b9a`).
+- **A box.** `BoundingBox::distance@005440e0` takes the sight's distance from the centre (`point + at × scale`,
+  not turned). It misses when that distance is past `radius`, which `BoundingBox::init@00543e50` writes as
+  `√Σ(w/2)²`. It then turns the corners. `init` appends them once (`box_verts`): `x`, `y` and `z` each in `{−½, +½}`
+  times the widths, `z` fastest, so corner `i` is `(i>>2&1, i>>1&1, i&1)`. It then adds twelve faces (`box_faces`):
+  `0 1 3`, `0 3 2`, `4 5 1`, `4 1 0`, `6 7 5`, `6 5 4`, `2 3 7`, `2 7 6`, `3 1 5`, `3 5 7`, `0 2 6`, `0 6 4`.
+  `Transform::rotate_z(-(int)angle)` builds a quaternion through `Quat<float>::set@00420c70` (`w = cos(a/2)`
+  at `+0xc`, listing `420cb6`–`420cfc`). `set` brings a negative `a` to `359 − (−a mod 360)` (listing
+  `420c7e`–`420c8f`). That is one short of the circle: −90 becomes 269. The decompile's expanded vertex transform
+  takes `(x, y)` to `(x cos a + y sin a, −x sin a + y cos a)`. Each corner, offset by the centre, is projected
+  with `to_screen_matrix` unrounded. The pick pixel is solved in each face as `s·e1 + t·e2`. It is a hit when
+  `s ≥ 0`, `t ≥ 0` and `s + t ≤ 1`, and the hit returns the centre distance, never halved.
+- **The trailing pair** is `BoundingSphere::distance@00545630`'s `(param_8, param_9)`: inside `radius × param_8`,
+  the distance times `param_9`. `left_click` passes `0.5, 0.5` for a unit and `0.0, 0.0` for a herd. A wall, a
+  good and an item pass `0.0, 0.0` (`WallOut` listing `63dc08`–`63dc18`). So only a player unit's sphere is halved.
+- **A building.** `WallOut::distance_to_bounding_volume@0063dab0` scores the point `(+0x10, +0x14, +0xc)` at angle
+  0. It returns a miss (100000.0, `63dae9` and `63dc33`) when the building is off screen or its piece has no
+  packet. While the building is not active, or `is_force_construction`, it uses
+  `GraphicPieces::get_construct_gpiece@00907840`'s piece. The `<BUILD>`s carry boxes only: 909 pieces carry
+  1,828 of them and none carries a sphere (`BUILD_VOLUMES`). The construction entries declare no volumes.
+  `GraphicPieces::init_construct_data@008ee2e0` gives each one a synthesised box instead. It sits 25.0 over the
+  point (`8ee9ca`) and is 50.0 high (`0xb6967c`). Slot `i` is `(i+1) × 192.0` on both sides (`0xb696c4`), except
+  slot 8 (960 × 1728), slot 9 (768 × 768) and slot 10 (576 × 1152), read from the PE (listing `8ee507`–`8ee57c`).
+- **A good.** `GoodOut::distance_to_bounding_volume@0066dcf0` returns a miss for a herd type. Otherwise it scores
+  the good's point at angle 270 against piece `first_good_piece + type`. `effects_graphics.xml`'s `<GOOD>`s each
+  declare one sphere of radius 120, and Knowledge declares none. **An item**
+  (`ItemOut::distance_to_bounding_volume@006773e0`) does the same at angle 270, with its height read from the
+  terrain (`TerrainOut::find_data_z`).
+- **The walk** (`Console::left_click@007c3bc0`). First the render tree: a unit (vslot `+0x1c` zero) through
+  `UnitOut` with `0.5, 0.5`, and a building through `WallOut`. Then the unit list. Both keep the least score
+  below the miss. The goods come next, then the herds (slot 8, `0.0, 0.0`, only units with a herd record), then
+  the items, each against the same best. These run only when no ctrl, alt or shift is held and the selection group
+  is empty, which a plain click has just made it. A good of type 5 is skipped once the best is an object of type
+  `0x1a5` or `0x1a6`.
+
+### 62.2 The tests, and their red
+
+- `rondata::artdata::tests::a_building_pieces_bounding_volumes_are_read`: the age-0 Default village's first box as
+  written, and the counts `BUILD_VOLUMES` `(909, 0, 1828)`, red first on a zero pin.
+- `client::input::tests::a_press_picks_a_building_by_its_box`: a building whose piece has one box, 90 × 90 × 360
+  world units. It runs at zooms ½, 1 and 2, and each arm also presses with no volumes, which is the anchor pick
+  this item replaces. A press on the box's upper part (300 units up, 29, 58 and 116 px over the anchor) takes the
+  building; the anchor pick missed it. Zoomed out (½ and 1), a press 20 px beside the anchor lies outside the box
+  and takes nothing; the anchor pick took it. Zoomed in, the box is ±28 px wide and that press is inside, which
+  went red on the test's own geometry first. Unfinished, the same building takes construction slot 0's box: the
+  upper press misses it, and a press on the anchor takes it. The test also pins `box_turn` at 0, 90, 180, 270 and
+  −90: 0, 269, 179, 89, 90.
+
+### 62.3 What is built, and ours
+
+- `artdata::build_volumes` reads every building piece's `<BUILD>` volumes. `World::build_volumes` holds them and
+  the window copies them to `Input::build_volumes`. On every press, the window gives `Input::set_buildings` each
+  building's `BuildKey` from `World::placed_buildings`: its piece while active, its foundation slot while not.
+- `View::project` projects without rounding. `box_score`, `box_turn`, `construction_box`, `packet_score`,
+  `figure_score` (now with boxes, at the facing + 180) and `building_score` follow §62.1.
+- `press_select` compares the slot's scored units and keyed buildings in one score. The 213 box-only unit entries
+  are now scored.
+
+**Ours, not the original's:**
+
+- A building whose piece declares no volume, and an unfinished farm (no foundation slot), keep the anchor pick.
+  By the reading the original returns a miss for both. An object that declares no volume loses to any scored one.
+- Goods, herds and items are not candidates. The client has no selection for a resource, so this is a missing
+  path, not a scorer.
+- `is_force_construction` and `WallOut`'s `is_on_screen` are not read. As before, only the issuing slot's objects
+  are candidates. A tie goes to the lower object id.
+- The corners are turned with `f64` trigonometry, not the original's half-degree tables.
+
+### 62.4 Confidence, and what is not established
+
+This rests on one reading, not a blind second. The listing settled the sight's normalisation, the packet's
+arguments, the trailing pair, the angle's normalisation and the construction box. The PE settled the box's
+constants. No diff backs the pick, and F05 stays **Divergent**: goods, herds, items and the other slots' objects
+are not candidates, and no capture or packet holds the original's pick.
+
+Not established:
+
+- that `WallOut`'s `+0xc` is the building's `z` (`SubObjectData::z_internal` assumed);
+- whether a `<BUILD>` with no `<BOUNDINGVOLUMES>` gets an empty packet or none (a miss either way, by the reading);
+- that an unfinished building really cannot be clicked except within its construction box, which a capture could
+  show in a minute.
 
 ## 63. The build keys: the page's entries and `get_key_type`'s building arm (item 5351, `docs/PLAY.md` P21)
 
@@ -6934,3 +7028,17 @@ with the page open K is the Barracks and never the Barracks' cycle.
 - **Not established**: whether the original leaves the page open after a key arms a placement. Ours leaves it, as
   a page button's press does. 387 and 392.
 - **Not played**: no capture presses a build key.
+
+## 64. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 65. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.

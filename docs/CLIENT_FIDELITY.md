@@ -34,7 +34,7 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F02 | Right map click versus drag, default threshold | Verified | §3, 108 releases |
 | F03 | Continuous key and edge scroll composition | Verified | §3, 480 final positions at fixed speed |
 | F04 | Loading custom mouse thresholds | Missing | `input::Stroke` uses defaults. Vary one profile field at a time |
-| F05 | Which object a click picks | Divergent | CLIENT_INPUT §60. Units with a sphere use the original's bounding-sphere score, built from a reading and held by two tests at two zooms. Boxes, buildings and resources keep `input::PICK_RADIUS`. Score the boxes and `WallOut`, then compare a pick on the unmodified game |
+| F05 | Which object a click picks | Divergent | CLIENT_INPUT §60, §62. Units and buildings are scored by the original's bounding spheres and boxes in one world-unit comparison, an unfinished building by its construction box. This is built from a reading and held by three tests. Goods, herds, items and other slots' objects are not candidates, and objects that declare no volume keep `input::PICK_RADIUS`. Add the resource candidates, then compare a pick on the unmodified game |
 | F06 | Which units a box includes | Divergent | CLIENT_INPUT §7, projected anchors versus figure centres. Try a tall unit crossing one side |
 | F07 | One-pixel placement with a building armed | Provisional | CLIENT_INPUT §§30.3, 38.2. Order bytes agree, original gestures absent from recordings |
 | F08 | Repeated Shift placement and right cancellation | Unverified | Check suppression time and target preference separately on the unmodified game |

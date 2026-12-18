@@ -1467,6 +1467,44 @@ fn volumes(u: roxmltree::Node) -> Vec<Volume> {
     spheres.chain(boxes).collect()
 }
 
+/// **Each building piece's `<BOUNDINGVOLUMES>`** (item 5349,
+/// `docs/CLIENT_INPUT.md` §62): what `WallOut::distance_to_bounding_volume
+/// @0063dab0` scores a finished building against, as
+/// `GraphicPieces::init_build_data@008f2f20` hands the piece's `<BUILD>` to
+/// `init_bounding_volumes@00904380`. Every piece of the building range
+/// whose [`build_piece_name`] names a `<BUILD>` that declares one; the
+/// install's `<BUILD>`s declare boxes and no sphere.
+pub fn build_volumes(install: &Install) -> BTreeMap<i32, Vec<Volume>> {
+    let mut out = BTreeMap::new();
+    let bpath = install.data("building_graphics.xml");
+    let Ok(btext) = crate::read(&bpath) else {
+        return out;
+    };
+    let Ok(bdoc) = crate::parse(&bpath, &btext) else {
+        return out;
+    };
+    let Ok(rules) = install.buildings() else {
+        return out;
+    };
+    let graphs: Vec<String> = rules
+        .records
+        .iter()
+        .map(|r| r.text("GRAPH").unwrap_or_default().to_string())
+        .collect();
+    let builds: BTreeMap<String, Vec<Volume>> = bdoc
+        .descendants()
+        .filter(|n| n.has_tag_name("BUILD"))
+        .filter_map(|n| Some((n.attribute("name")?.trim().to_ascii_uppercase(), volumes(n))))
+        .filter(|(_, v)| !v.is_empty())
+        .collect();
+    for piece in FIRST_BUILD_PIECE..FIRST_BUILD_PIECE + BUILD_PIECES_PER_AGE * 8 {
+        if let Some(v) = build_piece_name(piece, &graphs).and_then(|(_, n)| builds.get(&n)) {
+            out.insert(piece, v.clone());
+        }
+    }
+    out
+}
+
 /// `effects_graphics.xml`'s `<SHADOWS>`: each `<SHADOW>`'s `name` and
 /// `file`, in the file's order (item 4182) — the list `init_unit_data`
 /// matches a `shadowtype` against (`shadow_names`).
@@ -3441,6 +3479,36 @@ mod tests {
     /// [`a_unit_entrys_bounding_volumes_are_read`]'s counts: entries with a
     /// sphere, with a box, with both, with none, and all.
     const UNIT_VOLUMES: (usize, usize, usize, usize, usize) = (767, 213, 0, 461, 1441);
+
+    /// Item 5349 (`docs/CLIENT_INPUT.md` §62): the building pieces'
+    /// volumes, by piece. The age-0 Default village's piece carries its
+    /// `<BUILD>`'s three boxes in the file's order.
+    #[test]
+    fn a_building_pieces_bounding_volumes_are_read() {
+        let Some(inst) = crate::testenv::install() else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        let v = build_volumes(&inst);
+        let village = FIRST_BUILD_PIECE;
+        assert_eq!(
+            v.get(&village).map(|v| v[0]),
+            Some(Volume::Box {
+                at: [-21, -39, 49],
+                width: [274, 309, 97]
+            })
+        );
+        let spheres = v
+            .values()
+            .filter(|v| v.iter().any(|v| matches!(v, Volume::Sphere { .. })))
+            .count();
+        let boxes: usize = v.values().map(Vec::len).sum();
+        assert_eq!((v.len(), spheres, boxes), BUILD_VOLUMES);
+    }
+
+    /// [`a_building_pieces_bounding_volumes_are_read`]'s counts: pieces
+    /// that carry a volume, of them those with a sphere, and their volumes.
+    const BUILD_VOLUMES: (usize, usize, usize) = (909, 0, 1828);
 
     #[test]
     fn a_unit_piece_binds_by_graph_whatever_its_case() {
