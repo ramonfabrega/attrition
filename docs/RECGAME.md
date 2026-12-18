@@ -15741,12 +15741,84 @@ too. No line has parted on it. Whether `GroupState::copied`'s
 checked. A copy writes no link, so an unlinked record would stay
 unlinked. Row 57's next parting is units on 20,382.
 
-## 181. Reserved for the next item on the parity track
+## 181. Row 57 of the thirty-first from 20,382: a push's group plans in army mode on the record's own `+0x8` (item 5339)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The unit.** Who 6's `6/89` is TypeIndex 97 (`EFIRELANCES`), land, uid
+1605, the captain of a squad of three (`6/89`, `6/208`, `6/234`). On
+20,381 all three ride the Transport `6/69` (type 321), `inside_up` 69. On
+20,382 they stand ashore at (33912, 15576), (34008, 15432) and (34104,
+15624), in group 402, each with the boat's `MOVETOORDER` to (36360, 22920)
+plus its own offset.
+
+**The value diff** (`print_ranges … run2526/map-18 20378 20382 --rec
+units:89 --all`, and `--rec units:-1` on 20,381..20,382). Both sides agree
+on everything except `6/89`'s path on 20,382. That includes the order, its
+`dest` (34056, 16776), the boat's path through 20,381, and `6/208`'s and
+`6/234`'s paths. In the original, `path.length` is 26 (`size` 50) and the
+coarse leg runs west of the shore: (34824, 22920), (34056, 22920), (33288,
+23688) … (31752, 22152) … (33288, 17544), then (34056, 16776). In ours,
+`path.length` is 20 (`size` 40) and the leg runs north-east: (36360,
+21384), (35592, 20616) … (34824, 17544), then (34056, 16776). The fine
+tail into (34056, 16776) agrees. The original's `6/208` path is ours'
+`6/89` path shifted by `6/208`'s offset.
+
+**Who acted, and how.** Ours: a probe behind `RON_PROBE_5339`
+(`7ee035feb`..`2786f9e57`, reverted whole as four commits ending
+`18670d16e`) puts `6/89`'s world-cell search inside the boat's own tick.
+The chain is `do_move` → `set_location_with` → `eject_riders` →
+`group_finish_insert` → `group_action_move_near` → `group_plan_path` →
+`find_wpath`, with `6/89` as the leader. The three searches run in the
+order 89, 208, 234, all with `army` mode off. **Forcing `army` on for
+`6/89`'s search alone reproduces the original's 26 steps node for node,
+and the units sum agrees on 20,382** (`ours 563875674 theirs 563875674
+agree`). `6/208` and `6/234` are unchanged by it.
+
+Which `army` source applies. The mode block in `find_wpath@00688fc0`
+(`68969e`..`68971b`) sets it for an AI unit that is not a worker or
+attacking and stands on a cell without `0x100` (HALFLAND). All three
+stand in world cell (44, 20), which is HALFLAND. Its `is_attacking` is
+asked of the unit, since `is_worker@0046fa10` leaves `ecx` alone. The
+other writer is `Group::action_move_near@00704990`. At `706178`..`70619f`
+it pushes the leader (`[ebp+0x1c]`, `find_leader`'s answer) and sets
+`0xe85eb0` (`pathfinder +0x70`) to 1 around the call when the group
+record's `+0x8` is `>= 0`. `PathFinder::init` and `find_wpath`'s tail
+zero it; no other function writes it. Group record 402 is who 6's pool
+index 18. On 20,380 and 20,381 both sides print it empty (`num` 0) with
+`army` 14, the number §180's takeover left there. Ours' pushed seat for
+the landing (`Pushed` 419) sits on index 18 with `names` `Some(14)`. No
+army stands on it, so ours' `slot_keeps_army_link` answered no.
+
+**The rule.** `Sim::slot_keeps_army_link` was built for golden chapter
+ninety-four (`docs/GOLDEN.md` §119). It asked for a valid army whose group
+sits on the slot and whose `num_units` is non-zero. That was a stand-in
+from before the groups line printed `+0x8`, and §119 called its second
+clause an assumption. It now asks the record's own field,
+`Sim::pool_record_army`: the `army` number the groups line prints, lifted
+out of `group_slot_fields` so the line and the rule read one source.
+Chapters ninety-four and sixty-two both stay whole on it.
+
+**The build** (`crates/sim/src/checksum/groups.rs`, `pool_record_army`;
+`crates/sim/src/groups/group/pool.rs`, `slot_keeps_army_link`). The test
+`a_push_onto_a_record_that_keeps_its_army_plans_as_the_army` holds it.
+Run through `tools/mutate.py` with the old clause restored, it was the one
+failure of 84 in `ai::army::tests::` (exit 101).
+
+**The score.** Row 57's units go 23,759 → 24,001, and **row 57 reads
+whole**: all twelve lines agree on every state, with no first parting. The
+pin is `THIRTY_FIRST_SCORES[2].moved`.
+
+**Coverage.** *Diff-backed*: `6/89`'s army-mode path on 20,382, by row
+57's units line; the record's `army` 14, by its groups line; and chapters
+ninety-four and sixty-two on the record's field, by their widenings.
+*Listing-backed*: the `706178`..`70619f` test and push, and the
+`68969e`..`68971b` block. *One reading*: that `+0x70` has no other writer,
+checked by grepping the export for `_112_4_` and `e85eb0`.
+
+**What is not established.** That the record's field, rather than the
+army's recount, is what parted chapter sixty-two from chapter
+ninety-four: both read the same under either rule. What a building
+group's push does with a kept `+0x8`: no game has placed one before a
+search.
 
 ## 182. A blow on a city building spills onto its repairers before the capture
 

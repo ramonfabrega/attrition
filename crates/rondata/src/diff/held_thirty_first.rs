@@ -1503,12 +1503,16 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // Who 6's Corvette `6/68` is pushed onto record 402 (army 14's, its
         // `[130]` dead) on 19683; theirs prints `army` 14, ours −1. Groups
         // 23232 -> 24001 (whole); the first parting 19684 -> 20382 (units).
+        // Item 5339 (`docs/RECGAME.md` §181): `action_move_near` asks the
+        // record's own `+0x8` for the pathfinder's `army` mode. Who 6's Fire
+        // Lancer `6/89` lands on 20381 and its squad's push takes record 402,
+        // still naming army 14 with no army on it; theirs plans in army mode
+        // (`path.length` 26, first step (34824, 22920)), ours did not (20,
+        // (36360, 21384)). Units 23759 -> 24001: row 57 whole.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23759, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[("units", (20382, Some(2213676018), 563875674))],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

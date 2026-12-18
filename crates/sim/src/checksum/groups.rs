@@ -187,6 +187,34 @@ impl Sim {
         Some((st, units, builds))
     }
 
+    /// **`who`'s pool slot `s`'s `army` (`GroupData +0x8`)**, as the record
+    /// holds it: `Army::add_group@006f8c00` writes the army's number,
+    /// `Group::clear` −1, and `copy_group@006fa690` leaves it — so a push
+    /// onto a slot reads the number its last occupant left (item 5339,
+    /// `docs/RECGAME.md` §181). An unlinked holder's record names the army
+    /// it was taken from until a claim writes the holder's (item 5157). A
+    /// pushed seat no army holds reads the number its record kept
+    /// (`Army::init` took the army over, item 5229).
+    pub(crate) fn pool_record_army(&self, who: Player, s: u8) -> i64 {
+        let w = who as usize;
+        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
+        let pushed = self
+            .orders
+            .pushed
+            .iter()
+            .find(|p| p.who == who && p.state.pool == Some(s));
+        army.map_or_else(
+            || pushed.and_then(|p| p.state.names).map_or(-1, i64::from),
+            |a| {
+                if a.group.unlinked {
+                    a.group.names.map_or(-1, i64::from)
+                } else {
+                    i64::from(a.army)
+                }
+            },
+        )
+    }
+
     /// The image of slot `id` from its record ([`Sim::group_slot_record`]).
     fn group_slot_fields(
         &self,
@@ -198,29 +226,8 @@ impl Sim {
         let who = (id / SLOTS_PER_PLAYER) as Player;
         let s = (id % SLOTS_PER_PLAYER) as u8;
         let w = who as usize;
-        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
-        let pushed = self
-            .orders
-            .pushed
-            .iter()
-            .find(|p| p.who == who && p.state.pool == Some(s));
         let num = units.len() + builds.len();
-        // `army` (`+0x8`): `Army::add_group@006f8c00` writes the army's
-        // number; `Group::clear` −1, and `copy_group` leaves it.
-        // An unlinked holder's record names the army it was taken from
-        // until a claim writes the holder's (item 5157).
-        // A pushed seat no army holds prints the number its record kept
-        // (`Army::init` took the army over, item 5229).
-        let army_no = army.map_or_else(
-            || pushed.and_then(|p| p.state.names).map_or(-1, i64::from),
-            |a| {
-                if a.group.unlinked {
-                    a.group.names.map_or(-1, i64::from)
-                } else {
-                    i64::from(a.army)
-                }
-            },
-        );
+        let army_no = self.pool_record_army(who, s);
         // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and any
         // `Group::add` onto an empty record the owner — so a cleared record
         // reads 0 until a member joins it, and a prune that empties it after
