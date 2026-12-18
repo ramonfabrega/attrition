@@ -1653,15 +1653,6 @@ impl Sim {
             ..Modes::default()
         };
         if probe {
-            let c = self.units[u].pos.cell();
-            let mut v = Vec::new();
-            for dy in -1..=1 {
-                for dx in -1..=1 {
-                    let cc = crate::world::Cell { x: c.x + dx, y: c.y + dy };
-                    v.push((cc.x, cc.y, self.world.cell_data(cc).flags & crate::world::cell::HALFLAND != 0));
-                }
-            }
-            eprintln!("P5339 cells {:?}", v);
             eprintln!(
                 "P5339 f{} 6/{} pos {:?} modes scouting {} army {} worker {} no_danger {} flip {} in {:?}",
                 self.frame, self.units[u].index, self.units[u].pos, scouting, army, worker, modes.no_danger, flip, self.units[u].path
