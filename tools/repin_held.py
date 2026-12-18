@@ -46,7 +46,8 @@ twenty-eighth's, residue 16 on the Huge map, in `held_twenty_eighth.rs` (item
 5256); the twenty-ninth's, residue 1 on the Huge map, in `held_twenty_ninth.rs`
 (item 5272); the thirtieth's, residue 11 on the Huge map, in `held_thirtieth.rs`
 (item 5288); the thirty-first's, residue 17 on the Huge map, in
-`held_thirty_first.rs` (item 5300). Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
+`held_thirty_first.rs` (item 5300); the thirty-second's, the lister's eight on
+the Huge map, in `held_thirty_second.rs` (item 5350). Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
 ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
 holds both.
 """
@@ -80,10 +81,13 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'TWENTY_EIGHTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_eighth.rs',
          'TWENTY_NINTH_SCORES': ROOT / 'crates/rondata/src/diff/held_twenty_ninth.rs',
          'THIRTIETH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirtieth.rs',
-         'THIRTY_FIRST_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_first.rs'}
-# A battery that plays a residue again at another map size, by its const:
-# the residue and the runs its takes are (item 5126: the nineteenth, residue 0
-# on the Huge map, run2258 + k). Its rows are found by run, the rest by residue.
+         'THIRTY_FIRST_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_first.rs',
+         'THIRTY_SECOND_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_second.rs'}
+# A battery that plays rows again at another map size, by its const: the rows
+# it declares and the runs its takes are (item 5126: the nineteenth, residue 0
+# on the Huge map, run2258 + k). Its rows are found by row and run, the rest by
+# residue. Keyed by the row set since item 5350: the thirty-second's eight are
+# the lister's, no residue.
 # The twentieth (item 5145): residue 10 on the Huge map, run2347 + k; the
 # twenty-first (item 5178): residue 5 on the Huge map, run2366 + k; the
 # twenty-second (item 5198): residue 15 on the Huge map, run2394 + k; the
@@ -96,22 +100,31 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # run2481 (item 5273); the twenty-ninth (item 5272): residue 1 on the Huge
 # map, run2482 + k; the thirtieth (item 5288): residue 11 on the Huge map,
 # run2493 + k; the thirty-first (item 5300): residue 17 on the Huge map,
-# run2509 + k.
-REPLAYED = {'NINETEENTH_SCORES': (0, range(2258, 2266)),
-            'TWENTIETH_SCORES': (10, [*range(2347, 2355), 2377]),
-            'TWENTY_FIRST_SCORES': (5, range(2366, 2374)),
-            'TWENTY_SECOND_SCORES': (15, range(2394, 2402)),
-            'TWENTY_THIRD_SCORES': (3, range(2405, 2413)),
-            'TWENTY_FOURTH_SCORES': (13, range(2424, 2432)),
-            'TWENTY_FIFTH_SCORES': (8, range(2435, 2443)),
-            'TWENTY_SIXTH_SCORES': (18, range(2447, 2455)),
-            'TWENTY_SEVENTH_SCORES': (6, range(2457, 2465)),
-            'TWENTY_EIGHTH_SCORES': (16, [*range(2472, 2480), 2481]),
-            'TWENTY_NINTH_SCORES': (1, range(2482, 2490)),
-            'THIRTIETH_SCORES': (11, range(2493, 2501)),
-            'THIRTY_FIRST_SCORES': (17, range(2509, 2517))}
+# run2509 + k; the thirty-second (item 5350): the lister's eight on the Huge
+# map, run2527 + k.
+
+
+def residue_rows(residue):
+    """A residue battery's eight rows: `residue + 20 k`."""
+    return tuple(residue + 20 * k for k in range(8))
+
+
+REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
+            'TWENTIETH_SCORES': (residue_rows(10), [*range(2347, 2355), 2377]),
+            'TWENTY_FIRST_SCORES': (residue_rows(5), range(2366, 2374)),
+            'TWENTY_SECOND_SCORES': (residue_rows(15), range(2394, 2402)),
+            'TWENTY_THIRD_SCORES': (residue_rows(3), range(2405, 2413)),
+            'TWENTY_FOURTH_SCORES': (residue_rows(13), range(2424, 2432)),
+            'TWENTY_FIFTH_SCORES': (residue_rows(8), range(2435, 2443)),
+            'TWENTY_SIXTH_SCORES': (residue_rows(18), range(2447, 2455)),
+            'TWENTY_SEVENTH_SCORES': (residue_rows(6), range(2457, 2465)),
+            'TWENTY_EIGHTH_SCORES': (residue_rows(16), [*range(2472, 2480), 2481]),
+            'TWENTY_NINTH_SCORES': (residue_rows(1), range(2482, 2490)),
+            'THIRTIETH_SCORES': (residue_rows(11), range(2493, 2501)),
+            'THIRTY_FIRST_SCORES': (residue_rows(17), range(2509, 2517)),
+            'THIRTY_SECOND_SCORES': ((14, 19, 24, 27, 114, 142, 159, 160), range(2527, 2535))}
 # The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'THIRTY_FIRST_SCORES'
+NEWEST = 'THIRTY_SECOND_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
@@ -128,8 +141,8 @@ ENTRY = re.compile(r'^    (?:Some\(' + QUAL + r'FirstScore \{|None,(?: //.*)?)$'
 def battery_of(row, run=None):
     """The table that holds `row` played as `run`: a [`REPLAYED`] battery's when
     the run is one of its takes, else the residue's."""
-    for const, (residue, runs) in REPLAYED.items():
-        if row % 20 == residue and run is not None and str(run).isdigit() and int(run) in runs:
+    for const, (rows, runs) in REPLAYED.items():
+        if row in rows and run is not None and str(run).isdigit() and int(run) in runs:
             return const
     return BATTERIES.get(row % 20)
 
@@ -160,7 +173,10 @@ def entry_span(text, row, const=None):
         raise ValueError(f'row {row}: no `{const}` table')
     close = text.index('\n];', head.end())
     starts = [m.start() for m in ENTRY.finditer(text, head.end(), close)]
-    k = row // 20
+    # The row's place in its table: in a `REPLAYED` battery's row set (the
+    # thirty-second's are no residue, item 5350), else `row // 20`.
+    rows = REPLAYED.get(const, (residue_rows(row % 20), None))[0]
+    k = rows.index(row) if row in rows else row // 20
     if k >= len(starts):
         raise ValueError(f'row {row}: `{const}` holds {len(starts)} entries, none at {k}')
     # The entry's comment stands between the entry before it and its own head.

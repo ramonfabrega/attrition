@@ -25,7 +25,8 @@
 //! entry's key).
 
 use crate::input::{
-    DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+    DELETE, KEYMAP_DEFAULTS, PAGE_KEYS, PAGE_OPENERS, TRAIN_KEY_TYPES, TRAIN_KEYS,
+    TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -42,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (144, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (173, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -57,6 +58,16 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// researches' (item 5347, §61). The window walks them in enum order
 /// ([`crate::input::typed_rows`]), so they live beside their tables.
 pub use crate::input::{TRAIN_ENTRIES, TYPED_RESEARCH_ENTRIES, TYPED_TRAIN_ENTRIES};
+
+/// The entries [`PAGE_KEYS`](crate::input::PAGE_KEYS) answers, in its order: `KEYMAP_OPTION_BUILD_*`
+/// 194 to 217 (208's neighbour 209 is unbound) and `_NEXT`, `_BACK`.
+pub const PAGE_KEY_ENTRIES: [usize; 25] = [
+    194, 195, 196, 197, 198, 199, 200, 201, 202, 203, 204, 205, 206, 207, 208, 210, 211, 212, 213,
+    214, 215, 216, 217, 218, 219,
+];
+
+/// The entries [`PAGE_OPENERS`](crate::input::PAGE_OPENERS) answers, in its order.
+pub const PAGE_OPENER_ENTRIES: [usize; 4] = [388, 389, 390, 391];
 
 /// `OPTION_RESEARCH`, the option every [`TYPED_RESEARCH_ENTRIES`] entry runs.
 pub const OPTION_RESEARCH: i16 = 48;
@@ -96,9 +107,11 @@ pub const CTRL: i32 = 0x2_0000;
 /// among them) and hands every other to `Options::exec` through
 /// `LeaderData::get_key_type`. Options 47, 48 and 50 share one arm of
 /// `Options::exec@007188c0`, `GroupOut::issue_queue_up`.
-/// Since item 5347 (§61) no `OPTION_RESEARCH` entry is among them.
+/// Since item 5347 (§61) no `OPTION_RESEARCH` entry is among them, and
+/// since item 5351 (§63) of `OPTION_BUILD` and `_BUILD_MILITARY` only
+/// 387, B on a citizen, which is ours ([`OURS`]); and no `_BUILD_WONDER`.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 114), (0, 15), (4, 13), (1, 11), (17, 6)], 259);
+    ([(-1, 114), (4, 13), (17, 6), (19, 6), (57, 4)], 230);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -142,13 +155,14 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`.
 pub const OURS: [i32; 7] = [0x42, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
 
-/// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital, and
-/// [`DELETE`] the Delete key's `0x2e`.
+/// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital,
+/// [`DELETE`] the Delete key's `0x2e`, and `[` `VK_OEM_4`, `0xdb` (the
+/// Senate's, item 5351).
 pub fn virtual_key(key: char, shift: bool) -> i32 {
-    let vk = if key == DELETE {
-        0x2e
-    } else {
-        key.to_ascii_uppercase() as i32
+    let vk = match key {
+        DELETE => 0x2e,
+        '[' => 0xdb,
+        _ => key.to_ascii_uppercase() as i32,
     };
     vk | if shift { SHIFT } else { 0 }
 }
@@ -220,6 +234,22 @@ pub fn default_tables(install: &std::path::Path) -> Result<Tables, String> {
     let mut map: Vec<(i32, i32)> = keys.into_iter().zip(types).collect();
     resolve_dependents(&mut map, dependent);
     Ok((map, options))
+}
+
+/// **Each entry's mode**, `KeyMap::default_modes`: the panel's
+/// `Options::mode` `KeyMap::lookup@007d4780` walks it under first (0
+/// `STANDARD_OPTIONS`, 1 `BUILD_OPTIONS`, the citizen's build page), read
+/// from the install's linker map and executable as [`default_tables`]'.
+pub fn default_modes(install: &std::path::Path) -> Result<Vec<i32>, String> {
+    let map_path = install.join("sbl/rise_z.map");
+    let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
+    let map = String::from_utf8_lossy(&bytes);
+    let va =
+        map_address(&map, "?default_modes@KeyMap@@2PAHA").ok_or("default_modes not in the map")?;
+    let exe = install.join("riseofnations.exe");
+    let pe = rondata::pe::Pe::open(&exe.to_string_lossy()).ok_or("riseofnations.exe: not a PE")?;
+    pe.i32s(va, ENTRIES)
+        .ok_or_else(|| "default_modes: out of the image".into())
 }
 
 /// **The unanswered bound entries, grouped by option**: each bound entry
@@ -347,6 +377,20 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(TYPED_RESEARCH_ENTRIES.iter().zip(TYPED_RESEARCHES).map(
             |(&e, (key, ctrl, _, _))| (e, virtual_key(key, false) | if ctrl { CTRL } else { 0 }),
         ))
+        .chain(
+            PAGE_KEY_ENTRIES
+                .iter()
+                .zip(PAGE_KEYS)
+                .map(|(&e, (key, shift, _, _))| (e, virtual_key(key, shift))),
+        )
+        .chain(
+            PAGE_OPENER_ENTRIES
+                .iter()
+                .zip(PAGE_OPENERS)
+                .map(|(&e, (key, shift, ctrl, _))| {
+                    (e, virtual_key(key, shift) | if ctrl { CTRL } else { 0 })
+                }),
+        )
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
@@ -430,6 +474,42 @@ mod tests {
                 "entry {entry}'s option and param"
             );
         }
+        // The build page's entries (item 5351): mode 1, for any
+        // selection, the option and param the window arms or turns; the
+        // openers: mode 0, a citizen's (50), no type. No earlier entry on
+        // an opener's key is one a citizen's selection passes: another
+        // mode's, or a kind that is neither −1, −3 nor 50.
+        let modes = default_modes(&install()).expect("default_modes reads");
+        for (&entry, (_, _, option, param)) in PAGE_KEY_ENTRIES.iter().zip(PAGE_KEYS) {
+            assert_eq!(
+                (map[entry].1, modes[entry]),
+                (-1, 1),
+                "entry {entry}'s kind and mode"
+            );
+            assert_eq!(
+                options[entry],
+                (option as i16, param as i16),
+                "entry {entry}'s option and param"
+            );
+        }
+        for (&entry, (.., option)) in PAGE_OPENER_ENTRIES.iter().zip(PAGE_OPENERS) {
+            assert_eq!(
+                (map[entry].1, modes[entry]),
+                (50, 0),
+                "entry {entry}'s kind and mode"
+            );
+            assert_eq!(
+                options[entry],
+                (option as i16, -1),
+                "entry {entry}'s option"
+            );
+            for e in 0..entry {
+                assert!(
+                    map[e].0 != map[entry].0 || modes[e] != 0 || ![-1, -3, 50].contains(&map[e].1),
+                    "entry {e} comes before opener {entry} for a citizen"
+                );
+            }
+        }
         // A cycle's entry is for any selection, and its option and type
         // are the ones the window runs on its key.
         for (entry, _, (option, ty)) in cycle_answered() {
@@ -486,11 +566,13 @@ mod tests {
         }
         // A key ours in one selection may be the original's in another (a
         // city's A gathers, a building's a trains); never on an entry the
-        // original binds for every selection.
+        // original binds for every selection in the standard panel. F and
+        // B are ours with the page shut, and the page's (mode 1) open
+        // (item 5351).
         for vk in OURS {
             for &(entry, _) in answered().iter().filter(|&&(_, k)| k == vk) {
-                assert_ne!(
-                    map[entry].1, -1,
+                assert!(
+                    map[entry].1 != -1 || modes[entry] != 0,
                     "{vk:#x} is ours and claimed as the original's entry {entry} for any selection"
                 );
             }
