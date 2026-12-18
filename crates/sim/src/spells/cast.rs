@@ -1766,7 +1766,7 @@ impl Sim {
     /// qualifies as [`Sim::near_marching_hero`] lists, `-1` for none.
     fn find_marching_hero(&self, u: usize) -> i32 {
         let (who, at) = (self.units[u].owner, self.units[u].pos);
-        self.find_hero_unit(|h| {
+        self.find_hero_unit_of(who, |h| {
             let x = &self.units[h];
             x.owner == who
                 && x.alive()
@@ -1823,7 +1823,7 @@ impl Sim {
             return true;
         }
         let (who, at) = (unit.owner, unit.pos);
-        self.any_hero_unit(|h| {
+        self.any_hero_unit_of(who, |h| {
             let x = &self.units[h];
             x.owner == who
                 && x.type_index == ty

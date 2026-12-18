@@ -28,6 +28,9 @@ use crate::Sim;
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct UnitIndex {
     pub(crate) indices: Vec<usize>,
+    /// The hero index's `indices` sorted out by owner, each list ascending
+    /// ([`Sim::find_hero_unit_of`]); the wonder index leaves it empty.
+    pub(crate) by_owner: Vec<Vec<usize>>,
     pub(crate) tracked_len: usize,
     pub(crate) ready: bool,
     pub(crate) fouche_present: bool,
@@ -298,6 +301,9 @@ impl Sim {
         }
         if self.roster.hero_index.ready {
             self.roster.hero_index.indices.retain(|&h| h != u);
+            if let Some(mine) = self.roster.hero_index.by_owner.get_mut(who) {
+                mine.retain(|&h| h != u);
+            }
         }
         if let Some(slot) = self.units[u].special.take()
             && let Some(list) = self.roster.specials.get_mut(who)
@@ -315,6 +321,9 @@ impl Sim {
     /// unchanged vector length cannot leave the index stale.
     pub(crate) fn sync_hero_index(&mut self) {
         self.roster.hero_index.indices.clear();
+        for mine in &mut self.roster.hero_index.by_owner {
+            mine.clear();
+        }
         let mut fouche_present = false;
         for u in 0..self.units.len() {
             if self.units[u].type_index == crate::ai::ai_sites::FOUCHE {
@@ -322,6 +331,12 @@ impl Sim {
             }
             if self.units[u].alive() && self.is_hero_unit(u) {
                 self.roster.hero_index.indices.push(u);
+                let who = self.units[u].owner as usize;
+                let by_owner = &mut self.roster.hero_index.by_owner;
+                if by_owner.len() <= who {
+                    by_owner.resize_with(who + 1, Vec::new);
+                }
+                by_owner[who].push(u);
             }
         }
         self.roster.hero_index.tracked_len = self.units.len();
@@ -343,6 +358,14 @@ impl Sim {
             && let Err(pos) = self.roster.hero_index.indices.binary_search(&u)
         {
             self.roster.hero_index.indices.insert(pos, u);
+            let who = self.units[u].owner as usize;
+            let by_owner = &mut self.roster.hero_index.by_owner;
+            if by_owner.len() <= who {
+                by_owner.resize_with(who + 1, Vec::new);
+            }
+            if let Err(pos) = by_owner[who].binary_search(&u) {
+                by_owner[who].insert(pos, u);
+            }
         }
         self.roster.hero_index.tracked_len = self.units.len();
     }
@@ -498,25 +521,44 @@ impl Sim {
         self.roster.object_slots.buildings_len = self.buildings.len();
     }
 
-    /// Find the first unit index (in ascending slot order) satisfying `pred`,
-    /// scanning only the live hero index when active and synchronized.
+    /// **The first of `who`'s live heroes, in slot order, that satisfies
+    /// `pred`**, for a predicate that holds only of `who`'s units (every
+    /// `HeroesData::find_hero` walk is one leader's list). It reads the
+    /// tick's hero index when that is ready and as long as the units, else
+    /// it walks every unit. A unit's `has_general`, its rally armour, its
+    /// march and its cloak each asked every leader's heroes; a hero of
+    /// another leader answers none of them. Under `cfg(test)` every call is
+    /// held to the walk over every unit.
     #[inline]
-    pub(crate) fn find_hero_unit(&self, mut pred: impl FnMut(usize) -> bool) -> Option<usize> {
-        if self.roster.hero_index.ready && self.roster.hero_index.tracked_len == self.units.len() {
-            self.roster
-                .hero_index
-                .indices
-                .iter()
-                .copied()
-                .find(|&h| pred(h))
+    pub(crate) fn find_hero_unit_of(
+        &self,
+        who: crate::Player,
+        pred: impl Fn(usize) -> bool,
+    ) -> Option<usize> {
+        let ix = &self.roster.hero_index;
+        let found = if ix.ready && ix.tracked_len == self.units.len() {
+            ix.by_owner
+                .get(who as usize)
+                .and_then(|mine| mine.iter().copied().find(|&h| pred(h)))
         } else {
             (0..self.units.len()).find(|&h| pred(h))
-        }
+        };
+        #[cfg(test)]
+        assert_eq!(
+            found,
+            (0..self.units.len()).find(|&h| pred(h)),
+            "find_hero_unit_of({who}): the leader's heroes against the walk over every unit"
+        );
+        found
     }
 
     #[inline]
-    pub(crate) fn any_hero_unit(&self, pred: impl FnMut(usize) -> bool) -> bool {
-        self.find_hero_unit(pred).is_some()
+    pub(crate) fn any_hero_unit_of(
+        &self,
+        who: crate::Player,
+        pred: impl Fn(usize) -> bool,
+    ) -> bool {
+        self.find_hero_unit_of(who, pred).is_some()
     }
 
     /// `Unit::do_non_flat_gather@005f0170:212`–`:256`: a gatherer at its

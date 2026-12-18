@@ -315,7 +315,8 @@ fn hero_and_wonder_indices_catch_same_length_mutations() {
     sim.tick();
     assert_eq!(sim.wonders_held(0), 0);
     assert_eq!(
-        sim.find_hero_unit(|i| sim.units[i].type_index == crate::ai::ai_sites::FOUCHE),
+        sim.find_hero_unit_of(0, |i| sim.units[i].type_index
+            == crate::ai::ai_sites::FOUCHE),
         None
     );
 
@@ -326,7 +327,8 @@ fn hero_and_wonder_indices_catch_same_length_mutations() {
     // Out of tick: falls back to uncached scan.
     assert_eq!(sim.wonders_held(0), 1 << crate::tech::wonder::RED_FORT);
     assert_eq!(
-        sim.find_hero_unit(|i| sim.units[i].type_index == crate::ai::ai_sites::FOUCHE),
+        sim.find_hero_unit_of(0, |i| sim.units[i].type_index
+            == crate::ai::ai_sites::FOUCHE),
         Some(hu)
     );
 

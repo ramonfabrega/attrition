@@ -1173,7 +1173,7 @@ impl Sim {
     /// ([`Sim::plunder_kill`], `docs/AI.md` §261).
     pub(crate) fn hero_near(&self, who: Player, ti: i32, at: Pos, slack: i32) -> bool {
         self.hero_counted(who, ti)
-            && self.any_hero_unit(|h| {
+            && self.any_hero_unit_of(who, |h| {
                 let x = &self.units[h];
                 x.owner == who
                     && x.type_index == ti
