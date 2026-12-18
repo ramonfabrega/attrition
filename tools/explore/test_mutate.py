@@ -238,11 +238,21 @@ class Mutate(unittest.TestCase):
 
     def test_the_budget_s_own_queue_stops_the_clock(self):
         # The lines above are this file's; these are the budget's. A whole
-        # host's lease is held for two seconds in a directory of its own,
+        # host's lease is held for HOLD seconds in a directory of its own,
         # the walk runs under the real supervisor behind it, and a mutant
-        # with a one-second timeout is scored by the walk's exit.
+        # with a TIMEOUT-second timeout is scored by the walk's exit.
+        #
+        # The teeth are HOLD > TIMEOUT: the mutant's wall is at least the
+        # hold, so a clock that counted the queue kills it as hung. What is
+        # left on the clock is the run outside the queue, two interpreters'
+        # start under the supervisor: about 0.5 s idle, past 1 s on a host
+        # at load 60 to 80, where a 1 s timeout over a 2 s hold went red on
+        # two booking gates and a lane gate (item 5357; gate-book-5324-5329b,
+        # gate-book-5350-5351b, item 5352's gate at 05:39). Four seconds
+        # of headroom over a six-second hold keeps both.
         import threading
         import resource_budget as budget
+        HOLD, TIMEOUT = 6.0, 4.0
         d = self.d
         leases = self.enterContext(tempfile.TemporaryDirectory())
         walk = [sys.executable, str(Path(budget.__file__)), '--directory', leases, '--cpu', '1',
@@ -251,24 +261,31 @@ class Mutate(unittest.TestCase):
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
         held = budget.Lease(leases, budget.CPU, budget.MEMORY_MIB)
         real_run = mutate.run
+        walls = []
 
         def run(root, mutation, command, out, timeout=None):
             # The baseline ran free; the host fills as the mutant starts.
             self.assertTrue(held.try_acquire())
-            release = threading.Timer(2.0, held.close)
+            release = threading.Timer(HOLD, held.close)
+            began = mutate.time.monotonic()
             release.start()
             try:
                 return real_run(root, mutation, command, out, timeout=timeout)
             finally:
+                walls.append(mutate.time.monotonic() - began)
                 release.join()
         with patch.object(mutate, 'run', run):
-            code = mutate.batch(d, str(batch), '\t', walk, out=self.out, timeout=1.0)
+            code = mutate.batch(d, str(batch), '\t', walk, out=self.out, timeout=TIMEOUT)
         text = self.out.getvalue()
         self.assertIn('waiting for shared admission', text)
-        self.assertRegex(text, r'resource budget: supervisor \d+ admitted after [12]\.\d s')
+        self.assertRegex(text, r'resource budget: supervisor \d+ admitted after \d+\.\d s')
         self.assertIn("batch 1/1 src.rs 'let x = 1;': held", text)
         self.assertNotIn('hung', text)
         self.assertEqual(code, 0)
+        # The mutant outlived its timeout on the wall and was not killed:
+        # only the queue's seconds, stopped, let it.
+        self.assertEqual(len(walls), 1)
+        self.assertGreater(walls[0], TIMEOUT)
 
     def _escaper(self, sleep=20):
         """A command whose child leaves the process group the way
