@@ -330,14 +330,6 @@ impl Sim {
                     continue;
                 }
                 let angle = find_angle(pos.x - at.x, pos.y - at.y);
-                if std::env::var_os("RON_PROBE_NUKE").is_some() {
-                    eprintln!(
-                        "PROBE_NUKE f{} blast{} start {} at {:?} r {} strikes {}/{} #{} uid {} health {} on_map {} d {} count {}",
-                        frame, i, self.combat.nukes.blasts[i].start, at, r,
-                        self.units[u].owner, self.units[u].index, u, self.units[u].uid,
-                        self.units[u].health, self.units[u].on_map, d, count
-                    );
-                }
                 self.do_damage(shooter, o, angle, false, count, true, false, frame);
                 self.combat.nukes.blasts[i].struck.push(o);
             }
