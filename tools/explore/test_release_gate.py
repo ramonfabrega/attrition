@@ -2633,9 +2633,16 @@ with patch.object(gate, 'gate_run_lock_path', return_value=lock), \\
      patch.object(gate, 'run_logged', side_effect=fake_run), \\
      patch.object(gate, 'stale_agent_worktrees_now', return_value=[]), \\
      patch.object(sys, 'argv', ['release_gate.py', str(install), '--report-dir', str(report)]):
+    import time
+    began = time.monotonic()
     gate.main()
-print('mock_main_done', flush=True)
+print(f'mock_main_done {time.monotonic() - began:.3f}', flush=True)
 """
+
+
+# A fresh interpreter's import of the gate under a loaded host: item 5368's
+# first lane gate ran out of 5 s at load 34 (parked 5368b).
+MOCK_MAIN_PROCESS_SECONDS = 60
 
 
 class BareGateLock(unittest.TestCase):
@@ -2707,10 +2714,15 @@ class BareGateLock(unittest.TestCase):
             done = subprocess.run(
                 [sys.executable, '-c', MOCK_MAIN_UNDER_HELD_LOCK,
                  str(Path(gate.__file__)), str(install), str(tmp / 'report'), str(lock)],
-                env=env, capture_output=True, text=True, timeout=5)
+                env=env, capture_output=True, text=True, timeout=MOCK_MAIN_PROCESS_SECONDS)
             self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
-            self.assertIn('mock_main_done', done.stdout)
             self.assertNotIn('Gate lock: waiting on', done.stdout)
+            # "At once" is `main`'s own run (item 5374, parked 5368b): the
+            # fresh interpreter's cold import of the gate took the whole 5 s
+            # at host load 34, and the holder never lets go, so a main that
+            # waited on the lock would still never print this line.
+            seconds = float(re.search(r'mock_main_done (\S+)', done.stdout).group(1))
+            self.assertLess(seconds, 5, done.stdout)
             first.stdin.close()
             first.wait(timeout=15)
 
