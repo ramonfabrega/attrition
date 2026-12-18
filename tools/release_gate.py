@@ -113,6 +113,9 @@ WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
 # acquires the same file).
 GATE_RUN_LOCKED = 'GATE_RUN_LOCKED'
 BARE_GATE_LOCK_FALLBACK = Path.home() / 'Library/Caches/attrition/gate-run.lock'
+# At most two lane gates hold the release step at once, host-wide (item 5344).
+LANE_RELEASE_SLOTS = 2
+LANE_RELEASE_DIR = Path.home() / 'Library/Caches/attrition'
 
 RUNNING = re.compile(r'^\s*Running (?:unittests )?\S+ \((\S+)\)$')
 DOC_TESTS = re.compile(r'^\s*Doc-tests (\S+)$')
@@ -1399,7 +1402,7 @@ def check_whole(*, lane, tests, whole, no_widen):
 def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, run=None,
          lane=False, tests=None, item=None, base='worktree-replan-pdb', scope=None, isolated=None,
          no_widen=False, whole=False, git=subprocess.run, whole_lock=None, gate_lock=None,
-         shadow_from=None, library_slots=DEFAULT_LIBRARY_SLOTS, tier=2):
+         shadow_from=None, library_slots=DEFAULT_LIBRARY_SLOTS, tier=2, release_slots=None):
     if run is None:
         run = run_logged
     mock_run = run is not _REAL_RUN
@@ -1687,10 +1690,16 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         env[GATE_RUN_LOCKED] = '1'
     load_at_start = host_load()
     top_at_start = host_top()
+    # Item 5344: a mock gate takes no real slot (it runs inside a real
+    # gate's offline step, which would hold one); a test names its own files.
+    slots = (None if not lane or (mock_run and release_slots is None)
+             else (release_slots or lane_release_slot_paths()))
+    release_slot = (None if slots is None
+                    else lambda: lane_release_slot(lane=lane, item=item, paths=slots))
     try:
         _run_steps(commands, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
                    require_fixtures=require_fixtures, reached=reached, lane=lane, word=tests,
-                   seconds=seconds, verdicts=verdicts)
+                   seconds=seconds, verdicts=verdicts, release_slot=release_slot)
         if lane:
             # Loop 3341: the base is read after the steps, so the line is
             # the freshest a lane can have before its done line.
@@ -1801,6 +1810,79 @@ def whole_lane_lock(*, lane, whole, item=None, path=None, off=None, clock=time.m
     os.pwrite(fd, f"pid {os.getpid()} item {item if item is not None else 'unnamed'} started "
                   f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n".encode(), 0)
     return fd
+
+
+def lane_release_slot_paths(directory=None, slots=LANE_RELEASE_SLOTS):
+    """The host-wide slot files a lane gate's release step takes one of."""
+    directory = Path(directory or LANE_RELEASE_DIR)
+    return [directory / f'lane-release-{i}.lock' for i in range(slots)]
+
+
+def lane_release_slot(*, lane, item=None, paths=None, off=None, clock=time.monotonic,
+                      sleep=time.sleep, poll=5.0):
+    """Item 5344, item 5343's lever 1(a): a full lane gate took 12.1 minutes
+    beside fewer than 1.5 other gates and 30.1 beside two or more
+    (`tools/lane_gates.py --base f6bbf114a`); three lanes launched within a
+    minute of 17:11 on 2026-12-18 took 37–40 minutes each. Under saturation
+    a third gate on the host buys no throughput, so a lane gate takes one of
+    `LANE_RELEASE_SLOTS` exclusive flocks before its release step and frees
+    it after; one that finds every slot held names the holders, polls, and
+    takes the first slot freed. It changes no step, no filter and no
+    verdict: the release step runs the same tests, later. A booking gate
+    takes none (it holds the gate lock), nor does the admission kill
+    switch. The files are never unlinked, and a freed slot is emptied, so a
+    waiting line never names a gate that has gone. Returns the held fd, or
+    None."""
+    if not lane:
+        return None
+    if admission_off() if off is None else off:
+        return None
+    paths = [Path(p) for p in (paths or lane_release_slot_paths())]
+    fds = []
+    for path in paths:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fds.append(os.open(path, os.O_RDWR | os.O_CREAT, 0o600))
+    started, said = None, None
+    try:
+        while True:
+            for i, fd in enumerate(fds):
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue
+                for other in fds[:i] + fds[i + 1:]:
+                    os.close(other)
+                fds = [fd]
+                os.ftruncate(fd, 0)
+                os.pwrite(fd, f"pid {os.getpid()} item {item if item is not None else 'unnamed'} started "
+                              f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n".encode(), 0)
+                if started is not None:
+                    print(f"Lane release: waited {clock() - started:.0f} s for slot {i + 1} of {len(paths)}", flush=True)
+                else:
+                    print(f"Lane release: slot {i + 1} of {len(paths)}, taken at once", flush=True)
+                return fd
+            holders = [os.pread(fd, 512, 0).decode(errors='replace').strip()
+                       or 'a holder that has written no name yet' for fd in fds]
+            if holders != said:
+                print(f"Lane release: waiting, {len(fds)} of {len(paths)} lane gates hold the release step: "
+                      + '; '.join(holders), flush=True)
+                said = holders
+            if started is None:
+                started = clock()
+            sleep(poll)
+    except BaseException:
+        for fd in fds:
+            os.close(fd)
+        raise
+
+
+def free_slot(fd):
+    """Empty a held lock file and let it go (item 5344; Neon's B2): the
+    next waiter reads no name rather than this gate's."""
+    try:
+        os.ftruncate(fd, 0)
+    finally:
+        os.close(fd)
 
 
 def host_load():
@@ -2180,81 +2262,95 @@ def _release_reports(audit_dir, report_dir, log, completed):
 
 
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
-               lane=False, word=(), seconds=None, verdicts=None):
+               lane=False, word=(), seconds=None, verdicts=None, release_slot=None):
     for command in commands:
-        began = time.monotonic()
-        child_env = env.copy()
         is_release = step_name(command) == 'release'
-        completed = False
-        held = None
-        if is_release:
-            child_env['RON_FIXTURE_AUDIT_DIR'] = str(audit_dir)
-        else:
-            child_env.pop('RON_GATE_SHADOW_FROM', None)
-        if lane and step_name(command) == 'guard':
-            child_env['RON_LANE'] = '1'
-        extra = {'log': str(report_dir / ('release-tests.log' if is_release
-                                          else step_name(command).replace(' ', '-') + '.log'))}
+        # Item 5344: the wait for a slot is before the step's clock starts,
+        # so `Gate minutes:` stays the steps' own.
+        slot = release_slot() if is_release and release_slot is not None else None
         try:
-            reached.append(command)
-            if is_clock(command):
-                _run_clock(command, run=run, env=child_env, log=extra['log'],
-                           drained_log=str(report_dir / 'clock-drained.log'), lane=lane)
-            else:
-                run(command, cwd=ROOT, env=child_env, check=True, **extra)
-                if step_name(command) == 'offline':
-                    _check_offline_result(extra['log'], int(command[command.index('--jobs') + 1]))
-                elif is_merge_pins(command):
-                    _check_merge_pins(extra['log'])
-            completed = True
-        except subprocess.CalledProcessError as failure:
-            if is_merge_pins(command):
-                print(merge_pins_line(extra['log'], failure.returncode), flush=True)
-            if lane and step_name(command) == 'guard':
-                print(LANE_GUARD_RED, flush=True)
-            if not (lane and is_release and failure.returncode == CARGO_TESTS_FAILED):
-                raise
-            held = failure
+            _run_step(command, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
+                      require_fixtures=require_fixtures, reached=reached, lane=lane, word=word,
+                      seconds=seconds, verdicts=verdicts, is_release=is_release)
         finally:
-            if seconds is not None:
-                seconds.append(time.monotonic() - began)
-            if is_release:
-                try:
-                    summary, tests = _release_reports(audit_dir, report_dir, extra['log'], completed)
-                except (OSError, ValueError) as error:
-                    # Report errors stop a successful run. A failed child
-                    # stays the primary failure, even on a lane that would
-                    # otherwise consider forgiving cargo exit 101.
-                    if completed:
-                        raise
-                    if held is not None:
-                        raise held from error
-                    # A child exception already in flight resumes here.
-        if held is not None:
-            census = None
-            if any(name.endswith(CENSUS_PIN) for name in tests['failed_tests']):
-                census = next(filter(None, map(census_moved, census_logs(extra['log'], report_dir))), None)
-            forgiven, line = lane_verdict(tests['failed_tests'], census=census,
-                                          inconsistencies=tests.get('inconsistencies'))
-            print(line, flush=True)
-            if verdicts is not None:
-                verdicts.append(line)
-            if not forgiven:
-                raise held
+            if slot is not None:
+                free_slot(slot)
+
+
+def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
+              lane, word, seconds, verdicts, is_release):
+    began = time.monotonic()
+    child_env = env.copy()
+    completed = False
+    held = None
+    if is_release:
+        child_env['RON_FIXTURE_AUDIT_DIR'] = str(audit_dir)
+    else:
+        child_env.pop('RON_GATE_SHADOW_FROM', None)
+    if lane and step_name(command) == 'guard':
+        child_env['RON_LANE'] = '1'
+    extra = {'log': str(report_dir / ('release-tests.log' if is_release
+                                      else step_name(command).replace(' ', '-') + '.log'))}
+    try:
+        reached.append(command)
+        if is_clock(command):
+            _run_clock(command, run=run, env=child_env, log=extra['log'],
+                       drained_log=str(report_dir / 'clock-drained.log'), lane=lane)
+        else:
+            run(command, cwd=ROOT, env=child_env, check=True, **extra)
+            if step_name(command) == 'offline':
+                _check_offline_result(extra['log'], int(command[command.index('--jobs') + 1]))
+            elif is_merge_pins(command):
+                _check_merge_pins(extra['log'])
+        completed = True
+    except subprocess.CalledProcessError as failure:
+        if is_merge_pins(command):
+            print(merge_pins_line(extra['log'], failure.returncode), flush=True)
+        if lane and step_name(command) == 'guard':
+            print(LANE_GUARD_RED, flush=True)
+        if not (lane and is_release and failure.returncode == CARGO_TESTS_FAILED):
+            raise
+        held = failure
+    finally:
+        if seconds is not None:
+            seconds.append(time.monotonic() - began)
         if is_release:
-            if not summary['observed_requests']:
-                raise ValueError('release produced no fixture audit; coverage is unobserved')
-            if not tests['binaries']:
-                raise ValueError('release printed no test result; the suite is unobserved')
-            if completed and (tests['failed_tests'] or tests['binaries_failed']
-                              or any(row['result'] == 'FAILED' for row in tests['binaries'])):
-                raise ValueError('release exited successfully but reported failures; see test-summary.json')
-            if tests.get('inconsistencies'):
-                raise ValueError('inconsistent release results: ' + '; '.join(tests['inconsistencies']))
-            if require_fixtures and summary['missing_fixtures']:
-                raise ValueError('requested fixtures are missing; see fixture-coverage.json')
-            if word and (missed := unmatched_filters(extra['log'], word)):
-                raise ValueError(f"the word's filters matched no test that ran: {', '.join(missed)}")
+            try:
+                summary, tests = _release_reports(audit_dir, report_dir, extra['log'], completed)
+            except (OSError, ValueError) as error:
+                # Report errors stop a successful run. A failed child
+                # stays the primary failure, even on a lane that would
+                # otherwise consider forgiving cargo exit 101.
+                if completed:
+                    raise
+                if held is not None:
+                    raise held from error
+                # A child exception already in flight resumes here.
+    if held is not None:
+        census = None
+        if any(name.endswith(CENSUS_PIN) for name in tests['failed_tests']):
+            census = next(filter(None, map(census_moved, census_logs(extra['log'], report_dir))), None)
+        forgiven, line = lane_verdict(tests['failed_tests'], census=census,
+                                      inconsistencies=tests.get('inconsistencies'))
+        print(line, flush=True)
+        if verdicts is not None:
+            verdicts.append(line)
+        if not forgiven:
+            raise held
+    if is_release:
+        if not summary['observed_requests']:
+            raise ValueError('release produced no fixture audit; coverage is unobserved')
+        if not tests['binaries']:
+            raise ValueError('release printed no test result; the suite is unobserved')
+        if completed and (tests['failed_tests'] or tests['binaries_failed']
+                          or any(row['result'] == 'FAILED' for row in tests['binaries'])):
+            raise ValueError('release exited successfully but reported failures; see test-summary.json')
+        if tests.get('inconsistencies'):
+            raise ValueError('inconsistent release results: ' + '; '.join(tests['inconsistencies']))
+        if require_fixtures and summary['missing_fixtures']:
+            raise ValueError('requested fixtures are missing; see fixture-coverage.json')
+        if word and (missed := unmatched_filters(extra['log'], word)):
+            raise ValueError(f"the word's filters matched no test that ran: {', '.join(missed)}")
 
 
 STALE_AGENT_HOURS = 6

@@ -2656,6 +2656,131 @@ class BareGateLock(unittest.TestCase):
             first.wait(timeout=15)
 
 
+# A process that takes a lane release slot among the paths it is given, says
+# `held`, and holds it until its stdin closes.
+SLOT_HOLDER = """import importlib.util, sys
+spec = importlib.util.spec_from_file_location('release_gate', sys.argv[1])
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
+fd = gate.lane_release_slot(lane=True, item=int(sys.argv[3]), paths=sys.argv[2].split(','), off=False, poll=0.05)
+print('held', fd is not None, flush=True)
+sys.stdin.read()
+"""
+
+
+class LaneReleaseSlots(unittest.TestCase):
+    """Item 5344, item 5343's lever 1(a): a full lane gate took 12.1 minutes
+    beside fewer than 1.5 other gates and 30.1 beside two or more
+    (`tools/lane_gates.py --base f6bbf114a`). At most two lane gates hold the
+    release step at once; a third queues before it, names both holders, and
+    takes the first slot freed. The steps, their order and the verdict are
+    unchanged. Red first: a third gate did not queue."""
+
+    def holder(self, paths, item):
+        p = subprocess.Popen([sys.executable, '-c', SLOT_HOLDER, str(Path(gate.__file__)),
+                              ','.join(map(str, paths)), str(item)],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(lambda: (p.kill(), p.wait(), p.stdout.close(), p.stdin.close()))
+        return p
+
+    def readable(self, p, seconds):
+        import select
+        return bool(select.select([p.stdout], [], [], seconds)[0])
+
+    def test_a_third_lane_gate_names_both_holders_and_waits_for_a_slot(self):
+        with tempfile.TemporaryDirectory() as d:
+            paths = [Path(d)/'lane-release-0.lock', Path(d)/'lane-release-1.lock']
+            first = self.holder(paths, 5330)
+            self.assertEqual(first.stdout.readline(), 'Lane release: slot 1 of 2, taken at once\n')
+            self.assertEqual(first.stdout.readline(), 'held True\n')
+            second = self.holder(paths, 5331)
+            self.assertEqual(second.stdout.readline(), 'Lane release: slot 2 of 2, taken at once\n')
+            self.assertEqual(second.stdout.readline(), 'held True\n')
+            names = [p.read_text() for p in paths]
+            self.assertTrue(names[0].startswith(f'pid {first.pid} item 5330 started '), names)
+            self.assertTrue(names[1].startswith(f'pid {second.pid} item 5331 started '), names)
+            third = self.holder(paths, 5332)
+            waiting = third.stdout.readline()
+            self.assertTrue(waiting.startswith('Lane release: waiting, 2 of 2 lane gates hold the release '
+                                               f'step: pid {first.pid} item 5330 started '), waiting)
+            self.assertIn(f'; pid {second.pid} item 5331 started ', waiting)
+            # Blocked while both hold a slot.
+            self.assertFalse(self.readable(third, 1.0), 'a third lane gate took the release step beside two')
+            self.assertIsNone(third.poll())
+            second.stdin.close()
+            second.wait(timeout=30)
+            self.assertRegex(third.stdout.readline(), r'^Lane release: waited \d+ s for slot 2 of 2\n$')
+            self.assertEqual(third.stdout.readline(), 'held True\n')
+            self.assertTrue(paths[1].read_text().startswith(f'pid {third.pid} item 5332 started '))
+            self.assertTrue(paths[0].read_text().startswith(f'pid {first.pid} item 5330 started '))
+            for p in (first, third):
+                p.stdin.close()
+                p.wait(timeout=30)
+            self.assertTrue(all(p.exists() for p in paths), 'a slot file is never unlinked')
+
+    def test_a_freed_slot_names_no_holder(self):
+        # Neon's fix-after B2 on the gate lock, kept here from the start: a
+        # waiting line never names a gate that has let its slot go.
+        with tempfile.TemporaryDirectory() as d:
+            paths = [Path(d)/'lane-release-0.lock', Path(d)/'lane-release-1.lock']
+            with patch('builtins.print'):
+                fd = gate.lane_release_slot(lane=True, item=5344, paths=paths, off=False)
+            self.assertTrue(paths[0].read_text().startswith(f'pid {os.getpid()} item 5344 '))
+            gate.free_slot(fd)
+            self.assertEqual(paths[0].read_text(), '')
+
+    def test_a_booking_gate_and_the_kill_switch_take_no_slot(self):
+        with tempfile.TemporaryDirectory() as d:
+            paths = [Path(d)/'lane-release-0.lock', Path(d)/'lane-release-1.lock']
+            self.assertIsNone(gate.lane_release_slot(lane=False, item=None, paths=paths, off=False))
+            self.assertIsNone(gate.lane_release_slot(lane=True, item=1, paths=paths, off=True))
+            self.assertFalse(any(p.exists() for p in paths))
+
+    def gate_steps(self, release_slots, **kw):
+        """The steps a mock lane gate had run when it asked for a slot."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp);(path/'Data').mkdir();(path/'Data/rules.xml').touch()
+            names, asked = [], []
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                names.append(gate.step_name(command))
+                if '--release' in command:
+                    release_ran(kwargs)
+            real = gate.lane_release_slot
+            def slot(**k):
+                asked.append((list(names), k['item']))
+                return real(**k)
+            if release_slots is not None:
+                release_slots = [path/p for p in release_slots]
+            with patch('builtins.print') as printed, patch.object(gate, 'lane_release_slot', side_effect=slot):
+                gate.gate(path, report_dir=path/'report', run=run, git=UNMOVED, whole_lock=path/'whole-lane.lock',
+                          release_slots=release_slots, **kw)
+            said = '\n'.join(str(c.args[0]) for c in printed.call_args_list if c.args)
+            freed = [p.read_text() for p in release_slots or ()]
+        return names, asked, said, freed
+
+    def test_a_lane_gate_takes_its_slot_after_the_guard_and_frees_it_after_the_release_step(self):
+        slots = ['lane-release-0.lock', 'lane-release-1.lock']
+        for kw in ({'lane': True, 'tests': WORD, 'item': None}, {'lane': True, 'whole': True}):
+            with self.subTest(**kw):
+                names, asked, said, freed = self.gate_steps(slots, **kw)
+                self.assertEqual(asked, [(['pins', 'offline', 'clippy', 'fmt', 'survey', 'guard'], None)])
+                self.assertEqual(names[:7], ['pins', 'offline', 'clippy', 'fmt', 'survey', 'guard', 'release'])
+                self.assertEqual(freed, ['', ''])
+                self.assertIn('Lane release: slot 1 of 2', said)
+                self.assertIn('Lane verdict: green', said)
+
+    def test_a_mock_gate_takes_no_real_slot_and_a_booking_gate_none(self):
+        # A mock lane gate runs inside a real gate's offline step; on the
+        # host's own slot files it would queue behind that gate.
+        for kw in ({'lane': True, 'tests': WORD}, {}):
+            with self.subTest(**kw):
+                names, asked, said, _ = self.gate_steps(None, **kw)
+                self.assertIn('release', names)
+                self.assertEqual(asked, [])
+                self.assertNotIn('Lane release:', said)
+
+
 def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,
                   clock_log=CLOCK_LOG, merge_log=merge_pins_log(gate.MERGE_PINS), **kw):
     """Every command a gate ran, with what it printed; `fail` names a step
