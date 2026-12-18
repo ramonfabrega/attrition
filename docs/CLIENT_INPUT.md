@@ -4710,8 +4710,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - ~~The slop is tested once at release.~~ A return to the press stays a drag (CLIENT_FIDELITY §3).
   Custom profiles remain open.
 - A right press is now minted at its release, not at its press, at the release's pixel.
-- The trade arm's test is the press naming any object, not `find_first_target`'s market. The traders are matched by
-  `TypeIndex`, not by lineage.
+- ~~The trade arm's test is the press naming any object, not `find_first_target`'s market.~~ The search and
+  `verify_trade` are built, §74. The traders are matched by `TypeIndex`, not by lineage.
 - `drag_form`'s cycling by a left press during the drag is not taken.
 
 ### 34.5 Confidence, and what is not established
@@ -4722,8 +4722,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - **One reading**: which pixel gives which point (the press's for the point, the release's for the angle), and the
   queue's modifiers. Read off `on_right_up`, `down` and `on_mouse_move`, with the call's registers at the listing. No
   recording holds the cursor, so no angle on disk is matched to its drag.
-- **Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
-  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
+- ~~**Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
+  mints this `move_to`.~~ Built, §74. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
   bytes are measured on a packet in §72.2, with the trader's arms. Not built (5370a).
 - **Not established**: the leader's vtable `+8` test was not named. The layer mints for any unit selection.
 - **Measured** in four packets, `click_drag_right_sensitive` 6 (CLIENT_FIDELITY §3).
@@ -7747,8 +7747,8 @@ neither side issues anything.
 - `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
   `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
 - The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
-- The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
-  It is parked 5370a, with the comparison above as its test.
+- ~~The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
+  It is parked 5370a, with the comparison above as its test.~~ Built, §74 (item 5373).
 
 ## 73. The spell keys: the 13 `OPTION_SPELL` entries (item 5372, `docs/PLAY.md` P21)
 
@@ -7831,12 +7831,62 @@ original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
 - **Not established**: whether any nation grafts one of the seven caster types. The walk takes the graft, and the
   test runs one nation. The six windows stay unanswered (§71.5, parked 5369a).
 
-## 74. Reserved for the next item on the client track
+## 74. A plane's and a trader's right drag, built (item 5373, CLIENT_FIDELITY F10)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5373, 2026-12-18. The build of §72's comparison. `Event::RightDrag` now follows `Console::on_right_up@007cd3c0`
+past the selection's gate in the original's order: the trader's search, then the facing or the patrol. Each case was
+red on the base against §72.2's table, then built. F10 moves from Divergent to Provisional (`COUNTS`). This item
+touches `crates/sim`: `UnitScene::plane` and `Sim::verify_trade`.*
+
+### 74.1 What the layer does
+
+- **A trader** (`View::trades_drag`, unchanged) asks `View::trade_target` at the press: the nearest seen building
+  within `PICK_RADIUS` whose slot is the player's own or not at war with it (`valid_search(SEARCH_NON_ENEMY)`, §72.2).
+  With one found, it asks again at the release for a second, not the first (`find_second_target`, `FILTER_NOT_ME`).
+  Then `View::trade_refused` asks the walk, and the drag mints `trade(first.o, first.who, second.o or −1, second.who
+  or −1, the minimap's queue)` or nothing. With none found, it falls through to the facing move of §34.3.
+- **`Sim::verify_trade`** (`crates/sim/src/economy/caravan.rs`) ports `Console::verify_trade@007c4fa0`, refusal
+  being its 1:
+  1. each end's slot is the player's, or one whose `diplos` (`LeaderData +0x74`, the PDB's field list) toward it
+     and back are both nonzero, not war: `!is_enemy`;
+  2. an end that is not the player's wants `has_preq(BASE_BONUSTYPES)` (`ally_caravan_preq_held`);
+  3. with one end, `valid_filter(first, −1, −1, 0x11)` (pushed at `7c52ab`). Index 17 of the table at `0067e57c`,
+     read from the PE, is `0067e204`, the `FILTER_CAN_TRADE` arm `docs/CARAVAN.md` §3 reads. Its head (`67e21f`)
+     asks `SubObjectData +0x8 & 0x20`, is a city (`docs/CITIES.md` §1.2), then takes `BuildData +0x72`. So a Market
+     is refused by its flag whatever its city, which is §72.2's fourth row; a city passes when `city_can_trade`;
+  4. with two ends, one is the player's, and two ends both in a city are refused when a route already joins them
+     (`get_empty_trade_routes@007395c0` 0).
+- **A plane**: a selection with a member `UnitScene::plane` (`UnitData::is_plane`, the `count(COUNT_DOMAIN, 4)` arm)
+  mints `patrol(ground_at(press), the minimap's queue)`. The release is not read.
+
+### 74.2 The comparison, red then green
+
+`minted_a_plane_and_a_trader_drag_as_the_original` (`crates/client/src/input.rs`), at the pinned camera, holds
+§72.2's rows: a plane's drag is `Patrol { to_x, to_y, queued 2 }` at the press's point (shift 1); a trader on an
+enemy's building, and on a unit, mints the facing `move_to`; on the lobby's walk, slot 0's capital alone is refused
+(it pairs with nothing) and the capital to another of slot 0's buildings mints `Trade { capital, 0, second, 0, 2 }`.
+`a_trader_s_drag_is_verified_as_the_console_verifies_it` (`crates/sim/src/cities_tests.rs`) holds the one-end arms
+on a built world: its own city accepted with an ally's city under Trade, refused without; a Market of the same city
+refused; an enemy's city refused; an ally's city wants Trade. `minted_a_right_drag_faces_as_the_original`'s trader on
+a unit now falls through.
+
+**Seen red.** With the base's drag arm restored, the new test parted at the plane: `MoveTo { to_x: 1656, to_y: 30749, set_angle: 1, angle: 0x443e0000, … }` against `Patrol { to_x: 1656, to_y: 30749, queued: 2 }`, and `minted_a_right_drag_faces_as_the_original` parted at the trader on a unit (nothing, where the fall-through mints the move). With `verify_trade`'s city flag dropped, the sim test parted at "a Market is no city".
+
+### 74.3 Ours, not the original's
+
+- The search is the anchor's radius, not the ±5 px box and the volumes (F05).
+- A view with no walk (a scene built by hand) refuses every trade.
+- `has_plane` reads the members on the map; the count asks every alive one.
+- The ack sounds, the pings and the feedback lines are not taken.
+
+### 74.4 Confidence, and what is not established
+
+- **Backed by the packet** (§72.2), held by the tests: the plane's patrol, the fall-through for an enemy's building
+  and a unit, its own city's trade, its own Market's nothing.
+- **One reading**: the second end and its arms (`FILTER_NOT_ME`, both-foreign refusal, the route test, which ours
+  asks both ways where `get_empty_trade_routes` reads the first city's `vans`), the ally arm, and the search's flags (bit 0 clear) taking
+  buildings only. No packet ran a second end.
+- **Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.
 
 ## 75. Reserved for the next item on the client track
 

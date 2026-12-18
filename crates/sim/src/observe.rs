@@ -214,6 +214,13 @@ pub struct UnitScene {
     /// The count's other arm, a `TRANSPORTBARGE` carrying such a unit, is
     /// not carried here.
     pub attacks: bool,
+    /// **`UnitData::is_plane@0046ce40`** ([`Sim::is_plane`]): what
+    /// `GroupData::count(COUNT_DOMAIN, 4)@00711720` asks of each alive
+    /// member. A right drag whose selection counts one issues `patrol`
+    /// where any other issues the facing `move_to`
+    /// (`Console::on_right_up@007cd3c0`; item 5373,
+    /// `docs/CLIENT_INPUT.md` §74). A read only.
+    pub plane: bool,
     /// **`UnitData::get_captain` (vslot `+0xe4`)**, [`crate::combat::State::captain`]:
     /// the captain's unit index, its own for a lone figure. A right press
     /// on one's own unit with a building selected names it as a gather
@@ -692,6 +699,7 @@ impl Sim {
                     attacks: u.captain
                         && u.ty
                             .is_some_and(|t| self.tables.unit_types[t].combat.attack != 0),
+                    plane: self.is_plane(i),
                     crafts: self.unit_crafts(i),
                     spy: SpyMarks {
                         spy: self.unit_is(i, crate::units::think::scout::SPY),
