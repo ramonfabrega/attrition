@@ -3078,6 +3078,23 @@ impl MarchToView for MarchToSim<'_> {
         self.sim.army_claim_record(self.who, self.slot);
     }
     fn target_city_centre(&mut self) -> bool {
+        if std::env::var("RON_PROBE_5315").is_ok() {
+            if let Some(Obj::Building(b)) = self.army().target {
+                let bd = &self.sim.buildings[b];
+                eprintln!(
+                    "PROBE5315 centre b {} {}/{} ty {:?} is_city {} city {:?} centre_of_city {:?} alive {} active {}",
+                    b,
+                    bd.owner,
+                    bd.index,
+                    bd.ty,
+                    bd.ty.is_some_and(|t| crate::cities::build::is_city(&self.sim.tables.build_types, t)),
+                    bd.city,
+                    bd.city.map(|c| self.sim.cities.cities[c].building),
+                    bd.alive,
+                    bd.active
+                );
+            }
+        }
         match self.army().target {
             Some(Obj::Building(b)) => {
                 let bd = &self.sim.buildings[b];
