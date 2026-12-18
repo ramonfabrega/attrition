@@ -1053,6 +1053,13 @@ fn a_diplomacy_click_in_the_window_mints_the_handler_s_order() {
         vec![(frame as i32, who, vec![ask, give])],
         "the file carries the screen's orders in their turn"
     );
+    // The count (§56): the window mints the negotiated script field for
+    // field, the orders the original played in run2523.
+    assert_eq!(
+        carried,
+        rondata::script::negotiated(),
+        "the window minted the negotiated script"
+    );
     // Escape shuts the screen.
     d.key(named(NamedKey::Escape));
     assert!(!d.app.diplomacy.open && !d.app.input.menu);

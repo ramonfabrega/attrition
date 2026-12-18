@@ -517,7 +517,11 @@ pub(crate) const MINTED_WALKED: &[(&str, &str, i64, i64, usize, usize)] = &[
 
 /// The built start walked under the pump on `orders`' file against one
 /// take: the walk, and the walked `Built`.
-fn walk_minted(orders: &[Order], take: &str, take_trace: &str) -> Option<(Walked, Built)> {
+pub(crate) fn walk_minted(
+    orders: &[Order],
+    take: &str,
+    take_trace: &str,
+) -> Option<(Walked, Built)> {
     let (_, built, players) = built_start()?;
     let rec = minted(orders)?;
     let (Some(playback), Some(tr)) = (dump(take), trace(take_trace)) else {

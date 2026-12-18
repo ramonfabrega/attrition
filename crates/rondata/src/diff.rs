@@ -282,6 +282,8 @@ mod mongol_gunpowder_pair;
 mod mongol_medieval_pair;
 #[cfg(test)]
 mod mongol_pair;
+#[cfg(test)]
+mod negotiated;
 pub mod oracle;
 mod order;
 #[cfg(test)]

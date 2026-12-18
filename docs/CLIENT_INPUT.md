@@ -6252,10 +6252,10 @@ art. F9 is the original's key. **It is not yet in `play::keys::WINDOW_ENTRIES`**
 ### 54.4 Confidence, and what is not established
 
 The wiring is held by the test above, through the window's own event path. Each order's values rest on
-§52.1's one reading. **Step 3 is not done.** The file now carries the orders, but the original has not played
+§52.1's one reading. ~~**Step 3 is not done.** The file now carries the orders, but the original has not played
 them: a take on the click-free lane (`tools/explore/unattended_capture.py`) of a recording the window minted,
 with a diplomacy order in it, read against ours on the diplomacy lines, is the next word, and it needs a
-reserved run. Not established: whether the original's F9 also shuts the screen (`IFaceDiploBase::on_key_click`
+reserved run.~~ Done at item 5336 (§56, run2523). Not established: whether the original's F9 also shuts the screen (`IFaceDiploBase::on_key_click`
 tests `KEYMAP_OPTION_DIPLO`, not read past that test), and a computer's answer on its next
 `Leader::diplomacy` pass as the window shows it.
 
@@ -6306,12 +6306,64 @@ established: ~~a hero the harness made by its type alone is not one the game tra
 game pushed: §57.3); no capture presses these keys. ~~Next on P21: `,` (`do_cycle_military`, 252 to 254), §53.2,
 its group half first (5332a).~~ (§57).
 
-## 56. Reserved for the next item on the client track
+## 56. Peace, war and alliance played back on both sides (item 5336, `docs/PLAY.md` P26)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§50.4's step 3: the orders the window's diplomacy screen mints, written into a file, played by the original on
+the click-free lane, and each order's effect read on both sides. **P26 is held** (`Play:` 24 → 25 of 28).
+
+### 56.1 The script, and the count
+
+`rondata::script::negotiated` holds the two orders §54.2's presses mint, in one package on `NEGOTIATE_FRAME` (5),
+slot 0 to slot 1: `treaty(0, 1, 1)`, peace asked, and `tribute(0, 1, food, 200)`, the shift-held give. A shift-held
+give asks 500 and is clamped to the stock less what is on the table, which is the start's 200 food. The driven
+test (`driven::a_diplomacy_click_in_the_window_mints_the_handler_s_order`) now asserts that the orders the saved
+file carries equal the script, field for field. So the window and the file the original played are one list.
+
+### 56.2 The file
+
+`diff::negotiated::the_negotiated_minted_packages_round_trip` mints the script into run53's lobby
+(`diff::minted::minted`, the lobby every earlier playback of a window's orders used): the frame-0 leader options
+(stamp 1), the window's package on 5 (stamp 2), the closing package on 24,000 (stamp 3). The file re-writes byte
+for byte, each package decodes as the script, and its gzip length is `NEGOTIATED_RCX_BYTES` (59,234). The file is
+`~/ron-golden/recordings/item5336-negotiated-greatlakes-24000.rcx`.
+
+### 56.3 The playback, and each order's effect
+
+run2523 (`docs/RUNS.md`): the file played to 1,000 on the click-free lane, with `cover=1`, `LEADERS=9` on frames
+1 to 60 and `COMMANDMANAGER=1`. `diff::negotiated::the_original_s_playback_of_the_negotiated_file_is_ours` holds
+it:
+
+- **The walk**: the built start under the pump on the file. Draws agree on all 1,000 frames, count and sequence.
+  The 60 records are all whole (`NEGOTIATED_WALKED`).
+- **The functions**: `CommandPackage::process_treaty`, `Leader::action_treaty`, `CommandPackage::process_tribute`
+  and `Leader::action_offer` are each first entered on the trace's frame 4, the tick that consumes the package of
+  5 (`NEGOTIATE_ENTRIES`). The record prints `process_treaty 1 1 5` and `process_tribute 1 0 5`.
+- **The effect**: each seat's six buckets, and its whole `DIPLOMACY` record toward the other (`agree`,
+  `any_offer`, `treaty`, `offers[6]`, `attacks[8]`). They are read off the take's records and compared with
+  ours on 5, 6, 7 and 60. The two sides agree on all four frames, and the values equal `negotiated_effects`,
+  which was pinned before the take was read. **The value diff**: from 5 to 6, `treaty` goes −1 → 1 on both
+  records, and `offers[food]` goes 0 → +200 on slot 0's record and 0 → −200 on slot 1's. The buckets do not move
+  (a tribute is paid only when both sides commit). On 60 the buckets are slot 0's 204, 203, 101 and slot 1's 5,
+  29, 50, with the records as on 6. Without the orders (the leader options alone) the records stay cleared, so
+  an original that ignored them would part here (the test's last assertion).
+
+**Seen red**: the stream's tribute arm removed (`input::diplomacy`'s `action_offer` call commented out). The test
+went red at `the two sides' records`: on 6 the original held `offers` `[200, …]` and `[-200, …]`, and ours held
+`[0, …]` and `[0, …]`. The draws did not part, since an offer draws nothing. The script's food changed to 199 turned the
+driven test red at `the window minted the negotiated script` (left 200, right 199).
+
+### 56.4 Confidence, and what is not established
+
+Diff-backed: the treaty and the tribute minted by the window, their arms and leader actions entered, and both
+records and buckets equal on both sides over the window. Not established:
+
+- **A computer's answer.** Slot 1 never commits in either game over the 60 frames read. On our walk it never
+  commits to 7,000 either: its `Leader::diplomacy` pass skips a partner whose `treaties` bit 1 is clear, and
+  this lobby sets none. The original's record past 60 was not printed. An accept, and the exchange it pays,
+  need a lobby that allows diplomacy (run1575's, `TEAM_STYLE 0`).
+- **The other seven orders on a playback.** Declare, accept, reject, demand_tribute, propose_attack,
+  clear_tributes and clear_all are minted by the window (§52, §54) and taken by the stream (§51). No take has
+  played them from a file.
 
 ## 57. The military cycle: `do_cycle_military`, built and wired (item 5338, `docs/PLAY.md` P21)
 
