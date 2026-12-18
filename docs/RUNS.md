@@ -52530,7 +52530,7 @@ Item 5350 declared the lister's eight at the Huge size before any file (`36d41a6
 - **The run**: lane 2, launched 05:29:24 −05:00, exited 05:36:46 (442 s launch to exit, 54.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 10. The seats' tribes: 4, 2, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
 - In place, `~/ron-golden/run2531/map-10/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `585904ff4d548027787759518466bce29d1a23887ba1a688d6220aca5812a8b0`; `rontrace.log`, 141,340,768 bytes.
 
-**What it holds**: Scored by `held_thirty_second::`, pinned as found by item 5355 (`docs/RECGAME.md` §185).
+**What it holds**: Scored by `held_thirty_second::`, pinned as found by item 5355 (`docs/RECGAME.md` §185). Whole on all twelve lines, 24,001 of 24,001, since item 5359 (§186).
 
 ## run2532 — parity held out, thirty-second, row 142 on the Huge map with eight seats: the human building and fighting from round 1, the AI toggle a pair, to 24,000, fast (2026-12-18, item 5355, `att-5355`)
 
