@@ -20,10 +20,10 @@ test of the suite, and no score line moves. Everything lives under
 (map, size, seats, difficulty, start age, resources, reveal, the teams) take
 the value with the fewest games so far, counting the declared batteries'
 games (`--coverage`: the lister of item 5362 prints them) and the plan's own,
-ties broken by the seed. Games `id % 4` in {2, 3} also spread every other
-rule setting the page offers (`WIDE`); in {0, 1} those stay at the base
-page's. Games `id % 4` in {1, 3} ask the recipe for a building and fighting
-human (the thirty-third's: `diff/survey_mint.rs`); a refusal is minted idle
+ties broken by the seed; the batteries' count orders only the first round.
+Half the games, spread like a setting, also spread every other rule setting
+the page offers (`WIDE`); the rest keep the base page's. Half, spread the
+same way, ask the recipe for a building and fighting human (the thirty-third's: `diff/survey_mint.rs`); a refusal is minted idle
 and kept as the row's word. The base page is a captured lobby with two seats
 of its own; the seats added are computers of nations chosen the same way.
 
@@ -152,15 +152,19 @@ def least(counts, values, rng, prior=None):
     count comes first so the sample spreads: with the batteries' counts
     first, the first dozen games all took difficulty 1 and nation 4."""
     prior = prior or {}
-    key = lambda v: (counts.get(v, 0), prior.get(v, 0))
+    # The batteries' count orders the first round alone: as a standing
+    # tie-break it fixed each value's place in every round, and a setting of
+    # four values fell on `id % 4` (REVEAL_MAP 1 on every fourth game).
+    key = lambda v: (counts.get(v, 0), prior.get(v, 0) if counts.get(v, 0) == 0 else 0)
     low = min(key(v) for v in values)
     pick = rng.choice([v for v in values if key(v) == low])
     counts[pick] = counts.get(pick, 0) + 1
     return pick
 
 
-def plan(n, seed, coverage, sizes):
-    """`n` games, each a dict of PLAN_COLS. Deterministic in `seed`."""
+def plan(n, seed, coverage, sizes, first=1):
+    """`n` games, each a dict of PLAN_COLS, numbered from `first`.
+    Deterministic in `seed`."""
     rng = random.Random(seed)
     prior = coverage
     own = {}
@@ -169,8 +173,8 @@ def plan(n, seed, coverage, sizes):
         return least(own.setdefault(key, {}), values, rng, prior.get(key))
 
     games = []
-    for i in range(1, n + 1):
-        wide, fight = (i % 4) in (2, 3), (i % 4) in (1, 3)
+    for i in range(first, first + n):
+        wide, fight = pick('wide', (0, 1)), pick('fight', (0, 1))
         sets = []
         if wide:
             for s in WIDE:
@@ -544,6 +548,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
     p = sub.add_parser('plan'); p.add_argument('--n', type=int, default=240)
+    p.add_argument('--first', type=int, default=1)
     p.add_argument('--seed', type=int, default=1223); p.add_argument('--coverage')
     p = sub.add_parser('draft'); p.add_argument('--upto', type=int, default=10**6)
     sub.add_parser('mint'); sub.add_parser('scorer'); sub.add_parser('report')
@@ -553,9 +558,12 @@ def main(argv=None):
     for d in ('drafts', 'recordings', 'takes', 'logs', 'ranges'):
         (SURVEY / d).mkdir(parents=True, exist_ok=True)
     if a.cmd == 'plan':
-        games = plan(a.n, a.seed, read_coverage(a.coverage), category_sizes())
+        games = plan(a.n, a.seed, read_coverage(a.coverage), category_sizes(), a.first)
+        kept = [g for g in read_tsv(SURVEY / 'plan.tsv') if int(g['id'][1:]) < a.first]
         with open(SURVEY / 'plan.tsv', 'w') as f:
             f.write('\t'.join(PLAN_COLS) + '\n')
+            for g in kept:
+                f.write('\t'.join(str(g[c]) for c in PLAN_COLS) + '\n')
             for g in games:
                 f.write('\t'.join(str(g[c]) for c in PLAN_COLS) + '\n')
         print(f'planned {len(games)} games: {SURVEY / "plan.tsv"}')

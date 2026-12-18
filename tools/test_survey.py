@@ -60,12 +60,28 @@ class Plan(unittest.TestCase):
         self.assertEqual(len(set(maps)), 21)
         self.assertNotIn('1', [survey.setting(g, 'REVEAL_MAP') for g in games][:3])
 
-    def test_wide_and_fight_by_the_id(self):
-        games = survey.plan(8, 7, {}, SIZES)
-        self.assertEqual([g['wide'] for g in games], [0, 1, 1, 0, 0, 1, 1, 0])
-        self.assertEqual([g['fight'] for g in games], [1, 0, 1, 0, 1, 0, 1, 0])
-        self.assertNotIn('VICTORY=', games[0]['sets'])
-        self.assertTrue(games[1]['sets'].startswith('GAME_RULES='))
+    def test_wide_and_fight_are_half_each_and_wide_sets_the_rules(self):
+        games = survey.plan(240, 1223, {}, SIZES)
+        self.assertEqual(sum(g['wide'] for g in games), 120)
+        self.assertEqual(sum(g['fight'] for g in games), 120)
+        for g in games:
+            self.assertEqual(g['sets'].startswith('GAME_RULES='), bool(g['wide']))
+
+    def test_no_setting_falls_on_the_id_or_on_the_human(self):
+        # The first plan's tie-break by the batteries' count put REVEAL_MAP 1
+        # on every fourth game, and every fourth game was a fighting human's.
+        cov = survey.read_coverage_text(LISTER)
+        games = survey.plan(240, 1223, cov, SIZES)
+        for s in ('REVEAL_MAP', 'DIFFICULTY', 'MAP_SIZE', 'STARTING_TECHNOLOGY'):
+            for r in range(4):
+                held = {survey.setting(g, s) for g in games if int(g['id'][1:]) % 4 == r}
+                self.assertEqual(len(held), SIZES[s], (s, r))
+            for v in range(SIZES[s]):
+                fought = [g['fight'] for g in games if survey.setting(g, s) == str(v)]
+                self.assertTrue(0.2 < sum(fought) / len(fought) < 0.8, (s, v, fought))
+
+    def test_numbered_from_first(self):
+        self.assertEqual(survey.plan(3, 1, {}, SIZES, first=2)[0]['id'], 's002')
 
     def test_nations_fill_the_seats(self):
         for g in survey.plan(30, 3, {}, SIZES):
