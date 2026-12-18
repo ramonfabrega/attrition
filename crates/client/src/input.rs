@@ -300,6 +300,43 @@ pub fn form_row(k: char, shift: bool) -> Option<i32> {
 /// (COUNT_TYPE, get_graft(351))`).
 pub const CARRIER: i32 = 351;
 
+/// **The spell keys** (item 5372, `docs/CLIENT_INPUT.md` §73): the 13
+/// `OPTION_SPELL` (4) entries of the default key map, `(entry, key,
+/// caster type, spell)`, in enum order, each plain (no shift, ctrl or
+/// alt) and mode 0. `KeyMap::lookup@007d4780` takes the first whose
+/// caster type the selection counts (`GroupData::count(COUNT_TYPE,
+/// get_graft(type))`, the lineage test); `Console::exec_keymap@007c2ce0`
+/// hands its spell through `LeaderData::get_key_type` (a spell is
+/// itself) to `Options::exec@007188c0`'s `OPTION_SPELL` arm,
+/// `do_spell(t, 0)`: the craft button's path ([`Event::Spell`]). The
+/// Spy's Bribe, Counterintelligence and Informer; the General's Forced
+/// March, Ambush, Decoy and Entrench; the Scout's Counterintelligence;
+/// the Commando's Sabotage and Sniper; the Citizen's and the Scholar's To
+/// Arms; the Militia's return to work.
+pub const SPELL_KEYS: [(usize, char, i32, i32); 13] = [
+    (377, 'b', 0x3a, 0x275),
+    (378, 'w', 0x3a, 0x277),
+    (379, 'y', 0x3a, 0x27f),
+    (380, 'q', 0x36, 0x27c),
+    (381, 'v', 0x36, 0x27b),
+    (382, 'y', 0x36, 0x27a),
+    (383, 'b', 0x36, 0x27d),
+    (384, 'w', 0x45, 0x277),
+    (385, 'b', 0x49, 0x280),
+    (386, 'v', 0x49, 0x281),
+    (394, 'q', 0x32, 0x294),
+    (395, 'q', 0x34, 0x294),
+    (396, 'q', 0x42, 0x293),
+];
+
+/// `HELICOPTER` (`0x136`): entry 162's walk (kind −5) counts the air
+/// units less the helicopters.
+const HELICOPTER: usize = 0x136;
+
+/// `is(0x7b, 0)`, the lineage `UnitTypeData::can_attack_ground@0061db20`
+/// takes beside its four object masks.
+const ATTACKS_GROUND_LINE: usize = 0x7b;
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -959,7 +996,7 @@ pub enum Event {
 
 /// `spell(type, ox, whom, x, y)`, as `CommandManager::issue_spell@00941b80`
 /// writes it (item 4264).
-fn spell(t: i32, ox: i32, whom: i32, at: Pos) -> Command {
+pub(crate) fn spell(t: i32, ox: i32, whom: i32, at: Pos) -> Command {
     Command::Spell {
         ox,
         whom,
@@ -4285,6 +4322,84 @@ impl Input {
         Some(option)
     }
 
+    /// **The spell key a key reaches** (item 5372, `docs/CLIENT_INPUT.md`
+    /// §73): on a unit selection holding one of the slot's own, with no
+    /// modifier, the first [`SPELL_KEYS`] row on the key whose caster type
+    /// the selection holds, as `KeyMap::lookup@007d4780` walks it.
+    /// `None` when no row is the selection's; `Some(None)` when an entry
+    /// ours does not build comes first on the key and may be the
+    /// original's answer: attack ground (159, B) when a member may lead
+    /// with `can_attack_ground`, the air units' return (162, Y) when the
+    /// selection counts an air unit that is no helicopter, and the
+    /// carrier's recall (165, Y) when it counts a carrier. Those three
+    /// are tested on any member, where the original asks the group's
+    /// leader (`GroupData::find_leader`) for the first: ours answers
+    /// nothing wherever theirs might not cast (§73.4).
+    pub fn spell_key(&self, k: char, scene: &Scene, sim: Option<&sim::Sim>) -> Option<Option<i32>> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if shift || ctrl || alt || self.building || k.is_ascii_uppercase() {
+            return None;
+        }
+        let own: Vec<&sim::observe::UnitScene> = scene
+            .units
+            .iter()
+            .filter(|u| u.id.who == self.player && self.selection.contains(&u.id))
+            .collect();
+        // Each of the slot's own selected units as the sim holds it (the
+        // newest unit given the object number), with its record.
+        let index = |id: ObjId| {
+            sim.and_then(|sim| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.alive() && u.owner == self.player && u.index == id.o)
+            })
+        };
+        // `count(COUNT_TYPE, get_graft(ty))`: the lineage of the nation's
+        // variant; with no sim, the type itself.
+        let counts = |ty: i32| {
+            own.iter().any(|u| match (sim, index(u.id)) {
+                (Some(sim), Some(i)) => {
+                    let tree = &sim.tables.tech_tree;
+                    let graft = sim
+                        .tech
+                        .get(usize::from(self.player))
+                        .filter(|_| (ty as usize) < tree.types.len())
+                        .and_then(|p| tree.get_graft(&sim.tables.setup, p, Some(ty as usize)))
+                        .unwrap_or(ty as usize);
+                    sim.unit_cycle_is(i, graft)
+                }
+                _ => u.type_index == ty,
+            })
+        };
+        let &(entry, ..) = SPELL_KEYS.iter().find(|r| r.1 == k && counts(r.2))?;
+        let profile = |u: &sim::observe::UnitScene| {
+            let sim = sim?;
+            let i = index(u.id)?;
+            let t = sim.units[i].ty?;
+            Some((sim, i, sim.tables.unit_types.get(t)?.combat))
+        };
+        let before = match k {
+            'b' => own.iter().any(|u| {
+                use sim::combat::mask::{BOMBARD, EXPLOSIVE, NAVAL, SIEGE};
+                profile(u).is_some_and(|(sim, i, p)| {
+                    p.obj_masks & (EXPLOSIVE | SIEGE | NAVAL | BOMBARD) != 0
+                        || sim.unit_cycle_is(i, ATTACKS_GROUND_LINE)
+                })
+            }),
+            'y' => {
+                own.iter().any(|u| {
+                    profile(u).is_some_and(|(sim, i, p)| {
+                        p.domain == sim::territory::attrition::Domain::Air
+                            && !sim.unit_cycle_is(i, HELICOPTER)
+                    })
+                }) || counts(CARRIER)
+            }
+            _ => false,
+        };
+        let t = SPELL_KEYS.iter().find(|r| r.0 == entry).map(|r| r.3)?;
+        Some((!before).then_some(t))
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()
@@ -5044,6 +5159,13 @@ impl Input {
                             self.placing = Some(ty);
                         }
                         return None;
+                    }
+                    // The spell keys (item 5372, §73): entries 377 to 386
+                    // and 394 to 396, after the page's mode 1 and before
+                    // the openers (388 to 391) but for To Arms and the
+                    // Militia's, whose Q no opener holds.
+                    if let Some(spell) = self.spell_key(k, view.scene, view.sim) {
+                        return spell.and_then(|t| self.event(frame, Event::Spell(t), view));
                     }
                     if let Some(option) = self.page_opener(k, view.sim) {
                         let n = view.sim.map_or(3, pages_of);

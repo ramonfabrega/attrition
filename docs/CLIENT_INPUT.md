@@ -7750,12 +7750,86 @@ neither side issues anything.
 - The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
   It is parked 5370a, with the comparison above as its test.
 
-## 73. Reserved for the next item on the client track
+## 73. The spell keys: the 13 `OPTION_SPELL` entries (item 5372, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The thirteen bound entries of option 4, the largest group §71 left with an option, built. **P21 moves 245 → 258 of
+403.** The six windows (5, 9, 74, 75, 103, 104; parked 5369a) are not reached: the context stopped the item at the
+spell keys (DECISIONS 134 §9). **`crates/sim` is not touched.**
+
+### 73.1 The path, read
+
+`Console::on_key_down@007cc210` hands `KeyMap::lookup@007d4780`'s entry to `exec_keymap(entry, 0)`. Its default arm
+takes `keymap_options[entry]`, here `(4, spell)`, passes the spell through `LeaderData::get_key_type@006d6ac0` (a
+spell type is neither a building, a unit nor a technology under option 4, so it is itself), and calls
+`Options::exec@0072c4b0(4, spell, 0)`. That builds an `Option` whose `disable` is the panel's own button's for
+`(4, spell)` when the panel holds one, else 0, and runs `Options::exec@007188c0`, whose `OPTION_SPELL` arm is
+`do_spell(spell, 0)`: the craft button's path (§18). With `param_2` 0, a targeted craft sets `selecting_spot` and an
+untargeted one is `target_spell(t, −1, −1, 0, 0)`.
+
+`lookup`'s mode-0 walk takes, for an entry whose kind is a type (`≥ 0`), `GroupData::count(COUNT_TYPE,
+get_graft(who, kind))`: each member's `is(type, 0)`, the lineage. The entries, `(entry, key, caster, spell)`:
+
+| entry | key | caster | spell |
+|---|---|---|---|
+| 377 | B | Spy (`0x3a`) | Bribe (`0x275`) |
+| 378 | W | Spy | Counterintelligence (`0x277`) |
+| 379 | Y | Spy | Informer (`0x27f`) |
+| 380 | Q | General (`0x36`) | Forced March (`0x27c`) |
+| 381 | V | General | Ambush (`0x27b`) |
+| 382 | Y | General | Decoy (`0x27a`) |
+| 383 | B | General | Entrench (`0x27d`) |
+| 384 | W | Scout (`0x45`) | Counterintelligence |
+| 385 | B | Commando (`0x49`) | Sabotage (`0x280`) |
+| 386 | V | Commando | Sniper (`0x281`) |
+| 394 | Q | Citizen (`0x32`) | To Arms (`0x294`) |
+| 395 | Q | Scholar (`0x34`) | To Arms |
+| 396 | Q | Militia (`0x42`) | the Militia's return (`0x293`, `CAST_CIVILIAN`) |
+
+**Ahead on the same key**, of the entries a unit selection can reach: three ours does not build.
+`OPTION_ATTACK_GROUND` (159, B, kind −3) matches a unit selection whose `find_leader` member's type answers
+`UnitTypeData::can_attack_ground@0061db20`. `OPTION_RETURN` (162, Y, kind −5) matches when the selection counts an
+air unit (`COUNT_DOMAIN` 2) less the helicopters (`0x136`). `OPTION_CARRIER_RECALL` (165, Y) matches on a carrier
+(351). Every other entry on the five keys is a building type's, a buildings-only kind, a mode-1 page key (walked
+first, only with a citizen's page open, and already the window's), or after the rows: the citizen's openers (387 to
+392).
+
+### 73.2 What is built
+
+`input::SPELL_KEYS` holds the 13 rows. `Input::spell_key` is `lookup`'s walk over them: no modifier, a unit
+selection holding one of the slot's own, the first row whose caster the selection counts (with the sim:
+`Sim::unit_cycle_is` on the tree's `get_graft`; without one, the scene's type). The answer is `Event::Spell(t)`, the
+button's event, so the craft, the arming and the order are the button's. `Event::Key`'s unit arm walks it after the
+page keys and before the openers. It answers nothing when an entry of `play::keys::SPELL_KEYS_YIELD_TO` may be the
+original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
+
+### 73.3 The tests, and their red
+
+- `driven::spells::the_original_s_spell_keys_cast_here`: on a started game with every technology in the last age, a
+  unit of each caster placed for slot 0. Each of the 13 is pressed through the window's key path with its caster
+  alone selected. A targeted craft arms (`casting`), and an untargeted one mints the button's `spell(t, −1, −1, 0, 0)`.
+  Then: Y on a General and a Spy arms the Informer (379 before 382); B on a citizen and a Spy arms the Bribe and not
+  ours' Barracks; shift Q casts nothing; B on a General beside a Catapult, and Y beside a Bomber, cast nothing. Seen
+  red with the walk's call filtered out: all 13 listed, `[(377, 'b', None), … (396, 'q', None)]`. Seen red with the
+  yield off: `B beside a Catapult` minted `Spell { spell: 637 }`.
+- `play::keys::tests::the_original_s_keys_are_answered_k_of_m` holds each row's key, caster, mode 0 and `(4,
+  spell)` to the install, and holds that the only entries a unit selection reaches ahead of a row are other rows and
+  `SPELL_KEYS_YIELD_TO`, whose keys, kinds and options it pins. Seen red with 165 dropped from the list: `entry 165
+  (mode 0, kind 351, option (46, -1)) is ahead of spell entry 379`. `ORIGINAL_KEYS` (258, 403).
+- `the_unanswered_entries_by_the_option_each_reaches`: option 4 leaves the groups; `UNANSWERED` 145.
+
+### 73.4 Ours, not the original's, and what is not established
+
+- **The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159. So
+  ours answers nothing wherever theirs might attack the ground instead. The member test is the four object masks
+  `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or `is(0x7b)`. Its attack, flags and rush-rule
+  gates are not applied, which only widens the yield. A Bomber yields on B. That the decompile's masked words are
+  the type's object masks is one reading: the decompiler printed them as `_padding_`.
+- **The disable**: the key's `Option` takes the panel button's `disable`. Ours' crafts are the castable ones
+  (`Sim::spell_castable`, §18), which stands in for both the button's disable and `do_spell`'s
+  `get_valid_spellcaster`. Not established equal.
+- `exec_keymap`'s `S_FEEDBACK` and the player's `accum_hotkeys` count are not played or kept.
+- **Not established**: whether any nation grafts one of the seven caster types. The walk takes the graft, and the
+  test runs one nation. The six windows stay unanswered (§71.5, parked 5369a).
 
 ## 74. Reserved for the next item on the client track
 
