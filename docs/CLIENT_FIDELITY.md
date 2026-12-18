@@ -45,7 +45,7 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F13 | Wheel zoom steps and focus (P11) | Unverified | `zoom_lines` uses 1.12 and limits 3200–28000. Measure look point, tilt and distance per notch |
 | F14 | Middle-button pan | Unverified | `middle_moved` scales by screen height. Try the same stroke at two zooms |
 | F15 | Modifier and modal gates on scrolling (P5, P12, P13) | Divergent | `on_key` and `advance` lack the original's Ctrl and Alt checks. Separate keys from edges |
-| F16 | Double-click recognition (P2, P10) | Unverified | `DoubleClick` uses 380 ms and 8 px. Sweep time, drift and a different intervening target |
+| F16 | Double-click recognition (P2, P10) | Verified | CLIENT_INPUT §66. The original recognises none itself: its window class asks the host (`CS_DBLCLKS`), and its double acts on what the second press picks. `DoubleClick` keeps the host's rule, press to press, and agrees with Wine 11.0's own decision block, run under unicorn with the oracle prefix's 500 ms and 4 × 4 px, on 1,173 swept rows. The domain is the oracle host. Windows' own block is not swept, and what a double selects is P2's |
 | F17 | Held inputs across menu and new game (P3–5) | Unverified | `driven` tests cleanup locally. Record press, menu, release and resume |
 | F18 | Marquee paint (P14) | Unverified | The latch is shared with F01. Compare pixels and lifetime on return to origin |
 | F19 | Original key assignment coverage (P6, P19, P21) | Missing | CLIENT_INPUT §47.5, 76 of 403 pressable entries answered at the merge. Keep the key lane's denominator |

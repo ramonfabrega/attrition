@@ -483,6 +483,44 @@ fn a_unit_the_ground_and_a_unit_is_no_double_click() {
     );
 }
 
+/// **F16** (`docs/CLIENT_INPUT.md` §66): the window's own path keeps the
+/// host's rule, timed press to press. A first press held 300 ms and a
+/// second 499 ms after it are a double; 500 ms after, or two pixels
+/// across, they are two clicks. Only the window's clock moves between
+/// the presses, no frame: a frame drawn with the unit selected moves what
+/// its pixel picks (parked 5356a).
+#[test]
+fn a_double_click_is_the_hosts_from_press_to_press() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    let (u, (x, y)) = *pairable(&d)
+        .first()
+        .expect("the opening screen holds two units of one type");
+    let left = MouseButton::Left;
+    let mut clock = 0;
+    let mut pair = |d: &mut Driver, held: u64, gap: u64, dx: i32| {
+        clock += 5_000;
+        let at = |d: &mut Driver, ms: u64| d.app.bare.as_mut().expect("bare").ms = ms;
+        d.app.input.selection.clear();
+        at(d, clock);
+        d.move_to(x, y);
+        d.press(left);
+        at(d, clock + held);
+        d.release(left);
+        at(d, clock + gap);
+        d.move_to(x + dx, y);
+        d.press(left);
+        d.release(left);
+        d.app.input.selection.clone()
+    };
+    let took = pair(&mut d, 300, 499, 0);
+    assert!(took.len() > 1, "499 ms press to press took {took:?}");
+    assert_eq!(pair(&mut d, 0, 500, 0), [u], "500 ms is two clicks");
+    let took = pair(&mut d, 0, 100, 2);
+    assert_eq!(took.len(), 1, "two pixels across is two clicks: {took:?}");
+}
+
 /// **P10**: two clicks on a button of the panel, one unit selected, take
 /// nothing more: the unit stays the selection.
 #[test]

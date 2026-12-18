@@ -43,10 +43,14 @@ pub const PING_DURATION_MS: u64 = 450;
 /// exits, slot reuse) snap cleanly to the current position.
 pub const MAX_INTERP_STEP: i32 = 1_536;
 
-/// Maximum interval between two left clicks to trigger select-all-of-type.
-pub const DOUBLE_CLICK_MS: u64 = 380;
-/// Maximum pixel drift between two clicks of a double-click.
-pub const DOUBLE_CLICK_SLOP: i32 = 8;
+/// The host's double-click time, `GetDoubleClickTime` (`docs/CLIENT_INPUT.md`
+/// §66.2): the oracle prefix's `DoubleClickSpeed`, Windows' default. A
+/// press pairs when it comes strictly sooner than this after the last.
+pub const DOUBLE_CLICK_MS: u32 = 500;
+/// The host's double-click rectangle, `SM_CXDOUBLECLK` × `SM_CYDOUBLECLK`
+/// (§66.2): the prefix's `DoubleClickWidth` and `DoubleClickHeight`. A
+/// press pairs when each axis moved strictly less than half of it.
+pub const DOUBLE_CLICK_RECT: (i32, i32) = (4, 4);
 
 /// Held directional pan keys.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -764,43 +768,117 @@ pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, scree
     p.text(sx, y + 3 * scale + lh, &sub, scale, overlay::INK);
 }
 
-/// Tracks recent single left-clicks to recognise double-click select-all-of-type.
+/// A mouse button as the host's messages name it: its `WM_*BUTTONDOWN`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostButton {
+    Left,
+    Right,
+    Middle,
+    /// An extra button, by its `XBUTTON` number.
+    Extra(u16),
+}
+
+impl HostButton {
+    /// The button's own `MK_*` bit in a press's `wParam`; an extra button
+    /// beyond the two `MK_XBUTTON`s has none.
+    fn mk(self) -> u32 {
+        match self {
+            HostButton::Left => 0x1,
+            HostButton::Right => 0x2,
+            HostButton::Middle => 0x10,
+            HostButton::Extra(1) => 0x20,
+            HostButton::Extra(2) => 0x40,
+            HostButton::Extra(_) => 0,
+        }
+    }
+}
+
+/// One button press as the host's double-click test reads it (§66.2): the
+/// message, its `wParam` (the `MK_*` state: the buttons held, this one
+/// among them, and Shift and Ctrl), its time and its point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HostPress {
+    pub button: HostButton,
+    pub wparam: u32,
+    /// The message time, milliseconds, wrapping as the host's does.
+    pub time: u32,
+    pub pos: (i32, i32),
+}
+
+/// `MK_SHIFT` and `MK_CONTROL`.
+pub const MK_SHIFT: u32 = 0x4;
+pub const MK_CONTROL: u32 = 0x8;
+
+/// Whether `next` is the double of `last` (§66.2, Wine 11.0's
+/// `win32u.so` at `a7171`–`a7219`): the same message and the same
+/// `wParam`, sooner than [`DOUBLE_CLICK_MS`], and within half of
+/// [`DOUBLE_CLICK_RECT`] on each axis. What either press is over plays
+/// no part (§66.1).
+pub fn host_pairs(last: &HostPress, next: &HostPress) -> bool {
+    next.button == last.button
+        && next.wparam == last.wparam
+        && next.time.wrapping_sub(last.time) < DOUBLE_CLICK_MS
+        && (next.pos.0 - last.pos.0).abs() < DOUBLE_CLICK_RECT.0 / 2
+        && (next.pos.1 - last.pos.1).abs() < DOUBLE_CLICK_RECT.1 / 2
+}
+
+/// The host's double-click recognition, fed every button press and release
+/// the window sees (§66.2): the original recognises none itself, and its
+/// window class asks the host for them (`CS_DBLCLKS`).
 #[derive(Clone, Debug, Default)]
 pub struct DoubleClick {
-    last: Option<(u64, (i32, i32), ObjId)>,
+    /// The last press that was not itself a double.
+    last: Option<HostPress>,
+    /// The `MK_*` bits of the buttons held.
+    held: u32,
+    /// Whether the last left press was a double, until its release takes it.
+    left: bool,
 }
 
 impl DoubleClick {
-    /// Record a clean single click at `(now_ms, pos)` that picked the unit
-    /// `selected`, or none. Returns `Some(obj)` when it forms a double-click
-    /// on the same unit; a click that picked none ends any pair
-    /// (`docs/PLAY.md` P10: a unit, the ground and the unit is no double).
-    pub fn record(
+    /// A press of `button` at `time` and `pos`, Shift and Ctrl as given:
+    /// true when the host makes it a double (`WM_*BUTTONDBLCLK`). A double
+    /// clears the stored press, so a third press starts a new pair; any
+    /// other press, of any button, replaces it.
+    pub fn down(
         &mut self,
-        now_ms: u64,
+        button: HostButton,
+        time: u32,
         pos: (i32, i32),
-        selected: Option<ObjId>,
-    ) -> Option<ObjId> {
-        let Some(obj) = selected else {
-            self.last = None;
-            return None;
+        shift: bool,
+        ctrl: bool,
+    ) -> bool {
+        self.held |= button.mk();
+        let wparam =
+            self.held | if shift { MK_SHIFT } else { 0 } | if ctrl { MK_CONTROL } else { 0 };
+        let press = HostPress {
+            button,
+            wparam,
+            time,
+            pos,
         };
-        let hit = self.last.and_then(|(t, p, prev)| {
-            let close_time = now_ms.saturating_sub(t) <= DOUBLE_CLICK_MS;
-            let close_pos = (pos.0 - p.0).abs() <= DOUBLE_CLICK_SLOP
-                && (pos.1 - p.1).abs() <= DOUBLE_CLICK_SLOP;
-            (prev == obj && close_time && close_pos).then_some(obj)
-        });
-        if hit.is_some() {
-            self.last = None;
-        } else {
-            self.last = Some((now_ms, pos, obj));
+        let double = self.last.is_some_and(|l| host_pairs(&l, &press));
+        self.last = (!double).then_some(press);
+        if button == HostButton::Left {
+            self.left = double;
         }
-        hit
+        double
+    }
+
+    /// Whether the left press now being released was a double: the
+    /// original acts on it at the press (`Console::on_left_double_click`),
+    /// ours at the release that makes it a click (§66.4).
+    pub fn take_left(&mut self) -> bool {
+        std::mem::take(&mut self.left)
+    }
+
+    /// A release of `button`: it leaves the held state, and nothing else.
+    pub fn up(&mut self, button: HostButton) {
+        self.held &= !button.mk();
     }
 
     pub fn reset(&mut self) {
-        self.last = None;
+        *self = Self::default();
     }
 }
 
@@ -2031,16 +2109,177 @@ mod tests {
         );
     }
 
-    #[test]
-    fn double_click_recognizes_rapid_repeat_on_same_unit() {
+    /// Two left presses, the second `dt` ms and `(dx, dy)` px after the first.
+    fn pair(dt: u32, dx: i32, dy: i32) -> bool {
         let mut dc = DoubleClick::default();
-        let a = ObjId { who: 0, o: 5 };
-        let b = ObjId { who: 0, o: 6 };
-        assert_eq!(dc.record(100, (500, 400), Some(a)), None);
-        assert_eq!(dc.record(300, (504, 402), Some(a)), Some(a));
-        assert_eq!(dc.record(400, (504, 402), Some(a)), None);
-        assert_eq!(dc.record(900, (504, 402), Some(a)), None);
-        assert_eq!(dc.record(1000, (504, 402), Some(b)), None);
+        assert!(!dc.down(HostButton::Left, 1_000, (400, 300), false, false));
+        dc.up(HostButton::Left);
+        dc.down(
+            HostButton::Left,
+            1_000 + dt,
+            (400 + dx, 300 + dy),
+            false,
+            false,
+        )
+    }
+
+    /// §66.2: the host's window and rectangle at their edges, as Wine
+    /// 11.0's own block answers them under the oracle prefix
+    /// (`tools/emu/wine_dblclk.py`): 499 ms pairs, 500 does not; a
+    /// pixel of drift on either axis pairs, two do not.
+    #[test]
+    fn a_double_click_is_the_hosts_window_and_rectangle() {
+        assert!(pair(0, 0, 0));
+        assert!(pair(499, 0, 0), "499 ms is a double");
+        assert!(!pair(500, 0, 0), "500 ms is two presses");
+        assert!(pair(400, 0, 0), "400 ms is a double");
+        for d in [-1, 1] {
+            assert!(pair(0, d, 0) && pair(0, 0, d) && pair(0, d, d), "{d} px");
+        }
+        for d in [-2, 2, 5, -8] {
+            assert!(!pair(0, d, 0) && !pair(0, 0, d), "{d} px is two presses");
+        }
+    }
+
+    /// §66.2: what pairs is the message and its `wParam`, never what a
+    /// press is over: Shift on one press and not the other, a right press
+    /// between, or a third press after a double, each part a pair; the
+    /// pair takes no target at all, so a press on the ground and one on a
+    /// unit at its pixel are a double (the original then acts on what
+    /// the second picks, `Console::left_click`).
+    #[test]
+    fn a_double_click_pairs_messages_not_targets() {
+        let l = HostButton::Left;
+        let mut dc = DoubleClick::default();
+        // Shift on the second only.
+        dc.down(l, 0, (10, 10), false, false);
+        dc.up(l);
+        assert!(!dc.down(l, 100, (10, 10), true, false), "Shift parts");
+        dc.up(l);
+        // Shift on both pairs.
+        assert!(dc.down(l, 200, (10, 10), true, false), "Shift on both");
+        dc.up(l);
+        // A third press after a double starts anew, and a fourth pairs it.
+        assert!(!dc.down(l, 250, (10, 10), false, false), "a third");
+        dc.up(l);
+        assert!(dc.down(l, 300, (10, 10), false, false), "a fourth");
+        dc.up(l);
+        // A right press between parts a pair.
+        dc.down(l, 1_000, (10, 10), false, false);
+        dc.up(l);
+        dc.down(HostButton::Right, 1_050, (10, 10), false, false);
+        dc.up(HostButton::Right);
+        assert!(
+            !dc.down(l, 1_100, (10, 10), false, false),
+            "a right press between"
+        );
+        dc.up(l);
+        // A right double pairs as a left one does.
+        assert!(dc.down(l, 1_150, (10, 10), false, false));
+        dc.up(l);
+        dc.down(HostButton::Right, 2_000, (10, 10), false, false);
+        dc.up(HostButton::Right);
+        assert!(dc.down(HostButton::Right, 2_100, (10, 10), false, false));
+        dc.up(HostButton::Right);
+        // A right button held through both presses is in both wParams.
+        dc.down(HostButton::Right, 3_000, (10, 10), false, false);
+        dc.down(l, 3_010, (10, 10), false, false);
+        dc.up(l);
+        assert!(
+            dc.down(l, 3_020, (10, 10), false, false),
+            "held right on both"
+        );
+        dc.up(l);
+        dc.up(HostButton::Right);
+        assert!(
+            !dc.down(l, 3_030, (10, 10), false, false),
+            "held right on one"
+        );
+    }
+
+    /// The oracle host's own decision block, swept: `RON_DBLCLK_TABLE`'s
+    /// rows, or `tools/emu/wine_dblclk.py` run on the Wine install
+    /// (`RON_WINE_WIN32U`, else Wine Stable's `win32u.so`), or `None`, said,
+    /// where neither is here.
+    fn wine_rows() -> Option<String> {
+        if let Ok(path) = std::env::var("RON_DBLCLK_TABLE") {
+            return Some(std::fs::read_to_string(&path).expect("RON_DBLCLK_TABLE"));
+        }
+        let so = std::env::var("RON_WINE_WIN32U").unwrap_or_else(|_| {
+            "/Applications/Wine Stable.app/Contents/Resources/wine/lib/wine/x86_64-unix/win32u.so"
+                .into()
+        });
+        if !std::path::Path::new(&so).exists() {
+            eprintln!("skipping: no Wine win32u.so at {so} (set RON_WINE_WIN32U)");
+            return None;
+        }
+        let emu = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tools/emu");
+        let out = match std::process::Command::new("uv")
+            .args(["run", "--locked", "--project", emu, "python"])
+            .arg(format!("{emu}/wine_dblclk.py"))
+            .arg(&so)
+            .output()
+        {
+            Ok(o) => o,
+            Err(e) => {
+                eprintln!("skipping: uv not runnable ({e})");
+                return None;
+            }
+        };
+        assert!(
+            out.status.success(),
+            "wine_dblclk.py: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Some(String::from_utf8(out.stdout).expect("utf-8 rows"))
+    }
+
+    /// §66.3: ours against the host's own block on every row of its sweep,
+    /// every time to a second past the window and every drift to six
+    /// pixels each way, and each identity broken alone. 509 of the rows
+    /// are doubles under the oracle prefix (500 times and the 3 × 3
+    /// square); a prefix with other settings parts here first.
+    #[test]
+    fn a_double_click_agrees_with_the_hosts_own_block_on_every_row() {
+        let Some(rows) = wine_rows() else {
+            return;
+        };
+        let first = HostPress {
+            button: HostButton::Left,
+            wparam: 0x1,
+            time: 1_000_000,
+            pos: (400, 300),
+        };
+        let (mut n, mut doubles) = (0, 0);
+        for line in rows
+            .lines()
+            .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+        {
+            let (args, want) = line.split_once(" -> ").expect("a row");
+            let a: Vec<i64> = args.split(' ').map(|w| w.parse().expect("int")).collect();
+            let want = want.trim() == "1";
+            n += 1;
+            doubles += usize::from(want);
+            if a[5] == 0 {
+                // Another window: ours has one, so no press can be there.
+                assert!(!want, "another window's press paired: `{line}`");
+                continue;
+            }
+            let next = HostPress {
+                button: if a[3] == 1 {
+                    HostButton::Left
+                } else {
+                    HostButton::Right
+                },
+                wparam: if a[4] == 1 { 0x1 } else { 0x1 | MK_SHIFT },
+                time: first.time + u32::try_from(a[0]).expect("dt"),
+                pos: (first.pos.0 + a[1] as i32, first.pos.1 + a[2] as i32),
+            };
+            assert_eq!(host_pairs(&first, &next), want, "row `{line}`");
+        }
+        assert_eq!(n, 1_001 + 169 + 3, "the sweep's rows");
+        assert_eq!(doubles, 509, "the prefix's doubles");
+        eprintln!("double click: {n} rows of Wine 11.0's block agree");
     }
 
     #[test]
