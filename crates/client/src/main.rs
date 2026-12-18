@@ -1627,8 +1627,15 @@ impl App {
             // `KEYMAP_OPTION_CYCLE_*` win in every selection in the panel's
             // standard mode (§41.1).
             Key::Character(c) if self.cycle(c.as_str()) => {}
+            // With ctrl held, the bare key (item 5347): a ctrl `_UPGRADE`
+            // research entry is ctrl on the plain letter's key, and a
+            // platform may hand ctrl G over as a control character.
             Key::Character(c) => {
-                if let Some(k) = c.chars().next() {
+                let k = match self.bare_key {
+                    Some(b) if self.input.mods.ctrl => Some(b),
+                    _ => c.chars().next(),
+                };
+                if let Some(k) = k {
                     self.input(input::Event::Key(k));
                 }
             }
