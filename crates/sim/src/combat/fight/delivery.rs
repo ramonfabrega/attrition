@@ -2026,6 +2026,18 @@ impl Sim {
     /// ([`Self::death_objs_inc_time`]), and a [`combat::Death`] left with
     /// no live figure is culled this frame and leaves the dump's list.
     pub(crate) fn add_death(&mut self, rec: combat::DeathSlot) -> usize {
+        if let Ok(v) = std::env::var("RON_PROBE_KILL") {
+            if v.split(',').any(|s| s == format!("{}/{}@{}", rec.who, rec.o, self.frame)) {
+                eprintln!(
+                    "PROBE_KILL {}/{} on {} fig {}\n{}",
+                    rec.who,
+                    rec.o,
+                    self.frame,
+                    rec.figure,
+                    std::backtrace::Backtrace::force_capture()
+                );
+            }
+        }
         if self.combat.death_pool.len() < combat::DEATH_POOL {
             self.combat.death_pool.resize(combat::DEATH_POOL, None);
         }
