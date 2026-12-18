@@ -15102,6 +15102,9 @@ It now asks the type's `is_city`, so an unfounded site one hit from falling is w
 | goods | 11,782 | 18,539 |
 | world | 11,513 | 18,539 |
 
+Ours now closes on 18,538 as the original does, the human defeated (`ENDS` run2510 `(0, 1, -1, 0)`):
+`GAME_END` (124, 126) → (125, 126).
+
 **Killer.** `ai::army::tests::an_unfounded_city_site_nine_tenths_down_is_walked_to`: a City site with no
 city, one hit from falling, is walked to; the same site whole takes the origin. With the predicate answering
 no, it fails (`tests.rs:1090`).
