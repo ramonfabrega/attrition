@@ -220,6 +220,7 @@ is append-only and amended in place, as it always was.
 - 194 amended by 195 — Ramon, 2026-12-17: the tranche runs to Fable's 99 % and the pass is held here; the day's line and Fable's 90 % set aside for it.
 - 195 amended by 196 — The pass of 2026-12-17, fifth: stopped at Fable's 99 % nine minutes in and resumed from its note on the window's reset; Neon's P27 and Astra's `codex/client-fidelity` settled on one Opus reader each, `Play:` 26 of 28; an inventory a side branch brings is re-taken at its merge, the edge band stays the original's 2 px, `Client fidelity:` is a line and no score; the seat guard counts the two parity seats and the thirty-second takes the client's second seat; rows 57 and 111's leaves off runs 2526 and 2525.
 - 196 standing — Ramon, 2026-12-18: Neon has ended and sound is the loop's (P28 item 5342); a fifth seat is the gate lane's (item 5343), its count a lane's wait a landing; the battery waits for a parity seat and is chosen by what no game has covered; the client is the finish line; the two stopped takes of run2473 deleted.
+- 197 standing — The pass of 2026-12-18: twenty landings in 6 h 10 on five seats, the four score seats 2.4 an hour against 3.3 on four; a row lane's gate runs `game_end::` and `coverage::` only where its diff can move them, the guard's debug sim library is skipped off a sim path, `tier1_skips` matches exactly, the gate lane's item is scoped, a booking gate's admission priority is not built and the slots stay Ramon's; the thirty-third opens on a start sweep to state 254 and then takes residue 9; a battery's declaration lands with its mint; a key whose press does nothing in a retail game is answered by nothing, and P21 opens on the 114 entries with no option; the client's second seat takes the pick fault of 5356a, then another slot's objects in a selection; Neon's trees reaped
 
 ## 1. Fidelity before divergence
 
@@ -23965,3 +23966,161 @@ will play, not today.
 **§6. Done on his word.** The two stopped takes under
 `~/Library/Caches/attrition/gates/item-5256/` are deleted, 126 → 138 GB
 free; the item's logs stay.
+
+## 197. A lane's gate runs what its diff can move, the next battery opens on a start sweep and is declared with its mint, a key that does nothing is answered by nothing, and the fifth seat is measured (2026-12-18)
+
+*The pass of 2026-12-18, the `steer` row (15ba935b) on Fable 5.2, off the
+tranche of 2026-12-18 (`commander` 25c30dd3, Opus 5.5, twenty landings),
+drained whole at `d48a19e53` (`gate-drain-1222b.log`). The record is
+`docs/audit/2026-12-18-fable-pass-thirty-third.md`. Ramon was not on the
+row. Sections 2 and 3 rule on things the tranche's note left as his word;
+§2 says why each is the pass's or his.*
+
+**§1. The tranche, measured.**
+
+- **Twenty landings in 6 h 10 on five seats**, 01:07 to 07:17 −05:00: 3.2
+  an hour. The tranche before landed twenty in six hours on four seats,
+  3.3. The gate lane landed five of the twenty; the four seats that hold a
+  score landed fifteen, 2.4 an hour.
+- **A lane waited 52.8 of its 64.9 minutes a landing**, 38.8 in its own
+  gate (42.9 of 53.0 and 24.6 the tranche before). 109.60 USD at list,
+  5.48 a landing (4.51).
+- **The gate lane's own gates are a term of what it measured.** Four of
+  its five landings gated whole for diffs under `tools/` and `docs/`:
+  49.1, 74.1, 71.5 and 30.1 minutes in its own gate, 235 minutes over
+  five landings, each release step beside the other lanes'. The other
+  fifteen landings waited 36.0 minutes in theirs. The opener of the
+  tranche had said to gate it on its filters if a whole gate was the
+  wrong price; no landing did.
+- **What moved**: `Parity:` 254 → 256 of 256 whole; `Play:` 26 → 27 of 28;
+  P21 76 → 185 of 403; F16 verified; the thirty-second taken, 5 of 8 whole
+  as found.
+
+**§2. The gate lane's levers, each ruled or left.**
+
+- **Whose they are.** Entry 196 §2's fence is a write-up for Ramon where
+  a change moves what a gate proves; the record's "For Ramon" is that
+  write-up. The slots' count alone is his by an entry (78, amended at the
+  steer with him, "every item his"). The rest are the loop's mechanics,
+  which a pass decides and reports.
+- **Ruled: a row lane's gate runs `game_end::` only where its branch
+  takes a row whole or edits `game_end.rs`.** The filter joined every
+  row's brief after one booking gate went red on it (item 5213). Item
+  5343 counted one red on it in 36 lane gates, on the lane that took its
+  row whole. Elsewhere the booking gate runs it.
+- **Ruled: `coverage::` leaves the row brief.** A widening moves the
+  coverage driver's window, so the residue and chapter kinds keep it
+  (parked 1623). A row moves no window. A lane that reads a new key
+  passes the filter, as `release_gate.py`'s own header says. The two
+  filters are about 40 % of a parity lane's library CPU by item 5343's
+  measure.
+- **Ruled: the guard step's debug sim library is skipped where a lane's
+  diff touches no path under `crates/sim`**, the rule its release
+  binaries already follow.
+- **Ruled: `tier1_skips` matches a name exactly.** Row 66 of the
+  twenty-seventh, kept in every tier-1 booking gate by a substring of
+  row 6's name, waits for the drain with its battery's other rows. The
+  test that pins the accident is rewritten on the exact match.
+- **Ruled: the gate lane's item is marked scoped**, and so is any item
+  whose diff touches no crate.
+- **What a gate proves less, for Ramon**: a lane's gate no longer shows
+  that every game ends on its tick, or that every key the dump prints is
+  read, unless its branch could move either. Both are shown on the merged
+  tree by the booking gate and again by the drain's whole gate. A red
+  moves from before the merge to after it: one in 36 by the count on
+  disk. Item 5363's first act shows a booking gate red on a moved
+  `game_end` pin before anything is taken off a lane.
+- **Not built: admission priority for a booking gate.** A seat is
+  refilled at the booking, before its gate starts (the tranche's worker
+  log: every `spawned` stands on its `booked` line). A booking gate's
+  minutes delay a push and the next booking gate, and no lane. Priority
+  would move minutes from the gate nobody waits on to the gates five
+  lanes wait on.
+- **Left to Ramon: the slots' count.** The pass recommends no change
+  until the rulings above are measured: they take CPU-seconds out of
+  every lane's gate, which is the term item 5353 found.
+- **The count is read beside landings an hour.** A lane's wait a landing
+  rose while the lane built; landings an hour is what the seat was for.
+
+**§3. The thirty-third opens on a start sweep, then takes residue 9.**
+
+- **Entry 196 §4's question, answered as found**: the lister's eight
+  parted 3 of 8, the row rule's last sixteen 6 of 16. The same rate.
+- **What the directed battery did find**: two of its three partings are
+  on state 0, each on a setting no game had held (map 15 at the Huge
+  size; `REVEAL_MAP` 3). The pass took each to state 254 in 40 s and read
+  the leaf there (runs 2535, 2536). A game of 24,000 states is not what
+  finds a start that parts.
+- **Ruled**: the thirty-third's first act is every rule lobby no battery
+  has declared at the Huge size, each taken to state 254, its line the
+  lobbies whole there; a parting is an item. Its eight games to 24,000
+  are then the row rule's residue 9. The lister prints each setting's
+  parting rate beside its coverage and reads the recipe's refusals
+  before it pins (items 5317 and 5350 each asked for one).
+- **Its shape is Ramon's to change until its declaration's commit**, and
+  it holds no seat until then (`docs/LOOP.md`, entry 172 §2).
+- **Not measured**: how many of the lobbies the recipe seats at the Huge
+  size; whether a start that agrees through 254 agrees on a field the
+  twelve lines do not fold.
+
+**§4. A battery's declaration lands with its mint.**
+
+- Item 5350 declared the thirty-second with its wars `None`; item 5355
+  minted the eight files into `~/ron-golden/recordings` before its pin
+  reached the trunk. Every tree that held the declaration read files on
+  disk beside `None` and went red, a booking gate among them, until a
+  builder pinned the wars.
+- **Ruled**: the landing that declares a battery mints it and pins its
+  wars (six minutes by item 5355's journal: drafts, measure, mint). The
+  files are copied into the shared archive in the step that pushes the
+  pin. A declared battery whose wars read `None` is red in its own lane.
+  The thirty-third's declaration builds that test.
+
+**§5. A key that does nothing there is answered by nothing here.**
+
+- Of P21's 218 unanswered entries, 114 carry no option: the `SYSTEM_*`
+  keys and the message keys. Item 5341's lister counted them; no item
+  has read what a press of one does in a retail game. The tranche booked
+  the spell keys, thirteen entries, as P21's next.
+- **Ruled**: item 5358 opens on the 114, split by what a press does. An
+  entry whose press does nothing in a retail game counts in K once a test
+  holds that the press mints no order and changes no state here, seen
+  red. M stays 403.
+
+**§6. The client's second seat.**
+
+- **The box and pick line ended at three landings with no state moved**
+  (items 5345, 5349, 5352). Each built a scorer from a reading; F05 and
+  F06 stay Divergent on one path none of the three built, a selection
+  that holds another slot's seen objects. Item 5365 is that path.
+- **Item 5364 seats first**: a press on a selected unit's pixel picks
+  the building under it once a frame has been presented (parked 5356a).
+  A person meets it on the second click of a game. It was seen and not
+  diagnosed.
+- **Ruled: a fidelity item names in its first act the comparison that
+  moves its row.** Item 5356 took F16 to Verified in one landing on
+  1,173 rows run under unicorn. A reading alone moves a row to
+  Provisional at most.
+
+**§7. Smaller rulings.**
+
+- **A row that parts under state 4 is taken from state 0.**
+  `tools/pass_takes.sh` refused it; the test was red first. The record's
+  first set is state 1's, where the parting is read.
+- **Neon's worktrees and merged local branches are reaped**: both trees
+  clean, every `neon/*` ref 0 ahead of the tip, 10.2 GiB. One stray log
+  in its tree is kept in the pass's directory. It is a lane gate, exit
+  0 on `d241c42f5`, 2026-12-17 15:11. **The last record's "Neon ran no
+  gate on that tree" is wrong by that log**; nothing rested on it.
+- **A take that faults in Wine before frame 0 is the runner's to
+  relaunch.** Two sightings in two batteries (items 5288 and 5355),
+  neighbouring addresses, each before the first frame, each taken on a
+  later launch. Not chased.
+- **Act 8's scan**: 29 open rows, 0 dead; 25 called from a named
+  function, 4 pointed at alone. Nothing joins the residue.
+
+**Not established.** Whether the rulings of §2 lower a lane's wait: item
+5363 measures it. Whether the four score seats land faster with the gate
+lane's gates scoped: the next tranche's landings an hour. The mechanism
+behind any of the three open rows: the pass printed each leaf and read
+no further.

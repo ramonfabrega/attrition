@@ -141,6 +141,14 @@ python3 tools/suite_timings.py "$install" --stale-only > "$dir/timings.log" 2>&1
 print "timings exit $?" >> "$acts"
 tail -3 "$dir/timings.log" | cut -c1-400 >> "$acts"
 
+# The emulator cache's stale entries, before the inventory reads the caches
+# (the pass of 2026-12-18: a landing that touched one shared module under
+# `tools/emu` re-keyed every sweep, and 2,344 entries nothing could read
+# again stood beside the 1,445 live ones, 15.7 GiB, the caches' row over its
+# budget for it). A stale entry's key matches no input on disk.
+python3 tools/emu_receipts.py --prune > "$dir/emu-prune.log" 2>&1
+print "emu prune exit $?: $(tail -1 "$dir/emu-prune.log")" >> "$acts"
+
 # What the project holds against its budget (DECISIONS 173 §3). A row
 # outside it is the pass's first ruling, and exit 1 here says there is one.
 mark inventory

@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-17, tools/suite_timings.py (tree 7a964d9c).
+# Every rondata release test's CPU alone, 2026-12-18, tools/suite_timings.py (tree d48a19e5).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 14,987 CPU-seconds and 310.10e12 instructions over 3233 tests; the host's load 2.8 at the start and 2.8 at the end.
+# Sum 15,107 CPU-seconds and 312.67e12 instructions over 3251 tests; the host's load 3.2 at the start and 3.1 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -78,6 +78,7 @@
 24.72	440.67	mapgen::tests::great_lakes_s_heights_are_the_start_dump_s_grid_off_the_rivers
 24.63	603.25	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
 23.81	441.06	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_112
+22.94	394.85	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_27
 22.88	423.74	diff::held_eighteenth::tests::row_72_s_muster_keeps_the_last_of_a_tied_enemy_on_5611
 21.76	463.57	diff::start_walk::the_lobby_walked_from_the_built_start
 21.75	432.58	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_69
@@ -108,6 +109,7 @@
 17.55	318.81	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_63
 17.34	394.71	diff::held_out::tests::row_54_s_builders_mend_the_camp_when_their_site_is_done_on_run2045
 17.17	323.50	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_151
+17.04	374.35	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_159
 16.41	368.01	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_120
 16.27	364.97	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_125
 16.26	376.81	diff::checksum_lines::candidates::word_packets_1
@@ -116,6 +118,7 @@
 15.88	292.42	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_56
 15.67	344.69	diff::held_out::tests::row_97_s_flamethrower_staggers_off_a_dead_tank_s_slot_on_run2066
 15.52	252.11	diff::held_thirtieth::tests::a_recording_walks_the_same_states_traced_and_untraced
+15.51	332.29	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_114
 15.34	348.49	diff::checksum_lines::candidates::word_packets_6
 15.23	348.40	diff::held_nineteenth::tests::the_nineteenth_held_out_games_score_as_pinned_row_140
 14.93	360.44	diff::held_out::tests::row_58_s_capital_keeps_an_attacker_whose_head_is_no_move_on_8963
@@ -130,9 +133,11 @@
 13.72	184.36	diff::roman_word::run899b_s_road_search_on_18026_holds_node_for_node
 13.62	228.77	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_130
 13.59	317.73	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_117
+13.57	306.10	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_24
 13.55	210.28	mapgen::tests::great_lakes_s_resources_are_the_traced_stream_and_7927
 13.53	268.10	diff::held_thirtieth::tests::the_thirtieth_held_out_games_score_as_pinned_row_11
 13.47	297.22	diff::sample::tests::the_sample_s_ranges_from_8001_to_10000_name_each_first_parting
+13.44	294.04	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_19
 13.42	248.19	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_77
 13.37	209.73	mapgen::tests::great_lakes_s_values_are_the_traced_stream_and_7937_and_7945
 13.21	155.83	diff::russian_modern_pair::russian_modern_pair_s_road_search_on_4207_holds_node_for_node
@@ -166,6 +171,7 @@
 11.80	199.90	mapgen::tests::colonial_powers_s_place_all_and_tail_are_7859_to_7870
 11.80	206.70	mapgen::tests::east_indies_s_halfland_is_720_to_5012
 11.80	269.30	diff::held_fought::tests::the_fought_game_scores_as_pinned
+11.77	266.83	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_142
 11.74	201.03	mapgen::tests::new_world_s_resources_are_7877_to_7927
 11.73	207.65	mapgen::tests::african_watering_hole_s_troughs_are_894_and_the_start_dump_s_grid
 11.72	206.06	mapgen::tests::african_watering_hole_s_mask_is_the_traced_7807_and_stream
@@ -220,6 +226,7 @@
 11.11	209.56	mapgen::tests::mediterranean_s_troughs_are_894_and_the_start_dump_s_grid
 11.10	201.40	mapgen::tests::mediterranean_s_place_all_and_tail_are_7859_to_7870
 11.10	200.20	mapgen::tests::sea_power_s_terrain_init_without_heights_is_734_to_5012
+11.09	250.29	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_14
 11.08	194.98	mapgen::tests::amazon_basin_s_mask_is_the_traced_7807_and_stream
 11.06	199.95	mapgen::tests::colonial_powers_s_rivers_are_5012_to_5118
 11.05	208.10	mapgen::tests::nile_delta_s_troughs_are_894_and_the_start_dump_s_grid
@@ -238,6 +245,7 @@
 10.81	193.42	mapgen::tests::great_sahara_s_mask_is_the_traced_7807
 10.77	200.94	mapgen::tests::new_world_s_zero_draw_passes_are_7835_to_7854
 10.76	194.86	mapgen::tests::amazon_basin_s_terrain_init_without_heights_is_734_to_5012
+10.76	246.51	diff::held_thirty_second::tests::the_thirty_second_held_out_games_score_as_pinned_row_160
 10.73	201.45	mapgen::tests::mediterranean_s_terrain_init_without_heights_is_734_to_5012
 10.73	257.64	diff::held_twenty_third::tests::the_twenty_third_held_out_games_score_as_pinned_row_23
 10.71	203.15	mapgen::tests::amazon_basin_s_troughs_are_894_and_the_start_dump_s_grid
@@ -535,6 +543,7 @@
 4.04	82.88	diff::spanish_classical_pair::spanish_classical_pair_run1232_s_closing_state
 4.04	84.86	diff::third_pair::run642_s_word_frame_is_widened_whole
 4.03	95.42	diff::harness::tests::run71_s_five_thousand_frames_reach_past_the_word
+4.03	98.00	diff::held_thirty_second::tests::the_thirty_second_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.02	81.92	diff::egyptian_classical_pair::egyptian_classical_pair_run1230b_s_word_frame_is_widened_whole
 4.02	80.43	diff::roman_medieval_pair::roman_medieval_pair_run1293b_s_word_frame_is_widened_whole
 4.01	91.77	diff::checksum_lines::candidates::chapter_packets
@@ -2622,6 +2631,7 @@
 0.04	1.06	diff::checksum_lines::the_coverage_section_is_the_whole_lines_walkers
 0.04	0.96	diff::world::tests::run61_s_birds_fly_where_the_original_s_do
 0.04	0.65	ledger::tests::the_widening_ledger_counts_what_nothing_compares
+0.04	1.01	diff::held_thirty_second::tests::the_thirty_second_s_eight_are_the_least_covered_settings
 0.03	0.55	blind::tests::the_pointed_at_rows_are_never_called
 0.03	0.46	capture::archive::tests::indexed_raw_and_archive_preserve_duplicates_setup_and_siblings
 0.03	0.90	capture::indexed::tests::a_corrupted_persisted_offset_is_refused
@@ -2657,6 +2667,7 @@
 0.02	0.36	ledger::tests::a_comparison_gated_on_both_sides_says_which_side_is_quiet
 0.02	0.35	pdb::tests::the_constants_layout_reads_from_the_install_s_pdb
 0.02	0.31	diff::held_thirtieth::tests::the_thirtieth_s_files_carry_the_declared_lobby_and_orders
+0.02	0.36	pdb::tests::an_enum_s_enumerators_read_from_the_install_s_pdb
 0.01	0.26	artdata::tests::a_building_s_addon_subject_matches_without_case
 0.01	0.35	artdata::tests::a_pivot_restriction_binds_by_graph_whatever_its_case
 0.01	0.34	artdata::tests::every_turn_slot_names_a_looping_file
@@ -2686,6 +2697,8 @@
 0.01	0.30	diff::held_twenty_eighth::tests::the_twenty_eighth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.31	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_carry_the_declared_lobby_and_orders
 0.01	0.31	diff::held_thirty_first::tests::the_thirty_first_s_files_carry_the_declared_lobby_and_orders
+0.01	0.39	artdata::tests::a_unit_entrys_bounding_volumes_are_read
+0.01	0.31	diff::held_thirty_second::tests::the_thirty_second_s_files_carry_the_declared_lobby_and_orders
 0.00	0.03	artdata::tests::a_building_piece_names_its_build_entry
 0.00	0.02	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 0.00	0.03	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -3234,3 +3247,8 @@
 0.00	0.03	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
 0.00	0.03	diff::negotiated::probe_the_negotiation_on_our_walk
 0.00	0.08	input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does
+0.00	0.14	artdata::tests::a_building_pieces_bounding_volumes_are_read
+0.00	0.03	diff::held_thirty_second::tests::the_thirty_second_held_out_line_reads_as_pinned
+0.00	0.03	diff::held_thirty_second::tests::the_thirty_second_s_files_are_minted
+0.00	0.03	diff::held_thirty_second::tests::the_thirty_second_s_war_is_measured_on_the_drafts
+0.00	0.03	pdb::tests::a_signed_numeric_leaf_keeps_its_sign

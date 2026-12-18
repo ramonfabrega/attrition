@@ -733,6 +733,21 @@ a packet, a decision function's candidates on the packets, a measure of
 our own walk. A row takes a freed seat ahead of an instrument's next
 item, but for a leaf the instrument named with both sides' values.
 
+**A lane's gate runs the tests its diff can move** (DECISIONS 197 §2: a
+lane waited 52.8 of 64.9 minutes a landing, 38.8 in its own gate, and a
+gate beside two others ran two and a half times as long as one alone).
+A row's lane runs `game_end::` where its branch takes a row whole or
+edits `game_end.rs`, and `coverage::` where it reads a new key; a lane
+whose diff touches no path under `crates/sim` skips the guard step's
+debug sim library; an item whose diff touches no crate is marked scoped,
+the gate lane's own among them. The booking gate runs what a lane left.
+**A battery's declaration lands with its mint** (197 §4): the landing
+that declares pins the wars, the files reach the shared archive in the
+step that pushes the pin, and a declared battery whose wars read `None`
+is red in its own lane. **A fidelity item names in its first act the
+comparison that moves its row** (197 §6): three landings built scorers
+from readings and moved no state.
+
 ## Ratification, and the passes
 
 An Opus adjudication is acceptable under the marker discipline — append each

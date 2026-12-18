@@ -74,20 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-15, are in their records under `docs/audit/` and in entries 152 to 188.
-
-**At the pass of 2026-12-16** (entry 189): **checksum** — parity 232 of 232, held out 224 of 224: three landings closed the
-twenty-eighth (row 36, behind the tracer's answer to the `broken replay` report) and declared the twenty-ninth on the war from round 1,
-5 of 8 whole as found (items 5272 to 5274); the pass took its three parted rows' ranges (runs 2490 to 2492): row 61 is one death
-record's two bytes, row 21 the order the human's package gave three units, row 101 a building ours places and theirs does not;
-**the original's playback** was paced to real time by the replay window's own speed and is not any more: a recording's state take
-plays at Very Fast by default, seven takes equal to real-time takes of their files on every frame's seed and checksum record, a
-whole Huge game in three to four minutes from twenty-nine (the finding Neon's, the proof the pass's); **play** — a new line,
-`Play: 1 of 26`: what a person meets in the window, a row held only by a test seen red, and the client's two seats back on it after
-fourteen passes with none; Neon's playfeel and audio landed on one reader's report, a hover that ended the client mended;
-**renderer** — seven stills drawn and read as the game, nothing booked; **the loop** — a booking gate is tier 1 (the closed
-batteries' score tests wait for the drain's whole gate), every score test is one row, the suite's file reads 13,223 s from 24,205,
-and a tier-1 gate is never read as a whole one by the reap.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-16, are in their records under `docs/audit/` and in entries 152 to 189.
 
 **At the pass of 2026-12-17** (entry 190): **checksum** — parity 238 of 240, held out 230 of 232: eight landings took the
 twenty-ninth from 5 to 6 of 8 (row 61 whole in two; rows 101 and 21 moved 6,956 and 1,953 states) and declared the thirtieth,
@@ -148,6 +135,22 @@ merge, 4 verified of 37; **renderer** — no seat; seven stills, each the pass b
 at Fable's 99 % nine minutes in with its acts, takes and readers running, and a cleared row resumed it from a note after the
 window's reset; the seat guard counts the two parity seats; a lane waited 42.9 of 53.0 minutes a landing, 24.6 in its own gate,
 with the lanes', Neon's and Astra's gates on one lock, and the disk read under its floor three times.
+
+**At the pass of 2026-12-18** (entry 197): **checksum** — parity 256 of 256, held out 248 of 248: twenty landings closed the
+thirtieth and the thirty-first (row 57 a push's group planning in army mode, row 111 a blow that spills onto a city's
+repairers before the capture) and took the thirty-second, the eight settings a lister found least covered, 5 of 8 whole as
+found, the same rate as the row rule's last sixteen; two of its three partings are on state 0, on a map and a reveal setting
+no game had held; the pass took each open row's ranges (runs 2535 to 2537): row 114 is one unit's target, the nearer of two in
+the original, row 160 a bit ours sets in one leader and twelve bytes of the map's seen marks, row 19 six of eight seats
+starting somewhere else on Warring States at the Huge size; the thirty-third opens on a start sweep, every undeclared lobby
+taken to state 254, before residue 9; **play** — 27 of 28: P28 held, the keys 185 of 403, F16 verified against Wine's rule run
+under unicorn; three landings on the click's and the box's scorers moved no state, and the second seat takes a pick fault seen
+at the opening, then another slot's objects in a selection; the keys' next is the 114 entries with no option, the largest
+group and unread; **renderer** — no seat; **the loop** — five seats landed twenty in 6 h 10, the four that hold a score
+fifteen, 2.4 an hour against 3.3 on four seats; a lane waited 52.8 of 64.9 minutes a landing, 38.8 in its own gate, and the
+gate lane's own whole gates were a term of it; a row lane's gate now runs `game_end::` and `coverage::` only where its diff
+can move them, the gate lane is scoped, a booking gate gets no priority because it blocks no refill, and the slots stay
+Ramon's; a battery's declaration lands with its mint after a mint turned the trunk red.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

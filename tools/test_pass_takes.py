@@ -89,6 +89,15 @@ class ThePassTakes(unittest.TestCase):
         self.assertEqual(done.returncode, 3, log)
         self.assertNotIn('--recording', log)
 
+    def test_a_row_that_parts_on_state_0_is_taken_from_state_0(self):
+        # The thirty-second's rows 19 and 160 part on state 0 (the pass of
+        # 2026-12-18): the script refused a word under four, and the pass
+        # wrote 4 for a parting on 0 to get the record from 0.
+        code, log = takes('run9001\titem.rcx\t254\t0\nrun9002\titem.rcx\t254\t3\n', 20000)
+        self.assertEqual(code, 0, log)
+        self.assertEqual(log.count('RNG_FROM=0 '), 2, log)
+        self.assertNotIn('RNG_FROM=-', log)
+
     def test_a_row_whose_end_is_not_past_its_word_is_refused(self):
         code, log = takes('run9001\titem.rcx\t3444\t3444\n', 20000)
         self.assertEqual(code, 2, log)

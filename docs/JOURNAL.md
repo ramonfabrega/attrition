@@ -24136,3 +24136,37 @@ the pass took back a predicate it had written an hour earlier, having
 fitted the seat guard to its own seating.
 Record: `docs/audit/2026-12-17-fable-pass-thirty-second.md`; entries 195
 and 196.
+
+## 2026-12-18 — the pass: a seat that measured the wait and was part of it (Fable 5.2, steering)
+
+The tranche ran to its backstop again: twenty landings, the last two open
+rows closed, 256 of 256, and a new battery of eight chosen by what no
+game had covered. Five of the eight came whole. Three parted, which is
+the rate the plain row rule had been finding, so the lister did not find
+more faults. It found different ones. Two of the three part on the very
+first state, on a map and a reveal setting no game had ever held. The
+pass took each to state 254 in forty seconds and read the leaf: on
+Warring States at the Huge size six of eight seats start somewhere else.
+A fault like that does not need a game of 24,000 states to show itself,
+so the next battery opens by sweeping every undeclared lobby for 254
+states before it plays any long game.
+
+The gate lane was the new seat, and its count went the wrong way: a lane
+waited 42.9 minutes a landing before it and 52.8 with it. The lane
+measured carefully and built what it was allowed to, and left five
+levers for Ramon. Read against the tranche's own worker log, most of
+them were the loop's to decide. One was a mistake to build: a booking
+gate blocks no seat's refill, so giving it priority would move minutes
+onto the gates five lanes do wait on. And the lane's own landings were
+a term of what it measured: four of its five gated whole for diffs that
+touched no crate. The four seats that hold a score landed fifteen in six
+hours where four seats had landed twenty the tranche before. So the
+pass ruled what it could, left the slot count with Ramon, and put the
+seat's measure in front of him plainly.
+
+On the client, three landings built the click's and the box's scorers
+from readings and moved no row, because the one path both wait on,
+selecting something that is not yours, was in none of them. The lane
+that did move a row, the double click, went and ran the host's rule
+under an emulator. The pass wrote that down as a rule.
+Record: `docs/audit/2026-12-18-fable-pass-thirty-third.md`; entry 197.

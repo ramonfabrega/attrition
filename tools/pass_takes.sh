@@ -13,7 +13,8 @@
 # name, the game file under `~/ron-golden/recordings`, the take's end frame
 # (the first parting plus 250, or the game's own last frame where the
 # original closes it sooner, never the file's length: DECISIONS 171 §4) and
-# the first parting's state. The record starts four states before it. Row
+# the first parting's state. The record starts four states before it, or on
+# state 0 where the row parts under state 4. Row
 # 91's defines, the ones every row take since has used, **and
 # `--allow-early-end`**: the receipt counts frames 0 to the end frame, and a
 # game the original closed on 4207 was refused as a take to 4208 after it
@@ -78,7 +79,7 @@ fi
 verdict=0
 while IFS=$'\t' read -r run rcx end word; do
   [[ -z "$run" || "$run" == \#* ]] && continue
-  if [[ "$end" != <-> || "$word" != <-> ]] || (( word < 4 || end <= word )); then
+  if [[ "$end" != <-> || "$word" != <-> ]] || (( end <= word )); then
     print "$run: a row asks an end frame past its first parting, both numbers" >> "$log"
     exit 2
   fi
@@ -99,11 +100,15 @@ while IFS=$'\t' read -r run rcx end word; do
     verdict=3
     continue
   fi
+  # A row that parts on state 0 is taken from state 0 (the thirty-second's
+  # rows 19 and 160, the pass of 2026-12-18): the record's first set is
+  # state 1's, and `print_ranges` reads the parting there.
+  from=$(( word > 4 ? word - 4 : 0 ))
   line=(zsh tools/gamelog/viadriver.sh tools/explore/golden_capture.sh "$golden/$run"
         --recording "$golden/recordings/$rcx" --end-frame "$end" --allow-early-end --cover cover=1 --log-window 0 31
         --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_RANGES --tracer-def RNG_MASK=0xfff
-        --tracer-def "RNG_FROM=$(( word - 4 ))" $more --timeout 3600 --stall-seconds 120)
-  print "== $run $rcx end $end from $(( word - 4 )) $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
+        --tracer-def "RNG_FROM=$from" $more --timeout 3600 --stall-seconds 120)
+  print "== $run $rcx end $end from $from $(date +%H:%M:%S) $(free) GB idle $idle s" >> "$log"
   # The capture files its own take here, with no `filerun.py` after it, so
   # the record is split and compressed by this script: runs 2455 and 2456
   # stood 26.7 GiB raw past their takes, the disk at 87 GB, until the pass
