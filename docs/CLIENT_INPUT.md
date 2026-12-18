@@ -7134,7 +7134,114 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 66. Reserved for the next item on the client track
+## 66. Double-click recognition: the host's rule (item 5356, `docs/CLIENT_FIDELITY.md` F16)
+
+Until this item, `playfeel::DoubleClick` took two releases inside 380 ms and 8 px, both on the same unit. The
+original has no rule of its own. It asks the host for doubles, and the host decides by message, time and point,
+never by target. This section reads that chain, sweeps the host's own decision on the oracle, and holds ours to
+the sweep.
+
+### 66.1 The original's chain, read
+
+- **The class asks for doubles.** `d3dgl.dll` registers its window class twice (listing `1000b970`, `1001e639`),
+  both times with style `0x2b`: `CS_VREDRAW | CS_HREDRAW | CS_DBLCLKS | CS_OWNDC`. Its window procedure is
+  `MessageHandler::window_proc`, at the DLL's `100120b0` (`sglmessage.obj`, from `sbl/d3dgl.map`). The executable imports
+  neither `RegisterClassW` nor `DefWindowProcW`, so the decompile export has none of this.
+- **The flag is forwarded, not made.** `window_proc` switches the mouse messages through the table at
+  `100125b0` (read from the PE): `WM_LBUTTONDOWN` calls the DLL's `OnLButtonDown` (`10012810`) with `edx = 0`,
+  and `WM_LBUTTONDBLCLK` calls it with `edx = 1`. The right button's down and double call the handler's `+0x28`
+  with 0 and 1, and the middle's call `+0x18` likewise. `OnLButtonDown` passes the flag as the first argument of `SysMessageHandler::OnLButtonDown`
+  (the game's slot `+0x20`). That function hands it to the window under the cursor's
+  `Window::on_l_button_down@00a54e20` (`+0x3f4`), which calls `left_down_event` and then, for a double,
+  `left_double_click_event`.
+- **The double acts at the press, on what that press picks.** `Console::on_left_double_click@007cd1d0` is
+  `left_click(this, 1, 0)`. With the flag set, `Console::left_click@007c3bc0` sets `suppress_click` and
+  `suppress_click_start_tick`, then picks at the second press's own point (`find_cam_vec` at `select_x2`,
+  `select_y2`). It never compares that pick with the first press's. `Console::on_left_up@007cde90` then drops
+  the release's single click when it comes within `half_double_click_time` of that tick. That field is
+  `GetDoubleClickTime() >> 1`, read once in `Console::Console@007cbf60`.
+
+So a press is a double when the host says so, and what it acts on is whatever it hits.
+
+### 66.2 The host's rule, read and run
+
+On the oracle the host is Wine 11.0 (`Wine Stable.app`, `winelaunch.sh`). The decision sits inline in
+`win32u.so`'s `NtUserPeekMessage`, in the listing at `a7123`–`a7219`:
+
+- Only a button-down is a candidate: `WM_LBUTTONDOWN`, `WM_RBUTTONDOWN`, `WM_MBUTTONDOWN` and `WM_XBUTTONDOWN`
+  (one bit mask at `a7136`). A client-area press is
+  paired only when the class has `CS_DBLCLKS` (`a7166`).
+- It pairs with the stored press when the message, the hwnd and the whole `wParam` are equal (`a7171`–`a719c`).
+  The `wParam` is the `MK_*` state: the buttons held, this one among them, and Shift and Ctrl.
+- **The time** is `(t − t₀) < NtUserGetDoubleClickTime()`, unsigned (`a71b5`, `jae`).
+- **The drift** is `|dx| < SM_CXDOUBLECLK / 2` and `|dy| < SM_CYDOUBLECLK / 2` (`a71e4`, `a7213`, `jge`). The
+  metrics are 0x24 and 0x25, and each is halved by `sar`.
+- A double becomes `message + 2` and clears the stored message (`a7229`). Any other down replaces the stored
+  press (`a7259`). A move, a release or a key leaves it.
+
+The prefix's `user.reg` holds `DoubleClickSpeed` 500, `DoubleClickWidth` 4 and `DoubleClickHeight` 4, which are
+Windows' defaults. So a double is a second press sooner than 500 ms, and no more than 1 px off on each axis.
+
+**Run, not only read.** `tools/emu/wine_dblclk.py` maps `win32u.so`'s segments under unicorn. It lays the
+stored press at its globals (`1b9d90`…) and the candidate in the frame, then runs from `a716e` to the first exit.
+`a7219` means double; `a7238`, `a7524` and `a75fa` mean plain. The two calls are answered from the prefix's
+registry. It prints 1,173 rows: every `dt` from 0 to 1,000 ms, every drift from −6 to 6 on both axes, and each
+identity broken alone. 509 rows are doubles (`dt` 0–499, and the 3 × 3 square). **Made to fail:** with the
+registry perturbed to 300 ms and 8 px, the block accepts `dt` < 300 and `|dx|` ≤ 3, so it reads its inputs.
+
+### 66.3 The tests, and their red
+
+- `playfeel::tests::a_double_click_agrees_with_the_hosts_own_block_on_every_row` runs the sweep, or reads
+  `RON_DBLCLK_TABLE`, and asserts `host_pairs` on every row, with 509 doubles pinned. It skips, and says so,
+  where Wine or `uv` is absent. The hwnd row is asserted to be no double and is not replayed, because ours has
+  one window.
+- `a_double_click_is_the_hosts_window_and_rectangle`: 499 ms pairs and 500 does not; 1 px pairs and 2 px do not.
+- `a_double_click_pairs_messages_not_targets`: Shift on one press, a right press between, a third press after a
+  double, and a held right button on one press each break a pair. Shift on both, a right double, and a held
+  right on both each pair.
+- `driven::a_double_click_is_the_hosts_from_press_to_press`, through `App::on_mouse`: a first press held 300 ms
+  and a second 499 ms after it take the type, while 500 ms or 2 px take the unit alone.
+
+**Red on ours:** the first act put the new tests on the recogniser with the old rule still in it (380 ms
+inclusive, 8 px). Two went red: `499 ms is a double`, and the sweep's row `381 0 0 1 1 1 -> 1`, with `left:
+false`, `right: true`. With 380 ms put back for one run, the driven test went red too: `499 ms press to press took
+[ObjId { who: 0, o: 1 }]`.
+
+### 66.4 What is built, and ours
+
+`playfeel::host_pairs` is §66.2's test. `DoubleClick::down` and `DoubleClick::up` take every press and release
+the window sees, whatever then takes it (`App::on_mouse`, before the page and the menu). They keep the held
+buttons for the `wParam`. A left press's answer waits in `take_left` for the release that makes it an
+`Event::Press`. There the selection takes the visible units of the type the second press picked, whatever the
+first press was over. `DOUBLE_CLICK_MS` is 500 and `DOUBLE_CLICK_RECT` is (4, 4).
+
+**Ours, not the original's:**
+
+- The constants are the oracle prefix's. The original reads the host's settings, so a person who has changed
+  theirs gets their own.
+- Ours acts on the double at the release, and the original at the press. Theirs then suppresses the release's
+  click inside 250 ms. A second press held longer than that ends, in theirs, with the release's single click.
+  Ours keeps the type.
+- Ours acts only on a plain press with no order minted. The original also doubles under Shift or Ctrl (equal
+  `wParam`). Under Shift, `left_click` skips the clear and adds the type; Ctrl's arm is not read. By the
+  reading it also doubles on a building and takes the buildings of its type.
+- The hwnd identity has no counterpart: ours is one window.
+
+### 66.5 Confidence, and what is not established
+
+The host's rule is diff-backed: its own instructions run on 1,173 rows, with the prefix's values. The chain in
+§66.1 rests on one reading of the listing and the decompile, not a blind second. No capture holds a double click
+on the unmodified game.
+
+Not established:
+
+- Windows' own block. Its rectangle may be centred differently, and Wine's halving is what the oracle runs;
+- that `SM_CXDOUBLECLK` is unscaled at the oracle's DPI (the sweep answers the registry's 4 as the metric);
+- the effect's arms under Shift, Ctrl and on buildings, which are P2's and not swept;
+- why a press on the opening's first unit at its pixel picks building 2001 once a frame has been drawn with the
+  unit selected (parked 5356a; the driven test moves only the clock).
+
+## 67. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

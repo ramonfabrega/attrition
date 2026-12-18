@@ -1904,10 +1904,7 @@ impl App {
         let is_plain_press = matches!(ev, input::Event::Press { .. })
             && !self.input.mods.shift
             && !self.input.mods.ctrl;
-        let press_pos = match ev {
-            input::Event::Press { x, y } => Some((x, y)),
-            _ => None,
-        };
+        let double = matches!(ev, input::Event::Press { .. }) && self.double_click.take_left();
         self.input.picked = None;
         let order = match &mut self.recording {
             Some(rec) => match rec.event(&mut self.input, screen, frame, ev, &view) {
@@ -1920,12 +1917,13 @@ impl App {
             None => hud::event(&mut self.input, screen, frame, ev, &view),
         };
         let now = self.now_ms();
-        if order.is_none() && is_plain_press {
-            // The unit this press picked, never one a press elsewhere
-            // left selected (`docs/PLAY.md` P10).
-            let single_unit = self.input.picked;
-            if let Some(pos) = press_pos
-                && let Some(anchor) = self.double_click.record(now, pos, single_unit)
+        // The host's double (`docs/CLIENT_INPUT.md` §66): the unit the
+        // second press picked, whatever the first was over.
+        if order.is_none()
+            && is_plain_press
+            && double
+            && let Some(anchor) = self.input.picked
+        {
             {
                 let m = self.camera.to_screen_matrix();
                 let project = |x: i32, y: i32, z: i32| {
@@ -1950,8 +1948,6 @@ impl App {
                     self.input.selection = all;
                 }
             }
-        } else {
-            self.double_click.reset();
         }
         if let Some(order) = order {
             if let Some(ping) = playfeel::ping_for_order(&order, &scene, &terrain, now) {
@@ -2191,6 +2187,22 @@ impl App {
 
     /// A mouse button went down or up at the cursor.
     fn on_mouse(&mut self, button: MouseButton, down: bool) {
+        // The host sees every press, whatever takes it (§66.2).
+        let host = match button {
+            MouseButton::Left => playfeel::HostButton::Left,
+            MouseButton::Right => playfeel::HostButton::Right,
+            MouseButton::Middle => playfeel::HostButton::Middle,
+            MouseButton::Back => playfeel::HostButton::Extra(1),
+            MouseButton::Forward => playfeel::HostButton::Extra(2),
+            MouseButton::Other(n) => playfeel::HostButton::Extra(n.saturating_add(3)),
+        };
+        if down {
+            let (shift, ctrl) = (self.input.mods.shift, self.input.mods.ctrl);
+            let time = self.now_ms() as u32;
+            self.double_click.down(host, time, self.cursor, shift, ctrl);
+        } else {
+            self.double_click.up(host);
+        }
         if self.page.is_some() {
             if down {
                 match button {
