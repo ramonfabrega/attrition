@@ -1360,38 +1360,16 @@ impl Sim {
                 }
             }
 
-            if sea_map == 2 && self.ai.ai[w].census.strategy[r] & 6 == 0 {
-                // **The class-2 arm** (item 5371, `docs/RECGAME.md` §190;
-                // `Leader::plan_strategy@006b9620:1609`–`:1635`): Warring
-                // States is the one style with `SEA_MAP` 2. Its walk is
-                // over regions 1 to 63 (`reg_cities[1..64]`), and `r`
-                // takes the expand bit when some other region with a size
-                // carries `REGION_RESOURCE` (`Region +0x8 & 8`) and holds
-                // no city of mine nor of any live leader's.
-                if (1..64u16).any(|i| self.empty_resource_region(w, r, i)) {
-                    self.ai.ai[w].census.strategy[r] |= 8;
-                }
-            }
             let cs = &mut self.ai.ai[w].census;
             if sea_map < 1 {
                 cs.strategy[r] &= 0xfff7;
+            } else if sea_map == 2 {
+                // The class-2 probe wants a region flagged `8` with
+                // nobody's city in it — a seam, so it never fires.
             } else if sea_map >= 3 && cs.strategy[r] & 6 == 0 {
                 cs.strategy[r] |= 8;
             }
         }
-    }
-
-    /// One region of the class-2 arm's walk (`plan_strategy:1613`–`:1626`):
-    /// not `r`, a size, [`crate::world::analyze::REGION_RESOURCE`], no city
-    /// of `w`'s census nor of any live leader's.
-    fn empty_resource_region(&self, w: usize, r: usize, i: u16) -> bool {
-        i as usize != r
-            && self.world.region_size(i) != 0
-            && self.world.region_flags(i) & crate::world::analyze::REGION_RESOURCE != 0
-            && Census::reg(&self.ai.ai[w].census.reg_cities, i) == 0
-            && (0..self.territory.players.len())
-                .filter(|&k| !self.leaders.defeated[k])
-                .all(|k| self.reg_city_buildings(k as Player, i) == 0)
     }
 
     /// `Leader::check_explore@006bc860`: the explored recount
