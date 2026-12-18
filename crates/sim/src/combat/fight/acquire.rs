@@ -1626,9 +1626,18 @@ impl Sim {
         // SEAM: `has_stance_type`'s refusal (a type with no stance type is
         // never raiding) is not read; a stance this crate sets is RAID only
         // on a type that has one.
+        //
+        // **`bVar3` is the unit's own bit, not its leader's** (item 5359,
+        // `docs/RECGAME.md` §186; `compare_target@0064e5c0:67`–`:75`, `testl
+        // $0x40000, 0x68(unit)`): [`Sim::unit_ai_bit`], which a defeat
+        // clears (item 5261), so a computer's unit without it weighs a
+        // peasant at the human's `+9,000,000`. Row 114's Hoplites `5/61`
+        // (TI 132, land, RAID, `unit_masks` `0x1108c`) re-search on 23831
+        // and take the Citizen `1/195` beside them, where `+900,000` let the
+        // wounded `1/197` (6 of 50 hit points) outweigh the distance.
         let (raiding, ai_raider) = match attacker {
             Obj::Unit(i) if self.units[i].combat.stance == Stance::Raid => {
-                let ai_raider = self.ai_driven(self.units[i].owner);
+                let ai_raider = self.unit_ai_bit(i);
                 let sea = matches!(ap.domain, Domain::Sea);
                 (!(sea && ai_raider && ap.has(mask::SIEGE)), ai_raider)
             }

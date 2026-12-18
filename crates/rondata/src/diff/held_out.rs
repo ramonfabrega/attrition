@@ -24052,6 +24052,9 @@ pub(crate) const FIFTH: Battery = Battery {
 /// `GameDaemon::update_all_seen` does nothing and `Leader::init` opens every
 /// seat met, so the frame-0 team share no longer gives who 2 fog byte 3731),
 /// all eight pinned as found by item 5355.
+/// Item 5359 then made row 114 whole (a raider's peasant weight reads the
+/// unit's own `0x40000`, so who 5's Hoplites `5/61`, the bit clear,
+/// re-search onto the Citizen `1/195` beside them on 23,831).
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,

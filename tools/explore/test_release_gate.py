@@ -3541,6 +3541,19 @@ class GameEndOnALane(unittest.TestCase):
                  '+            agreed: [2, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],\n'
                  '+            first: &[("units", (16311, Some(1), 2))],\n'
                  '+            over: None,\n')
+    # A row taken whole as live modules write it (item 5367, the review of
+    # 5363): rustfmt's multi-line `agreed`, so `first: &[],` alone matches.
+    WHOLE_ROW_WRAPPED = ('@@ -1429,4 +1429,4 @@\n'
+                         '-                17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788,\n'
+                         '-                17788, 16311,\n'
+                         '+                17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788, 17788,\n'
+                         '+                17788, 17788,\n'
+                         '-            first: &[("units", (16311, Some(1), 2))],\n'
+                         '+            first: &[],\n')
+    # A row whose game no longer ends on the tick in ours.
+    OVER_GONE = ('@@ -1497,1 +1497,1 @@\n'
+                 '-            over: Some(6061),\n'
+                 '+            over: None,\n')
 
     @staticmethod
     def git(diffs, fail=False):
@@ -3563,12 +3576,23 @@ class GameEndOnALane(unittest.TestCase):
                          [gate.GAME_END_SOURCE])
         over = '+        over: Some(11514),\n'
         self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: over})), [held])
+        # Item 5367 (the review of 5363): the wrapped whole row, an `over` gone,
+        # and a `last` added or gone (the closed rows' denominator) keep it.
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: self.WHOLE_ROW_WRAPPED})),
+                         [held])
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: self.OVER_GONE})), [held])
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: '+        last: Some(12135),\n'})),
+                         [held])
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: '-        last: Some(12135),\n'})),
+                         [held])
         # A removed `first: &[]` is a row that parts again: the pins it moves
         # are the battery's, and its score test is the lane's own filter.
         self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: '-            first: &[],\n'})), [])
         # The safe side: a fork that cannot be read keeps it.
         self.assertEqual(gate.game_end_moves('base', [held], run=self.git({}, fail=True)), [held])
-        self.assertEqual(gate.game_end_moves('base', None, run=self.git({})), [])
+        # A branch that cannot be read keeps it too (item 5367).
+        self.assertEqual(gate.game_end_moves('base', None, run=self.git({})), [gate.UNREAD_BRANCH])
+        self.assertIn('kept — the branch cannot be read', gate.game_end_line([gate.UNREAD_BRANCH]))
         self.assertEqual(gate.game_end_moves('base', ['tools/brief.py'], run=self.git({})), [])
 
     LOG = ('test diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours ... ok\n'
@@ -3661,6 +3685,9 @@ class TheGuardStepOnALane(unittest.TestCase):
                          ['zsh', 'tools/guard.sh', '--built'])
         self.assertEqual(self.guard(['Cargo.lock'], lane=True, tests=WORD),
                          ['zsh', 'tools/guard.sh', '--built'])
+        # The two files the sim's library tests read outside the crate (item 5367).
+        for path in ('docs/NATIONS.md', 'tools/memcap.sh'):
+            self.assertEqual(self.guard([path], lane=True, tests=WORD), ['zsh', 'tools/guard.sh', '--built'])
         # `--whole` keeps it, as it keeps the release binaries; the booking gate always.
         self.assertEqual(self.guard(['tools/brief.py'], lane=True, whole=True),
                          ['zsh', 'tools/guard.sh', '--built'])

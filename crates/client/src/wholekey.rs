@@ -1,0 +1,194 @@
+//! **The window's whole key** (item 5366, `docs/CLIENT_INPUT.md` §70,
+//! `docs/PLAY.md` P21): a press as `KeyMap::lookup@007d4780` matches it,
+//! the Windows virtual key in the low word with `0x1_0000` shift,
+//! `0x2_0000` ctrl and `0x4_0000` alt, and what the window does with it. Its test is in `play::keys`.
+//!
+//! The window's arms below this match on winit's logical key, which drops
+//! the modifiers: ctrl alt P reached the `p` arm and paused. [`action`]
+//! runs first, on the whole key, and answers the original's entries that
+//! do nothing in a retail game with nothing: `Console::exec_keymap@007c2ce0`'s
+//! empty arm (§67.1, Nothing) and its arms behind `Console::cheat_keys`,
+//! which `System::init@00599700` sets from `prefs2_get` with the default 0
+//! (`xor edx, edx` at `0x5997e1`).
+
+use winit::keyboard::{Key, NamedKey};
+
+use crate::input::Mods;
+
+/// The shift bit of a whole key.
+pub const SHIFT: i32 = 0x1_0000;
+/// The ctrl bit of a whole key.
+pub const CTRL: i32 = 0x2_0000;
+/// The alt bit of a whole key.
+pub const ALT: i32 = 0x4_0000;
+
+/// **The entries whose arm is the switch's epilogue** (§67.1's Nothing,
+/// item 5358), `(entry, key)`: the press does nothing in the original.
+/// 27 and 61 share alt F3; `lookup` finds 27.
+pub const DOES_NOTHING: [(usize, i32); 36] = [
+    (6, 0x6002d),
+    (12, 0x50057),
+    (13, 0x40021),
+    (14, 0x40022),
+    (15, 0x60021),
+    (16, 0x60022),
+    (17, 0x60024),
+    (18, 0x60023),
+    (21, 0x60050),
+    (23, 0x4004b),
+    (26, 0x40071),
+    (27, 0x40072),
+    (28, 0x6004d),
+    (29, 0x7004d),
+    (34, 0x60051),
+    (37, 0x50048),
+    (39, 0x5004f),
+    (40, 0x50042),
+    (46, 0x40047),
+    (48, 0x50044),
+    (49, 0x40044),
+    (52, 0x400bb),
+    (54, 0x400bd),
+    (55, 0x40041),
+    (56, 0x50041),
+    (59, 0x4002e),
+    (60, 0x60071),
+    (61, 0x40072),
+    (64, 0x40075),
+    (65, 0x40076),
+    (66, 0x60076),
+    (67, 0x40079),
+    (68, 0x40077),
+    (76, 0x70044),
+    (78, 0x60079),
+    (79, 0x60078),
+];
+
+/// **The entries behind `Console::cheat_keys`** (§67.1's Cheat), off in a
+/// retail game, `(entry, key)`: 19 of the 21. Entries 2 and 3
+/// (`SYSTEM_TOGGLE_DEBUG_CONSOLE`, `` ` `` and shift `` ` ``) are the key
+/// ours opens its console on (`play::keys::OURS`), and are left out.
+pub const CHEAT_OFF: [(usize, i32); 19] = [
+    (4, 0x40070),
+    (7, 0x60046),
+    (8, 0x50046),
+    (19, 0x6004c),
+    (20, 0x40050),
+    (22, 0x60044),
+    (24, 0x5004a),
+    (25, 0x4004a),
+    (30, 0x60008),
+    (35, 0x40051),
+    (38, 0x4004f),
+    (62, 0x60074),
+    (63, 0x40074),
+    (69, 0x40078),
+    (70, 0x6007a),
+    (71, 0x4007a),
+    (72, 0x50053),
+    (81, 0x50045),
+    (82, 0x60041),
+];
+
+/// What the window does with a whole key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// The original's entry takes the key and does nothing in a retail
+    /// game: the window does nothing either.
+    Nothing(usize),
+    /// The window's own arms answer the key, by its logical key.
+    Window,
+}
+
+/// The whole key of a virtual key with the held modifiers.
+pub fn whole(vk: i32, mods: Mods) -> i32 {
+    vk | if mods.shift { SHIFT } else { 0 }
+        | if mods.ctrl { CTRL } else { 0 }
+        | if mods.alt { ALT } else { 0 }
+}
+
+/// The Windows virtual key of a press: a named key's, or the bare
+/// character's (`key_without_modifiers`, which alt and shift do not
+/// compose), else the logical character's. `None` for a key with none
+/// here.
+pub fn virtual_key(key: &Key, bare: Option<char>) -> Option<i32> {
+    match key {
+        Key::Named(n) => named_vk(*n),
+        Key::Character(c) => char_vk(bare.or_else(|| c.chars().next())?),
+        _ => None,
+    }
+}
+
+/// The function keys, `VK_F1` (`0x70`) on, in order.
+pub const F_KEYS: [NamedKey; 12] = [
+    NamedKey::F1,
+    NamedKey::F2,
+    NamedKey::F3,
+    NamedKey::F4,
+    NamedKey::F5,
+    NamedKey::F6,
+    NamedKey::F7,
+    NamedKey::F8,
+    NamedKey::F9,
+    NamedKey::F10,
+    NamedKey::F11,
+    NamedKey::F12,
+];
+
+fn named_vk(n: NamedKey) -> Option<i32> {
+    use NamedKey as N;
+    if let Some(i) = F_KEYS.iter().position(|&f| f == n) {
+        return Some(0x70 + i as i32);
+    }
+    Some(match n {
+        N::Backspace => 0x08,
+        N::Tab => 0x09,
+        N::Enter => 0x0d,
+        N::Pause => 0x13,
+        N::Escape => 0x1b,
+        N::Space => 0x20,
+        N::PageUp => 0x21,
+        N::PageDown => 0x22,
+        N::End => 0x23,
+        N::Home => 0x24,
+        N::ArrowLeft => 0x25,
+        N::ArrowUp => 0x26,
+        N::ArrowRight => 0x27,
+        N::ArrowDown => 0x28,
+        N::Insert => 0x2d,
+        N::Delete => 0x2e,
+        _ => return None,
+    })
+}
+
+fn char_vk(c: char) -> Option<i32> {
+    Some(match c {
+        'a'..='z' | 'A'..='Z' | '0'..='9' => c.to_ascii_uppercase() as i32,
+        ' ' => 0x20,
+        ';' => 0xba,
+        '=' => 0xbb,
+        ',' => 0xbc,
+        '-' => 0xbd,
+        '.' => 0xbe,
+        '/' => 0xbf,
+        '`' => 0xc0,
+        '[' => 0xdb,
+        '\\' => 0xdc,
+        ']' => 0xdd,
+        '\'' => 0xde,
+        _ => return None,
+    })
+}
+
+/// **What the window does with a whole key**: [`Action::Nothing`] with the
+/// first entry of [`DOES_NOTHING`] or [`CHEAT_OFF`] on it, as `lookup`
+/// walks them in enum order; else [`Action::Window`].
+pub fn action(whole: i32) -> Action {
+    let mut taken: Option<usize> = None;
+    for &(e, k) in DOES_NOTHING.iter().chain(&CHEAT_OFF) {
+        if k == whole && taken.is_none_or(|t| e < t) {
+            taken = Some(e);
+        }
+    }
+    taken.map_or(Action::Window, Action::Nothing)
+}

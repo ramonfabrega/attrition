@@ -2900,6 +2900,86 @@ fn a_computer_s_raiding_ship_weighs_a_peasant_at_nothing_extra() {
     assert_eq!(weigh(false, true, 0), 40, "the land arm's tenth");
 }
 
+/// **A computer's raider without its bit weighs a peasant as a human's
+/// does** (item 5359, `docs/RECGAME.md` §186; `compare_target@0064e5c0:67`–
+/// `:75`, `:418`–`:440`): `bVar3` is the searcher's own `unit_masks &
+/// 0x40000` ([`Sim::unit_ai_bit`]), so a computer's unit whose bit a defeat
+/// cleared takes the land raid arm's `+9,000,000` for a peasant, not
+/// `+900,000`. With the threat term beside it, that decides between a whole
+/// peasant at hand and a wounded one further off: row 114's Hoplites `5/61`
+/// (TI 132, `unit_masks` `0x1108c`) take the Citizen `1/195` beside them on
+/// 23831, and ours, at `+900,000`, took the wounded `1/197` (6 of 50).
+#[test]
+fn a_computer_s_raider_without_its_bit_weighs_a_peasant_as_a_human_s() {
+    let setup = |human: bool, cleared: bool| {
+        let (mut sim, ty) = at_war();
+        sim.cities.nation[0].human = human;
+        // Off the easiest level, so the search's `ai` (`local_40`) is 0
+        // and the damage term multiplies, as row 114's search reads.
+        sim.ai.lobby.difficulty = 1;
+        let mut at = sim.tables.unit_types[ty].clone();
+        at.combat.max_range = 0;
+        let at = sim.add_unit_type(at);
+        let mut tt = sim.tables.unit_types[ty].clone();
+        tt.hits = 50;
+        tt.combat.cost = 3750;
+        tt.combat.attack = 5;
+        tt.combat.max_range = 0;
+        tt.worker = crate::orders::Worker::Citizen;
+        let tt = sim.add_unit_type(tt);
+        let at_pos = Pos::new(0x1200, 0x1200);
+        let me = put(&mut sim, 0, at, at_pos);
+        sim.units[me].combat.stance = Stance::Raid;
+        sim.units[me].ai_bit_cleared = cleared;
+        let near = put(&mut sim, 1, tt, Pos::new(at_pos.x + 100, at_pos.y));
+        let far = put(&mut sim, 1, tt, Pos::new(at_pos.x + 500, at_pos.y));
+        sim.units[far].health = 6;
+        (sim, me, near, far)
+    };
+    let weigh = |human, cleared| {
+        let (sim, me, near, far) = setup(human, cleared);
+        let w = |t| sim.compare_target(Obj::Unit(me), Obj::Unit(t), false, false);
+        (w(near), w(far))
+    };
+    let take = |human, cleared| {
+        let (mut sim, me, near, far) = setup(human, cleared);
+        let found = sim.find_nearby_target_as(Obj::Unit(me), 0x1000, 0, false);
+        assert!(found.is_some(), "a peasant is taken");
+        if found == Some(Obj::Unit(near)) {
+            "near"
+        } else if found == Some(Obj::Unit(far)) {
+            "far"
+        } else {
+            "other"
+        }
+    };
+    // The whole one's threat term is 300,000 (`3750 × 4 × 5 × 100 / 50 ×
+    // 2`) and the wounded one's 2,500,000; the tail is `(v + 99) / 100`,
+    // and past 100,000 a fifth.
+    assert_eq!(
+        weigh(false, false),
+        (12_000, 34_000),
+        "the bit set: + 900,000"
+    );
+    assert_eq!(
+        weigh(false, true),
+        (93_000, 103_000),
+        "the bit cleared: + 9,000,000"
+    );
+    assert_eq!(weigh(true, false), (93_000, 103_000), "a human's");
+    assert_eq!(
+        take(false, false),
+        "far",
+        "the bit set takes the wounded one"
+    );
+    assert_eq!(
+        take(false, true),
+        "near",
+        "the bit cleared takes the whole one at hand"
+    );
+    assert_eq!(take(true, false), "near", "as a human's does");
+}
+
 #[test]
 fn a_computer_s_raiding_ship_weighs_a_finished_building_at_zero() {
     let weigh_at = |human: bool,

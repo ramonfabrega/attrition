@@ -1524,7 +1524,19 @@ pub(crate) const THIRTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5359 (`docs/RECGAME.md` §186): `compare_target`'s raid arm
+        // reads the searcher's own `unit_masks & 0x40000` (`bVar3`), so
+        // who 5's raiding Hoplites `5/61`, the bit clear, weigh a peasant at
+        // `+9,000,000` and re-search onto the Citizen `1/195` beside them
+        // on 23831, not the wounded `1/197`; units 23831, guys 23832, deaths
+        // 23834, ammo 23835, world 23837, builds and leaders 23847, cities
+        // 23848, groups 23863 -> whole (24001): row 114 reads whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2532: row 142
     Some(super::held_out::FirstScore {
