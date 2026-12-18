@@ -15971,12 +15971,54 @@ Row 27, a replacement, starts at `STARTING_TECHNOLOGY` 8 with resources 7, the s
 **Not established**: whether rows 22 and 119 refuse for the recipe's reasons or the start's. Both refusals are
 `building_rule`'s, and no take has asked the original.
 
-## 185. Reserved for the next item on the parity track
+## 185. Parity held out, thirty-second: the eight taken and pinned as found, 5 of 8 whole (item 5355)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The takes** of §184's declaration, on its recipe unchanged: the eight files minted from the client's idle drafts
+(`the_thirty_second_s_files_are_minted`), taken fast with `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, two chains
+side by side (2527 to 2530 and 2531 to 2534, 05:29 to 05:58 on 2026-12-18), filed in `docs/RUNS.md` by one call of
+`tools/runs_section.py`, and each row pinned as found.
+
+**The war, measured on the drafts** (`the_thirty_second_s_war_is_measured_on_the_drafts`, our walk alone): seven of
+the eight rows march; 199 marches of 2,419 soldiers, every one with the AI on. The mint pins `THIRTY_SECOND_WARS`
+equal to the measure's packages; the carry test holds all eight files, seen red on row 19's count perturbed (33 → 32).
+
+| row | packages | levies | placed | marches (AI on) | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|
+| 14 | 136 | 102 | 4 | 29 (29) | 180, 14 | 4,220 to 22,220 | 24,000 |
+| 19 | 33 | 0 | 32 | 0 | 0 | none | 19,832 |
+| 24 | 137 | 99 | 5 | 32 (32) | 741, 27 | 4,820 to 23,420 | 24,000 |
+| 27 | 61 | 48 | 1 | 12 (12) | 131, 19 | 1,820 to 8,420 | 8,730 |
+| 114 | 133 | 96 | 5 | 31 (31) | 188, 12 | 5,420 to 23,420 | 24,000 |
+| 142 | 134 | 99 | 5 | 29 (29) | 189, 15 | 4,820 to 23,420 | 24,000 |
+| 159 | 137 | 99 | 5 | 32 (32) | 629, 27 | 4,820 to 23,420 | 24,000 |
+| 160 | 156 | 118 | 3 | 34 (34) | 361, 22 | 3,620 to 23,420 | 24,000 |
+
+**Row 19's war never marches**: in our walk its human places 32 buildings and levies none, idle on every round from
+620. Row 27 researches no Art of War (it starts in age 8). **Not established**: why row 19's levies are none; the
+measure is our walk, and its start parts from the original's on state 0 (below).
+
+**As found, 5 of 8 whole** (`THIRTY_SECOND_LINE`, lines 72 of 96):
+
+| row | run | frames | ended | first parting |
+|---|---|---|---|---|
+| 14 | 2527 | 24,001 | to 24,000 | whole |
+| 19 | 2528 | 23,760 | the original's close on 23,759; ours over on 19,832 | state 0: units, builds, guys, leaders, cities, items, goods, world; groups on 1 |
+| 24 | 2529 | 24,001 | to 24,000 | whole |
+| 27 | 2530 | 8,730 | the original's close on 8,729, ours on its tick | whole |
+| 114 | 2531 | 24,001 | to 24,000 | units 23,831, then guys and leaders 23,832 |
+| 142 | 2532 | 24,001 | to 24,000 | whole |
+| 159 | 2533 | 24,001 | to 24,000 | whole |
+| 160 | 2534 | 24,001 | to 24,000 | state 0: leaders and world; items 234, builds 2,277 |
+
+**The declaration's question, answered as found**: three of the eight parted, two of them on state 0, against six of the last
+sixteen. Of the seven first-age rows at resources 1, four are whole to 24,000 and three parted. Row 27, the one at
+age 8 and resources 7, is whole to the original's close. **Both state-0 partings are first contact**: no held-out
+battery before this one held map 15 (Warring States, row 19) or `REVEAL_MAP` 3 (row 160), and Warring States is not
+among the Mapgen line's maps. Row 114 parts 170 states before its end. `GAME_END` (126, 126) → (127, 128),
+`AS_FOUND_BY_START_AGE` first-age (65, 91) → (69, 98), later-age (40, 101) → (41, 102).
+
+**Not established**: which field parts first on rows 19 and 160 (no leaf was read), and whether row 19's state-0
+parting is the map's generation or its start.
 
 ## 186. Reserved for the next item on the parity track
 
