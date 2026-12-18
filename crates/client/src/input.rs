@@ -236,6 +236,13 @@ pub const PAGE_OPENERS: [(char, bool, bool, i32); 4] = [
 
 /// **`OPTION_STANCE`**, `Options::exec@007188c0`'s case `0x11`:
 /// `Options::do_stance@00721480(object)` (item 5354, §65).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the keys test reads it; the window keys on the rows"
+    )
+)]
 pub const OPTION_STANCE: i32 = 0x11;
 
 /// **The stance keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the
@@ -250,6 +257,13 @@ pub const STANCE_KEYS: [(char, i32); 6] =
 
 /// **`OPTION_FORM`**, `Options::exec@007188c0`'s case `0x13`:
 /// `Options::do_formation@007215b0(object)` (item 5354, §65).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the keys test reads it; the window keys on the rows"
+    )
+)]
 pub const OPTION_FORM: i32 = 0x13;
 
 /// **The form keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the mode-0
