@@ -396,7 +396,7 @@ def next_job():
         if claim(SURVEY / f'ranges/{w["id"]}.claim'):
             return ('window', w['id'])
     minted = {m['id']: m for m in read_tsv(SURVEY / 'minted.tsv')}
-    for gid in sorted(minted):
+    for gid in take_order(sorted(minted)):
         if minted[gid]['word'].startswith('error'):
             continue
         if not (SURVEY / f'recordings/{gid}-{END}.rcx').exists():
@@ -404,6 +404,30 @@ def next_job():
         if claim(SURVEY / f'takes/{gid}.claim'):
             return ('game', gid)
     return None
+
+
+CONFIRM = int(os.environ.get('RON_SURVEY_CONFIRM', '6'))
+
+
+def take_order(ids, starts=None, cap=CONFIRM):
+    """The order games are taken in: every game whose start our client says
+    nothing of, then `cap` of each class of its complaints (enough to say
+    the class parts), then the rest. Within each, the plan's order. The first
+    27 games took them as planned: 21 parted on state 0, and every one whose
+    start complained did."""
+    if starts is None:
+        starts = {r['id']: r['start'] for r in read_tsv(SURVEY / 'start.tsv')}
+    clean, sampled, rest, seen = [], [], [], {}
+    for i in ids:
+        c = start_class(starts.get(i, ''))
+        if c == 'nothing said':
+            clean.append(i)
+        elif seen.get(c, 0) < cap:
+            seen[c] = seen.get(c, 0) + 1
+            sampled.append(i)
+        else:
+            rest.append(i)
+    return clean + sampled + rest
 
 
 def probe(example, *args):
