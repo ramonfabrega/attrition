@@ -1596,4 +1596,53 @@ Measured with item 5009's `-C instrument-coverage` (`llvm-cov export -format=lco
 
 **Recommendation for the next pass** (left unchanged in `tools/release_gate.py` per charter): replacing the 5 hand-picked anchors (`138.8 CPU s`, `98.17 %`, `1,498` left) with the **top-12 measured anchors** (`117.9 CPU s`, **`99.11 %`**, `728` left) cuts uncovered closed-battery sim lines in half while saving `20.9 CPU s` (and drops the `86.9 s` single-test `row_26` tail). If the pass also wants `99.41 %` (`485` left), take top-14 (`180.9 CPU s`); if it wants a tighter budget, top-5 beats the current 5 on coverage (`98.30 %` vs `98.17 %`) at **3.8× lower CPU** (`36.3 s` vs `138.8 s`). Separately, `diff::game_end` (`565.7 CPU s`, `13.9 %` of tier 1) currently re-walks all 110 closed games on every tier-1 booking gate; scoping it to tier-1 kept/anchor games is a separate pass/Ramon decision.
 
+## A lane's gate runs what its diff can move (item 5363, DECISIONS 197 §2)
+
+The pass ruled four levers on a lane's gate and item 5363 built them in `tools/` alone. None changes a booking gate's
+selection except the fourth, which leaves one more closed row to tier 2.
+
+1. **`game_end::` is the gate's, not the row brief's.** `tools/brief.py`'s `ROW_TESTS` no longer names it. A lane
+   gate (not `--whole`) whose brief does not name it asks `release_gate.game_end_moves`: the branch edits
+   `crates/rondata/src/diff/game_end.rs`, or a `held_*.rs` battery module gains a line that says a row's game ends
+   otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state). Where
+   one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
+   receipt's `lane.game_end` lists the paths (`null` where the brief named the filter). A module that cannot be read
+   counts, the safe side. `over: Some` is one clause wider than the ruling's words: a game ended on another state
+   moves `ENDS` as surely as a row taken whole.
+2. **`coverage::` leaves the row brief** (`ROW_LEAVES`). The residue and chapter kinds keep it for a widening
+   (parked 1623), and a row that reads a new key names it, which keeps it.
+3. **The guard step's debug sim library follows the release binaries.** Where `sim_crate_left` holds (a lane, not
+   `--whole`, no path under `SIM_BUILD_INPUTS`), the guard step is `guard.sh --built --sim-left`, and the script
+   skips its one debug `-p sim --lib` run. Every other line of the step runs as before.
+4. **`tier1_skips` keeps a core anchor by its whole name.** Row 66 of the twenty-seventh left tier 1.
+
+**What each takes off, measured on the kept lane gates** (`gates/item-N/gate-*/isolated/rondata/measurements.jsonl`,
+user plus system CPU, 21 gates of items 5344 to 5357):
+
+| lever | the test(s) | CPU-s a gate, median (min–max) | wall a gate, median (min–max) | gates it reaches |
+|---|---|---|---|---|
+| 1 | `diff::game_end::…ends_on_its_tick_in_ours` | 788 (701–818), n 9 | 136 s (90–485) | a row lane's that takes no row whole |
+| 2 | `diff::coverage::` (two slow pins and the rest) | 432 (378–447), n 21 | 143 s (93–346) | a row lane's |
+| 2 | `sahara_coverage::`, matched by the same filter | 8 (7–9), n 21 | 11 s (9–57) | a row lane's |
+| 3 | `sim --lib` in debug, 3,055 tests | 135 | 62.5 s | a lane gate off the sim: 12 of the 21 |
+| 4 | `…score_as_pinned_row_66` | 13 (12–14), n 9 | 16 s (12–34) | a tier-1 booking gate |
+
+Lever 3's row is one run on this worktree at host load 11 to 13, by `/usr/bin/time -l` over a built binary:
+130.89 user, 4.04 sys, 2.57 GB peak, 2.2 cores on the mean under an eight-slot lease. The 12 kept guard steps it
+reaches read 59.8 to 72.5 s for the same run. On a cold tree the step also built that binary, 21.5 s here.
+
+A row lane's rondata library was 2,526 CPU-s in item 5343's measure (item 5337's gate 4). Levers 1 and 2 take
+about 1,228 of it, 49 %. Under the default eight library slots that is about 2.6 minutes of the release step's wall
+if the step is CPU-bound, against row lanes' release steps of 12.1 and 14.3 minutes this tranche (`lane_gates.py
+--base cd4a0e992`: 5339, 5346). The wall on a contended host is not that division. A gate beside two others ran 28.9
+minutes and one beside fewer ran 14.0 in that tranche, and the CPU-seconds one gate gives up go to the gates beside it.
+**The count, a lane's wait a landing, is the next tranche's measure.** These are CPU-seconds, not minutes on it.
+
+**What a gate proves less.** A row lane's gate no longer shows that every closed game ends on its tick, unless its
+branch could move that, and no longer shows that every key the dump prints is read. A lane off the sim no longer runs
+the sim's `debug_assert`s. The booking gate runs all three on every merge, whole, scoped and tier 1 alike
+(`GameEndOnALane.test_every_booking_gate_runs_game_end_and_coverage`; the guard step's `--sim-left` is a lane's
+alone, `TheGuardStepOnALane`). Item 5363's first act showed the booking gate's release selection red on a moved
+`GAME_END` pin. Tier 1 no longer runs row 66, which the drain's whole gate and tier 2 still do.
+
 

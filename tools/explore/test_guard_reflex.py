@@ -120,7 +120,7 @@ def debug_library_lines(script=None):
     library tests on the debug profile (no `${PROFILE[@]}`), `gated` when
     it runs only under `--built`."""
     text = (script if script is not None else GUARD.read_text())
-    return [(l, l.lstrip().startswith('if [ -n "$BUILT" ]; then'))
+    return [(l, l.lstrip().startswith('if [ -n "$BUILT" ]'))
             for l in code(text).splitlines()
             if re.search(r'cargo test -q -p sim --lib\b', l) and 'PROFILE' not in l]
 
@@ -138,10 +138,27 @@ class TheGuardStep(unittest.TestCase):
 
     def test_an_ungated_or_dropped_run_is_named(self):
         text = GUARD.read_text()
-        ungated = text.replace('if [ -n "$BUILT" ]; then cargo test -q -p sim --lib', 'cargo test -q -p sim --lib')
+        ungated = text.replace('if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib',
+                               'cargo test -q -p sim --lib')
         self.assertFalse(debug_library_lines(ungated)[0][1])
         dropped = '\n'.join(l for l in text.splitlines() if 'cargo test -q -p sim --lib' not in l)
         self.assertEqual(debug_library_lines(dropped), [])
+
+
+class TheGuardStepOffTheSim(unittest.TestCase):
+    """DECISIONS 197 §2 (item 5363): `--built --sim-left`, which a lane
+    gate passes where it leaves the sim crate's release binaries, leaves the
+    debug library too; nothing else of the guard step moves."""
+
+    def test_sim_left_gates_the_debug_library_alone(self):
+        lines = debug_library_lines()
+        self.assertIn('[ -z "$SIM_LEFT" ]', lines[0][0])
+        text = code(GUARD.read_text())
+        self.assertEqual([l for l in text.splitlines() if '$SIM_LEFT' in l], [lines[0][0]])
+        # Read only after `--built`: the reflex never takes it.
+        setter = [l for l in text.splitlines() if 'SIM_LEFT=1' in l]
+        self.assertEqual(setter, ['if [ -n "$BUILT" ] && [ "$1" = "--sim-left" ]; then SIM_LEFT=1; shift; fi'])
+        self.assertLess(text.index('BUILT=1'), text.index(setter[0]))
 
 
 def lane_pin_lines(script=None):

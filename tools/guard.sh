@@ -38,6 +38,12 @@ fi
 PROFILE=()
 BUILT=
 if [ "$1" = "--built" ]; then PROFILE=(--release); BUILT=1; shift; fi
+# `--built --sim-left` (DECISIONS 197 §2): the gate of a lane that touches no
+# path the sim crate is built from (`release_gate.py`'s `sim_crate_left`, the
+# rule its release binaries follow) leaves the debug library below to the
+# booking gate, which runs it on every merge.
+SIM_LEFT=
+if [ -n "$BUILT" ] && [ "$1" = "--sim-left" ]; then SIM_LEFT=1; shift; fi
 # The source pins, with nothing built (Loop 4070): 4063's builder ended a
 # production file in an inline test tail, this reflex reported nothing on
 # `diff::start`, and a whole gate went red on the pin at minute 49. Under a
@@ -100,7 +106,7 @@ python3 -I tools/nations_census.py --check
 # the profile the reflex already builds (2,886 tests, 108 s with the
 # install); the reflex itself stays seconds and never runs it. `docs_guard`
 # and `no_float` ran above on the release profile.
-if [ -n "$BUILT" ]; then cargo test -q -p sim --lib -- --test-threads="${RON_GUARD_SIM_THREADS:-2}" --skip docs_guard --skip no_float; fi
+if [ -n "$BUILT" ] && [ -z "$SIM_LEFT" ]; then cargo test -q -p sim --lib -- --test-threads="${RON_GUARD_SIM_THREADS:-2}" --skip docs_guard --skip no_float; fi
 # A lane's own cheap pins, in its gate's guard step (the pass of 2026-12-08,
 # DECISIONS 180 §3): the packets' wiring, the pins that count the shared
 # corpus and the lister of raw opens, `release_gate.py`'s `LANE_PINS` less
