@@ -43,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (240, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (245, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -124,9 +124,10 @@ pub const CTRL: i32 = 0x2_0000;
 ///
 /// Since item 5366 (§70) the 36 no-option entries that do nothing and
 /// 19 of the 21 behind the cheat switch are answered
-/// ([`crate::wholekey`]): option −1 holds 59.
+/// ([`crate::wholekey`]): option −1 holds 59. Since item 5369 (§71) five
+/// of the 11 that act: 54.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 59), (4, 13), (57, 4), (60, 4), (126, 4)], 163);
+    ([(-1, 54), (4, 13), (57, 4), (60, 4), (126, 4)], 158);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -163,12 +164,13 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
 /// build keys (`docs/CLIENT_INPUT.md` §8: `b` and `f`), F3 for the pause, the arrows for
-/// the camera, Space for the viewer's play and `~` for the console. One of them (`f`) is also the
+/// the camera and `~` for the console. One of them (`f`) is also the
 /// original's on an entry scoped to a selection kind the client answers as
 /// the original does. The train keys `c`, `a` and `s` are no longer ours
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
-/// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`.
-pub const OURS: [i32; 7] = [0x42, 0x46, 0x72, 0x25, 0x27, 0x20, 0xc0];
+/// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
+/// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
+pub const OURS: [i32; 6] = [0x42, 0x46, 0x72, 0x25, 0x27, 0xc0];
 
 /// The key of [`OURS`] the console opens on, `` ` `` (`VK_OEM_3`): the
 /// original's `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and
@@ -553,6 +555,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(MILITARY_CYCLES.iter().map(|c| (c.entry, c.key)))
         .chain(crate::wholekey::DOES_NOTHING)
         .chain(crate::wholekey::CHEAT_OFF)
+        .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
         .collect()
 }
 
@@ -920,6 +923,7 @@ mod tests {
             .collect();
         let mut none = left;
         none.extend(whole.iter().map(|w| w.0));
+        none.extend(crate::wholekey::ACTS.iter().map(|a| a.0));
         none.sort_unstable();
         let mut by: std::collections::BTreeMap<Arm, Vec<usize>> = Default::default();
         for &e in &none {
@@ -980,6 +984,19 @@ mod tests {
             .partition(|&(_, k)| k & 0xffff == CONSOLE_KEY);
         assert_eq!(off, crate::wholekey::CHEAT_OFF.to_vec());
         assert_eq!(console, vec![(2, 0xc0), (3, 0x100c0)], "ours' console key");
+        // The acting arms built (item 5369, §71): each of the install's
+        // Acts arm on its key, and the first mode-0 entry there.
+        let acts = keyed(Arm::Acts);
+        for &(e, k, a) in &crate::wholekey::ACTS {
+            assert!(acts.contains(&(e, k)), "entry {e} acts on {k:#x}");
+            let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
+            assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
+            assert_eq!(crate::wholekey::action(k), a, "entry {e}'s action");
+            assert!(
+                answered().iter().filter(|x| x.1 == k).count() == 1,
+                "the window answers one entry on entry {e}'s key {k:#x}"
+            );
+        }
         let others: Vec<(usize, i32)> = answered()
             .into_iter()
             .filter(|a| !whole.contains(a))

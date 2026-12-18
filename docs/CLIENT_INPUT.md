@@ -7392,7 +7392,7 @@ semaphore-first clause dropped:
 - **Default, 6**: the feedback sound and the panel's option cleared, but no order (outside `LEADER_COOP_SOLO`).
 - **The script editor's, 40**: the 22 whose key reaches no mode-0 entry are 10 with no fallback either (399, 402,
   403, 409, 412, 413, 414, 416, 420, 433) and 12 the hot-key fallback takes.
-- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest.
+- **Acts, 11**: each a build of its own. The message keys (108, 109) and the hilite keys (83, 84) are the nearest. Five built by item 5369 (§71).
 
 ### 67.4 Confidence, and what is not established
 
@@ -7615,15 +7615,84 @@ nothing. They are not counted in K, and the window gives them nothing of their o
 - **Not established**: `prefs2_get`'s key name for `cheat_keys`. It is the `String` at `+0x1eff0` of the object at
   `0xc06378`'s `+0x10`, which no dump prints. Also whether `d3dgl.dll`'s `window_proc` takes any of the 55 first.
   The keypad's keys are not told apart (winit's logical key; §67.4), and no entry of the 55 is on one.
-- **Ours, not the original's**: entries 2 and 3's key opens ours' console. The 11 that act, the default arm's 6
-  (the feedback sound) and entries 2 and 3 stay unanswered, 59 with the script editor's 40, at 163 in all.
+- **Ours, not the original's**: entries 2 and 3's key opens ours' console. ~~The 11 that act, the default arm's 6
+  (the feedback sound) and entries 2 and 3 stay unanswered, 59 with the script editor's 40, at 163 in all.~~ Five
+  of the 11 answered by item 5369 (§71): 54 with the script editor's 40, 158 in all.
 
-## 71. Reserved for the next item on the client track
+## 71. Five of the 11 that act: the hilite keys, the message keys and the scenario test's end (item 5369, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The 11 entries of §67.1's Acts arm, each read from its arm of `Console::exec_keymap@007c2ce0`, and five built.
+**P21 moves 240 → 245 of 403.** **`crates/sim` is not touched.**
+
+### 71.1 The arms, read
+
+- **5, shift alt N**: `mp_stat_win` shown or hidden. **9, ctrl alt S**: the scene's flag `0x12` toggled
+  (`SCREENSHOT`). **74, ctrl alt Z**: the script editor made and opened, unless `semaphore[0] & 4`. **75, ctrl alt
+  X**: `ScriptLogWin::exec`. **103, alt S** and **104, alt L**: the save and load screens, behind their semaphore
+  and `info.flags` tests. Ours has none of these windows; the six stay unanswered.
+- **73, ctrl alt F12**: `ScenarioEditor::end_test` only under `semaphore[1] & 0x40` (a scenario test). In a game,
+  nothing.
+- **83, alt Up** and **84, alt Down**: `SelectGroup::hilited` (`+0x9e8`, the PDB's field) of the console's own
+  selection. Up adds one, and at or past the length (`+0xc`) writes −1; down takes one, and below −1 writes the
+  length less one. `SelectGroup::clear@00717270` writes −1. Its readers: `UnitOut::draw_underlays@00614100` draws a
+  second ring, by `draw_unit_circles`, round the member at the index, of the type's ring radius plus `0x60`, or
+  plus `0x30` while `graphic_tick & 4`; and `Scene::draw_text@008b7960`, behind `draw_flags` bit 19, writes the
+  member's numbers. **The arrows do not pan while alt is down**: `Camera::check_scroll@008440f0` reads the held
+  arrows only while `keystate[0x11]` (ctrl) and `keystate[0x12]` (alt) are both up. Ours panned on any arrow held,
+  whatever the modifiers.
+- **108, Space** and **109, shift Space**: `MessageWin::next_event@007e9190(1)` and `(0)`. `add_event@007e9b70`
+  links each event in as the list's head (`LinkListBase::add@00498050`), so index 0 is the newest; past 200 it
+  drops the oldest; it sets `cur_event` to the length. `add_message@007e9fb0` adds an event for each message with a
+  place. `next_event` with `cur_event` −1 takes the oldest. Otherwise it takes the node at `cur_event` (the oldest
+  when `cur_event` is past it) and steps: 1 to the next older, with `cur_event + 1` wrapping to 0; 0 to the next
+  newer, with `cur_event − 1` wrapping to the last. It stops at an event with a place (`loc_used`, `x != −1`) or
+  back where it began, and pans the camera there unless `scroll_lock_flags & 1`. The two counts part once: from
+  `cur_event` at the length, a step newer lands on index `n − 2` while `cur_event` reads `n − 1`, so the next shift
+  Space lands there again. Ours' Space toggled the window's `playing`, a local stop with no order.
+
+### 71.2 What is built
+
+`wholekey::ACTS` holds the five, `(entry, key, action)`, and `action` answers them as it does the 55 (§70.1).
+`crate::hilite::Hilite` is the index, stepped as the arms step it. `hud::rings` draws the second ring. The window
+holds the arrows off while ctrl or alt is down (`CameraFeel::arrows_held_off`). `crate::event_walk` is
+`next_event`, over the alerts the sim told the console (`observe::alerts`, newest first, the 200 newest). `Walk::sync`
+is `add_event`'s write of `cur_event`, made at the press when more alerts have been told than the walk has seen.
+Entry 73 answers nothing.
+
+### 71.3 The tests, and their red
+
+- `driven::acts::the_original_s_acting_keys_act_here`, on a started game with two of slot 0's units selected:
+  alt Up and alt Down held across a present walk `[0, 1, −1, 1, 0]`, the camera does not move, and the second ring
+  is drawn. With two alerts told to slot 0, Space puts the camera on the newest's place, Space again on the older,
+  and shift Space back on the newer, with `playing` unchanged. Ctrl alt F12 changes nothing. No event is fed and
+  no order issued. Seen red three ways on ours' old path. With the arms falling to the window, the walk read
+  `[−1, −1, −1, −1, −1]`. With the arrows' gate off, `a held arrow under alt panned`. With Space the old toggle,
+  the camera stayed at `(3168, 30816)` against the event's `(4164, 28554)`.
+- `hilite::tests::the_hilite_keys_walk_as_exec_keymap_s_arms` and `event_walk::tests::next_event_walks_newest_first`
+  hold the two walks with no game, the parting of §71.1 among them.
+- `play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` holds each of `ACTS` to the install's Acts arm on
+  its key, and holds it as the first mode-0 entry there with the window answering no other entry on it.
+  `ORIGINAL_KEYS` (245, 403); `UNANSWERED` option −1 at 54, 158 in all. Space leaves `OURS`.
+
+### 71.4 Ours, not the original's
+
+- The camera is put on the event's place, not panned there. There is no `scroll_lock_flags`.
+- The hilite index rides with the selection it was stepped on: ours writes the selection at many sites and has no
+  one clear, so a selection that does not begin with that one reads −1. A member appended keeps it, as an add
+  without a clear does. The index walks ours' selection order, which is not established equal to the
+  `SelectGroup` list's.
+- Ours' events are the alerts the sim carries (`observe::alerts`' writers), not every caller of `add_message`.
+- A stopped viewer's Space (no `--play`, no page Start) starts it. Once playing, Space is entry 108's.
+
+### 71.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: each entry's arm and key (the arm test reads them).
+- **One reading**: each arm's effect, `next_event`'s walk, `add_event`'s head insertion and cap, and
+  `check_scroll`'s ctrl and alt test.
+- **Not established**: whether `MessageWin::tell` is on in every game. Whether the keypad's arrows (`0x62` to `0x68`,
+  which `check_scroll` also reads) pan ours. Whether `draw_text`'s bit 19 is set in a retail game. The six windows
+  (5, 9, 74, 75, 103, 104) stay unanswered: ours has no stats window, screenshot flag, script editor, script log,
+  or save and load screens on a key.
 
 ## 72. Reserved for the next item on the client track
 

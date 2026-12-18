@@ -72,6 +72,9 @@ impl HeldArrows {
 #[derive(Clone, Debug)]
 pub struct CameraFeel {
     pub arrows: HeldArrows,
+    /// Ctrl or alt down: the held arrows do not pan
+    /// (`Camera::check_scroll@008440f0`, item 5369).
+    pub arrows_held_off: bool,
     pub middle_drag: Option<(i32, i32)>,
     pub focused: bool,
     pub cursor_inside: bool,
@@ -83,6 +86,7 @@ impl Default for CameraFeel {
     fn default() -> Self {
         Self {
             arrows: HeldArrows::default(),
+            arrows_held_off: false,
             middle_drag: None,
             focused: true,
             cursor_inside: false,
@@ -210,16 +214,21 @@ impl CameraFeel {
         // docs/CLIENT_FIDELITY.md for the scope of the comparison.
         let speed = camera.parallel_distance * PAN_SPEED_FACTOR * dt_s;
         let mut step = |x: f32, y: f32| Self::pan(camera, x * speed, y * speed, extent);
-        if self.arrows.left {
+        let arrows = if self.arrows_held_off {
+            HeldArrows::default()
+        } else {
+            self.arrows
+        };
+        if arrows.left {
             step(-1.0, 0.0);
         }
-        if self.arrows.right {
+        if arrows.right {
             step(1.0, 0.0);
         }
-        if self.arrows.up {
+        if arrows.up {
             step(0.0, -1.0);
         }
-        if self.arrows.down {
+        if arrows.down {
             step(0.0, 1.0);
         }
         if allow_edge && self.edge_scroll && self.focused && self.cursor_inside {

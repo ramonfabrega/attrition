@@ -2474,6 +2474,8 @@ pub struct Input {
     /// The modifiers held (item 4293, `docs/CLIENT_INPUT.md` §33), as the
     /// window last saw them.
     pub mods: Mods,
+    /// The selection's hilite index (item 5369, [`crate::hilite`]).
+    pub hilite: crate::hilite::Hilite,
     /// The unit a press selected under it ([`Input::press_select`]'s
     /// pick), until the window clears it for the next event: what the
     /// window's double click keys on (ours, `docs/PLAY.md` P10), never a
