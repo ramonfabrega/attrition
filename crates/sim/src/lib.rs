@@ -282,7 +282,7 @@ impl Sim {
                 mesh,
                 plan_roads: true,
                 coll: crate::movement::collide::CollGrid::new(world.width(), world.height()),
-                path_memo: std::collections::BTreeMap::new(),
+                path_memo: Default::default(),
                 coll_copies: std::cell::RefCell::default(),
                 repaths: vec![0; players.max(10)],
                 pf_start: Pos::default(),

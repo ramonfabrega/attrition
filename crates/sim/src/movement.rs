@@ -988,7 +988,7 @@ pub struct MovementState {
     /// **after** its `astar_*` returns and on none of its early returns, so
     /// a `find_upath` that ends in its goal pre-walk leaves its verdicts for
     /// the next unit's search, on the same frame or a later one.
-    pub path_memo: std::collections::BTreeMap<i64, bool>,
+    pub path_memo: crate::movement::path::PathMemo,
     /// **`PathFinder +0x4c`, the `blocklist` — the pathfinder's copies of
     /// world cells' collision blocks, with the memo's lifetime**
     /// (`docs/PATHFINDER.md` §22 of item 678, `docs/COLLISION.md` §4.2). A
