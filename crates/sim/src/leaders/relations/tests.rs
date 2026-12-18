@@ -67,6 +67,24 @@ fn teammates_open_allied() {
     assert!(war[0][2] && war[2][1] && !ally[2][0]);
 }
 
+/// **`treaties` opens at `reveal_map == 3`, or'd with the team bit**
+/// (item 5361, `docs/RECGAME.md` §188; `Leader::init@006e3930:191`,
+/// `:239`): under a revealed map every seat has met every other from the
+/// start, and otherwise only a teammate has. Row 160's state 0 parted on
+/// the leaders line without it.
+#[test]
+fn a_revealed_map_opens_every_seat_met_and_a_normal_one_only_teammates() {
+    let (mut sim, seats) = three([0, 0, 1]);
+    rows(&mut sim, &seats);
+    assert_eq!(sim.leaders.treaties[0], [0, 1, 0]);
+    assert_eq!(sim.leaders.treaties[2], [0, 0, 0]);
+    let (mut sim, seats) = three([0, 0, 1]);
+    sim.ai.lobby.reveal_map = 3;
+    rows(&mut sim, &seats);
+    assert_eq!(sim.leaders.treaties[0], [0, 1, 1]);
+    assert_eq!(sim.leaders.treaties[2], [1, 1, 0]);
+}
+
 /// An unlocked style (0, 8 or 11) opens at peace, and a conquest game
 /// leaves the matrix as it was. Reading-only.
 #[test]
