@@ -165,7 +165,11 @@ words and what they change, behind a booking gate:
   deleted on its proof, 1.3 GiB.
 - **The corrected seat guard** was seen red with the parity seats put at
   three (`pass-1221/seat-test2.log`); `tools/guard.sh` green after.
-- **The second commit's gate**: `gate-book-196.log`, a booking gate.
+- **The second commit's gate**: `gate-book-196.log`, a booking gate, red
+  at its offline step on `8f574b371`: `test_handover`'s seat test held
+  the count at four, which the pass's grep for the constant's name had
+  not found. Moved to five in a third commit, and `gate-book-196b.log`
+  is that commit's gate.
 
 | item | kind, mark | the score | first act |
 |---|---|---|---|

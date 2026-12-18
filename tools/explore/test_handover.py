@@ -87,12 +87,12 @@ class DriverLineTests(unittest.TestCase):
         ok, line = handover.landings_line(19, scoped=True)
         self.assertTrue(ok)
         self.assertNotIn('backstop reached', line)
-        ok, line = handover.landings_line(24, scoped=True)   # twenty, and the four seats
+        ok, line = handover.landings_line(25, scoped=True)   # twenty, and the five seats
         self.assertTrue(ok)
         self.assertIn('backstop reached', line)
-        ok, line = handover.landings_line(25, scoped=True)
+        ok, line = handover.landings_line(26, scoped=True)
         self.assertFalse(ok)
-        self.assertIn('25 landings since the last pass', line)
+        self.assertIn('26 landings since the last pass', line)
         # The way out is the drain's own gate: whole, then the handover.
         ok, line = handover.landings_line(50, scoped=False)
         self.assertTrue(ok)
