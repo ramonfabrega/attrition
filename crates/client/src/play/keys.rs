@@ -24,7 +24,9 @@
 //! keys or'd (item 5309: a cycle's ctrl twin is `0x20000` on the plain
 //! entry's key).
 
-use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_TRAINS};
+use crate::input::{
+    DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+};
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
     OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
@@ -40,7 +42,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (104, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (144, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -51,15 +53,13 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// [`TRAIN_KEY_TYPES`]' type (item 5307, `docs/CLIENT_INPUT.md` §41):
 /// `KEYMAP_OPTION_VILLAGE_PEASANT` (V, a city's Citizen),
 /// `_LIBRARY_MILITARY` (W, The Art of War) and `_ARMORY_LIGHT` (G, the
-/// Barracks' Slingers).
-pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
+/// Barracks' Slingers); the typed trains' (item 5341, §58) and the typed
+/// researches' (item 5347, §61). The window walks them in enum order
+/// ([`crate::input::typed_rows`]), so they live beside their tables.
+pub use crate::input::{TRAIN_ENTRIES, TYPED_RESEARCH_ENTRIES, TYPED_TRAIN_ENTRIES};
 
-/// The entries [`TYPED_TRAINS`] answers, in its order (item 5341,
-/// `docs/CLIENT_INPUT.md` §58): the rest of `OPTION_TRAIN`'s.
-pub const TYPED_TRAIN_ENTRIES: [usize; 28] = [
-    282, 285, 287, 289, 291, 292, 294, 296, 298, 300, 302, 304, 305, 307, 309, 311, 313, 315, 317,
-    318, 320, 322, 331, 333, 343, 344, 351, 352,
-];
+/// `OPTION_RESEARCH`, the option every [`TYPED_RESEARCH_ENTRIES`] entry runs.
+pub const OPTION_RESEARCH: i16 = 48;
 
 /// `OPTION_TRAIN`, the option every [`TYPED_TRAIN_ENTRIES`] entry runs.
 pub const OPTION_TRAIN: i16 = 47;
@@ -96,8 +96,9 @@ pub const CTRL: i32 = 0x2_0000;
 /// among them) and hands every other to `Options::exec` through
 /// `LeaderData::get_key_type`. Options 47, 48 and 50 share one arm of
 /// `Options::exec@007188c0`, `GroupOut::issue_queue_up`.
+/// Since item 5347 (§61) no `OPTION_RESEARCH` entry is among them.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 114), (48, 40), (0, 15), (4, 13), (1, 11)], 299);
+    ([(-1, 114), (0, 15), (4, 13), (1, 11), (17, 6)], 259);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -343,6 +344,9 @@ pub fn answered() -> Vec<(usize, i32)> {
                 .zip(TYPED_TRAINS)
                 .map(|(&e, (key, _, _))| (e, virtual_key(key, false))),
         )
+        .chain(TYPED_RESEARCH_ENTRIES.iter().zip(TYPED_RESEARCHES).map(
+            |(&e, (key, ctrl, _, _))| (e, virtual_key(key, false) | if ctrl { CTRL } else { 0 }),
+        ))
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
@@ -414,6 +418,16 @@ mod tests {
                 options[entry],
                 (OPTION_TRAIN, unit as i16),
                 "entry {entry}'s option and unit"
+            );
+        }
+        // A typed research's entry (item 5347): its building type, and
+        // the option and param `get_key_type` resolves.
+        for (&entry, (_, _, ty, param)) in TYPED_RESEARCH_ENTRIES.iter().zip(TYPED_RESEARCHES) {
+            assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+            assert_eq!(
+                options[entry],
+                (OPTION_RESEARCH, param as i16),
+                "entry {entry}'s option and param"
             );
         }
         // A cycle's entry is for any selection, and its option and type
@@ -535,7 +549,7 @@ mod tests {
                 .iter()
                 .map(|&e| {
                     let n = names[e].as_deref().unwrap_or("?");
-                    format!("{e} {n} {:#x}", map[e].0)
+                    format!("{e} {n} {:#x} {} {}", map[e].0, map[e].1, options[e].1)
                 })
                 .collect();
             println!(
@@ -549,8 +563,10 @@ mod tests {
             count(&map, &answered()).1
         );
         assert!(
-            groups.iter().all(|g| g.0 != OPTION_TRAIN),
-            "every OPTION_TRAIN entry is answered"
+            groups
+                .iter()
+                .all(|g| g.0 != OPTION_TRAIN && g.0 != OPTION_RESEARCH),
+            "every OPTION_TRAIN and OPTION_RESEARCH entry is answered"
         );
         let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));

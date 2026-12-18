@@ -32,6 +32,18 @@ again. That wait counts as run time. The whole-host clock gives already
 running jobs time to finish and has priority over new ordinary leases.
 The [clock journal](journal/2026-11-24-item-4638.md) records the controls.
 
+**A lane's clock waits 30 s, not 600** (item 5348). A lane's attempt is the
+first attempt alone, and its red is left to the booking gate whatever the
+second session reads, so the test's 600 s wait for a quiet host bought a lane
+no verdict. It now sets `RON_CLOCK_BOOKING_PROBE=1`, the booking gate's own
+first-attempt bound. Over the 28 landings since `f6bbf114a`, eight lane gates
+ran the clock for 42.8 minutes; a quiet green is 0.2. Item 5344's 10.7 was the
+whole wait: red at load 24.86, 600 s beside load 41, red again, left
+(`gates/item-5344/gate-2.log`). A hand run and the booking gate's drained
+attempt keep the 600 s. What is not established: how often a lane now reads a
+red the 600 s would have turned green. That red is printed and booked by no
+one, as before.
+
 Cargo exits 0 when an exact filter selects no test. For a green clock
 the successful attempt's own `clock.log` or `clock-drained.log` must
 show the clock binary, one selected test, the exact `CLOCK_TEST` passing

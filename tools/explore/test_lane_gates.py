@@ -4,8 +4,11 @@ The fixture is one lane's shape: a gate launched, a red read before the
 release step, a grep of the gate's test file whose all-zero `Gate minutes:`
 fixtures are not a gate, a second launch and its full read.
 """
+import os
 import sys
+import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -72,6 +75,59 @@ class Pairing(unittest.TestCase):
         t0 = lane_gates.ts(run['start'])
         others = [('me', t0, t0 + 600), ('a', t0, t0 + 600), ('b', t0 + 300, t0 + 900)]
         self.assertEqual(lane_gates.beside(run, others), 1.5)
+
+
+class GrepAndKept(unittest.TestCase):
+    """Item 5348: item 5346 read its final gate with `grep -n`, so every line
+    came back as `3196:Gate minutes: …` and the run went uncounted; and a
+    lane gate's kept log (`gates/item-N/`, item 5344) was never read, so the
+    release slot's wait had no column. Red first: neither was read."""
+
+    GREPPED = ('3195:Lane verdict: green, nothing red\n'
+               '3196:Gate minutes: pins 0.1, offline 1.4, clippy 0.5, fmt 0.1, survey 0.2, guard 4.8, release 14.3\n'
+               '3197:Gate steps: 7 of 7 ran (pins, offline, clippy, fmt, survey, guard, release)\n'
+               'gate3.log:3198:Admission wait: 12.5 s over 30 leases, longest 3.0 s\n')
+
+    def test_a_grep_n_read_is_a_read(self):
+        runs = lane_gates.runs_of([launch('2026-12-18T07:30:00Z'), result('2026-12-18T07:53:00Z', self.GREPPED)])
+        self.assertEqual(runs[0]['wall'], 23.0)
+        self.assertEqual(runs[0]['steps']['release'], 14.3)
+        self.assertEqual(runs[0]['admission_s'], 12.5)
+        self.assertEqual(runs[0]['verdict'], 'green, nothing red')
+
+    def test_a_mock_gate_s_line_is_not_a_read(self):
+        mock = '[mock gate] Gate minutes: pins 0.2, offline 0.1, release 0.3\n'
+        runs = lane_gates.runs_of([launch('2026-12-18T07:30:00Z'), result('2026-12-18T07:31:00Z', mock)])
+        self.assertIsNone(runs[0]['wall'])
+
+    def kept(self, tmp, stamp, text, mtime):
+        f = Path(tmp) / f'gate-{stamp}-123.log'
+        f.write_text(text)
+        os.utime(f, (mtime, mtime))
+        start = datetime.strptime(stamp, '%Y%m%dT%H%M%S').astimezone().timestamp()
+        return f, start
+
+    def test_a_kept_log_fills_an_unread_run_and_carries_its_slot_wait(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = 'Lane release: waited 95 s for slot 2 of 2\n' + FULL
+            f, start = self.kept(tmp, '20261218T030047', text, 0)
+            os_end = start + 20 * 60
+            os.utime(f, (os_end, os_end))
+            launched = datetime.fromtimestamp(start - 0.6, timezone.utc).isoformat()
+            runs = lane_gates.runs_of([launch(launched), result(launched, 'Gate pid: 1')])
+            merged = lane_gates.merge_kept(runs, lane_gates.kept_runs(Path(tmp)))
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0]['wall'], 20.0)
+        self.assertEqual(merged[0]['slot_s'], 95.0)
+        self.assertEqual(merged[0]['steps']['release'], 8.5)
+
+    def test_a_kept_log_no_launch_names_is_its_own_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f, start = self.kept(tmp, '20261218T030047', 'Lane release: slot 1 of 2, taken at once\n' + FULL, 0)
+            os.utime(f, (start + 600, start + 600))
+            merged = lane_gates.merge_kept([], lane_gates.kept_runs(Path(tmp)))
+        self.assertEqual([(r['wall'], r['slot_s'], r['full']) for r in merged], [(10.0, 0.0, True)])
+        self.assertTrue(merged[0]['start'].endswith('+00:00'))
 
 
 if __name__ == '__main__':

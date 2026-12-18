@@ -6550,7 +6550,7 @@ Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selecti
   name the lister prints.
 - **One reading**: `exec_keymap`'s hand-off through `get_key_type`, the shared queue-up arm, and the train branch.
   The tree functions `trained_as` calls are the sim's, and the sim's diffs hold them.
-- **Not established**: the research branches and the build branch (58.2). Whether `n` 5 is reached from a key at
+- **Not established**: ~~the research branches~~ (built, §61) and the build branch (58.2). Whether `n` 5 is reached from a key at
   all. A train key on a selection that holds two buildings of one key's types is ours' first row in enum order,
   which is the reading of `lookup` and is not driven.
 - **Not played**: no capture presses a train key.
@@ -6716,13 +6716,14 @@ Measured on the pinned camera: about 0.11, 0.22 and 0.44 px per world unit at th
 
 **Ours, not the original's:**
 
-- The sight is our matrix's own line. `find_cam_vec` builds the original's from the near plane, and whether its
-  vector has unit length was not settled. If it does not, the original's distances are scaled by that length.
+- The sight is our matrix's own line. ~~`find_cam_vec` builds the original's from the near plane, and whether its
+  vector has unit length was not settled.~~ Its vector is unit length and the same for every pixel: §62.1.
 - The pick pixel is the press, not the midpoint of the press and the release. They are equal for a click, which
   moves at most 20 px (§3 of `CLIENT_FIDELITY.md`).
-- A box is not scored. A unit whose piece declares only boxes (213 entries), every building, and a resource keep the
-  24 px anchor pick.
-- Scored units win over anchored objects outright. The original compares both kinds in one world-unit score.
+- ~~A box is not scored. A unit whose piece declares only boxes (213 entries), every building, and a resource keep the
+  24 px anchor pick.~~ Boxes and buildings are scored: §62. A resource is still not a candidate (§62.3).
+- ~~Scored units win over anchored objects outright.~~ Units and buildings are compared in one score (§62.3). An
+  object that declares no volume still loses to any scored one.
 - A tie goes to the lower object id, not to the first object in the walk.
 - Only the issuing slot's objects are candidates, as before. The original's walk takes any slot's object that is
   seen (with a condition on later candidates' owner, read but not ported).
@@ -6737,21 +6738,217 @@ and the box and building arms are built.
 
 Not established:
 
-- the length of `find_cam_vec`'s vector, and whether the original's sight under the parallel camera is parallel;
-- `BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
-  scorers;
+- ~~the length of `find_cam_vec`'s vector, and whether the original's sight under the parallel camera is
+  parallel;~~ settled from the listing: §62.1;
+- ~~`BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
+  scorers;~~ read: §62.1;
 - the walk's order, and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte);
 - the figure's point as `GuyOut` reads it (the decompile's three `_padding_` fields): assumed to be the `FigureScene`
   point at its own `z`.
 
-## 61. Reserved for the next item on the client track
+## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
+
+The 40 `OPTION_RESEARCH` entries of the default map are built and wired through the window's key path.
+**P21 moves 104 → 144 of 403** (`ORIGINAL_KEYS` re-pinned); the lister's groups are −1 114, build 15, spell 13,
+build military 11, stance 6, with 259 in all (`UNANSWERED`). **`crates/sim` is not touched.**
+
+### 61.1 The vslots, named by the type record
+
+`LeaderData::get_key_type@006d6ac0` calls its predicates through vslots. The PDB's `TypeData` field list
+(`LF_ONEMETHOD`, `vftable offset`) names them: 40 `is_tech_type`, 44 (`+0x2c`) `is_gov_type`, 52 (`+0x34`)
+`is_age_type`, 56 (`+0x38`) `is_epoch_type`, 64 (`+0x40`) `is_plain_tech_type`, 96 (`+0x60`) `is`.
+`TechTypeData` and `TechType` override none of the five; `ObjectTypeData` overrides `is` (offset −1, an
+override), `ObjectTypeData::is@0065f7d0`, which the sim's `TechTree::is` twins. Each predicate is a `TypeIndex`
+range: an age `0x220..=0x226`, an epoch `0x227..=0x242`, a government `0x26f..=0x274`, a plain tech a tech that is
+neither. `vtables.txt` prints the same slots on `TypeData::vftable@00b43e48`; it has no vtable for a unit type,
+so the type record settles `+0x60`.
+
+### 61.2 The branches, read
+
+The listing settles the two registers the decompile garbles (`6d6c6c..6d6c9c`) and the two enum constants it
+uses as numbers (`NUM_ITEMTYPES` 1, `WEALTH` 2, from `enums/TypeIndex.txt`). With option 48:
+
+- **A unit type**: the first of `MiscAccess::options` (`0xc06204`, stride `0x14`, option at `+0`, type at `+4`)
+  with option 48 whose type is a unit type and `unittypes[type]->is(param, 0)`; else −1.
+  `GroupOut::issue_queue_up@00708c90` returns on `TYPE_NONE` and issues nothing.
+- **An age**: `min(0x220 + ages, 0x226)`, `ages` the leader's (`+0xdc`, xored with `0x62766`).
+- **An epoch**: `cat` is the tech's `+0x14`, `level` the leader's `epoch[cat]` (`+0xe8 + 4·cat`, xored with
+  `0x63187`). While `level < 7` the answer is `get_epoch_base@006d6ff0(cat) + level`: military (0) `0x23c`,
+  civic (1) `0x235`, commerce (2) `0x22e`, science (3) `0x227`. Otherwise it is `0x243 + cat`, the line's final.
+- **A government**: the param when `type_avail(t, 1)` and not `has_tech`, else `t + 2` on the same test, else
+  `t + 4`.
+- **Any other tech**: of `t .. t + 7`, the first below `0x275` that is a plain tech the leader does not have and
+  either is `t` or has `t` in its prerequisite closure (`TechType::is_ultimate_preq@0066c410(techtypes[t], x)`,
+  the sim's `is_ultimate_preq(t, x)`); else `t`.
+
+### 61.3 What is built
+
+- **`input::TYPED_RESEARCHES`**: the 40 rows `(key, ctrl, building type, param)`, in enum order. Their entries
+  are `input::TYPED_RESEARCH_ENTRIES`, and the keys test checks each row's key, type, option and param against
+  the install. The train entries moved beside them (`TRAIN_ENTRIES`, `TYPED_TRAIN_ENTRIES`, which `play::keys`
+  re-exports) because the window walks all three by entry.
+- **The walk, `input::typed_rows`**: every typed row merged in enum order. A key on a building selection takes
+  the first row on the whole key, ctrl included, whose type the selection holds. Alt matches no typed row. So
+  ctrl G at a Barracks is entry 284's upgrade and never 283's Slingers, which it trained before this item. At a
+  University and a Barracks together, A is 281's research; at a Granary and a Barracks, 287's train.
+- **`input::key_type`**: the client's twin of `get_key_type` for options 47 and 48. Under 47 a unit type goes to
+  `trained_as` (§58). Under 48 a unit type takes the panel walk over `Input::panel`'s buttons, and a tech goes to
+  `input::researched_as`, the four arms of 61.2. An answer below 0 mints nothing. A tech's tree id is the first
+  tech's id plus `ti − 0x220`, the client's `tree_id` and the harness's `group_queue_up` map.
+- **`main.rs`**: with ctrl held, a character key goes out as winit's `key_without_modifiers`, so ctrl G is `g`
+  and not a control character.
+
+### 61.4 The tests, and their red
+
+- `input::tests::the_original_s_research_keys_are_typed` (the lobby's building record, no sim): Q at a Library
+  queues 544 (red first: `left: None`). Each tech row queues its param at its building. Each unit row answers
+  nothing, because the static panel offers no research. Ctrl G at a Barracks answers nothing, and plain G there
+  is still 82. Ctrl Q at a Library answers nothing, and plain Q at a Granary is entry 193's `Buildmask`. The
+  enum order holds across tables.
+- `input::tests::a_research_key_queues_get_key_type_s_answer` (the script's lobby, the sim in the view, the
+  install's roster):
+  - At the start: Q 0x220, E 0x235, T 0x227, Granary A 612, ctrl G 83 and ctrl H 133 (the panel's greyed research
+    of each line's next), Senate A 627 and B 628.
+  - With `ages` 3, civic level 2 and Agriculture had: Q 0x223, E 0x237, T 0x227, Granary A 613.
+  - With `ages` 9 and civic level 7: Q 0x226, E 0x244.
+  - With every tech below `0x26f` had: Senate A 623, B 624, Granary A 612. With Empire had as well: A 625, B 626.
+- The keys test counts the 40: `keys: 144 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | the research rows not walked (`take(0)`) | Q at a Library: `left: None`, `right: Some(QueueUp { unit: 544, num: 1 })`; the lobby test at its first Q, `left: None` |
+| 2 | `typed_rows` not sorted by entry | University and Barracks, A: `left: Some(QueueUp { unit: 170, .. })`, `right: … 615` |
+| 3 | ctrl not matched | ctrl G at a Barracks: `left: Some(QueueUp { unit: 82, .. })`; the lobby test `left: Some(82)`, `right: Some(83)` |
+| 4 | the civic base as commerce's (`0x22e`) | `City-State`: `left: Some(558)`, `right: Some(565)` |
+| 5 | the government's step 1, not `WEALTH` 2 | `Monarchy`: `left: Some(627)`, `right: Some(625)` |
+| 6 | the panel walk by equality, not `is` | `the Slingers' next`: `left: None`, `right: Some(83)` |
+
+### 61.5 Ours, not the original's
+
+- The panel the `_UPGRADE` walk reads is `Input::panel`'s: the first of the slot's own buildings in the selection,
+  with its buttons sorted by type. The original's `MiscAccess::options` is in its add order. The unit loop adds
+  in `TypeIndex` order, so the unit buttons the walk reads stand in the same order.
+- Alt with a typed key answers nothing. The original's whole-key match agrees (`0x40000` is on no typed entry),
+  but no capture presses one.
+
+### 61.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 40 entries' keys, types, options and params (the keys test), and the
+  vslot names (the PDB's type record).
+- **One reading**: the four tech arms and the panel walk (61.2), with the listing for the epoch arm's registers.
+  The sim's `has_tech`, `type_avail`, `is` and `is_ultimate_preq` are the twins the sim's diffs hold.
+- **Not established**: `issue_queue_up`'s own refusals, `can_pay_cost` (`+0x84`) and `researching`, are not
+  modelled on the client for any key (parked 5347a). The building arm of `get_key_type` (`current_upgrade` of a
+  building type) is not built; only `OPTION_BUILD`'s entries reach it.
+- **Not played**: no capture presses a research key.
+
+## 62. Which object a left click picks: boxes and buildings (item 5349, `docs/CLIENT_FIDELITY.md` F05)
+
+§60 scored a unit's spheres. This section reads the box, the building, the good and the item scorers, and settles
+`find_cam_vec`'s vector. It builds the box for units and buildings, and compares units and buildings in one score.
+
+### 62.1 The read
+
+From the decompile, with the listing or the PE wherever the decompiler loses a float:
+
+- **The sight.** `Console::find_cam_vec@007c63a0` turns two camera-space points, `(sx·x_tan·d, sy·y_tan·d, 0)` and
+  the same `(x, y)` at `z = 100.0`, through the camera. Their difference is the camera's axis for every pixel, so
+  the sight under the parallel camera is parallel. It then normalises: `sqrt` of the squared length, `1/` it, and
+  times each component (listing `7c65e7`–`7c661e`). So the vector has unit length, and §60.1's distance is a
+  distance. Its `y` divides by `scaled_screen_ys`, where `world_to_screen` multiplies by `scaled_screen_ys ×
+  natural_ratio`. The two agree while `natural_ratio` is 1.
+- **The packet's arguments.** `BoundingVolumePacket::distance_to_bounding_volume@00918b20` hands each volume the
+  chad's point, its angle (`xmm2`, saved at `918b35`), the sight, the pick pixel, the scale, and the caller's
+  trailing pair (listing `918b5a`–`918b9a`).
+- **A box.** `BoundingBox::distance@005440e0` takes the sight's distance from the centre (`point + at × scale`,
+  not turned). It misses when that distance is past `radius`, which `BoundingBox::init@00543e50` writes as
+  `√Σ(w/2)²`. It then turns the corners. `init` appends them once (`box_verts`): `x`, `y` and `z` each in `{−½, +½}`
+  times the widths, `z` fastest, so corner `i` is `(i>>2&1, i>>1&1, i&1)`. It then adds twelve faces (`box_faces`):
+  `0 1 3`, `0 3 2`, `4 5 1`, `4 1 0`, `6 7 5`, `6 5 4`, `2 3 7`, `2 7 6`, `3 1 5`, `3 5 7`, `0 2 6`, `0 6 4`.
+  `Transform::rotate_z(-(int)angle)` builds a quaternion through `Quat<float>::set@00420c70` (`w = cos(a/2)`
+  at `+0xc`, listing `420cb6`–`420cfc`). `set` brings a negative `a` to `359 − (−a mod 360)` (listing
+  `420c7e`–`420c8f`). That is one short of the circle: −90 becomes 269. The decompile's expanded vertex transform
+  takes `(x, y)` to `(x cos a + y sin a, −x sin a + y cos a)`. Each corner, offset by the centre, is projected
+  with `to_screen_matrix` unrounded. The pick pixel is solved in each face as `s·e1 + t·e2`. It is a hit when
+  `s ≥ 0`, `t ≥ 0` and `s + t ≤ 1`, and the hit returns the centre distance, never halved.
+- **The trailing pair** is `BoundingSphere::distance@00545630`'s `(param_8, param_9)`: inside `radius × param_8`,
+  the distance times `param_9`. `left_click` passes `0.5, 0.5` for a unit and `0.0, 0.0` for a herd. A wall, a
+  good and an item pass `0.0, 0.0` (`WallOut` listing `63dc08`–`63dc18`). So only a player unit's sphere is halved.
+- **A building.** `WallOut::distance_to_bounding_volume@0063dab0` scores the point `(+0x10, +0x14, +0xc)` at angle
+  0. It returns a miss (100000.0, `63dae9` and `63dc33`) when the building is off screen or its piece has no
+  packet. While the building is not active, or `is_force_construction`, it uses
+  `GraphicPieces::get_construct_gpiece@00907840`'s piece. The `<BUILD>`s carry boxes only: 909 pieces carry
+  1,828 of them and none carries a sphere (`BUILD_VOLUMES`). The construction entries declare no volumes.
+  `GraphicPieces::init_construct_data@008ee2e0` gives each one a synthesised box instead. It sits 25.0 over the
+  point (`8ee9ca`) and is 50.0 high (`0xb6967c`). Slot `i` is `(i+1) × 192.0` on both sides (`0xb696c4`), except
+  slot 8 (960 × 1728), slot 9 (768 × 768) and slot 10 (576 × 1152), read from the PE (listing `8ee507`–`8ee57c`).
+- **A good.** `GoodOut::distance_to_bounding_volume@0066dcf0` returns a miss for a herd type. Otherwise it scores
+  the good's point at angle 270 against piece `first_good_piece + type`. `effects_graphics.xml`'s `<GOOD>`s each
+  declare one sphere of radius 120, and Knowledge declares none. **An item**
+  (`ItemOut::distance_to_bounding_volume@006773e0`) does the same at angle 270, with its height read from the
+  terrain (`TerrainOut::find_data_z`).
+- **The walk** (`Console::left_click@007c3bc0`). First the render tree: a unit (vslot `+0x1c` zero) through
+  `UnitOut` with `0.5, 0.5`, and a building through `WallOut`. Then the unit list. Both keep the least score
+  below the miss. The goods come next, then the herds (slot 8, `0.0, 0.0`, only units with a herd record), then
+  the items, each against the same best. These run only when no ctrl, alt or shift is held and the selection group
+  is empty, which a plain click has just made it. A good of type 5 is skipped once the best is an object of type
+  `0x1a5` or `0x1a6`.
+
+### 62.2 The tests, and their red
+
+- `rondata::artdata::tests::a_building_pieces_bounding_volumes_are_read`: the age-0 Default village's first box as
+  written, and the counts `BUILD_VOLUMES` `(909, 0, 1828)`, red first on a zero pin.
+- `client::input::tests::a_press_picks_a_building_by_its_box`: a building whose piece has one box, 90 × 90 × 360
+  world units. It runs at zooms ½, 1 and 2, and each arm also presses with no volumes, which is the anchor pick
+  this item replaces. A press on the box's upper part (300 units up, 29, 58 and 116 px over the anchor) takes the
+  building; the anchor pick missed it. Zoomed out (½ and 1), a press 20 px beside the anchor lies outside the box
+  and takes nothing; the anchor pick took it. Zoomed in, the box is ±28 px wide and that press is inside, which
+  went red on the test's own geometry first. Unfinished, the same building takes construction slot 0's box: the
+  upper press misses it, and a press on the anchor takes it. The test also pins `box_turn` at 0, 90, 180, 270 and
+  −90: 0, 269, 179, 89, 90.
+
+### 62.3 What is built, and ours
+
+- `artdata::build_volumes` reads every building piece's `<BUILD>` volumes. `World::build_volumes` holds them and
+  the window copies them to `Input::build_volumes`. On every press, the window gives `Input::set_buildings` each
+  building's `BuildKey` from `World::placed_buildings`: its piece while active, its foundation slot while not.
+- `View::project` projects without rounding. `box_score`, `box_turn`, `construction_box`, `packet_score`,
+  `figure_score` (now with boxes, at the facing + 180) and `building_score` follow §62.1.
+- `press_select` compares the slot's scored units and keyed buildings in one score. The 213 box-only unit entries
+  are now scored.
+
+**Ours, not the original's:**
+
+- A building whose piece declares no volume, and an unfinished farm (no foundation slot), keep the anchor pick.
+  By the reading the original returns a miss for both. An object that declares no volume loses to any scored one.
+- Goods, herds and items are not candidates. The client has no selection for a resource, so this is a missing
+  path, not a scorer.
+- `is_force_construction` and `WallOut`'s `is_on_screen` are not read. As before, only the issuing slot's objects
+  are candidates. A tie goes to the lower object id.
+- The corners are turned with `f64` trigonometry, not the original's half-degree tables.
+
+### 62.4 Confidence, and what is not established
+
+This rests on one reading, not a blind second. The listing settled the sight's normalisation, the packet's
+arguments, the trailing pair, the angle's normalisation and the construction box. The PE settled the box's
+constants. No diff backs the pick, and F05 stays **Divergent**: goods, herds, items and the other slots' objects
+are not candidates, and no capture or packet holds the original's pick.
+
+Not established:
+
+- that `WallOut`'s `+0xc` is the building's `z` (`SubObjectData::z_internal` assumed);
+- whether a `<BUILD>` with no `<BOUNDINGVOLUMES>` gets an empty packet or none (a miss either way, by the reading);
+- that an unfinished building really cannot be clicked except within its construction box, which a capture could
+  show in a minute.
+
+## 63. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 62. Reserved for the next item on the client track
+## 64. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

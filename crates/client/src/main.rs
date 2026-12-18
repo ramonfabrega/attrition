@@ -1088,6 +1088,7 @@ impl App {
     ) -> App {
         let roster = world.names.roster.clone();
         let volumes = world.volumes.clone();
+        let build_volumes = world.build_volumes.clone();
         App {
             ctrl: false,
             session,
@@ -1108,6 +1109,7 @@ impl App {
             input: input::Input {
                 roster,
                 volumes,
+                build_volumes,
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1139,6 +1141,7 @@ impl App {
         self.input = input::Input {
             roster: self.world.names.roster.clone(),
             volumes: self.world.volumes.clone(),
+            build_volumes: self.world.build_volumes.clone(),
             mods: self.input.mods,
             ..input::Input::new(self.input.player)
         };
@@ -1627,8 +1630,15 @@ impl App {
             // `KEYMAP_OPTION_CYCLE_*` win in every selection in the panel's
             // standard mode (§41.1).
             Key::Character(c) if self.cycle(c.as_str()) => {}
+            // With ctrl held, the bare key (item 5347): a ctrl `_UPGRADE`
+            // research entry is ctrl on the plain letter's key, and a
+            // platform may hand ctrl G over as a control character.
             Key::Character(c) => {
-                if let Some(k) = c.chars().next() {
+                let k = match self.bare_key {
+                    Some(b) if self.input.mods.ctrl => Some(b),
+                    _ => c.chars().next(),
+                };
+                if let Some(k) = k {
                     self.input(input::Event::Key(k));
                 }
             }
@@ -1853,6 +1863,10 @@ impl App {
         // 4202, `docs/CLIENT_INPUT.md` §10).
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        // What a press scores each building against (item 5349, §62).
+        if matches!(ev, input::Event::Press { .. }) {
+            self.input.set_buildings(&self.world.placed_buildings());
+        }
         // The HUD first (item 4197): a press on a button is its key; item
         // 4845, a press on the bar's cells is the option each lays.
         let screen = size.unwrap_or((pinned_screen().scaled_xs, pinned_screen().scaled_ys));
