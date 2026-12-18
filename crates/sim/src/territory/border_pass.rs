@@ -245,6 +245,28 @@ impl Sim {
         if settled || !self.in_play {
             self.claim_rares_from_owners();
         }
+        // **Every region's tail** (item 5371, `docs/RECGAME.md` §190):
+        // `compute_all_territory@006b5700` calls `compute_reg_territory(r,
+        // 1)` on each of regions 0 to 63 with a size (`Region +0x14`), and
+        // its tail (`006b0bb0:280`–`:282`) sets `0x20` on the region it has
+        // walked, as the frame pass's does above. **The walk is by slot,
+        // the region's number** (`iVar4 < 0x2200`, 0x88 a record): the
+        // water regions, numbered from 0x40, are past it and keep 0 (the
+        // harness lobby's 65 to 70 on the installed start), where this
+        // crate's index puts them first. So a game leaves setup with every
+        // sized land region flagged, and on its first tick the daemon's
+        // cycle turns the flag into [`crate::world::REGION_REFIND_GATHER`]:
+        // every gather building runs `find_gather_tiles` again over the
+        // borders the later seats drew. A camp whose cells a seat built after
+        // it took (row 19, Warring States: seat 0's, inside seat 6's) gathers
+        // nothing there and its `gather_max` falls to 0.
+        if !self.in_play {
+            for r in 0..self.world.region_count() as u16 {
+                if self.world.region_number(r) < 0x40 && self.world.region_size(r) != 0 {
+                    self.world.or_region_flags(r, REGION_VERIFY_GATHER);
+                }
+            }
+        }
     }
 
     /// One frame of the pass (`check_borders`' region loop): up to

@@ -286,8 +286,10 @@ const START_WIDE_FIELDS: usize = 75_835;
 
 /// The wide takes still parted on the harness lobby, `(record, field,
 /// count)` (`docs/START.md` §7.3, each named with what it would need):
-/// the land region's `flags` (ours 0x4, theirs 0xa4: the writer of 0x20
-/// and 0x80 is not found). `land_sub` on eight cells beside the two
+/// the land region's `flags` (ours 0x24, theirs 0xa4: the 0x20 is
+/// `compute_reg_territory`'s tail on setup's walk of the land slots since
+/// item 5371, `docs/RECGAME.md` §190; the 0x80 the same tail raises is not
+/// carried). `land_sub` on eight cells beside the two
 /// cities and tile bit 0x4 on 131 tiles behind their buildings are carried
 /// since item 4136 (`Terrain::object_placed`, `Wall::mark_behind_tiles`).
 const START_WIDE_PARTED: &[(&str, &str, usize)] = &[("REGION", "flags", 1)];

@@ -814,6 +814,22 @@ ROW_ENDS_REMOVED = re.compile(r'^\s*(?:over|last): Some\(.*$')
 # What `game_end_moves` names where the branch cannot be read (item 5367):
 # kept, as every other unreadable case keeps it.
 UNREAD_BRANCH = 'the base is not a ref this tree knows'
+# **And a row the original closes whose pins the branch moves at all** (item
+# 5375). `gate-book-5360` went red on `game_end::` that row 19's lane left:
+# the row's first parting moved 0 -> 1 and its game no longer ended in ours,
+# with no line the two patterns above match. Replayed over every merge from
+# item 5035's to item 5374's, the two patterns left 104 landings that touched
+# the sim or a battery, and 12 of them moved `ENDS` or `GAME_END`; 11 of the
+# 12 changed a row whose entry carries `last: Some(…)`. A row entry is the
+# lines from its `// runNNNN: row R` marker line (a parenthesis may follow:
+# `// run2377: row 130 (run2353 …)`) to the next marker or the array's `];`,
+# compared whole between the fork and the tip.
+ROW_MARK = re.compile(r'^\s*// run(\d+[a-z]?): row \d+(?: \(.*\))?\s*$')
+# `held_out.rs` writes its marker on two lines, a bare `// runNNNN` then
+# `// row R, …` (the review of item 5375): its 120 rows, 51 of them closed.
+RUN_ONLY = re.compile(r'^\s*// run(\d+[a-z]?)\s*$')
+ROW_LINE = re.compile(r'^\s*// row \d+\b')
+CLOSED_ROW = 'last: Some('
 
 
 def game_end_moves(base, touched, run=subprocess.run):
@@ -846,7 +862,45 @@ def game_end_moves(base, touched, run=subprocess.run):
                or (l.startswith('-') and not l.startswith('---') and ROW_ENDS_REMOVED.match(l[1:]))
                for l in diff.splitlines()):
             found.add(path)
+        elif closed_rows_moved(fork, path, run):
+            found.add(path)
     return sorted(found)
+
+
+def row_entries(text):
+    """A battery module's row entries, `{run: lines}`: each from its
+    `// runNNNN: row R` marker, or the two-line `// runNNNN` and `// row R,
+    …` that `held_out.rs` writes, to the next marker or a closing `];`."""
+    entries, run_, lines = {}, None, []
+    text_lines = text.splitlines()
+    for i, line in enumerate(text_lines):
+        mark = ROW_MARK.match(line) or (
+            RUN_ONLY.match(line) if i + 1 < len(text_lines) and ROW_LINE.match(text_lines[i + 1]) else None)
+        if mark or (run_ is not None and line.startswith('];')):
+            if run_ is not None:
+                entries[run_] = '\n'.join(lines)
+            run_, lines = (mark.group(1) if mark else None), []
+        elif run_ is not None:
+            lines.append(line)
+    if run_ is not None:
+        entries[run_] = '\n'.join(lines)
+    return entries
+
+
+def closed_rows_moved(fork, path, run=subprocess.run):
+    """The runs of a battery module whose entry differs between `fork`
+    and HEAD and carries `last: Some(…)` on either side: a row whose game
+    the original closes and whose pins the branch moves (item 5375). A side
+    that cannot be shown (a module new or gone) reads as no entries."""
+    def show(rev):
+        try:
+            return run(['git', 'show', f'{rev}:{path}'], capture_output=True, text=True,
+                       cwd=ROOT, check=True).stdout
+        except subprocess.CalledProcessError:
+            return ''
+    before, after = row_entries(show(fork)), row_entries(show('HEAD'))
+    return sorted(r for r in set(before) | set(after)
+                  if before.get(r) != after.get(r) and CLOSED_ROW in before.get(r, '') + after.get(r, ''))
 
 
 def game_end_line(ends):
@@ -858,7 +912,8 @@ def game_end_line(ends):
         return (f"Lane game end: {GAME_END_FILTER} kept — the branch can move its pins "
                 f"({', '.join(ends)}; DECISIONS 197 §2)")
     return (f"Lane game end: {GAME_END_FILTER} left to the booking gate — the branch takes no row whole, "
-            "ends no game otherwise and leaves game_end.rs (DECISIONS 197 §2)")
+            "ends no game otherwise, moves no row the original closes and leaves game_end.rs "
+            "(DECISIONS 197 §2, item 5375)")
 
 
 def sim_source_moved(touched):
