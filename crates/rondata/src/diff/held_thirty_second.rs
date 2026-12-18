@@ -2088,7 +2088,7 @@ pub(crate) mod tests {
     /// difficulty nor the seats, and that is not the recipe's own
     /// (`MAP_SIZE`, `TEAM_STYLE`, `PLAYERS`) or the run's (`seed`, the
     /// checksum keys, `flags`).
-    const RULES: [&str; 22] = [
+    pub(crate) const RULES: [&str; 22] = [
         "GAME_SPEED",
         "GAME_RULES",
         "STARTING_TOWN",
@@ -2114,13 +2114,13 @@ pub(crate) mod tests {
     ];
 
     /// One setting a game holds: its dimension and its value.
-    type Setting = (String, String);
+    pub(crate) type Setting = (String, String);
 
     /// A lobby read as the lister reads it: the `GAMEINFO` keys, and each
     /// seat's keys.
-    struct Read {
-        info: BTreeMap<String, String>,
-        seats: Vec<BTreeMap<String, String>>,
+    pub(crate) struct Read {
+        pub(crate) info: BTreeMap<String, String>,
+        pub(crate) seats: Vec<BTreeMap<String, String>>,
     }
 
     fn pairs<'a>(parts: impl Iterator<Item = &'a str>) -> BTreeMap<String, String> {
@@ -2136,7 +2136,7 @@ pub(crate) mod tests {
 
     /// A declared game's lobby: [`HeldOut`](super::super::held_out::HeldOut)'s
     /// two written-out columns.
-    fn read_declared(info: &str, players: &[&str]) -> Read {
+    pub(crate) fn read_declared(info: &str, players: &[&str]) -> Read {
         Read {
             info: pairs(info.split("; ")),
             seats: players.iter().map(|p| pairs(p.split("; "))).collect(),
@@ -2145,7 +2145,7 @@ pub(crate) mod tests {
 
     /// A rule lobby on disk: its `GAMEINFO` lines, a seat opening at each
     /// `BEGIN PLAYER`.
-    fn read_on_disk(lines: &[String]) -> Read {
+    pub(crate) fn read_on_disk(lines: &[String]) -> Read {
         let (mut info, mut seats) = (Vec::new(), Vec::<Vec<&str>>::new());
         for l in lines {
             if l == "BEGIN PLAYER" {
@@ -2167,7 +2167,7 @@ pub(crate) mod tests {
     /// the difficulty (`DIFFICULTY`), each of [`RULES`], the human's nation
     /// (the seat whose `flags` is 7) and each computer's nation, once a
     /// nation however many seats hold it.
-    fn settings(r: &Read) -> BTreeSet<Setting> {
+    pub(crate) fn settings(r: &Read) -> BTreeSet<Setting> {
         let mut out = BTreeSet::new();
         let mut put = |dim: &str, v: &str| out.insert((dim.to_string(), v.to_string()));
         for (dim, key) in [
@@ -2237,7 +2237,7 @@ pub(crate) mod tests {
     /// computers. A row with three seats of its own takes five of them and
     /// a row with two all six; the sixth, tribe 7, is held by every Huge
     /// game whatever the row, so the lister counts all six.
-    fn at_huge(r: &Read) -> BTreeSet<Setting> {
+    pub(crate) fn at_huge(r: &Read) -> BTreeSet<Setting> {
         let mut s = settings(r);
         for t in super::super::start::by_size::ADDED_TRIBES {
             s.insert(("computer".to_string(), t.to_string()));
@@ -2246,7 +2246,9 @@ pub(crate) mod tests {
     }
 
     /// The count of games holding each setting.
-    fn counts<'a>(sets: impl Iterator<Item = &'a BTreeSet<Setting>>) -> BTreeMap<Setting, usize> {
+    pub(crate) fn counts<'a>(
+        sets: impl Iterator<Item = &'a BTreeSet<Setting>>,
+    ) -> BTreeMap<Setting, usize> {
         let mut c = BTreeMap::new();
         for s in sets {
             for x in s {

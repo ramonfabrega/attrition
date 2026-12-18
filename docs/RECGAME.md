@@ -16188,12 +16188,44 @@ arm reads `reveal_map != 3` too, and its write (`GoodData::ever_seen`,
 the census's step 9) is not modelled (`docs/CHECKSUM.md` §13). Row 160
 did not part on it.
 
-## 189. Reserved for the next item on the parity track
+## 189. Parity held out, thirty-third: the lister over 32 batteries, and the start sweep of the 41 lobbies not yet at the Huge size (item 5362, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 197 §3): the thirty-third opens on every rule lobby no battery has declared at the Huge size,
+each taken to state 254; its line is the lobbies whole there, and each parting is an item. Residue 9's eight to 24,000
+follow, declared with their mint (197 §4).
+
+**The lister** is `held_thirty_third::tests::the_thirty_third_s_sweep_is_every_lobby_not_yet_at_the_huge_size`. It is
+§170's table counted over all 32 batteries' 256 games, 120 of them at the Huge size, with a `rate` column beside each
+setting's coverage: the share of the taken games holding it that parted as found. Each candidate is seated at the
+Huge size with eight seats (`seated_page`, `THIRTY_SECOND_EIGHTS`, its own seats counted off its lobby), built
+there at 90 by 90, and asked of the recipe (`building_rule`). Its line names the settings no Huge game holds and its
+settings' highest parting rate among those taken five times or more. **41 candidates; the recipe refuses two**: row
+22 (`slot 0 has no unit 0`, map 19, the only setting new to the Huge games) and row 119 (`no clear Farm site near the
+capital`, `STARTING_TOWN` 3). These are item 5350's two, read again at the Huge size. Every other candidate seats a
+human. Row 109 holds three seats of its own and takes five additions; every other row holds two. Thirteen of the
+161 rule lobbies have never been declared at any size.
+
+**The sweep's file** (`the_sweep_s_files_are_minted`) is the client's idle draft (`--record --headless --page-of
+<capture> --set MAP_SIZE=5`, the lister's `--seat`s, four teams of two) with its frame-0 leader package kept and a
+closing package on 254, no order between: `~/ron-golden/recordings/item5362-row<NNN>-start254.rcx`. A sweep file holds
+no human's orders, so it tests the start: the map, the seats' placement, and the computers' first 254 frames. A lobby
+the recipe refuses is swept like the others. **The score** is `the_sweep_scores_as_found`: each row's file against
+its run's take (`SWEEP_RUN0` + its index, runs 2539 to 2579), every state 0 to 254, `checksum::playback`'s twelve
+lines; `SWEEP_FOUND` pins each row's partings, or `whole`. `the_sweep_line_reads_as_pinned` prints the line.
+
+**The score as found: 40 of 41 lobbies whole through state 254.** The takes are runs 2539 to 2580 (`SWEEP_RUN0` plus
+the row's index; row 67's first take, run2555, faulted in Wine before frame 0 and is retaken as run2580,
+`SWEEP_RETAKEN`). **Row 22 parts on state 0** (run2543) in units, builds, guys, leaders, cities, items, goods and world,
+and in groups on state 1. Its ranges (run2581, agreeing with run2543 on all 255 frames) say what parts: on state 1
+ours holds **no** units, builds, cities, guys, items or goods ranges, where the original holds 4,864, 1,750, 24, 1,654,
+175 and 680, and ours holds fewer leaders (999 against 1,047), groups (520 against 562) and world ranges (16,225
+against 17,437). **Ours' start for map 19 (East Meets West) at the Huge size places no object.** The recipe's refusal
+of row 22, `slot 0 has no unit 0`, is the same fault read by the recipe. Map 19 is the one setting row 22 holds that
+no Huge game holds. Which step of ours' map generation or placement comes back empty is the item's.
+
+**Not established.** Whether a start that agrees through 254 agrees on a field the twelve lines do not fold (197 §3).
+Whether an idle start parts where a battery's would: the battery's human orders from round 1, and none of the sweep's
+files carries them. The sweep is not a battery: it is not in `BATTERIES`, and no `games_score_as_pinned` test names it.
 
 ## 190. Reserved for the next item on the parity track
 
