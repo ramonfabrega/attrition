@@ -337,6 +337,23 @@ const HELICOPTER: usize = 0x136;
 /// takes beside its four object masks.
 const ATTACKS_GROUND_LINE: usize = 0x7b;
 
+/// **The Market's keys** (item 5376, `docs/CLIENT_INPUT.md` §75):
+/// `OPTION_SELL_FOOD` to `OPTION_BUY_OIL`, entries 353 to 360, `(entry,
+/// key, shift, good, buy)`. Each is kind `0x1b4` (the Market), option 60
+/// (`OPTION_SELL`) or 57 (`OPTION_BUY`) with the good as its object, which
+/// `LeaderData::get_key_type@006d6ac0` passes through (a good is no
+/// building, unit or technology type). Shift is the purchase.
+pub const MARKET_KEYS: [(usize, char, bool, usize, bool); 8] = [
+    (353, 'f', false, 0, false),
+    (354, 'f', true, 0, true),
+    (355, 't', false, 1, false),
+    (356, 't', true, 1, true),
+    (357, 'm', false, 4, false),
+    (358, 'm', true, 4, true),
+    (359, 'g', false, 5, false),
+    (360, 'g', true, 5, true),
+];
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -4389,6 +4406,63 @@ impl Input {
     /// are tested on any member, where the original asks the group's
     /// leader (`GroupData::find_leader`) for the first: ours answers
     /// nothing wherever theirs might not cast (§73.4).
+    /// **The [`MARKET_KEYS`] row a key reaches** (item 5376, §75),
+    /// `(entry, good, buy)`: no ctrl or alt, the row's shift (held, or a
+    /// capital typed), on a selection one of whose buildings is a Market
+    /// (`is(MARKET)`, the lineage `lookup`'s `COUNT_TYPE` asks), of any
+    /// slot, as `lookup` asks no owner.
+    pub fn market_key(&self, k: char, scene: &Scene) -> Option<(usize, usize, bool)> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if ctrl || alt {
+            return None;
+        }
+        let shift = shift || k.is_ascii_uppercase();
+        let k = k.to_ascii_lowercase();
+        let &(entry, _, _, good, buy) = MARKET_KEYS.iter().find(|r| r.1 == k && r.2 == shift)?;
+        let market = self
+            .selection
+            .iter()
+            .any(|id| scene.buildings.iter().any(|b| b.id == *id && b.market));
+        market.then_some((entry, good, buy))
+    }
+
+    /// **A Market key's press** (item 5376, §75): `Options::exec@0072c4b0`
+    /// builds the key's `Option` with the panel button's `disable` when the
+    /// panel holds `(option, good)`, else 0, and `Options::exec@007188c0`
+    /// returns on a `disable` and otherwise calls `LeaderOut::issue_sell`
+    /// or `issue_buy(good, 0)` on the console's leader. So with the button
+    /// on the panel the key is the button ([`Event::Sell`], [`Event::Buy`]);
+    /// with none it issues the order the button would, which
+    /// `CommandPackage::process_sell` and `process_buy` refuse in the sim.
+    fn market_press(&mut self, frame: i32, good: usize, buy: bool, view: &View) -> Option<Order> {
+        let offered = market(view.scene, self.player, &self.selection)
+            .is_some_and(|m| m.get(good).copied().flatten().is_some());
+        if offered {
+            let ev = if buy {
+                Event::Buy(good)
+            } else {
+                Event::Sell(good)
+            };
+            return self.event(frame, ev, view);
+        }
+        let play = i32::from(self.player);
+        let (who, good) = (play, good as i32);
+        let cmd = if buy {
+            Command::Buy {
+                who,
+                good,
+                flags: 0,
+            }
+        } else {
+            Command::Sell {
+                who,
+                good,
+                flags: 0,
+            }
+        };
+        Some((frame, play, vec![cmd]))
+    }
+
     pub fn spell_key(&self, k: char, scene: &Scene, sim: Option<&sim::Sim>) -> Option<Option<i32>> {
         let Mods { shift, ctrl, alt } = self.mods;
         if shift || ctrl || alt || self.building || k.is_ascii_uppercase() {
@@ -5204,10 +5278,17 @@ impl Input {
                     // key, ctrl and all, whose type the selection holds, in
                     // enum order (item 5347). Alt is on no typed entry.
                     let Mods { ctrl, alt, .. } = self.mods;
-                    let (.., option, param) = typed_rows()
+                    let typed = typed_rows()
                         .into_iter()
                         .filter(|r| r.1 == k && r.2 == ctrl && !alt)
-                        .find(|r| holds_type(view.scene, &self.selection, r.3))?;
+                        .find(|r| holds_type(view.scene, &self.selection, r.3));
+                    // The Market's keys (item 5376, §75), in the same walk.
+                    if let Some((entry, good, buy)) = self.market_key(k, view.scene)
+                        && typed.is_none_or(|r| entry < r.0)
+                    {
+                        return self.market_press(frame, good, buy, view);
+                    }
+                    let (.., option, param) = typed?;
                     // `get_key_type`'s object; `issue_queue_up` issues
                     // nothing on `TYPE_NONE`.
                     let panel: Vec<Button> = self
@@ -8106,6 +8187,99 @@ pub(crate) mod tests {
         assert_eq!(row.last().unwrap().rect.centre(), BUY_TIMBER_AT);
         assert_eq!(row[0].rect.centre(), SELL_FOOD_AT);
         assert!(crate::hud::market_menu(&Input::new(0), &poor, HUD_SIZE).is_empty());
+    }
+
+    /// **The Market's keys** (item 5376, `docs/CLIENT_INPUT.md` §75):
+    /// entries 353 to 360 on a Market selection. With the panel's button
+    /// for the good, the key is the button: F sells food, shift F buys it,
+    /// and a disabled button mints nothing. With no button for the good
+    /// (`Options::exec@0072c4b0`'s `disable` 0), the key issues the order
+    /// the button would: M sells metal, which the panel does not offer.
+    /// Ctrl and alt take no row; a building that is no Market takes none.
+    #[test]
+    fn minted_the_market_keys_as_the_original() {
+        if lobby().is_err() {
+            println!("skipping: no lobby");
+            return;
+        }
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let offer = [Some((106, 81)), Some((107, 82)), None, None, None, None];
+        let key = |scene: &Scene, k: char, mods: Mods, who: u8| {
+            let v = view(&c, scene, &terrain);
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who, o: 2006 }];
+            input.building = true;
+            input.mods = mods;
+            input.event(6714, Event::Key(k), &v).map(|o| o.2)
+        };
+        let plain = Mods::default();
+        let shift = Mods {
+            shift: true,
+            ..Mods::default()
+        };
+        // The test's Market is the lobby's capital made a market; a city
+        // takes F, M and the rest first (entries 277 to 280), so it is no
+        // city here.
+        let market_scene = |who, active, offer, bucket| {
+            let mut s = market_scene(who, active, offer, bucket);
+            s.buildings[0].village = false;
+            s
+        };
+        let sell = |good| {
+            Some(vec![Command::Sell {
+                who: 0,
+                good,
+                flags: 0,
+            }])
+        };
+        let buy = |good| {
+            Some(vec![Command::Buy {
+                who: 0,
+                good,
+                flags: 0,
+            }])
+        };
+        let rich = market_scene(0, true, offer, [721, 425, 249, 0, 0, 0]);
+        assert_eq!(key(&rich, 'f', plain, 0), sell(0), "F sells food");
+        assert_eq!(key(&rich, 'f', shift, 0), buy(0), "shift F buys food");
+        assert_eq!(key(&rich, 'F', plain, 0), buy(0), "a capital F buys food");
+        assert_eq!(key(&rich, 't', plain, 0), sell(1), "T sells timber");
+        assert_eq!(key(&rich, 't', shift, 0), buy(1), "shift T buys timber");
+        assert_eq!(
+            key(&rich, 'm', plain, 0),
+            sell(4),
+            "M: no button, the order"
+        );
+        assert_eq!(
+            key(&rich, 'g', shift, 0),
+            buy(5),
+            "shift G: no button, the order"
+        );
+        let poor = market_scene(0, true, offer, [99, 425, 106, 0, 0, 0]);
+        assert_eq!(key(&poor, 'f', plain, 0), None, "a disabled sale");
+        assert_eq!(key(&poor, 't', shift, 0), None, "a disabled purchase");
+        let ctrl = Mods {
+            ctrl: true,
+            ..Mods::default()
+        };
+        let alt = Mods {
+            alt: true,
+            ..Mods::default()
+        };
+        assert_eq!(key(&rich, 'f', ctrl, 0), None, "ctrl F");
+        assert_eq!(key(&rich, 'f', alt, 0), None, "alt F");
+        let mut other = market_scene(0, true, offer, [721, 425, 249, 0, 0, 0]);
+        other.buildings[0].market = false;
+        assert_eq!(key(&other, 'f', plain, 0), None, "no Market");
+        // Another slot's Market: `lookup` asks no owner and the panel holds
+        // no button for it, so the key issues for the console's leader.
+        let theirs = market_scene(1, true, offer, [721; 6]);
+        assert_eq!(
+            key(&theirs, 'f', plain, 1),
+            sell(0),
+            "another slot's Market"
+        );
     }
 
     /// **The pause key without a walk** (item 4252): a first press mints

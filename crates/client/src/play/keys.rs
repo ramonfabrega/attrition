@@ -25,8 +25,9 @@
 //! entry's key).
 
 use crate::input::{
-    DELETE, FORM_KEYS, KEYMAP_DEFAULTS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS,
-    SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+    DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS,
+    PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES,
+    TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -43,7 +44,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (261, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (269, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -137,9 +138,9 @@ pub const CTRL: i32 = 0x2_0000;
 /// of the 11 that act: 54. Since item 5372 (§73) the 13 spell keys
 /// (option 4): 145. Since item 5376 (§75) three of the six windows: 51;
 /// the other three ([`crate::wholekey::CUT`]) open screens v1 cuts and
-/// stay unanswered, 142.
+/// stay unanswered, 142; then the Market's eight (options 57 and 60): 134.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 51), (57, 4), (60, 4), (126, 4), (24, 2)], 142);
+    ([(-1, 51), (126, 4), (24, 2), (34, 2), (36, 2)], 134);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -573,6 +574,11 @@ pub fn answered() -> Vec<(usize, i32)> {
                 .iter()
                 .map(|&(e, key, _, _)| (e, virtual_key(key, false))),
         )
+        .chain(
+            MARKET_KEYS
+                .iter()
+                .map(|&(e, key, shift, _, _)| (e, virtual_key(key, shift))),
+        )
         .collect()
 }
 
@@ -785,6 +791,40 @@ mod tests {
             [(0x42, -3, 0, 34), (0x59, -5, 0, 45), (0x59, 351, 0, 46)],
             "attack ground, return, carrier recall"
         );
+        // The Market's keys (item 5376, §75): each row's key, kind (the
+        // Market, `0x1b4`), mode 0 and `(option, good)` the install's; and
+        // the entries ahead of a row on its key, in mode 0 or masked, are
+        // none a Market selection reaches: a unit kind (−3, −5, −6, each
+        // asking `lookup`'s `+0x49` clear, no building selection), the
+        // city (`0x19e`) or another building type.
+        for &(e, key, shift, good, buy) in &MARKET_KEYS {
+            let vk = virtual_key(key, shift);
+            assert_eq!(map[e], (vk, 0x1b4), "Market entry {e}'s key and kind");
+            assert_eq!(modes[e], 0, "Market entry {e}'s mode");
+            let option = if buy { 57 } else { 60 };
+            assert_eq!(
+                options[e],
+                (option, good as i16),
+                "Market entry {e}'s option"
+            );
+            let ahead: Vec<(usize, i32, i16)> = (0..e)
+                .filter(|&f| modes[f] == 0)
+                .filter(|&f| {
+                    let k = map[f].0;
+                    k == vk
+                        || (options[f].0 == OPTION_TRAIN && vk & !SHIFT == k)
+                        || (options[f].0 == 0xa6 && vk & !(SHIFT | CTRL) == k)
+                })
+                .map(|f| (f, map[f].1, options[f].0))
+                .collect();
+            println!("Market entry {e} on {vk:#x}: ahead {ahead:?}");
+            for &(f, kind, _) in &ahead {
+                assert!(
+                    matches!(kind, -3 | -5 | -6) || (kind >= 0 && kind != 0x1b4),
+                    "entry {f} (kind {kind}) is ahead of Market entry {e} on {vk:#x}"
+                );
+            }
+        }
         // A cycle's entry is for any selection, and its option and type
         // are the ones the window runs on its key.
         for (entry, _, (option, ty)) in cycle_answered() {
