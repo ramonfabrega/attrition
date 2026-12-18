@@ -856,6 +856,43 @@ fn the_thin_bit_and_the_eight_that_replaces_it() {
     assert_eq!(f.sim.ai.ai[1].census.strategy[r], 8);
 }
 
+/// **Sea class 2 marks a thin region of mine 8 while some other region is
+/// an empty resource region** (item 5371, `docs/RECGAME.md` §190;
+/// `Leader::plan_strategy@006b9620:1609`–`:1635`). Warring States is the one
+/// style with `SEA_MAP` 2; row 19's five computers read 0x09 there and ours
+/// 0x01 while the arm was a seam.
+#[test]
+fn sea_class_two_marks_a_thin_region_while_an_empty_resource_region_stands() {
+    let mut f = fix();
+    f.sim.world.set_sea_map(2);
+    build(&mut f.sim, 1, f.village, 20, 20);
+    let r = f.sim.world.region_of(Cell::new(5, 5)).unwrap();
+    let other = (1..64u16)
+        .find(|&i| i != r && f.sim.world.region_size(i) != 0)
+        .expect("the fixture has a second region");
+    f.sim.census(1);
+    assert_eq!(
+        f.sim.ai.ai[1].census.strategy[r as usize], 1,
+        "no resource region"
+    );
+
+    f.sim
+        .world
+        .or_region_flags(other, crate::world::analyze::REGION_RESOURCE);
+    f.sim.census(1);
+    assert_eq!(f.sim.ai.ai[1].census.strategy[r as usize], 9);
+
+    // Its own region never counts, flagged or not.
+    let mut g = fix();
+    g.sim.world.set_sea_map(2);
+    build(&mut g.sim, 1, g.village, 20, 20);
+    g.sim
+        .world
+        .or_region_flags(r, crate::world::analyze::REGION_RESOURCE);
+    g.sim.census(1);
+    assert_eq!(g.sim.ai.ai[1].census.strategy[r as usize], 1);
+}
+
 /// **A human leader takes the sweep, but for its army** (item 1605,
 /// `docs/AI.md` §169). `Leaders::strategy_all@006ed430` gates on
 /// `leader_flags & 3 == 3` alone, so the human's city carries the
