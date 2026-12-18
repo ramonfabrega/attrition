@@ -391,33 +391,6 @@ impl Sim {
     /// joined to army 1 there on 6079, left a second copy the groups line
     /// printed once `WOUND_FRAME`'s push killed the army's three on 6920:
     /// record 65 `num` 3, `stamp` 6079, where run1914 reads 0 and 6920.
-    /// Probe 5337: who 6's pool slot 18, its armies and pushed seats.
-    pub(crate) fn probe5337(&self, tag: &str) {
-        if std::env::var("RON_PROBE_5337").is_err() || !(19681..=19684).contains(&self.frame) {
-            return;
-        }
-        for (i, a) in self.ai.armies[6].list.iter().enumerate() {
-            let us: Vec<_> = a.units.iter().map(|&u| (self.units[u].index, self.units[u].alive())).collect();
-            if a.group.pool == Some(18) || us.iter().any(|x| x.0 == 68 || x.0 == 130) || a.army == 14 {
-                eprintln!(
-                    "P5337 f{} {tag} army 6/{i} valid {} army {} status {:#x} navy {} pool {:?} unlinked {} adopted {} names {:?} stamp {} order_num {} units {:?}",
-                    self.frame, a.valid, a.army, a.status, a.navy, a.group.pool, a.group.unlinked, a.adopted,
-                    a.group.names, a.group.stamp, a.group.order_num, us
-                );
-            }
-        }
-        for (i, p) in self.orders.pushed.iter().enumerate() {
-            if p.who == 6 && (p.state.pool == Some(18) || p.state.stamp >= 19681) {
-                let us: Vec<_> = p.list.iter().map(|&u| self.units[u].index).collect();
-                eprintln!(
-                    "P5337 f{} {tag} pushed #{i} pool {:?} stamp {} names {:?} order_num {} units {:?}",
-                    self.frame, p.state.pool, p.state.stamp, p.state.names, p.state.order_num, us
-                );
-            }
-        }
-        eprintln!("P5337 f{} {tag} pool_army(6,18) {:?} last_group {:?}", self.frame, self.pool_army(6, 18), self.orders.last_group[6]);
-    }
-
     pub(crate) fn retire_pushed_on(&mut self, who: Player, s: u8) {
         if let Some(e) = self
             .orders
@@ -1682,19 +1655,6 @@ impl Sim {
     /// figure down its `o_down` chain. `Army::add_unit`'s last act, and
     /// the only writer that points a unit **at** an army's group.
     pub(crate) fn set_group(&mut self, u: usize, s: Option<u8>) {
-        if std::env::var("RON_PROBE_5337").is_ok()
-            && (19681..=19684).contains(&self.frame)
-            && self.units[u].owner == 6
-            && (self.units[u].index == 68 || s == Some(18))
-        {
-            eprintln!(
-                "P5337 f{} set_group 6/{} -> {:?}\n{}",
-                self.frame,
-                self.units[u].index,
-                s,
-                std::backtrace::Backtrace::force_capture()
-            );
-        }
         let units = &self.units;
         let walked = crate::squad_walk(
             u,
