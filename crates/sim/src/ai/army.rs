@@ -2937,6 +2937,18 @@ pub(crate) fn march_to_target_steps<V: MarchToView>(v: &mut V) {
             || ((v.target_is_me() || v.target_ally())
                 && v.target_city_flags().is_some_and(|f| f & 3 == 3)));
     let n = v.group_count();
+    if std::env::var("RON_PROBE_5315").is_ok() {
+        eprintln!(
+            "PROBE5315 march_to n {n} siege {siege} mv {mv} centre {} hits {} damage {} at ({},{}) tp ({},{})",
+            v.target_city_centre(),
+            v.target_hits(),
+            v.target_damage(),
+            at.x,
+            at.y,
+            tp.x,
+            tp.y
+        );
+    }
     for i in 0..n {
         let g = v.group_id(i);
         if g < 0 || !v.group_populated(g) {
@@ -3098,6 +3110,17 @@ impl MarchToView for MarchToSim<'_> {
         action: bool,
     ) {
         let g = self.sim.army_group(self.who, self.slot);
+        if std::env::var("RON_PROBE_5315").is_ok() {
+            eprintln!(
+                "PROBE5315 march_move_to who {} slot {} to ({},{}) list {} pool {:?}",
+                self.who,
+                self.slot,
+                to.x,
+                to.y,
+                g.list.len(),
+                self.sim.ai.armies[self.who as usize].list[self.slot].group.pool
+            );
+        }
         self.sim
             .group_action_move_to(&g, to, queue, set_angle, angle, kind, action);
     }
