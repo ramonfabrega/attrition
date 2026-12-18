@@ -574,7 +574,7 @@ def main(argv=None):
     p.add_argument('--first', type=int, default=1)
     p.add_argument('--seed', type=int, default=1223); p.add_argument('--coverage')
     p = sub.add_parser('draft'); p.add_argument('--upto', type=int, default=10**6)
-    sub.add_parser('mint'); sub.add_parser('scorer'); sub.add_parser('report')
+    sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('scorer'); sub.add_parser('report')
     p = sub.add_parser('worker'); p.add_argument('name')
     p = sub.add_parser('window'); p.add_argument('id')
     a = ap.parse_args(argv)
@@ -601,6 +601,21 @@ def main(argv=None):
             word = 'drafted' if r.returncode == 0 and out.exists() else f'refused {r.returncode}: ' + ' '.join(said)[:200]
             append_tsv(SURVEY / 'drafts.tsv', ('id', 'word'), {'id': g['id'], 'word': word})
             print(g['id'], word)
+    elif a.cmd == 'starts':
+        # Each planned game drafted again to a scratch file, its log kept:
+        # the client's `the start:` lines say where our start stops.
+        done = {r['id'] for r in read_tsv(SURVEY / 'start.tsv')}
+        scratch = Path(tempfile.mkdtemp(prefix='survey-starts-'))
+        for g in read_tsv(SURVEY / 'plan.tsv'):
+            if g['id'] in done:
+                continue
+            r = subprocess.run(draft_args(g, scratch / f'{g["id"]}.rcx'), capture_output=True, text=True)
+            (SURVEY / f'logs/draft-{g["id"]}.log').write_text(r.stdout + r.stderr)
+            said = [l[len('the start: '):] for l in (r.stdout + r.stderr).splitlines()
+                    if l.startswith('the start: ') and not l.startswith(('the start: anim:', 'the start: crafts:'))]
+            append_tsv(SURVEY / 'start.tsv', ('id', 'exit', 'start'),
+                       {'id': g['id'], 'exit': r.returncode, 'start': ' | '.join(said)})
+        shutil.rmtree(scratch, ignore_errors=True)
     elif a.cmd == 'mint':
         games = read_tsv(SURVEY / 'plan.tsv')
         fight = ','.join(g['id'] for g in games if g['fight'] == '1')
