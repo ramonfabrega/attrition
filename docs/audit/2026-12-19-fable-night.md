@@ -248,3 +248,27 @@ army's group code whose original reads `+8 & 1`, then `open()` at each,
 red first on the row. **What would kill it**: `open()` at the count and
 the normalize, and the row's first parting not past 14,237.
 **Standing**: a reading and two prints; no build, no diff.
+
+## What did not work
+
+- **The first night row spent its context reading.** Row 84f41756 reached
+  386 k of context 95 minutes after its start (17:11 to about 18:46
+  −05:00, its own `night-1223/steer/STATE.md` and its opener for the next
+  row): it read the cut `docs/LOOP.md`, `docs/QUEUE.md`, `docs/METHOD.md`
+  and `docs/TRACKS.md` whole and three rows' reports whole, on the main
+  thread. It handed over to a second row (6874c2f3, Fable 5.2) at 18:55
+  with two rows still out. The second row reads a report's summary and
+  hands a diff to an Opus 5.5 reader.
+- **The night's stops were set too late and moved.** The pass's briefs
+  stopped each row at 05:30 −05:00, half an hour before the reset. A whole
+  gate beside the survey's takes is 47 minutes of wall
+  (`gate-night-1.log`), and a code branch wants a reader, perhaps a mend
+  and a second gate. At 18:50 the first row told `night-perf` to land by
+  03:30 and `night-survey` its branch and document by 04:00.
+- **`night-look` drove no order.** Its list is of what an idle game's
+  still shows; nothing under a hand was seen (its section above). The
+  instrument it lacked is named there and is Ramon's to seat.
+- **The whole gate's clock went red beside load.** `gate-night-1.log`:
+  the clock's test red while three Wine games ran, green alone; release
+  35.8 minutes against 25.9 on `gate-pass-1223.log` with no game beside
+  it. A gate's minutes read beside a capture lane are not the suite's.
