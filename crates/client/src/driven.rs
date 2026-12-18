@@ -1057,3 +1057,131 @@ fn a_diplomacy_click_in_the_window_mints_the_handler_s_order() {
     d.key(named(NamedKey::Escape));
     assert!(!d.app.diplomacy.open && !d.app.input.menu);
 }
+
+/// A press of a bare key `c` with `mods` held, as `window_event` hands it:
+/// the bare key first (`key_without_modifiers`), then the logical key.
+fn press_bare(d: &mut Driver, c: char, mods: input::Mods) {
+    d.app.input.mods = mods;
+    d.app.bare_key = Some(c);
+    d.key(ch(&c.to_string()));
+    d.app.bare_key = None;
+    d.app.input.mods = input::Mods::default();
+}
+
+/// **P21: `/` and `]` run the general cycles in the window** (item 5335,
+/// `docs/CLIENT_INPUT.md` §55). The harness game started from its page,
+/// two of slot 0's units made a general and a Patriot (the runner's test
+/// setter: no early game has a hero), then each of the five entries
+/// pressed through the window's own key path: `/` on no selection takes
+/// the Patriot first, the camera on it; ctrl `/` from the Patriot is the
+/// general, the camera still; `]` from the general is the Patriot; ctrl
+/// `]` likewise, the camera still; shift `/` is every hero, from after
+/// the leader. A key no entry binds (alt `]`) leaves the selection.
+#[test]
+fn the_general_cycles_run_in_the_window() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    play_a_while(&mut d);
+    // A general and a Patriot among the type table, by the cycle's own
+    // two tests on a unit made each in turn.
+    let (g, p, p_at) = {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let mut own: Vec<usize> = (0..sim.units.len())
+            .filter(|&i| {
+                let u = &sim.units[i];
+                u.owner == 0 && u.health > 0 && u.on_map && u.inside.is_none()
+            })
+            .collect();
+        own.sort_by_key(|&i| sim.units[i].index);
+        assert!(own.len() >= 2, "slot 0 has two units on the map");
+        let (a, b) = (own[0], own[1]);
+        let keep = sim.units[a].ty;
+        let mut kind = |want: (bool, bool)| {
+            (0..sim.tables.unit_types.len()).find(|&t| {
+                sim.units[a].ty = Some(t);
+                sim.unit_cycle_hero(a) == want
+            })
+        };
+        let general = kind((true, false)).expect("a general's type");
+        let patriot = kind((true, true)).expect("a Patriot's type");
+        sim.units[a].ty = keep;
+        for &i in &own {
+            assert!(!sim.unit_cycle_hero(i).0, "a hero on the map at the start");
+        }
+        sim.units[a].ty = Some(general);
+        sim.units[b].ty = Some(patriot);
+        let id = |i: usize| sim::observe::ObjId {
+            who: 0,
+            o: sim.units[i].index,
+        };
+        let pos = sim.units[b].pos;
+        (id(a), id(b), (pos.x as f32, pos.y as f32))
+    };
+    let plain = input::Mods::default();
+    let ctrl = input::Mods {
+        ctrl: true,
+        ..plain
+    };
+    let shift = input::Mods {
+        shift: true,
+        ..plain
+    };
+
+    d.app.input.selection.clear();
+    d.app.camera.loc_x = 0.0;
+    d.app.camera.loc_y = 0.0;
+    press_bare(&mut d, '/', plain);
+    assert_eq!(
+        d.app.input.selection,
+        [p],
+        "/ on nothing: the Patriot first"
+    );
+    let camera = (d.app.camera.loc_x, d.app.camera.loc_y);
+    if let Some(ext) = d.app.map_extent() {
+        let mut want = d.app.camera;
+        (want.loc_x, want.loc_y) = p_at;
+        playfeel::CameraFeel::clamp_to_map(&mut want, ext);
+        assert_eq!(
+            camera,
+            (want.loc_x, want.loc_y),
+            "/: the camera on the Patriot"
+        );
+    }
+    // The level's clock asks the epoch: a second `/` this soon would be
+    // level 2; the ctrl twin asks no level.
+    press_bare(&mut d, '/', ctrl);
+    assert_eq!(d.app.input.selection, [g], "ctrl /: the next hero, any");
+    assert_eq!(
+        (d.app.camera.loc_x, d.app.camera.loc_y),
+        camera,
+        "ctrl /: the camera moved"
+    );
+    press_bare(&mut d, ']', ctrl);
+    assert_eq!(d.app.input.selection, [p], "ctrl ]: the Patriot alone");
+    // From the Patriot, `]` walks the Patriots alone and wraps to it; `/`
+    // would take the general.
+    press_bare(&mut d, ']', ctrl);
+    assert_eq!(
+        d.app.input.selection,
+        [p],
+        "ctrl ]: the general is no Patriot"
+    );
+    d.app.input.selection = vec![g];
+    d.app.cycle_clock = playfeel::CycleClock::default();
+    press_bare(&mut d, ']', plain);
+    assert_eq!(
+        d.app.input.selection,
+        [p],
+        "]: the Patriot from the general"
+    );
+    d.app.input.selection = vec![g];
+    press_bare(&mut d, '/', shift);
+    assert_eq!(
+        d.app.input.selection,
+        [p, g],
+        "shift /: every hero from after the leader"
+    );
+    press_bare(&mut d, ']', input::Mods { alt: true, ..plain });
+    assert_eq!(d.app.input.selection, [p, g], "alt ]: no entry, no change");
+}

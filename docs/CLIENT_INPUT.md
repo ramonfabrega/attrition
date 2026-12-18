@@ -6135,8 +6135,9 @@ lines drawn), which waits on item 5324's landing.
 ## 53. The general cycles: `do_cycle_general`, built and not wired (item 5332, `docs/PLAY.md` P21)
 
 `/` (258 to 260) and the Patriot's `]` (437, 438) run `Options::do_cycle_general@00720930`. The walk is built and
-held by a test; **the window does not run it yet** (`main.rs` was item 5333's), so **P21 stays 67 of 403** and the
-five entries are not in `play::keys::answered`. `,` (252 to 254, `do_cycle_military`) is read below and not built.
+held by a test; ~~**the window does not run it yet** (`main.rs` was item 5333's), so **P21 stays 67 of 403** and the
+five entries are not in `play::keys::answered`~~ (wired, P21 73 of 403: §55). `,` (252 to 254, `do_cycle_military`)
+is read below and not built.
 
 ### 53.1 The arguments, read off the listing
 
@@ -6196,7 +6197,7 @@ entries' keys and options.
 - **Not read**: what `SelectGroups::select_group` does beyond making the group the selection.
   `unit_cycle_group` takes an army's list or a pushed slot's as the original's group list, by the pool index; a stale
   seat beside a live one on an index (`docs/GROUPS.md` §23) is not distinguished.
-- **Not wired, not played**: no key in the window runs the walk; no capture presses these keys.
+- ~~**Not wired**: no key in the window runs the walk~~ (§55). **Not played**: no capture presses these keys.
 
 ## 54. Peace, war and alliance in the window: the wiring (item 5333, `docs/PLAY.md` P26)
 
@@ -6257,12 +6258,51 @@ reserved run. Not established: whether the original's F9 also shuts the screen (
 tests `KEYMAP_OPTION_DIPLO`, not read past that test), and a computer's answer on its next
 `Leader::diplomacy` pass as the window shows it.
 
-## 55. Reserved for the next item on the client track
+## 55. The general cycles in the window: the wiring (item 5335, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+§53's walk, run by the window. **P21 moves 67 → 73 of 403**: the five general-cycle entries, and F9
+(`KEYMAP_OPTION_DIPLO`, entry 100, virtual key `0x78`, §54), which ran since item 5333 and is counted now.
+
+### 55.1 What the window does
+
+- **`/` and `]` with the held modifiers** (`App::general_cycle`, beside §49's `App::unit_cycle`): the bare key
+  (`key_without_modifiers`) is `0xbf` or `0xdd`, or'd with `0x10000` shift, `0x20000` ctrl and `0x40000` alt
+  (`App::map_key`, which the unit cycles now share), and looked up whole in `playfeel::GENERAL_CYCLES`, as
+  `KeyMap::lookup` matches the whole key. A combination no entry binds (alt `]`, shift `]`) does nothing.
+- **The mode** is `general_cycle_mode` with the window's `CycleClock` asked for the option and object −1, as the
+  unit cycles ask it; **the walk** is `cycle_general` with `Sim::unit_cycle_hero` and `Sim::unit_cycle_group`.
+- **The pick** (`App::take_cycled`, shared with the unit cycles): the selection, `building` cleared, a placement
+  dropped, and the camera on the pick when the walk looks, clamped to the map. `None` leaves both.
+
+### 55.2 The tests, and their red
+
+`driven::the_general_cycles_run_in_the_window` runs the harness game through the window's own key path
+(`Driver`, with the bare key set as `window_event` sets it). No early game has a hero, so slot 0's first two
+units by index are made a general and a Patriot through `FreeRunner::sim_mut_for_a_test` (rondata, a test's
+setter; the types found by the cycle's own two tests), after asserting none of slot 0's units is a hero at the
+start. Then: `/` on no selection is the Patriot, the camera on it; ctrl `/` is the general, the camera still;
+ctrl `]` is the Patriot, and from the Patriot stays on it; `]` from the general is the Patriot; shift `/` from the
+general is `[Patriot, general]`; alt `]` changes nothing. The keys test counts the five and F9: `keys: 73 of 403`.
+Four mutations, each applied and restored by a scratch script, `RON_INSTALL` set:
+
+| # | fault | red |
+|---|---|---|
+| 1 | `]` read as `0xdc` | driven, `ctrl ]: the Patriot alone`, `left: [ObjId { who: 0, o: 0 }]  right: [ObjId { who: 0, o: 1 }]` |
+| 2 | `c.patriot` passed as `false` | survived the first test (from the general the Patriot is next either way); with the Patriot held: `ctrl ]: the general is no Patriot`, `left: [ObjId { who: 0, o: 0 }]  right: [ObjId { who: 0, o: 1 }]` |
+| 3 | the five dropped from `answered()` | keys, `left: (68, 403)  right: (73, 403)` |
+| 4 | F9's entry as `0x79` | keys, `entry 100: the client answers 0x79, the original binds 0x78` |
+
+### 55.3 Ours, not the original's
+
+As §53.4: the camera goes to the picked hero, not to the group's `GroupData::get_loc`; no zoom, no sound, no
+ping. The level's clock is the window's wall clock (§49).
+
+### 55.4 Confidence, and what is not established
+
+The wiring is held by the test above through the window's key path. The walk rests on §53's one reading. Not
+established: a hero the harness made by its type alone is not one the game trained (no army, no
+`unit_cycle_group`), so the group branch is held only by §53's unit test; no capture presses these keys. Next on
+P21: `,` (`do_cycle_military`, 252 to 254), §53.2, its group half first (5332a).
 
 ## 56. Reserved for the next item on the client track
 
