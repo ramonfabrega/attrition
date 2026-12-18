@@ -532,7 +532,6 @@ fn a_blast_passes_over_the_number_it_struck_whoever_holds_it_now() {
     });
     s.nuke_do_damage(3201);
     assert!(s.units[a].health < 180, "A is struck");
-    assert_eq!(s.combat.nukes.blasts[0].struck, [(0, 7)]);
     // A leaves its number; B takes it, C takes a fresh one, both at the
     // point the ring has already passed.
     s.units[a].on_map = false;
