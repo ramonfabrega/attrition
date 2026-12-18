@@ -755,8 +755,12 @@ def row_only_edits(base, run=subprocess.run):
 # emu cache keys on them, so a lane that edits only those moves the four
 # sweep binaries' verdicts as surely as a crate edit; it keeps the crate.
 SIM_CRATE = 'crates/sim/'
+# And the two files its library tests read from outside the crate (item
+# 5367, the review of 5363): `docs/NATIONS.md` (`cities::nations`' audit
+# table) and `tools/memcap.sh` (`memcap_guard`). `docs/` is otherwise the
+# paperwork guards', which the guard step runs on every lane.
 SIM_BUILD_INPUTS = (SIM_CRATE, 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/',
-                    'tools/emu/')
+                    'tools/emu/', 'docs/NATIONS.md', 'tools/memcap.sh')
 
 
 # **A `--no-widen` lane that moves the sim's own source keeps the widenings**
@@ -794,16 +798,28 @@ SIM_SOURCE = 'crates/sim/src/'
 GAME_END_FILTER = 'game_end::'
 GAME_END_SOURCE = 'crates/rondata/src/diff/game_end.rs'
 HELD_MODULE = re.compile(r'^crates/rondata/src/diff/held_[a-z0-9_]+\.rs$')
-ROW_ENDS = re.compile(r'^\s*(?:first: &\[\],?|agreed: \[[\d_]+; 12\],?|over: Some\(.*)$')
+ROW_ENDS = re.compile(r'^\s*(?:first: &\[\],?|agreed: \[[\d_]+; 12\],?|over: Some\(.*|last: Some\(.*)$')
+# And a removed line that can move them (item 5367, the review of 5363): a
+# row whose game no longer ends in ours (`over: Some(…)` gone), and a row
+# the original no longer closes (`last: Some(…)` gone, the count's
+# denominator). An added `last: Some(…)` above is a row it closes newly, a
+# battery declared with none whole included.
+ROW_ENDS_REMOVED = re.compile(r'^\s*(?:over|last): Some\(.*$')
+# What `game_end_moves` names where the branch cannot be read (item 5367):
+# kept, as every other unreadable case keeps it.
+UNREAD_BRANCH = 'the base is not a ref this tree knows'
 
 
 def game_end_moves(base, touched, run=subprocess.run):
     """The paths of a branch (`touched`, from `branch_paths`) that can move
     `diff::game_end`'s pins: `game_end.rs` itself, and a `held_*.rs` battery
     module with an added line `ROW_ENDS` matches. A battery module whose
-    hunks cannot be read counts, the safe side."""
-    found = {p for p in (touched or ()) if p == GAME_END_SOURCE}
-    held = [p for p in (touched or ()) if HELD_MODULE.match(p)]
+    hunks cannot be read counts, the safe side, and so does a branch that
+    cannot be read at all (`touched` None)."""
+    if touched is None:
+        return [UNREAD_BRANCH]
+    found = {p for p in touched if p == GAME_END_SOURCE}
+    held = [p for p in touched if HELD_MODULE.match(p)]
     if not held:
         return sorted(found)
     try:
@@ -818,7 +834,8 @@ def game_end_moves(base, touched, run=subprocess.run):
         except subprocess.CalledProcessError:
             found.add(path)
             continue
-        if any(l.startswith('+') and not l.startswith('+++') and ROW_ENDS.match(l[1:])
+        if any((l.startswith('+') and not l.startswith('+++') and ROW_ENDS.match(l[1:]))
+               or (l.startswith('-') and not l.startswith('---') and ROW_ENDS_REMOVED.match(l[1:]))
                for l in diff.splitlines()):
             found.add(path)
     return sorted(found)
@@ -826,6 +843,9 @@ def game_end_moves(base, touched, run=subprocess.run):
 
 def game_end_line(ends):
     """The receipt's line for a lane whose brief did not name the filter."""
+    if ends == [UNREAD_BRANCH]:
+        return (f"Lane game end: {GAME_END_FILTER} kept — the branch cannot be read ({UNREAD_BRANCH}; "
+                "DECISIONS 197 §2, item 5367)")
     if ends:
         return (f"Lane game end: {GAME_END_FILTER} kept — the branch can move its pins "
                 f"({', '.join(ends)}; DECISIONS 197 §2)")
