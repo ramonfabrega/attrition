@@ -1863,8 +1863,9 @@ impl App {
         // 4202, `docs/CLIENT_INPUT.md` §10).
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
-        // What a press scores each building against (item 5349, §62).
-        if matches!(ev, input::Event::Press { .. }) {
+        // What a press scores each building against (item 5349, §62), and
+        // a box tests (item 5352, §64).
+        if matches!(ev, input::Event::Press { .. } | input::Event::Drag { .. }) {
             self.input.set_buildings(&self.world.placed_buildings());
         }
         // The HUD first (item 4197): a press on a button is its key; item
