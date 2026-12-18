@@ -150,6 +150,7 @@ impl Sim {
 
     /// Slot `id`'s fields and members, from the record this crate holds on
     /// it (`docs/CHECKSUM.md` §19 has the rule for each field).
+    #[cfg(test)]
     pub(crate) fn group_slot_image(&self, id: usize) -> SlotImage {
         self.group_slot_image_with(id, &self.slot_holders())
     }
