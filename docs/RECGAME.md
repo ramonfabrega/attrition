@@ -15175,12 +15175,55 @@ walk), and no capture has had a building take a struck number.
 ranges take reaches it. `Nuke::do_damage`'s declare-war arm (`92c502`,
 `92c71e`) stays as its SEAM lists it.
 
-## 170. Reserved for the next item on the parity track
+## 170. Parity held out, thirty-second: the lister of what the games cover, and the eight it chooses (item 5317, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 196 §4): the thirty-second opens on a lister of what the 248 declared games' lobbies cover,
+and takes the eight rule lobbies least covered; the row rule's residue 14 stands where the lister shows no
+difference. **The lister is `held_thirty_second::tests::the_thirty_second_s_eight_are_the_least_covered_settings`**,
+and its print is the table. The games are `BATTERIES`' declared tables (`info` and `players`, the page each take
+played), 112 of them at `MAP_SIZE` 5. The candidates are the 49 rule lobbies no battery has declared at the Huge
+size (`lobby::rule_lobbies`), each counted with item 5100's six Huge additions as computers. A game's settings are
+its map (`MAP_STYLE`), both ages (`STARTING_TECHNOLOGY`, `ENDING_TECHNOLOGY`), `DIFFICULTY`, each of 22 rules keys,
+the human's nation (the seat whose `flags` is 7) and each computer's nation. Seventeen of the rules keys hold one
+value in every game and candidate. The eight are picked greedily: each round takes the candidate whose settings'
+Huge counts, sorted ascending, are least, then its counts over every game, then residue 14, then the row. The
+chosen row's settings are then counted as a Huge game's. **Seventeen rule lobbies have never been declared**: residue
+2's and residue 19's sixteen rows, and row 160, residue 0's ninth.
+
+**The eight, in the order chosen** (`THIRTY_SECOND_CHOSEN`; `THIRTY_SECOND_ROWS` is the same rows in row order).
+Every row holds two seats of its own, starts in the first age and ends in the seventh (`ENDING_TECHNOLOGY` 7), and
+plays at `STARTING_RESOURCES` 1.
+
+| pick | row | capture | what no Huge game holds (games at any size) |
+|---|---|---|---|
+| 1 | 119 | run316, British Isles, Large Town | `STARTING_TOWN` 3 (0), map 22 (1) |
+| 2 | 160 | the scratch capture of 2026-08-20 | `REVEAL_MAP` 3 (0) |
+| 3 | 19 | run1122, Warring States | map 15 (0) |
+| 4 | 22 | run1125, East Meets West | map 19 (0) |
+| 5 | 14 | run1117, Old World | map 6 (1) |
+| 6 | 24 | run1127, British Isles | none: its rarest settings, by Huge count, are 1, 26 and 27 games |
+| 7 | 159 | run998, East Indies, Aztec computer, `DIFFICULTY` 1 | none: two settings at 2 Huge games each |
+| 8 | 114 | run1525, Southwest Mesa, Inca computer, `DIFFICULTY` 2 | none: 2, 6 and 6 Huge games |
+
+**Residue 14 broke no tie.** With the tie-break taken off under `tools/mutate.py`, the test stays green: the lister
+showed a difference at every pick, and rows 14 and 114 are chosen on their own settings. Counting every size ahead of
+the Huge games is red: the seventh pick moves from 159 to 142. The test was red on a placeholder table before the
+pin.
+
+**What the table shows beside coverage: the share of the taken games that parted as found, by setting.** A game
+starting in a later age parted far more often than a first-age game: 90 of 134 later-age games parted, against 39 of
+114 first-age games. Ages 7 and 8 parted 23 of 25. `STARTING_RESOURCES` 7 parted 95 of 144, against 34 of 104 at 1.
+`DIFFICULTY` 1 and 2 parted 2 of 20; `DIFFICULTY` 5 parted 62 of 101. **The eight the coverage rule chose are all
+first-age games at `STARTING_RESOURCES` 1, the settings whose games parted least.** The figures run across every
+battery since the first. An early battery's partings were found on a less complete crate, so a setting played mostly
+early reads higher than it would today.
+
+**Not established.** The functions the games' traces enter are not counted. No held-out take carried a coverage
+trace (each is `RON_CHECKSUMS` alone), and a row's first capture at `cover=1` holds the original's first 37 frames of
+its lobby on the small map: the map's generation, not the game. Not measured: whether a battery chosen this way parts
+more often (DECISIONS 196 §4). The eight are not declared: no page has been built for them at the Huge size, so
+whether each gives the rule a human, and whether rows 119 (`STARTING_TOWN` 3) and 160 (`REVEAL_MAP` 3) seat at all,
+is open.
 
 ## 171. Parity held out, thirty-first: row 157 from 23,583, a rescale under a captain's damage leaves its slot open, built (item 5319)
 
