@@ -16235,7 +16235,9 @@ no row parted on it before.
 
 **What it moved** (run2528, 23,760 states): **row 19 whole**, 23,760 of
 23,760 on every line, from state 1 on builds and leaders. `print_ranges`
-over run2535 reads 0 ranges on states 1 to 254. `THIRTY_SECOND_SCORES`
+over run2535 reads 0 ranges on states 1 to 254. The game is over in ours on
+its tick, 23,760, as the original closes it on 23,759 (it was 19,832):
+`GAME_END` (127, 128) → (128, 128). `THIRTY_SECOND_SCORES`
 row 19's `moved`, re-pinned with `repin_held.py --row 19 --write`.
 Mutations (`tools/mutate.py`, both held, exit 101): the setup's flags
 off (`if false`) puts the first parting back on state 1, builds; the
