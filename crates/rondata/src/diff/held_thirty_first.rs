@@ -1487,15 +1487,17 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // after army 0's push cleared record 324 on 15840; ours seated army
         // 4's state (stamp 12004, `order_num` 51), theirs keeps the clear.
         // Groups 23224 -> 23232; the first parting 15845 -> 19684 (groups).
+        // Item 5337 (`docs/RECGAME.md` §180): `copy_group` leaves `+0x8`, so
+        // a push onto a record `Army::init` took over keeps naming the army.
+        // Who 6's Corvette `6/68` is pushed onto record 402 (army 14's, its
+        // `[130]` dead) on 19683; theirs prints `army` 14, ours −1. Groups
+        // 23232 -> 24001 (whole); the first parting 19684 -> 20382 (units).
         moved: Some(super::held_out::Score {
             states: 24001,
             agreed: [
-                23759, 24001, 24001, 24001, 24001, 23232, 24001, 24001, 24001, 24001, 24001, 24001,
+                23759, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
             ],
-            first: &[
-                ("units", (20382, Some(2213676018), 563875674)),
-                ("groups", (19684, Some(3587154216), 634887482)),
-            ],
+            first: &[("units", (20382, Some(2213676018), 563875674))],
             over: None,
         }),
     }),
