@@ -283,6 +283,125 @@ pub fn unanswered_by_option(
     out
 }
 
+/// **What `Console::exec_keymap@007c2ce0` does with an entry** (item
+/// 5358, `docs/CLIENT_INPUT.md` §67): `Console::on_key_down@007cc210`
+/// hands every entry `KeyMap::lookup@007d4780` finds to it, and it
+/// switches on the entry's number through a byte table and a jump table
+/// for entries `0..=0x6f`; every other entry takes the switch's default.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Arm {
+    /// The switch's empty arm, the function's own epilogue: the press does
+    /// nothing.
+    Nothing,
+    /// An arm whose first test is `Console::cheat_keys` (offset
+    /// [`CHEAT_KEYS_OFFSET`]), after `semaphore[0] & 4` where that comes
+    /// first: off unless a debug switch turned it on (`System::init` reads
+    /// it from the preferences, `ConsoleWin::run_cmd`'s console command
+    /// sets it).
+    Cheat,
+    /// An arm that acts with no `cheat_keys` test.
+    Acts,
+    /// The switch's default: the feedback sound, `accum_hotkeys`, and
+    /// `Options::exec@0072c4b0` with the entry's option and
+    /// `LeaderData::get_key_type`'s object, −1 and −1 for no option.
+    Default,
+    /// An entry of [`SCRIPT_IDE_OPTIONS`]: `lookup` walks the panel's mode
+    /// and then mode 0, and no `Options::set_mode` caller in the export
+    /// passes this mode, so a game's press never reaches the entry.
+    ScriptIde,
+}
+
+/// `Console::cheat_keys`' offset in `Console` (the PDB's field list).
+pub const CHEAT_KEYS_OFFSET: u32 = 0x1cf0;
+
+/// `OptionMode`'s `SCRIPT_IDE_OPTIONS` (the PDB's enumerator).
+pub const SCRIPT_IDE_OPTIONS: i32 = 4;
+
+/// **The no-option entries by [`Arm`]** (item 5358,
+/// `docs/CLIENT_INPUT.md` §67): the 114 unanswered bound entries whose
+/// option is −1, each under the arm `exec_keymap` runs for it, read from
+/// the executable's own jump table.
+pub const NO_OPTION_ARMS: [(Arm, usize); 5] = [
+    (Arm::Nothing, 36),
+    (Arm::Cheat, 21),
+    (Arm::Acts, 11),
+    (Arm::Default, 6),
+    (Arm::ScriptIde, 40),
+];
+
+/// `exec_keymap`'s epilogue: `mov ecx, [ebp−0xc]`, `pop edi`, `mov
+/// fs:[0], ecx`, `pop esi`, `mov esp, ebp`, `pop ebp`, `ret 8`.
+const EPILOGUE: [u8; 18] = [
+    0x8b, 0x4d, 0xf4, 0x5f, 0x64, 0x89, 0x0d, 0, 0, 0, 0, 0x5e, 0x8b, 0xe5, 0x5d, 0xc2, 0x08, 0,
+];
+
+/// **Each entry's [`Arm`]**: `exec_keymap`'s switch read from the
+/// install's executable (its address from the linker map): `cmp esi,
+/// imm8`, `ja` the default, `movzx eax, byte [esi + table]`, `jmp [eax·4 +
+/// jumps]`. An arm is [`Arm::Nothing`] when its bytes are the epilogue,
+/// [`Arm::Cheat`] when it opens on `cmp dword [ecx + cheat_keys], 0; je`
+/// (or on `semaphore[0] & 4`'s `jne` and then that), else
+/// [`Arm::Acts`]. `modes` is [`default_modes`].
+pub fn exec_keymap_arms(install: &std::path::Path, modes: &[i32]) -> Result<Vec<Arm>, String> {
+    let map_path = install.join("sbl/rise_z.map");
+    let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
+    let map = String::from_utf8_lossy(&bytes);
+    let va =
+        map_address(&map, "?exec_keymap@Console@@QAEXHH@Z").ok_or("exec_keymap not in the map")?;
+    let exe = install.join("riseofnations.exe");
+    let pe = rondata::pe::Pe::open(&exe.to_string_lossy()).ok_or("riseofnations.exe: not a PE")?;
+    let code = pe
+        .bytes_at(va, 0x40)
+        .ok_or("exec_keymap: out of the image")?;
+    let word = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+    let at = |pat: &[u8]| code.windows(pat.len()).position(|w| w == pat);
+    let cmp = at(&[0x83, 0xfe]).ok_or("no cmp esi")?;
+    let last = code[cmp + 2] as usize;
+    let ja = cmp + 3;
+    if code[ja..ja + 2] != [0x0f, 0x87] {
+        return Err("no ja after the cmp".into());
+    }
+    let default = (va + ja as u32 + 6).wrapping_add(word(&code[ja + 2..]));
+    let table = word(&code[at(&[0x0f, 0xb6, 0x86]).ok_or("no movzx")? + 3..]);
+    let jumps = word(&code[at(&[0xff, 0x24, 0x85]).ok_or("no jmp")? + 3..]);
+    let index = pe
+        .bytes_at(table, last + 1)
+        .ok_or("the byte table: out of the image")?;
+    let mut cheat = vec![0x83, 0xb9];
+    cheat.extend(CHEAT_KEYS_OFFSET.to_le_bytes());
+    cheat.extend([0x00, 0x0f, 0x84]);
+    let semaphore = [0xf6, 0x80, 0x20, 0x08, 0, 0, 0x04, 0x0f, 0x85];
+    let mut arms = Vec::with_capacity(ENTRIES);
+    for (e, &mode) in modes.iter().enumerate().take(ENTRIES) {
+        if mode == SCRIPT_IDE_OPTIONS {
+            arms.push(Arm::ScriptIde);
+            continue;
+        }
+        let target = match index.get(e) {
+            Some(&i) => {
+                let j = pe
+                    .bytes_at(jumps + 4 * u32::from(i), 4)
+                    .ok_or("the jump table")?;
+                word(j)
+            }
+            None => default,
+        };
+        let b = pe.bytes_at(target, 32).ok_or("an arm: out of the image")?;
+        arms.push(if target == default {
+            Arm::Default
+        } else if b.starts_with(&EPILOGUE) {
+            Arm::Nothing
+        } else if b.starts_with(&cheat)
+            || (b[0] == 0xa1 && b[5..14] == semaphore && b[18..].starts_with(&cheat))
+        {
+            Arm::Cheat
+        } else {
+            Arm::Acts
+        });
+    }
+    Ok(arms)
+}
+
 /// **Each entry's name**, `KeyMap::keymap_strings`: the wide string its
 /// dynamic initializer stores into the entry's `String` (`mov [abs],
 /// imm32`, `C7 05`, into `keymap_strings + entry · sizeof(String)`, the
@@ -731,6 +850,99 @@ mod tests {
         );
         let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));
+    }
+
+    /// **The 114 no-option entries, by what `exec_keymap` does with
+    /// each** (item 5358, `docs/CLIENT_INPUT.md` §67): each unanswered
+    /// bound entry of option −1 under its [`Arm`], read from the
+    /// executable's jump table, named by the PDB's `KeyMapType`. The
+    /// arms' counts are the pin. No masked match (`lookup`'s
+    /// `OPTION_TRAIN` arm with shift masked, `OPTION_QUEUE`'s with shift
+    /// and ctrl; parked 5354a) takes any of their keys; one is behind an
+    /// earlier entry on its own key in its own mode (61 behind 27), and
+    /// the script editor's that a mode-0 entry binds are counted.
+    #[test]
+    fn the_no_option_entries_by_exec_keymap_s_arm() {
+        let (map, options) = match default_tables(&install()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let modes = default_modes(&install()).expect("default_modes reads");
+        let arms = exec_keymap_arms(&install(), &modes).expect("exec_keymap reads");
+        let pdb = rondata::pdb::Types::open(&install().join("sbl/rise.pdb")).expect("rise.pdb");
+        let offset = pdb
+            .members("Console")
+            .and_then(|m| m.into_iter().find(|m| m.name == "cheat_keys"))
+            .map(|m| m.offset);
+        assert_eq!(
+            offset,
+            Some(CHEAT_KEYS_OFFSET as usize),
+            "Console::cheat_keys"
+        );
+        let names: std::collections::HashMap<i64, String> = pdb
+            .enumerators("KeyMapType")
+            .expect("KeyMapType reads")
+            .into_iter()
+            .map(|(n, v)| (v, n))
+            .collect();
+        let ide = pdb
+            .enumerators("OptionMode")
+            .and_then(|e| e.into_iter().find(|(n, _)| n == "SCRIPT_IDE_OPTIONS"));
+        assert_eq!(ide.map(|i| i.1), Some(SCRIPT_IDE_OPTIONS as i64));
+        let none: Vec<usize> = unanswered_by_option(&map, &options, &answered())
+            .into_iter()
+            .find(|g| g.0 == -1)
+            .map(|g| g.1)
+            .unwrap_or_default();
+        let mut by: std::collections::BTreeMap<Arm, Vec<usize>> = Default::default();
+        for &e in &none {
+            by.entry(arms[e]).or_default().push(e);
+        }
+        for (arm, es) in &by {
+            let list: Vec<String> = es
+                .iter()
+                .map(|&e| {
+                    let n = names.get(&(e as i64)).map_or("?", String::as_str);
+                    format!("{e} {} {:#x}", n.trim_start_matches("KEYMAP_"), map[e].0)
+                })
+                .collect();
+            println!("{arm:?} {}: {}", es.len(), list.join(", "));
+        }
+        // `lookup`'s masked arms (mode 0 only): an `OPTION_TRAIN` (47)
+        // entry matches the key with shift masked, an `OPTION_QUEUE`
+        // (0xa6) entry with shift and ctrl masked.
+        for &e in &none {
+            let k = map[e].0;
+            for f in (0..ENTRIES).filter(|&f| pressable(map[f].0) && map[f].0 != k) {
+                let train = options[f].0 == OPTION_TRAIN && k & !SHIFT == map[f].0;
+                let queue = options[f].0 == 0xa6 && k & !(SHIFT | CTRL) == map[f].0;
+                assert!(
+                    !train && !queue,
+                    "entry {f} takes entry {e}'s key {k:#x} masked"
+                );
+            }
+        }
+        let behind: Vec<(usize, usize)> = none
+            .iter()
+            .filter_map(|&e| {
+                (0..e)
+                    .find(|&f| map[f].0 == map[e].0 && modes[f] == modes[e])
+                    .map(|f| (e, f))
+            })
+            .collect();
+        assert_eq!(behind, vec![(61, 27)], "an entry behind another on its key");
+        let ide_bound = by[&Arm::ScriptIde]
+            .iter()
+            .filter(|&&e| (0..ENTRIES).any(|f| modes[f] == 0 && map[f].0 == map[e].0))
+            .count();
+        println!("the script editor's entries a mode-0 entry binds: {ide_bound}");
+        assert_eq!(ide_bound, 18);
+        let counts: Vec<(Arm, usize)> = by.iter().map(|(a, es)| (*a, es.len())).collect();
+        assert_eq!(counts, NO_OPTION_ARMS.to_vec());
+        assert_eq!(none.len(), UNANSWERED.0[0].1);
     }
 
     /// The pieces the lister rests on, with no install: a map line's

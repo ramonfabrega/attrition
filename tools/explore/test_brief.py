@@ -295,8 +295,10 @@ class ABriefIsComposed(unittest.TestCase):
         # gate-5148-5146, 108 minutes; rows 40 and 132 re-pinned by the
         # driver), and `GAME_END` turned three lane gates red after a whole
         # release step (items 5132, 5146, 5149). A row's lane gate names
-        # every battery the scoreboard reads open and the game-end count,
-        # with no `--tests` from the driver.
+        # every battery the scoreboard reads open, with no `--tests` from
+        # the driver. Since DECISIONS 197 §2 (item 5363) not the game-end
+        # count, which the lane gate keeps where the branch can move it
+        # (`release_gate.game_end_moves`), and not `coverage::`.
         head = "1133. **Great Sahara's word: frame 8, ours 6 draws against 7** (1066),"
         row = head.replace("Great Sahara's word: frame 8, ours 6 draws against 7",
                            'Parity held out, eighteenth: row 132 from 5339, a transport turn')
@@ -307,10 +309,17 @@ class ABriefIsComposed(unittest.TestCase):
         queue = QUEUE.replace(head, row).replace('**Opener', board)
         self.assertEqual(brief.open_batteries(queue), ['eighteenth', 'nineteenth'])
         text = self.compose(1133, queue=queue, tests=[])
-        self.assertIn('--tests held_eighteenth:: held_nineteenth:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
+        self.assertIn('--tests held_eighteenth:: held_nineteenth:: a_battery_ diplomacy_take:: first_parting '
+                      'battery_floors blind:: audit::every_whole_scoreboard_word_is_audited`', text)
+        self.assertNotIn('game_end::', text)
+        self.assertNotIn('coverage::', text)
         # What the driver names stands first and is not said twice.
         text = self.compose(1133, queue=queue, tests=['held_nineteenth::', 'launch::'])
-        self.assertIn('--tests held_nineteenth:: launch:: held_eighteenth:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
+        self.assertIn('--tests held_nineteenth:: launch:: held_eighteenth:: a_battery_ diplomacy_take:: first_parting', text)
+        # A row that reads a new key names `coverage::` itself, and keeps it.
+        text = self.compose(1133, queue=queue, tests=['coverage::'])
+        self.assertIn('--tests coverage:: held_eighteenth:: held_nineteenth:: a_battery_', text)
+        self.assertEqual(text.count(' coverage::'), 1)
         # An item that is no row's takes nothing from the scoreboard.
         self.assertNotIn('held_eighteenth::', self.compose(1133, queue=QUEUE.replace('**Opener', board)))
         with self.assertRaisesRegex(ValueError, '--tests'):
@@ -330,7 +339,7 @@ class ABriefIsComposed(unittest.TestCase):
         queue = QUEUE.replace(head, row).replace('**Opener', board)
         self.assertEqual(brief.open_batteries(queue), ['twentieth', 'twenty-first'])
         text = self.compose(1133, queue=queue, tests=[])
-        self.assertIn('--tests held_twentieth:: held_twenty_first:: game_end:: a_battery_ diplomacy_take:: coverage::', text)
+        self.assertIn('--tests held_twentieth:: held_twenty_first:: a_battery_ diplomacy_take:: first_parting', text)
 
     def test_coverage_is_always_among_a_word_s_filters(self):
         # Parked 1623: 1611's lane gate ran `sahara_coverage:: floors::

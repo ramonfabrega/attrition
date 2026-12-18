@@ -396,9 +396,19 @@ def only_in(tests, by_crate, crate):
 # so a right rule moves it. Item 5213's bell rule took run1646's word 5704 ->
 # 6080, its lane gate never ran the module, and `gate-book-5213` was red
 # after 47.8 minutes. Twenty-one tests, about eighty seconds.
+# **Not `game_end::` and not `coverage::`, since DECISIONS 197 §2** (item
+# 5363): the two were about 40 % of a parity lane's library CPU (item 5343)
+# and one lane gate in 36 was red on either. The lane gate keeps
+# `game_end::` itself where the branch can move it (`release_gate.py`'s
+# `game_end_moves`: a row taken whole, a game ended otherwise, `game_end.rs`
+# edited); a row moves no coverage window, and a lane that reads a new key
+# names `coverage::` itself. The booking gate runs both on every merge.
 ROW_ITEM = re.compile(r'\*\*Parity held out, [\w-]+: row')
 OPEN_LINE = re.compile(r'^Parity held out, ([\w-]+): (\d+) of (\d+) whole', re.M)
-ROW_TESTS = ('game_end::', 'a_battery_', 'diplomacy_take::')
+ROW_TESTS = ('a_battery_', 'diplomacy_take::')
+# The kind's own filters a row's brief does not add (DECISIONS 197 §2); the
+# residue and chapter kinds keep them for a widening (parked 1623).
+ROW_LEAVES = ('coverage::',)
 
 
 def open_batteries(queue):
@@ -417,12 +427,13 @@ def row_filters(item_text, queue):
     return [f"held_{o.replace('-', '_')}::" for o in open_batteries(queue)] + list(ROW_TESTS)
 
 
-def filters(kind, tests):
+def filters(kind, tests, row=False):
     """The lane gate's `--tests` for a brief: what the commander names,
     and the kind's own always among them (1623: 1611's lane gate never ran
-    the coverage pins its widening moved, and the booking gate was red).
-    A filter that matches no test is refused (3818), and so is one whose
-    every matching test is `#[ignore]` (3227)."""
+    the coverage pins its widening moved, and the booking gate was red),
+    less `ROW_LEAVES` for a row's (DECISIONS 197 §2) unless the commander
+    names one. A filter that matches no test is refused (3818), and so is
+    one whose every matching test is `#[ignore]` (3227)."""
     tests = [t for t in (tests or ()) if t]
     if kind in WHOLE:
         if tests:
@@ -446,7 +457,7 @@ def filters(kind, tests):
     for t in sim_only(tests, crate_tests()) if tests else ():
         print(f'note: --tests {t} matches tests in crates/sim only; moot on a lane that touches '
               'no sim path (Loop 3823)', file=sys.stderr)
-    return tests + [t for t in ALWAYS_TESTS[kind] if t not in tests]
+    return tests + [t for t in ALWAYS_TESTS[kind] if t not in tests and not (row and t in ROW_LEAVES)]
 
 
 def run_numbers(text):
@@ -606,7 +617,8 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
     if item not in items:
         raise ValueError(f'docs/QUEUE.md books no item {item}; its open items are {sorted(items)}')
     tests = [t for t in (tests or ()) if t]
-    tests = filters(kind, tests + [t for t in row_filters(items[item], queue) if t not in tests])
+    rows = row_filters(items[item], queue)
+    tests = filters(kind, tests + [t for t in rows if t not in tests], row=bool(rows))
     body = globals()['sections'](frame)
     missing = [n for n in KINDS[kind] if n not in body]
     if missing:
