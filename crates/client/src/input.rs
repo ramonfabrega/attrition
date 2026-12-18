@@ -655,6 +655,9 @@ pub const MINTS: &[&str] = &[
     "set_transport",
     "speed_up",
     "speed_down",
+    // A plane's and a trader's right drag (item 5373, §74).
+    "patrol",
+    "trade",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
