@@ -1116,6 +1116,28 @@ impl View<'_> {
         })
     }
 
+    /// **A world point as an unrounded pixel** (item 5349, §62.1): what
+    /// `BoundingBox::distance@005440e0` projects a box's corner to,
+    /// `world_to_screen`'s arithmetic without its rounding, in the frame
+    /// [`View::pixel`] answers in. `None` where the point's `w` is 0.
+    pub fn project(&self, p: [f64; 3]) -> Option<(f64, f64)> {
+        let m = self.matrix.0.map(f64::from);
+        let (w, h) = self.size.unwrap_or((
+            self.screen.scaled_xs,
+            (self.screen.scaled_ys as f32 * self.screen.natural_ratio) as i32,
+        ));
+        let r = m[7] * p[1] + m[3] * p[0] + m[11] * p[2] + m[15];
+        if r == 0.0 {
+            return None;
+        }
+        let sx = (m[4] * p[1] + m[0] * p[0] + m[8] * p[2] + m[12]) / r;
+        let sy = (m[5] * p[1] + m[1] * p[0] + m[9] * p[2] + m[13]) / r;
+        Some((
+            (sx + 1.0) * f64::from(w) * 0.5,
+            (1.0 - sy) * f64::from(h) * 0.5 + f64::from(self.screen.console_y),
+        ))
+    }
+
     pub fn pixel(&self, x: i32, y: i32, z: i32) -> (i32, i32) {
         let p = render::camera::world_to_screen(&self.matrix, &self.screen, x, y, z, self.size);
         (p.x, p.y)
@@ -1181,67 +1203,222 @@ pub struct Sight {
 /// `BoundingVolumePacket::BoundingVolumePacket@004ad650` writes.
 const VOLUME_SCALE: i32 = 3;
 
-/// **A figure's score along a line of sight** (item 5345,
-/// `docs/CLIENT_INPUT.md` §60), as `GuyOut::distance_to_bounding_volume
-/// @005dbe30` asks its piece's `BoundingVolumePacket@00918b20`: for each
-/// sphere, `BoundingSphere::distance@00545630` — the line's distance from
-/// the sphere's centre (the figure's point plus the offset, unturned), a
-/// miss past the radius, halved inside half the radius; the packet keeps
-/// the **last** volume that hits, not the least (listing `918bac`–`918bb6`).
-/// `None` when every sphere misses. A `<BOX>` is not scored (ours, §60.3).
+/// The trailing pair `left_click` hands `UnitOut::distance_to_bounding_volume`
+/// (`0.5, 0.5`): a sphere's score is halved inside half its radius.
+pub const UNIT_HALVING: (f64, f64) = (0.5, 0.5);
+
+/// The pair `WallOut::distance_to_bounding_volume@0063dab0` passes (`0.0,
+/// 0.0`, listing `63dc08`–`63dc18`): never halved (item 5349, §62).
+pub const NOT_HALVED: (f64, f64) = (0.0, 0.0);
+
+/// `BoundingBox::init@00543e50`'s twelve triangles over the eight corners
+/// it appends for `x`, `y`, `z` each in `{−½, +½}`, `z` fastest: corner `i`
+/// is `(i >> 2 & 1, i >> 1 & 1, i & 1)` (item 5349, §62.1).
+const BOX_FACES: [[usize; 3]; 12] = [
+    [0, 1, 3],
+    [0, 3, 2],
+    [4, 5, 1],
+    [4, 1, 0],
+    [6, 7, 5],
+    [6, 5, 4],
+    [2, 3, 7],
+    [2, 7, 6],
+    [3, 1, 5],
+    [3, 5, 7],
+    [0, 2, 6],
+    [0, 6, 4],
+];
+
+/// The distance of a world point from a line of sight, `|(c − p) × v|`,
+/// as `BoundingSphere::distance@00545630` and `BoundingBox::distance
+/// @005440e0` both take it (`v` of unit length: `find_cam_vec`'s
+/// normalise, listing `7c65e7`–`7c661e`).
+fn sight_distance(s: &Sight, c: [f64; 3]) -> f64 {
+    let w = [c[0] - s.at[0], c[1] - s.at[1], c[2] - s.at[2]];
+    let x = [
+        w[1] * s.dir[2] - w[2] * s.dir[1],
+        w[2] * s.dir[0] - w[0] * s.dir[2],
+        w[0] * s.dir[1] - w[1] * s.dir[0],
+    ];
+    (x[0] * x[0] + x[1] * x[1] + x[2] * x[2]).sqrt()
+}
+
+/// **The turn a box's corners take** (item 5349, §62.1):
+/// `Transform::rotate_z(-(int)angle)` into `Quat<float>::set@00420c70`,
+/// which brings a negative angle `a` to `359 − (−a mod 360)` — one short
+/// of the circle, the original's own off-by-one (listing `420c7e`–`420c8f`)
+/// — and a positive one to `a mod 360`.
+pub fn box_turn(angle: f64) -> i32 {
+    let a = -(angle as i32);
+    if a < 0 { 359 - (-a) % 360 } else { a % 360 }
+}
+
+/// Whether the pick pixel lies in the projected triangle `a b c`, as
+/// `BoundingBox::distance@005440e0`'s face loop solves it: `d = s·(b − a) +
+/// t·(c − a)`, inside when `s ≥ 0`, `t ≥ 0` and `s + t ≤ 1`, a degenerate
+/// face admitting only a pixel on its line.
+fn in_face(a: (f64, f64), b: (f64, f64), c: (f64, f64), p: (f64, f64)) -> bool {
+    let (e1x, e1y, e2x, e2y) = (b.0 - a.0, b.1 - a.1, c.0 - a.0, c.1 - a.1);
+    let (dx, dy) = (p.0 - a.0, p.1 - a.1);
+    let (num, den) = if e1x == 0.0 {
+        (dx * e1y - dy * e1x, e2x * e1y - e2y * e1x)
+    } else {
+        (dy * e1x - dx * e1y, e2y * e1x - e2x * e1y)
+    };
+    let t = match (den == 0.0, num == 0.0) {
+        (true, false) => return false,
+        (true, true) => 0.0,
+        _ => num / den,
+    };
+    let s = if e1x != 0.0 {
+        (dx - e2x * t) / e1x
+    } else if e1y != 0.0 {
+        (dy - e2y * t) / e1y
+    } else if dy - e2y * t != 0.0 {
+        return false;
+    } else {
+        0.0
+    };
+    s >= 0.0 && t >= 0.0 && s + t <= 1.0
+}
+
+/// **A box's score** (item 5349, `docs/CLIENT_INPUT.md` §62.1),
+/// `BoundingBox::distance@005440e0`, in world units: the sight's distance
+/// from the box's centre (`point + at`, unturned), a miss past the box's
+/// radius (`√Σ(w/2)²`, `BoundingBox::init@00543e50`); then the eight
+/// corners, `±w/2` turned by [`box_turn`] about the centre, projected, and
+/// the distance when the pick pixel `(px, py)` lies in any of the twelve
+/// faces ([`BOX_FACES`]), else a miss. Never halved.
+#[allow(clippy::too_many_arguments)]
+pub fn box_score(
+    view: &View,
+    s: &Sight,
+    point: [f64; 3],
+    angle: f64,
+    at: [f64; 3],
+    width: [f64; 3],
+    px: i32,
+    py: i32,
+) -> Option<f64> {
+    let c = [point[0] + at[0], point[1] + at[1], point[2] + at[2]];
+    let dist = sight_distance(s, c);
+    let radius = width.iter().map(|w| (w * 0.5).powi(2)).sum::<f64>().sqrt();
+    if dist > radius {
+        return None;
+    }
+    let (sin, cos) = f64::from(box_turn(angle)).to_radians().sin_cos();
+    let mut corners = [(0.0, 0.0); 8];
+    for (i, k) in corners.iter_mut().enumerate() {
+        let half = |bit: usize, w: f64| if i >> bit & 1 == 1 { 0.5 * w } else { -0.5 * w };
+        let (x, y, z) = (half(2, width[0]), half(1, width[1]), half(0, width[2]));
+        *k = view.project([x * cos + y * sin + c[0], y * cos - x * sin + c[1], z + c[2]])?;
+    }
+    let p = (f64::from(px), f64::from(py));
+    BOX_FACES
+        .iter()
+        .any(|f| in_face(corners[f[0]], corners[f[1]], corners[f[2]], p))
+        .then_some(dist)
+}
+
+/// **One volume's score** (items 5345, 5349, §60.1, §62.1): the XML's
+/// attributes ×3. A sphere is `BoundingSphere::distance@00545630` — a miss
+/// past the radius, and inside `radius × halve.0` the distance times
+/// `halve.1`; a box is [`box_score`].
+#[allow(clippy::too_many_arguments)]
+fn volume_score(
+    view: &View,
+    s: &Sight,
+    point: [f64; 3],
+    angle: f64,
+    v: &rondata::artdata::Volume,
+    halve: (f64, f64),
+    px: i32,
+    py: i32,
+) -> Option<f64> {
+    let k = f64::from(VOLUME_SCALE);
+    match *v {
+        rondata::artdata::Volume::Sphere { at, rad } => {
+            let c = [0, 1, 2].map(|i| point[i] + k * f64::from(at[i]));
+            let dist = sight_distance(s, c);
+            let r = k * f64::from(rad);
+            (dist <= r).then_some(if dist < r * halve.0 {
+                dist * halve.1
+            } else {
+                dist
+            })
+        }
+        rondata::artdata::Volume::Box { at, width } => box_score(
+            view,
+            s,
+            point,
+            angle,
+            at.map(|a| k * f64::from(a)),
+            width.map(|w| k * f64::from(w)),
+            px,
+            py,
+        ),
+    }
+}
+
+/// **A piece's `BoundingVolumePacket@00918b20`**: each volume in order,
+/// keeping the **last** that hits, not the least (listing `918bac`–`918bb6`).
+#[allow(clippy::too_many_arguments)]
+pub fn packet_score(
+    view: &View,
+    s: &Sight,
+    point: [f64; 3],
+    angle: f64,
+    volumes: &[rondata::artdata::Volume],
+    halve: (f64, f64),
+    px: i32,
+    py: i32,
+) -> Option<f64> {
+    volumes
+        .iter()
+        .rev()
+        .find_map(|v| volume_score(view, s, point, angle, v, halve, px, py))
+}
+
+/// **A figure's score along a line of sight** (items 5345, 5349, §60,
+/// §62), as `GuyOut::distance_to_bounding_volume@005dbe30` asks its piece's
+/// packet ([`packet_score`]): the figure's point, its facing in degrees
+/// plus 180 (`__real_43340000`), and [`UNIT_HALVING`]. `None` when every
+/// volume misses.
 pub fn figure_score(
+    view: &View,
     s: &Sight,
     f: &sim::observe::FigureScene,
     volumes: &[rondata::artdata::Volume],
+    px: i32,
+    py: i32,
 ) -> Option<f64> {
-    let mut last = None;
-    for v in volumes {
-        let rondata::artdata::Volume::Sphere { at, rad } = *v else {
-            continue;
-        };
-        let c = [
-            f.pos.x + VOLUME_SCALE * at[0],
-            f.pos.y + VOLUME_SCALE * at[1],
-            f.z + VOLUME_SCALE * at[2],
-        ]
-        .map(f64::from);
-        let w = [c[0] - s.at[0], c[1] - s.at[1], c[2] - s.at[2]];
-        let x = [
-            w[1] * s.dir[2] - w[2] * s.dir[1],
-            w[2] * s.dir[0] - w[0] * s.dir[2],
-            w[0] * s.dir[1] - w[1] * s.dir[0],
-        ];
-        let dist = (x[0] * x[0] + x[1] * x[1] + x[2] * x[2]).sqrt();
-        let r = f64::from(VOLUME_SCALE * rad);
-        if dist <= r {
-            last = Some(if dist < r * 0.5 { dist * 0.5 } else { dist });
-        }
-    }
-    last
+    let point = [f.pos.x, f.pos.y, f.z].map(f64::from);
+    let angle = f64::from(render::figure::facing_degrees(f.facing.0 as u32) + 180);
+    packet_score(view, s, point, angle, volumes, UNIT_HALVING, px, py)
 }
 
-/// Whether any of a unit's figures stands on a piece that carries a
-/// sphere: the units [`unit_score`] scores.
+/// Whether any of a unit's figures stands on a piece that declares a
+/// volume: the units [`unit_score`] scores.
 fn scored(
     u: &sim::observe::UnitScene,
     volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
 ) -> bool {
-    u.figures.iter().any(|f| {
-        volumes.get(&f.gpiece).is_some_and(|v| {
-            v.iter()
-                .any(|v| matches!(v, rondata::artdata::Volume::Sphere { .. }))
-        })
-    })
+    u.figures
+        .iter()
+        .any(|f| volumes.get(&f.gpiece).is_some_and(|v| !v.is_empty()))
 }
 
 /// **A unit's score** (item 5345, §60), `UnitOut::distance_to_bounding_volume
 /// @00608c00`: the least of its figures' [`figure_score`]s (`minss`,
-/// listing `608df3`). `None` when it carries no sphere ([`scored`]), and
+/// listing `608df3`). `None` when it declares no volume ([`scored`]), and
 /// `Some(None)` when it does and the line misses them all.
 pub fn unit_score(
+    view: &View,
     s: &Sight,
     u: &sim::observe::UnitScene,
     volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    px: i32,
+    py: i32,
 ) -> Option<Option<f64>> {
     if !scored(u, volumes) {
         return None;
@@ -1249,9 +1426,65 @@ pub fn unit_score(
     Some(
         u.figures
             .iter()
-            .filter_map(|f| figure_score(s, f, volumes.get(&f.gpiece)?))
+            .filter_map(|f| figure_score(view, s, f, volumes.get(&f.gpiece)?, px, py))
             .min_by(f64::total_cmp),
     )
+}
+
+/// **What a building is scored against** (item 5349, §62.1):
+/// `WallOut::distance_to_bounding_volume@0063dab0` takes its render piece
+/// while it is active, and `GraphicPieces::get_construct_gpiece@00907840`'s
+/// construction piece while it is not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BuildKey {
+    /// A finished building's piece, its volumes the `<BUILD>`'s.
+    Piece(i32),
+    /// An unfinished one's construction slot ([`construction_box`]).
+    Construction(u8),
+}
+
+/// **The box `GraphicPieces::init_construct_data@008ee2e0` gives
+/// construction slot `slot`** (item 5349, §62.1): no XML, a centre 25.0 over
+/// the point and a height of 50.0 (`0xb6967c`), its widths `(slot + 1) ×
+/// 192.0` (`0xb696c4`) but for slots 8 (960 × 1728), 9 (768 × 768) and 10
+/// (576 × 1152), read from the PE (listing `8ee507`–`8ee57c`). `(at, width)`
+/// in world units; `None` past slot 11, where the loader stops.
+pub fn construction_box(slot: u8) -> Option<([f64; 3], [f64; 3])> {
+    let (x, y) = match slot {
+        8 => (960.0, 1728.0),
+        9 => (768.0, 768.0),
+        10 => (576.0, 1152.0),
+        0..=11 => {
+            let w = f64::from(slot + 1) * 192.0;
+            (w, w)
+        }
+        _ => return None,
+    };
+    Some(([0.0, 0.0, 25.0], [x, y, 50.0]))
+}
+
+/// **A building's score** (item 5349, §62.1), `WallOut::distance_to_bounding
+/// _volume@0063dab0`: its point, angle 0 and [`NOT_HALVED`] into the
+/// packet of its [`BuildKey`].
+pub fn building_score(
+    view: &View,
+    s: &Sight,
+    b: &sim::observe::BuildingScene,
+    key: BuildKey,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    px: i32,
+    py: i32,
+) -> Option<f64> {
+    let point = [b.pos.x, b.pos.y, b.z].map(f64::from);
+    match key {
+        BuildKey::Piece(p) => {
+            packet_score(view, s, point, 0.0, volumes.get(&p)?, NOT_HALVED, px, py)
+        }
+        BuildKey::Construction(slot) => {
+            let (at, width) = construction_box(slot)?;
+            box_score(view, s, point, 0.0, at, width, px, py)
+        }
+    }
 }
 
 /// `ObjectData::is_worker@0046fa10`: the type is `0x32`..`0x35`, the
@@ -1929,6 +2162,16 @@ pub struct Input {
     /// against ([`figure_score`]). Empty until the window sets it, and a
     /// figure whose piece has no sphere here is picked by its anchor.
     pub volumes: std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **Each building piece's bounding volumes** (item 5349,
+    /// `docs/CLIENT_INPUT.md` §62, [`crate::world::World::build_volumes`]):
+    /// what a left press scores a finished building against. Empty until
+    /// the window sets it.
+    pub build_volumes:
+        std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// Each building's [`BuildKey`] on the frame a press is read on,
+    /// [`Input::set_buildings`]: a building with none is picked by its
+    /// anchor (ours, §62.3).
+    pub buildings: std::collections::BTreeMap<ObjId, BuildKey>,
     /// The panel's roster (item 4290, `docs/CLIENT_INPUT.md` §32): what
     /// each building type's panel trains and researches and what the
     /// citizen's build pages offer. Empty until the window sets it from
@@ -3017,27 +3260,70 @@ impl Input {
         self.sent.add_group(self.player as i8, objects)
     }
 
+    /// **Each building's [`BuildKey`]** (item 5349, §62.1), from the pieces
+    /// the draw resolves: its piece while it is active, its foundation's
+    /// slot while it is not. A building with neither keeps none.
+    pub fn set_buildings(&mut self, placed: &[render::draw::PlacedBuilding]) {
+        self.buildings = placed
+            .iter()
+            .filter_map(|b| {
+                let key = if b.active {
+                    BuildKey::Piece((b.piece >= 0).then_some(b.piece)?)
+                } else {
+                    BuildKey::Construction(b.foundation?.slot)
+                };
+                Some((ObjId { who: b.who, o: b.o }, key))
+            })
+            .collect();
+    }
+
     /// **A left press's selection** (`Console::on_left_up@007cde90`'s
-    /// click into `Console::left_click@007c3bc0`, §1, §60): of the issuing
-    /// slot's units whose figures carry a sphere ([`Input::volumes`]), the
-    /// one whose [`unit_score`] along the pixel's line of sight is least;
-    /// failing one, of its buildings and its units that carry none, the
-    /// object whose anchor is nearest the pixel within [`PICK_RADIUS`]
-    /// (ours, §60.3); or none, which clears it.
+    /// click into `Console::left_click@007c3bc0`, §1, §60, §62): of the
+    /// issuing slot's units whose figures declare a volume
+    /// ([`Input::volumes`]) and its buildings that have a [`BuildKey`], the
+    /// one whose [`unit_score`] or [`building_score`] along the pixel's line
+    /// of sight is least, in one world-unit comparison; failing one, of its
+    /// objects that declare none, the object whose anchor is nearest the
+    /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none, which clears it.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
         let units = &view.scene.units;
+        let key = |id: ObjId| {
+            self.buildings.get(&id).copied().filter(|k| match k {
+                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
+                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
+            })
+        };
         let figure = view.sight(x, y).and_then(|s| {
-            units
+            let scored_units = units
                 .iter()
                 .filter(|u| u.id.who == self.player)
-                .filter_map(|u| Some((unit_score(&s, u, &self.volumes)??, u.id)))
+                .filter_map(|u| {
+                    Some((unit_score(view, &s, u, &self.volumes, x, y)??, u.id, false))
+                });
+            let scored_builds = view
+                .scene
+                .buildings
+                .iter()
+                .filter(|b| b.id.who == self.player)
+                .filter_map(|b| {
+                    let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                    Some((d, b.id, true))
+                });
+            scored_units
+                .chain(scored_builds)
                 .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
-                .map(|(_, id)| (id, false))
+                .map(|(_, id, b)| (id, b))
         });
-        let anchored = |id: ObjId| !units.iter().any(|u| u.id == id && scored(u, &self.volumes));
+        let anchored = |id: ObjId, b: bool| {
+            if b {
+                key(id).is_none()
+            } else {
+                !units.iter().any(|u| u.id == id && scored(u, &self.volumes))
+            }
+        };
         let hit = figure.or_else(|| {
             view.anchors(self.player)
-                .filter(|&(id, b, _)| b || anchored(id))
+                .filter(|&(id, b, _)| anchored(id, b))
                 .map(|(id, b, (ax, ay))| {
                     let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
                     (d, id, b)
@@ -8937,6 +9223,70 @@ pub(crate) mod tests {
     /// 165 radius) lie inside 24 px of the anchor, which the anchor pick
     /// took and the sphere misses; zoomed in, 150 units (inside it) lie
     /// past 24 px, which the anchor pick missed and the sphere takes.
+    /// The pick test's building piece, and its one box: 90 × 90 world
+    /// units across and 360 high, its centre 180 over the point.
+    const TOWER_PIECE: i32 = 11;
+    const TOWER: rondata::artdata::Volume = rondata::artdata::Volume::Box {
+        at: [0, 0, 60],
+        width: [30, 30, 120],
+    };
+
+    /// **A building is scored by its box** (item 5349, `docs/CLIENT_INPUT.md`
+    /// §62.2), at three zooms. A press on the box's upper half, over 24 px
+    /// above the anchor, takes the building, which the anchor pick missed;
+    /// zoomed out, a press 20 px beside the anchor, outside the narrow box,
+    /// takes nothing, which the anchor pick took. Unfinished, the same building is scored
+    /// by its construction slot's box, 192 wide and 50 high, which the upper
+    /// press misses. And the turn a box takes is the original's, one short
+    /// of the circle for a negative angle.
+    #[test]
+    fn a_press_picks_a_building_by_its_box() {
+        assert_eq!(
+            [0.0, 90.0, 180.0, 270.0, -90.0].map(box_turn),
+            [0, 269, 179, 89, 90]
+        );
+        let Ok(r) = lobby() else {
+            eprintln!("skipping: no lobby");
+            return;
+        };
+        let mut b = r.scene(None).buildings[0];
+        (b.id, b.owner, b.pos, b.z, b.active) = (ObjId { who: 0, o: 5 }, 0, PICK_AT, 0, true);
+        let terrain = TerrainScene::default();
+        let scene = Scene {
+            buildings: vec![b],
+            ..Scene::default()
+        };
+        for k in [0.5, 1.0, 2.0] {
+            let c = pick_camera(k);
+            let v = view(&c, &scene, &terrain);
+            let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+            let (ux, uy) = v.pixel(PICK_AT.x, PICK_AT.y, 300);
+            assert!(ay - uy > PICK_RADIUS, "the upper press lies past 24 px");
+            let piece = |input: &mut Input, key| {
+                input.build_volumes = std::sync::Arc::new([(TOWER_PIECE, vec![TOWER])].into());
+                input.buildings = [(b.id, key)].into();
+            };
+            let mut boxed = Input::new(0);
+            piece(&mut boxed, BuildKey::Piece(TOWER_PIECE));
+            assert_eq!(pressed(&mut boxed, &v, ux, uy), vec![b.id], "zoom {k}");
+            let mut anchor = Input::new(0);
+            assert!(pressed(&mut anchor, &v, ux, uy).is_empty(), "zoom {k}");
+            // Zoomed in, the box is wider on the screen than 24 px.
+            if k <= 1.0 {
+                assert!(pressed(&mut boxed, &v, ax + 20, ay).is_empty(), "zoom {k}");
+                assert_eq!(
+                    pressed(&mut anchor, &v, ax + 20, ay),
+                    vec![b.id],
+                    "zoom {k}"
+                );
+            }
+            let mut unfinished = Input::new(0);
+            piece(&mut unfinished, BuildKey::Construction(0));
+            assert!(pressed(&mut unfinished, &v, ux, uy).is_empty(), "zoom {k}");
+            assert_eq!(pressed(&mut unfinished, &v, ax, ay), vec![b.id], "zoom {k}");
+        }
+    }
+
     #[test]
     fn the_pick_reaches_the_sphere_at_every_zoom() {
         let terrain = TerrainScene::default();
