@@ -418,18 +418,25 @@ impl Sim {
     /// adjudication 4, row 61).
     pub(super) fn rally_armor(&self, u: usize) -> i32 {
         let me = &self.units[u];
-        let rallied = (me.alive() && self.is_hero_unit(u))
-            || (0..self.units.len()).any(|h| {
-                let x = &self.units[h];
-                x.owner == me.owner
-                    && x.alive()
-                    && x.on_map
-                    && self.is_hero_unit(h)
-                    && crate::world::vector_dist(
-                        (x.pos.x - me.pos.x).abs(),
-                        (x.pos.y - me.pos.y).abs(),
-                    ) <= self.hero_radius(h) * 0xc0
-            });
+        // The live heroes alone are asked ([`Sim::any_hero_unit`], the
+        // tick's hero index): the walk over every unit ever born was 3.2 %
+        // of a held-out walk, asked once a `compare_target`.
+        let covers = |h: usize| {
+            let x = &self.units[h];
+            x.owner == me.owner
+                && x.alive()
+                && x.on_map
+                && self.is_hero_unit(h)
+                && crate::world::vector_dist((x.pos.x - me.pos.x).abs(), (x.pos.y - me.pos.y).abs())
+                    <= self.hero_radius(h) * 0xc0
+        };
+        let rallied = (me.alive() && self.is_hero_unit(u)) || self.any_hero_unit(covers);
+        #[cfg(test)]
+        assert_eq!(
+            rallied,
+            (me.alive() && self.is_hero_unit(u)) || (0..self.units.len()).any(covers),
+            "rally_armor({u})'s hero index against the walk over every unit"
+        );
         if !rallied {
             return 0;
         }
