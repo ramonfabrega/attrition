@@ -2164,6 +2164,9 @@ pub(crate) mod tests {
     /// so the scores below skipped with `0 missing fixtures` on the gate's
     /// log. Seen with `HOME` pointed at an empty directory: sixteen requests
     /// missing, where the audit had counted none.
+    ///
+    /// **A declared row's take is owed, never missing** ([`owed`]): a row
+    /// with no pin whose run has no directory files no request for its take.
     pub(crate) fn paths(
         b: &Battery,
         k: usize,
@@ -2179,6 +2182,9 @@ pub(crate) mod tests {
             ),
         );
         let run = home.join(format!("ron-golden/run{}", b.run_of(k)));
+        if owed(b.scores[k].is_some(), run.is_dir()) {
+            return (rcx, None);
+        }
         let map = std::fs::read_dir(&run)
             .ok()
             .and_then(|d| {
@@ -2189,6 +2195,27 @@ pub(crate) mod tests {
             })
             .unwrap_or_else(|| run.join("map-0"));
         (rcx, crate::testenv::experiment(&map, "rontrace.log"))
+    }
+
+    /// **A take a declaration owes** (the pass of 2026-12-18, second;
+    /// DECISIONS 198 §3): a battery is declared with its mint and its
+    /// games are taken by the next landing (197 §4), so between the two a
+    /// row holds no pin and its reserved run no directory. [`paths`] asked
+    /// the fixture audit for each such take, and the drain of 2026-12-18,
+    /// second, exited 2 under `--require-fixtures` on run2582 to run2589
+    /// alone, every release test green, and was run again without the flag.
+    /// A pinned row whose run is gone is still asked, and still missing; a
+    /// run whose directory stands is asked whatever its pin.
+    pub(crate) fn owed(pinned: bool, run_stands: bool) -> bool {
+        !pinned && !run_stands
+    }
+
+    #[test]
+    fn a_declared_row_s_take_is_owed_and_a_pinned_row_s_is_asked() {
+        assert!(owed(false, false), "declared, untaken: owed");
+        assert!(!owed(true, false), "pinned and gone: a missing fixture");
+        assert!(!owed(false, true), "taken and unpinned: asked, and scored");
+        assert!(!owed(true, true));
     }
 
     /// **The held-out scores** (item 4413, `docs/RECGAME.md` §10.3): each of
@@ -21097,7 +21124,14 @@ pub(crate) mod tests {
     /// 14, 24, 142 and 159, whole to 24,000, and 19 (ended on 23759, parted
     /// on 0), 114 (parted on 23831) and 160 (parted on 0); later-age (40,
     /// 101) -> (41, 102) with row 27 (age 8, ended on 8729), whole.
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(69, 98), (41, 102)];
+    /// The pass of 2026-12-18, second, the thirty-third (item 5377's
+    /// declaration, runs 2582 to 2589): first-age (69, 98) -> (72, 102) with
+    /// rows 49 and 149, whole to 24,000, and 9 (ended on 17052), whole, and
+    /// 129 (ended on 7331, parted on 3744); later-age (41, 102) -> (44, 106)
+    /// with rows 69 (age 2) and 109 (age 8), whole to 24,000, and 89 (age 3,
+    /// ended on 10070), whole, and 29 (age 7, ended on 14871, parted on
+    /// 14237).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(72, 102), (44, 106)];
 
     #[test]
     fn as_found_reads_by_start_age() {

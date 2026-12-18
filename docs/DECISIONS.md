@@ -221,6 +221,7 @@ is append-only and amended in place, as it always was.
 - 195 amended by 196 — The pass of 2026-12-17, fifth: stopped at Fable's 99 % nine minutes in and resumed from its note on the window's reset; Neon's P27 and Astra's `codex/client-fidelity` settled on one Opus reader each, `Play:` 26 of 28; an inventory a side branch brings is re-taken at its merge, the edge band stays the original's 2 px, `Client fidelity:` is a line and no score; the seat guard counts the two parity seats and the thirty-second takes the client's second seat; rows 57 and 111's leaves off runs 2526 and 2525.
 - 196 standing — Ramon, 2026-12-18: Neon has ended and sound is the loop's (P28 item 5342); a fifth seat is the gate lane's (item 5343), its count a lane's wait a landing; the battery waits for a parity seat and is chosen by what no game has covered; the client is the finish line; the two stopped takes of run2473 deleted.
 - 197 standing — The pass of 2026-12-18: twenty landings in 6 h 10 on five seats, the four score seats 2.4 an hour against 3.3 on four; a row lane's gate runs `game_end::` and `coverage::` only where its diff can move them, the guard's debug sim library is skipped off a sim path, `tier1_skips` matches exactly, the gate lane's item is scoped, a booking gate's admission priority is not built and the slots stay Ramon's; the thirty-third opens on a start sweep to state 254 and then takes residue 9; a battery's declaration lands with its mint; a key whose press does nothing in a retail game is answered by nothing, and P21 opens on the 114 entries with no option; the client's second seat takes the pick fault of 5356a, then another slot's objects in a selection; Neon's trees reaped
+- 198 standing — The pass of 2026-12-18, second: twenty landings in 5 h 35 on five seats, the four score seats 2.7 an hour against 2.4, a lane's wait 52.8 → 40.9 minutes a landing, four of ten booking gates red; the pass takes and pins a declared battery a drain finds owed (the thirty-third, 6 of 8 whole as found, rows 129 and 29 open with their ranges taken) and an untaken declared row files no fixture request; a lane's gate keeps `coverage::` only where its branch touches what `rondata` is built from and the harness lobby's start where it moves the sim's source; the thirty-fourth is the lister's eight behind a sweep of setting values; P21's cell is held to its pin and the script editor's 40 and the three cut screens' keys leave M once a test holds them; the fifth seat stands empty with no item, Ramon's
 
 ## 1. Fidelity before divergence
 
@@ -24124,3 +24125,164 @@ row. Sections 2 and 3 rule on things the tranche's note left as his word;
 lane's gates scoped: the next tranche's landings an hour. The mechanism
 behind any of the three open rows: the pass printed each leaf and read
 no further.
+
+## 198. A declared battery's games are the pass's to take and an untaken row is owed, a lane's gate keeps coverage and the harness start by its diff, a key no game reaches leaves the count, and the fifth seat has no item (2026-12-18, second)
+
+*The pass of 2026-12-18, second, the `steer` row (401d6bb4) on Fable 5.2,
+off the tranche of 2026-12-18, second (`commander` 67937fbc, Opus 5.5,
+twenty landings), drained whole at `02fa813d9` (`gate-drain-1223b.log`).
+The record is `docs/audit/2026-12-18-fable-pass-thirty-fourth.md`. Ramon
+came onto the row at 15:47 −05:00 and asked that no commander go out
+until he had talked with the pass; the pass ran whole and held there.*
+
+**§1. The tranche, measured.**
+
+- **Twenty landings in 5 h 35 on five seats**, 09:04 to 14:39 −05:00: 3.6
+  an hour, against 3.2 the tranche before. The gate lane landed five. The
+  four seats that hold a score landed fifteen, 2.7 an hour, against 2.4
+  the tranche before and 3.3 on four seats the one before that.
+- **A lane waited 40.9 minutes a landing**, against 52.8: 25.4 a session
+  in its own gate, against 38.8. 128.81 USD at list over 21 sessions,
+  6.44 a landing (5.48). The driver's note read 39.1 over nineteen: its
+  table was drawn before item 5377 landed, and that lane waited 73.0
+  minutes in six gates of its own.
+- **Four of ten booking gates went red**, 209.9 minutes in all: row 19's
+  moved end on `game_end::`, item 5371's region flags on `start_walk`,
+  and twice the revert's own paperwork. The drain ran twice.
+- **What moved**: `Parity:` 256 → 264 of 264 whole, the thirty-second
+  closed; P21 185 → 269 of 403; `Client fidelity:` 9 → 8 divergent;
+  `Play:` 27 of 28, unmoved.
+
+**§2. The lane gate's levers after one tranche.**
+
+- **Stands: a row lane that moves a row the original closes keeps
+  `game_end::`** (item 5375). Entry 197 §2's predicate could not see a
+  sim rule that moves a game's end, and `gate-book-5360` went red on it:
+  about 21 booking-gate minutes and a second gate against about 4.5 lane
+  minutes saved. Replayed over 271 merges the clause catches 11 of the
+  12 that moved an end and puts the filter back on 44 lane gates.
+- **Ruled and built: a lane's gate runs `coverage::` only where its
+  branch touches a path `rondata` is built from** (parked 5363a). The
+  coverage pins read the dump's keys against `rondata`'s readers and the
+  sim's own fields; `rondata` is built from itself, the sim, the render
+  core and `fixed`, and never from the client. The `input` kind's brief
+  names the filter, and on nine of twelve kept client lane gates it was
+  79 to 80 % of the `rondata` library, 386 to 456 CPU-s. The gate reads
+  the branch and drops the filter from the word; a branch it cannot read
+  keeps it. The test was red with the drop disabled.
+- **Ruled and built: a lane that moves the sim's source keeps the harness
+  lobby's start.** Item 5371's setup rule flagged six water regions the
+  original leaves 0. Its row's lane was green; the booking gate went red
+  28.1 minutes on, the driver reverted a merge and a booking, and two
+  more gates went red on the revert. The test that caught it reads 0.85
+  s in the timings file. The start is state 0 of every game and the sim
+  builds it, so the two tests that hold the built start to the installed
+  one, 1.6 s together, stay on such a lane.
+- **Stands**: the drained clock yields to leases past a patience of 300
+  s (items 5368, 5374).
+- **No rule for a revert's paperwork.** The two reds behind the revert
+  cost 6.3 and 2.6 minutes, each at the guard or the merge pins.
+- **What a gate proves, for Ramon**: an input lane inside the client no
+  longer shows that every key the dump prints is read; the booking gate
+  shows it on the merged tree. A row lane that touches the sim shows two
+  tests more.
+
+**§3. A declared row's take is owed, and the pass takes it.**
+
+- Entry 197 §4 lands a battery's declaration with its mint, and its
+  games are the next landing's. Item 5377 was the tranche's twentieth
+  landing, so its eight takes stood owed across the drain. The battery's
+  path helper asked the fixture audit for each: `gate-drain-1223.log`
+  exited 2 under `--require-fixtures` on run2582 to run2589 alone, with
+  every release test green, and the drain was run again without the
+  flag, 27.9 minutes.
+- **Ruled and built**: a row with no pin whose run has no directory files
+  no request (`held_out::tests::owed`). A pinned row whose run is gone is
+  still asked and still missing.
+- **Ruled: a pass that finds a declared battery untaken takes it and
+  pins it as found.** The game lane stands idle through a pass (entry
+  160 §4). The second parity seat stood empty in the tranche with no row
+  open, and with the takes owed the next tranche would have opened with
+  one seat taking games and the other empty again.
+- **Kept as tools**, each seen red: `tools/battery_takes.sh`, the chain
+  four items had copied between gate directories, and
+  `tools/pin_found.py`, copied by three.
+
+**§4. The thirty-third as found, and the thirty-fourth.**
+
+- **6 of 8 whole as found**, 76 of 96 lines, 97 % of states: runs 2582
+  to 2589, eight games in 20 minutes on two chains, no fault and no
+  relaunch. Five of the eight the original closed before 24,000.
+- **Row 129 parts on 3,744** and row 29 on 14,237. The pass took each
+  row's ranges from its word (runs 2590, 2591) and pasted the leaf into
+  its item. Our walk ends row 129's game on 6,010 and the original's
+  runs to 7,331 (parked 5377a's question, answered by the take).
+- **The three shapes, as found**: the lister's eight parted 3 of 8, the
+  row rule's residue 9 parted 2 of 8, and the start sweep 1 of 41. By
+  start age the thirty-third reads 3 of 4 and 3 of 4.
+- **Ruled: the thirty-fourth is the lister's eight, opened by a sweep of
+  the setting values no game holds**, one lobby a value, to state 254.
+  The sweep costs 40 s a take and found the one start that places
+  nothing; the lister's battery found two settings whose start parts.
+  Its shape is Ramon's to change until its declaration's commit, and it
+  holds no seat until fewer rows stand open than parity seats.
+
+**§5. P21's cell, and the entries no game reaches.**
+
+- **The cell stood at 185 of 403 through four landings** that moved the
+  pin to 269, each journal saying the driver moves it. A test now holds
+  `docs/PLAY.md`'s cell to `play::keys::ORIGINAL_KEYS`; it was red on
+  the cell as found.
+- **Ruled: the script editor's 40 entries leave M.** They are bound in a
+  mode no call in the export sets, so `KeyMap::lookup` never finds one
+  in a game: the press goes to a mode-0 entry on the same key, to the
+  hot-key fallback, or nowhere. Entry 193's rule covers them: a key no
+  press reaches is not a key.
+- **Ruled: the three entries that open a screen v1 cuts leave M too**,
+  named in the cell as the wheel's three are, counted in neither: the
+  multiplayer stats window, the script editor and the script log
+  (CLAUDE.md, "Cut from v1"). The window takes each key and does
+  nothing, held by item 5376's test.
+- **M is 360 once item 5379's first act holds the two exclusions by a
+  test seen red.** K stays 269 until then; nothing is counted by this
+  entry.
+- **The default arm's six are acts**: the feedback sound and the panel's
+  armed option cleared. They stay in M and item 5379 builds them.
+- **Left to Ramon: the two cheat entries on the key ours gives its own
+  console.** With the cheat switch off the original does nothing there
+  and ours opens a console. They stay in M, unanswered.
+
+**§6. The fifth seat has no item.**
+
+- The gate lane built entry 197 §2's levers and their mends in five
+  landings, each diff read by one Opus 5.5 reader before its merge. A
+  lane's wait fell 52.8 → 40.9 minutes a landing.
+- The four score seats landed 2.7 an hour with the lane beside them,
+  2.4 the tranche before, 3.3 before the seat existed. A fifth lane's
+  load is one term; four red booking gates and an empty seat are others,
+  and the pass cannot separate them on two tranches.
+- **The seat is Ramon's (entry 196 §2) and it stands empty**: the pass
+  mints no gate item to fill it. Its recommendation is in the record.
+
+**§7. Smaller rulings.**
+
+- **The client's second seat takes F15**, the modifier and modal gates
+  on scrolling: item 5369 built `check_scroll`'s gate from a reading and
+  the row still reads Divergent. Its first act is the comparison (entry
+  197 §6).
+- **A Wine fault before frame 0, a third sighting** (parked 5362a,
+  run2555). The receipt refused the take and the lane retook it. Not
+  chased; none in this pass's ten takes.
+- **Act 8 was not run**: the blind list's open count stands at 29 and no
+  item books a capture against it (entry 175 §6).
+- **The thirty-third's seam walk failed inside the acts** because its
+  takes landed under it with no pin; the pass ran it again on the pins.
+  The table names one hook an open row enters and no whole row does:
+  `found_enemy_armed`, entered once by row 129, first on its first
+  parting. It is pasted into item 5381.
+
+**Not established.** Whether the two levers of §2 lower a lane's wait:
+the next tranche's count. The mechanism behind row 129's or row 29's
+leaf: the pass printed each and read no further. Whether a sweep of
+setting values finds a start fault at the rate the lobby sweep did.
+Whether the fifth seat costs the other four landings.

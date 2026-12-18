@@ -133,6 +133,35 @@ mod tests {
         );
     }
 
+    /// P21's cell: the `K of M answered` its row of the table states.
+    fn keys_cell(text: &str) -> Option<(usize, usize)> {
+        let row = text.lines().find(|l| l.starts_with("| P21 |"))?;
+        let head = row.split(" answered").next()?;
+        let mut words = head.split_whitespace().rev();
+        let m = words.next()?.parse().ok()?;
+        (words.next()? == "of").then_some(())?;
+        Some((words.next()?.parse().ok()?, m))
+    }
+
+    /// **P21's cell is the pin** (the pass of 2026-12-18, second; DECISIONS
+    /// 198 §5): `docs/PLAY.md` states the keys answered, and four landings
+    /// moved [`keys::ORIGINAL_KEYS`] from 185 to 269 with the cell left at
+    /// 185, each journal saying the driver moves it.
+    #[test]
+    fn the_play_list_s_keys_cell_is_the_pin() {
+        let text = std::fs::read_to_string(repo().join("docs/PLAY.md")).expect("docs/PLAY.md");
+        assert_eq!(
+            keys_cell(&text),
+            Some(super::keys::ORIGINAL_KEYS),
+            "docs/PLAY.md's P21 cell against play::keys::ORIGINAL_KEYS"
+        );
+        assert_eq!(
+            keys_cell("| P21 | The keys: 7 of 9 answered (`t`); more | O | open | |"),
+            Some((7, 9))
+        );
+        assert_eq!(keys_cell("| P21 | The keys answered | O | open | |"), None);
+    }
+
     /// The reader refuses what the rule refuses: a held row with no test, an
     /// open row with one, a state that is neither, and a renumbered table.
     #[test]

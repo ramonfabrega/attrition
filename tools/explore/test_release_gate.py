@@ -1837,6 +1837,26 @@ garbage
                 self.assertEqual(policy['lane']['tests'], WORD)
         self.assertEqual(gate.sim_source_moved(None), [])
 
+    def test_a_lane_that_moves_the_sim_s_source_keeps_the_harness_lobby_s_start(self):
+        # DECISIONS 198 §2. Item 5371's setup rule flagged six water regions
+        # the original leaves 0; its row's lane was green, and the booking
+        # gate went red 28 minutes on, on a test that runs 0.85 s. The start
+        # is state 0 of every game and the sim builds it, so a lane whose
+        # branch moves the sim's source keeps the harness lobby's two.
+        start = ('diff::start_walk::the_harness_lobby_s_start_is_the_installed_one_wide',
+                 'diff::start_walk::the_harness_lobby_s_map_tallies_are_the_installed_start_s')
+        walk = 'diff::start_walk::the_lobby_walked_from_the_built_start'
+        def skipped(touched):
+            command, policy = self.release_command(touched=touched, lane=True, tests=WORD, no_widen=True)
+            return [command[i+1] for i, a in enumerate(command) if a == '--skip']
+        skips = skipped(['crates/sim/src/ai/ai_census.rs'])
+        for name in start:
+            self.assertNotIn(name, skips)
+        self.assertIn(walk, skips)
+        skips = skipped(['crates/client/src/input.rs', 'crates/sim/src/ai/ai_census/tests.rs'])
+        for name in start:
+            self.assertIn(name, skips)
+
     def test_a_gate_removes_the_report_directories_past_their_keep(self):
         # Loop 4156, and lore's canon audit of 2026-11-13: every gate made
         # an `attrition-gate-*` directory under the temp dir and nothing
@@ -3725,6 +3745,59 @@ class GameEndOnALane(unittest.TestCase):
         self.assertNotIn(name, skipped)
         self.assertIsNone(policy['lane']['game_end'])
         self.assertNotIn('Lane game end:', out)
+
+    COVERAGE = 'diff::coverage::every_key_the_dump_prints_is_read_or_pinned'
+
+    def coverage_lane(self, touched, tests):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp); (path/'Data').mkdir(); (path/'Data/rules.xml').touch()
+            calls = []
+            def run(command, **kwargs):
+                write_check_log(gate, command, kwargs)
+                calls.append(command)
+                if '--release' in command:
+                    release_ran(kwargs, log=f'test {self.COVERAGE} ... ok\n' + GREEN_LOG)
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), \
+                    patch.object(gate, 'branch_paths', return_value=touched), \
+                    patch.object(gate, 'row_only_edits', return_value=set()), \
+                    patch.object(gate, 'game_end_moves', return_value=[]):
+                gate.gate(path, report_dir=path/'report', run=run, test_threads=4, git=UNMOVED, lane=True,
+                          tests=list(tests), no_widen=True, isolated=False, whole_lock=path/'whole-lane.lock')
+            policy = json.loads((path/'report/gate-policy.json').read_text())
+        return skips_of(release_of(calls)), policy, out.getvalue()
+
+    def test_a_lane_keeps_coverage_only_where_its_branch_can_move_it(self):
+        # DECISIONS 198 §2 (parked 5363a): `coverage::` reads the dump's keys
+        # against `rondata`'s readers and the sim's own fields. A branch that
+        # touches nothing `rondata` is built from cannot move it.
+        word = (*WORD, 'coverage::')
+        self.assertEqual(gate.coverage_moves(['crates/client/src/input.rs', 'docs/CLIENT_INPUT.md']), [])
+        self.assertEqual(gate.coverage_moves(['crates/client/src/input.rs', 'crates/rondata/src/recgame.rs']),
+                         ['crates/rondata/src/recgame.rs'])
+        for path in ('crates/sim/src/unit.rs', 'crates/render/src/bh3.rs', 'crates/fixed/src/lib.rs', 'Cargo.lock',
+                     'Cargo.toml'):
+            self.assertEqual(gate.coverage_moves(['crates/client/src/main.rs', path]), [path])
+        self.assertEqual(gate.coverage_moves(None), [gate.UNREAD_BRANCH])
+        skipped, policy, out = self.coverage_lane(['crates/client/src/input.rs'], word)
+        self.assertIn(self.COVERAGE, skipped)
+        self.assertNotIn('coverage::', policy['lane']['tests'])
+        self.assertEqual(policy['lane']['coverage'], [])
+        self.assertIn('Lane coverage: coverage:: left to the booking gate', out)
+        skipped, policy, out = self.coverage_lane(['crates/client/src/input.rs', 'crates/rondata/src/recgame.rs'], word)
+        self.assertNotIn(self.COVERAGE, skipped)
+        self.assertIn('coverage::', policy['lane']['tests'])
+        self.assertEqual(policy['lane']['coverage'], ['crates/rondata/src/recgame.rs'])
+        self.assertIn('Lane coverage: coverage:: kept — the branch can move its pins '
+                      '(crates/rondata/src/recgame.rs; DECISIONS 198 §2)', out)
+        # A branch that cannot be read keeps it, and a word that names no
+        # `coverage::` is not asked.
+        skipped, policy, out = self.coverage_lane(None, word)
+        self.assertNotIn(self.COVERAGE, skipped)
+        self.assertIn('kept — the branch cannot be read', out)
+        skipped, policy, out = self.coverage_lane(['crates/client/src/input.rs'], WORD)
+        self.assertIsNone(policy['lane']['coverage'])
+        self.assertNotIn('Lane coverage:', out)
 
     def test_every_booking_gate_runs_game_end_and_coverage(self):
         # Item 5363's first act: what a lane leaves is caught at the booking

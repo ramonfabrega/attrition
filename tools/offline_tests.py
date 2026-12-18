@@ -114,6 +114,7 @@ SUITES = (
     'test_takes_agree',  # the pass of 2026-12-11: the original's own takes of one game file compared (DECISIONS 183 §2)
     'test_archive_reap',  # DECISIONS 187 §2: a dead ranges record is deleted on a whole gate's proof, on nobody's word
     'test_runs_section',  # the pass of 2026-12-17, third: a take's ledger section from its receipt, every run one call (DECISIONS 192 §4)
+    'test_pin_found',  # the pass of 2026-12-18, second: a declared battery's rows pinned as found from the score test's print (DECISIONS 198 §4)
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger

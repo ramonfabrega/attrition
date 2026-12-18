@@ -24170,3 +24170,39 @@ selecting something that is not yours, was in none of them. The lane
 that did move a row, the double click, went and ran the host's rule
 under an emulator. The pass wrote that down as a rule.
 Record: `docs/audit/2026-12-18-fable-pass-thirty-third.md`; entry 197.
+
+## 2026-12-18, second — the pass: the games a declaration left owed (Fable 5.2, steering)
+
+The tranche ended on its twentieth landing, and the twentieth was the
+declaration of the thirty-third battery. A declaration lands with its
+files now, a rule one pass old, and its games belong to the landing
+after it. So the drain met eight runs that had been reserved and never
+taken. The whole gate asked the fixture audit for each, exited 2 with
+every test green, and was run again without the flag.
+
+The pass took the eight itself, which was item 5380: two chains, twenty
+minutes, while the first acts ran beside them. Six came whole. Row 129
+parts on 3,744, one of the human's units holding a different order from
+the original's. Row 29 parts on 14,237 on one group that holds a member
+more in the original. Each has its ranges on disk and its leaf in its
+item, so both parity seats open on a row where one would have opened on
+a wait.
+
+Two things had been copied between gate directories often enough to be
+tools: the chain that takes a battery, and the script that pins its rows
+as found. Both are in `tools/` now. A row that is declared and not yet
+taken no longer reads as a missing fixture.
+
+The gate lane's levers got their first tranche. A lane's wait fell from
+52.8 minutes a landing to 40.9. Four of ten booking gates went red, and
+two of the four were things a lane's gate had been told to leave. One
+was mended inside the tranche. The other was a start rule that flagged
+six regions the original leaves alone; the test that caught it takes
+under a second, and a lane that touches the sim keeps it from here.
+
+The keys' cell in the play list had stood at 185 through four landings
+that took the pin to 269. A test holds the two together now.
+
+Ramon came onto the row while the takes ran and asked that no commander
+go out until he had talked with the pass.
+Record: `docs/audit/2026-12-18-fable-pass-thirty-fourth.md`; entry 198.

@@ -785,6 +785,13 @@ SIM_BUILD_INPUTS = (SIM_CRATE, 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'
 # gate red on 47 of the others (gate-4253: a closing frame's, a contact
 # window's). The kept set is the suffix: 613 tests, 1,363 s one at a time.
 SIM_WIDENINGS = ('_widened_whole', '_walked_whole')
+# **And the harness lobby's start** (DECISIONS 198 §2): the start is state 0
+# of every game and the sim builds it. Item 5371's setup rule flagged six
+# water regions the original leaves 0; its row's lane gate was green and the
+# booking gate went red 28.1 minutes on, on a test the timings file reads at
+# 0.85 s, with a revert and two more red gates behind it. The two tests that
+# hold the built start to the installed one run 1.6 s together.
+SIM_START = ('start_walk::the_harness_lobby_s_',)
 SIM_SOURCE = 'crates/sim/src/'
 
 
@@ -914,6 +921,44 @@ def game_end_line(ends):
     return (f"Lane game end: {GAME_END_FILTER} left to the booking gate — the branch takes no row whole, "
             "ends no game otherwise, moves no row the original closes and leaves game_end.rs "
             "(DECISIONS 197 §2, item 5375)")
+
+
+# **A lane's gate runs `coverage::` only where its branch can move it**
+# (DECISIONS 198 §2; parked 5363a). The two coverage pins read the dump's
+# keys against `rondata`'s readers and the sim's own fields, and `rondata`
+# is built from itself, the sim, the render core and `fixed`: it never
+# depends on the client. An `input` lane's brief names the filter
+# (`brief.ALWAYS_TESTS`), and on the twelve kept client lane gates item 5363
+# read it was 386 to 456 CPU-s, 79 to 80 % of the `rondata` library on nine
+# of them. A lane whose word names the filter keeps it where its branch
+# touches a path `rondata` is built from, or cannot be read; elsewhere the
+# booking gate runs it on the merged tree, as it runs it for a row's lane
+# (DECISIONS 197 §2).
+COVERAGE_FILTER = 'coverage::'
+COVERAGE_BUILD_INPUTS = ('crates/rondata/', 'crates/sim/', 'crates/render/', 'crates/fixed/', 'Cargo.toml',
+                         'Cargo.lock', 'rust-toolchain.toml', '.cargo/')
+
+
+def coverage_moves(touched):
+    """The paths of a branch (`touched`, from `branch_paths`) that can move
+    `diff::coverage`'s pins: any path `rondata` is built from. A branch
+    that cannot be read (`touched` None) is named by `UNREAD_BRANCH`, kept."""
+    if touched is None:
+        return [UNREAD_BRANCH]
+    return sorted(p for p in touched if p.startswith(COVERAGE_BUILD_INPUTS))
+
+
+def coverage_line(moves):
+    """The receipt's line for a lane whose word names `coverage::`."""
+    if moves == [UNREAD_BRANCH]:
+        return (f"Lane coverage: {COVERAGE_FILTER} kept — the branch cannot be read ({UNREAD_BRANCH}; "
+                "DECISIONS 198 §2)")
+    if moves:
+        shown = ', '.join(moves[:3]) + (f' and {len(moves) - 3} more' if len(moves) > 3 else '')
+        return (f"Lane coverage: {COVERAGE_FILTER} kept — the branch can move its pins "
+                f"({shown}; DECISIONS 198 §2)")
+    return (f"Lane coverage: {COVERAGE_FILTER} left to the booking gate — the branch touches no path "
+            "rondata is built from (DECISIONS 198 §2)")
 
 
 def sim_source_moved(touched):
@@ -1621,7 +1666,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                              f"{', '.join(blocking)}: refused before the offline step, nothing ran; "
                              "take `ccc update <your ref>` and gate again (Loop 3341, item 3366)")
     skips, widened, touched, paperwork, row_only, sim_source = [], [], None, [], [], []
-    game_end = None
+    game_end = coverage = None
     # The budget the release step used: None where it skipped nothing
     # (`--whole`, a widened lane or scope, the whole booking gate).
     budget, kept = None, PAPERWORK_GUARDS
@@ -1636,6 +1681,11 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             if game_end:
                 tests.append(GAME_END_FILTER)
             print(game_end_line(game_end), flush=True)
+        if lane and not whole and COVERAGE_FILTER in tests:
+            coverage = coverage_moves(touched)
+            if not coverage:
+                tests.remove(COVERAGE_FILTER)
+            print(coverage_line(coverage), flush=True)
         # DECISIONS 83 (the forty-fourth steer): every lane of one tranche
         # touched a sim path and every lane gate ran the whole timed suite
         # at four threads (6–26 minutes, median 18.9) while fifteen of the
@@ -1650,7 +1700,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             budget, kept = ((LANE_OWN_BUDGET_SECONDS, LANE_KEPT) if lane
                             else (LANE_BUDGET_SECONDS, PAPERWORK_GUARDS))
             timings = TIMINGS.read_text()
-            skips = lane_skips(timings, tests + (list(SIM_WIDENINGS) if sim_source else []), budget, kept)
+            skips = lane_skips(timings, tests + (list(SIM_WIDENINGS + SIM_START) if sim_source else []), budget, kept)
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
@@ -1735,7 +1785,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
                           'budget_seconds': budget, 'skipped': len(skips),
                           'paperwork_kept': len(paperwork), 'base': base, 'widened': widened,
                           'row_only': row_only, 'dropped': dropped, 'sim_source': sim_source,
-                          'game_end': game_end,
+                          'game_end': game_end, 'coverage': coverage,
                           'sim_debug': 'left to the booking gate' if sim_left else 'run',
                           'base_overlap': base_overlap,
                           'sim_crate': 'left to the booking gate' if sim_left else 'run',
@@ -1828,7 +1878,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
               f"booking gate by the brief's --no-widen, though the branch touches {len(widened)} path(s) "
               f"that can move a pin ({widened[0]}{', …' if len(widened) > 1 else ''}); the booking gate "
               "holds the pins (DECISIONS 83)"
-              + (f"; the widenings kept ({', '.join(SIM_WIDENINGS)}): the branch moves the sim's source "
+              + (f"; the widenings and the harness lobby's start kept ({', '.join(SIM_WIDENINGS + SIM_START)}): the branch moves the sim's source "
                  f"({sim_source[0]}{', …' if len(sim_source) > 1 else ''}; the pass of 2026-11-14)"
                  if sim_source else '')
               + kept_line(paperwork, kept) + client_clause, flush=True)

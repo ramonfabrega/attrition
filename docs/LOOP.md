@@ -733,14 +733,17 @@ a packet, a decision function's candidates on the packets, a measure of
 our own walk. A row takes a freed seat ahead of an instrument's next
 item, but for a leaf the instrument named with both sides' values.
 
-**A lane's gate runs the tests its diff can move** (DECISIONS 197 §2: a
-lane waited 52.8 of 64.9 minutes a landing, 38.8 in its own gate, and a
-gate beside two others ran two and a half times as long as one alone).
-A row's lane runs `game_end::` where its branch takes a row whole or
-edits `game_end.rs`, and `coverage::` where it reads a new key; a lane
-whose diff touches no path under `crates/sim` skips the guard step's
-debug sim library; an item whose diff touches no crate is marked scoped,
-the gate lane's own among them. The booking gate runs what a lane left.
+**A lane's gate runs the tests its diff can move** (DECISIONS 197 §2,
+198 §2: a lane's wait fell 52.8 → 40.9 minutes a landing). The gate reads
+the branch, never the brief: `game_end::` where it takes a row whole,
+edits `game_end.rs` or moves a row the original closes; `coverage::`
+where it touches a path `rondata` is built from; the widenings and the
+harness lobby's start where it moves the sim's source; the guard's debug
+sim library where it touches `crates/sim`. An item whose diff touches no
+crate is marked scoped. The booking gate runs what a lane left.
+**A declared battery's games are taken and pinned by the pass that finds
+them owed** (198 §3: `tools/battery_takes.sh`, `tools/pin_found.py`), and
+an untaken declared row files no fixture request.
 **A battery's declaration lands with its mint** (197 §4): the landing
 that declares pins the wars, the files reach the shared archive in the
 step that pushes the pin, and a declared battery whose wars read `None`

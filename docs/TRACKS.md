@@ -74,19 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-16, are in their records under `docs/audit/` and in entries 152 to 189.
-
-**At the pass of 2026-12-17** (entry 190): **checksum** — parity 238 of 240, held out 230 of 232: eight landings took the
-twenty-ninth from 5 to 6 of 8 (row 61 whole in two; rows 101 and 21 moved 6,956 and 1,953 states) and declared the thirtieth,
-5 of 8 whole as found (items 5288 to 5298); the pass took the five open rows' ranges (runs 2502 to 2506) and read the leaves
-against each other: rows 31 and 21 are one field, a computer's `make_list`, row 101 two bits of one building's
-`build_masks`, row 131 a leader's flag beside 500 of another's stores, row 111 a blow a tick sooner in theirs; the
-thirty-first waits behind them; **play** — 18 of 26: the tranche held P2 to P6 and P8 to P19 and answered 16 of the
-original's 416 keys; the second seat takes the help text and the cursor, and saving and diplomacy in the window have no
-seat; **renderer** — no seat; seven stills drawn and two read; **the loop** — Astra's tracer branch settled on a take
-against a take (15,663,920 ranges equal) and Neon's lab on a reader with three mends; Neon's tier-1 table is not ratified,
-its summary in no file; a lane waited 73.8 of 86.9 minutes a landing and a booking gate took 23 to 26 minutes beside four
-lanes against 13.8 alone; a mutant killed in the budget's queue has no verdict.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-17's first, are in their records under `docs/audit/` and in entries 152 to 190.
 
 **At the pass of 2026-12-17, second** (entry 191): **checksum** — parity 246 of 248, held out 238 of 240: seven landings closed
 the twenty-ninth 8 of 8 (row 101 a building's under-attack marks, row 21 the warship arm's sea average) and took the thirtieth,
@@ -151,6 +139,20 @@ fifteen, 2.4 an hour against 3.3 on four seats; a lane waited 52.8 of 64.9 minut
 gate lane's own whole gates were a term of it; a row lane's gate now runs `game_end::` and `coverage::` only where its diff
 can move them, the gate lane is scoped, a booking gate gets no priority because it blocks no refill, and the slots stay
 Ramon's; a battery's declaration lands with its mint after a mint turned the trunk red.
+
+**At the pass of 2026-12-18, second** (entry 198): **checksum** — parity 264 of 264, held out 256 of 256: twenty landings
+closed the thirty-second (row 160 a revealed map that runs no resync, row 114 a raider's weight read off the unit's own
+mask, row 19 the seats' empire slots by active rank and a setup flag on the land regions alone), swept the 41 lobbies no
+battery held at the Huge size, 40 whole to state 254, and declared the thirty-third; the pass took its eight games, 6 of 8
+whole as found, and each open row's ranges (runs 2582 to 2591): row 129 is one unit's order on 3,744, row 29 one group
+that holds a member more in the original on 14,237; the thirty-fourth is the lister's eight behind a sweep of setting
+values; **play** — 27 of 28: the keys 269 of 403, the cell now held to its pin, and 43 entries no game of v1 reaches
+leave the count once a test holds them; F10 Provisional on the original's handler run on a packet, 8 rows divergent; the
+second seat takes F15; **renderer** — no seat; seven stills, each the pass before's to the byte; **the loop** — a lane
+waited 40.9 minutes a landing against 52.8 with the gate lane's levers built, the four score seats landed 2.7 an hour
+against 2.4, and four of ten booking gates went red; a lane's gate now keeps `coverage::` and the harness lobby's start
+by its diff; a declared battery a drain finds owed is taken and pinned by the pass, after the drain ran twice on eight
+runs reserved and not taken; the fifth seat stands empty with no item.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

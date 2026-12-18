@@ -248,8 +248,15 @@
 /// (run2528), whole now, is over in ours on its tick, 23760, as the
 /// original closes it on 23759, the human defeated: `ENDS` (0, 0, -1, -1)
 /// -> (0, 1, -1, 0).
+/// The pass of 2026-12-18, second, the thirty-third as found (runs 2582 to
+/// 2589; DECISIONS 198 §4): (128, 128) -> (130, 132). The original closes
+/// four of the eight. Rows 9 (run2582, 17052) and 89 (run2586, 10070),
+/// whole, are over in ours on their ticks, the human defeated. Row 29
+/// (run2583), parted on 14237, is not over in ours by the original's close
+/// on 14871. Row 129 (run2588), parted on 3744, is over in ours on 6010
+/// against the original's 7331.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (128, 128);
+pub(crate) const GAME_END: (usize, usize) = (130, 132);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -393,6 +400,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2515, 0, 1, -1, 0),
     (2528, 0, 1, -1, 0),
     (2530, 0, 1, -1, 0),
+    (2582, 0, 1, -1, 0),
+    (2583, 0, 0, -1, -1),
+    (2586, 0, 1, -1, 0),
+    (2588, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
