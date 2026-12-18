@@ -6548,7 +6548,7 @@ Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selecti
   name the lister prints.
 - **One reading**: `exec_keymap`'s hand-off through `get_key_type`, the shared queue-up arm, and the train branch.
   The tree functions `trained_as` calls are the sim's, and the sim's diffs hold them.
-- **Not established**: the research branches and the build branch (58.2). Whether `n` 5 is reached from a key at
+- **Not established**: ~~the research branches~~ (built, §61) and the build branch (58.2). Whether `n` 5 is reached from a key at
   all. A train key on a selection that holds two buildings of one key's types is ours' first row in enum order,
   which is the reading of `lookup` and is not driven.
 - **Not played**: no capture presses a train key.
@@ -6646,12 +6646,101 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 61. Reserved for the next item on the client track
+## 61. The research keys: `get_key_type`'s two research branches (item 5347, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The 40 `OPTION_RESEARCH` entries of the default map are built and wired through the window's key path.
+**P21 moves 104 → 144 of 403** (`ORIGINAL_KEYS` re-pinned); the lister's groups are −1 114, build 15, spell 13,
+build military 11, stance 6, with 259 in all (`UNANSWERED`). **`crates/sim` is not touched.**
+
+### 61.1 The vslots, named by the type record
+
+`LeaderData::get_key_type@006d6ac0` calls its predicates through vslots. The PDB's `TypeData` field list
+(`LF_ONEMETHOD`, `vftable offset`) names them: 40 `is_tech_type`, 44 (`+0x2c`) `is_gov_type`, 52 (`+0x34`)
+`is_age_type`, 56 (`+0x38`) `is_epoch_type`, 64 (`+0x40`) `is_plain_tech_type`, 96 (`+0x60`) `is`.
+`TechTypeData` and `TechType` override none of the five; `ObjectTypeData` overrides `is` (offset −1, an
+override), `ObjectTypeData::is@0065f7d0`, which the sim's `TechTree::is` twins. Each predicate is a `TypeIndex`
+range: an age `0x220..=0x226`, an epoch `0x227..=0x242`, a government `0x26f..=0x274`, a plain tech a tech that is
+neither. `vtables.txt` prints the same slots on `TypeData::vftable@00b43e48`; it has no vtable for a unit type,
+so the type record settles `+0x60`.
+
+### 61.2 The branches, read
+
+The listing settles the two registers the decompile garbles (`6d6c6c..6d6c9c`) and the two enum constants it
+uses as numbers (`NUM_ITEMTYPES` 1, `WEALTH` 2, from `enums/TypeIndex.txt`). With option 48:
+
+- **A unit type**: the first of `MiscAccess::options` (`0xc06204`, stride `0x14`, option at `+0`, type at `+4`)
+  with option 48 whose type is a unit type and `unittypes[type]->is(param, 0)`; else −1.
+  `GroupOut::issue_queue_up@00708c90` returns on `TYPE_NONE` and issues nothing.
+- **An age**: `min(0x220 + ages, 0x226)`, `ages` the leader's (`+0xdc`, xored with `0x62766`).
+- **An epoch**: `cat` is the tech's `+0x14`, `level` the leader's `epoch[cat]` (`+0xe8 + 4·cat`, xored with
+  `0x63187`). While `level < 7` the answer is `get_epoch_base@006d6ff0(cat) + level`: military (0) `0x23c`,
+  civic (1) `0x235`, commerce (2) `0x22e`, science (3) `0x227`. Otherwise it is `0x243 + cat`, the line's final.
+- **A government**: the param when `type_avail(t, 1)` and not `has_tech`, else `t + 2` on the same test, else
+  `t + 4`.
+- **Any other tech**: of `t .. t + 7`, the first below `0x275` that is a plain tech the leader does not have and
+  either is `t` or has `t` in its prerequisite closure (`TechType::is_ultimate_preq@0066c410(techtypes[t], x)`,
+  the sim's `is_ultimate_preq(t, x)`); else `t`.
+
+### 61.3 What is built
+
+- **`input::TYPED_RESEARCHES`**: the 40 rows `(key, ctrl, building type, param)`, in enum order. Their entries
+  are `input::TYPED_RESEARCH_ENTRIES`, and the keys test checks each row's key, type, option and param against
+  the install. The train entries moved beside them (`TRAIN_ENTRIES`, `TYPED_TRAIN_ENTRIES`, which `play::keys`
+  re-exports) because the window walks all three by entry.
+- **The walk, `input::typed_rows`**: every typed row merged in enum order. A key on a building selection takes
+  the first row on the whole key, ctrl included, whose type the selection holds. Alt matches no typed row. So
+  ctrl G at a Barracks is entry 284's upgrade and never 283's Slingers, which it trained before this item. At a
+  University and a Barracks together, A is 281's research; at a Granary and a Barracks, 287's train.
+- **`input::key_type`**: the client's twin of `get_key_type` for options 47 and 48. Under 47 a unit type goes to
+  `trained_as` (§58). Under 48 a unit type takes the panel walk over `Input::panel`'s buttons, and a tech goes to
+  `input::researched_as`, the four arms of 61.2. An answer below 0 mints nothing. A tech's tree id is the first
+  tech's id plus `ti − 0x220`, the client's `tree_id` and the harness's `group_queue_up` map.
+- **`main.rs`**: with ctrl held, a character key goes out as winit's `key_without_modifiers`, so ctrl G is `g`
+  and not a control character.
+
+### 61.4 The tests, and their red
+
+- `input::tests::the_original_s_research_keys_are_typed` (the lobby's building record, no sim): Q at a Library
+  queues 544 (red first: `left: None`). Each tech row queues its param at its building. Each unit row answers
+  nothing, because the static panel offers no research. Ctrl G at a Barracks answers nothing, and plain G there
+  is still 82. Ctrl Q at a Library answers nothing, and plain Q at a Granary is entry 193's `Buildmask`. The
+  enum order holds across tables.
+- `input::tests::a_research_key_queues_get_key_type_s_answer` (the script's lobby, the sim in the view, the
+  install's roster):
+  - At the start: Q 0x220, E 0x235, T 0x227, Granary A 612, ctrl G 83 and ctrl H 133 (the panel's greyed research
+    of each line's next), Senate A 627 and B 628.
+  - With `ages` 3, civic level 2 and Agriculture had: Q 0x223, E 0x237, T 0x227, Granary A 613.
+  - With `ages` 9 and civic level 7: Q 0x226, E 0x244.
+  - With every tech below `0x26f` had: Senate A 623, B 624, Granary A 612. With Empire had as well: A 625, B 626.
+- The keys test counts the 40: `keys: 144 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | the research rows not walked (`take(0)`) | Q at a Library: `left: None`, `right: Some(QueueUp { unit: 544, num: 1 })`; the lobby test at its first Q, `left: None` |
+| 2 | `typed_rows` not sorted by entry | University and Barracks, A: `left: Some(QueueUp { unit: 170, .. })`, `right: … 615` |
+| 3 | ctrl not matched | ctrl G at a Barracks: `left: Some(QueueUp { unit: 82, .. })`; the lobby test `left: Some(82)`, `right: Some(83)` |
+| 4 | the civic base as commerce's (`0x22e`) | `City-State`: `left: Some(558)`, `right: Some(565)` |
+| 5 | the government's step 1, not `WEALTH` 2 | `Monarchy`: `left: Some(627)`, `right: Some(625)` |
+| 6 | the panel walk by equality, not `is` | `the Slingers' next`: `left: None`, `right: Some(83)` |
+
+### 61.5 Ours, not the original's
+
+- The panel the `_UPGRADE` walk reads is `Input::panel`'s: the first of the slot's own buildings in the selection,
+  with its buttons sorted by type. The original's `MiscAccess::options` is in its add order. The unit loop adds
+  in `TypeIndex` order, so the unit buttons the walk reads stand in the same order.
+- Alt with a typed key answers nothing. The original's whole-key match agrees (`0x40000` is on no typed entry),
+  but no capture presses one.
+
+### 61.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 40 entries' keys, types, options and params (the keys test), and the
+  vslot names (the PDB's type record).
+- **One reading**: the four tech arms and the panel walk (61.2), with the listing for the epoch arm's registers.
+  The sim's `has_tech`, `type_avail`, `is` and `is_ultimate_preq` are the twins the sim's diffs hold.
+- **Not established**: `issue_queue_up`'s own refusals, `can_pay_cost` (`+0x84`) and `researching`, are not
+  modelled on the client for any key (parked 5347a). The building arm of `get_key_type` (`current_upgrade` of a
+  building type) is not built; only `OPTION_BUILD`'s entries reach it.
+- **Not played**: no capture presses a research key.
 
 ## 62. Reserved for the next item on the client track
 

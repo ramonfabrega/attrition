@@ -1801,13 +1801,12 @@ fn a_dead_listed_address_is_cited_only_where_pinned() {
 /// names and `bonuses` builds for the window's recording (`docs/RECGAME.md`
 /// §16.2), equal on every finished recording on disk.
 const UNBUILT: &[(&str, usize)] = &[
-    ("AI.md", 13),
+    ("AI.md", 12),
     ("ANIM.md", 2),
     ("ARMY.md", 5),
     ("ATTRITION.md", 1),
     ("CITIES.md", 3),
     ("COMBAT.md", 1),
-    ("COSTS.md", 1),
     ("ECONOMY.md", 10),
     // Item 4594 banked one (GOLDEN 4 -> 3): `0x1e00`, `Build::process`'s
     // repair recruit's reach, is `cities::site_recruit::CITY_REPAIR_RANGE`.
@@ -1820,13 +1819,13 @@ const UNBUILT: &[(&str, usize)] = &[
     // `leaders::rates::BATTLE_SENTINEL` (`0xfc18`). Item 5313 banked one
     // (10 -> 9): `+0x6c18`, the leader's `tech` bits, which
     // `Sim::university_cycle_weight` reads for `count_queue`'s mode 2.
-    ("LEADERS.md", 9),
+    ("LEADERS.md", 8),
     ("MERCHANT.md", 2),
     ("ORDERS.md", 5),
-    ("PRODUCTION.md", 4),
+    ("PRODUCTION.md", 2),
     ("ROADS.md", 1),
     ("SCOUT.md", 1),
-    ("TECH.md", 6),
+    ("TECH.md", 3),
     ("TRANSPORT.md", 3),
 ];
 
