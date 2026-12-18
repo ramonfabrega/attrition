@@ -1640,6 +1640,11 @@ impl Sim {
         army: bool,
         worker: bool,
     ) -> i32 {
+        let probe = std::env::var("RON_PROBE_5339").is_ok()
+            && (20378..=20384).contains(&self.frame)
+            && i32::from(self.units[u].owner) == 6;
+        let flip = probe && std::env::var("RON_PROBE_5339_FLIP").is_ok_and(|v| v == self.units[u].index.to_string());
+        let army = if flip { !army } else { army };
         let modes = Modes {
             scouting,
             army,
@@ -1647,7 +1652,17 @@ impl Sim {
             no_danger: self.no_danger_mode(u),
             ..Modes::default()
         };
-        self.astar_path(u, &modes, STEP_WORLD, 0, false)
+        if probe {
+            eprintln!(
+                "P5339 f{} 6/{} pos {:?} modes scouting {} army {} worker {} no_danger {} flip {} in {:?}",
+                self.frame, self.units[u].index, self.units[u].pos, scouting, army, worker, modes.no_danger, flip, self.units[u].path
+            );
+        }
+        let r = self.astar_path(u, &modes, STEP_WORLD, 0, false);
+        if probe {
+            eprintln!("P5339 f{} 6/{} r {} out {:?}", self.frame, self.units[u].index, r, self.units[u].path);
+        }
+        r
     }
 
     /// `find_tpath`'s search: `astar_path` on the tile grid, then
