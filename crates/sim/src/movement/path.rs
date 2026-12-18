@@ -1662,6 +1662,9 @@ impl Sim {
                 }
             }
             eprintln!("P5339 cells {:?}", v);
+            if self.units[u].index == 89 {
+                eprintln!("P5339 bt {}", std::backtrace::Backtrace::force_capture());
+            }
             eprintln!(
                 "P5339 f{} 6/{} pos {:?} modes scouting {} army {} worker {} no_danger {} flip {} in {:?}",
                 self.frame, self.units[u].index, self.units[u].pos, scouting, army, worker, modes.no_danger, flip, self.units[u].path
