@@ -24047,7 +24047,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// found by item 5288. The thirty-first joined when item 5334 made row 157
 /// whole (the census's step 10 admits by the open bit, so who 2's boat
 /// `2/98`, open past its hits, is its 81st unit and second fisherman on
-/// 23,751), all eight pinned as found by item 5300.
+/// 23,751), all eight pinned as found by item 5300. The thirty-second
+/// joined when item 5359 made row 114 whole (a raider's peasant weight
+/// reads the unit's own `0x40000`, so who 5's Hoplites `5/61`, the bit
+/// clear, re-search onto the Citizen `1/195` beside them on 23,831), all
+/// eight pinned as found by item 5355.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24080,6 +24084,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_twenty_ninth::TWENTY_NINTH,
     &super::held_thirtieth::THIRTIETH,
     &super::held_thirty_first::THIRTY_FIRST,
+    &super::held_thirty_second::THIRTY_SECOND,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
