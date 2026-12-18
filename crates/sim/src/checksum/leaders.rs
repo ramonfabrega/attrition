@@ -887,24 +887,140 @@ impl TypeIndexBases {
     }
 }
 
+/// Whether two names are the same, at compile time.
+const fn same(a: &str, b: &str) -> bool {
+    let (a, b) = (a.as_bytes(), b.as_bytes());
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut j = 0;
+    while j < a.len() && a[j] == b[j] {
+        j += 1;
+    }
+    j == a.len()
+}
+
 /// The index in [`LEADER_FIELDS`] of the field named `name`, or
 /// `usize::MAX` for a name the table lacks (an arm that never runs).
 const fn field_index(name: &str) -> usize {
     let mut i = 0;
     while i < LEADER_FIELDS.len() {
-        let (a, b) = (LEADER_FIELDS[i].0.as_bytes(), name.as_bytes());
-        if a.len() == b.len() {
-            let mut j = 0;
-            while j < a.len() && a[j] == b[j] {
-                j += 1;
-            }
-            if j == a.len() {
-                return i;
-            }
+        if same(LEADER_FIELDS[i].0, name) {
+            return i;
         }
         i += 1;
     }
     usize::MAX
+}
+
+/// Whether `list` holds `name`, at compile time.
+const fn listed(name: &str, list: &[&str]) -> bool {
+    let mut i = 0;
+    while i < list.len() {
+        if same(list[i], name) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// The leaf lists [`Sim::walk_leader_long`]'s guard arms ask, one bit each.
+mod guard {
+    pub(super) const TALLY: u16 = 1 << 0;
+    pub(super) const TALLY_OFF: u16 = 1 << 1;
+    pub(super) const ENDGAME: u16 = 1 << 2;
+    pub(super) const DECLARE: u16 = 1 << 3;
+    pub(super) const TRIBUTE: u16 = 1 << 4;
+    pub(super) const TAUNT: u16 = 1 << 5;
+    pub(super) const STEP_VI: u16 = 1 << 6;
+    pub(super) const SCORE: u16 = 1 << 7;
+    pub(super) const FINISHED: u16 = 1 << 8;
+    pub(super) const RATE: u16 = 1 << 9;
+}
+
+/// **Per leaf of [`LEADER_FIELDS`], the guard lists that hold its name**
+/// ([`guard`]'s bits), found at compile time. The walk's guard arms asked
+/// `LIST.contains(&name)` of every leaf that reached them, a string
+/// comparison an entry; they now test the leaf's bit.
+const GUARDS: [u16; LEADER_FIELDS.len()] = {
+    let mut out = [0u16; LEADER_FIELDS.len()];
+    let mut k = 0;
+    while k < LEADER_FIELDS.len() {
+        let n = LEADER_FIELDS[k].0;
+        let mut b = 0;
+        if listed(n, &crate::leaders::tallies::LEAVES) {
+            b |= guard::TALLY;
+        }
+        if listed(n, &crate::leaders::tallies::OFF_THE_LINE) {
+            b |= guard::TALLY_OFF;
+        }
+        if listed(n, &crate::leaders::endgame::ENDGAME_LEAVES) {
+            b |= guard::ENDGAME;
+        }
+        if listed(n, &crate::leaders::declare::DECLARE_LEAVES) {
+            b |= guard::DECLARE;
+        }
+        if listed(n, &crate::leaders::tribute::TRIBUTE_LEAVES) {
+            b |= guard::TRIBUTE;
+        }
+        if listed(n, &crate::leaders::taunt::TAUNT_LEAVES) {
+            b |= guard::TAUNT;
+        }
+        if listed(n, &STEP_VI_OFF_THE_LINE) {
+            b |= guard::STEP_VI;
+        }
+        if listed(n, &crate::leaders::score::SCORE_LEAVES) {
+            b |= guard::SCORE;
+        }
+        if listed(n, &crate::leaders::finished::FINISHED_LEAVES) {
+            b |= guard::FINISHED;
+        }
+        if listed(n, &crate::leaders::rates::RATE_LEAVES) {
+            b |= guard::RATE;
+        }
+        out[k] = b;
+        k += 1;
+    }
+    out
+};
+
+/// [`GUARDS`]' entry for `name`, by the scans the guard arms made: the
+/// reference the table is held to under test.
+#[cfg(test)]
+fn guards_scan(name: &str) -> u16 {
+    let mut b = 0;
+    if crate::leaders::tallies::LEAVES.contains(&name) {
+        b |= guard::TALLY;
+    }
+    if crate::leaders::tallies::OFF_THE_LINE.contains(&name) {
+        b |= guard::TALLY_OFF;
+    }
+    if crate::leaders::endgame::ENDGAME_LEAVES.contains(&name) {
+        b |= guard::ENDGAME;
+    }
+    if crate::leaders::declare::DECLARE_LEAVES.contains(&name) {
+        b |= guard::DECLARE;
+    }
+    if crate::leaders::tribute::TRIBUTE_LEAVES.contains(&name) {
+        b |= guard::TRIBUTE;
+    }
+    if crate::leaders::taunt::TAUNT_LEAVES.contains(&name) {
+        b |= guard::TAUNT;
+    }
+    if STEP_VI_OFF_THE_LINE.contains(&name) {
+        b |= guard::STEP_VI;
+    }
+    if crate::leaders::score::SCORE_LEAVES.contains(&name) {
+        b |= guard::SCORE;
+    }
+    if crate::leaders::finished::FINISHED_LEAVES.contains(&name) {
+        b |= guard::FINISHED;
+    }
+    if crate::leaders::rates::RATE_LEAVES.contains(&name) {
+        b |= guard::RATE;
+    }
+    b
 }
 
 /// **[`Sim::walk_leader_long`]'s arms, by field index**: each the index in
@@ -2078,6 +2194,13 @@ impl Sim {
             LEADER_FIELDS[k].0, name,
             "walk_leader_long: leaf {k}'s index"
         );
+        let g = GUARDS[k];
+        #[cfg(test)]
+        assert_eq!(
+            g,
+            guards_scan(name),
+            "walk_leader_long: leaf {name}'s guard lists"
+        );
         let w = who as usize;
         let l = &self.economy.ledgers[w];
         let h = &self.economy.holdings[w];
@@ -2559,34 +2682,32 @@ impl Sim {
             arm::F_FACTORY_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][3])),
             arm::F_DOCK_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][4])),
             arm::F_AIR_UNITS => sink.leaf_scalar(name, width, Some(pre.trained[w][5])),
-            _ if crate::leaders::tallies::LEAVES.contains(&name)
-                && !crate::leaders::tallies::OFF_THE_LINE.contains(&name) =>
-            {
+            _ if g & guard::TALLY != 0 && g & guard::TALLY_OFF == 0 => {
                 sink.leaf_opt_vec(name, width, count, self.leader_tally_leaf(who, name));
             }
-            _ if crate::leaders::endgame::ENDGAME_LEAVES.contains(&name) => {
+            _ if g & guard::ENDGAME != 0 => {
                 sink.leaf_scalar(name, width, self.leader_endgame_leaf(who, name));
             }
-            _ if crate::leaders::declare::DECLARE_LEAVES.contains(&name) => {
+            _ if g & guard::DECLARE != 0 => {
                 sink.leaf_opt_vec(name, width, count, self.leader_declare_leaf(who, name));
             }
             arm::F_GOOD_DEEDS => match self.leaders.declare.get(w) {
                 Some(d) => sink.leaf_slice_i32(name, width, count, &d.good_deeds),
                 None => sink.leaf_zeros(name, width, count, false),
             },
-            _ if crate::leaders::tribute::TRIBUTE_LEAVES.contains(&name) => {
+            _ if g & guard::TRIBUTE != 0 => {
                 sink.leaf_opt_vec(name, width, count, self.leader_tribute_leaf(who, name));
             }
-            _ if crate::leaders::taunt::TAUNT_LEAVES.contains(&name) => {
+            _ if g & guard::TAUNT != 0 => {
                 sink.leaf_opt_vec(name, width, count, self.leader_taunt_leaf(who, name));
             }
-            _ if STEP_VI_OFF_THE_LINE.contains(&name) => {
+            _ if g & guard::STEP_VI != 0 => {
                 sink.leaf_zeros(name, width, count, false);
             }
-            _ if crate::leaders::score::SCORE_LEAVES.contains(&name) => {
+            _ if g & guard::SCORE != 0 => {
                 sink.leaf_scalar(name, width, self.leader_score_leaf(who, name));
             }
-            _ if crate::leaders::finished::FINISHED_LEAVES.contains(&name) => {
+            _ if g & guard::FINISHED != 0 => {
                 sink.leaf_opt_vec(name, width, count, self.leader_finished_leaf(who, name));
             }
             arm::F_HIGH_BUILDINGS => {
@@ -2613,7 +2734,7 @@ impl Sim {
                 }
                 push_reg(&buf[..rc], 0, false);
             }
-            _ if crate::leaders::rates::RATE_LEAVES.contains(&name) => {
+            _ if g & guard::RATE != 0 => {
                 sink.leaf_scalar(name, width, self.leader_rate_leaf(who, name));
             }
             _ => sink.leaf_zeros(name, width, count, false),
