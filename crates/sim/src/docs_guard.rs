@@ -147,7 +147,10 @@ const BATTERY_LINE: &str = "Parity held out, ";
 const QUEUE_SECTIONS: &[(&str, usize)] = &[
     ("", 12),
     ("The queue", 8),
-    ("How to maintain this file", 34),
+    // Lowered from 34 on 2026-12-18 (the night row `night-docs`): four bullets
+    // that `docs/LOOP.md` and `docs/METHOD.md` already say left for
+    // `docs/audit/2026-11-09-loop-retired-clauses.md`.
+    ("How to maintain this file", 21),
 ];
 
 /// Bytes, per `## ` section. The unit is the section because that is what
