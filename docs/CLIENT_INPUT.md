@@ -4,7 +4,7 @@
 (`docs/RECGAME.md` §9), whose file the original played for 24,000 frames (run1561).*
 
 An order minted from input events that equals the script's order, field for field, is an order the original has
-already played. That is the whole method here: the script is the oracle, and the input layer is counted against it.
+already played. This checks order bytes. For the preceding window gestures see [client fidelity](CLIENT_FIDELITY.md).
 
 ## 1. What an event becomes
 
@@ -409,9 +409,8 @@ on frames 230 and 239. So the minted move carries `form` 9 and `width` 50.
   figure's bounding box centre instead.
 - Only the issuing slot's units are taken. ~~A box with none clears the selection, where the original walks the
   buildings next.~~ Since item 4318 a box with none walks the issuing slot's buildings, by anchor (§30.3).
-- ~~The window sends a drag when the release is `DRAG_SLOP` (4 px) or more from the press.~~ Since item 4318 the
-  window sends any release that moved as a drag, and the layer boxes past `DRAG_SLOP` (4 px) after an armed pick.
-  The original's `clicking` threshold is not read.
+- ~~The box uses four pixels at release.~~ The window remembers the first threshold crossing on a move.
+  See CLIENT_FIDELITY §3 for the default profile, clock and comparison. Armed picks still take both points.
 - The window now selects on the left button's release, as `on_left_up` does.
 - ~~**One unit keeps the scripts' (−1, −1).**~~ The main view mints `max(form, 0)` and the leader's width for one
   unit too, (0, 50) for the Scout on frame 30; the scripts' −1/−1 is the minimap's arm. Played by run1572 (§9).
@@ -3247,8 +3246,8 @@ stances are shown.
     modifiers held.
   - `INPUT_HAND_PLACEMENTS` 31 of 31: the type armed, then a click, or a release away from the press, at a camera
     that reaches both points (zooms from a fifth to twice the pinned one). The original's click and drag both give
-    `picked_spot` the release and the press (§38.2), so the window now sends a release that moved at all as a drag,
-    and the layer asks `DRAG_SLOP` only after the pick. **Seen red**: 30 of 31 with the slop asked first.
+    `picked_spot` the release and the press (§38.2), so even a one-pixel move with a pick armed
+    carries both points. See CLIENT_FIDELITY §3. **Seen red**: 30 of 31 with the slop asked first.
   - **The value diff**: before, each of these 1,442 was "form", minted by no scene. Now, for example, frame 12022's
     Lumber Mill, whose two pixels are one apart, mints `group []` and `build(13761, 8198, 13757, 8202, 424, 1)`.
     Under the old window a press there wrote one point twice. `INPUT_WHOLE_ORDERS` 987 · 1,442 · 0 → **2,429 · 0 ·
@@ -3259,8 +3258,7 @@ stances are shown.
   is chosen per order. None of this is a reading of the recorded game's state.
 - **Not established** (item 4318): the units' real types, places and formation bytes at each frame. No walk of the
   2017 sample exists, so a group whose real types the box would not keep in this order cannot be told from one it
-  would. The original's left drag threshold (`click_drag_low_sensitive` and `_high_sensitive`, from the profile) is
-  not read. No playback was owed: every minted package equals the recording's own, which the original wrote.
+  would. The default thresholds are measured in CLIENT_FIDELITY §3. No playback was owed: every minted package equals the recording's own, which the original wrote.
 - **The arm labels are ours**: read from the fields against the layer's own constants, not from the issuers' code
   paths. ~~`orders` 2 as the attack-move is `sim::ids::order::ATTACK_TO`'s name, not a reading of its issuer.~~ Since
   item 4297 it is a reading of its issuers, and the 54 carry every field they write (§35.2).
@@ -4634,8 +4632,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - **The move** (`Console::on_mouse_move@007cef20`): `drag_x2`/`drag_y2` follow the cursor. Once
   `vector_dist(|select_x2 − select_x|, |select_y2 − select_y|)`, in screen pixels (`+0x328` to `+0x334`, read at the
   listing `7cf15a`..`7cf17f`), passes `click_drag_right_sensitive` (`+0x1d00`), `clicking` is cleared. The constructor
-  (`Console::Console@007cbf60`) sets 6. `System::init@00599700` then reads a profile value over it; its default was not
-  read.
+  (`Console::Console@007cbf60`) sets 6. `System::init@00599700` then reads a profile value over it; the default is 6 (CLIENT_FIDELITY §3).
 - **The release** (`Console::on_right_up@007cd3c0`): the release's pixel is converted into `drag_x2`/`drag_y2`. With
   `clicking` still set, it is `right_click`, the press of §6. With `dragging` exactly 2 and a selection that
   `Group::can_activate`:
@@ -4678,7 +4675,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 
 ### 34.3 What the layer does
 
-- **The window** holds a right press until its release (`main.rs`). Past [`input::right_dragged`]'s slop it sends
+- **The window** holds a right press until its release (`main.rs`). If any move passed `right_dragged` it sends
   `Event::RightDrag` from the press to the release. Otherwise it sends `Event::RightPress` at the release, where the
   original's `right_click` also reads the release's point (`drag_x2`).
 - **`Event::RightDrag`** mints nothing for an empty selection or a building. It mints nothing for a Caravan or a
@@ -4706,9 +4703,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 
 ### 34.4 Ours, not the original's
 
-- The slop is tested once, at the release, against [`input::RIGHT_DRAG_SLOP`] 6 (the constructor's value). The
-  original tests every move against the profile's value. So a drag that comes back to its press is a drag there and a
-  press here.
+- ~~The slop is tested once at release.~~ A return to the press stays a drag (CLIENT_FIDELITY §3).
+  Custom profiles remain open.
 - A right press is now minted at its release, not at its press, at the release's pixel.
 - The trade arm's test is the press naming any object, not `find_first_target`'s market. The traders are matched by
   `TypeIndex`, not by lineage.
@@ -4725,7 +4721,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - **Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
   mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a).
 - **Not established**: the leader's vtable `+8` test was not named. The layer mints for any unit selection.
-- **Not established**: the default of `click_drag_right_sensitive` in the profile.
+- **Measured** in four packets, `click_drag_right_sensitive` 6 (CLIENT_FIDELITY §3).
 - **Not played**: no playback was owed. `set_angle` and `angle` are fields the sim reads (`group_action_move_to`,
   `sim::command`), and the original has played them from the 2017 sample. Run1632 is unused.
 
@@ -5122,8 +5118,7 @@ the press's.
 
 - ~~A click writes its press's point twice. The original writes the cursor's last point, then the press's, so a
   click that moves under the window's `DRAG_SLOP` writes two points there and one here.~~ Since item 4318 a release
-  that moved writes both here too (§30.3). The original's `clicking` threshold is not read.
-- The drag's slop is the window's `DRAG_SLOP` (4 pixels), tested once at the release.
+  that moved writes both here too (§30.3). See CLIENT_FIDELITY §3 for the default movement thresholds.
 
 ### 38.6 Confidence, and what is not established
 

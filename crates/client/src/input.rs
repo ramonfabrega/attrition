@@ -80,28 +80,44 @@ pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
 pub const BOX_MARGIN: i32 = 30;
 /// The most members a selection takes: `SelectGroup::add`'s `num < 0x80`.
 pub const SELECT_CAP: usize = 0x80;
-/// How far the cursor must move between a left press and its release for
-/// a [`Event::Drag`] to box rather than click, in pixels, the larger of the
-/// two legs. Since item 4318 the window sends any release that moved as a
-/// drag and the layer asks this after an armed pick, which takes the
-/// release and the press either way (§38.2). Ours: the original's
-/// `click_drag_low_sensitive` and `click_drag_high_sensitive` are not read.
-pub const DRAG_SLOP: i32 = 4;
-/// `Console::click_drag_right_sensitive` (`+0x1d00`), the screen distance
-/// a right press must move to drag: `Console::Console@007cbf60` sets 6,
-/// and `System::init@00599700` reads a profile value over it, whose
-/// default is not read (item 4295, `docs/CLIENT_INPUT.md` §34.1).
-pub const RIGHT_DRAG_SLOP: i32 = 6;
+/// An ordinary single-button map gesture. The click flag only clears on
+/// motion. The release and marquee must see the same history, even after
+/// a return to the origin (docs/CLIENT_FIDELITY.md).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stroke {
+    pub origin: (i32, i32),
+    start_tick: i64,
+    pub dragged: bool,
+}
 
-/// **Whether a right press moved far enough to drag** (item 4295, §34.1):
-/// `Console::on_mouse_move@007cef20` clears `clicking` once
-/// `vector_dist(|select_x2 − select_x|, |select_y2 − select_y|)`, in
-/// screen pixels, passes [`RIGHT_DRAG_SLOP`]. Ours: tested once, at the
-/// release, where the original tests every move, so a drag that comes
-/// back to its press is a press here and a drag there.
-pub fn right_dragged(press: (i32, i32), release: (i32, i32)) -> bool {
-    sim::world::vector_dist((release.0 - press.0).abs(), (release.1 - press.1).abs())
-        > RIGHT_DRAG_SLOP
+impl Stroke {
+    pub fn new(origin: (i32, i32), tick: i64) -> Self {
+        Self {
+            origin,
+            start_tick: tick,
+            dragged: false,
+        }
+    }
+
+    pub fn move_left(&mut self, at: (i32, i32), tick: i64) {
+        // ClickDragTiming, ClickDragHighSensitive and ClickDragLowSensitive
+        // in the fresh profile. Only a move samples the elapsed ticks.
+        let threshold = if tick - self.start_tick <= 5 { 64 } else { 20 };
+        self.dragged |= distance(self.origin, at) > threshold;
+    }
+
+    pub fn move_right(&mut self, at: (i32, i32)) {
+        self.dragged |= right_dragged(self.origin, at);
+    }
+}
+
+fn distance(a: (i32, i32), b: (i32, i32)) -> i32 {
+    sim::world::vector_dist(b.0 - a.0, b.1 - a.1)
+}
+
+/// ClickDragRightSensitive in the fresh profile.
+pub fn right_dragged(press: (i32, i32), at: (i32, i32)) -> bool {
+    distance(press, at) > 6
 }
 
 /// **The command kinds this layer mints** (item 4249,
@@ -250,7 +266,8 @@ pub enum Event {
         x: i32,
         y: i32,
     },
-    /// A left press at `(x0, y0)`, a drag, and the release at `(x1, y1)`.
+    /// A classified box, or a moved armed pick (which needs both points
+    /// even below the box threshold). No distance test at release.
     Drag {
         x0: i32,
         y0: i32,
@@ -3107,6 +3124,14 @@ impl Input {
         })
     }
 
+    /// An armed spot consumes both endpoints before selection is considered.
+    pub fn armed(&self) -> bool {
+        self.placing.is_some()
+            || self.casting.is_some()
+            || self.garrisoning
+            || self.picking.is_some()
+    }
+
     pub fn event(&mut self, frame: i32, ev: Event, view: &View) -> Option<Order> {
         let play = i32::from(self.player);
         match ev {
@@ -3163,10 +3188,7 @@ impl Input {
                 // any arm goes; then a page or an arm returns the panel to
                 // `STANDARD_OPTIONS`, and with neither `SelectGroup::clear`
                 // drops the selection. No order is minted.
-                let armed = self.placing.is_some()
-                    || self.casting.is_some()
-                    || self.garrisoning
-                    || self.picking.is_some();
+                let armed = self.armed();
                 self.placing = None;
                 self.casting = None;
                 self.garrisoning = false;
@@ -3474,15 +3496,9 @@ impl Input {
                 // `Console::on_left_up@007cde90`: an armed pick takes the
                 // release before the box, `picked_spot` at the release with
                 // the press beside it (item 4304, `docs/CLIENT_INPUT.md`
-                // §38), a click's (`left_click`) or a drag's alike: since
-                // item 4318 the window sends a release that moved at all as
-                // a drag, and the slop is asked here, after the pick.
+                // §38), a click's (`left_click`) or a drag's alike.
                 if let Some(o) = self.picked_spot(frame, view, (x1, y1), (x0, y0)) {
                     return o;
-                }
-                if (x1 - x0).abs().max((y1 - y0).abs()) < DRAG_SLOP {
-                    self.press_select(view, x0, y0);
-                    return None;
                 }
                 // The units first; the buildings only when the box took
                 // no unit (§7.1, item 4318).
@@ -10632,8 +10648,8 @@ pub(crate) mod tests {
         }
     }
 
-    /// **A right drag's release** (item 4318): a pixel at least
-    /// [`crate::DRAG_SLOP`] from the press at `(px, py)`, whose ground point
+    /// **A right drag's release** (item 4318): a pixel past
+    /// [`right_dragged`] from the press at `(px, py)`, whose ground point
     /// `find_angle` takes from `at`'s to `angle`. Walked along the angle's
     /// own direction on the ground, each step's pixel and its eight
     /// neighbours, out to the screen's edge.
@@ -10664,7 +10680,7 @@ pub(crate) mod tests {
                 (-1, -1),
             ] {
                 let (x, y) = (cx + ox, cy + oy);
-                if (x - px).pow(2) + (y - py).pow(2) < DRAG_SLOP_PX.pow(2) {
+                if !right_dragged((px, py), (x, y)) {
                     continue;
                 }
                 if let Some(to) = ground_at(v, x, y)
@@ -10676,9 +10692,6 @@ pub(crate) mod tests {
         }
         None
     }
-
-    /// The window's drag threshold, in pixels (§7.1, ours).
-    const DRAG_SLOP_PX: i32 = 4;
 
     /// **`INPUT_HAND_MOVES`** (item 4318, §30.3): of the recorded
     /// packages of one issue whose order is a minimap's `move_to`, an

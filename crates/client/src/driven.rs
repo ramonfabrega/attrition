@@ -1347,3 +1347,5 @@ fn record_unit(d: &Driver, o: sim::observe::ObjId) -> usize {
         .find(|&i| sim.units[i].owner == o.who && sim.units[i].index == o.o)
         .expect("a unit under the object number")
 }
+
+mod controls;
