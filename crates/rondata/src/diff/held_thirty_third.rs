@@ -231,7 +231,7 @@ pub(crate) mod tests {
                     all.get(*k).copied().unwrap_or(0),
                     huge.get(*k).copied().unwrap_or(0),
                     format!("{p}/{t}"),
-                    if t == 0 { 0 } else { 100 * p / t },
+                    (100 * p).checked_div(t).unwrap_or(0),
                     cand.get(*k).copied().unwrap_or(0),
                 ));
             }
