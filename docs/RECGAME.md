@@ -15533,12 +15533,60 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 180. Reserved for the next item on the parity track
+## 180. Row 57 of the thirty-first from 19,684: a push onto a record `Army::init` took over keeps its army (item 5337)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2524/map-18 19681 19685 --rec
+groups:402`; 19,680 to 19,683 agree). Record 402 is who 6's pool index 18.
+Through 19,683 both sides print it as army 14's: `[130]`, stamp 11858,
+`order_num` 11, `ox`/`oy` (37248, 27456). On 19,684 both sides print the
+Corvette `6/68` (type 326, `CORVETTE`, uid 1614) alone on it: stamp
+19683, `order_num` 12, `ox`/`oy` (62688, 34272), `o_angle` 1585381376,
+`role` 0, `speed` 0. `6/68`'s own record agrees: `group` −1 → 402 and a
+move order (type 3) to (62712, 34296). One field parts. The original
+prints `army` 14 and ours −1. Unit `6/130` is absent from the units line
+on 19,683.
+
+**Ours' side** (a probe behind `RON_PROBE_5337` at the tick's head and
+end, `c6056e5db`, reverted whole as `7706a4779`). Army slot 6/14 is not
+valid. Index 18's record is a `Pushed` seat that `Army::init`'s
+takeover left (§109), `names` `Some(14)`, listing `[130]`, stamp 11858.
+On tick 19,683 the Corvette's push copies into that seat. Stamp,
+`order_num` and list are written as the original writes them, but
+`GroupState::copied` also reset `names` to `None`, so the line printed −1.
+
+**The rule.** `Groups::copy_group@006fa690` writes `who`, `num`, `ox`/`oy`,
+`o_dist`, `o_angle`, `buildings`, `speed`, the stamp and the arrays, and
+never `+0x8`. `Groups::push_group@0070f9e0` writes no `army` either. Only
+`Army::add_group@006f8c00` (an army's push) and `Group::clear` write it.
+So a record `get_open_slot@006fa460` hands out keeps the number it held,
+here army 14, which `Army::init` took over without clearing. `copied` now
+carries `prev.names`. `Sim::army_add_unit`'s push clears it, because
+`add_group` writes the army's own link there.
+
+**The build** (`crates/sim/src/groups/group/state.rs`,
+`GroupState::copied`; `crates/sim/src/ai/army.rs`, `army_add_unit`). With
+it, `print_ranges … run2524/map-18 19680 19934` reads 0 ranges differ.
+
+**The score.** Row 57's first parting is 19,684 → 20,382 (units). Groups
+agree 23,232 → 24,001 (whole), and units hold at 23,759. Builds, ammo,
+deaths, guys, leaders, cities, items, goods, walls and world stay whole.
+The pin is `THIRTY_FIRST_SCORES[2].moved`. No ranges on disk reach 20,382:
+run2524 ends at 19,934.
+
+**Coverage.** *Diff-backed*: the push's kept `army` on 19,683, by row 57's
+groups line on record 402 on 19,684 and the window's 250 states after.
+*One reading*: that `copy_group` and `push_group` write no `+0x8`, read
+off the two functions in the export. The test
+`a_push_onto_a_record_army_init_took_over_keeps_its_army` holds it. Run
+through `tools/mutate.py` with `names: None` restored in `copied`, it was
+the one failure of 82 in `ai::army::tests::`.
+
+**What is not established.** The building push (`pool.rs`'s building
+seat) goes through the same `copied` and now keeps the record's number
+too. No line has parted on it. Whether `GroupState::copied`'s
+`unlinked: false` is right for a push that is not an army's has not been
+checked. A copy writes no link, so an unlinked record would stay
+unlinked. Row 57's next parting is units on 20,382.
 
 ## 181. Reserved for the next item on the parity track
 
