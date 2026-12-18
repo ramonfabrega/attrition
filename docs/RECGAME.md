@@ -15112,12 +15112,68 @@ no, it fails (`tests.rs:1090`).
 **What is not established.** `do_marching`'s view (`MarchSim::target_city_centre`) answers yes for every
 building, which is wider than the same bit (5315a). This row does not reach it.
 
-## 169. Reserved for the next item on the parity track
+## 169. Row 111 of the thirtieth from 4,554: a nuke's blast passes over the number it struck, whoever holds it now (item 5311)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2517/map-14 4550 4556`, with `--rec
+deaths:-1`): 4,550 to 4,553 agree, and every deaths record agrees on 4,553.
+On 4,554 the original alone holds `6/92`: Assault Infantry (type 104), uid
+263, `myhits` 180, `damage` 59, at (6456, 38664). Two death records part.
+Ours' record 65 is `6/92`'s death, first frame 4553, at (6456, 38664), z 162,
+and the original's record 65 is `6/94`'s, at (6452, 38656), z 163. Ours files
+`6/94` next, in record 7, where the original keeps an older death (`3/38`,
+first frame 4165). Leader 1's byte 2644 (`0x13` against `0x12`) and leader
+6's byte 2646 (`0x14` against `0x13`) are one death more in ours. Who 8's
+slot 145 (`end_time` 56 against 31) and the guys records after 92 are the
+same one-unit shift.
+
+**Named by `TypeIndex` and domain** (`RON_DEBUG_UNIT=6/92@4520-4554,…` on the
+solve walk): ours' `6/92` is two units. The first, uid 128, walks at 180 of
+180 and is gone on 4,543. The second, uid 263 (TI 104, land, an Assault
+Infantry), holds slot 92 from 4,548 at 121 of 180 with no orders, at (6456,
+38664). `6/94`, uid 130, the same type at 180 of 180, stands 9 units away.
+
+**The direction.** Ours acted. A backtrace probe on `Objects::add_death`
+(reverted) names `nuke_do_damage → do_damage_round → take_damage_typed →
+close_unit` for both deaths on 4,553. One effect, blast 3 (laid 4,526 at
+(6240, 40800) by `1/68`'s round), strikes uid 128 on 4,542 (d 797, count 203)
+and kills it. On 4,553, at ring 2,219, it strikes uid 263 and uid 130 (d
+2,146 and 2,154, count 113 each), killing both. The original strikes `6/94`
+alone. `Nuke::been_damaged_before@00925c20(who, o, effect)` compares `o`
+against the effect's `+0xdc` array and `who` against `+0xf8`. Both of
+`Nuke::do_damage@0092bc80`'s arms add the pair after a strike (its unit
+loop's two `ArrayBase<int>::add`, and the building arm's chain walk asks the
+same function first). The answer is about the number, not the object: slot
+92 was struck once by this effect, so its new holder is passed over. Units
+and buildings index one per-player object list (`objects +0x14`), so the
+pair is one key space for both arms.
+
+**The rule** (`combat/nuke.rs`): `Blast::struck` holds `(who, o)`, and
+`Sim::nuke_struck_before` asks it for both arms. Ours keyed it on the object,
+our own slot in `units`/`buildings`, which a new unit never shares. With it,
+`print_ranges` reads **0 ranges differ on 4,550..=4,804**, and row 111's
+first parting moves **4,554 → 16,311** (units, groups and cities). Builds,
+guys and world move to 16,312. Ammo, deaths and leaders move to 16,313, goods
+4,981 → 16,867, and items are whole (5,842 → 17,788). Ours' over is 11,514 →
+none inside the score's window. `game_end` reads the game over in ours on its
+tick, 17,788, as the original closes it on 17,787, a team's victory: won
+`0x50`, defeated `0xaf` (1, 5). `GAME_END` moves (125, 126) → (126, 126) on
+the tree merged past item 5315's row 37.
+
+**The killer**: `combat::nuke::tests::a_blast_passes_over_the_number_it_struck_whoever_holds_it_now`.
+A is struck and leaves, B takes A's `(who, o)` at the point, and C, a fresh
+number beside it, is struck. It fails on "B holds a struck number" with the
+key mutated back to the object (`tools/mutate.py`, held, exit 101).
+`the_building_arm_strikes_outward_from_the_point_s_cell` pins the building
+arm's pairs in its strike order.
+
+**How confident.** The unit arm is diff-backed through run2517's window and
+row 111's score. The building arm's pair is read off the decompile at the
+same call (`been_damaged_before(&nuke_effect, who, o, effect)` in the chain
+walk), and no capture has had a building take a struck number.
+
+**What is not established.** What parts on 16,311 has not been read: no
+ranges take reaches it. `Nuke::do_damage`'s declare-war arm (`92c502`,
+`92c71e`) stays as its SEAM lists it.
 
 ## 170. Reserved for the next item on the parity track
 

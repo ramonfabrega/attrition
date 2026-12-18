@@ -61,8 +61,13 @@ pub struct Blast {
     /// `+0xa4` and `+0xc0`, the shooter's player and object.
     pub who: Player,
     pub shooter: Obj,
-    /// `+0xdc` and `+0xf8`, what it has struck (`been_damaged_before`).
-    pub struck: Vec<Obj>,
+    /// `+0xdc` and `+0xf8`, what it has struck (`been_damaged_before`):
+    /// **each object's number `(who, o)`, not the object** (item 5311,
+    /// `docs/RECGAME.md` §169). `Nuke::been_damaged_before@00925c20`
+    /// compares `o` in `+0xdc` and `who` in `+0xf8`, and both arms add the
+    /// pair they struck, so a unit that takes a slot an earlier strike of
+    /// the same effect emptied is passed over as struck.
+    pub struck: Vec<(Player, i16)>,
 }
 
 /// The nuke's state: the live effects, and what a nuke writes on its
@@ -318,7 +323,7 @@ impl Sim {
                 if self.units[u].owner >= 8
                     || !self.active(o)
                     || !self.units[u].on_map
-                    || self.combat.nukes.blasts[i].struck.contains(&o)
+                    || self.nuke_struck_before(i, o)
                     || self.is_nuke(o)
                 {
                     continue;
@@ -330,8 +335,9 @@ impl Sim {
                     continue;
                 }
                 let angle = find_angle(pos.x - at.x, pos.y - at.y);
+                let key = (self.owner_of(o), self.obj_number(o));
                 self.do_damage(shooter, o, angle, false, count, true, false, frame);
-                self.combat.nukes.blasts[i].struck.push(o);
+                self.combat.nukes.blasts[i].struck.push(key);
             }
             let cells = self.nuke_ring_cells(at, r);
             for cell in cells {
@@ -420,7 +426,7 @@ impl Sim {
         let Obj::Building(b) = o else {
             return;
         };
-        if !self.struck(o) || self.combat.nukes.blasts[i].struck.contains(&o) {
+        if self.nuke_struck_before(i, o) || !self.struck(o) {
             return;
         }
         let tp = self.profile(o);
@@ -433,8 +439,20 @@ impl Sim {
             return;
         }
         let angle = find_angle(pos.x - at.x, pos.y - at.y);
+        let key = (self.owner_of(o), self.obj_number(o));
         self.do_damage(shooter, o, angle, false, count, true, false, frame);
-        self.combat.nukes.blasts[i].struck.push(o);
+        self.combat.nukes.blasts[i].struck.push(key);
+    }
+
+    /// **`Nuke::been_damaged_before@00925c20(who, o, effect)`**: whether
+    /// effect `i` has struck the number `o` holds (item 5311, `docs/RECGAME.md`
+    /// §169). It asks the pair, never the object. run2498's `6/92`, uid 128,
+    /// is struck and killed by blast 3 on 4,542, and uid 263 takes the slot
+    /// on 4,548 inside the ring: the original passes it over on 4,553, and
+    /// it stands at `damage` 59 of 180.
+    pub(crate) fn nuke_struck_before(&self, i: usize, o: Obj) -> bool {
+        let key = (self.owner_of(o), self.obj_number(o));
+        self.combat.nukes.blasts[i].struck.contains(&key)
     }
 }
 
