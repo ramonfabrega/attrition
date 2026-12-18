@@ -7125,3 +7125,10 @@ a group whose `buildings` byte (`+0x49`) is clear.
 - **Not established**: whether any nation grafts type 351. Also not established: the masked train arm, which a shift
   on a typed train key reaches in the original and not in ours (parked 5354a).
 - **Not played**: no capture presses a stance or form key.
+
+## 66. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
