@@ -578,8 +578,24 @@ impl SimLocation<'_> {
             .map(|(c, _)| c)
             .collect()
     }
+    /// The `j`-th of [`Self::owner_cities`], read off the walk without the
+    /// list (a site's every probe asked for one).
     fn city_at(&self, i: i32, j: i32) -> usize {
-        self.owner_cities(i)[usize::try_from(j).expect("a city index")]
+        let j = usize::try_from(j).expect("a city index");
+        let p = Self::player(i).expect("a leader with a city");
+        let c = self
+            .sim
+            .cities
+            .cities
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.owner == p)
+            .map(|(c, _)| c)
+            .nth(j)
+            .expect("a city index");
+        #[cfg(test)]
+        assert_eq!(c, self.owner_cities(i)[j], "city_at against the list");
+        c
     }
     fn unbuilt(&self, fort: bool, i: i32) -> Vec<usize> {
         let Some(p) = Self::player(i) else {
