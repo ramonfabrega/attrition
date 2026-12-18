@@ -1467,7 +1467,19 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   `S_DO_DAMAGE_SIEGE`, `S_DO_DAMAGE_UNIT`, `S_DO_DAMAGE_CITY` or
   `S_DO_DAMAGE_BUILDING` (`Object::do_damage@0064a480`); unit deaths play
   `S_DEATH` (`Objects::kill_guy@00659410`, `Unit::close@0060ee50`). Localized
-  calls pass through `SoundRef::localize_sound@0097f7e0`.
+  calls go through `SubObjectData::play_sound` (which opens on vslot `+0x48`,
+  `UnitData::is_seen@00607a60` / `BuildData::is_seen@0062e1a0`, for the
+  console's player and returns `SOUND_INVALID` on 0) and then
+  `SoundRef::localize_sound@0097f7e0`, which rotates
+  `dx = x - (int)camera->loc_x`, `dy = y - (int)camera->loc_y` by 45° via
+  `rot_x = ((dx - dy) * 7101) / 10000`, `rot_y = ((dx + dy) * 7101) / 10000`
+  (`0x1bbd / 10000`), sets
+  `base = ((int)(scaled_screen_xs * (1/128)) * (int)zoom_distance * 3072) / ((int)fixed_zooms[6] * 3)`
+  (`___real_3c000000` = `1/128`, `0xc00` = `3072`), `half_x = base / 3`,
+  `half_y = (((base * 3) / 4) * 4) / 5`, and `pan = (rot_x * 256) / half_x`,
+  returning 0 (no play) unless `pan ∈ [-256, 256]` and `rot_y ∈ [-half_y, half_y]`
+  (at `1920×1080`, `zoom_distance = 20858.805`, `fixed_zooms[6] = 13905.87`:
+  `base = 23,040`, `half_x = 7,680`, `half_y = 13,824`).
 
 **How it is established:**
 
@@ -1496,8 +1508,11 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   unit's close all go through, opens on the object's virtual `+0x48`
   (`is_seen` in `vtables.txt`) for the console's player and plays nothing
   when it answers 0; the pass's reader read `localize_sound` as playing
-  nothing for a source outside a window round the camera, one reading. The
-  client plays every hit and death on the map: `docs/PLAY.md` row P27.
+  nothing for a source outside a window round the camera, one reading. ~~The
+  client plays every hit and death on the map: `docs/PLAY.md` row P27.~~
+  Window numbers read and both gates implemented in `AudioEngine::poll_in`
+  (`audio::tests::a_fight_is_heard_only_where_seen_and_near_the_camera`,
+  `neon/sound-1221`).
 - `S_DO_MISS_LAND` / `S_DO_MISS_OCEAN` (`Ammo::check_hit@00678d90`), selection
   voices (`SelectGroup::selection_sound@007162c0`), creation voices
   (`Build::train@0062f9b0`), and gathering/building loops (`BUILD_OR_REPAIR`,

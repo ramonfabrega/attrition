@@ -1089,6 +1089,123 @@ fn group_leader_unit_ty(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<usiz
 /// `S_DO_DAMAGE_UNIT`.
 const UFLAG_SIEGE: u32 = 0x40000;
 
+/// Camera geometry passed to [`AudioEngine::poll_in`] for
+/// `SoundRef::localize_sound@0097f7e0` window culling.
+#[derive(Clone, Copy, Debug)]
+pub struct AudioListener {
+    pub loc_x: f32,
+    pub loc_y: f32,
+    pub zoom_distance: f32,
+    pub fixed_zoom_nearest: f32,
+    pub scaled_screen_xs: i32,
+}
+
+impl AudioListener {
+    /// Build a listener from the active camera, `Camera::fixed_zooms[6]`, and
+    /// the current window size (falling back to [`crate::pinned_screen`]'s
+    /// `scaled_xs` when headless).
+    pub fn from_camera(
+        camera: &render::Camera,
+        fixed_zoom_nearest: f32,
+        size: Option<(i32, i32)>,
+    ) -> Self {
+        Self {
+            loc_x: camera.loc_x,
+            loc_y: camera.loc_y,
+            zoom_distance: camera.zoom_distance,
+            fixed_zoom_nearest,
+            scaled_screen_xs: size.map_or_else(|| crate::pinned_screen().scaled_xs, |s| s.0),
+        }
+    }
+
+    /// Half-extents `(half_x, half_y)` of the camera-relative isometric window
+    /// in `SoundRef::localize_sound@0097f7e0` (in rotated world units).
+    ///
+    /// At `scaled_screen_xs = 1920`, `zoom_distance = 20858.805`
+    /// (`fixed_zooms[5]`), and `fixed_zooms[6] = 13905.87`, this gives
+    /// `base = 23_040`, `half_x = 7_680`, and `half_y = 13_824`.
+    pub fn half_extents(&self) -> Option<(i64, i64)> {
+        // `___real_3c000000` = 1/128; `0xc00` = 3072.
+        let screen_bins = (self.scaled_screen_xs as f32 * (1.0_f32 / 128.0_f32)) as i64;
+        let zoom = self.zoom_distance as i64;
+        let fixed_6 = self.fixed_zoom_nearest as i64;
+        let denom = fixed_6.checked_mul(3)?;
+        if screen_bins <= 0 || zoom <= 0 || denom <= 0 {
+            return None;
+        }
+        let base = (screen_bins * zoom * 0x0c00) / denom;
+        let half_x = base / 3;
+        let half_y = (((base * 3) / 4) * 4) / 5;
+        (half_x > 0 && half_y > 0).then_some((half_x, half_y))
+    }
+
+    /// Whether world position `pos` falls within `SoundRef::localize_sound@0097f7e0`'s
+    /// camera window (`pan ∈ [-256, 256]` and `rot_y ∈ [-half_y, half_y]`).
+    pub fn contains(&self, pos: sim::Pos) -> bool {
+        let Some((half_x, half_y)) = self.half_extents() else {
+            return false;
+        };
+        let dx = i64::from(pos.x) - (self.loc_x as i64);
+        let dy = i64::from(pos.y) - (self.loc_y as i64);
+        // `0x1bbd / 10000` = 7101 / 10000 ≈ sqrt(2)/2 (45° isometric rotation).
+        let rot_x = ((dx - dy) * 7101) / 10_000;
+        let rot_y = ((dx + dy) * 7101) / 10_000;
+        let pan = (rot_x * 0x100) / half_x;
+        (-0x100..=0x100).contains(&pan) && (-half_y..=half_y).contains(&rot_y)
+    }
+}
+
+/// `SubObjectData::play_sound` vslot `+0x48` (`UnitData::is_seen@00607a60` /
+/// `BuildData::is_seen@0062e1a0`) for the console's player (`param_2 == 0`).
+fn combat_obj_seen(sim: &sim::Sim, obj: sim::combat::Obj, player: sim::Player) -> bool {
+    if !sim.world.has_fog() || player >= 8 {
+        return true;
+    }
+    match obj {
+        sim::combat::Obj::Building(b) => {
+            sim.buildings.get(b).is_some() && sim.build_is_seen(b, player)
+        }
+        sim::combat::Obj::Unit(u) => {
+            let Some(un) = sim.units.get(u) else {
+                return false;
+            };
+            if sim.unit_stealth_hides(u, player) {
+                return false;
+            }
+            if un.owner == player || sim.world_sees(un.pos, player) {
+                return true;
+            }
+            (un.visible & ((1u32 << (player & 31)) as u8)) != 0
+        }
+    }
+}
+
+/// Gate a localized combat sound on `is_seen` for `player` and, when a camera
+/// listener is supplied, `SoundRef::localize_sound@0097f7e0`'s camera window.
+fn combat_obj_audible(
+    sim: &sim::Sim,
+    obj: sim::combat::Obj,
+    player: sim::Player,
+    listener: Option<AudioListener>,
+) -> bool {
+    if !combat_obj_seen(sim, obj, player) {
+        return false;
+    }
+    if let Some(listener) = listener {
+        let pos = match obj {
+            sim::combat::Obj::Unit(u) => sim.units.get(u).map(|un| un.pos),
+            sim::combat::Obj::Building(b) => sim.buildings.get(b).map(|bd| bd.pos),
+        };
+        let Some(pos) = pos else {
+            return false;
+        };
+        if !listener.contains(pos) {
+            return false;
+        }
+    }
+    true
+}
+
 /// High-level live audio engine owned by the windowed client.
 pub struct AudioEngine {
     bank: SoundBank,
@@ -1244,7 +1361,12 @@ impl AudioEngine {
         }
     }
 
-    fn poll_combat(&mut self, sim: &sim::Sim) {
+    fn poll_combat(
+        &mut self,
+        sim: &sim::Sim,
+        player: sim::Player,
+        listener: Option<AudioListener>,
+    ) {
         let hits_len = sim.combat.hits.len();
         let prev_hits = match self.last_hits_len {
             Some(prev) if prev <= hits_len => prev,
@@ -1268,7 +1390,7 @@ impl AudioEngine {
         let mut death_played = false;
 
         for hit in &sim.combat.hits[prev_hits..hits_len] {
-            if !attack_played {
+            if !attack_played && combat_obj_audible(sim, hit.attacker, player, listener) {
                 // Target category per `Object::do_damage@0064a480:200-227`.
                 let dmg_cat = match hit.target {
                     sim::combat::Obj::Unit(idx) => {
@@ -1301,7 +1423,8 @@ impl AudioEngine {
                     attack_played = true;
                 }
             }
-            if !death_played && hit.killed {
+            if !death_played && hit.killed && combat_obj_audible(sim, hit.target, player, listener)
+            {
                 let tags = self.combat_tags_for_obj(sim, hit.target, SoundTypeCat::Death);
                 if self.play_tags(&tags) {
                     death_played = true;
@@ -1322,11 +1445,12 @@ impl AudioEngine {
                 && d.first_frame > prev_death_frame
                 && let Ok(owner) = u8::try_from(d.who)
                 && let Ok(o) = i16::try_from(d.o)
-                && let Some(ty) = sim
+                && let Some(idx) = sim
                     .units
                     .iter()
-                    .find(|u| u.owner == owner && u.index == o)
-                    .and_then(|u| u.ty)
+                    .position(|u| u.owner == owner && u.index == o)
+                && combat_obj_audible(sim, sim::combat::Obj::Unit(idx), player, listener)
+                && let Some(ty) = sim.units[idx].ty
             {
                 let tags = self.bank.unit_sound_tags(ty, SoundTypeCat::Death).to_vec();
                 if self.play_tags(&tags) {
@@ -1337,9 +1461,13 @@ impl AudioEngine {
         self.last_death_frame = Some(max_death_frame);
     }
 
-    /// Poll gameplay state transitions (combat hits/deaths, age advance,
-    /// victory/defeat, next music track) once per rendered frame.
-    pub fn poll(&mut self, sim: &sim::Sim, player: sim::Player, playing: bool) {
+    fn poll_with_listener(
+        &mut self,
+        sim: &sim::Sim,
+        player: sim::Player,
+        playing: bool,
+        listener: Option<AudioListener>,
+    ) {
         let end = sim.leader_endgame(player);
         if !self.endgame_played && (end.won || end.defeated_by >= 0) {
             self.endgame_played = true;
@@ -1355,7 +1483,7 @@ impl AudioEngine {
             }
             return;
         }
-        self.poll_combat(sim);
+        self.poll_combat(sim, player, listener);
         if let Some(tech) = sim.tech.get(player as usize) {
             if let Some(prev) = self.last_ages
                 && tech.ages > prev
@@ -1375,6 +1503,26 @@ impl AudioEngine {
                 self.sink.set_music(&path);
             }
         }
+    }
+
+    /// Poll gameplay state transitions (combat hits/deaths, age advance,
+    /// victory/defeat, next music track) once per rendered frame without a
+    /// camera window (used by unit tests).
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn poll(&mut self, sim: &sim::Sim, player: sim::Player, playing: bool) {
+        self.poll_with_listener(sim, player, playing, None);
+    }
+
+    /// Poll gameplay state transitions with the active camera window for
+    /// `SoundRef::localize_sound@0097f7e0` combat sound culling.
+    pub fn poll_in(
+        &mut self,
+        sim: &sim::Sim,
+        player: sim::Player,
+        playing: bool,
+        listener: AudioListener,
+    ) {
+        self.poll_with_listener(sim, player, playing, Some(listener));
     }
 }
 
@@ -1899,6 +2047,21 @@ mod tests {
                     .map(str::to_string)
                     .collect();
                 if lines.len() >= count || Instant::now() >= deadline {
+                    return lines;
+                }
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        }
+
+        fn wait_for_suffix(&self, suffix: &str, timeout: Duration) -> Vec<String> {
+            let deadline = Instant::now() + timeout;
+            loop {
+                let lines: Vec<String> = std::fs::read_to_string(&self.log)
+                    .unwrap_or_default()
+                    .lines()
+                    .map(str::to_string)
+                    .collect();
+                if lines.iter().any(|l| l.ends_with(suffix)) || Instant::now() >= deadline {
                     return lines;
                 }
                 std::thread::sleep(Duration::from_millis(15));
@@ -2503,5 +2666,196 @@ mod tests {
             assert!(lines[1..3].iter().any(|l| l.ends_with("sword_hit.wav")));
             assert!(lines[1..3].iter().any(|l| l.ends_with("die.wav")));
         }
+    }
+
+    /// **P27** (`docs/PLAY.md`): a fight is heard only where the original lets
+    /// it be — the speaking object passes `is_seen` (`UnitData::is_seen@00607a60` /
+    /// `BuildData::is_seen@0062e1a0`) for the console's player AND its world
+    /// position lies inside `SoundRef::localize_sound@0097f7e0`'s camera window.
+    #[test]
+    fn a_fight_is_heard_only_where_seen_and_near_the_camera() {
+        // 1. Pin `SoundRef::localize_sound@0097f7e0` window math at the pinned
+        //    camera (`zoom_distance = 20858.805`, `fixed_zooms[6] = 13905.87`,
+        //    `scaled_screen_xs = 1920`): `half_x = 7_680`, `half_y = 13_824`.
+        let mut cam = crate::pinned_camera();
+        cam.loc_x = 20_000.0;
+        cam.loc_y = 20_000.0;
+        let listener =
+            AudioListener::from_camera(&cam, crate::PINNED_SPRITE_ZOOM.0, Some((1920, 1080)));
+        assert_eq!(listener.half_extents(), Some((7_680, 13_824)));
+        // Center is inside.
+        assert!(listener.contains(sim::Pos::new(20_000, 20_000)));
+        // Pure isometric horizontal (`dx = +d, dy = -d` => `rot_x ≈ 1.4202 * d`, `rot_y = 0`):
+        // d = 5_400 => rot_x = 7_669 <= 7_680 (inside); d = 5_500 => rot_x = 7_811 (pan = 260, outside).
+        assert!(listener.contains(sim::Pos::new(20_000 + 5_400, 20_000 - 5_400)));
+        assert!(!listener.contains(sim::Pos::new(20_000 + 5_500, 20_000 - 5_500)));
+        // Pure isometric vertical (`dx = +d, dy = +d` => `rot_x = 0`, `rot_y ≈ 1.4202 * d`):
+        // d = 9_700 => rot_y = 13_775 <= 13_824 (inside); d = 9_800 => rot_y = 13_917 > 13_824 (outside).
+        assert!(listener.contains(sim::Pos::new(20_000 + 9_700, 20_000 + 9_700)));
+        assert!(!listener.contains(sim::Pos::new(20_000 + 9_800, 20_000 + 9_800)));
+
+        // 2. End-to-end combat polling through `AudioEngine::poll_in` with fog.
+        let fix = RecordingPlayerFixture::new("p27");
+        for name in ["sword_hit.wav", "die.wav"] {
+            std::fs::write(fix.wav_dir.join(name), make_wav(1, 8_000, &[0; 32]))
+                .expect("write p27 wav");
+        }
+        let mut bank = fix.synthetic_bank();
+        bank.files
+            .insert("sword_hit".into(), "sword_hit.wav".into());
+        bank.files.insert("die".into(), "die.wav".into());
+        bank.unit_graphs = vec!["INFANTRY".into()];
+        let mut cats = HashMap::new();
+        cats.insert(SoundTypeCat::DoDamageUnit, vec!["sword_hit".into()]);
+        cats.insert(SoundTypeCat::Death, vec!["die".into()]);
+        bank.sound_types.insert("INFANTRY".into(), cats);
+
+        let mut world = sim::World::new(120, 120);
+        assert!(world.set_fog(vec![0u8; 120 * 120 * 4]), "install dark fog");
+        let mut sim = sim::Sim::new(sim::Tuning::RON, world, 3);
+        sim.tables.unit_types = vec![sim::UnitType {
+            moves: 25,
+            ..Default::default()
+        }];
+
+        let near = sim::Pos::new(20_000, 20_000);
+        let far = sim::Pos::new(50_000, 20_000);
+        let fog = sim::vision::UNITS_PER_FOG;
+        // Light ONLY the far cell for player 0; leave `near` in fog for now.
+        assert!(sim.world.set_seen(far.x / fog, far.y / fog, 1 << 0));
+
+        // AI-vs-AI units at `near` (in fog for player 0).
+        let ai_a = sim.add_unit(sim::Unit::new(1, 0, near, 100));
+        sim.units[ai_a].ty = Some(0);
+        let ai_b = sim.add_unit(sim::Unit::new(2, 0, near, 100));
+        sim.units[ai_b].ty = Some(0);
+
+        // Player-0 vs AI units at `far` (seen by player 0, far outside camera).
+        let p0_far = sim.add_unit(sim::Unit::new(0, 0, far, 100));
+        sim.units[p0_far].ty = Some(0);
+        let ai_far = sim.add_unit(sim::Unit::new(1, 1, far, 100));
+        sim.units[ai_far].ty = Some(0);
+
+        let mut engine =
+            AudioEngine::with_bank_and_bin(bank, fix.player.clone()).expect("open p27 engine");
+        engine.poll_in(&sim, 0, false, listener);
+
+        // Case A: fight right under the camera, but in unexplored fog -> silent.
+        sim.combat.hits.push(sim::combat::Hit {
+            frame: 10,
+            attacker: sim::combat::Obj::Unit(ai_a),
+            target: sim::combat::Obj::Unit(ai_b),
+            damage: 100,
+            dealt: sim::combat::Sixteenths {
+                whole: 100,
+                frac: 0,
+            },
+            splash: false,
+            killed: true,
+        });
+        sim.combat.deaths.push(sim::combat::Death {
+            impact: None,
+            who: 2,
+            o: 0,
+            first_frame: 11,
+            cur_anim: 0,
+            life: None,
+            figures: sim::combat::Figures::one(None),
+        });
+        engine.poll_in(&sim, 0, false, listener);
+        // FIFO sentinel: the supervisor prints `S <pid>` synchronously in pipe
+        // order, so once this sentinel is logged any earlier combat sounds have
+        // already been spawned and counted.
+        engine.play_key("FOLLOW_ACK");
+        let lines = fix.wait_for_suffix("order.wav", Duration::from_secs(3));
+        assert!(
+            lines.iter().any(|l| l.ends_with("order.wav")),
+            "P27 Case A sentinel did not flush (got {lines:?})"
+        );
+        let after_a = engine
+            .sink
+            .wait_for_spawn_count(1, Duration::from_secs(3))
+            .len();
+        assert_eq!(
+            after_a, 1,
+            "P27: fight in fog must stay silent (expected only the sentinel spawn, got {after_a}, lines={lines:?})"
+        );
+
+        // Case B: fight seen by player 0, but far off camera -> silent.
+        sim.combat.hits.push(sim::combat::Hit {
+            frame: 20,
+            attacker: sim::combat::Obj::Unit(p0_far),
+            target: sim::combat::Obj::Unit(ai_far),
+            damage: 100,
+            dealt: sim::combat::Sixteenths {
+                whole: 100,
+                frac: 0,
+            },
+            splash: false,
+            killed: true,
+        });
+        sim.combat.deaths.push(sim::combat::Death {
+            impact: None,
+            who: 0,
+            o: 0,
+            first_frame: 21,
+            cur_anim: 0,
+            life: None,
+            figures: sim::combat::Figures::one(None),
+        });
+        engine.poll_in(&sim, 0, false, listener);
+        engine.play_key("RALLY_POINT");
+        let lines = fix.wait_for_suffix("rally.wav", Duration::from_secs(3));
+        assert!(
+            lines.iter().any(|l| l.ends_with("rally.wav")),
+            "P27 Case B sentinel did not flush (got {lines:?})"
+        );
+        let after_b = engine
+            .sink
+            .wait_for_spawn_count(2, Duration::from_secs(3))
+            .len();
+        assert_eq!(
+            after_b, 2,
+            "P27: fight far off camera must stay silent (expected only the two sentinels, got {after_b}, lines={lines:?})"
+        );
+
+        // Case C: light fog at `near` -> the same near-camera fight is heard,
+        // even when preceded in the same tick by an off-camera hit.
+        assert!(sim.world.set_seen(near.x / fog, near.y / fog, 1 << 0));
+        sim.combat.hits.push(sim::combat::Hit {
+            frame: 30,
+            attacker: sim::combat::Obj::Unit(p0_far),
+            target: sim::combat::Obj::Unit(ai_far),
+            damage: 10,
+            dealt: sim::combat::Sixteenths { whole: 10, frac: 0 },
+            splash: false,
+            killed: false,
+        });
+        sim.combat.hits.push(sim::combat::Hit {
+            frame: 30,
+            attacker: sim::combat::Obj::Unit(ai_a),
+            target: sim::combat::Obj::Unit(ai_b),
+            damage: 100,
+            dealt: sim::combat::Sixteenths {
+                whole: 100,
+                frac: 0,
+            },
+            splash: false,
+            killed: true,
+        });
+        engine.poll_in(&sim, 0, false, listener);
+        let lines = fix.wait_lines(4, Duration::from_secs(3));
+        assert!(
+            lines.len() >= 4,
+            "P27: seen near-camera fight must play hit and death (got {lines:?})"
+        );
+        assert!(
+            lines.iter().any(|l| l.ends_with("sword_hit.wav")),
+            "P27: seen near-camera hit missing sword_hit.wav (got {lines:?})"
+        );
+        assert!(
+            lines.iter().any(|l| l.ends_with("die.wav")),
+            "P27: seen near-camera fatal hit missing die.wav (got {lines:?})"
+        );
     }
 }
