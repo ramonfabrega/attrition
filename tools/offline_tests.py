@@ -32,6 +32,7 @@ SUITES = (
     'test_startcapture',
     'test_brief',
     'test_gates',
+    'test_lane_gates',  # item 5343, the gate lane: a lane's gates paired from its transcript
     'test_trace_report',
     'test_trace_records',
     'test_recomp_snapshot',
