@@ -144,6 +144,11 @@ pub struct World {
     /// `docs/CLIENT_INPUT.md` §60), what a left click is scored against;
     /// the session's [`crate::input::Input::volumes`] is a copy.
     pub volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **Each building piece's bounding volumes** (item 5349,
+    /// `docs/CLIENT_INPUT.md` §62, [`rondata::artdata::build_volumes`]),
+    /// read once at load; the session's
+    /// [`crate::input::Input::build_volumes`] is a copy.
+    pub build_volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
     /// Each unit piece's `<UNIT>` `texture=` (item 4099), where it names one.
     unit_textures: BTreeMap<i32, String>,
     /// The shadows' art (item 4182).
@@ -1436,6 +1441,7 @@ impl World {
             meshes: BTreeMap::new(),
             unit_models,
             volumes: std::sync::Arc::new(volumes),
+            build_volumes: std::sync::Arc::new(rondata::artdata::build_volumes(&install)),
             unit_textures,
             shadow_art,
             scroll_art: crate::selection::ScrollArt::load(install.root()).ok(),
