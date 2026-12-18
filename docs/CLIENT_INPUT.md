@@ -7451,7 +7451,7 @@ All three are in `client::input::tests`.
   The scene's `seen` is `Sim::target_seen_by` and `Sim::build_is_seen` of the viewer (item 4202).
 - `View::boxed_seen` and `View::boxed_buildings_seen` take one slot's objects, and only the seen ones unless the slot
   is the issuing one. The drag walks each kind over the slots from the issuing slot's own and keeps the first slot
-  that gives anything. `boxed` and `boxed_buildings` keep their old meaning.
+  that gives anything. They replace `boxed` and `boxed_buildings`, whose callers pass `true`.
 - `Input::foreign` is whether the selection holds another slot's object. `Input::panel` lays nothing for one.
   `Input::event` drops any order a foreign selection mints with a `group`, and restores `Sent`.
 

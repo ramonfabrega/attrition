@@ -14,7 +14,7 @@
 //!   (its point at its own height, through `world_to_screen`) is nearest
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
-//! - **A drag selects a box** ([`View::boxed`], item 4180,
+//! - **A drag selects a box** ([`View::boxed_seen`], item 4180,
 //!   `docs/CLIENT_INPUT.md` §7, §64, §69): every unit of the first slot,
 //!   from the issuing slot's own, that it holds a seen unit of, one of
 //!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
@@ -1744,8 +1744,8 @@ pub fn building_around(
     }
 }
 
-/// The issuing slot's boxes read: what [`View::boxed`] and
-/// [`View::boxed_buildings`] test each object against (item 5352, §64).
+/// The issuing slot's boxes read: what [`View::boxed_seen`] and
+/// [`View::boxed_buildings_seen`] test each object against (item 5352, §64).
 #[derive(Clone, Copy)]
 pub struct Volumes<'a> {
     /// [`Input::volumes`].
@@ -1792,11 +1792,8 @@ impl View<'_> {
     ///    Merchants and fishermen is a worker, and there is a worker, only
     ///    the workers stay; otherwise the civilians go — the workers, the
     ///    merchants and the fishing and merchant fleets.
-    pub fn boxed(&self, who: u8, p0: (i32, i32), p1: (i32, i32), volumes: Volumes) -> Vec<ObjId> {
-        self.boxed_seen(who, true, p0, p1, volumes)
-    }
-
-    /// [`View::boxed`] over slot `who`'s units, and only those the
+    ///
+    /// Slot `who`'s units, and only those the
     /// issuing slot sees unless `own` (item 5365, §69): the candidate
     /// test of `Console::on_left_up@007cde90`'s walk, `is_seen` (vslot
     /// `+0x48`) by the console's slot, as the scene's `seen` carries it.
@@ -1851,18 +1848,9 @@ impl View<'_> {
     /// inserted before the first member of a greater type
     /// (`SelectGroup::add`): sorted by type, the building's `ty` being its
     /// `TypeIndex` less `BASE_BUILDTYPES`, and in object order within one.
-    pub fn boxed_buildings(
-        &self,
-        who: u8,
-        p0: (i32, i32),
-        p1: (i32, i32),
-        volumes: Volumes,
-    ) -> Vec<ObjId> {
-        self.boxed_buildings_seen(who, true, p0, p1, volumes)
-    }
-
-    /// [`View::boxed_buildings`] over slot `who`'s buildings, and only
-    /// those the issuing slot sees unless `own` (item 5365, §69).
+    ///
+    /// Slot `who`'s buildings, and only those the issuing slot sees
+    /// unless `own` (item 5365, §69).
     pub fn boxed_buildings_seen(
         &self,
         who: u8,
@@ -5875,7 +5863,7 @@ pub(crate) mod tests {
         assert_eq!(nearest, BOX_NEAREST_OUT, "the nearest unit left out");
         assert!(grown(nearest.1) < 0, "outside the grown box");
         let ids: Vec<i16> = v
-            .boxed(0, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
+            .boxed_seen(0, true, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
             .iter()
             .map(|id| id.o)
             .collect();
@@ -8806,7 +8794,7 @@ pub(crate) mod tests {
                 px.iter().map(|p| p.1).max().unwrap(),
             );
             let ids: Vec<i16> = v
-                .boxed(0, (l, t), (r, b), no_volumes())
+                .boxed_seen(0, true, (l, t), (r, b), no_volumes())
                 .iter()
                 .map(|id| id.o)
                 .collect();
