@@ -128,8 +128,18 @@ it (**not built**).
    **Teammates built** (item 4336, `empire_order`): `build_game`'s empire
    loop builds each seat in the permutation's order and, unless the
    map's type (`World+0x30`) is 0x16, every unbuilt seat `is_team` names
-   at once after it, in the same order; the slot `build_empire` takes is
-   a counter of empires built, so a team's start cells are consecutive.
+   at once after it, in the same order; ~~the slot `build_empire` takes is
+   a counter of empires built, so a team's start cells are consecutive.~~
+   **The slot is the counter only on a map that randomises its starts**
+   (item 5360, `empire_slot`, `docs/RECGAME.md` §187): `build_game` reads
+   `local_8c = game_map->randomize_starts`, and where it is 0 the slot is
+   `local_88[who]`, the seat's rank among the active seats, written ahead
+   of the loop (`build_game@005ac190:513`–`:560`, the calls at `:809` and
+   `:838`). East Meets West and Warring States write it 0 and add each
+   seat's start in seat order, so a teammate built early stands on its
+   own cell. *Diff-backed* on row 19 of the thirty-second (Warring States,
+   Huge, teams 0, 1, 0, 1, 2, 3, 2, 3): with the counter seats 1 and 2,
+   and 5 and 6, exchange starts.
    *Diff-backed* on the 2017 sample (run1650, `docs/RECGAME.md` §7): the
    person alone on team 0 at who 3, four computers on team 1; without
    the pull seats 2, 3 and 4 sit a cell round (`BUILD 2/2000 pos` ours
