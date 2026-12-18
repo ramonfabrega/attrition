@@ -595,6 +595,52 @@ impl LeaderSink for ImageSink {
     }
 }
 
+/// Each of `vals` as its low `width` bytes, little-endian, in order: the
+/// leaf's words packed 64 at a time and eaten as one range, where each
+/// word was eaten alone at a width known only at run time.
+fn eat_i64s(h: &mut Adler, width: usize, vals: &[i64]) {
+    let mut buf = [0u8; 512];
+    for chunk in vals.chunks(64) {
+        let n = chunk.len() * width;
+        match width {
+            8 => {
+                for (d, v) in buf.as_chunks_mut::<8>().0.iter_mut().zip(chunk) {
+                    *d = v.to_le_bytes();
+                }
+            }
+            4 => {
+                for (d, &v) in buf.as_chunks_mut::<4>().0.iter_mut().zip(chunk) {
+                    *d = (v as i32).to_le_bytes();
+                }
+            }
+            2 => {
+                for (d, &v) in buf.as_chunks_mut::<2>().0.iter_mut().zip(chunk) {
+                    *d = (v as i16).to_le_bytes();
+                }
+            }
+            1 => {
+                for (d, &v) in buf.iter_mut().zip(chunk) {
+                    *d = v as u8;
+                }
+            }
+            _ => {
+                for (i, v) in chunk.iter().enumerate() {
+                    buf[i * width..(i + 1) * width].copy_from_slice(&v.to_le_bytes()[..width]);
+                }
+            }
+        }
+        #[cfg(test)]
+        {
+            let each: Vec<u8> = chunk
+                .iter()
+                .flat_map(|v| v.to_le_bytes()[..width].to_vec())
+                .collect();
+            assert_eq!(&buf[..n], &each[..], "eat_i64s: width {width}");
+        }
+        h.eat(&buf[..n]);
+    }
+}
+
 impl LeaderSink for Adler {
     #[inline]
     fn begin_range(&mut self, _record: i16, _field: &'static str) {}
@@ -646,9 +692,7 @@ impl LeaderSink for Adler {
     #[inline]
     fn leaf_slice_i64(&mut self, _name: &'static str, width: usize, count: usize, vals: &[i64]) {
         let take = vals.len().min(count);
-        for &v in &vals[..take] {
-            self.eat(&v.to_le_bytes()[..width]);
-        }
+        eat_i64s(self, width, &vals[..take]);
         if count > take {
             self.eat_zeros((count - take) * width);
         }
@@ -679,9 +723,7 @@ impl LeaderSink for Adler {
         match v {
             Some(vals) => {
                 let take = vals.len().min(count);
-                for &x in &vals[..take] {
-                    self.eat(&x.to_le_bytes()[..width]);
-                }
+                eat_i64s(self, width, &vals[..take]);
                 if count > take {
                     self.eat_zeros((count - take) * width);
                 }
