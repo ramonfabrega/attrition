@@ -1554,6 +1554,17 @@ impl App {
             }
             _ => {}
         }
+        // The form keys (item 5354, `docs/CLIENT_INPUT.md` §65): alt on a
+        // letter, which a platform may hand over composed (alt F as `ƒ`)
+        // or as a dead key (alt N); the map's key is the bare one, so the
+        // layer takes it before any arm below reads the composed key.
+        if self.input.mods.alt
+            && !self.input.mods.ctrl
+            && let Some(b) = self.bare_key
+            && input::form_row(b, self.input.mods.shift).is_some()
+        {
+            return self.input(input::Event::Key(b));
+        }
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an

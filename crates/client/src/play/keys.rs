@@ -25,8 +25,8 @@
 //! entry's key).
 
 use crate::input::{
-    DELETE, KEYMAP_DEFAULTS, PAGE_KEYS, PAGE_OPENERS, TRAIN_KEY_TYPES, TRAIN_KEYS,
-    TYPED_RESEARCHES, TYPED_TRAINS,
+    DELETE, FORM_KEYS, KEYMAP_DEFAULTS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS,
+    STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -43,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (173, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (185, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -68,6 +68,17 @@ pub const PAGE_KEY_ENTRIES: [usize; 25] = [
 
 /// The entries [`PAGE_OPENERS`](crate::input::PAGE_OPENERS) answers, in its order.
 pub const PAGE_OPENER_ENTRIES: [usize; 4] = [388, 389, 390, 391];
+
+/// The alt bit of a key in the map.
+pub const ALT: i32 = 0x4_0000;
+
+/// The entries [`FORM_KEYS`](crate::input::FORM_KEYS) answers, in its
+/// order: `KEYMAP_OPTION_FORM` and `_FORM_LINE` to `_FORM_E_LEFT`.
+pub const FORM_KEY_ENTRIES: [usize; 6] = [170, 171, 172, 173, 174, 175];
+
+/// The entries [`STANCE_KEYS`](crate::input::STANCE_KEYS) answers, in
+/// its order: `KEYMAP_OPTION_STANCE_AGGRESSIVE` to `_HOLDFIRE`.
+pub const STANCE_KEY_ENTRIES: [usize; 6] = [177, 178, 179, 180, 181, 182];
 
 /// `OPTION_RESEARCH`, the option every [`TYPED_RESEARCH_ENTRIES`] entry runs.
 pub const OPTION_RESEARCH: i16 = 48;
@@ -111,7 +122,7 @@ pub const CTRL: i32 = 0x2_0000;
 /// since item 5351 (§63) of `OPTION_BUILD` and `_BUILD_MILITARY` only
 /// 387, B on a citizen, which is ours ([`OURS`]); and no `_BUILD_WONDER`.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 114), (4, 13), (17, 6), (19, 6), (57, 4)], 230);
+    ([(-1, 114), (4, 13), (57, 4), (60, 4), (126, 4)], 218);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -391,6 +402,18 @@ pub fn answered() -> Vec<(usize, i32)> {
                     (e, virtual_key(key, shift) | if ctrl { CTRL } else { 0 })
                 }),
         )
+        .chain(
+            FORM_KEY_ENTRIES
+                .iter()
+                .zip(FORM_KEYS)
+                .map(|(&e, (key, shift, _))| (e, virtual_key(key, shift) | ALT)),
+        )
+        .chain(
+            STANCE_KEY_ENTRIES
+                .iter()
+                .zip(STANCE_KEYS)
+                .map(|(&e, (key, _))| (e, virtual_key(key, true))),
+        )
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
@@ -491,6 +514,62 @@ mod tests {
                 (option as i16, param as i16),
                 "entry {entry}'s option and param"
             );
+        }
+        // The stance keys (item 5354): units' (−3), mode 0, on shift. No
+        // entry before one is on its key, of any mode, and no mode-1 entry
+        // is on it at all: `lookup` reaches it first with the page open or
+        // shut.
+        for (&entry, &(key, option)) in STANCE_KEY_ENTRIES.iter().zip(&STANCE_KEYS) {
+            assert_eq!(
+                (map[entry].0, map[entry].1, modes[entry]),
+                (virtual_key(key, true), -3, 0),
+                "entry {entry}'s key, kind and mode"
+            );
+            assert_eq!(
+                options[entry],
+                (OPTION_STANCE as i16, option as i16),
+                "entry {entry}'s option and param"
+            );
+            for e in (0..ENTRIES).filter(|&e| e != entry && map[e].0 == map[entry].0) {
+                assert!(
+                    e > entry && modes[e] != 1,
+                    "entry {e} (mode {}) is on stance entry {entry}'s key",
+                    modes[e]
+                );
+            }
+        }
+        // The form keys (item 5354): units' (−3), mode 0, on alt; the
+        // same walk as the stance keys', but for entry 164 on alt F, a
+        // selection holding the Aircraft Carrier's (`CARRIER`), which
+        // `Input::form_key` yields to.
+        for (&entry, &(key, shift, form)) in FORM_KEY_ENTRIES.iter().zip(&FORM_KEYS) {
+            assert_eq!(
+                (map[entry].0, map[entry].1, modes[entry]),
+                (virtual_key(key, shift) | ALT, -3, 0),
+                "entry {entry}'s key, kind and mode"
+            );
+            assert_eq!(
+                options[entry],
+                (OPTION_FORM as i16, form as i16),
+                "entry {entry}'s option and param"
+            );
+            for e in (0..ENTRIES).filter(|&e| e != entry && map[e].0 == map[entry].0) {
+                if (e, entry) == (164, 170) {
+                    assert_eq!(
+                        (modes[e], map[e].1),
+                        (0, crate::input::CARRIER),
+                        "entry 164"
+                    );
+                    continue;
+                }
+                assert!(
+                    e > entry && modes[e] != 1,
+                    "entry {e} (mode {}, kind {}, option {:?}) is on form entry {entry}'s key",
+                    modes[e],
+                    map[e].1,
+                    options[e]
+                );
+            }
         }
         for (&entry, (.., option)) in PAGE_OPENER_ENTRIES.iter().zip(PAGE_OPENERS) {
             assert_eq!(
