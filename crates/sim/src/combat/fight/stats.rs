@@ -557,8 +557,12 @@ impl Sim {
             return false;
         }
         let at = self.units[u].pos;
+        // The owner's live heroes are asked ([`Sim::any_hero_unit_of`],
+        // which holds its answer to the walk over every unit in every
+        // test): a leader with a CEO walked every unit ever born for it,
+        // once a unit's range and once its sight.
         self.units[u].type_index == CEO && self.is_hero_unit(u)
-            || (0..self.units.len()).any(|h| {
+            || self.any_hero_unit_of(who, |h| {
                 let x = &self.units[h];
                 x.owner == who
                     && x.type_index == CEO
