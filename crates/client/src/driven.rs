@@ -1192,3 +1192,158 @@ fn the_general_cycles_run_in_the_window() {
     press_bare(&mut d, ']', input::Mods { alt: true, ..plain });
     assert_eq!(d.app.input.selection, [p, g], "alt ]: no entry, no change");
 }
+
+/// **P21: `,` runs the military cycle in the window** (item 5338,
+/// `docs/CLIENT_INPUT.md` §57). The harness game started from its page;
+/// three of slot 0's units made two of an armed land type and a general
+/// (the runner's test setter: no early game is armed so), and the second
+/// and third sent across the ground together by a right click, which
+/// pushes their group through the game's own order path. Then, through
+/// the window's key path: `,` from the first takes no unit in a group,
+/// so the group whose record does not list it, the camera on its first;
+/// ctrl `,` from the group's member skips that group and takes the first;
+/// shift `,` is every one from after the leader. `/` on nothing is the
+/// general and its group (§57.1, 5332a). Alt `,` binds no entry.
+#[test]
+fn the_military_cycle_runs_in_the_window() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    play_a_while(&mut d);
+    let (a, b, c) = {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let mut own: Vec<usize> = (0..sim.units.len())
+            .filter(|&i| {
+                let u = &sim.units[i];
+                u.owner == 0 && u.health > 0 && u.on_map && u.inside.is_none() && u.captain
+            })
+            .collect();
+        own.sort_by_key(|&i| sim.units[i].index);
+        assert!(own.len() >= 3, "slot 0 has three units on the map");
+        for &i in &own {
+            assert!(
+                !playfeel::military_of(sim, i).counts,
+                "a military unit on the map at the start"
+            );
+            assert!(!sim.unit_cycle_hero(i).0, "a hero on the map at the start");
+        }
+        let (a, b, c) = (own[0], own[1], own[2]);
+        let keep = sim.units[a].ty;
+        let mut kind = |want: &dyn Fn(&sim::Sim, usize) -> bool| {
+            (0..sim.tables.unit_types.len()).find(|&t| {
+                sim.units[a].ty = Some(t);
+                want(sim, a)
+            })
+        };
+        let armed = kind(&|sim, i| {
+            let m = playfeel::military_of(sim, i);
+            m.walks && !m.sea && !sim.unit_cycle_hero(i).0
+        })
+        .expect("an armed land type");
+        let general =
+            kind(&|sim, i| sim.unit_cycle_hero(i) == (true, false)).expect("a general's type");
+        sim.units[a].ty = keep;
+        sim.units[a].ty = Some(armed);
+        sim.units[b].ty = Some(general);
+        sim.units[c].ty = Some(armed);
+        assert!(playfeel::military_of(sim, b).walks, "the general is walked");
+        (a, b, c)
+    };
+    let id = |d: &Driver, i: usize| sim::observe::ObjId {
+        who: 0,
+        o: d.app.world.runner.sim().units[i].index,
+    };
+    let (ia, ib, ic) = (id(&d, a), id(&d, b), id(&d, c));
+    // The second and third moved as one: the game pushes their group.
+    let (_, (x, y)) = own_on_screen(&d)
+        .into_iter()
+        .find(|(o, _)| *o == ib)
+        .expect("the second unit on the screen");
+    d.app.input.selection = vec![ib, ic];
+    d.app.input.building = false;
+    d.click(MouseButton::Right, x + 120, y + 40);
+    d.tick(d.app.bare.map_or(0, |b| b.ms) + 200);
+    let (s, record) = {
+        let sim = d.app.world.runner.sim();
+        let s = sim.units[b].group_ptr.expect("the move pushed a group");
+        assert_eq!(sim.units[c].group_ptr, Some(s), "one group for both");
+        assert_eq!(sim.units[a].group_ptr, None, "the first in no group");
+        let record: Vec<sim::observe::ObjId> = sim
+            .pool_list(0, s)
+            .into_iter()
+            .map(|o| sim::observe::ObjId { who: 0, o })
+            .collect();
+        let mut held = record.clone();
+        held.sort_by_key(|x| x.o);
+        assert_eq!(held, [ib, ic], "the record lists the two");
+        (s, record)
+    };
+    let at = |d: &Driver, i: usize| {
+        let p = d.app.world.runner.sim().units[i].pos;
+        (p.x as f32, p.y as f32)
+    };
+    let plain = input::Mods::default();
+    let ctrl = input::Mods {
+        ctrl: true,
+        ..plain
+    };
+    let shift = input::Mods {
+        shift: true,
+        ..plain
+    };
+
+    d.app.input.selection = vec![ia];
+    d.app.cycle_clock = playfeel::CycleClock::default();
+    press_bare(&mut d, ',', plain);
+    assert_eq!(
+        d.app.input.selection, record,
+        ",: no unit after the first outside a group; group {s}"
+    );
+    if let Some(ext) = d.app.map_extent() {
+        let mut want = d.app.camera;
+        (want.loc_x, want.loc_y) = at(&d, record_unit(&d, record[0]));
+        playfeel::CameraFeel::clamp_to_map(&mut want, ext);
+        assert_eq!(
+            (d.app.camera.loc_x, d.app.camera.loc_y),
+            (want.loc_x, want.loc_y),
+            ",: the camera on the group's first"
+        );
+    }
+    let camera = (d.app.camera.loc_x, d.app.camera.loc_y);
+    d.app.input.selection = vec![ic];
+    press_bare(&mut d, ',', ctrl);
+    assert_eq!(
+        d.app.input.selection,
+        [ia],
+        "ctrl ,: the leader's group skipped, the first in no group"
+    );
+    assert_eq!(
+        (d.app.camera.loc_x, d.app.camera.loc_y),
+        camera,
+        "ctrl ,: the camera moved"
+    );
+    press_bare(&mut d, ',', shift);
+    assert_eq!(
+        d.app.input.selection,
+        [ib, ic, ia],
+        "shift ,: every one from after the leader"
+    );
+    press_bare(&mut d, ',', input::Mods { alt: true, ..plain });
+    assert_eq!(
+        d.app.input.selection,
+        [ib, ic, ia],
+        "alt ,: no entry, no change"
+    );
+    // The general's pick is its group's record (§57.1).
+    d.app.input.selection.clear();
+    press_bare(&mut d, '/', ctrl);
+    assert_eq!(d.app.input.selection, record, "ctrl /: the general's group");
+}
+
+/// The unit the object number `o` of slot 0 is.
+fn record_unit(d: &Driver, o: sim::observe::ObjId) -> usize {
+    let sim = d.app.world.runner.sim();
+    (0..sim.units.len())
+        .find(|&i| sim.units[i].owner == o.who && sim.units[i].index == o.o)
+        .expect("a unit under the object number")
+}
