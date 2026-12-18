@@ -1636,6 +1636,17 @@ pub(crate) mod tests {
         )
     }
 
+    /// **The rows whose start a rule moved after their file was minted**
+    /// (item 5360). Row 19's file holds the building human
+    /// [`building_rule`](super::super::held_out::building_rule) read off a
+    /// start that put seats 1/2 and 5/6 on each other's cells; with
+    /// `empire_slot` the rule reads other places off the corrected start.
+    /// The file is the game both sides play, so its orders stand and
+    /// [`THIRTY_SECOND_HUMANS`] keeps them; the declaration checks such a
+    /// row reads a different human now, so the entry cannot outlive its
+    /// cause.
+    const MOVED_STARTS: &[usize] = &[19];
+
     /// **The thirty-second declaration** (item 5350's first act, before any
     /// file): each row of [`THIRTY_SECOND_ROWS`] with [`THIRTY_SECOND_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
@@ -1714,6 +1725,14 @@ pub(crate) mod tests {
                 ),
                 "row {row}: the lobby the rule named, seated"
             );
+            if MOVED_STARTS.contains(&row) {
+                assert_ne!(
+                    got,
+                    Ok(THIRTY_SECOND_HUMANS[k]),
+                    "row {row}: listed in MOVED_STARTS, yet the rule reads the minted human"
+                );
+                continue;
+            }
             assert_eq!(
                 got,
                 Ok(THIRTY_SECOND_HUMANS[k]),
