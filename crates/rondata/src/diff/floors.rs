@@ -561,13 +561,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // `count` and the `use_*` walks read, sits in `groups/group/pool.rs` beside `army_counted`.
 // Item 5328: `largest` 3,744 -> 3,750 (+6), a named rise, `ai/army.rs`: `Object::get_army`'s
 // `army_of` takes `pool_army`'s linked army first, two doc lines (`docs/RECGAME.md` §176).
+// Item 5315: `largest` 3,750 -> 3,749 (-1), `ai/army.rs`: `march_to_target`'s city bit is the
+// type's `is_city`, its doc one line (`docs/RECGAME.md` §168).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_750),
+    ("largest", 3_749),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

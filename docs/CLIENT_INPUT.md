@@ -6170,7 +6170,7 @@ above `0x13f` through `0x71bd8c`), pushes right to left, on each entry's own key
   whose list holds it, `SelectGroups::select_group` takes that group; the camera goes to the selection with `p3`
   (`zoom_to` with `p2`). `p1` adds each.
 
-**`,`, not built**: `do_cycle_military` takes a unit alive, on the map, not carried (`is_captain`, `o_up <
+**`,`, ~~not built~~ (built and wired, §57)**: `do_cycle_military` takes a unit alive, on the map, not carried (`is_captain`, `o_up <
 0`), and, when its type's `attack` (`+0x1e8`) is 0 or it has objmask 4 (`CIVILIAN`), `is(GENERAL)` or
 `is(SUPPLYWAGON)`; an air type (`domain` `+0x218` 2) must be `is(HELICOPTER)`; a sea type is never added by `p1`.
 A single pick takes only a unit whose `group` (`+0x80`) is −1. When the leader has a group, the groups after it
@@ -6194,9 +6194,10 @@ entries' keys and options.
 
 - **Backed by the executable's bytes**: the five entries' keys and options. **One reading**: the arguments (off the
   listing) and the walk.
-- **Not read**: what `SelectGroups::select_group` does beyond making the group the selection.
+- ~~**Not read**: what `SelectGroups::select_group` does beyond making the group the selection.
   `unit_cycle_group` takes an army's list or a pushed slot's as the original's group list, by the pool index; a stale
-  seat beside a live one on an index (`docs/GROUPS.md` §23) is not distinguished.
+  seat beside a live one on an index (`docs/GROUPS.md` §23) is not distinguished.~~ (read, and the pick asks
+  `Sim::pool_list`: §57.1).
 - ~~**Not wired**: no key in the window runs the walk~~ (§55). **Not played**: no capture presses these keys.
 
 ## 54. Peace, war and alliance in the window: the wiring (item 5333, `docs/PLAY.md` P26)
@@ -6300,9 +6301,10 @@ ping. The level's clock is the window's wall clock (§49).
 ### 55.4 Confidence, and what is not established
 
 The wiring is held by the test above through the window's key path. The walk rests on §53's one reading. Not
-established: a hero the harness made by its type alone is not one the game trained (no army, no
-`unit_cycle_group`), so the group branch is held only by §53's unit test; no capture presses these keys. Next on
-P21: `,` (`do_cycle_military`, 252 to 254), §53.2, its group half first (5332a).
+established: ~~a hero the harness made by its type alone is not one the game trained (no army, no
+`unit_cycle_group`), so the group branch is held only by §53's unit test~~ (the window holds it with a group the
+game pushed: §57.3); no capture presses these keys. ~~Next on P21: `,` (`do_cycle_military`, 252 to 254), §53.2,
+its group half first (5332a).~~ (§57).
 
 ## 56. Peace, war and alliance played back on both sides (item 5336, `docs/PLAY.md` P26)
 
@@ -6363,12 +6365,104 @@ records and buckets equal on both sides over the window. Not established:
   clear_tributes and clear_all are minted by the window (§52, §54) and taken by the stream (§51). No take has
   played them from a file.
 
-## 57. Reserved for the next item on the client track
+## 57. The military cycle: `do_cycle_military`, built and wired (item 5338, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`,` (252 to 254) runs `Options::do_cycle_military@0071fde0`. Its group half is read first, with 5332a's two questions
+about the general cycle's group. **P21 moves 73 → 76 of 403** (`ORIGINAL_KEYS` re-pinned): the three entries, each
+key checked against `default_keys` and each option against `keymap_options` in the install's executable.
+**`crates/sim` is not touched.**
+
+### 57.1 The group, read (5332a)
+
+- **`SelectGroups::select_group@00716120`** copies the record `groups[gid]` raw into the console's selection with
+  `SelectGroups::copy_group@00716220` (ECX the selection `0xe8d444 + play·0x9f0`, EDX the record `0xe85f20 +
+  gid·0x9d4`, at `0x7161f1`–`0x71620a`). Past the selection it does three things: it sets `Options::rebuild`, sets the
+  scene's `recalc_minimap`, and stamps the copy's frame. `Options::reset` runs when the group is the console's. It
+  issues no order and makes no sound.
+- **`GroupsData::find_group_const@007084c0`** walks the player's indices `0..0x2e` and returns the first whose one
+  record has the player's `who` (`+0x4a`), the unit's slot open, and the unit in its `list` (`+0x8cc`). The original
+  has one record per index. Ours can hold a stale seat beside it (`docs/GROUPS.md` §28), and `Sim::pool_list` is ours'
+  record of an index: the linked army's list, else the non-empty push. It is what the `GROUPDATA` diff compares.
+  **`playfeel::pool_group`** walks `pool_list` over `0..46`, and `/` and `]` now ask it, so the stale seat is not
+  read. `Sim::unit_cycle_group`, which took the lowest index over every seat, is no longer called. Removing it
+  touches `crates/sim` and is left for another item.
+
+### 57.2 The walk, read
+
+The mode is `/`'s (§53.2): `param_1`, else with `param_3` the level, where 2 and on means every unit. The arms push
+`(shift, 0, !ctrl)` for 97, `(0, 0, 0)` for 112 and `(1, 1, 1)` for 105 (§53.1). In order:
+
+- **The leader** (`local_1c`) is the selection's leader when the selection is the console player's, else object 0.
+  An empty selection's leader is 0, as `find_leader` is never reached. `local_24`, the walk's start, is the leader,
+  or −1 under a building selection.
+- **A unit is walked** when alive (vslot `+0x8`), on the map (`+0xbc`) and `is_captain` (vslot `+0xe8`, `o_up`'s
+  sign bit, so a squad's followers are not walked). It must also be `COUNT_MILITARY`'s kind: an `attack` (type
+  `+0x1e8`) and not `has_objmask(4)` (vslot `+0x148`; bit 4 is ours' `mask::CIVILIAN`, `1 << 2`), or else
+  `is(GENERAL)` (`0x36`) or `is(SUPPLYWAGON)` (`0x3f`). An air type (`domain` `+0x218` 2) must also be
+  `is(HELICOPTER)` (`0x136`). A sea type (`domain` 1) is walked by a single pick and never added by `param_1`.
+  **A single pick takes only a unit whose `group` (`UnitData +0x80`, the type record's name) is −1**: it clears
+  the selection, adds the unit, and with `param_3` moves the camera to `GroupData::get_loc`.
+- **A group is taken** (index `i` of the player's `0..0x2e`) when its record has members and
+  `GroupData::member(leader, who, 1)` is 0 (the leader's slot is open and listed; inline in the second walk, the same
+  three tests). Then `Groups::copy_group@006fa690` copies it into a local `Group`. Its `id` is set to the record's
+  (`+0x4`), and `Group::normalize@00711540` prunes it. The copy's `priority` (`+0x30`) is 0 from `Group::clear`, and
+  `copy_group` does not copy it, so a member stays only when it is open and its `+0x80` names the index
+  (`docs/GROUPS.md` §4.3, ours' `Sim::seat_normalize`). The group is taken when `GroupData::count(COUNT_MILITARY)` of
+  the copy is not 0. **The selection is that normalized copy**: `SelectGroups::copy_group` at `0x720717` is handed
+  EDX `ebp−0x9f4`, the local `Group`, and not the record. `COUNT_MILITARY` (`GroupData::count@00711720`) is the walk's
+  first test without the captain, air and sea tests.
+- **The order.** A single pick (`local_c` 0) whose leader is a unit with `group` ≥ 0, in a selection of units,
+  walks three ways in turn. First, the groups from the leader's own index to `0x2e`. Second, the units from the first
+  (`local_24` −1). Third, the groups before the leader's (`local_20`). Otherwise the walk is: the units after
+  `local_24`; then, on a single pick, every group (`local_20` is `0x2e`); then the units up to `local_24`.
+  `param_1` clears the selection first and adds every walked unit but a sea one, in that order, with no camera. Its
+  tail is the leader's select sound.
+
+Built as `playfeel::MILITARY_CYCLES`, `military_cycle_mode`, `military_of` (the three type tests, off the type's
+`combat` profile and `Sim::unit_cycle_is`) and `cycle_military`. It is run by `App::military_cycle` (`,` is `0xbc`,
+or'd with the held modifiers by `App::map_key`) through `App::take_cycled`, with `Sim::pool_list` as each index's
+record.
+
+### 57.3 The tests, and their red
+
+- `playfeel::tests::the_military_cycle_walks_as_the_original_s` (no install) checks the three modes. It also covers
+  the single pick past a grouped unit to an ungrouped one and to a ship, a follower and a civilian left out, the
+  groups after the units, and a group's normalized copy (a record listing a unit whose `+0x80` names none is
+  empty). It covers the leader's group skipped and the next group taken, the units after the groups, the groups
+  before the leader's taken last, a building's start, another player's selection, and every without the ship.
+- `driven::the_military_cycle_runs_in_the_window` uses the harness game through the window's key path. Three of
+  slot 0's units are made two of an armed land type and a general, after asserting that none of slot 0's units is
+  military or a hero. The second and third are moved by one right click, which pushes their group through the
+  game's own order path. One frame later, both name one index and its `pool_list` lists the two. Then: `,` from
+  the first is the group's record, with the camera on its first; ctrl `,` from the group's member is the first, the
+  camera still; shift `,` is every one from after the leader; alt `,` changes nothing. Ctrl `/` on nothing is the
+  general's group (57.1).
+- The keys test counts the three: `keys: 76 of 403`.
+
+The mutations and their reds are in the journal (`docs/journal/2026-12-17-item-5338.md`).
+
+### 57.4 Ours, not the original's
+
+- The camera goes to the pick's first member (ours' leader, §49.4), not to `GroupData::get_loc`. That is the
+  original group's `find_leader` position, or its formation origin when near. There is no zoom (`param_2`), sound or
+  ping.
+- The level's clock is the window's wall clock (§49).
+
+### 57.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the three entries' keys and options (the keys test), and the two copies'
+  arguments (the listing at `0x7161f1` and `0x720701`). **One reading**: the rest of the walk.
+- A unit's "open" slot is ours' `alive()`. The original's `flags & 1` admits an open slot past its hits (item 5330's
+  four readers), and the walk, the member test and `normalize` all read it.
+- A building's object number never sits in a unit record here. A building group (`GroupData::buildings`) is
+  `pool_list`'s empty list, so `,` never takes one. The original's `normalize` keeps a building member through slot
+  `+0x20`, which is not read.
+- With an empty selection, the leader is object 0. The original reads `units[who][0] +0x80` even when slot 0 is a
+  building (the City), and what a `BuildingData` holds there is not read. Ours takes the group half only when
+  object 0 is a unit.
+- **No test builds a stale seat.** That `pool_group` and `,` do not read one rests on `Sim::pool_list` being the
+  index's record, which the `GROUPDATA` diff holds; the client's tests hold only that the window asks it.
+- **Not played**: no capture presses `,`.
 
 ## 58. Reserved for the next item on the client track
 

@@ -1594,6 +1594,9 @@ impl App {
             // `/` and `]` with their twins are the general cycles (items
             // 5332 and 5335, `docs/CLIENT_INPUT.md` §53, §55).
             Key::Character(_) if self.general_cycle() => {}
+            // `,` with its twins is the military cycle (item 5338,
+            // `docs/CLIENT_INPUT.md` §57).
+            Key::Character(_) if self.military_cycle() => {}
             // Home is `KEYMAP_OPTION_ALL_CURRENT` (220, option 120):
             // `Options::do_all_current@00721190` selects every one of the
             // player's own on the map of a type the selection holds (item
@@ -1790,7 +1793,43 @@ impl App {
             mode,
             c.patriot,
             |i| sim.unit_cycle_hero(i),
-            |i| sim.unit_cycle_group(i),
+            |i| playfeel::pool_group(sim, i),
+        );
+        self.take_cycled(cycled);
+        true
+    }
+
+    /// **A military cycle's key** (item 5338, `docs/CLIENT_INPUT.md`
+    /// §57): the bare key `,` with the held modifiers, looked up in
+    /// [`playfeel::MILITARY_CYCLES`], and run through
+    /// `Options::do_cycle_military@0071fde0`'s walk. A combination the map
+    /// binds to none does nothing. Whether the key was `,`.
+    fn military_cycle(&mut self) -> bool {
+        if self.bare_key != Some(',') {
+            return false;
+        }
+        let key = self.map_key(0xbc);
+        let Some(c) = playfeel::MILITARY_CYCLES
+            .iter()
+            .find(|c| c.key == key)
+            .copied()
+        else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 here.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::military_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let player = self.input.player;
+        let cycled = playfeel::cycle_military(
+            sim,
+            player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            |i| playfeel::military_of(sim, i),
+            |s| sim.pool_list(player, s),
         );
         self.take_cycled(cycled);
         true
