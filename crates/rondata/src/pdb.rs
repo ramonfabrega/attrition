@@ -34,6 +34,8 @@ pub struct Types {
     records: Vec<(u16, Vec<u8>)>,
     /// A complete (non-forward) struct or class by name.
     by_name: HashMap<String, u32>,
+    /// A complete (non-forward) enum by name.
+    enums: HashMap<String, u32>,
 }
 
 fn u16_at(b: &[u8], i: usize) -> Option<u16> {
@@ -53,6 +55,7 @@ const LF_MODIFIER: u16 = 0x1001;
 const LF_ENUM: u16 = 0x1507;
 const LF_POINTER: u16 = 0x1002;
 const LF_BITFIELD: u16 = 0x1205;
+const LF_ENUMERATE: u16 = 0x1502;
 
 /// A CodeView numeric leaf at `i`: its value and its encoded length.
 fn numeric(b: &[u8], i: usize) -> Option<(u64, usize)> {
@@ -70,6 +73,19 @@ fn numeric(b: &[u8], i: usize) -> Option<(u64, usize)> {
         ),
         _ => return None,
     })
+}
+
+/// A CodeView numeric leaf read as signed: `LF_CHAR`, `LF_SHORT` and
+/// `LF_LONG` carry their sign, the rest are unsigned.
+fn signed(b: &[u8], i: usize) -> Option<(i64, usize)> {
+    let (v, n) = numeric(b, i)?;
+    let v = match u16_at(b, i)? {
+        0x8000 => i64::from(v as u8 as i8),
+        0x8001 => i64::from(v as u16 as i16),
+        0x8003 => i64::from(v as u32 as i32),
+        _ => v as i64,
+    };
+    Some((v, n))
 }
 
 fn cstr(b: &[u8], i: usize) -> Option<(String, usize)> {
@@ -125,6 +141,7 @@ impl Types {
         let end = u32_at(&tpi, 12)?;
         let mut records = Vec::with_capacity((end - begin) as usize);
         let mut by_name = HashMap::new();
+        let mut enums = HashMap::new();
         let mut i = header;
         while i + 4 <= tpi.len() && records.len() < (end - begin) as usize {
             let len = u16_at(&tpi, i)? as usize;
@@ -138,6 +155,10 @@ impl Types {
                     by_name.entry(name).or_insert(begin + records.len() as u32);
                 }
             }
+            if kind == LF_ENUM && u16_at(&body, 2)? & 0x80 == 0 {
+                let (name, _) = cstr(&body, 12)?;
+                enums.entry(name).or_insert(begin + records.len() as u32);
+            }
             records.push((kind, body));
             i += 2 + len;
         }
@@ -145,6 +166,7 @@ impl Types {
             begin,
             records,
             by_name,
+            enums,
         })
     }
 
@@ -223,6 +245,32 @@ impl Types {
                 size,
             });
             i += 8 + n + m;
+            while i < list.len() && list[i] >= 0xf0 {
+                i += 1;
+            }
+        }
+        Some(out)
+    }
+
+    /// The enumerators of the complete enum `name`, `(name, value)` in
+    /// field-list order (`LF_ENUM`'s field list of `LF_ENUMERATE`).
+    pub fn enumerators(&self, name: &str) -> Option<Vec<(String, i64)>> {
+        let (_, b) = self.record(*self.enums.get(name)?)?;
+        let (kind, list) = self.record(u32_at(b, 8)?)?;
+        if *kind != LF_FIELDLIST {
+            return None;
+        }
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i + 2 <= list.len() {
+            if u16_at(list, i)? != LF_ENUMERATE {
+                i = self.skip(list, i)?;
+                continue;
+            }
+            let (value, n) = signed(list, i + 4)?;
+            let (name, m) = cstr(list, i + 4 + n)?;
+            out.push((name, value));
+            i += 4 + n + m;
             while i < list.len() && list[i] >= 0xf0 {
                 i += 1;
             }
@@ -310,5 +358,36 @@ mod tests {
         }
         assert_eq!(at, 0xd40);
         assert_eq!(m[0].name, "unit_formation_spacing");
+    }
+
+    /// **An enum's enumerators read out of the install's PDB**, in order,
+    /// the first and the count's (`OptionIndex`, item 5341).
+    #[test]
+    fn an_enum_s_enumerators_read_from_the_install_s_pdb() {
+        let Some(pdb) = crate::testenv::install().and_then(|i| i.pdb()) else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let types = Types::open(&pdb).expect("rise.pdb's TPI stream reads");
+        let e = types.enumerators("OptionIndex").expect("OptionIndex");
+        assert_eq!(e[0], ("OPTION_BUILD".to_string(), 0));
+        assert!(e.contains(&("NUM_OPTIONS".to_string(), 331)));
+        assert!(types.enumerators("NoSuchEnum").is_none());
+    }
+
+    /// A signed numeric leaf keeps its sign.
+    #[test]
+    fn a_signed_numeric_leaf_keeps_its_sign() {
+        assert_eq!(signed(&[0x05, 0x00], 0), Some((5, 2)));
+        assert_eq!(signed(&[0x00, 0x80, 0xff], 0), Some((-1, 3)));
+        assert_eq!(signed(&[0x01, 0x80, 0xfe, 0xff], 0), Some((-2, 4)));
+        assert_eq!(
+            signed(&[0x03, 0x80, 0xff, 0xff, 0xff, 0xff], 0),
+            Some((-1, 6))
+        );
+        assert_eq!(
+            signed(&[0x04, 0x80, 0xff, 0xff, 0xff, 0xff], 0),
+            Some((0xffff_ffff, 6))
+        );
     }
 }
