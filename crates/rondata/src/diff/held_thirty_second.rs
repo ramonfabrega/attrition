@@ -1548,7 +1548,18 @@ pub(crate) const THIRTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5361 (`docs/RECGAME.md` §188): under `REVEAL_MAP` 3
+        // `GameDaemon::update_all_seen` does nothing, and `Leader::init`
+        // starts every slot's `treaties` at 1. On state 1, fog byte 3731
+        // reads `seen2` 0x05 in ours and 0x01 in theirs (the frame-0 team share), and
+        // who 7's `explored` 0x2d and 0x2c. Leaders and world 0 -> 24,001,
+        // items 23,999 -> 24,001, builds 5,099 -> 24,001: the row whole.
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [24001; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
