@@ -51,9 +51,11 @@ struct ProbeSlots {
     region: Option<u16>,
     /// A `nocoll` probe's slots, each the block it reads: the pathfinder's
     /// copy when the tree held one, and otherwise the gated live block it
-    /// has just copied ([`Sim::coll_copies`]). Empty for a probe that
-    /// reads the live blocks.
-    copied: Vec<((i32, i32), [u16; 16])>,
+    /// has just copied ([`Sim::coll_copies`]), the first `n` of the four.
+    /// None for a probe that reads the live blocks. A fixed array rather
+    /// than a `Vec`: `valid_ucoord` builds one per 48-cell it asks.
+    copied: [((i32, i32), [u16; 16]); 4],
+    n: usize,
 }
 
 impl ProbeSlots {
@@ -74,7 +76,10 @@ impl ProbeSlots {
             p.x.div_euclid(UCELLS_PER_CELL),
             p.y.div_euclid(UCELLS_PER_CELL),
         );
-        self.copied.iter().find(|(k, _)| *k == c).map(|(_, b)| b)
+        self.copied[..self.n]
+            .iter()
+            .find(|(k, _)| *k == c)
+            .map(|(_, b)| b)
     }
 
     fn get(&self, sim: &Sim, p: Pos) -> bool {
@@ -2385,7 +2390,8 @@ impl Sim {
         let tile = Pos::new(at.x.div_euclid(4), at.y.div_euclid(4));
         let mut slots = ProbeSlots {
             region: self.world.tregion_alt(tile),
-            copied: Vec::new(),
+            copied: [((0, 0), [0; 16]); 4],
+            n: 0,
         };
         if !nocoll {
             return slots;
@@ -2404,18 +2410,37 @@ impl Sim {
             (at.x + size).div_euclid(UCELLS_PER_CELL),
             (at.y + size).div_euclid(UCELLS_PER_CELL),
         );
-        let mut corners = vec![(x0, y0)];
+        let mut corners = [(x0, y0); 4];
+        let mut k = 1;
         if y1 != y0 {
-            corners.push((x0, y1));
+            corners[k] = (x0, y1);
+            k += 1;
         }
         if x1 != x0 {
-            corners.push((x1, y0));
+            corners[k] = (x1, y0);
+            k += 1;
             if y1 != y0 {
-                corners.push((x1, y1));
+                corners[k] = (x1, y1);
+                k += 1;
             }
         }
+        #[cfg(test)]
+        {
+            // The `Vec` this array replaces, built as it was.
+            let mut reference = vec![(x0, y0)];
+            if y1 != y0 {
+                reference.push((x0, y1));
+            }
+            if x1 != x0 {
+                reference.push((x1, y0));
+                if y1 != y0 {
+                    reference.push((x1, y1));
+                }
+            }
+            assert_eq!(&corners[..k], &reference[..], "probe corners at {at:?}");
+        }
         let mut copies = self.movement.coll_copies.borrow_mut();
-        for (cx, cy) in corners {
+        for &(cx, cy) in &corners[..k] {
             if cx < 0 || cy < 0 || cx >= self.world.width() || cy >= self.world.height() {
                 continue;
             }
@@ -2433,7 +2458,16 @@ impl Sim {
                 }
                 b
             });
-            slots.copied.push(((cx, cy), block));
+            slots.copied[slots.n] = ((cx, cy), block);
+            slots.n += 1;
+        }
+        #[cfg(test)]
+        for &((cx, cy), block) in &slots.copied[..slots.n] {
+            assert_eq!(
+                copies.get(&(cx, cy)),
+                Some(&block),
+                "probe copy at {cx},{cy}"
+            );
         }
         slots
     }
