@@ -1402,7 +1402,16 @@ pub(crate) const THIRTY_SECOND_HUMANS: [Builds; 8] = [
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
 /// mint's walk (`RON_THIRTY_SECOND_OUT`, item 5350's drafts of 2026-12-17)
 /// and held against each file. Every row carries one.
-pub(crate) const THIRTY_SECOND_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const THIRTY_SECOND_WARS: [Option<(usize, u64)>; 8] = [
+    Some((136, 0xf45fef1e4fc30414)),
+    Some((33, 0xa7c02cb90dec3b71)),
+    Some((137, 0x6c7c40fb7b684173)),
+    Some((61, 0x03c7c8eae2222fb3)),
+    Some((133, 0xc2a5e187a4724101)),
+    Some((134, 0x29496d9fbd53ff6b)),
+    Some((137, 0xa54644dcb7841f7e)),
+    Some((156, 0xb8805a0d4c5f0e8a)),
+];
 
 /// **The thirty-second's pins**, row for row with [`THIRTY_SECOND_ROWS`]:
 /// `None` while a row is untaken (item 5350's declaration).
