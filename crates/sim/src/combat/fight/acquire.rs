@@ -1279,6 +1279,22 @@ impl Sim {
                         })
                         .collect();
                     for o in here {
+                        if probe5359 && let (Obj::Unit(me), Obj::Unit(c)) = (attacker, o) {
+                            let (mp, cp) = (self.units[me].pos, self.units[c].pos);
+                            let bearing = crate::movement::find_angle(cp.x - mp.x, cp.y - mp.y);
+                            eprintln!(
+                                "P5359 f{}   see {:?} order_type {} speed me {} cand {} heading {:#x} bearing {:#x} poor {} attack_dist {}",
+                                self.frame,
+                                self.obj_o_who(o),
+                                self.order_type(c),
+                                self.get_speed(me, 0),
+                                self.get_speed(c, 0),
+                                self.units[c].movement.heading.0,
+                                bearing.0,
+                                self.poor_target(attacker, o),
+                                self.attack_dist(attacker, o)
+                            );
+                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
