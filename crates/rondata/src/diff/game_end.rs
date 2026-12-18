@@ -240,6 +240,10 @@
 /// original closes it on 8729, the human defeated (0, 1, -1, 0). Row 19
 /// (run2528), parted on state 0, is over in ours on 19832 against the
 /// original's close on 23759, the human defeated (0, 1, -1, 0).
+/// Item 5360: (127, 128) stands. Row 19 (run2528) seats its empires by the
+/// active rank, its first parting 0 -> 1, and is not over in ours by the
+/// original's close on 23759 (19832 before): `ENDS` (0, 1, -1, 0) -> (0, 0,
+/// -1, -1), re-pinned by the driver on the merged tree (DECISIONS 161 §2).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (127, 128);
 
@@ -383,7 +387,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2512, 0, 1, -1, 0),
     (2513, 0, 0xff, -1, 8),
     (2515, 0, 1, -1, 0),
-    (2528, 0, 1, -1, 0),
+    (2528, 0, 0, -1, -1),
     (2530, 0, 1, -1, 0),
 ];
 
