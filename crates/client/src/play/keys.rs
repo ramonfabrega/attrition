@@ -26,7 +26,7 @@
 
 use crate::input::{
     DELETE, FORM_KEYS, KEYMAP_DEFAULTS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS,
-    STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+    SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -43,7 +43,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (245, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (258, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -106,6 +106,15 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
     (249, 250, Some(251)),
 ];
 
+/// The entries a unit selection reaches ahead of a
+/// [`SPELL_KEYS`](crate::input::SPELL_KEYS) row on its key that the
+/// client does not build (item 5372, `docs/CLIENT_INPUT.md` §73.1):
+/// `OPTION_ATTACK_GROUND` (B, units, the leader's `can_attack_ground`),
+/// `OPTION_RETURN` (Y, kind −5) and `OPTION_CARRIER_RECALL` (Y, the
+/// Aircraft Carrier's). [`crate::input::Input::spell_key`] answers
+/// nothing wherever one of them may be the original's answer.
+pub const SPELL_KEYS_YIELD_TO: [usize; 3] = [159, 162, 165];
+
 /// The ctrl bit of a key in the map.
 pub const CTRL: i32 = 0x2_0000;
 
@@ -125,9 +134,10 @@ pub const CTRL: i32 = 0x2_0000;
 /// Since item 5366 (§70) the 36 no-option entries that do nothing and
 /// 19 of the 21 behind the cheat switch are answered
 /// ([`crate::wholekey`]): option −1 holds 59. Since item 5369 (§71) five
-/// of the 11 that act: 54.
+/// of the 11 that act: 54. Since item 5372 (§73) the 13 spell keys
+/// (option 4): 145.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 54), (4, 13), (57, 4), (60, 4), (126, 4)], 158);
+    ([(-1, 54), (57, 4), (60, 4), (126, 4), (24, 2)], 145);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -556,6 +566,11 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::DOES_NOTHING)
         .chain(crate::wholekey::CHEAT_OFF)
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
+        .chain(
+            SPELL_KEYS
+                .iter()
+                .map(|&(e, key, _, _)| (e, virtual_key(key, false))),
+        )
         .collect()
 }
 
@@ -726,6 +741,48 @@ mod tests {
                 );
             }
         }
+        // The spell keys (item 5372, §73): mode 0, `OPTION_SPELL` with
+        // the row's spell, the row's caster type. Every other entry a
+        // unit selection can reach on the key before a row: another row,
+        // a mode-1 page key (walked first, and only with a citizen's page
+        // open), or one of the three the walk yields to. A building
+        // type's entry, or a buildings-only kind (−2, −4), no unit
+        // selection counts.
+        for &(entry, key, ty, spell) in &SPELL_KEYS {
+            assert_eq!(
+                (map[entry].0, map[entry].1, modes[entry]),
+                (virtual_key(key, false), ty, 0),
+                "spell entry {entry}'s key, caster and mode"
+            );
+            assert_eq!(
+                options[entry],
+                (4, spell as i16),
+                "spell entry {entry}'s option and spell"
+            );
+            let building =
+                |k: i32| k == -2 || k == -4 || (rondata::load::BASE_BUILDTYPES..0x21f).contains(&k);
+            let ahead: Vec<usize> = (0..ENTRIES)
+                .filter(|&e| map[e].0 == map[entry].0 && (e < entry || modes[e] == 1))
+                .filter(|&e| modes[e] <= 1 && !building(map[e].1))
+                .filter(|&e| modes[e] == 0 || !PAGE_KEY_ENTRIES.contains(&e))
+                .filter(|&e| !SPELL_KEYS.iter().any(|r| r.0 == e))
+                .collect();
+            for e in &ahead {
+                assert!(
+                    SPELL_KEYS_YIELD_TO.contains(e),
+                    "entry {e} (mode {}, kind {}, option {:?}) is ahead of spell entry {entry}",
+                    modes[*e],
+                    map[*e].1,
+                    options[*e]
+                );
+            }
+        }
+        // The three the walk yields to: their keys and kinds.
+        assert_eq!(
+            SPELL_KEYS_YIELD_TO.map(|e| (map[e].0, map[e].1, modes[e], options[e].0)),
+            [(0x42, -3, 0, 34), (0x59, -5, 0, 45), (0x59, 351, 0, 46)],
+            "attack ground, return, carrier recall"
+        );
         // A cycle's entry is for any selection, and its option and type
         // are the ones the window runs on its key.
         for (entry, _, (option, ty)) in cycle_answered() {
