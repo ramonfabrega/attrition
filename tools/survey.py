@@ -345,8 +345,9 @@ def worker(name):
     while True:
         if past_stop():
             log(name, 'STOP: the night is over'); return 0
-        if (SURVEY / 'stop').exists():
-            log(name, f'STOP: {SURVEY / "stop"} stands'); return 0
+        stop = SURVEY / os.environ.get('RON_SURVEY_STOP', 'stop')
+        if stop.exists():
+            log(name, f'STOP: {stop} stands'); return 0
         free = free_gb()
         if free < FLOOR_GB:
             log(name, f'STOP: the disk reads {free} GB free, under {FLOOR_GB}'); return 8
