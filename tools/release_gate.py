@@ -915,8 +915,12 @@ def client_crate_left(touched, *, lane, whole):
 # is the step's. The log says which on one `Clock:` line. The test's own
 # rule (`crates/client/tests/clock.rs`) still runs inside each attempt: a
 # broken first session waits for the one-minute load to fall to the core
-# count, up to 30 s in the booking probe and 600 s in a lane or under
-# the drained lease, before a second session is measured. Only two broken
+# count, up to 30 s in a first attempt (a booking gate's or a lane's) and
+# 600 s under the drained lease or in a hand run, before a second session
+# is measured. **A lane's attempt takes the booking probe's 30 s** (item
+# 5348): its red is left to the booking gate whatever the second session
+# reads, so the 600 s bought no verdict, and item 5344's lane gate spent
+# 10.7 minutes on it (red at load 24.86, 600 s beside load 41, red again). Only two broken
 # sessions are red. The first attempt's reservation: the client's own
 # session is one process whose peak resident set the ceilings pin at 320
 # MiB (`render::clock::CLOCK`), beside a one-thread test harness and cargo's
@@ -2179,8 +2183,8 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False):
     the first attempt alone (the pass of 2026-11-23): its red is printed and
     left to the booking gate, and the step goes on."""
     try:
-        run(command, cwd=ROOT, env=dict(env, RON_CLOCK_BOOKING_PROBE='0' if lane else '1'),
-            check=True, log=log)
+        # The first attempt, a lane's too, waits the booking probe's 30 s (item 5348).
+        run(command, cwd=ROOT, env=dict(env, RON_CLOCK_BOOKING_PROBE='1'), check=True, log=log)
     except subprocess.CalledProcessError as first:
         if lane:
             print(f'Clock: red beside load (exit {first.returncode}) — left to the booking gate, which '
