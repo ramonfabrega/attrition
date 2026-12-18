@@ -8308,7 +8308,7 @@ pub(crate) mod tests {
     /// refuses. Red on the base: `move_to`, nothing, nothing.
     #[test]
     fn minted_a_plane_and_a_trader_drag_as_the_original() {
-        let Ok(mut r) = lobby() else {
+        let Ok(r) = lobby() else {
             println!("skipping: no lobby");
             return;
         };
