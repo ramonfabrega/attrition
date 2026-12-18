@@ -32,6 +32,58 @@ again. That wait counts as run time. The whole-host clock gives already
 running jobs time to finish and has priority over new ordinary leases.
 The [clock journal](journal/2026-11-24-item-4638.md) records the controls.
 
+**A drain yields past 300 s** (item 5368, `resource_budget.DRAIN_PATIENCE`; 180 s until item 5374).
+The thirteen drained clocks kept before `gate-book-5358-5364` waited 26.6 to
+145.8 s (median 91.8). That gate's waited 1,274.9 s, on one lease: a worker's
+debug `check.sh test -p client --bins`, eight slots, admitted nine minutes
+before the drain began and ended by its own 1,800 s timeout. While a drain waits
+it holds `whole-drain.lock`, which refuses every newcomer, so every lane waited
+with it: item 5359's `game_end::` 1,298 s, its side lane 1,340, and item 5367's
+guard step 1,349. Past the patience a drain prints `waiting on supervisor …`
+for each lease still holding a slot (its slots, its command and its directory,
+which a lease's slot record now carries), lets every slot go, waits holding
+nothing until those leases end, and drains again. It yields at most twice
+(`DRAIN_YIELDS`), then holds as before, so it always completes. The clock is
+measured under the same lease, the whole host, alone. What it saves is the
+lanes' wait, not the booking gate's own: that gate still waits for the lease it
+names.
+
+**The patience is above every lane gate's own lease, and every lease leaves a
+line** (item 5374). `tools/drain_replay.py` replays a drain begun at any instant
+against the leases on record: the host ledger (`resources-v3/ledger.jsonl`,
+written by `supervise` at every lease's end since item 5374, rotated past 32 MiB)
+and, before it, the lane gates' kept reports. It reproduces
+`gate-book-5358-5364`'s drained wait, 1,280 s against the 1,274.9 logged, with
+the worker's lease passed by hand (`--lease`). Over 08:43 to 11:43 on
+2026-12-18, a drain begun every 10 s (1,082 instants):
+
+| leases | patience | booking gate, p99 / max | lanes frozen, p99 / max |
+|---|---|---|---|
+| the gates' own | none (held) | 205 / 275 s | 205 / 275 s |
+| the gates' own | 180 | 321 / 520 s | 255 / 373 s |
+| the gates' own | 300 | 205 / 275 s | 205 / 275 s |
+| and the worker's 1,800 s | none (held) | 1,700 / 1,800 s | 1,700 / 1,800 s |
+| and the worker's 1,800 s | 180 | 1,700 / 1,800 s | 255 / 373 s |
+| and the worker's 1,800 s | 300 | 1,700 / 1,800 s | 300 / 300 s |
+
+At 180 s the drain yielded on the gates' own guard steps and release builds
+(the tranche's longest was item 5365's guard step, 284 s), where holding would
+have ended sooner. The second drain then waited on the lanes admitted in the
+meantime: 22 instants yielded, and the second drain froze the lanes a median
+75 s more. At 300 s no gate lease yields. All but five of the 9,572 kept are
+shorter: four lane clock steps of 628 to 640 s (items 5344 to 5352, the clock's
+600 s wait that item 5348 cut to 30) and one 391 s release build. Beside a lease outside the gates, the lanes wait the
+patience once. Unlimited yields need at most three attempts on this window, the
+same as two yields, so the bound of two did not bind. What a drain cannot save
+is the booking gate's own wait: 1,280 s at every patience, the length of the
+lease outside the gates.
+
+What is not established: the replay keeps each lease's real start, so a lane
+that a real drain refused starts later in the record than it would have beside
+a yielding one. Worker leases before the ledger have no record (the tranche's
+twelve worker `guard.sh` runs are in transcripts, without their lengths), so
+the gates-only rows are a floor on what a drain meets.
+
 **A lane's clock waits 30 s, not 600** (item 5348). A lane's attempt is the
 first attempt alone, and its red is left to the booking gate whatever the
 second session reads, so the test's 600 s wait for a quiet host bought a lane
@@ -1607,7 +1659,7 @@ selection except the fourth, which leaves one more closed row to tier 2.
    otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state;
    `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367).
    Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
-   receipt's `lane.game_end` lists the paths (`null` where the brief named the filter). A module that cannot be read
+   receipt's `lane.game_end` lists the paths (`null` where the brief named the filter; where the branch cannot be read, the one sentence `UNREAD_BRANCH`, item 5368). A module that cannot be read
    counts, the safe side, and so does a branch that cannot be read (item 5367). `over: Some` is one clause wider than the ruling's words: a game ended on another state
    moves `ENDS` as surely as a row taken whole.
 2. **`coverage::` leaves the row brief** (`ROW_LEAVES`). The residue and chapter kinds keep it for a widening

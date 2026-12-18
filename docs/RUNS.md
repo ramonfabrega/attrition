@@ -52919,3 +52919,23 @@ Row 22 parts on state 0 in the sweep (run2543, sums alone). The file: `~/ron-gol
 - In place, `~/ron-golden/run2581/map-19/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `7e4a3815ab614e7db65ffde6dc96708c0539258a1dcac9bc2c8d34e23164a720`; `rontrace.ranges`, 393,841,180 bytes in 1 piece(s); `rontrace.log`, 18,965,440 bytes.
 
 **What it holds**: The ranges `print_ranges` reads on states 1 to 254. On state 1 ours holds no units, builds, cities, guys, items or goods ranges against 4,864, 1,750, 24, 1,654, 175 and 680 in the original: ours' start for map 19 at the Huge size places no object (`~/Library/Caches/attrition/gates/item-5362/print-row022.txt`).
+## run2538 — parity held out, thirty-second, row 19's file to 36, a packet at logger frame 2 (2026-12-18, item 5371, `att-5371`)
+
+`docs/journal/2026-12-18-item-5371.md`, `docs/RECGAME.md` §190. **What the disk could not answer**: run2535's ranges
+show seat 0's Woodcutter's Camp (record 2001, type 418) with `gather_max` 5 in ours and 0 in the original on state 1,
+its 58 listed tiles agreeing, and no dump prints which of `calc_gather`'s inputs zeroes it. The take:
+`viadriver.sh golden_capture.sh … --recording item5350-row019-24000.rcx --end-frame 36 --allow-early-end --log-window
+0 4 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=2 --tracer-def FS_MS=30000u
+--tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the background. `away.sh` exited
+0 before the launch (idle 1,202 s); 118 GB free. Two launches before it refused at argument parsing (an end frame
+under 36, then `RON_STATE_FRAME` without `RON_STATE_PLAN`) and started no game.
+
+- **The run**: pool lane 1, launched 11:34:59 −05:00, `waitrun.sh` exit 0, `success` true, relaunched: none,
+  receipt `last_frame` 36. Map 15.
+- **The packet**: snapshot frame 2. `frame-snapshot.bin`, 757,336,808 bytes, SHA-256
+  `9ece130daccb635a995d89eed0980b84f042d7417ace0d0bf587362c2a8d1af5`.
+- **Read off it**: `objscan.py --types 0x1a2-0x1a2` puts seat 0's camp at `02e0201c` and seat 1's at `1454accc`.
+  `step4.py --entry 623310 --this <camp>` (`Build::update_max_gatherers`) writes `+0x80` 0 for seat 0's and 5 for
+  seat 1's; hooked at `0063bb12`, `total_gather_access` answers 0 of 58 tiles and 33 (0x21) of 61. Every one of seat
+  0's tiles stands in a cell whose `WData::who` (`+0xf`) is 6, not an ally of seat 0's.
+- Filed with `filerun.py run2538 heldout32-row019-packet-2` (linked).

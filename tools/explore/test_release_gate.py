@@ -7,6 +7,7 @@ import io
 import contextlib
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -2632,9 +2633,16 @@ with patch.object(gate, 'gate_run_lock_path', return_value=lock), \\
      patch.object(gate, 'run_logged', side_effect=fake_run), \\
      patch.object(gate, 'stale_agent_worktrees_now', return_value=[]), \\
      patch.object(sys, 'argv', ['release_gate.py', str(install), '--report-dir', str(report)]):
+    import time
+    began = time.monotonic()
     gate.main()
-print('mock_main_done', flush=True)
+print(f'mock_main_done {time.monotonic() - began:.3f}', flush=True)
 """
+
+
+# A fresh interpreter's import of the gate under a loaded host: item 5368's
+# first lane gate ran out of 5 s at load 34 (parked 5368b).
+MOCK_MAIN_PROCESS_SECONDS = 60
 
 
 class BareGateLock(unittest.TestCase):
@@ -2706,10 +2714,15 @@ class BareGateLock(unittest.TestCase):
             done = subprocess.run(
                 [sys.executable, '-c', MOCK_MAIN_UNDER_HELD_LOCK,
                  str(Path(gate.__file__)), str(install), str(tmp / 'report'), str(lock)],
-                env=env, capture_output=True, text=True, timeout=5)
+                env=env, capture_output=True, text=True, timeout=MOCK_MAIN_PROCESS_SECONDS)
             self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
-            self.assertIn('mock_main_done', done.stdout)
             self.assertNotIn('Gate lock: waiting on', done.stdout)
+            # "At once" is `main`'s own run (item 5374, parked 5368b): the
+            # fresh interpreter's cold import of the gate took the whole 5 s
+            # at host load 34, and the holder never lets go, so a main that
+            # waited on the lock would still never print this line.
+            seconds = float(re.search(r'mock_main_done (\S+)', done.stdout).group(1))
+            self.assertLess(seconds, 5, done.stdout)
             first.stdin.close()
             first.wait(timeout=15)
 
@@ -3686,13 +3699,30 @@ class TheGuardStepOnALane(unittest.TestCase):
         self.assertEqual(self.guard(['Cargo.lock'], lane=True, tests=WORD),
                          ['zsh', 'tools/guard.sh', '--built'])
         # The two files the sim's library tests read outside the crate (item 5367).
-        for path in ('docs/NATIONS.md', 'tools/memcap.sh'):
+        for path in ('docs/NATIONS.md', 'tools/memcap.sh', 'crates/rondata/src/load.rs'):
             self.assertEqual(self.guard([path], lane=True, tests=WORD), ['zsh', 'tools/guard.sh', '--built'])
+        # A sibling of `load.rs` is a row lane's leaf: it leaves the sim (item 5368).
+        self.assertEqual(self.guard(['crates/rondata/src/loader.rs'], lane=True, tests=WORD),
+                         ['zsh', 'tools/guard.sh', '--built', '--sim-left'])
         # `--whole` keeps it, as it keeps the release binaries; the booking gate always.
         self.assertEqual(self.guard(['tools/brief.py'], lane=True, whole=True),
                          ['zsh', 'tools/guard.sh', '--built'])
         self.assertEqual(self.guard(['tools/brief.py'], scope='abc1234'), ['zsh', 'tools/guard.sh', '--built'])
         self.assertEqual(gate.step_name(['zsh', 'tools/guard.sh', '--built', '--sim-left']), 'guard')
+
+    def test_every_file_a_nations_row_says_it_is_loaded_at_keeps_the_sim(self):
+        # Item 5368, the review of 5367: `cities::nations`' audit reads
+        # `crates/rondata/src/<f>` for every row whose status is `loaded at <f>`,
+        # so a lane that edits only that file moves a sim library test. Read off
+        # the table itself, so a row naming a new file is red here until the
+        # list holds it.
+        table = (gate.ROOT / 'docs/NATIONS.md').read_text()
+        files = {f'crates/rondata/src/{f}' for f in re.findall(r'\|\s*loaded at ([A-Za-z0-9_/]+\.rs)\s*\|', table)}
+        # A status cell, not the legend's backticked `loaded at F.rs`.
+        self.assertEqual(files, {'crates/rondata/src/load.rs'})
+        for path in sorted(files):
+            self.assertTrue(path.startswith(gate.SIM_BUILD_INPUTS), path)
+            self.assertFalse(gate.sim_crate_left([path], lane=True, whole=False), path)
 
 
 class Tier1Gate(unittest.TestCase):

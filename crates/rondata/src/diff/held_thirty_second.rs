@@ -1455,7 +1455,20 @@ pub(crate) const THIRTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(19832),
         },
-        moved: None,
+        // Item 5360: a kept start gives a teammate built early its own
+        // cell (`empire_slot`), so state 0 agrees on every line and the
+        // first parting is state 1's builds and leaders. Item 5371: whole,
+        // 23,760 of 23,760 on every line (1 → whole on builds and leaders):
+        // `plan_strategy`'s sea-class-2 arm writes leaders 1, 3, 4, 5 and 7's
+        // `strategy[3]` 0x09, and setup's `compute_all_territory` flags every
+        // region for the first tick's refind, so seat 0's camp (2001) reads
+        // `gather_max` 0 inside seat 6's borders.
+        moved: Some(super::held_out::Score {
+            states: 23760,
+            agreed: [23760; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2529: row 24
     Some(super::held_out::FirstScore {
@@ -1628,6 +1641,17 @@ pub(crate) mod tests {
         )
     }
 
+    /// **The rows whose start a rule moved after their file was minted**
+    /// (item 5360). Row 19's file holds the building human
+    /// [`building_rule`](super::super::held_out::building_rule) read off a
+    /// start that put seats 1/2 and 5/6 on each other's cells; with
+    /// `empire_slot` the rule reads other places off the corrected start.
+    /// The file is the game both sides play, so its orders stand and
+    /// [`THIRTY_SECOND_HUMANS`] keeps them; the declaration checks such a
+    /// row reads a different human now, so the entry cannot outlive its
+    /// cause.
+    const MOVED_STARTS: &[usize] = &[19];
+
     /// **The thirty-second declaration** (item 5350's first act, before any
     /// file): each row of [`THIRTY_SECOND_ROWS`] with [`THIRTY_SECOND_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
@@ -1706,6 +1730,14 @@ pub(crate) mod tests {
                 ),
                 "row {row}: the lobby the rule named, seated"
             );
+            if MOVED_STARTS.contains(&row) {
+                assert_ne!(
+                    got,
+                    Ok(THIRTY_SECOND_HUMANS[k]),
+                    "row {row}: listed in MOVED_STARTS, yet the rule reads the minted human"
+                );
+                continue;
+            }
             assert_eq!(
                 got,
                 Ok(THIRTY_SECOND_HUMANS[k]),

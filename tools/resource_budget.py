@@ -39,7 +39,40 @@ QUANTUM_MIB = 256
 # policy and never shares leases with this one (the second gate of the fortieth
 # pass refused `resources-v2`'s 32 by design).
 DEFAULT = Path.home() / 'Library/Caches/attrition/resources-v3'
+# **A drain yields once it has waited this long** (item 5368). The thirteen
+# drained clocks the kept booking gates hold before `gate-book-5358-5364`
+# waited 26.6 to 145.8 s (median 91.8 s): the leases in flight there were the
+# gates' own, a test or a build each. That gate's waited 1,274.9 s on one
+# lease, a worker's debug `check.sh test -p client --bins` admitted nine
+# minutes before the drain began and killed by its own 1,800 s timeout. While
+# a drain waits it holds `whole-drain.lock`, which refuses every newcomer,
+# so every lane on the host waited the same twenty-one minutes (item 5359's
+# `game_end::` 1,298 s, item 5367's guard step 1,349 s). Past the patience,
+# a drain names the leases still holding slots, lets go of everything, waits
+# holding nothing until those leases end, and drains again; it yields at most
+# `DRAIN_YIELDS` times, then drains as before, so it always completes. What
+# the drained lease measures under is unchanged: the whole host, alone.
+# **The patience is 300 s, above every lane gate's own lease** (item 5374).
+# At 180 a drain yielded on the gates' own guard steps and release builds
+# (the tranche's longest, 284 s), where holding would have ended within
+# 104 s, and its second drain then waited on the lanes admitted meanwhile:
+# replayed over the tranche's kept leases (`tools/drain_replay.py`, 08:43 to
+# 11:43 on 2026-12-18, a drain begun every 10 s), the lanes' longest freeze
+# was 373 s at 180 against 275 held, and the booking gate's 520 against 275.
+# At 300 no gate lease yields (all but five of 9,572 kept are shorter: four
+# lane clocks of 628 to 640 s, the 600 s wait item 5348 cut, and one build),
+# and beside the worker's 1,800 s lease the lanes' freeze is 300 s at most.
+DRAIN_PATIENCE = 300
+DRAIN_YIELDS = 2
 OFF_MARKER = Path.home() / 'Library/Caches/attrition/admission-off'
+# **Every lease leaves a line once it ends** (item 5374). A drain waits on the
+# longest lease in flight, and the gates keep only their own: the lease
+# `gate-book-5358-5364`'s drain waited 1,274.9 s on, a worker's `check.sh`,
+# was found through a transcript (item 5368), and the worker leases of the
+# tranche after it had no lengths on record at all. `tools/drain_replay.py`
+# reads this ledger to replay a drain against every lease the host ran.
+LEDGER = 'ledger.jsonl'
+LEDGER_ROTATE_BYTES = 32 << 20
 
 
 def admission_off():
@@ -102,6 +135,10 @@ class Lease:
         self.drained = {'cpu': {}, 'memory': {}}
         self.drain_fd = None
         self.whole_drain = None
+        # What the lease runs and where, for a drain that names what it waits
+        # on (item 5368); `supervise` sets them, a bare `Lease` leaves them.
+        self.command = None
+        self.cwd = None
 
     def describe(self, child=None):
         with (self.directory / 'admission.lock').open('a') as mutex:
@@ -109,8 +146,12 @@ class Lease:
             self._describe(child)
 
     def _describe(self, child=None):
-        data = json.dumps(dict(lease=self.identity, supervisor_pid=os.getpid(), child_pid=child,
-                               cpu=self.cpu, memory_mib=self.memory * QUANTUM_MIB)).encode()
+        record = dict(lease=self.identity, supervisor_pid=os.getpid(), child_pid=child,
+                      cpu=self.cpu, memory_mib=self.memory * QUANTUM_MIB, since=round(time.time(), 1))
+        if self.command is not None:
+            # `_status` reads 4,096 bytes of a slot: the record stays short.
+            record.update(command=' '.join(self.command)[:300], cwd=(self.cwd or '')[-200:])
+        data = json.dumps(record).encode()
         cpu_fds = list(self.drained['cpu'].values()) if self.drain_fd is not None else self.fds[:self.cpu]
         for fd in cpu_fds:
             os.ftruncate(fd, 0)
@@ -189,6 +230,19 @@ class Lease:
             self.fds = list(self.drained['cpu'].values()) + list(self.drained['memory'].values())
             self._describe()
             return len(self.drained['cpu']) == self.cpu and len(self.drained['memory']) == self.memory
+
+    def holders(self, directory=None):
+        """The other leases holding a CPU slot now, by identity, each with
+        the record its slot carries (`status`). Every lease holds a CPU slot
+        (`cpu >= 1`), so a lease holding memory is among them. A slot whose
+        record cannot be read yet (the window before `_describe`) is left out:
+        it is a lease admitted a moment ago, not one the drain has waited on."""
+        found = {}
+        for row in status(directory or self.directory):
+            owner = row['owner']
+            if isinstance(owner, dict) and owner.get('lease') and owner['lease'] != self.identity:
+                found.setdefault(owner['lease'], owner)
+        return found
 
     def close(self):
         # Do not LOCK_UN: an inheriting child may still be using the reservation.
@@ -294,8 +348,66 @@ def stop_group(child):
     child.wait()
 
 
+def append_ledger(directory, record):
+    """One line a lease, appended under `admission.lock` once it ends; past
+    `LEDGER_ROTATE_BYTES` the file moves to `ledger.1.jsonl` and starts again.
+    A ledger that cannot be written never changes a run's exit."""
+    path = Path(directory) / LEDGER
+    data = (json.dumps(record) + '\n').encode()
+    try:
+        with (Path(directory) / 'admission.lock').open('a') as mutex:
+            fcntl.flock(mutex, fcntl.LOCK_EX)
+            try:
+                if path.stat().st_size > LEDGER_ROTATE_BYTES:
+                    os.replace(path, path.with_suffix('.1.jsonl'))
+            except FileNotFoundError:
+                pass
+            fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            try:
+                os.write(fd, data)
+            finally:
+                os.close(fd)
+    except OSError:
+        pass
+
+
+def describe_holder(owner, now=None):
+    """One lease a drain waits on, as its log line names it."""
+    now = time.time() if now is None else now
+    since = owner.get('since')
+    age = f', {now - since:.0f} s in' if isinstance(since, (int, float)) else ''
+    where = f' in {owner["cwd"]}' if owner.get('cwd') else ''
+    what = owner.get('command') or 'a lease with no command on record'
+    return (f'supervisor {owner.get("supervisor_pid")} ({owner.get("cpu")} CPU, '
+            f'{owner.get("memory_mib")} MiB{age}): {what}{where}')
+
+
+def yield_drain(lease, directory, cancelled, patience, count, poll=1.0):
+    """A drain past its patience (`DRAIN_PATIENCE`, item 5368): name the
+    leases still holding slots, let go of every slot and both drain locks,
+    and wait, holding nothing, until none of those leases holds a slot; the
+    caller then drains again. Leases admitted meanwhile are not waited on
+    here: the next drain takes them as they end, as every drain does. False
+    if cancelled while waiting."""
+    waited_on = lease.holders(directory)
+    lease.close()
+    print(f'resource budget: supervisor {os.getpid()} drained for {patience} s and still lacks '
+          f'{len(waited_on)} lease(s); yielding every slot until they end (yield {count}, item 5368)',
+          file=sys.stderr)
+    for owner in waited_on.values():
+        print(f'resource budget:   waiting on {describe_holder(owner)}', file=sys.stderr)
+    began = time.monotonic()
+    while set(lease.holders(directory)) & set(waited_on):
+        if cancelled():
+            return False
+        time.sleep(poll)
+    print(f'resource budget: supervisor {os.getpid()} the lease(s) it yielded to ended after '
+          f'{time.monotonic() - began:.1f} s; draining again', file=sys.stderr)
+    return True
+
+
 def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit_mib=None, timeout=1800,
-              drain=False):
+              drain=False, drain_patience=DRAIN_PATIENCE, drain_yields=DRAIN_YIELDS):
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError('execution timeout must be positive and finite')
     limit_mib = memory_mib if limit_mib is None else limit_mib
@@ -307,6 +419,7 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
     peak = combined_peak = 0
     requested = time.monotonic()
     admitted = None
+    admitted_wall = None
     off = False
     def cancel(_sig, _frame):
         nonlocal cancelled
@@ -320,7 +433,17 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
         if off:
             print('resource budget: admission off (RON_NO_ADMISSION or the admission-off marker); '
                   'RSS ceilings and the timeout still apply', file=sys.stderr)
+        try:
+            cwd = os.getcwd()
+        except OSError:
+            # A working directory deleted under the caller (item 5374, the
+            # reader of item 5368): the record names none and the run goes on,
+            # as it did before a lease named its directory.
+            cwd = None
+        lease.command, lease.cwd = list(command), cwd
         waiting = False
+        draining_since = time.monotonic()
+        yields = 0
         while not off and not (lease.try_drain() if drain else lease.try_acquire()):
             if not waiting:
                 print(f'resource budget: supervisor {os.getpid()} waiting for shared admission'
@@ -328,10 +451,17 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                 waiting = True
             if cancelled:
                 return 130
+            if drain and yields < drain_yields and time.monotonic() - draining_since > drain_patience:
+                yields += 1
+                if not yield_drain(lease, directory, lambda: cancelled, drain_patience, yields):
+                    return 130
+                draining_since = time.monotonic()
+                continue
             time.sleep(0.2)
         if cancelled:
             return 130
         admitted = time.monotonic()
+        admitted_wall = time.time()
         if waiting:
             # `tools/mutate.py` stops its timeout's clock between the two
             # lines (item 5298): a queue is not a hang.
@@ -384,6 +514,14 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                           admitted=admitted is not None, cpu_slots=cpu, reservation_mib=memory_mib,
                           admission='off' if off else ('drain' if drain else 'on'))
             print('resource budget timing: ' + json.dumps(timing), file=sys.stderr)
+            append_ledger(directory, dict(
+                lease=lease.identity, supervisor_pid=os.getpid(),
+                since=round(admitted_wall, 1) if admitted_wall is not None else None,
+                end=round(time.time(), 1), wait_seconds=round(timing['wait_seconds'], 1),
+                run_seconds=round(timing['run_seconds'], 1), admitted=timing['admitted'],
+                cpu=cpu, memory_mib=memory_mib, admission=timing['admission'], timeout=timeout,
+                exit=child.returncode if child is not None else None,
+                command=' '.join(command)[:300], cwd=(lease.cwd or '')[-200:]))
             print(f'resource budget: sampled peak {peak // 1024} MiB; combined peak {combined_peak // 1024} MiB', file=sys.stderr)
 
 

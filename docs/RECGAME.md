@@ -16070,12 +16070,48 @@ read back, and the test failed on "the bit cleared: + 9,000,000" (exit 101).
 another kind weighs a caravan (`is_caravan`, vslot `+0xd0`); the caravan shares the peasant's line, so the split moves
 it the same way, unmeasured.
 
-## 187. Reserved for the next item on the parity track
+## 187. Row 19 of the thirty-second from state 0: a kept start gives a teammate its own cell (item 5360)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The lobby.** Row 19 is Warring States (map 15) at the Huge size, 90 by
+90, eight seats on teams 0, 1, 0, 1, 2, 3, 2, 3 under `TEAM_STYLE` 1
+(run2535's `GAME INFO` prints the same teams as ours).
+
+**The value diff** (run2535's ranges, `print-b-row019.txt`, state 1).
+Not the map: no cell's `land` parts, and the mask's walk (11 regions,
+`shift` 1, ends 10, 9, 8, 7, 3, 2, 1, 0) seats the original's places
+exactly. City records 1 and 2 stand exchanged: record 1 at (22,368,
+33,888) in ours and (41,568, 22,368) in the original, tiles (29, 44) and
+(54, 29); records 5 and 6 likewise, tiles (18, 55) and (70, 27). `who`
+1's first unit (type 69) stands at (41,112, 23,448) in ours and (21,912,
+35,736) in the original. Records 0, 3, 4 and 7 agree.
+
+**The rule.** `Setup::build_game@005ac190` builds each seat in the
+permutation's order and its teammates at once after it, and both sides
+build 0, 2, 1, 3, 4, 6, 5, 7. The cell each takes is `build_empire`'s
+slot: the build counter where `local_8c = game_map->randomize_starts` is
+set, and otherwise `local_88[who]`, the seat's rank among the active
+seats, written before the loop (`:513`–`:560`; the calls at `:809` and
+`:838`). Warring States and East Meets West write `randomize_starts` 0
+and add their starts in seat order, so seat 2, built second, stands on
+cell 2. Ours always took the counter, and seat 2 stood on seat 1's cell.
+`empire_slot` (`rondata::diff::start`) carries the rule; the test is
+`a_kept_start_seats_a_teammate_built_early_on_its_own_cell`, which reads
+cells 0, 1, 2, … 7 back against the counter's 0, 2, 1, 3, 4, 6, 5, 7.
+
+**What it moved** (run2528, 23,760 states): the first parting from state
+0 on eight lines to state 1 on builds and leaders; units 0 → 121, guys 0
+→ 124, cities 0 → 201, world 0 → 125, groups 1 → 138, goods 0 → 798,
+items 4,897 → 172 (its first parting 0 → 172), ammo 5,473 → 6,878,
+deaths 6,920 → 7,037; walls 23,760 as before.
+
+**The next word, state 1** (`print_ranges` over run2535 on this tree): six
+ranges. Build record 2001's `gather_max` reads 5 in ours and 0 in the
+original; leaders 1, 3, 4, 5 and 7 part at `+0xa6e`, a byte of `strategy`
+(`+0xa68`), 0x01 in ours and 0x09 in the original.
+
+**What is not established.** The Warring States mask's stream on this
+lobby is not traced; its seating agrees by the cells and the places, not
+draw for draw. The `team_style` 7 arms of the same loop are not walked.
 
 ## 188. Row 160 of the thirty-second from state 0: a revealed map runs no resync and opens every seat met (item 5361)
 
@@ -16191,12 +16227,61 @@ no Huge game holds. Which step of ours' map generation or placement comes back e
 Whether an idle start parts where a battery's would: the battery's human orders from round 1, and none of the sweep's
 files carries them. The sweep is not a battery: it is not in `BATTERIES`, and no `games_score_as_pinned` test names it.
 
-## 190. Reserved for the next item on the parity track
+## 190. Row 19 of the thirty-second from state 1: the sea-class-2 strategy arm and setup's gather refind (item 5371)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (run2535's ranges, state 1, `print_ranges` on the
+base). Leaders 1, 3, 4, 5 and 7: byte `+0xa6e`, `strategy[3]` (the
+`ushort[64]` at `+0xa68`), 0x01 in ours and 0x09 in the original. Build
+record 2001, seat 0's Woodcutter's Camp (type 418, TypeIndex 0x1a2):
+`gather_max` (`+0x80`) 5 in ours and 0 in the original, its
+`gather_from` 58 tiles on both sides.
+
+**The leaders: the class-2 arm.** `Leader::plan_strategy@006b9620`
+step 15, `:1609`–`:1635`: with `world+0x34` (`sea_map`) 2 and
+`strategy[r] & 6` clear, the region `r` takes 8 when some region `i` of
+1 to 63, not `r`, has a size (`Region +0x14`), carries `Region +0x8 & 8`
+(ours' `REGION_RESOURCE`), and holds no city of the leader's own
+`reg_cities` nor of any live leader's. Warring States is the only style
+whose `SEA_MAP` is 2; ours left the arm as a seam. It is built
+in `Sim::census_strategy` (`empty_resource_region`); the test is
+`sea_class_two_marks_a_thin_region_while_an_empty_resource_region_stands`.
+
+**The camp: the setup's refind** (run2538, a packet at logger frame 2).
+`gather_max` has three writers by raw offset: `Build::init`, its
+`find_gather_tiles` and `Build::update_max_gatherers`, which nothing
+calls. On the packet, `update_max_gatherers` writes 0 for seat 0's camp
+and 5 for seat 1's. `total_gather_access` answers 0 of 58 tiles, because
+every tile's cell is owned by seat 6, which is not an ally. Seat 6 is
+built after seat 0 (order 0, 2, 1, 3, 4, 6, 5, 7, §187), so at seat 0's
+`Build::init` the cells were seat 0's own. The 0 is a second
+`find_gather_tiles` run: `World::compute_all_territory@006b5700` calls
+`compute_reg_territory(r, 1)` on every region of 0 to 63 with a size,
+and that function's tail (`006b0bb0:280`–`:282`) sets `0x20` on each
+(`docs/ECONOMY.md` §17.2). So every game leaves setup with every region
+flagged, and on its first tick the daemon's cycle turns `0x20` into
+`0x10` and every gather building walks again. Ours' setup pass
+(`Sim::settle_borders`) set no flag. It now does before play. The test is
+`setup_s_territory_pass_flags_every_region_for_a_gather_refind`. In the
+other games the refind writes the value `Build::init` wrote, which is why
+no row parted on it before.
+
+**What it moved** (run2528, 23,760 states): **row 19 whole**, 23,760 of
+23,760 on every line, from state 1 on builds and leaders. `print_ranges`
+over run2535 reads 0 ranges on states 1 to 254. The game is over in ours on
+its tick, 23,760, as the original closes it on 23,759 (it was 19,832):
+`GAME_END` (127, 128) → (128, 128). `THIRTY_SECOND_SCORES`
+row 19's `moved`, re-pinned with `repin_held.py --row 19 --write`.
+Mutations (`tools/mutate.py`, both held, exit 101): the setup's flags
+off (`if false`) puts the first parting back on state 1, builds; the
+class-2 arm off (`sea_map == 99`) leaves every line whole but leaders.
+
+**What is not established.** The refind's other effects at tick 0 are
+checked only where a held game reaches them: a list that grows on the
+refind draws `4 × length` and would part the stream, and none did here.
+`0x80`, which the same tail raises, is not carried (`Borders::
+add_border_region`). In play, `settle_borders` is a test's wholesale
+pass and flags nothing; the original's in-play callers of
+`compute_all_territory` are not read.
 
 ## 191. Reserved for the next item on the parity track
 
