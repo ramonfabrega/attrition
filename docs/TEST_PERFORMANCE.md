@@ -1660,8 +1660,8 @@ selection except the fourth, which leaves one more closed row to tier 2.
    gate (not `--whole`) whose brief does not name it asks `release_gate.game_end_moves`: the branch edits
    `crates/rondata/src/diff/game_end.rs`, or a `held_*.rs` battery module gains a line that says a row's game ends
    otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state;
-   `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367).
-   Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
+   `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367),
+   or changes a row entry that carries `last: Some(…)` at all (`closed_rows_moved`, item 5375). Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
    receipt's `lane.game_end` lists the paths (`null` where the brief named the filter; where the branch cannot be read, the one sentence `UNREAD_BRANCH`, item 5368). A module that cannot be read
    counts, the safe side, and so does a branch that cannot be read (item 5367). `over: Some` is one clause wider than the ruling's words: a game ended on another state
    moves `ENDS` as surely as a row taken whole.
@@ -1694,6 +1694,25 @@ if the step is CPU-bound, against row lanes' release steps of 12.1 and 14.3 minu
 --base cd4a0e992`: 5339, 5346). The wall on a contended host is not that division. A gate beside two others ran 28.9
 minutes and one beside fewer ran 14.0 in that tranche, and the CPU-seconds one gate gives up go to the gates beside it.
 **The count, a lane's wait a landing, is the next tranche's measure.** These are CPU-seconds, not minutes on it.
+
+**What lever 1 cost, and the clause it lacked** (item 5375). `gate-book-5360` went red on `game_end::`, which row
+19's lane had left: the row's first parting moved 0 → 1 and its game no longer ended in ours, with no line lever 1's
+patterns match. It cost about 21 booking-gate minutes and a second booking gate, against about 4.5 lane minutes the
+lever saved this tranche. The predicate, replayed over the 271 `att-N` merges from item 5035's to item 5371's with
+`game_end.rs` taken out of each branch's paths (so a lane's own re-pin does not answer for it):
+
+| predicate | landings left | of them, touching the sim or a battery | left, and `ENDS` or `GAME_END` moved |
+|---|---|---|---|
+| item 5363's patterns | 181 | 104 | 12 (6.6 %) |
+| and a moved closed row (item 5375) | 137 | 60 | 1 (0.7 %) |
+
+The 77 landings that touch neither moved nothing. The one miss left is item 5249, a game-end item whose own branch
+re-pins `game_end.rs`, which keeps the filter. Of the 12, 11 changed a row the original closes: 5360's, nine row
+lanes of 2026-12-07 to 2026-12-14 (items 5106 to 5258), and item 5093's declaration. The 44 landings the clause adds keep the filter,
+and 33 of them moved nothing. **What the lever saves net**, at 136 s a gate (the table above) and 19 lane gates over
+12 landings (item 5374's count): item 5363's patterns save about 650 lane minutes over the 271, against about 470
+booking-gate minutes for twelve reds at 21 minutes and a second gate of about 18 each (`gate-book-5360`'s length). With the clause they save about 490,
+against none. A booking-gate minute holds every landing behind it, so the clause is the larger saving.
 
 **What a gate proves less.** A row lane's gate no longer shows that every closed game ends on its tick, unless its
 branch could move that, and no longer shows that every key the dump prints is read. A lane off the sim no longer runs

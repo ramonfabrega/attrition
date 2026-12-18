@@ -53,7 +53,10 @@ def ledger_leases(directory=budget.DEFAULT):
                 row = json.loads(line)
             except ValueError:
                 continue
-            if row.get('admitted') and isinstance(row.get('since'), (int, float)) and isinstance(row.get('end'), (int, float)):
+            # An admission-off run holds no slot, so no drain waits on it
+            # (as `gate_leases` reads; the reader of item 5374, item 5375).
+            if (row.get('admitted') and row.get('admission') != 'off'
+                    and isinstance(row.get('since'), (int, float)) and isinstance(row.get('end'), (int, float))):
                 found.append((row['since'], row['end'], row.get('cpu', 1),
                               f"{row.get('command', '')} in {row.get('cwd', '')}"))
     return found
@@ -149,15 +152,17 @@ def main(argv=None):
                         help='a lease no record holds, read elsewhere')
     parser.add_argument('--gates', type=Path, default=GATES)
     parser.add_argument('--ledger', type=Path, default=budget.DEFAULT, help='the budget directory')
+    parser.add_argument('--patience', type=float, default=budget.DRAIN_PATIENCE,
+                        help='seconds a drain holds before it yields (item 5375: the 180 s rows by flag)')
     args = parser.parse_args(argv)
     if not args.at and (args.since is None or args.until is None):
         parser.error('--at, or --since and --until')
     leases = ledger_leases(args.ledger) + gate_leases(args.gates)
     leases += [(instant(a), instant(b), 0, what) for a, b, what in args.lease]
     print(f'leases: {len(leases)} (ledger and kept lane gates, {len(args.lease)} by hand); '
-          f'patience {budget.DRAIN_PATIENCE} s, {budget.DRAIN_YIELDS} yields')
+          f'patience {args.patience:g} s, {budget.DRAIN_YIELDS} yields')
     for t in args.at:
-        booking, frozen, attempts = replay(leases, t)
+        booking, frozen, attempts = replay(leases, t, patience=args.patience)
         print(f'{time.strftime("%Y-%m-%d %H:%M:%S %z", time.localtime(t))}: held as before {wait(leases, t):.0f} s; '
               f'yielding: the booking gate {booking:.0f} s, the lanes {frozen:.0f} s, '
               f'attempts {[round(a) for a in attempts]}')
@@ -165,7 +170,7 @@ def main(argv=None):
         rows = []
         t = args.since
         while t < args.until:
-            rows.append((wait(leases, t),) + replay(leases, t))
+            rows.append((wait(leases, t),) + replay(leases, t, patience=args.patience))
             t += args.step
         print(f'a drain begun every {args.step:g} s, {len(rows)} instants:')
         for name, values in [('held as before (the booking gate and the lanes)', [r[0] for r in rows]),
@@ -173,7 +178,7 @@ def main(argv=None):
                              ('yielding: the lanes', [r[2] for r in rows])]:
             print(f'  {name}: median {quantile(values, .5):.0f} s, p90 {quantile(values, .9):.0f}, '
                   f'p99 {quantile(values, .99):.0f}, max {max(values):.0f}; '
-                  f'over the patience {sum(v > budget.DRAIN_PATIENCE for v in values) / len(values):.1%}')
+                  f'over the patience {sum(v > args.patience for v in values) / len(values):.1%}')
         second = [r[3][1] for r in rows if len(r[3]) > 1]
         third = [r[3][2] for r in rows if len(r[3]) > 2]
         print(f'  a second drain: {len(second)} instants' + (

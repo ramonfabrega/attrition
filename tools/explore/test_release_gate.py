@@ -3569,7 +3569,7 @@ class GameEndOnALane(unittest.TestCase):
                  '+            over: None,\n')
 
     @staticmethod
-    def git(diffs, fail=False):
+    def git(diffs, fail=False, shows=None):
         def run(args, **kwargs):
             if args[:2] == ['git', 'merge-base']:
                 if fail:
@@ -3577,8 +3577,49 @@ class GameEndOnALane(unittest.TestCase):
                 return SimpleNamespace(stdout='f0rk\n', returncode=0)
             if args[:3] == ['git', 'diff', '-U0']:
                 return SimpleNamespace(stdout=diffs.get(args[-1], ''), returncode=0)
+            if args[:2] == ['git', 'show']:
+                text = (shows or {}).get(args[2])
+                if text is None:
+                    raise subprocess.CalledProcessError(128, args)
+                return SimpleNamespace(stdout=text, returncode=0)
             raise AssertionError(f'unexpected git: {args}')
         return run
+
+    # Two row entries as a battery's scores array writes them (item 5375):
+    # row 19 is a game the original closes (`last: Some`), row 14 is not.
+    @staticmethod
+    def module(row19_first, row14_first='&[]'):
+        return ('pub(crate) const SCORES: [Option<FirstScore>; 2] = [\n'
+                '    // run2527: row 14\n'
+                '    Some(FirstScore {\n'
+                '        last: None,\n'
+                f'        found: Score {{ first: {row14_first}, over: None }},\n'
+                '    }),\n'
+                '    // run2528: row 19\n'
+                '    Some(FirstScore {\n'
+                '        last: Some(23759),\n'
+                f'        found: Score {{ first: {row19_first}, over: None }},\n'
+                '    }),\n'
+                '];\n'
+                '// run9999: row 1 is prose after the array, not an entry\n')
+
+    def test_a_moved_row_the_original_closes_keeps_it(self):
+        # `gate-book-5360`: row 19's lane moved its first parting 0 -> 1 and its
+        # game no longer ended in ours, with no line `ROW_ENDS` matches.
+        held = 'crates/rondata/src/diff/held_thirty_second.rs'
+        before = self.module('&[("units", (0, Some(1), 2))]')
+        after = self.module('&[("units", (1, Some(1), 2))]')
+        shows = {f'f0rk:{held}': before, f'HEAD:{held}': after}
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: self.MOVED_ROW}, shows=shows)), [held])
+        self.assertEqual(gate.closed_rows_moved('f0rk', held, run=self.git({}, shows=shows)), ['2528'])
+        # The same move on row 14, whose game the original never closes: left.
+        moved_14 = {f'f0rk:{held}': before, f'HEAD:{held}': self.module('&[("units", (0, Some(1), 2))]', '&[("x", (5, None, 1))]')}
+        self.assertEqual(gate.game_end_moves('base', [held], run=self.git({held: self.MOVED_ROW}, shows=moved_14)), [])
+        # A new module (no fork side) declaring a closed row keeps it; one that
+        # cannot be shown on either side moves no entry.
+        self.assertEqual(gate.closed_rows_moved('f0rk', held, run=self.git({}, shows={f'HEAD:{held}': after})), ['2528'])
+        self.assertEqual(gate.closed_rows_moved('f0rk', held, run=self.git({})), [])
+        self.assertEqual(list(gate.row_entries(after)), ['2527', '2528'])
 
     def test_a_row_taken_whole_or_game_end_rs_keeps_it_and_a_moved_row_does_not(self):
         held = 'crates/rondata/src/diff/held_thirtieth.rs'
