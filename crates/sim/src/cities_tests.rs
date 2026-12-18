@@ -17007,3 +17007,87 @@ fn a_round_whose_shooter_died_captures_a_city_at_zero() {
     );
     assert!(!sim.cities.cities[c].alive);
 }
+
+/// **A repairer struck by a capturing blow asks for its city before the
+/// capture** (item 5346, `docs/RECGAME.md` §182–§183): `Object::do_damage
+/// @0064a480` spills a blow on a city building onto its repairers
+/// (`:1155`–`:1300`) ahead of `Build::check_capture` (`:1322`), so the
+/// struck Citizen's `take_damage` peasant arm finds its own city, whose
+/// bell is already up, and rings nothing. Row 111 of the thirtieth on
+/// 16,310: `1/79`'s round captures who 6's city 13 and spills onto its
+/// repairer `6/42`, four tiles off city 13 and at 28 against city 16's
+/// radius 28; ours, capturing first, found city 16 and rang its bell
+/// (fourteen GARRISONs, a group more, `city_flags` 0x40).
+///
+/// Made to fail with the spill moved back after the capture.
+#[test]
+fn a_repairer_struck_by_a_capturing_blow_asks_for_its_city_before_the_capture() {
+    use crate::orders::{Body, Order};
+    let (mut sim, t, citizen, _) = alarm_sim();
+    sim.tables.unit_types[citizen].worker = crate::orders::Worker::Citizen;
+    sim.cities.nation[0].human = false;
+    sim.ai.lobby.difficulty = 2;
+    sim.tech[0].epoch[tech::Line::Civic as usize] = 1;
+    let (a, ca) = city_at(&mut sim, &t, 0, 32, 32);
+    let (_, cb) = city_at(&mut sim, &t, 0, 45, 45);
+    // City 13: its bell up, at its ceiling.
+    sim.cities.cities[ca].alarm = true;
+    let bd = &mut sim.buildings[a];
+    bd.damage = bd.hits;
+    bd.sync_health();
+    // The spill's reach is the footprint's (`x_size × 0xc0`), which the
+    // fixture's village leaves at 0.
+    let p = bd.combat.as_mut().expect("a city's combat columns");
+    (p.x_size, p.y_size) = (4, 4);
+    sim.frame = 1000;
+    // The repairer, a tile off A's centre toward B: inside both radii.
+    let hand = sim.init_unit(0, citizen, tile_pos(33, 33));
+    sim.units[hand].orders.push_back(Order {
+        flags: 0,
+        body: Body::Repair(a),
+    });
+    let (ht, at, bt_) = (
+        sim.units[hand].pos.tile(),
+        sim.cities.cities[ca].pos.tile(),
+        sim.cities.cities[cb].pos.tile(),
+    );
+    assert!(
+        crate::world::vector_dist(ht.x - bt_.x, ht.y - bt_.y) <= sim.radius_of(cb),
+        "the repairer stands in B's radius"
+    );
+    assert!(crate::world::vector_dist(ht.x - at.x, ht.y - at.y) <= sim.radius_of(ca));
+    let hoplite = sim.add_unit_type(hoplite_type(t.barracks));
+    let hs: Vec<usize> = (0..3)
+        .map(|i| spawn(&mut sim, 1, hoplite, tile_pos(36, 32 + i)))
+        .collect();
+    let groups = sim.orders.last_group[0];
+    let frame = sim.frame;
+    sim.do_damage(
+        Obj::Unit(hs[2]),
+        Obj::Building(a),
+        movement::Angle(0),
+        false,
+        0x800,
+        false,
+        false,
+        frame,
+    );
+    assert!(!sim.cities.cities[ca].alive, "the blow captures A");
+    assert!(
+        sim.combat.hits.iter().any(|h| h.target == Obj::Unit(hand)),
+        "the blow spills onto A's repairer"
+    );
+    assert!(
+        !sim.cities.cities[cb].alarm,
+        "B's bell stays down: the repairer found A, bell up"
+    );
+    assert_eq!(sim.orders.last_group[0], groups, "no bell group is pushed");
+    assert!(
+        sim.units[hand]
+            .orders
+            .iter()
+            .all(|o| !matches!(o.body, Body::Garrison { .. })),
+        "{:?}",
+        sim.units[hand].orders
+    );
+}

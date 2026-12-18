@@ -347,6 +347,18 @@ impl Sim {
                 self.dock_struck_from_the_air(attacker, b);
             }
         }
+        // **The builder spill comes before the capture** (item 5346,
+        // `docs/RECGAME.md` §182–§183): `do_damage@0064a480` walks the
+        // repairers (`:1155`–`:1300`, the nested `do_damage(…, 0, 1)` at
+        // `:1284`) after the dock arm and ahead of the `is_city` test and
+        // `Build::check_capture` (`:1306`–`:1322`), the reduce after both.
+        // So a repairer struck by a blow that captures its city asks
+        // `find_city_at` while that city is still its owner's: row 111's
+        // `6/42` on 16,310 found city 13, bell up, where after the capture
+        // it found city 16 and rang it.
+        if !killed && let Obj::Building(b) = target {
+            self.spill_onto_builders(attacker, b, angle, source, count, frame);
+        }
         // Step 8 and 9 on a building: a kill by a non-air, non-splash,
         // non-allied attacker, unit or building, plunders it; a hit that did not kill a capturable
         // building by another player's unit is a capture attempt
@@ -424,9 +436,6 @@ impl Sim {
             self.units[t].combat.entrenched = false;
             self.units[t].unit_masks2 &=
                 !(combat::umask2::ANTIPATER_TRENCH | combat::umask2::MARINE_TRENCH);
-        }
-        if !killed && let Obj::Building(b) = target {
-            self.spill_onto_builders(attacker, b, angle, source, count, frame);
         }
         Some(taken)
     }
