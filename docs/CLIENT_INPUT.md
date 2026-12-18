@@ -7664,7 +7664,7 @@ its size:
 
 `valid_search(1, SEARCH_NON_ENEMY, slot)` answers 0 for slot 0, the enemy, and 1 for slot 1. So a press on an
 enemy's Market finds nothing, and the original's drag falls through to the facing move. Ours mints nothing there.
-The search's `0x802` flags (`find_first_target`) take buildings only (`obj_base[1]`), so a press on a unit also falls
+The search's flags (`find_first_target`, bit 0 clear) take buildings only (`obj_base[1]`), so a press on a unit also falls
 through. That part is one reading.
 
 **Red on ours, three ways.** A plane's drag mints `move_to` where the original issues `patrol`. A trader's press on
