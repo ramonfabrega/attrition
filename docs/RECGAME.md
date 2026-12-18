@@ -16020,12 +16020,55 @@ among the Mapgen line's maps. Row 114 parts 170 states before its end. `GAME_END
 **Not established**: which field parts first on rows 19 and 160 (no leaf was read), and whether row 19's state-0
 parting is the map's generation or its start.
 
-## 186. Reserved for the next item on the parity track
+## 186. A raider's peasant weight reads the unit's bit: row 114 of the thirty-second reads whole (item 5359)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5359, row 114 of the thirty-second from 23,831 (run2531 the score's take, run2537 its ranges from 23,827).
+**Established by a diff**: the held-out score of run2531 agrees on all twelve state checksums for all 24,001 states,
+and `print_ranges` over run2537 reads 0 ranges differing on 23,827 to 24,000. The predicate is read off
+`Object::compare_target@0064e5c0` (`:67`–`:75` and `:418`–`:440`), and COMBAT §68.1 already named it. Confidence:
+high.
+
+**The direction.** Both sides acted. Who 5's Hoplites `5/61` (slot 824, TI 132, land, stance 3, RAID) re-searched on
+23,831 out of an attack on the Citizen `1/72` (TI 50). Both sides' order is fresh there (`new_ord` 1, `ever_in_range`
+0), and both bumped a `targeted`: ours on `1/197`, the original on `1/195`. `near_o` reads 195 on both. Ours' search
+is `fight`'s captain re-search on a non-combat target, `find_new_target` → `find_melee_target(-1)` →
+`find_nearby_target` at `0x900`, with `flags` 0 and `ai` (`local_40`) 0. The original's `find_new_target@005ff6a0` is
+the same call.
+
+**The candidates at the choice** (ours, before the fix; a probe on `find_nearby_target`, reverted whole):
+
+| candidate | at | `dist` + `(targeted + 8) × 0x30` | value | score |
+|---|---|---|---|---|
+| `1/195` (TI 50, whole, 50 of 50) | (47,928, 43,704) | 384 | 9,832 | 3,277 |
+| `1/72` (TI 50, whole) | (48,072, 43,704) | 384 | 9,832 | 3,277 |
+| `1/197` (TI 50, 6 of 50, fleeing) | (48,216, 44,008) | 688 | 15,934 | **3,983** |
+
+The two values differ by the threat term alone: `cost × 4 × attack × 100 / hits_left × dmg`, 83,200 for a whole
+Citizen and 693,400 for `1/197`. Both values then take the land raid arm's peasant bonus. Ours added `+900,000`
+because who 5 is a computer (`ai_driven`). The original tests `bVar3`, the searcher's own `unit_masks & 0x40000`, and
+`5/61`'s `unit_masks` reads `0x1108c` on both sides. The bit is clear; who 5's leader `flags` byte reads `0x41`. So the
+original adds the human's `+9,000,000`: 90,832 → 30,277 for `1/195` and 96,934 → 24,233 for `1/197`. The nearer
+Citizen wins, first in the walk at the tie with `1/72`.
+
+**What was built.** `Sim::compare_target`'s raid arm (`crates/sim/src/combat/fight/acquire.rs`) takes `ai_raider` from
+`Sim::unit_ai_bit` in place of `ai_driven(owner)`. The variable feeds every `bVar3` read the arm has: the
+sea-raider's SIEGE exemption, the computer's sea arm, the `+900,000`/`+9,000,000` peasant split and the combat unit's
+`+10,000`. The building arm above it already read the unit's bit.
+
+**The value diff, state 23,831.** `units` record 61 (`5/61`) `order.target` `ox`/`uid`: ours 197/370 before, 195/368
+after, the original's 195/368. Record 195 `targeted` 0 → 1 and record 197 `targeted` 1 → 0, both as the original's.
+Every line then runs to the end: units 23,831, guys 23,832, deaths 23,834, ammo 23,835, world 23,837, builds and
+leaders 23,847, cities 23,848 and groups 23,863 → 24,001 of 24,001 (`THIRTY_SECOND_SCORES[5].moved`).
+
+**The killer.** `a_computer_s_raider_without_its_bit_weighs_a_peasant_as_a_human_s` (`combat/fight/tests.rs`): a
+computer's raiding melee unit, off the easiest level, with a whole peasant beside it and a wounded one (6 of 50)
+further off. It holds the weights: `(12,000, 34,000)` with the bit, `(93,000, 103,000)` with it cleared and for a
+human's. It also holds the choice: the far one with the bit, the near one without. `tools/mutate.py` put the leader's
+read back, and the test failed on "the bit cleared: + 9,000,000" (exit 101).
+
+**What is not established.** No capture on disk was read for a computer whose units keep the bit while a raider of
+another kind weighs a caravan (`is_caravan`, vslot `+0xd0`); the caravan shares the peasant's line, so the split moves
+it the same way, unmeasured.
 
 ## 187. Reserved for the next item on the parity track
 

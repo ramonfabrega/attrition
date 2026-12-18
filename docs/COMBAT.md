@@ -12779,6 +12779,8 @@ struck the citizen `0/3`, and ours has retargeted to the human's scout
   - `bVar17` is a unit attacker whose type has a stance type
     (`has_stance_type`) and whose stance (`+0xb1`) is 3;
   - `bVar3` is the attacker's `unit_masks & 0x40000`, a computer's unit;
+    the unit's bit, which a defeat clears, not its leader's (this crate
+    read the leader's until item 5359, `docs/RECGAME.md` §186);
   - `bVar16` is the attacker's type `+0x218 == 1`, a ship. With both, it
     raids only without the SIEGE objmask (`has_objmask(0x40000)`).
 - **An active building** (`0064ea57`–`0064ea7a`): the attack formula
