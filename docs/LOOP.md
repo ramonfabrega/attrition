@@ -2,9 +2,15 @@
 
 The loop's machinery: the driver, the roster, the brief, the worker's
 landing, the chain, and the passes. **Read by the driver; a worker reads
-`CLAUDE.md` and its brief.** A commander reads to the end of "The lanes";
-"Ratification, and the passes" is the pass's. Amended in place. **"The
-commander" in a clause below is the driver.**
+`CLAUDE.md` and its brief.** Amended in place. **"The commander" in a
+clause below is the driver.**
+
+**Each section stands alone and is read when it is needed.** Before a
+commander's first brief: "The driver", "The brief", "The chain", and of
+"The lanes" its last two parts, "A row's item, at its minting" and "Takes",
+whose rules a brief's note carries. Before its first merge: "The worker's
+landing" and the rest of "The lanes". "Ratification, and the passes" is the
+pass's, and a commander does not read it.
 
 **A clause here is the rule, its tool and its decision's number.** The case
 that taught each one, and every clause that has retired, is
@@ -438,7 +444,7 @@ count. **Lanes are independent**: each lands, is chained and is refilled
 without reference to another's state, and the only coupling is the merge
 and what the brief reserves.
 
-**What the driver carries to a pass.**
+### What the driver carries to a pass
 
 - **A finding the driver would raise at a pass is written in the turn it is
   noticed, in the journal file of the item it came from or in the
@@ -452,6 +458,8 @@ and what the brief reserves.
   (`~/Library/Caches/attrition/gates/`), never in the job's temp
   directory, which the new row's reap removes (DECISIONS 154 §8).
 
+### The stop rule
+
 **The stop rule is the driver's to count** (DECISIONS 145 §4): a lane
 lands one act, and two landings running on one item's line that move no
 number end the line. The driver says so at the second booking and seats
@@ -464,7 +472,9 @@ landings, is minted as an item of its own** (DECISIONS 169 §6). **A
 fidelity item names in its first act the comparison that moves its row**
 (DECISIONS 197 §6).
 
-**The seats.** Three of these a guard holds, and says so when it is red:
+### The seats
+
+Three of these a guard holds, and says so when it is red:
 the unseated rows' order (`the_handoff_s_unseated_rows_stand_in_the_seats_order`),
 a free seat's successor (`a_free_seat_takes_the_successor`) and a battery
 past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
@@ -507,7 +517,7 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   it; one owner of `crates/client/src/main.rs` at a time, the second
   seat's lane updating on the first's landing.
 
-**The batteries.**
+### The batteries
 
 - **A held-out game's found column is never re-pinned** (DECISIONS 144 §2,
   145 §2): a worker moves `SCORES[k].moved`, and the driver writes the
@@ -533,7 +543,7 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `a_battery_whole_as_found_folds_at_its_last_pin`). **A set that reads
   whole is read by its next battery as found** (DECISIONS 167 §2).
 
-**A row's item, at its minting.**
+### A row's item, at its minting
 
 - **The solve is the driver's** (DECISIONS 167 §6, 170 §2): `python3
   tools/adler_solve.py <rcx> <take> <lines> <state>`, three seconds, its
@@ -558,7 +568,7 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   §3), **and a function two landings have each built one term of is booked
   as a lister of the whole function** (DECISIONS 165 §4).
 
-**Takes.**
+### Takes
 
 - **Nothing is launched while a person is at the console** (Ramon,
   DECISIONS 174 §1, 175 §3): a lane asks `zsh tools/gamelog/away.sh`
