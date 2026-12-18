@@ -212,7 +212,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_thirty_second.rs",
-        "parity held out's thirty-second (item 5317): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+        "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
         "diff/held_twenty_ninth.rs",
