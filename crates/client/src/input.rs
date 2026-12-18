@@ -14,8 +14,9 @@
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
 //! - **A drag selects a box** ([`View::boxed`], item 4180,
-//!   `docs/CLIENT_INPUT.md` §7): every unit of the issuing slot whose anchor
-//!   falls within [`BOX_MARGIN`] of the dragged rectangle, as
+//!   `docs/CLIENT_INPUT.md` §7, §64): every unit of the issuing slot one of
+//!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
+//!   dragged rectangle ([`unit_around`]; its anchor where it declares none), as
 //!   `Console::on_left_up@007cde90` takes them — in object order, listed by
 //!   `TypeIndex` as `SelectGroup::add@00716c10` inserts them, and filtered
 //!   by the default profile's civilian rule.
@@ -1572,6 +1573,109 @@ pub fn building_score(
     }
 }
 
+/// **Whether a volume's centre is around the box** (item 5352,
+/// `docs/CLIENT_INPUT.md` §64.1): `BoundingBox::around_bounding_volume
+/// @00544860`, which a sphere's vslot `+8` is too (the linker folded the
+/// two, `vtables.txt`). The centre, `point + offset` unturned (`+4..+c` of
+/// `BoundingVolume`, listing `544870`–`5448a9`), projected unrounded, lies
+/// strictly within [`BOX_MARGIN`] of the sorted rectangle on every side.
+pub fn around_point(view: &View, c: [f64; 3], (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> bool {
+    let m = f64::from(BOX_MARGIN);
+    let (l, r) = (f64::from(x0.min(x1)), f64::from(x0.max(x1)));
+    let (t, b) = (f64::from(y0.min(y1)), f64::from(y0.max(y1)));
+    view.project(c)
+        .is_some_and(|(x, y)| -m < x - l && x - r < m && -m < y - t && y - b < m)
+}
+
+/// **A piece's packet around the box** (item 5352, §64.1),
+/// `BoundingVolumePacket::around_bounding_volume@00918860`: true at the
+/// first volume whose centre (the XML's offset ×3, a sphere's and a box's
+/// alike) is [`around_point`]; the scale is `internal_scale` × 1.0
+/// (`0xb69514`, read from the PE, listing `5dbde7`).
+pub fn packet_around(
+    view: &View,
+    point: [f64; 3],
+    volumes: &[rondata::artdata::Volume],
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> bool {
+    let k = f64::from(VOLUME_SCALE);
+    volumes.iter().any(|v| {
+        let (rondata::artdata::Volume::Sphere { at, .. }
+        | rondata::artdata::Volume::Box { at, .. }) = *v;
+        around_point(
+            view,
+            [0, 1, 2].map(|i| point[i] + k * f64::from(at[i])),
+            p0,
+            p1,
+        )
+    })
+}
+
+/// **Whether a box takes a unit** (item 5352, §64.1),
+/// `UnitOut::around_bounding_volume@00608a30`: any of its figures
+/// (`GuyOut::around_bounding_volume@005dbd20`, the figure's point) whose
+/// packet is [`packet_around`]. `None` when it declares no volume
+/// ([`scored`]): the anchor stands in (ours).
+pub fn unit_around(
+    view: &View,
+    u: &sim::observe::UnitScene,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> Option<bool> {
+    scored(u, volumes).then(|| {
+        u.figures.iter().any(|f| {
+            volumes.get(&f.gpiece).is_some_and(|v| {
+                packet_around(view, [f.pos.x, f.pos.y, f.z].map(f64::from), v, p0, p1)
+            })
+        })
+    })
+}
+
+/// **Whether a box takes a building** (item 5352, §64.1),
+/// `WallOut::around_bounding_volume@0063d920`: its point, and the packet of
+/// its [`BuildKey`] — the `<BUILD>`'s volumes while active, the
+/// construction slot's synthesised box while not. `None` when it has no
+/// key or its piece declares no volume: the anchor stands in (ours).
+pub fn building_around(
+    view: &View,
+    b: &sim::observe::BuildingScene,
+    key: Option<BuildKey>,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> Option<bool> {
+    let point = [b.pos.x, b.pos.y, b.z].map(f64::from);
+    match key? {
+        BuildKey::Piece(p) => {
+            let v = volumes.get(&p).filter(|v| !v.is_empty())?;
+            Some(packet_around(view, point, v, p0, p1))
+        }
+        BuildKey::Construction(slot) => {
+            let (at, _) = construction_box(slot)?;
+            Some(around_point(
+                view,
+                [0, 1, 2].map(|i| point[i] + at[i]),
+                p0,
+                p1,
+            ))
+        }
+    }
+}
+
+/// The issuing slot's boxes read: what [`View::boxed`] and
+/// [`View::boxed_buildings`] test each object against (item 5352, §64).
+#[derive(Clone, Copy)]
+pub struct Volumes<'a> {
+    /// [`Input::volumes`].
+    pub units: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    /// [`Input::build_volumes`].
+    pub builds: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    /// [`Input::buildings`].
+    pub keys: &'a std::collections::BTreeMap<ObjId, BuildKey>,
+}
+
 /// `ObjectData::is_worker@0046fa10`: the type is `0x32`..`0x35`, the
 /// Citizens and the Scholars.
 fn is_worker(ti: i32) -> bool {
@@ -1594,9 +1698,10 @@ impl View<'_> {
     /// §7): the issuing slot's units the dragged rectangle takes, in the
     /// order the selection lists them.
     ///
-    /// 1. The rectangle is sorted, and a unit is in it when its anchor is
-    ///    within [`BOX_MARGIN`] of it (the original projects each figure's
-    ///    bounding box centre; ours is the anchor).
+    /// 1. The rectangle is sorted, and a unit is in it when one of its
+    ///    figures' volume centres, projected, is within [`BOX_MARGIN`] of
+    ///    it ([`unit_around`], item 5352, §64); a unit that declares no
+    ///    volume, by its anchor (ours).
     /// 2. The units are walked in object order, as the loop walks the
     ///    object array, and the first [`SELECT_CAP`] are added. Each add
     ///    inserts the unit before the first member whose `TypeIndex` is
@@ -1607,7 +1712,13 @@ impl View<'_> {
     ///    Merchants and fishermen is a worker, and there is a worker, only
     ///    the workers stay; otherwise the civilians go — the workers, the
     ///    merchants and the fishing and merchant fleets.
-    pub fn boxed(&self, who: u8, (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> Vec<ObjId> {
+    pub fn boxed(
+        &self,
+        who: u8,
+        (x0, y0): (i32, i32),
+        (x1, y1): (i32, i32),
+        volumes: Volumes,
+    ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
         let mut inside: Vec<_> = self
@@ -1616,8 +1727,10 @@ impl View<'_> {
             .iter()
             .filter(|u| u.id.who == who)
             .filter(|u| {
-                let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
-                l < ax && ax < r && t < ay && ay < b
+                unit_around(self, u, volumes.units, (x0, y0), (x1, y1)).unwrap_or_else(|| {
+                    let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
+                    l < ax && ax < r && t < ay && ay < b
+                })
             })
             .map(|u| (u.id, u.type_index))
             .collect();
@@ -1643,8 +1756,9 @@ impl View<'_> {
 
     /// **The box's buildings** (`Console::on_left_up@007cde90`, §7.1's
     /// second step; item 4318): walked only when the box took no unit.
-    /// The issuing slot's buildings whose anchor is within [`BOX_MARGIN`]
-    /// of the rectangle, in object order, the first [`SELECT_CAP`], each
+    /// The issuing slot's buildings whose volume centre is within
+    /// [`BOX_MARGIN`] of the rectangle ([`building_around`], item 5352;
+    /// by the anchor where it has none, ours), in object order, the first [`SELECT_CAP`], each
     /// inserted before the first member of a greater type
     /// (`SelectGroup::add`): sorted by type, the building's `ty` being its
     /// `TypeIndex` less `BASE_BUILDTYPES`, and in object order within one.
@@ -1653,20 +1767,25 @@ impl View<'_> {
         who: u8,
         (x0, y0): (i32, i32),
         (x1, y1): (i32, i32),
+        volumes: Volumes,
     ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
-        let mut inside: Vec<_> = self
-            .scene
-            .buildings
-            .iter()
-            .filter(|b| b.id.who == who)
-            .filter(|bd| {
-                let (ax, ay) = self.pixel(bd.pos.x, bd.pos.y, bd.z);
-                l < ax && ax < r && t < ay && ay < b
-            })
-            .map(|b| (b.id, b.ty))
-            .collect();
+        let mut inside: Vec<_> =
+            self.scene
+                .buildings
+                .iter()
+                .filter(|b| b.id.who == who)
+                .filter(|bd| {
+                    let key = volumes.keys.get(&bd.id).copied();
+                    building_around(self, bd, key, volumes.builds, (x0, y0), (x1, y1))
+                        .unwrap_or_else(|| {
+                            let (ax, ay) = self.pixel(bd.pos.x, bd.pos.y, bd.z);
+                            l < ax && ax < r && t < ay && ay < b
+                        })
+                })
+                .map(|b| (b.id, b.ty))
+                .collect();
         inside.sort_by_key(|&(id, _)| id.o);
         inside.truncate(SELECT_CAP);
         inside.sort_by_key(|&(_, ty)| ty);
@@ -4397,11 +4516,16 @@ impl Input {
                 }
                 // The units first; the buildings only when the box took
                 // no unit (§7.1, item 4318).
-                self.selection = view.boxed(self.player, (x0, y0), (x1, y1));
+                let volumes = Volumes {
+                    units: &self.volumes,
+                    builds: &self.build_volumes,
+                    keys: &self.buildings,
+                };
+                self.selection = view.boxed(self.player, (x0, y0), (x1, y1), volumes);
                 self.building = false;
                 self.page = None;
                 if self.selection.is_empty() {
-                    self.selection = view.boxed_buildings(self.player, (x0, y0), (x1, y1));
+                    self.selection = view.boxed_buildings(self.player, (x0, y0), (x1, y1), volumes);
                     self.building = !self.selection.is_empty();
                 }
                 None
@@ -5503,7 +5627,7 @@ pub(crate) mod tests {
         assert_eq!(nearest, BOX_NEAREST_OUT, "the nearest unit left out");
         assert!(grown(nearest.1) < 0, "outside the grown box");
         let ids: Vec<i16> = v
-            .boxed(0, BOX_DRAG.0, BOX_DRAG.1)
+            .boxed(0, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
             .iter()
             .map(|id| id.o)
             .collect();
@@ -8433,7 +8557,11 @@ pub(crate) mod tests {
                 px.iter().map(|p| p.1).min().unwrap(),
                 px.iter().map(|p| p.1).max().unwrap(),
             );
-            let ids: Vec<i16> = v.boxed(0, (l, t), (r, b)).iter().map(|id| id.o).collect();
+            let ids: Vec<i16> = v
+                .boxed(0, (l, t), (r, b), no_volumes())
+                .iter()
+                .map(|id| id.o)
+                .collect();
             ids
         };
         // A Scholar (52) first in object order, then two Citizens (50), of
@@ -9497,6 +9625,156 @@ pub(crate) mod tests {
             input.volumes = std::sync::Arc::new([(GUNNER_PIECE, vec![GUNNER])].into());
         }
         input
+    }
+
+    /// No volumes and no building keys: the anchor box every drag took
+    /// before item 5352.
+    fn no_volumes() -> Volumes<'static> {
+        static EMPTY: std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>> =
+            std::collections::BTreeMap::new();
+        static KEYS: std::collections::BTreeMap<ObjId, BuildKey> =
+            std::collections::BTreeMap::new();
+        Volumes {
+            units: &EMPTY,
+            builds: &EMPTY,
+            keys: &KEYS,
+        }
+    }
+
+    /// A drag from `p0` to `p1` through the layer, after the stroke has
+    /// crossed the left threshold ([`Stroke`], `CLICK_DRAG_HIGH` within
+    /// the first ticks): the selection it leaves.
+    fn dragged(input: &mut Input, v: &View, p0: (i32, i32), p1: (i32, i32)) -> Vec<ObjId> {
+        let mut stroke = Stroke::new(p0, 0);
+        stroke.move_left(p1, 1);
+        assert!(
+            stroke.dragged,
+            "the drag {p0:?} to {p1:?} crosses the threshold"
+        );
+        let (x0, y0, x1, y1) = (p0.0, p0.1, p1.0, p1.1);
+        assert_eq!(input.event(0, Event::Drag { x0, y0, x1, y1 }, v), None);
+        input.selection.clone()
+    }
+
+    /// **A box takes a tall unit by its volume's centre, not its anchor**
+    /// (item 5352, `docs/CLIENT_INPUT.md` §64.2). One unit, its figure on a
+    /// piece with the gunner's sphere (centre 90 up) or the tower's box
+    /// (centre 180 up), at zooms 1 and 2, so the centre's pixel stands
+    /// `gap` px over the anchor's. Box A's lower side lies between them
+    /// (its grown edge 2 px over the anchor): the original's centre is
+    /// inside and takes the unit; the anchor box, ours before this item,
+    /// took nothing. Box B's upper side lies between them the other way:
+    /// the anchor box took the unit, and the centre, 2 px over the grown
+    /// edge, leaves it out. Both drags cross the 64 px threshold.
+    #[test]
+    fn a_box_takes_a_tall_unit_by_its_volume_centre() {
+        let terrain = TerrainScene::default();
+        let id = ObjId { who: 0, o: 2 };
+        let scene = Scene {
+            units: vec![gunner(0, 2, PICK_AT)],
+            ..Scene::default()
+        };
+        for (volume, at) in [(GUNNER, [5, 0, 30]), (TOWER, [0, 0, 60])] {
+            for k in [1.0, 2.0] {
+                let c = pick_camera(k);
+                let v = view(&c, &scene, &terrain);
+                let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+                let (sx, sy) = v.pixel(PICK_AT.x + 3 * at[0], PICK_AT.y, 3 * at[2]);
+                let gap = ay - sy;
+                assert!(
+                    gap > 8 && sx.abs_diff(ax) < 8,
+                    "{volume:?} zoom {k}: gap {gap}"
+                );
+                let mut on = Input::new(0);
+                on.volumes = std::sync::Arc::new([(GUNNER_PIECE, vec![volume])].into());
+                let mut off = Input::new(0);
+                let from_above = (
+                    (ax - 100, ay - BOX_MARGIN - 2 - 100),
+                    (ax + 100, ay - BOX_MARGIN - 2),
+                );
+                let from_below = (
+                    (ax + 100, sy + BOX_MARGIN + 2 + 100),
+                    (ax - 100, sy + BOX_MARGIN + 2),
+                );
+                let (a0, a1) = from_above;
+                assert_eq!(
+                    dragged(&mut on, &v, a0, a1),
+                    vec![id],
+                    "{volume:?} zoom {k}: A"
+                );
+                assert!(
+                    dragged(&mut off, &v, a0, a1).is_empty(),
+                    "{volume:?} zoom {k}: A, ours"
+                );
+                let (b0, b1) = from_below;
+                assert!(
+                    dragged(&mut on, &v, b0, b1).is_empty(),
+                    "{volume:?} zoom {k}: B"
+                );
+                assert_eq!(
+                    dragged(&mut off, &v, b0, b1),
+                    vec![id],
+                    "{volume:?} zoom {k}: B, ours"
+                );
+            }
+        }
+    }
+
+    /// **A box takes a building by its volume's centre** (item 5352, §64.2):
+    /// the tower's box centre stands 180 units over the point, and an
+    /// unfinished one's construction box 25. A box whose grown lower side
+    /// lies midway between the two centres takes the finished building,
+    /// which the anchor box missed; unfinished, its centre lies under that
+    /// side and the box misses it.
+    #[test]
+    fn a_box_takes_a_building_by_its_volume_centre() {
+        let Ok(r) = lobby() else {
+            eprintln!("skipping: no lobby");
+            return;
+        };
+        let mut b = r.scene(None).buildings[0];
+        (b.id, b.owner, b.pos, b.z, b.active) = (ObjId { who: 0, o: 5 }, 0, PICK_AT, 0, true);
+        let terrain = TerrainScene::default();
+        let scene = Scene {
+            buildings: vec![b],
+            ..Scene::default()
+        };
+        for k in [1.0, 2.0] {
+            let c = pick_camera(k);
+            let v = view(&c, &scene, &terrain);
+            let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+            let (_, ty) = v.pixel(PICK_AT.x, PICK_AT.y, 180);
+            let (_, uy) = v.pixel(PICK_AT.x, PICK_AT.y, 25);
+            assert!(
+                uy - ty > 8 && ay >= uy,
+                "zoom {k}: the centres {ty} {uy} {ay}"
+            );
+            // The grown lower side midway between the two centres.
+            let edge = (ty + uy) / 2;
+            let (p0, p1) = (
+                (ax - 100, edge - BOX_MARGIN - 100),
+                (ax + 100, edge - BOX_MARGIN),
+            );
+            let keyed = |key| {
+                let mut input = Input::new(0);
+                input.build_volumes = std::sync::Arc::new([(TOWER_PIECE, vec![TOWER])].into());
+                input.buildings = [(b.id, key)].into();
+                input
+            };
+            let mut finished = keyed(BuildKey::Piece(TOWER_PIECE));
+            assert_eq!(dragged(&mut finished, &v, p0, p1), vec![b.id], "zoom {k}");
+            assert!(finished.building, "zoom {k}: a building selection");
+            let mut anchor = Input::new(0);
+            assert!(
+                dragged(&mut anchor, &v, p0, p1).is_empty(),
+                "zoom {k}: ours"
+            );
+            let mut unfinished = keyed(BuildKey::Construction(0));
+            assert!(
+                dragged(&mut unfinished, &v, p0, p1).is_empty(),
+                "zoom {k}: unfinished"
+            );
+        }
     }
 
     /// [`camera_at`] [`PICK_AT`], zoomed by `k` (`parallel_distance / k`).
