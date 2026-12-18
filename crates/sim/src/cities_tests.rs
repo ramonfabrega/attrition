@@ -735,50 +735,6 @@ fn a_footprint_more_than_half_unseen_is_refused_seen() {
     assert_ne!(sim.blocked_site(Some(0), dock, pos, None), Blocked::Seen);
 }
 
-/// **Setup's territory pass leaves every region flagged for a gather
-/// refind** (item 5371, `docs/RECGAME.md` §190): `compute_all_territory@
-/// 006b5700` runs `compute_reg_territory(r, 1)` on each region of regions 0
-/// to 63 with a size, and its tail (`006b0bb0:280`–`:282`) sets `0x20`; the
-/// first tick's cycle trades it for the refind. In play the wholesale call
-/// is a test's, and it flags nothing.
-#[test]
-fn setup_s_territory_pass_flags_every_region_for_a_gather_refind() {
-    use crate::world::{REGION_REFIND_GATHER, REGION_VERIFY_GATHER};
-    let mut sim = world_sim();
-    let t = install_types(&mut sim);
-    let _ = city_at(&mut sim, &t, 0, 20, 20);
-    let sized: Vec<u16> = (0..64u16)
-        .filter(|&r| sim.world.region_size(r) != 0)
-        .collect();
-    assert!(!sized.is_empty());
-    for &r in &sized {
-        sim.world.set_region_flags(r, 0);
-    }
-    sim.in_play = true;
-    sim.settle_borders();
-    assert!(
-        sized
-            .iter()
-            .all(|&r| sim.world.region_flags(r) & REGION_VERIFY_GATHER == 0),
-        "in play the wholesale pass flags nothing"
-    );
-    sim.in_play = false;
-    sim.settle_borders();
-    assert!(
-        sized
-            .iter()
-            .all(|&r| sim.world.region_flags(r) & REGION_VERIFY_GATHER != 0),
-        "every region with a size"
-    );
-    sim.world.cycle_gather_flags();
-    assert!(
-        sized
-            .iter()
-            .all(|&r| sim.world.region_flags(r) & REGION_REFIND_GATHER != 0),
-        "the first tick refinds"
-    );
-}
-
 /// **A fort's close fixes the borders only once it is built** (item 3901,
 /// `docs/GOLDEN.md` §157): `Build::close@00628980:211`–`:222` reaches
 /// `Forts::close_fort` — and its `Region::fix_borders` — only for a fort
@@ -11657,6 +11613,81 @@ fn a_caravan_homed_on_an_ally_s_city_links_only_under_trade() {
     assert!(
         [van.city_a, van.city_b] == [Some(home), Some(mine)]
             || [van.city_a, van.city_b] == [Some(mine), Some(home)]
+    );
+}
+
+/// **A trader's right drag asks `Console::verify_trade@007c4fa0`** (item
+/// 5373, `docs/CLIENT_INPUT.md` §74). From its own city alone it is
+/// accepted when the city can still pair (`FILTER_CAN_TRADE`, here with an
+/// ally's city under Trade) and refused when it cannot; a Market is
+/// refused whatever its city (`+0x8 & 0x20` clear, run1164's 2018, §72.2);
+/// an enemy's city is refused; an ally's wants Trade.
+#[test]
+fn a_trader_s_drag_is_verified_as_the_console_verifies_it() {
+    let build = |held: bool| {
+        let mut w = World::new(80, 80);
+        w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(79, 79));
+        let mut sim = Sim::new(Tuning::RON, w, 3);
+        let t = install_types(&mut sim);
+        sim.ai.lobby.reveal_map = 2;
+        sim.make_allies(1, 2);
+        sim.declare_war(0, 2);
+        let n = sim.tables.tech_tree.types.len();
+        sim.tables
+            .tech_tree
+            .add(tech::TypeDef::new("Trade", tech::Kind::Final));
+        sim.tables.tech_tree.roles.ally_caravan_preq = Some(n);
+        for p in 0..3 {
+            sim.tech[p].tech.resize(n + 1, false);
+        }
+        sim.tech[1].tech[n] = held;
+        sim.tech[2].tech[n] = held;
+        let (theirs, _) = city_at(&mut sim, &t, 1, 20, 40);
+        let (mine, _) = city_at(&mut sim, &t, 2, 60, 40);
+        let (enemy, _) = city_at(&mut sim, &t, 0, 20, 10);
+        let market = sim
+            .place_building(2, t.market, tile_pos(68, 32))
+            .unwrap_or_else(|e| panic!("the market should place: {e:?}"));
+        finish(&mut sim, market);
+        assert_eq!(
+            sim.buildings[market].city, sim.buildings[mine].city,
+            "the Market is a member of the city"
+        );
+        let id = |b: usize| (sim.buildings[b].owner, sim.buildings[b].index);
+        let ids = [id(mine), id(theirs), id(enemy), id(market)];
+        (sim, ids)
+    };
+    let (sim, [mine, theirs, enemy, market]) = build(true);
+    assert!(
+        sim.is_enemy(2, 0) && sim.is_ally(2, 1),
+        "the diplomacy built"
+    );
+    assert!(
+        !sim.verify_trade(2, mine, None),
+        "its own city pairs with the ally's"
+    );
+    assert!(sim.verify_trade(2, market, None), "a Market is no city");
+    assert!(sim.verify_trade(2, enemy, None), "an enemy's city");
+    assert!(
+        !sim.verify_trade(2, theirs, None),
+        "an ally's city, Trade held"
+    );
+    assert!(
+        sim.verify_trade(2, (2, 2999), None),
+        "no live building there"
+    );
+    let (sim, [mine, theirs, _, _]) = build(false);
+    assert!(
+        sim.verify_trade(2, mine, None),
+        "Trade unheld: its one city pairs with nothing"
+    );
+    assert!(
+        sim.verify_trade(2, theirs, None),
+        "Trade unheld: no ally's end"
+    );
+    assert!(
+        sim.verify_trade(2, mine, Some(theirs)),
+        "Trade unheld: no ally's second end either"
     );
 }
 

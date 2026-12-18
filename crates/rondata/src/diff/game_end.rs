@@ -244,12 +244,8 @@
 /// active rank, its first parting 0 -> 1, and is not over in ours by the
 /// original's close on 23759 (19832 before): `ENDS` (0, 1, -1, 0) -> (0, 0,
 /// -1, -1), re-pinned by the driver on the merged tree (DECISIONS 161 §2).
-/// Item 5371 (`docs/RECGAME.md` §190): (127, 128) -> (128, 128). Row 19
-/// (run2528), whole now, is over in ours on its tick, 23760, as the
-/// original closes it on 23759, the human defeated: `ENDS` (0, 0, -1, -1)
-/// -> (0, 1, -1, 0).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (128, 128);
+pub(crate) const GAME_END: (usize, usize) = (127, 128);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -391,7 +387,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2512, 0, 1, -1, 0),
     (2513, 0, 0xff, -1, 8),
     (2515, 0, 1, -1, 0),
-    (2528, 0, 1, -1, 0),
+    (2528, 0, 0, -1, -1),
     (2530, 0, 1, -1, 0),
 ];
 

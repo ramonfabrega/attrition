@@ -52582,24 +52582,3 @@ Row 114 parts on 23,831 (item 5355, run2531, sums alone), so the disk could not 
 - In place, `~/ron-golden/run2537/map-10/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `46bca1f4fdc2c7a42cd366226b5b3e622fade7de4cc61bf6bec51536999c0609`; `rontrace.ranges`, 472,404,500 bytes in 1 piece(s); `rontrace.log`, 141,318,848 bytes.
 
 **What it holds**: the ranges `print_ranges` reads on 23,827 to 24,000. Row 114 parts on 23,831 on units alone, three ranges (`~/Library/Caches/attrition/pass-1222/print-a-row114.txt`): `who` 5's unit slot 824 (type 132) at (47,976, 43,560) takes another target, `order.target` `ox` 197 and `uid` 370 in ours, 195 and 368 in the original; the two candidates are `who` 1's unit slots 1585 (record 197, at (48,216, 44,008)) and 1575 (record 195, at (47,928, 43,704)), both type 50, and their `targeted` counts read 1 and 0 in ours, 0 and 1 in the original. **The original takes the nearer of the two.** On 23,832 the original's blow lands on record 195 (`damage` 4, `damage_who` 5, `damage_o` 61) and that unit takes an order ours' does not (`orders.count` 2 against 1); guys and leaders part there. The pass named no mechanism.
-
-## run2538 — parity held out, thirty-second, row 19's file to 36, a packet at logger frame 2 (2026-12-18, item 5371, `att-5371`)
-
-`docs/journal/2026-12-18-item-5371.md`, `docs/RECGAME.md` §190. **What the disk could not answer**: run2535's ranges
-show seat 0's Woodcutter's Camp (record 2001, type 418) with `gather_max` 5 in ours and 0 in the original on state 1,
-its 58 listed tiles agreeing, and no dump prints which of `calc_gather`'s inputs zeroes it. The take:
-`viadriver.sh golden_capture.sh … --recording item5350-row019-24000.rcx --end-frame 36 --allow-early-end --log-window
-0 4 --detail end:MISC --tracer-def RON_CHECKSUMS --tracer-def RON_STATE_FRAME=2 --tracer-def FS_MS=30000u
---tracer-def 'RON_STATE_PLAN="<item 597's plan.h>"'`, waited on with `waitrun.sh` in the background. `away.sh` exited
-0 before the launch (idle 1,202 s); 118 GB free. Two launches before it refused at argument parsing (an end frame
-under 36, then `RON_STATE_FRAME` without `RON_STATE_PLAN`) and started no game.
-
-- **The run**: pool lane 1, launched 11:34:59 −05:00, `waitrun.sh` exit 0, `success` true, relaunched: none,
-  receipt `last_frame` 36. Map 15.
-- **The packet**: snapshot frame 2. `frame-snapshot.bin`, 757,336,808 bytes, SHA-256
-  `9ece130daccb635a995d89eed0980b84f042d7417ace0d0bf587362c2a8d1af5`.
-- **Read off it**: `objscan.py --types 0x1a2-0x1a2` puts seat 0's camp at `02e0201c` and seat 1's at `1454accc`.
-  `step4.py --entry 623310 --this <camp>` (`Build::update_max_gatherers`) writes `+0x80` 0 for seat 0's and 5 for
-  seat 1's; hooked at `0063bb12`, `total_gather_access` answers 0 of 58 tiles and 33 (0x21) of 61. Every one of seat
-  0's tiles stands in a cell whose `WData::who` (`+0xf`) is 6, not an ally of seat 0's.
-- Filed with `filerun.py run2538 heldout32-row019-packet-2` (linked).

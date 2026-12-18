@@ -1067,6 +1067,10 @@ struct App {
     /// driver reads to say a click reached the game (item 5292).
     #[cfg(test)]
     fed: Vec<input::Event>,
+    /// Every order the input layer minted, in order (item 5372): what the
+    /// headless driver reads to say a key issued it.
+    #[cfg(test)]
+    minted: Vec<rondata::recgame::Order>,
 }
 
 /// The headless driver's window: its inner size and its wall clock in
@@ -1137,6 +1141,8 @@ impl App {
             issued: Vec::new(),
             #[cfg(test)]
             fed: Vec::new(),
+            #[cfg(test)]
+            minted: Vec::new(),
         }
     }
 
@@ -2015,6 +2021,8 @@ impl App {
             }
             println!("ORDER {order:?}");
             self.world.runner.issue(&order);
+            #[cfg(test)]
+            self.minted.push(order.clone());
             // A solo game processes its speed commands the turn they are
             // issued, as it does the pause (item 5299): `process_speed_*`
             // clamps the speed and `speed_set` moves the clock's frame

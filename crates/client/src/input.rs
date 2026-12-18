@@ -300,6 +300,43 @@ pub fn form_row(k: char, shift: bool) -> Option<i32> {
 /// (COUNT_TYPE, get_graft(351))`).
 pub const CARRIER: i32 = 351;
 
+/// **The spell keys** (item 5372, `docs/CLIENT_INPUT.md` §73): the 13
+/// `OPTION_SPELL` (4) entries of the default key map, `(entry, key,
+/// caster type, spell)`, in enum order, each plain (no shift, ctrl or
+/// alt) and mode 0. `KeyMap::lookup@007d4780` takes the first whose
+/// caster type the selection counts (`GroupData::count(COUNT_TYPE,
+/// get_graft(type))`, the lineage test); `Console::exec_keymap@007c2ce0`
+/// hands its spell through `LeaderData::get_key_type` (a spell is
+/// itself) to `Options::exec@007188c0`'s `OPTION_SPELL` arm,
+/// `do_spell(t, 0)`: the craft button's path ([`Event::Spell`]). The
+/// Spy's Bribe, Counterintelligence and Informer; the General's Forced
+/// March, Ambush, Decoy and Entrench; the Scout's Counterintelligence;
+/// the Commando's Sabotage and Sniper; the Citizen's and the Scholar's To
+/// Arms; the Militia's return to work.
+pub const SPELL_KEYS: [(usize, char, i32, i32); 13] = [
+    (377, 'b', 0x3a, 0x275),
+    (378, 'w', 0x3a, 0x277),
+    (379, 'y', 0x3a, 0x27f),
+    (380, 'q', 0x36, 0x27c),
+    (381, 'v', 0x36, 0x27b),
+    (382, 'y', 0x36, 0x27a),
+    (383, 'b', 0x36, 0x27d),
+    (384, 'w', 0x45, 0x277),
+    (385, 'b', 0x49, 0x280),
+    (386, 'v', 0x49, 0x281),
+    (394, 'q', 0x32, 0x294),
+    (395, 'q', 0x34, 0x294),
+    (396, 'q', 0x42, 0x293),
+];
+
+/// `HELICOPTER` (`0x136`): entry 162's walk (kind −5) counts the air
+/// units less the helicopters.
+const HELICOPTER: usize = 0x136;
+
+/// `is(0x7b, 0)`, the lineage `UnitTypeData::can_attack_ground@0061db20`
+/// takes beside its four object masks.
+const ATTACKS_GROUND_LINE: usize = 0x7b;
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -655,6 +692,9 @@ pub const MINTS: &[&str] = &[
     "set_transport",
     "speed_up",
     "speed_down",
+    // A plane's and a trader's right drag (item 5373, §74).
+    "patrol",
+    "trade",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -959,7 +999,7 @@ pub enum Event {
 
 /// `spell(type, ox, whom, x, y)`, as `CommandManager::issue_spell@00941b80`
 /// writes it (item 4264).
-fn spell(t: i32, ox: i32, whom: i32, at: Pos) -> Command {
+pub(crate) fn spell(t: i32, ox: i32, whom: i32, at: Pos) -> Command {
     Command::Spell {
         ox,
         whom,
@@ -2096,7 +2136,9 @@ impl View<'_> {
     /// sees, of any slot, unit or building: the gather point's first look,
     /// `find_target(SEARCH_ALL, …, FILTER_ALL)`, then its friendly one
     /// (item 4249). Each look is [`View::target`]'s nearest anchor within
-    /// [`PICK_RADIUS`].
+    /// [`PICK_RADIUS`]. The tests' alone since item 5373: the trader's
+    /// drag asks [`View::trade_target`].
+    #[cfg(test)]
     pub fn names_object(&self, px: i32, py: i32) -> bool {
         let near = |p: Pos, z: i32| {
             let (ax, ay) = self.pixel(p.x, p.y, z);
@@ -2194,6 +2236,55 @@ impl View<'_> {
                 .iter()
                 .any(|u| u.id == *id && traders.contains(&u.type_index))
         })
+    }
+
+    /// `GroupData::count(COUNT_DOMAIN, 4)@00711720` of a selection, as far
+    /// as nonzero: a member that `UnitData::is_plane`
+    /// ([`sim::observe::UnitScene::plane`]; item 5373, §74). Ours: the
+    /// members on the map, where the count asks every alive one.
+    pub fn has_plane(&self, selection: &[ObjId]) -> bool {
+        selection
+            .iter()
+            .any(|id| self.scene.units.iter().any(|u| u.id == *id && u.plane))
+    }
+
+    /// **`Console::find_first_target@007c5870` and `find_second_target
+    /// @007c57b0` with `SEARCH_NON_ENEMY`** (item 5373, §74): the nearest
+    /// seen building within [`PICK_RADIUS`] of the pixel whose slot
+    /// `Search::valid_search(7)` admits for `who`, its own or one not at
+    /// war with it, and that is not `except` (the second's
+    /// `FILTER_NOT_ME`). Buildings only: the search's flags leave
+    /// bit 0 clear (§72.2, one reading). Ours: the anchor's radius, not the
+    /// ±5 px box and the bounding volumes (F05).
+    pub fn trade_target(&self, who: u8, px: i32, py: i32, except: Option<ObjId>) -> Option<ObjId> {
+        let near = |p: Pos, z: i32| {
+            let (ax, ay) = self.pixel(p.x, p.y, z);
+            let d = i64::from(ax - px).pow(2) + i64::from(ay - py).pow(2);
+            (d <= i64::from(PICK_RADIUS).pow(2)).then_some(d)
+        };
+        let enemies = self
+            .scene
+            .leaders
+            .iter()
+            .find(|l| l.who == who)
+            .map_or(&[][..], |l| &l.enemies[..]);
+        self.scene
+            .buildings
+            .iter()
+            .filter(|b| b.seen && Some(b.id) != except)
+            .filter(|b| b.owner == who || !enemies.contains(&b.owner))
+            .filter_map(|b| Some((near(b.pos, b.z)?, b.id)))
+            .min_by_key(|&(d, id)| (d, id))
+            .map(|(_, id)| id)
+    }
+
+    /// **`Console::verify_trade@007c4fa0`** as the walk answers it
+    /// ([`sim::Sim::verify_trade`]; item 5373, §74): whether the trade
+    /// from `first` to `second` is refused. Ours: refused where the view
+    /// has no walk, a scene built by hand.
+    pub fn trade_refused(&self, who: u8, first: ObjId, second: Option<ObjId>) -> bool {
+        self.sim
+            .is_none_or(|s| s.verify_trade(who, (first.who, first.o), second.map(|b| (b.who, b.o))))
     }
 }
 
@@ -4285,6 +4376,84 @@ impl Input {
         Some(option)
     }
 
+    /// **The spell key a key reaches** (item 5372, `docs/CLIENT_INPUT.md`
+    /// §73): on a unit selection holding one of the slot's own, with no
+    /// modifier, the first [`SPELL_KEYS`] row on the key whose caster type
+    /// the selection holds, as `KeyMap::lookup@007d4780` walks it.
+    /// `None` when no row is the selection's; `Some(None)` when an entry
+    /// ours does not build comes first on the key and may be the
+    /// original's answer: attack ground (159, B) when a member may lead
+    /// with `can_attack_ground`, the air units' return (162, Y) when the
+    /// selection counts an air unit that is no helicopter, and the
+    /// carrier's recall (165, Y) when it counts a carrier. Those three
+    /// are tested on any member, where the original asks the group's
+    /// leader (`GroupData::find_leader`) for the first: ours answers
+    /// nothing wherever theirs might not cast (§73.4).
+    pub fn spell_key(&self, k: char, scene: &Scene, sim: Option<&sim::Sim>) -> Option<Option<i32>> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if shift || ctrl || alt || self.building || k.is_ascii_uppercase() {
+            return None;
+        }
+        let own: Vec<&sim::observe::UnitScene> = scene
+            .units
+            .iter()
+            .filter(|u| u.id.who == self.player && self.selection.contains(&u.id))
+            .collect();
+        // Each of the slot's own selected units as the sim holds it (the
+        // newest unit given the object number), with its record.
+        let index = |id: ObjId| {
+            sim.and_then(|sim| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.alive() && u.owner == self.player && u.index == id.o)
+            })
+        };
+        // `count(COUNT_TYPE, get_graft(ty))`: the lineage of the nation's
+        // variant; with no sim, the type itself.
+        let counts = |ty: i32| {
+            own.iter().any(|u| match (sim, index(u.id)) {
+                (Some(sim), Some(i)) => {
+                    let tree = &sim.tables.tech_tree;
+                    let graft = sim
+                        .tech
+                        .get(usize::from(self.player))
+                        .filter(|_| (ty as usize) < tree.types.len())
+                        .and_then(|p| tree.get_graft(&sim.tables.setup, p, Some(ty as usize)))
+                        .unwrap_or(ty as usize);
+                    sim.unit_cycle_is(i, graft)
+                }
+                _ => u.type_index == ty,
+            })
+        };
+        let &(entry, ..) = SPELL_KEYS.iter().find(|r| r.1 == k && counts(r.2))?;
+        let profile = |u: &sim::observe::UnitScene| {
+            let sim = sim?;
+            let i = index(u.id)?;
+            let t = sim.units[i].ty?;
+            Some((sim, i, sim.tables.unit_types.get(t)?.combat))
+        };
+        let before = match k {
+            'b' => own.iter().any(|u| {
+                use sim::combat::mask::{BOMBARD, EXPLOSIVE, NAVAL, SIEGE};
+                profile(u).is_some_and(|(sim, i, p)| {
+                    p.obj_masks & (EXPLOSIVE | SIEGE | NAVAL | BOMBARD) != 0
+                        || sim.unit_cycle_is(i, ATTACKS_GROUND_LINE)
+                })
+            }),
+            'y' => {
+                own.iter().any(|u| {
+                    profile(u).is_some_and(|(sim, i, p)| {
+                        p.domain == sim::territory::attrition::Domain::Air
+                            && !sim.unit_cycle_is(i, HELICOPTER)
+                    })
+                }) || counts(CARRIER)
+            }
+            _ => false,
+        };
+        let t = SPELL_KEYS.iter().find(|r| r.0 == entry).map(|r| r.3)?;
+        Some((!before).then_some(t))
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()
@@ -4881,16 +5050,43 @@ impl Input {
                     return None;
                 }
                 // A Caravan or a Merchant Fleet in the selection looks for
-                // a market at the press first, the trade route; not built,
-                // so nothing where the press names an object (ours: the
-                // trade's own search is not read).
-                if view.trades_drag(&self.selection) && view.names_object(x0, y0) {
-                    return None;
+                // a market at the press first (`find_first_target(
+                // SEARCH_NON_ENEMY)`), then a second at the release, not
+                // the first (`FILTER_NOT_ME`). With a first found, it is
+                // the trade route or nothing: `verify_trade` refuses or
+                // `issue_trade` issues (item 5373, §74). Found nothing, it
+                // falls through to the facing move.
+                if view.trades_drag(&self.selection)
+                    && let Some(first) = view.trade_target(self.player, x0, y0, None)
+                {
+                    let second = view.trade_target(self.player, x1, y1, Some(first));
+                    if view.trade_refused(self.player, first, second) {
+                        return None;
+                    }
+                    let cmd = Command::Trade {
+                        ox: i32::from(first.o),
+                        whom: i32::from(first.who),
+                        oxx: second.map_or(-1, |b| i32::from(b.o)),
+                        whose: second.map_or(-1, |b| i32::from(b.who)),
+                        queued: self.map_queue(),
+                    };
+                    return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
                 // `drag_x`/`drag_y` are the press's ground point
                 // (`Console::down@007cd8f0`), `drag_x2`/`drag_y2` the
                 // release's, each `convert_mouse_to_terrain`'s.
                 let at = ground_at(view, x0, y0)?;
+                // A selection with a plane (`count(COUNT_DOMAIN, 4)`)
+                // patrols to the press's point; the angle is not read
+                // (`issue_patrol(drag_x, drag_y, queue)`; item 5373).
+                if view.has_plane(&self.selection) {
+                    let cmd = Command::Patrol {
+                        to_x: at.x,
+                        to_y: at.y,
+                        queued: self.map_queue() as i8,
+                    };
+                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                }
                 let to = ground_at(view, x1, y1)?;
                 let angle = sim::movement::find_angle(to.x - at.x, to.y - at.y).0;
                 let (form, width) = view.formation(&self.selection);
@@ -5044,6 +5240,13 @@ impl Input {
                             self.placing = Some(ty);
                         }
                         return None;
+                    }
+                    // The spell keys (item 5372, §73): entries 377 to 386
+                    // and 394 to 396, after the page's mode 1 and before
+                    // the openers (388 to 391) but for To Arms and the
+                    // Militia's, whose Q no opener holds.
+                    if let Some(spell) = self.spell_key(k, view.scene, view.sim) {
+                        return spell.and_then(|t| self.event(frame, Event::Spell(t), view));
                     }
                     if let Some(option) = self.page_opener(k, view.sim) {
                         let n = view.sim.map_or(3, pages_of);
@@ -8116,6 +8319,7 @@ pub(crate) mod tests {
             max_health: 1,
             seen: true,
             attacks: true,
+            plane: false,
             captain: o,
             crafts: vec![],
             spy: sim::observe::SpyMarks::default(),
@@ -8198,9 +8402,10 @@ pub(crate) mod tests {
             ],
             [QUEUE_LAST, QUEUE_FIRST, QUEUE_LAST, QUEUE_NEW]
         );
-        // A trader's press on an object is the trade route, not built.
+        // A trader's press on a unit finds no market and falls through to
+        // the facing move (item 5373, §74).
         let (cx, cy) = v.pixel(4000, 0, 0);
-        assert!(drag(6, none, (cx, cy), (cx + 100, cy)).is_none());
+        assert!(drag(6, none, (cx, cy), (cx + 100, cy)).is_some());
         assert!(drag(6, none, press, (1000, 500)).is_some());
         assert!(drag(5, none, (cx, cy), (cx + 100, cy)).is_some());
         let mut building = Input {
@@ -8216,6 +8421,170 @@ pub(crate) mod tests {
         };
         assert_eq!(building.event(3, d, &v), None);
         assert_eq!(Input::new(0).event(3, d, &v), None);
+    }
+
+    /// **A plane's and a trader's right drag** (item 5373,
+    /// `docs/CLIENT_INPUT.md` §74), against the original's bytes on
+    /// run1164's packet (§72.2): a selection with a plane issues
+    /// `patrol(drag_x, drag_y, queue)`; a trader whose search finds no
+    /// building of a slot not at war with it (an enemy's building, a unit,
+    /// the ground) issues the facing `move_to`; a trader whose search finds
+    /// one issues `trade` when `verify_trade` passes and nothing when it
+    /// refuses. Red on the base: `move_to`, nothing, nothing.
+    #[test]
+    fn minted_a_plane_and_a_trader_drag_as_the_original() {
+        let Ok(r) = lobby() else {
+            println!("skipping: no lobby");
+            return;
+        };
+        let template = r.scene(None).buildings[0];
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let bare = Scene::default();
+        let probe = view(&c, &bare, &terrain);
+        let (press, release) = ((900, 500), (940, 525));
+        let at = ground_at(&probe, press.0, press.1).unwrap();
+        let caravan = sim::ids::ty::CARAVAN as i32;
+        let mut plane = unit(0, 45, 0x130, 9000, 0, 50);
+        plane.plane = true;
+        let building = |who: u8, o: i16, p: Pos| sim::observe::BuildingScene {
+            id: ObjId { who, o },
+            owner: who,
+            pos: p,
+            z: 0,
+            seen: true,
+            ..template
+        };
+        let mut me = leader_scene(0);
+        me.enemies = vec![1];
+        let scene = Scene {
+            units: vec![
+                plane,
+                unit(0, 26, caravan, 4000, 0, 50),
+                unit(1, 7, 2, -4000, 0, 50),
+            ],
+            buildings: vec![building(1, 2018, at)],
+            leaders: vec![me, leader_scene(1)],
+            ..Scene::default()
+        };
+        let v = view(&c, &scene, &terrain);
+        let drag = |v: &View, sel: i16, m: Mods, (x0, y0): (i32, i32), (x1, y1): (i32, i32)| {
+            let mut input = Input {
+                selection: vec![ObjId { who: 0, o: sel }],
+                mods: m,
+                ..Input::new(0)
+            };
+            input.event(3, Event::RightDrag { x0, y0, x1, y1 }, v)
+        };
+        let none = Mods::default();
+        // A plane's drag: `patrol` at the press's point, the minimap's
+        // queue; no facing.
+        let got = drag(&v, 45, none, press, release).unwrap();
+        assert_eq!(
+            got.2[1],
+            Command::Patrol {
+                to_x: at.x,
+                to_y: at.y,
+                queued: QUEUE_NEW as i8
+            },
+            "a plane's drag is `patrol(drag_x, drag_y, 2)`"
+        );
+        let shifted = Mods {
+            shift: true,
+            ..none
+        };
+        assert!(matches!(
+            drag(&v, 45, shifted, press, release).unwrap().2[1],
+            Command::Patrol { queued, .. } if i32::from(queued) == QUEUE_LAST
+        ));
+        // A trader on the enemy's Market: the search admits no enemy's
+        // slot, so the facing move, as on the ground.
+        let facing = |got: Option<Order>| match got.map(|o| o.2[1].clone()) {
+            Some(Command::MoveTo {
+                to_x,
+                to_y,
+                set_angle: 1,
+                queued,
+                ..
+            }) => Some((to_x, to_y, i32::from(queued))),
+            other => panic!("the facing move: {other:?}"),
+        };
+        assert_eq!(
+            facing(drag(&v, 26, none, press, release)),
+            Some((at.x, at.y, QUEUE_NEW)),
+            "a trader on an enemy's building"
+        );
+        let (ux, uy) = v.pixel(-4000, 0, 0);
+        assert!(
+            facing(drag(&v, 26, none, (ux, uy), (ux + 40, uy))).is_some(),
+            "a trader on a unit"
+        );
+        // Its own building with no walk to ask: ours refuses.
+        let own = Scene {
+            buildings: vec![building(0, 2018, at)],
+            ..scene.clone()
+        };
+        assert_eq!(
+            drag(&view(&c, &own, &terrain), 26, none, press, release),
+            None
+        );
+
+        // The walk's own answers: slot 0's capital at the lobby pairs with
+        // nothing, so `verify_trade` refuses it; from the capital to
+        // another of its own buildings it passes, and the drag issues
+        // `trade(first, 0, second, 0, queue)`.
+        let capital = *r
+            .scene(None)
+            .buildings
+            .iter()
+            .find(|b| b.owner == 0 && b.village)
+            .expect("slot 0's capital at the lobby");
+        let second = r
+            .sim()
+            .buildings
+            .iter()
+            .find(|b| b.alive && b.owner == 0 && b.index != capital.id.o)
+            .map(|b| ObjId { who: 0, o: b.index });
+        let Some(second) = second else {
+            panic!("slot 0 holds one building at the lobby; the second end needs another");
+        };
+        let mut walked = r.scene(Some(0));
+        walked.units = scene.units.clone();
+        let far = Pos {
+            x: at.x + 30_000,
+            y: at.y,
+        };
+        for b in &mut walked.buildings {
+            if b.id == capital.id {
+                (b.pos, b.z) = (at, 0);
+            } else if b.id == second {
+                let to = ground_at(&probe, release.0, release.1).unwrap();
+                (b.pos, b.z) = (to, 0);
+            } else {
+                b.pos = far;
+            }
+        }
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &walked, &terrain)
+        };
+        let away = (press.0 + 200, press.1 + 200);
+        assert_eq!(
+            drag(&v, 26, none, press, away),
+            None,
+            "its one city pairs with nothing: refused"
+        );
+        let got = drag(&v, 26, none, press, release).unwrap();
+        assert_eq!(
+            got.2[1],
+            Command::Trade {
+                ox: i32::from(capital.id.o),
+                whom: 0,
+                oxx: i32::from(second.o),
+                whose: 0,
+                queued: QUEUE_NEW
+            }
+        );
     }
 
     /// **The attack-move** (item 4297, `docs/CLIENT_INPUT.md` §35.3): ctrl on

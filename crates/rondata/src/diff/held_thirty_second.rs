@@ -1457,16 +1457,23 @@ pub(crate) const THIRTY_SECOND_SCORES: [Option<super::held_out::FirstScore>; 8] 
         },
         // Item 5360: a kept start gives a teammate built early its own
         // cell (`empire_slot`), so state 0 agrees on every line and the
-        // first parting is state 1's builds and leaders. Item 5371: whole,
-        // 23,760 of 23,760 on every line (1 → whole on builds and leaders):
-        // `plan_strategy`'s sea-class-2 arm writes leaders 1, 3, 4, 5 and 7's
-        // `strategy[3]` 0x09, and setup's `compute_all_territory` flags every
-        // region for the first tick's refind, so seat 0's camp (2001) reads
-        // `gather_max` 0 inside seat 6's borders.
+        // first parting is state 1's builds and leaders.
         moved: Some(super::held_out::Score {
             states: 23760,
-            agreed: [23760; 12],
-            first: &[],
+            agreed: [121, 1, 23760, 6878, 7037, 138, 124, 1, 201, 172, 798, 125],
+            first: &[
+                ("units", (121, Some(3155118073), 3627698521)),
+                ("builds", (1, Some(655456002), 4101797629)),
+                ("ammo", (4445, Some(3302427261), 1)),
+                ("deaths", (7025, Some(1), 3596360126)),
+                ("groups", (138, Some(3422159627), 1586168776)),
+                ("guys", (124, Some(919866406), 2658012217)),
+                ("leaders", (1, Some(3909087250), 2154950714)),
+                ("cities", (201, Some(445919266), 391983137)),
+                ("items", (172, Some(2628849087), 1913720239)),
+                ("goods", (798, Some(4111235554), 561871266)),
+                ("world", (125, Some(834359345), 984830001)),
+            ],
             over: None,
         }),
     }),

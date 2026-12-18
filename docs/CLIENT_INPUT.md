@@ -4710,8 +4710,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - ~~The slop is tested once at release.~~ A return to the press stays a drag (CLIENT_FIDELITY §3).
   Custom profiles remain open.
 - A right press is now minted at its release, not at its press, at the release's pixel.
-- The trade arm's test is the press naming any object, not `find_first_target`'s market. The traders are matched by
-  `TypeIndex`, not by lineage.
+- ~~The trade arm's test is the press naming any object, not `find_first_target`'s market.~~ The search and
+  `verify_trade` are built, §74. The traders are matched by `TypeIndex`, not by lineage.
 - `drag_form`'s cycling by a left press during the drag is not taken.
 
 ### 34.5 Confidence, and what is not established
@@ -4722,8 +4722,8 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - **One reading**: which pixel gives which point (the press's for the point, the release's for the angle), and the
   queue's modifiers. Read off `on_right_up`, `down` and `on_mouse_move`, with the call's registers at the listing. No
   recording holds the cursor, so no angle on disk is matched to its drag.
-- **Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
-  mints this `move_to`. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
+- ~~**Not established**: the plane's patrol. With a plane in the selection, the original issues `patrol` where the layer
+  mints this `move_to`.~~ Built, §74. The scene carries no domain. No recording carries a dragged `patrol` (4295a). The original's
   bytes are measured on a packet in §72.2, with the trader's arms. Not built (5370a).
 - **Not established**: the leader's vtable `+8` test was not named. The layer mints for any unit selection.
 - **Measured** in four packets, `click_drag_right_sensitive` 6 (CLIENT_FIDELITY §3).
@@ -7747,22 +7747,146 @@ neither side issues anything.
 - `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
   `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
 - The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
-- The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
-  It is parked 5370a, with the comparison above as its test.
+- ~~The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
+  It is parked 5370a, with the comparison above as its test.~~ Built, §74 (item 5373).
 
-## 73. Reserved for the next item on the client track
+## 73. The spell keys: the 13 `OPTION_SPELL` entries (item 5372, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The thirteen bound entries of option 4, the largest group §71 left with an option, built. **P21 moves 245 → 258 of
+403.** The six windows (5, 9, 74, 75, 103, 104; parked 5369a) are not reached: the context stopped the item at the
+spell keys (DECISIONS 134 §9). **`crates/sim` is not touched.**
 
-## 74. Reserved for the next item on the client track
+### 73.1 The path, read
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Console::on_key_down@007cc210` hands `KeyMap::lookup@007d4780`'s entry to `exec_keymap(entry, 0)`. Its default arm
+takes `keymap_options[entry]`, here `(4, spell)`, passes the spell through `LeaderData::get_key_type@006d6ac0` (a
+spell type is neither a building, a unit nor a technology under option 4, so it is itself), and calls
+`Options::exec@0072c4b0(4, spell, 0)`. That builds an `Option` whose `disable` is the panel's own button's for
+`(4, spell)` when the panel holds one, else 0, and runs `Options::exec@007188c0`, whose `OPTION_SPELL` arm is
+`do_spell(spell, 0)`: the craft button's path (§18). With `param_2` 0, a targeted craft sets `selecting_spot` and an
+untargeted one is `target_spell(t, −1, −1, 0, 0)`.
+
+`lookup`'s mode-0 walk takes, for an entry whose kind is a type (`≥ 0`), `GroupData::count(COUNT_TYPE,
+get_graft(who, kind))`: each member's `is(type, 0)`, the lineage. The entries, `(entry, key, caster, spell)`:
+
+| entry | key | caster | spell |
+|---|---|---|---|
+| 377 | B | Spy (`0x3a`) | Bribe (`0x275`) |
+| 378 | W | Spy | Counterintelligence (`0x277`) |
+| 379 | Y | Spy | Informer (`0x27f`) |
+| 380 | Q | General (`0x36`) | Forced March (`0x27c`) |
+| 381 | V | General | Ambush (`0x27b`) |
+| 382 | Y | General | Decoy (`0x27a`) |
+| 383 | B | General | Entrench (`0x27d`) |
+| 384 | W | Scout (`0x45`) | Counterintelligence |
+| 385 | B | Commando (`0x49`) | Sabotage (`0x280`) |
+| 386 | V | Commando | Sniper (`0x281`) |
+| 394 | Q | Citizen (`0x32`) | To Arms (`0x294`) |
+| 395 | Q | Scholar (`0x34`) | To Arms |
+| 396 | Q | Militia (`0x42`) | the Militia's return (`0x293`, `CAST_CIVILIAN`) |
+
+**Ahead on the same key**, of the entries a unit selection can reach: three ours does not build.
+`OPTION_ATTACK_GROUND` (159, B, kind −3) matches a unit selection whose `find_leader` member's type answers
+`UnitTypeData::can_attack_ground@0061db20`. `OPTION_RETURN` (162, Y, kind −5) matches when the selection counts an
+air unit (`COUNT_DOMAIN` 2) less the helicopters (`0x136`). `OPTION_CARRIER_RECALL` (165, Y) matches on a carrier
+(351). Every other entry on the five keys is a building type's, a buildings-only kind, a mode-1 page key (walked
+first, only with a citizen's page open, and already the window's), or after the rows: the citizen's openers (387 to
+392).
+
+### 73.2 What is built
+
+`input::SPELL_KEYS` holds the 13 rows. `Input::spell_key` is `lookup`'s walk over them: no modifier, a unit
+selection holding one of the slot's own, the first row whose caster the selection counts (with the sim:
+`Sim::unit_cycle_is` on the tree's `get_graft`; without one, the scene's type). The answer is `Event::Spell(t)`, the
+button's event, so the craft, the arming and the order are the button's. `Event::Key`'s unit arm walks it after the
+page keys and before the openers. It answers nothing when an entry of `play::keys::SPELL_KEYS_YIELD_TO` may be the
+original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
+
+### 73.3 The tests, and their red
+
+- `driven::spells::the_original_s_spell_keys_cast_here`: on a started game with every technology in the last age, a
+  unit of each caster placed for slot 0. Each of the 13 is pressed through the window's key path with its caster
+  alone selected. A targeted craft arms (`casting`), and an untargeted one mints the button's `spell(t, −1, −1, 0, 0)`.
+  Then: Y on a General and a Spy arms the Informer (379 before 382); B on a citizen and a Spy arms the Bribe and not
+  ours' Barracks; shift Q casts nothing; B on a General beside a Catapult, and Y beside a Bomber, cast nothing. Seen
+  red with the walk's call filtered out: all 13 listed, `[(377, 'b', None), … (396, 'q', None)]`. Seen red with the
+  yield off: `B beside a Catapult` minted `Spell { spell: 637 }`.
+- `play::keys::tests::the_original_s_keys_are_answered_k_of_m` holds each row's key, caster, mode 0 and `(4,
+  spell)` to the install, and holds that the only entries a unit selection reaches ahead of a row are other rows and
+  `SPELL_KEYS_YIELD_TO`, whose keys, kinds and options it pins. Seen red with 165 dropped from the list: `entry 165
+  (mode 0, kind 351, option (46, -1)) is ahead of spell entry 379`. `ORIGINAL_KEYS` (258, 403).
+- `the_unanswered_entries_by_the_option_each_reaches`: option 4 leaves the groups; `UNANSWERED` 145.
+
+### 73.4 Ours, not the original's, and what is not established
+
+- **The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159. So
+  ours answers nothing wherever theirs might attack the ground instead. The member test is the four object masks
+  `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or `is(0x7b)`. Its attack, flags and rush-rule
+  gates are not applied, which only widens the yield. A Bomber yields on B. That the decompile's masked words are
+  the type's object masks is one reading: the decompiler printed them as `_padding_`.
+- **The disable**: the key's `Option` takes the panel button's `disable`. Ours' crafts are the castable ones
+  (`Sim::spell_castable`, §18), which stands in for both the button's disable and `do_spell`'s
+  `get_valid_spellcaster`. Not established equal.
+- `exec_keymap`'s `S_FEEDBACK` and the player's `accum_hotkeys` count are not played or kept.
+- **Not established**: whether any nation grafts one of the seven caster types. The walk takes the graft, and the
+  test runs one nation. The six windows stay unanswered (§71.5, parked 5369a).
+
+## 74. A plane's and a trader's right drag, built (item 5373, CLIENT_FIDELITY F10)
+
+*Item 5373, 2026-12-18. The build of §72's comparison. `Event::RightDrag` now follows `Console::on_right_up@007cd3c0`
+past the selection's gate in the original's order: the trader's search, then the facing or the patrol. Each case was
+red on the base against §72.2's table, then built. F10 moves from Divergent to Provisional (`COUNTS`). This item
+touches `crates/sim`: `UnitScene::plane` and `Sim::verify_trade`.*
+
+### 74.1 What the layer does
+
+- **A trader** (`View::trades_drag`, unchanged) asks `View::trade_target` at the press: the nearest seen building
+  within `PICK_RADIUS` whose slot is the player's own or not at war with it (`valid_search(SEARCH_NON_ENEMY)`, §72.2).
+  With one found, it asks again at the release for a second, not the first (`find_second_target`, `FILTER_NOT_ME`).
+  Then `View::trade_refused` asks the walk, and the drag mints `trade(first.o, first.who, second.o or −1, second.who
+  or −1, the minimap's queue)` or nothing. With none found, it falls through to the facing move of §34.3.
+- **`Sim::verify_trade`** (`crates/sim/src/economy/caravan.rs`) ports `Console::verify_trade@007c4fa0`, refusal
+  being its 1:
+  1. each end's slot is the player's, or one whose `diplos` (`LeaderData +0x74`, the PDB's field list) toward it
+     and back are both nonzero, not war: `!is_enemy`;
+  2. an end that is not the player's wants `has_preq(BASE_BONUSTYPES)` (`ally_caravan_preq_held`);
+  3. with one end, `valid_filter(first, −1, −1, 0x11)` (pushed at `7c52ab`). Index 17 of the table at `0067e57c`,
+     read from the PE, is `0067e204`, the `FILTER_CAN_TRADE` arm `docs/CARAVAN.md` §3 reads. Its head (`67e21f`)
+     asks `SubObjectData +0x8 & 0x20`, is a city (`docs/CITIES.md` §1.2), then takes `BuildData +0x72`. So a Market
+     is refused by its flag whatever its city, which is §72.2's fourth row; a city passes when `city_can_trade`;
+  4. with two ends, one is the player's, and two ends both in a city are refused when a route already joins them
+     (`get_empty_trade_routes@007395c0` 0).
+- **A plane**: a selection with a member `UnitScene::plane` (`UnitData::is_plane`, the `count(COUNT_DOMAIN, 4)` arm)
+  mints `patrol(ground_at(press), the minimap's queue)`. The release is not read.
+
+### 74.2 The comparison, red then green
+
+`minted_a_plane_and_a_trader_drag_as_the_original` (`crates/client/src/input.rs`), at the pinned camera, holds
+§72.2's rows: a plane's drag is `Patrol { to_x, to_y, queued 2 }` at the press's point (shift 1); a trader on an
+enemy's building, and on a unit, mints the facing `move_to`; on the lobby's walk, slot 0's capital alone is refused
+(it pairs with nothing) and the capital to another of slot 0's buildings mints `Trade { capital, 0, second, 0, 2 }`.
+`a_trader_s_drag_is_verified_as_the_console_verifies_it` (`crates/sim/src/cities_tests.rs`) holds the one-end arms
+on a built world: its own city accepted with an ally's city under Trade, refused without; a Market of the same city
+refused; an enemy's city refused; an ally's city wants Trade. `minted_a_right_drag_faces_as_the_original`'s trader on
+a unit now falls through.
+
+**Seen red.** With the base's drag arm restored, the new test parted at the plane: `MoveTo { to_x: 1656, to_y: 30749, set_angle: 1, angle: 0x443e0000, … }` against `Patrol { to_x: 1656, to_y: 30749, queued: 2 }`, and `minted_a_right_drag_faces_as_the_original` parted at the trader on a unit (nothing, where the fall-through mints the move). With `verify_trade`'s city flag dropped, the sim test parted at "a Market is no city".
+
+### 74.3 Ours, not the original's
+
+- The search is the anchor's radius, not the ±5 px box and the volumes (F05).
+- A view with no walk (a scene built by hand) refuses every trade.
+- `has_plane` reads the members on the map; the count asks every alive one.
+- The ack sounds, the pings and the feedback lines are not taken.
+
+### 74.4 Confidence, and what is not established
+
+- **Backed by the packet** (§72.2), held by the tests: the plane's patrol, the fall-through for an enemy's building
+  and a unit, its own city's trade, its own Market's nothing.
+- **One reading**: the second end and its arms (`FILTER_NOT_ME`, both-foreign refusal, the route test, which ours
+  asks both ways where `get_empty_trade_routes` reads the first city's `vans`), the ally arm, and the search's flags (bit 0 clear) taking
+  buildings only. No packet ran a second end.
+- **Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.
 
 ## 75. Reserved for the next item on the client track
 
