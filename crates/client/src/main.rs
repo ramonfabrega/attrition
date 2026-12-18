@@ -1591,6 +1591,9 @@ impl App {
             // `.`, `'` and `;` with their twins are the unit cycles
             // (items 5298 and 5324, `docs/CLIENT_INPUT.md` §49).
             Key::Character(_) if self.unit_cycle() => {}
+            // `/` and `]` with their twins are the general cycles (items
+            // 5332 and 5335, `docs/CLIENT_INPUT.md` §53, §55).
+            Key::Character(_) if self.general_cycle() => {}
             // Home is `KEYMAP_OPTION_ALL_CURRENT` (220, option 120):
             // `Options::do_all_current@00721190` selects every one of the
             // player's own on the map of a type the selection holds (item
@@ -1705,11 +1708,7 @@ impl App {
             Some(';') => 0xba,
             _ => return false,
         };
-        let m = self.input.mods;
-        let key = vk
-            | if m.shift { 0x1_0000 } else { 0 }
-            | if m.ctrl { 0x2_0000 } else { 0 }
-            | if m.alt { 0x4_0000 } else { 0 };
+        let key = self.map_key(vk);
         let Some(c) = playfeel::UNIT_CYCLES.iter().find(|c| c.key == key).copied() else {
             return true;
         };
@@ -1727,6 +1726,23 @@ impl App {
             mode,
             |i| sim.unit_cycle_is(i, c.ty as usize),
         );
+        self.take_cycled(cycled);
+        true
+    }
+
+    /// The map's key for a bare virtual key with the held modifiers:
+    /// `0x10000` shift, `0x20000` ctrl, `0x40000` alt, as `KeyMap::lookup`
+    /// matches the whole key.
+    fn map_key(&self, vk: i32) -> i32 {
+        let m = self.input.mods;
+        vk | if m.shift { 0x1_0000 } else { 0 }
+            | if m.ctrl { 0x2_0000 } else { 0 }
+            | if m.alt { 0x4_0000 } else { 0 }
+    }
+
+    /// A cycle's pick: the selection, and the camera on it when the walk
+    /// looks; `None` leaves both.
+    fn take_cycled(&mut self, cycled: Option<playfeel::Cycled>) {
         if let Some((selection, look)) = cycled {
             self.input.selection = selection;
             self.input.building = false;
@@ -1739,6 +1755,44 @@ impl App {
                 }
             }
         }
+    }
+
+    /// **A general cycle's key** (items 5332 and 5335,
+    /// `docs/CLIENT_INPUT.md` §53, §55): the bare key `/` or `]` with the
+    /// held modifiers, looked up in [`playfeel::GENERAL_CYCLES`], and run
+    /// through `Options::do_cycle_general@00720930`'s walk. A combination
+    /// the map binds to none does nothing. Whether the key was one of the
+    /// two.
+    fn general_cycle(&mut self) -> bool {
+        let vk = match self.bare_key {
+            Some('/') => 0xbf,
+            Some(']') => 0xdd,
+            _ => return false,
+        };
+        let key = self.map_key(vk);
+        let Some(c) = playfeel::GENERAL_CYCLES
+            .iter()
+            .find(|c| c.key == key)
+            .copied()
+        else {
+            return true;
+        };
+        // `get_cycle_level` compares the option and its object, -1 here.
+        let now = self.epoch.elapsed().as_millis() as u64;
+        let clock = &mut self.cycle_clock;
+        let mode = playfeel::general_cycle_mode(&c, || clock.level(now, c.option, -1));
+        let sim = self.world.runner.sim();
+        let cycled = playfeel::cycle_general(
+            sim,
+            self.input.player,
+            &self.input.selection,
+            self.input.building,
+            mode,
+            c.patriot,
+            |i| sim.unit_cycle_hero(i),
+            |i| sim.unit_cycle_group(i),
+        );
+        self.take_cycled(cycled);
         true
     }
 

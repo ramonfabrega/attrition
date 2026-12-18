@@ -576,7 +576,13 @@ impl Sim {
         let w = who as usize;
         for u in 0..self.units.len() {
             let unit = &self.units[u];
-            if unit.owner != who || !unit.alive() {
+            // **The slot's open bit, not its hit points** (item 5334,
+            // `docs/RECGAME.md` §179): the walk at `6b9f2b` admits by the
+            // object's `flags & 1` (`+0x8`), the `SubObjectData::is_active`
+            // bit, and reads no hits, so an open slot past its hits is one
+            // of my units. Row 157's boat `2/98`, open at 170 hits under 182
+            // damage, is who 2's second fisherman on 23,751.
+            if unit.owner != who || !unit.open() {
                 continue;
             }
             // **Captains only** — `Group::get_num_cap@007145c0`'s `is_captain`

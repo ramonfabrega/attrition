@@ -149,6 +149,15 @@ impl FreeRunner {
         &self.built.sim
     }
 
+    /// The simulation, writable: **a test's setup only** (item 5335), a
+    /// state no early game reaches (a hero on the map) put on a unit
+    /// before the window's own event path reads it. A game played through
+    /// the client never calls it; its orders go through [`Self::issue`].
+    #[doc(hidden)]
+    pub fn sim_mut_for_a_test(&mut self) -> &mut sim::Sim {
+        &mut self.built.sim
+    }
+
     /// A person's order, issued now: one package of the script's
     /// vocabulary (`recgame::Order`) for the frame about to be stepped,
     /// handed to the turn pump ([`Stream::pump`]) as a recording's package

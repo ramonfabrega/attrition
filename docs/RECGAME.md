@@ -15467,23 +15467,111 @@ through `tools/mutate.py`, it fails at `:1496`, exit 101.
 24,001. *One reading*: the movement callers' gate, which no capture separates on an open slot past its hits
 (a boat past its hits that moves).
 
-**What is not established.** The leaders line's 23,751: who 2's census (`active`, `fishermen`, `naval`,
+**What is not established.** ~~The leaders line's 23,751: who 2's census (`active`, `fishermen`, `naval`,
 `sea_combat` and their regional twins) counts the open boat in theirs and not in ours. The walk and its
-admission are not read here.
+admission are not read here.~~ Answered in §179: step 10 admits by `flags & 1`, and ours now does too.
 
-## 178. Reserved for the next item on the parity track
+## 178. Row 57 of the thirty-first from 15,845: a closed army's emptied group defers to another army's newer clear (item 5331)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (`print_ranges … run2522/map-18 15841 15845 --rec
+groups:324`; 15,841 to 15,844 agree). Record 324 is who 5's pool index 4.
+Through 15,844 both sides print it cleared: `army` −1, `num` 0, `form`
+−1, stamp 15840, every other field 0. On 15,845 the original's is
+unchanged. Ours reads `form` 0, stamp 12004, `ox`/`oy` (48768, 36672),
+`o_angle` −2147483648, `order_num` 51, `think_frame` 15001, `form_num` 4
+and `who` 5, with `army` −1 and `num` 0. It is one range, and the only
+one on the window.
 
-## 179. Reserved for the next item on the parity track
+**Ours' side** (a probe behind `RON_PROBE_5331` at the tick's head and
+end and in `retire_pushed_on`, `6022f8584`, reverted whole as
+`ef213660d`). On 15,840's head who 5's army 0 holds index 4 linked, with
+`[118, 134]` and stamp 12004. Army 4 lists the same index **unlinked**,
+empty, stamp 12004 and `order_num` 51. On tick 15,840 army 0's two are
+pushed onto index 18, and army 0's record clears (stamp 15840, unlinked).
+`pool_army(5, 4)` answers army 0, and the line prints that clear, as the
+original does. On tick 15,844 army 4 closes. `close_army` hands its state
+to `seat_closed_group`, which defers only to a **pushed** seat stamped at
+or after the record. There is none, so army 4's stamp-12004 state is
+seated as index 4's pushed orphan. The groups line, finding army 0
+unlinked and empty, prints the pushed seat.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule.** The original has one `Group` per index. Army 0's push wrote
+its clear on 15,840, and army 4 never wrote it after. `Army::close@006f8ea0`
+halts and unlinks only a record whose `army` names it (§98). Army 4's
+record is army 0's, so `close` passes it by and record 324 keeps the
+clear. In this crate the index's record may sit on another army's seat
+as well as on a push, so `seat_closed_group`'s deferral now reads both.
+A memberless list defers to any valid army on the index stamped at or
+after the closing record, as it already deferred to a push (item 5022).
+
+**The build** (`crates/sim/src/groups/group/pool.rs`,
+`seat_closed_group`). With it, `print_ranges … run2522/map-18 15841
+16095` reads 0 ranges differ.
+
+**The score.** Row 57's first parting is 15,845 → 19,684 (groups).
+Groups agree 23,224 → 23,232, and units hold at 23,759. Builds, ammo,
+deaths, guys, leaders, cities, items, goods, walls and world stay whole.
+The pin is `THIRTY_FIRST_SCORES[2].moved`. No ranges on disk reach
+19,684: run2522 ends at 16,095.
+
+**Coverage.** *Diff-backed*: army 4's close on 15,844, by row 57's groups
+line on record 324 on 15,845, and by the window's 254 states after.
+*One reading*: none. The rule is the one-record-per-index identity that
+§39, §98, §174 and §176 rest on. The test
+`a_closed_army_s_emptied_group_defers_to_another_army_s_newer_clear`
+holds it.
+
+**What is not established.** The deferral asks only for a memberless
+list. It has not been checked whether a closing army that lists a live
+member, unlinked on another army's newer record, should also be passed
+by. §174's question stands. Row 57's next parting is groups on 19,684.
+
+## 179. Parity held out, thirty-first: row 157 from 23,751, the census counts the open boat (item 5334)
+
+Scored off run2516 and read off run2518's ranges (23,579 to 23,833). **Score: row 157 is whole**: the
+leaders line moves 23,751 → 24,001, and all twelve lines agree to the game's end. No take, no packet.
+
+**The rule.** `Leader::plan_strategy@006b9620`'s step 10 (the unit census, decompile `:374`–`:392`) walks
+the leader's object list by index. It admits an object by its `flags & 1` (`+0x8`, `SubObjectData::is_active`),
+then by `is_captain` (vslot `+0xe8`), the decoy bit (`+0x68 & 1`) and a non-zero `control_cost` (type
+`+0x2f0`). It reads no hit points. Ours' `census_units` gated on `alive()`. It now gates on [`Unit::open`]
+(`ai/ai_census.rs`), which differs from `alive()` only on a slot open past its hits. That slot is §173's boat
+`2/98`, Fishermen (`TypeIndex` 317, sea), open at 170 hits under 182 damage.
+
+**The value diff on 23,751.** `print_ranges … run2518/map-18 23750 23751 --rec leaders:2`, who 2's record,
+range `who..ally_mask` (which opens at `+0x8`). Ours is given before → after; theirs is the same on both runs:
+
+| field | ours before | ours after | theirs |
+|---|---|---|---|
+| `active[0]` (`+0x93c`) | 80 | 81 | 81 |
+| `sea_combat[0]` (`+0x94c`) | 15 | 16 | 16 |
+| `naval[0]` (`+0x960`) | 150 | 160 | 160 |
+| `fishermen[0]` (`+0x970`) | 1 | 2 | 2 |
+| `reg_active[65]` (`+0xb6a`) | 15 | 16 | 16 |
+| `reg_naval[2]` (`+0xee6`) | 150 | 160 | 160 |
+
+The window now prints `0 ranges differ on states 23750..=23751`. A boat counts 10 in `naval` and 1 in
+`sea_combat` whatever its hits (the flat 10 of a unit off the ground), so the one admission accounts for all
+six fields.
+
+| row 157 line | agreed before | agreed after |
+|---|---|---|
+| leaders | 23,751 | 24,001 |
+| the other eleven | 24,001 | 24,001 |
+
+**Killer.** `an_open_boat_past_its_hits_is_counted_by_the_census` (`ai/ai_census/tests.rs`). A sea unit with
+the fisherman flag, at 0 health and open past its hits, counts `(active, naval, sea_combat, fishermen)` =
+`(1, 10, 1, 1)`. The same unit with its open bit cleared counts `(0, 0, 0, 0)`. With the gate put back on
+`alive()` through `tools/mutate.py`, it fails at `:1122`, exit 101.
+
+**Coverage.** *Diff-backed*: step 10's admission of an open slot past its hits, in the six fields above, by
+row 157's leaders line to 24,001. *One reading*: the step's other arms on such a slot (`transports`,
+`idle_fishermen`, `invaders`, the land and citizen arms). The boat reaches none of them, and no capture
+holds a land unit open past its hits on a census frame.
+
+**What is not established.** Whether any other per-player walk of ours still gates on `alive()` where its
+original admits by `flags & 1`. The census is the fourth such walk this boat has reached (§175, §177 and
+the object walk before them), and each was found by its own parting rather than by a sweep.
 
 ## 180. Reserved for the next item on the parity track
 

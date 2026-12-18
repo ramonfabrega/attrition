@@ -1197,8 +1197,6 @@ pub fn cycle_unittype(
 /// entry whose option `Options::exec@007188c0` sends to
 /// `Options::do_cycle_general@00720930`, with the four arguments the
 /// listing pushes for it on its own entry.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GeneralCycle {
     /// The `KEYMAP_OPTION_*` entry.
@@ -1216,8 +1214,6 @@ pub struct GeneralCycle {
     pub patriot: bool,
 }
 
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 const fn general_cycle(
     entry: usize,
     key: i32,
@@ -1238,8 +1234,6 @@ const fn general_cycle(
 /// 98, 113 and 106, and the Patriot's `]` (0xdd), options 325 and 326,
 /// each `(param_1, param_3, param_4)` as the listing pushes it
 /// (`0x71966a`, `0x7195b5`, `0x71950a`, `0x719d20`, `0x719d28`).
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 pub const GENERAL_CYCLES: [GeneralCycle; 5] = [
     general_cycle(258, 0xbf, 98, [false, true, false]),
     general_cycle(259, 0x2_00bf, 113, [false, false, false]),
@@ -1251,8 +1245,6 @@ pub const GENERAL_CYCLES: [GeneralCycle; 5] = [
 /// What a general cycle's press does: `(every, look)`. `param_1` is
 /// `every`; else, with `look`, the level asked: 2 and on is every hero.
 /// The camera moves only on a single pick with `look`.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 pub fn general_cycle_mode(c: &GeneralCycle, level: impl FnOnce() -> u32) -> (bool, bool) {
     let every = c.every || (c.look && level() >= 2);
     (every, c.look && !every)
@@ -1270,8 +1262,6 @@ pub fn general_cycle_mode(c: &GeneralCycle, level: impl FnOnce() -> u32) -> (boo
 /// is the hero, or the group `group` answers for it, the camera on it
 /// with `look`; `None` where nothing is found, which leaves both. `every`
 /// is each in the walk's order, cut at the group's cap.
-// Built, not yet run by the window: `main.rs` is item 5333's (§53).
-#[cfg_attr(not(test), allow(dead_code))]
 #[allow(clippy::too_many_arguments)]
 pub fn cycle_general(
     sim: &sim::Sim,
