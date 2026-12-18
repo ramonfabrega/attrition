@@ -345,6 +345,8 @@ def worker(name):
     while True:
         if past_stop():
             log(name, 'STOP: the night is over'); return 0
+        if (SURVEY / 'stop').exists():
+            log(name, f'STOP: {SURVEY / "stop"} stands'); return 0
         free = free_gb()
         if free < FLOOR_GB:
             log(name, f'STOP: the disk reads {free} GB free, under {FLOOR_GB}'); return 8
@@ -443,6 +445,20 @@ def score_one(gid, games, minted):
     return row
 
 
+def adopt():
+    """A take whose waiter was stopped (a worker restarted mid-game) ends on
+    its own under RonDriver: its receipt says so, and it is marked done."""
+    for out in sorted(p for p in (SURVEY / 'takes').iterdir() if p.is_dir() and re.fullmatch(r's\d{3}', p.name)):
+        done = SURVEY / f'takes/{out.name}.done'
+        if done.exists():
+            continue
+        mp, r = receipt_of(out)
+        if r and r.get('success') and r.get('lifecycle_verified'):
+            done.write_text(json.dumps({'seconds': int(r.get('total_seconds', 0)), 'lane': r.get('lane'),
+                                        'last': r.get('last_frame'), 'adopted': True}))
+            log('scorer', f'{out.name} adopted: its receipt stands, last frame {r.get("last_frame")}')
+
+
 def scorer():
     """Scores each finished take not yet in survey.tsv, until the workers are done."""
     games = {g['id']: g for g in read_tsv(SURVEY / 'plan.tsv')}
@@ -450,6 +466,7 @@ def scorer():
     while True:
         minted = {m['id']: m for m in read_tsv(SURVEY / 'minted.tsv')}
         scored = {r['id'] for r in read_tsv(SURVEY / 'survey.tsv')}
+        adopt()
         todo = sorted(p.name[:-5] for p in (SURVEY / 'takes').glob('*.done') if p.name[:-5] not in scored)
         for gid in todo:
             row = score_one(gid, games, minted)
@@ -494,17 +511,23 @@ def window(gid, name='window'):
     end = min(f + 250, last)
     if end <= f:
         end = f + 1
-    d = SURVEY / f'ranges/{gid}'
+    # pass_takes.sh writes `<pass dir>/wait-<run>.txt`, so the run's name
+    # holds no slash: the take is `ranges/<id>` under `RON_GOLDEN=ranges`,
+    # whose `recordings` is the survey's, and the pass dir `ranges/pass-<id>`.
+    rd = SURVEY / 'ranges'
+    if not (rd / 'recordings').exists():
+        (rd / 'recordings').symlink_to(SURVEY / 'recordings')
+    d = rd / f'pass-{gid}'
     d.mkdir(parents=True, exist_ok=True)
     (d / 'tracer-defs').write_text('RON_IGNORE_BROKEN_REPLAY\n')
-    (d / 'takes.tsv').write_text(f'ranges/{gid}/take\t{gid}-{END}.rcx\t{end}\t{f}\n')
-    env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL), RON_GOLDEN=str(SURVEY))
+    (d / 'takes.tsv').write_text(f'{gid}\t{gid}-{END}.rcx\t{end}\t{f}\n')
+    env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL), RON_GOLDEN=str(rd))
     log(name, f'== window {gid} from {max(f - 4, 0)} to {end}')
     r = subprocess.run(['zsh', 'tools/pass_takes.sh', str(d), '--wait', '3600'], cwd=ROOT, env=env)
     log(name, f'window {gid} pass_takes exit {r.returncode}')
     if r.returncode != 0:
         return r.returncode
-    mp, _ = receipt_of(d / 'take')
+    mp, _ = receipt_of(rd / gid)
     lo, hi = max(f - 2, 0), max(f, 1)
     p = probe('print_ranges', INSTALL, SURVEY / f'recordings/{gid}-{END}.rcx', mp, lo, hi)
     (SURVEY / f'ranges/{gid}.print.txt').write_text(p.stdout + p.stderr)
