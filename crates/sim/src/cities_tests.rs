@@ -11616,6 +11616,81 @@ fn a_caravan_homed_on_an_ally_s_city_links_only_under_trade() {
     );
 }
 
+/// **A trader's right drag asks `Console::verify_trade@007c4fa0`** (item
+/// 5373, `docs/CLIENT_INPUT.md` §74). From its own city alone it is
+/// accepted when the city can still pair (`FILTER_CAN_TRADE`, here with an
+/// ally's city under Trade) and refused when it cannot; a Market is
+/// refused whatever its city (`+0x8 & 0x20` clear, run1164's 2018, §72.2);
+/// an enemy's city is refused; an ally's wants Trade.
+#[test]
+fn a_trader_s_drag_is_verified_as_the_console_verifies_it() {
+    let build = |held: bool| {
+        let mut w = World::new(80, 80);
+        w.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(79, 79));
+        let mut sim = Sim::new(Tuning::RON, w, 3);
+        let t = install_types(&mut sim);
+        sim.ai.lobby.reveal_map = 2;
+        sim.make_allies(1, 2);
+        sim.declare_war(0, 2);
+        let n = sim.tables.tech_tree.types.len();
+        sim.tables
+            .tech_tree
+            .add(tech::TypeDef::new("Trade", tech::Kind::Final));
+        sim.tables.tech_tree.roles.ally_caravan_preq = Some(n);
+        for p in 0..3 {
+            sim.tech[p].tech.resize(n + 1, false);
+        }
+        sim.tech[1].tech[n] = held;
+        sim.tech[2].tech[n] = held;
+        let (theirs, _) = city_at(&mut sim, &t, 1, 20, 40);
+        let (mine, _) = city_at(&mut sim, &t, 2, 60, 40);
+        let (enemy, _) = city_at(&mut sim, &t, 0, 20, 10);
+        let market = sim
+            .place_building(2, t.market, tile_pos(68, 32))
+            .unwrap_or_else(|e| panic!("the market should place: {e:?}"));
+        finish(&mut sim, market);
+        assert_eq!(
+            sim.buildings[market].city, sim.buildings[mine].city,
+            "the Market is a member of the city"
+        );
+        let id = |b: usize| (sim.buildings[b].owner, sim.buildings[b].index);
+        let ids = [id(mine), id(theirs), id(enemy), id(market)];
+        (sim, ids)
+    };
+    let (sim, [mine, theirs, enemy, market]) = build(true);
+    assert!(
+        sim.is_enemy(2, 0) && sim.is_ally(2, 1),
+        "the diplomacy built"
+    );
+    assert!(
+        !sim.verify_trade(2, mine, None),
+        "its own city pairs with the ally's"
+    );
+    assert!(sim.verify_trade(2, market, None), "a Market is no city");
+    assert!(sim.verify_trade(2, enemy, None), "an enemy's city");
+    assert!(
+        !sim.verify_trade(2, theirs, None),
+        "an ally's city, Trade held"
+    );
+    assert!(
+        sim.verify_trade(2, (2, 2999), None),
+        "no live building there"
+    );
+    let (sim, [mine, theirs, _, _]) = build(false);
+    assert!(
+        sim.verify_trade(2, mine, None),
+        "Trade unheld: its one city pairs with nothing"
+    );
+    assert!(
+        sim.verify_trade(2, theirs, None),
+        "Trade unheld: no ally's end"
+    );
+    assert!(
+        sim.verify_trade(2, mine, Some(theirs)),
+        "Trade unheld: no ally's second end either"
+    );
+}
+
 /// **A city's `vans` stand in the order the links were made** (item 4592,
 /// `docs/CHECKSUM.md` §12). `ArrayBase<CaravanLink>::add@0046e550` appends
 /// and `do_trade` is its one caller, so the cities line walks a city's

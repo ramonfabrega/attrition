@@ -263,6 +263,78 @@ impl Sim {
         })
     }
 
+    /// **`Console::verify_trade@007c4fa0`** (item 5373,
+    /// `docs/CLIENT_INPUT.md` §74): whether `me`'s trader's right drag
+    /// from the building `first` (to `second`, the release's, when one was
+    /// found) is **refused**, the original's 1. The original's own feedback
+    /// line and `S_INVALID_TRADE` are the console's and are not ours. In
+    /// order:
+    ///
+    /// 1. each end's slot is `me` or one neither of whose `diplos`
+    ///    (`LeaderData +0x74`) toward the other is 0, war: not
+    ///    [`Sim::is_enemy`];
+    /// 2. an end that is not `me`'s wants `has_preq(BASE_BONUSTYPES)`
+    ///    (`Sim::ally_caravan_preq_held`) of `me`;
+    /// 3. with no second end, `valid_filter(first, −1, −1, 0x11)`: arm 17
+    ///    of the table at `0067e57c`, read at `7c52ab`, the
+    ///    `FILTER_CAN_TRADE` arm (`0067e204`) of the first's city
+    ///    (`BuildData +0x72`), `Sim::city_can_trade`. The arm's head
+    ///    (`67e21f`) first asks `SubObjectData +0x8 & 0x20`, is a city
+    ///    (`docs/CITIES.md` §1.2): a Market is refused there, whatever its
+    ///    city, and so is a building in none;
+    /// 4. with a second end, one of the two is `me`'s, and when both are in
+    ///    a city, `CityData::get_empty_trade_routes@007395c0` of the first's
+    ///    city toward the second's is not 0: no route joins them yet.
+    ///
+    /// `None` for an end that is not a live building answers refused.
+    pub fn verify_trade(
+        &self,
+        me: Player,
+        first: (Player, i16),
+        second: Option<(Player, i16)>,
+    ) -> bool {
+        let find = |(who, o): (Player, i16)| {
+            self.buildings
+                .iter()
+                .position(|b| b.alive && b.owner == who && b.index == o)
+        };
+        let Some(a) = find(first) else {
+            return true;
+        };
+        let b = match second {
+            Some(end) => match find(end) {
+                Some(b) => Some(b),
+                None => return true,
+            },
+            None => None,
+        };
+        let open = |who: Player| who == me || !self.is_enemy(me, who);
+        if !open(first.0) || second.is_some_and(|(who, _)| !open(who)) {
+            return true;
+        }
+        let foreign = first.0 != me || second.is_some_and(|(who, _)| who != me);
+        if foreign && !self.ally_caravan_preq_held(me) {
+            return true;
+        }
+        match b {
+            None => {
+                !(self.building_is_city(a)
+                    && self.buildings[a]
+                        .city
+                        .is_some_and(|c| self.city_can_trade(c)))
+            }
+            Some(b) => {
+                if first.0 != me && second.is_some_and(|(who, _)| who != me) {
+                    return true;
+                }
+                match (self.buildings[a].city, self.buildings[b].city) {
+                    (Some(c), Some(d)) => self.trade_route_exists(c, d),
+                    _ => false,
+                }
+            }
+        }
+    }
+
     /// Both halves of the pairing test, which every caller makes together:
     /// the other city is alive, its owner an ally, this player has seen it,
     /// and **neither** city already runs a route to the other.
