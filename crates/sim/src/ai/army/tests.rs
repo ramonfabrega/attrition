@@ -725,6 +725,53 @@ fn a_record_army_init_takes_over_still_names_the_army() {
     assert_eq!(sim.army_of(old), None, "while the unit is in no army");
 }
 
+/// **A push onto a record `Army::init` took over keeps its army** (item
+/// 5337, `docs/RECGAME.md` §180): `Groups::copy_group@006fa690` writes no
+/// `+0x8`, so once the record's member dies, the next push that
+/// `get_open_slot` hands it keeps naming the army until an
+/// `Army::add_group` writes its own. Row 57's who=6 army 14 was taken over
+/// with record 402 holding `[130]`; 130 died, and the Corvette `6/68`'s push
+/// on 19683 took the record: run2524 prints `army` 14 on 19684.
+#[test]
+fn a_push_onto_a_record_army_init_took_over_keeps_its_army() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let mut first = Vec::new();
+    for i in 0..SLOTS as i32 {
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x2000 + i * 0x200, 0x3000));
+        sim.army_add_unit(1, slot, u);
+        first.push((slot, u));
+    }
+    let (slot, old) = first[SLOTS - 1];
+    let pool = sim.ai.armies[1].list[slot]
+        .group
+        .pool
+        .expect("a pushed group");
+    let id = 64 + usize::from(pool);
+    assert_eq!(sim.init_army(1, Some(c)), slot, "the takeover");
+    // A push elsewhere, so the taken record is not the last pushed.
+    let other = put(&mut sim, 1, t, Pos::new(0x6000, 0x3000));
+    let mut g = crate::groups::group::Group::stack(1);
+    sim.group_add(&mut g, other);
+    assert!(sim.push_group(&mut g, true));
+    assert_ne!(sim.orders.last_group[1], pool, "the fixture");
+    sim.units[old].health = 0;
+    sim.frame += 1;
+    let ship = put(&mut sim, 1, t, Pos::new(0x7000, 0x3000));
+    let mut g = crate::groups::group::Group::stack(1);
+    sim.group_add(&mut g, ship);
+    assert!(sim.push_group(&mut g, true));
+    assert_eq!(sim.orders.last_group[1], pool, "the push takes the record");
+    let (f, members) = sim.group_slot_image(id);
+    assert_eq!(
+        members.iter().map(|m| m.0).collect::<Vec<_>>(),
+        vec![sim.units[ship].index],
+        "the push's member"
+    );
+    assert_eq!(f[1], slot as i64, "and the record still names the army");
+}
+
 /// **A push's kill leaves the army's counts** (item 5235, `docs/RECGAME.md`
 /// §114): `Groups::push_group@0070f9e0` takes a squad out of the army's
 /// group through `Group::kill@00714110`, and neither calls into `Army`, so

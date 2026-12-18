@@ -603,7 +603,12 @@ impl Sim {
                     ..prev
                 }
             } else {
-                crate::groups::group::GroupState::copied(prev, s, self.frame, chain.len())
+                // `Army::add_group` writes the record's `army`: the link is
+                // the army's own, whatever the copy kept.
+                crate::groups::group::GroupState {
+                    names: None,
+                    ..crate::groups::group::GroupState::copied(prev, s, self.frame, chain.len())
+                }
             };
             for &f in &chain {
                 let captain = self.is_captain(f);

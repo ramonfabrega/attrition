@@ -563,13 +563,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // `army_of` takes `pool_army`'s linked army first, two doc lines (`docs/RECGAME.md` §176).
 // Item 5315: `largest` 3,750 -> 3,749 (-1), `ai/army.rs`: `march_to_target`'s city bit is the
 // type's `is_city`, its doc one line (`docs/RECGAME.md` §168).
+// Item 5337: `largest` 3,749 -> 3,754 (+5), a named rise, `ai/army.rs`: `Army::add_unit`'s push
+// clears the army byte `copy_group` now keeps, `add_group` writing its own (`docs/RECGAME.md` §180).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_310),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_749),
+    ("largest", 3_754),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before
