@@ -2921,7 +2921,8 @@ gather_from.length = 0                               # +0x9c = 0
   feeds `Borders::add_border_region` and is not carried.
 - **The third: setup's wholesale pass** (item 5371, `docs/RECGAME.md`
   §190). `World::compute_all_territory@006b5700` calls the same
-  function, `(r, 1)`, on every region of 0 to 63 with a size, so a game
+  function, `(r, 1)`, on every region **slot** 0 to 63 with a size (the
+  land: water is numbered from `0x40` and keeps 0), so a game
   leaves setup with all of them carrying `0x20`, and on tick 0 every
   gather building walks again over the borders the later seats drew.
   `Sim::settle_borders` before play; diff-backed by row 19.

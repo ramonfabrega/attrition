@@ -16261,7 +16261,19 @@ and that function's tail (`006b0bb0:280`–`:282`) sets `0x20` on each
 flagged, and on its first tick the daemon's cycle turns `0x20` into
 `0x10` and every gather building walks again. Ours' setup pass
 (`Sim::settle_borders`) set no flag. It now does before play. The test is
-`setup_s_territory_pass_flags_every_region_for_a_gather_refind`. In the
+`setup_s_territory_pass_flags_every_region_for_a_gather_refind`.
+**The walk is by slot, the region's number**: the loop's bound is
+`0x2200`, 64 records of `0x88`, so the water regions, numbered from
+`0x40`, are never walked and keep 0. The first landing walked this
+crate's indices 0 to 63, and the harness lobby's loader indexes its sea
+regions (65 to 70) ahead of the land: its start walk
+(`the_harness_lobby_s_start_is_the_installed_one_wide`) parted on those
+six, ours `0x20` against 0, and the merge was reverted. The flag now
+takes `region_number(r) < 0x40` and a size, and the start walk is back
+to its one parted region (region 1, ours `0x24` against `0xa4`, the
+`0x80` below). The test is
+`setup_s_territory_pass_leaves_the_water_regions_unflagged`; the index
+walk put back (`r < 0x40`) is red on the start walk at seven. In the
 other games the refind writes the value `Build::init` wrote, which is why
 no row parted on it before.
 
