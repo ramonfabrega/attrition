@@ -1388,14 +1388,21 @@ pub const RING_POINTS: usize = 32;
 /// [`crate::selection::underlay`] (item 4401; `docs/HUD.md` §3), where
 /// item 4203 had drawn its footprint's rectangle here. An object no longer
 /// in the scene draws nothing; a type with no radius draws no circle.
+///
+/// The member at the hilite index (item 5369, [`crate::hilite`]) draws a
+/// second ring after the selection's, `draw_underlays`' own branch: its
+/// radius grown by `0x60`, or `0x30` while `graphic_tick & 4`.
 pub fn rings(input: &Input, scene: &Scene, names: &Names) -> Vec<Ring> {
     let mut out = Vec::new();
-    for id in &input.selection {
+    let hilited = input.hilite.member(&input.selection);
+    let members = input.selection.iter().map(|id| (id, false));
+    for (id, hilite) in members.chain(hilited.iter().map(|id| (id, true))) {
         if let Some(u) = scene.units.iter().find(|u| u.id == *id) {
             let r = u.ty.and_then(|t| names.rings.get(t)).copied().unwrap_or(0);
             if r <= 0 {
                 continue;
             }
+            let r = if hilite { input.hilite.radius(r) } else { r };
             let places: Vec<(i32, i32, i32)> = if u.figures.is_empty() {
                 vec![(u.pos.x, u.pos.y, u.z)]
             } else {

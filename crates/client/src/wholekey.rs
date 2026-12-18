@@ -90,12 +90,32 @@ pub const CHEAT_OFF: [(usize, i32); 19] = [
     (82, 0x60041),
 ];
 
+/// **The entries of `exec_keymap`'s acting arms the window builds**
+/// (item 5369, §71), `(entry, key, action)`: `SYSTEM_END_SCENARIO_TEST`
+/// (73), which acts only inside a scenario test (`semaphore[1] & 0x40`)
+/// and so does nothing in a game; `SYSTEM_HILITE_UP` and `_DOWN` (83, 84),
+/// the selection's hilite index ([`crate::hilite`]); `OPTION_NEXT_MESSAGE`
+/// and `_PREV_MESSAGE` (108, 109), `MessageWin::next_event(1)` and `(0)`
+/// ([`crate::event_walk`]). The other six of the 11 open windows ours has
+/// none of.
+pub const ACTS: [(usize, i32, Action); 5] = [
+    (73, 0x6007b, Action::Nothing(73)),
+    (83, 0x40026, Action::Hilite { up: true }),
+    (84, 0x40028, Action::Hilite { up: false }),
+    (108, 0x20, Action::Event { forward: true }),
+    (109, 0x10020, Action::Event { forward: false }),
+];
+
 /// What the window does with a whole key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     /// The original's entry takes the key and does nothing in a retail
     /// game: the window does nothing either.
     Nothing(usize),
+    /// Entries 83 and 84: the hilite index stepped.
+    Hilite { up: bool },
+    /// Entries 108 and 109: the message window's events walked.
+    Event { forward: bool },
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -180,15 +200,20 @@ fn char_vk(c: char) -> Option<i32> {
     })
 }
 
-/// **What the window does with a whole key**: [`Action::Nothing`] with the
-/// first entry of [`DOES_NOTHING`] or [`CHEAT_OFF`] on it, as `lookup`
-/// walks them in enum order; else [`Action::Window`].
+/// **What the window does with a whole key**: the first entry of
+/// [`DOES_NOTHING`], [`CHEAT_OFF`] or [`ACTS`] on it, as `lookup` walks
+/// them in enum order, by its action ([`Action::Nothing`] for the first
+/// two); else [`Action::Window`].
 pub fn action(whole: i32) -> Action {
-    let mut taken: Option<usize> = None;
-    for &(e, k) in DOES_NOTHING.iter().chain(&CHEAT_OFF) {
-        if k == whole && taken.is_none_or(|t| e < t) {
-            taken = Some(e);
+    let mut taken: Option<(usize, Action)> = None;
+    let nothing = DOES_NOTHING
+        .iter()
+        .chain(&CHEAT_OFF)
+        .map(|&(e, k)| (e, k, Action::Nothing(e)));
+    for (e, k, a) in nothing.chain(ACTS) {
+        if k == whole && taken.is_none_or(|(t, _)| e < t) {
+            taken = Some((e, a));
         }
     }
-    taken.map_or(Action::Window, Action::Nothing)
+    taken.map_or(Action::Window, |(_, a)| a)
 }
