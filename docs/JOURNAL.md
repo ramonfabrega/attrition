@@ -24082,3 +24082,45 @@ diplomacy takes the client's second seat now.
 Nothing moved a score but the play line. The drift moved nothing, the
 seam walk named no hook, the stills are the last pass's to the byte.
 Record: `docs/audit/2026-12-17-fable-pass-thirty-first.md`; entry 193.
+
+## 2026-12-17 — the pass, fifth: nine minutes, a note, and a window reset (Fable 5.2, steering)
+
+The tranche ran to its backstop: twenty landings, two rows closed, six
+more games whole, 254 of 256. Ramon had said to run it to Fable's 99 % and
+hold the pass there, so the pass opened at 98 with a point to spend. It
+spent it on what costs no Fable at all. The acts' script went up, the two
+takes the open rows owed queued behind it, and two Opus readers took the
+two side branches. Then the pass wrote down what it had started, what it
+meant to rule and in what order, and stopped at 99. Two hours later the
+window was reset, the row was cleared, and the note was enough: the acts
+had ended, both takes stood, both readers had reported.
+
+Neon's branch was four commits in a worktree, never pushed, under a
+journal whose title promised six things. The diff builds one, and builds
+it well: a fight is heard where the player's side sees it and the camera
+is near. The reader re-did the window's arithmetic against the export and
+the test's boundary points by hand. The play line reads 26 of 28. What
+the branch could not have is a diff, because no capture holds the
+original's sounds, and the format notes now say two readings where they
+said established.
+
+Astra's branch is the first thing in the client held to the original's
+own code running: the installed image's decision under the emulator on
+one side, the window's event path on the other, 108 releases a button
+and 480 scroll positions. Its inventory was a day old when it merged and
+called missing two things the tranche had built while it stood, so the
+pass took the inventory again. One change a hand will notice: the edge
+band is two pixels, as the original's is, in a window the pointer walks
+out of. Ramon's direction at the top of that inventory is to reproduce
+first. The pass kept the two pixels and put the question to him.
+
+The drain had met a guard and a ruling that disagreed and worded its way
+past the guard. The guard counted four seats from before the client held
+two. It counts the parity seats now, and the next battery takes the seat
+the client's second lane has no row for.
+
+The leaves are short. Row 57 is one unit's path, fifty steps' bytes
+against forty, on a line that agrees everywhere else for 23,759 of 24,001
+states. Row 111 is fourteen units of one player and one type, each
+holding an order the original's do not.
+Record: `docs/audit/2026-12-17-fable-pass-thirty-second.md`; entry 195.

@@ -4632,7 +4632,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - **The move** (`Console::on_mouse_move@007cef20`): `drag_x2`/`drag_y2` follow the cursor. Once
   `vector_dist(|select_x2 − select_x|, |select_y2 − select_y|)`, in screen pixels (`+0x328` to `+0x334`, read at the
   listing `7cf15a`..`7cf17f`), passes `click_drag_right_sensitive` (`+0x1d00`), `clicking` is cleared. The constructor
-  (`Console::Console@007cbf60`) sets 6. `System::init@00599700` then reads a profile value over it; the default is 6 (CLIENT_FIDELITY §3).
+  (`Console::Console@007cbf60`) sets 6. `System::init@00599700` then reads a profile value over it; four runs' packets hold 6, and the fresh profile's fallback is a reading (CLIENT_FIDELITY §3).
 - **The release** (`Console::on_right_up@007cd3c0`): the release's pixel is converted into `drag_x2`/`drag_y2`. With
   `clicking` still set, it is `right_click`, the press of §6. With `dragging` exactly 2 and a selection that
   `Group::can_activate`:

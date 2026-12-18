@@ -27,7 +27,10 @@ pub const ZOOM_WHEEL_FACTOR: f32 = 1.12;
 pub const ZOOM_PIXEL_DIVISOR: f32 = 60.0;
 /// Pan speed in world units per second, as a fraction of `parallel_distance`.
 pub const PAN_SPEED_FACTOR: f32 = 0.70;
-/// Screen-edge scroll margin in physical pixels.
+/// Screen-edge scroll margin in physical pixels: the camera's edge width
+/// at `+0x2e4` in four runs' packets (`docs/CLIENT_FIDELITY.md` §3). The
+/// original holds the pointer inside a full screen; this window does not,
+/// so the band is hard to reach (F37).
 pub const EDGE_MARGIN_PX: i32 = 2;
 /// Upper bound on per-frame `dt` so window stalls never teleport the camera.
 pub const MAX_DT_S: f32 = 0.1;

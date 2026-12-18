@@ -74,19 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open** since the pass of 2026-12-16 (entry 189 §4): 1 of 26; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:` 574 open of 3,611, 569 of them carrying a reader's ruling (entry 132); filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-14, are in their records under `docs/audit/` and in entries 152 to 187.
-
-**At the pass of 2026-12-15** (entry 188): **checksum** — parity 224 of 224, held out 216 of 216: ten landings closed the
-twenty-seventh (rows 86, 26 and 106 in eight) and declared the twenty-eighth, the first battery whose human fights, 7 of 8 whole as
-found (items 5255, 5256, 5264 to 5271); its row 36 parts on 10,979 and both its takes stopped on the original's `broken replay` box, so
-no gate scores its pin until item 5273 files a take to its end, the report ignored by the tracer as a person's click would; the pass
-measured the war's shape on the twenty-eighth's drafts (from round 20 four rows of eight fought, 33 marches, 9 of them against a live
-AI; from round 1 eight, 201 and 94) and found every battery since the tenth has the computers' AI off for 11,400 of 24,000 frames; the
-twenty-ninth is declared on the war from round 1 with the toggle a pair (item 5272); **renderer** — no seat, and nothing drawn at
-this pass; **the loop** — Neon's passes 2 to 4 settled on a gate and one Opus reader's report (one reachable difference mended, a
-sort made unstable), a green booking gate 27.7 minutes in the mean from 70.9, and the gate lane stands as a side lane; with one row
-open the seats wait on the original's playback, 3 hours 54 minutes a battery, and a battery's takes run two at a time; `gates.py`
-reads an unfinished log as unfinished.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-15, are in their records under `docs/audit/` and in entries 152 to 188.
 
 **At the pass of 2026-12-16** (entry 189): **checksum** — parity 232 of 232, held out 224 of 224: three landings closed the
 twenty-eighth (row 36, behind the tracer's answer to the `broken replay` report) and declared the twenty-ninth on the war from round 1,
@@ -147,6 +135,19 @@ of the keys; **renderer** — no seat; seven stills, each the pass before's to t
 backstop of twenty again, the seventh landing having been one opener's arithmetic copied by four; a settlement runs the guards on
 the merged tree before its reader, after a side lane's last commit turned one red; Neon's second run changes nothing a gate
 proves; a lane waited 34.5 of 44.1 minutes a landing, 21.7 in its own gate, and no booking gate went red.
+
+**At the pass of 2026-12-17, fifth** (entry 195): **checksum** — parity 254 of 256, held out 246 of 248: twenty landings closed
+rows 157 and 37 of the thirty-first (the open boat past its hits walked, fished, seen and counted as the original's is; a march
+reads the type's `is_city`), took row 57 11,912 → 20,382 and row 111 4,554 → 16,311, and every game the headline counts ends on its
+tick, `GAME_END` 126 of 126; the pass took both rows' ranges (runs 2525 and 2526): row 57 parts on one unit's path and stands one
+line from whole, row 111 on fourteen units holding an order the original's do not; the thirty-second is seated; **play** — 26 of
+28: the cursor's reach and oil and diplomacy played back by the original held in the tranche, a fight heard only where seen and
+near the camera merged from Neon on a reader; Astra's gestures and scroll merged, the first of the client held to decisions run in
+the installed image, the edge band the original's 2 px in a window the pointer leaves, and its fidelity inventory re-taken at the
+merge, 4 verified of 37; **renderer** — no seat; seven stills, each the pass before's to the byte; **the loop** — the pass stopped
+at Fable's 99 % nine minutes in with its acts, takes and readers running, and a cleared row resumed it from a note after the
+window's reset; the seat guard counts the two parity seats; a lane waited 42.9 of 53.0 minutes a landing, 24.6 in its own gate,
+with the lanes', Neon's and Astra's gates on one lock, and the disk read under its floor three times.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

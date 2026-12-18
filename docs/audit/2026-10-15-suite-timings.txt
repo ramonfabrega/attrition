@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
+# Every rondata release test timed alone, 2026-12-17, tools/suite_timings.py (tree 7a964d9c).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 13,648 s over 3228 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7390; 1331 tests under 1 s.
+# Sum 13,650 s over 3233 tests; --stale-only merged. Top 10 = 3228 s, top 30 = 5284, top 100 = 7390; 1335 tests under 1 s.
 # By module: held_out 4190 s / 311 tests, held_eighteenth 1010 s / 26 tests, mapgen 687 s / 134 tests, sample 512 s / 54 tests, golden 363 s / 346 tests.
 581.62	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.35	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -1894,6 +1894,7 @@
 1.02	diff::checksum_lines::packets::inca_enlightenment_pair_packets
 1.02	diff::checksum_lines::the_builds_line_is_the_original_s_range_by_range
 1.01	diff::unit::tests::every_dumped_unit_has_crew_size_plus_one_figures
+1.01	diff::negotiated::the_original_s_playback_of_the_negotiated_file_is_ours
 1.00	diff::golden::run436_s_other_seat_s_commands_are_dropped_at_the_pump
 1.00	diff::golden::chapter_fifty_five_s_word_frame_is_widened_whole
 1.00	diff::checksum_lines::packets::information_melee_packets
@@ -2040,6 +2041,7 @@
 0.83	diff::russian_medieval_pair::russian_medieval_pair_the_long_s_stride_walks_back_from_3149
 0.83	diff::golden::chapter_one_hundred_and_fourteen_s_window_is_widened_whole
 0.83	diff::checksum_lines::packets::chapter75_packets
+0.83	diff::negotiated::the_negotiated_script_s_effects_on_our_walk
 0.82	diff::golden::chapter_thirty_eight_holds_to_the_golden_word
 0.82	diff::golden::chapter_thirteen_holds_to_the_golden_word
 0.82	diff::indian_word::run970b_s_word_frame_is_widened_whole
@@ -2583,6 +2585,7 @@
 0.17	diff::dutch_sahara_word::dutch_sahara_word_is_no_other_lobby
 0.17	diff::greek_word::greek_word_is_no_other_lobby
 0.17	artdata::tests::every_surf_section_model_the_install_ships_decodes
+0.16	diff::negotiated::the_negotiated_minted_packages_round_trip
 0.16	diff::japanese_word::japanese_word_is_no_other_lobby
 0.16	diff::aztec_word::aztec_word_is_no_other_lobby
 0.16	gamelog::tests::the_lazy_tree_is_the_eager_tree
@@ -3101,6 +3104,8 @@
 0.01	diff::held_thirty_first::tests::residue_17_s_eight_are_the_thirty_first_s_rows
 0.01	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
 0.01	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
+0.01	input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does
+0.01	diff::negotiated::probe_the_negotiation_on_our_walk
 0.00	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
 0.00	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
 0.00	diff::held_twenty_ninth::tests::the_twenty_ninth_s_files_are_minted

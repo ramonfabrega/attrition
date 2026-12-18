@@ -1510,9 +1510,13 @@ The shipped file has 356 `<GLOBAL>` entries (one `<SOUND>` each). When multiple
   when it answers 0; the pass's reader read `localize_sound` as playing
   nothing for a source outside a window round the camera, one reading. ~~The
   client plays every hit and death on the map: `docs/PLAY.md` row P27.~~
-  Window numbers read and both gates implemented in `AudioEngine::poll_in`
+  **The window's numbers above are established by reading alone**: two
+  readings, neither blind (the second was briefed with the first's
+  conclusion) and no diff, since no capture holds the original's sounds;
+  the pass of 2026-12-17, fifth, had a third reader check the arithmetic
+  against the export and it holds. Both gates are in `AudioEngine::poll_in`
   (`audio::tests::a_fight_is_heard_only_where_seen_and_near_the_camera`,
-  `neon/sound-1221`).
+  `docs/PLAY.md` row P27).
 - `S_DO_MISS_LAND` / `S_DO_MISS_OCEAN` (`Ammo::check_hit@00678d90`), selection
   voices (`SelectGroup::selection_sound@007162c0`), creation voices
   (`Build::train@0062f9b0`), and gathering/building loops (`BUILD_OR_REPAIR`,

@@ -20860,8 +20860,11 @@ pub(crate) mod tests {
         );
     }
 
-    /// The seats a tranche fills (`tools/handover.py`'s `SEATS`).
-    const SEATS: usize = 4;
+    /// The open rows at or under which the next battery holds a seat: the
+    /// two parity seats (DECISIONS 192 §2, 195 §3). A tranche fills four
+    /// (`tools/handover.py`'s `SEATS`), and the client has held two of them
+    /// since entry 189 §4.
+    const PARITY_SEATS: usize = 2;
 
     /// Whether `queue` books the battery `next` with no seat: its item's
     /// paragraph, from `N. **Parity held out, <next>` to the blank line,
@@ -20881,9 +20884,13 @@ pub(crate) mod tests {
     /// drain, while the eleventh's item stood in the queue marked
     /// `unseated, last; its shape Ramon's`. A shape put to Ramon is his to
     /// change until the declaration's commit; it holds no seat. While the
-    /// open rows are fewer than [`SEATS`] and the queue books the next
+    /// open rows are [`PARITY_SEATS`] or fewer and the queue books the next
     /// battery, its item does not read `unseated`. Seen red on the drain's
-    /// own queue (`6055e4533`).
+    /// own queue (`6055e4533`). **The count was four seats until the pass of
+    /// 2026-12-17, fifth** (DECISIONS 195 §3): written before two seats
+    /// were the client's, it went red at three open rows, where entry 192
+    /// §2 holds the battery back, and the drain reworded the item past it.
+    /// Seen red again at two open rows with the item marked `unseated`.
     #[test]
     fn a_free_seat_takes_the_successor() {
         let booked = "4998. **Parity held out, eleventh: rows 1 to 141** (a rules item,\n\
@@ -20904,9 +20911,10 @@ pub(crate) mod tests {
         };
         let open = open_rows().len();
         assert!(
-            open >= SEATS || !successor_unseated(&q, next),
-            "{open} open rows for {SEATS} seats, and docs/QUEUE.md books `Parity held out, {next}` \
-             unseated: a seat that finds no row takes the next battery's item (DECISIONS 172 §2)"
+            open > PARITY_SEATS || !successor_unseated(&q, next),
+            "{open} open rows for {PARITY_SEATS} parity seats, and docs/QUEUE.md books `Parity held \
+             out, {next}` unseated: the next battery takes a seat at two rows or fewer open \
+             (DECISIONS 172 §2, 192 §2)"
         );
     }
 

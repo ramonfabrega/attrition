@@ -80,6 +80,22 @@ pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
 pub const BOX_MARGIN: i32 = 30;
 /// The most members a selection takes: `SelectGroup::add`'s `num < 0x80`.
 pub const SELECT_CAP: usize = 0x80;
+/// **The four mouse thresholds** (`docs/CLIENT_FIDELITY.md` §3, F01 and
+/// F02): the console's `click_drag_timing`, `click_drag_low`,
+/// `click_drag_high` and `click_drag_right`, in that order from `+0x1cf4`,
+/// which `Console::on_mouse_move@007cef20` tests a move against. The values
+/// are what four runs' packets hold; `System::init@00599700`'s fallbacks
+/// for a fresh profile are a reading. Graphic ticks through which a left
+/// move is held to the high threshold:
+pub const CLICK_DRAG_TIMING: i64 = 5;
+/// The left threshold past [`CLICK_DRAG_TIMING`], in the octagonal
+/// `vector_dist` of the move from the press.
+pub const CLICK_DRAG_LOW: i32 = 20;
+/// The left threshold through [`CLICK_DRAG_TIMING`].
+pub const CLICK_DRAG_HIGH: i32 = 64;
+/// The right button's threshold, at any tick.
+pub const CLICK_DRAG_RIGHT: i32 = 6;
+
 /// An ordinary single-button map gesture. The click flag only clears on
 /// motion. The release and marquee must see the same history, even after
 /// a return to the origin (docs/CLIENT_FIDELITY.md).
@@ -101,8 +117,12 @@ impl Stroke {
 
     pub fn move_left(&mut self, at: (i32, i32), tick: i64) {
         // ClickDragTiming, ClickDragHighSensitive and ClickDragLowSensitive
-        // in the fresh profile. Only a move samples the elapsed ticks.
-        let threshold = if tick - self.start_tick <= 5 { 64 } else { 20 };
+        // in the profile. Only a move samples the elapsed ticks.
+        let threshold = if tick - self.start_tick <= CLICK_DRAG_TIMING {
+            CLICK_DRAG_HIGH
+        } else {
+            CLICK_DRAG_LOW
+        };
         self.dragged |= distance(self.origin, at) > threshold;
     }
 
@@ -115,9 +135,9 @@ fn distance(a: (i32, i32), b: (i32, i32)) -> i32 {
     sim::world::vector_dist(b.0 - a.0, b.1 - a.1)
 }
 
-/// ClickDragRightSensitive in the fresh profile.
+/// ClickDragRightSensitive in the profile: [`CLICK_DRAG_RIGHT`].
 pub fn right_dragged(press: (i32, i32), at: (i32, i32)) -> bool {
-    distance(press, at) > 6
+    distance(press, at) > CLICK_DRAG_RIGHT
 }
 
 /// **The command kinds this layer mints** (item 4249,

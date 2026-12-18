@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
+# Every rondata release test's CPU alone, 2026-12-17, tools/suite_timings.py (tree 7a964d9c).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 14,985 CPU-seconds and 310.06e12 instructions over 3228 tests; the host's load 9.0 at the start and 9.0 at the end.
+# Sum 14,987 CPU-seconds and 310.10e12 instructions over 3233 tests; the host's load 2.8 at the start and 2.8 at the end.
 678.60	11859.81	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 580.30	12983.42	diff::held_out::tests::the_eleventh_held_out_games_score_as_pinned
 514.28	11714.76	diff::held_out::tests::the_thirteenth_held_out_games_score_as_pinned
@@ -1820,6 +1820,7 @@
 0.98	17.79	diff::egyptian_modern_pair::egyptian_modern_pair_the_long_s_stride_walks_back_from_the_word
 0.98	18.71	diff::turkish_enlightenment_pair::turkish_enlightenment_pair_run1159b_s_word_frame_is_widened_whole
 0.98	19.29	diff::held_out::tests::row_105_s_freighter_chains_its_riders_in_the_order_they_boarded_on_run1752_s_ranges
+0.98	19.86	diff::negotiated::the_original_s_playback_of_the_negotiated_file_is_ours
 0.97	19.89	diff::coverage_pair::run669_s_word_frame_is_widened_whole
 0.97	19.85	diff::audit::aztec_modern_pair_corrections_change_nothing
 0.97	20.08	diff::audit::maya_information_pair_corrections_change_nothing
@@ -1989,6 +1990,7 @@
 0.80	17.14	diff::second::tests::run403_s_word_frame_is_widened_whole
 0.80	14.89	diff::held_out::tests::row_80_s_fusiliers_take_the_guard_turn_s_dest_angle_on_run1720_s_ranges
 0.80	15.37	diff::held_out::tests::row_128_s_russian_age_fixes_the_borders_on_run1828_s_ranges
+0.80	16.32	diff::negotiated::the_negotiated_script_s_effects_on_our_walk
 0.79	15.61	diff::british_industrial_pair::british_industrial_pair_run1336d_s_gap_is_widened_whole
 0.79	16.16	diff::checksum_lines::packets::chapter95_packets
 0.79	13.50	diff::golden::chapter_thirty_five_holds_to_the_golden_word
@@ -2580,6 +2582,7 @@
 0.14	3.51	gamelog::tests::the_lazy_tree_is_the_eager_tree
 0.14	2.58	recgame::tests::every_recording_on_disk_round_trips_byte_for_byte
 0.14	3.47	diff::spanish_information_pair::spanish_information_pair_s_start_stands_the_spanish_elite_special_forces
+0.14	2.38	diff::negotiated::the_negotiated_minted_packages_round_trip
 0.13	3.02	diff::roman_medieval_pair::roman_medieval_pair_is_no_other_lobby
 0.12	2.78	diff::army::tests::run22_s_two_armies_are_init_s_records_with_the_ring_search_s_muster_cells
 0.12	2.83	diff::japanese_gunpowder_pair::japanese_gunpowder_pair_is_no_other_lobby
@@ -3229,3 +3232,5 @@
 0.00	0.03	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
 0.00	0.03	diff::held_thirty_first::tests::the_thirty_first_s_war_is_measured_on_the_drafts
 0.00	0.03	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
+0.00	0.03	diff::negotiated::probe_the_negotiation_on_our_walk
+0.00	0.08	input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does

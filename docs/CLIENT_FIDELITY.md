@@ -7,7 +7,11 @@ Keep differences open until demonstrated against the original. Improvements belo
 after that baseline. Other projects can suggest a counterexample. Their patched
 behaviour cannot supply the expected result.
 
-This is the first inventory at `f6bbf114a` plus the changes in §3. It covers all 28
+This is the first inventory, taken at `f6bbf114a` plus the changes in §3 and
+re-taken at its merge by the pass of 2026-12-17, fifth (`docs/DECISIONS.md` entry
+195 §2): the cursor's reach and oil (F22), diplomacy (F30) and a fight's
+audibility (F33) had been built on the integration tree while the branch stood,
+F19 and F21 carried older counts, and F37 is the pass's. It covers all 28
 [play checks](PLAY.md) on that tip and separates several decisions those checks
 cannot see. Each row asks one bounded question. This count has no denominator for
 undiscovered behaviours. It cannot certify a whole client or change `Play:` or
@@ -44,10 +48,10 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F16 | Double-click recognition (P2, P10) | Unverified | `DoubleClick` uses 380 ms and 8 px. Sweep time, drift and a different intervening target |
 | F17 | Held inputs across menu and new game (P3–5) | Unverified | `driven` tests cleanup locally. Record press, menu, release and resume |
 | F18 | Marquee paint (P14) | Unverified | The latch is shared with F01. Compare pixels and lifetime on return to origin |
-| F19 | Original key assignment coverage (P6, P19, P21) | Missing | CLIENT_INPUT §47.5, 56 of 403 pressable entries answered at base. Keep the key lane's denominator |
+| F19 | Original key assignment coverage (P6, P19, P21) | Missing | CLIENT_INPUT §47.5, 76 of 403 pressable entries answered at the merge. Keep the key lane's denominator |
 | F20 | Selection and camera after building cycles (P19) | Provisional | CLIENT_INPUT §§43, 45, 47. Compare tied weights, repeated presses and absence of a city |
-| F21 | Tree, mountain and enemy cursor decisions (P22) | Provisional | `cursor.rs` tests 7 and 10 cases against branch constants. Exercise the dispatch itself |
-| F22 | Enemy reach and oil cursor branches (P22) | Missing | CLIENT_INPUT §§42, 44. Reserved for the cursor work |
+| F21 | Tree, mountain and enemy cursor decisions (P22) | Provisional | `cursor.rs` tests 7, 14 and 8 cases against branch constants. Exercise the dispatch itself |
+| F22 | Enemy reach and oil cursor branches (P22) | Provisional | CLIENT_INPUT §§42, 44, 48, built at items 5310 and 5312 from readings; oil is among F21's 14 cases and reach its 8. A member in forest and an enemy building are not among the reach cases (parked 5312a). Show the cursor over a reachable and an unreachable enemy and over oil on the unmodified game |
 | F23 | Minimap click and drag coordinates | Unverified | `minimap.rs` assumes the window rectangle. Compare all corners and a press released outside |
 | F24 | Hover names, prices and text layout (P1, P23) | Unverified | The help key table covers 1813 entries. Compare visible text and costs under discounts |
 | F25 | Rally line following a moving unit (P8) | Unverified | Compare endpoints after motion, disappearance and reselection |
@@ -55,13 +59,14 @@ undiscovered behaviours. It cannot certify a whole client or change `Play:` or
 | F27 | Figure and overlay motion between ticks (P9, P16) | Unverified | `MAX_INTERP_STEP` is 1536. Record consecutive presents, including a reused slot |
 | F28 | Victory and defeat banner (P17) | Unverified | Compare onset and dismissal, including spectator and pause |
 | F29 | Lobby presentation and interaction (P6, P18) | Divergent | `lobby.rs` describes a custom page. Equivalent start data cannot establish menu parity |
-| F30 | Diplomacy controls (P26) | Missing | LEADERS §7 and runs 1628–1629 cover staged commands. Exercise actual controls, reserved for diplomacy work |
+| F30 | Diplomacy controls (P26) | Provisional | CLIENT_INPUT §§50–56. F9's screen mints the two screens' nine orders from a reading of their handlers; the original played two of them, a treaty and a tribute (run2523), and both seats' records equal ours. Play the other seven, a computer's answer among them (§56.4), and compare the screen itself |
 | F31 | Native save and restore (P25) | Missing | CLIENT_INPUT §46. Replaying the client's recorded orders does not read a retail save |
 | F32 | Order, age and music playback (P7, P20, P24) | Unverified | Compare actual voice, throttling, overlap, music order and exit. File resolution alone is insufficient |
-| F33 | Audibility by visibility and distance (P27) | Divergent | PLAY §2, sound review F3. Compare unseen and distant fights. Neon owns the work |
+| F33 | Audibility by visibility and distance (P27) | Provisional | PLAY §2, FORMATS (the sound tables). Both gates are built from readings, the window's numbers from two that were not blind; no capture holds the original's sounds. Compare unseen and distant fights. Volume and pan stay F32's |
 | F34 | Voice selected for a mixed group (P28) | Divergent | PLAY §2, sound review F5. Compare active and inactive leaders. Neon owns the work |
 | F35 | Solo frame timing table | Verified | `pace::tests::the_timings_are_the_executable_s`, five entries. Scheduling under load is separate |
 | F36 | Pause, speed changes and stall rebasing | Provisional | CLIENT_INPUT §40 and `pace.rs`. Diff the same elapsed times and pauses against the turn controller |
+| F37 | Reaching the edge band in a window (P13) | Divergent | §3's width is 2 px, measured where the original holds the pointer inside a full screen. The client is a window the pointer leaves, with no full-screen path, so the band is a strip two physical pixels wide. Confine the pointer or go full screen, then compare; widening the band is an improvement, after the baseline (§1) |
 
 ## 3. Measurements on the original input path
 
@@ -72,7 +77,12 @@ No emulator, image or packet is needed by the running client.
 
 **Mouse.** Runs 1236, 1600, 1652 and 1653 all hold the four values 5, 20, 64, 6
 at Console +0x1cf4 through +0x1d00. The local rise2.ini agrees. Reading only for the
-fallbacks in System::init, listing 599807–5998ab. The probe runs the movement decision
+fallbacks in System::init, listing 599807–5998ab. **The four values and the edge
+width are held against the packets by a manual command alone** (the journal's: the
+probe with the four `frame-snapshot.bin` paths after the executable; the pass of
+2026-12-17, fifth, ran it and all four agreed). The gated test passes no packet,
+and both of its sides carry the same transcribed numbers, so it can fail on the
+decision and never on a value. The probe runs the movement decision
 in Console::on_mouse_move from 7cf111 to 7cf1a1, including vector_dist. It reads
 the click flag on the outbound move and again after a return. Distances of 6, 7,
 20, 21, 64 and 65 along X, negative Y and a diagonal, at elapsed graphic ticks 0,
@@ -82,7 +92,9 @@ old left path an Event::Drag could still be rejected later by the four-pixel tes
 
 A move must strictly exceed 64 through tick 5, then 20 for the left button, or 6
 for the right. The first crossing lasts until release. Waiting alone cannot turn
-a click into a drag. The window uses the existing graphics clock. For an armed
+a click into a drag: that sentence is a reading (the release handler tests no
+distance) and the probe covers no wait; the client's side of it is held by
+`waiting_does_not_box_and_a_moved_build_keeps_both_points`. The window uses the existing graphics clock. For an armed
 pick both endpoints still travel together. The latter is a client regression
 check, outside the unarmed classification sweep. Custom profiles, simultaneous
 buttons, hit testing, OS event delivery and release outcomes are outside F01–02.
@@ -93,6 +105,9 @@ and loc_bounds calls. It sets prior scrolling active and a 100-unit axial step
 on both sides. All 16 arrow masks cross six X and five Y positions at 1920×1080,
 heading 45°, from (10000,10000) inside a 24576-square extent. Compare both
 coordinates within 0.002 world units (about two single-precision steps there).
+The probe sets the caller's frame by hand (the pointer and the screen's size at
+four stack slots); no listing line is cited for which slot is which, and the
+evidence is the 480 rows' agreement across both axes' own edges.
 At the inclusive edges (≤2 or ≥size−2) each axis gets a full step. A diagonal
 retains both components. A key and the same edge add. This measures composition,
 not the rate, map limits, or which windows enable scrolling.

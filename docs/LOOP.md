@@ -932,6 +932,9 @@ the tree is removed, DECISIONS 151 §7).
    reader is waited on** (193 §1: a lane's last commit, made after its
    last gate, cited a function no trace enters).
 
+**A pass that may meet a line starts its machine work first and leaves
+`STATE.md` in its directory** (195 §5).
+
 **It never moves what is the user's**: the
 roster, the worker count, the phase, the finish
 line, the thesis, a hard constraint, or anything a decision entry

@@ -217,7 +217,8 @@ is append-only and amended in place, as it always was.
 - 191 standing — The pass of 2026-12-17, second: a run the queue names is a filed run (`queueledger.py`; three passes had filed none of nine takes, run2490 to run2492 and run2502 to run2508, and `brief.py` refused the next tranche's first notes on them); row 31 moved 8,840 → 10,947 on the merged tree and in no lane, its leaf one group record (run2508), and one booking gate of 78 since 2026-12-10 went red on a row's score pin, so no step is built for it; `neon/lab-1217` settled to `afdabad73` on the pass's own reading, its tier-1 table still in no file; Home on an empty selection is the original's, nothing, from the landing that answers the original's own key to the city; act 8's scan read 0 of 15 open rows dead; a lane waited 26.3 of 37.3 minutes a landing against 73.8 of 86.9
 - 192 standing — The pass of 2026-12-17, third: the four open rows taken and read against each other (runs 2517 to 2520), four leaves and four seats: row 57 one unit's speed (25 against 40), row 157 a Fishermen the original makes, row 37 one computer's march, row 111 an Assault Infantry the original holds; row 57 seats first on entry 162 §2 and the thirty-second waits until two rows or fewer stand open; `docs/CLIENT_INPUT.md` has a stub pool after two conflicts in four landings; a take's section is one call of `tools/runs_section.py`, after a lane's shell loop read as blocked to a person; Ramon's words: saving from the menu (P25) takes the client's second seat, a save being the recording so far, and Neon is restarted for about two runs, sound first; seven landings at 5.14 USD a landing, a lane waiting 31.7 of 43.7 minutes, no booking gate red.
 - 193 standing — The pass of 2026-12-17, fourth: Neon's `neon/sound-1220` and `neon/lab-1220` settled on one Opus reader each and the guards on the merged tree, nothing blocking; the sound reader's two misreadings, read at the address, are play rows P27 and P28, Neon's by Ramon's word, `Play:` 23 of 28; P21's M is 403 (5320a: thirteen entries no key and no button reaches); `print_ranges` names a lone range by its call site (5314a); diplomacy takes the client's second seat ahead of the keys; a tranche stops at the backstop of twenty, the seventh landing having been one opener's arithmetic copied by four.
-- 194 standing — Ramon, 2026-12-17: the tranche runs to Fable's 99 % and the pass is held here; the day's line and Fable's 90 % set aside for it.
+- 194 amended by 195 — Ramon, 2026-12-17: the tranche runs to Fable's 99 % and the pass is held here; the day's line and Fable's 90 % set aside for it.
+- 195 standing — The pass of 2026-12-17, fifth: stopped at Fable's 99 % nine minutes in and resumed from its note on the window's reset; Neon's P27 and Astra's `codex/client-fidelity` settled on one Opus reader each, `Play:` 26 of 28; an inventory a side branch brings is re-taken at its merge, the edge band stays the original's 2 px, `Client fidelity:` is a line and no score; the seat guard counts the two parity seats and the thirty-second takes the client's second seat; rows 57 and 111's leaves off runs 2526 and 2525.
 
 ## 1. Fidelity before divergence
 
@@ -23707,3 +23708,174 @@ entry 142 are set aside for this tranche on his word; the driver refills
 seats under the backstop of twenty and the queue's supply, and the pass
 that follows the drain starts at or under Fable's 99 %. The week read 84 %
 and Fable's 96 % at the word.
+
+*Spent (entry 195): the tranche ran to its backstop and the pass started
+at 98 %. The day's line and Fable's 90 % stand again from that pass on.*
+
+## 195. A pass stopped at a line resumes from its note, an inventory is re-taken at its merge, the next battery seats at two rows open, and the edge band stays the original's (2026-12-17, fifth)
+
+**What happened.** `commander` (Opus 5.5) booked twenty landings off the
+pass of 2026-12-17, fourth, the backstop, and drained whole
+(`gate-drain-1221.log`, exit 0 on `7a964d9ce`, release 23.2 minutes):
+`Parity:` 247 of 248 → 254 of 256 whole, held out 239 of 240 → 246 of 248,
+rows 157 and 37 whole, row 57 11,912 → 20,382, row 111 4,554 → 16,311;
+`Play:` 23 → 25 of 28, P21 56 → 76 of 403. Two rows stand open. The pass
+started at Fable's 98 % under entry 194, read 99 % nine minutes in and
+stopped; Ramon reset Fable's window at about 23:44 −05:00 and said so on
+the row, and the pass went on from its note in a cleared context. The
+tables are in `docs/audit/2026-12-17-fable-pass-thirty-second.md`;
+`pass-1221/` is `~/Library/Caches/attrition/pass-1221/`.
+
+**§1. Neon's P27 is settled.**
+
+- **Merged**: `neon/sound-1221` at `d241c42f5`, four commits that stood in
+  Neon's worktree and were never on origin. A hit or a death is heard when
+  its object passes the original's `is_seen` for the player and stands
+  inside `localize_sound`'s window round the camera. `Play:` reads 26 of
+  28. The guards were green on the merged tree before any mend.
+- **Read by one Opus 5.5 reader** from the refs, nothing run
+  (`pass-1221/neon-sound-review.md`): nothing blocks. The window's
+  arithmetic was re-derived against the export and holds; the test's
+  boundary points are literals worked by hand; both quoted reds name the
+  fault.
+- **The journal's title claimed P28 and four mends the diff does not
+  build.** Its body claims none. The pass cut the title and the scope
+  line to P27 and said so in the line. **Ruled: a journal's title names
+  what its diff holds**, and a settlement reads the title against the
+  diffstat.
+- **The window is two readings and no diff.** The second was briefed with
+  the first's conclusion. `docs/FORMATS.md` says so now, where the branch
+  had written "established" beside its own branch name.
+- **The tick's listener is held by a test of the pass's.** The engine's
+  tests each build a listener of their own and the headless driver runs
+  with no audio, so the camera, zoom and width `tick` passes were held by
+  nothing. `the_tick_s_listener_is_the_window_s_camera`, seen red with the
+  zoom's other half passed (halves 106,792,960 and 192,227,328 against
+  7,680 and 13,824) and with no size passed.
+- **Not built, Neon's**: P28, a throttle, P24's test, the supervisor. Neon
+  ran no gate on that tree and left no note for the pass.
+
+**§2. Astra's client fidelity is settled, and its inventory is re-taken
+at the merge.**
+
+- **Merged**: `codex/client-fidelity` at `c1a407648`. `driven.rs` was a
+  double append and nothing else conflicted. The window's left and right
+  gestures and its key and edge scroll are compared, row for row, with
+  decisions run in the installed image: 108 releases a button, 480 scroll
+  positions. The comparison ran green on this machine at the merge.
+- **Read by one Opus 5.5 reader** (`pass-1221/astra-client-review.md`):
+  nothing blocks. The predicate and the field order were checked against
+  the export and the type records; no integration hunk is lost.
+- **The inventory was a day stale against the tree it merged into.** It
+  listed the cursor's reach and oil and the diplomacy screen as missing;
+  both were held by the tranche while the branch stood. **Ruled: an
+  inventory a side branch brings is re-taken at its merge**, by the pass.
+  F22, F30 and F33 read provisional, F19 and F21 carry the merge's counts:
+  4 verified, 7 provisional, 9 divergent, 13 unverified, 4 missing.
+- **The edge band stays 2 px.** It was 14. The original holds the pointer
+  inside a full screen; the client is a window the pointer leaves, so the
+  band is hard to reach. The inventory's own first section is Ramon's
+  direction of 2026-12-17: reproduce observable behaviour first,
+  improvements after that baseline. So the pass did not widen it. Row F37
+  says what it costs, and the record puts it to Ramon.
+- **`Client fidelity:` is a line of the queue and no tranche's score.**
+  The branch's test pins it there. It has five states and no denominator
+  for what nobody has listed, so no item is booked against it; a landing
+  that changes a row's state moves the document, the pin and the line.
+  Whether it becomes the client's score when `Play:` is whole is the
+  finish line's, and Ramon's.
+- **A gated test cannot fail on a measured value.** Both sides of the
+  comparison carry the same transcribed thresholds and edge width; only a
+  manual command holds them to the packets. The pass ran it: four packets
+  agree. The document says so. The thresholds are named constants with
+  their citations again.
+
+**§3. The seats, and a guard that counted four.**
+
+- **What the drain met**: `a_free_seat_takes_the_successor` asked that the
+  next battery's item hold a seat whenever fewer than four rows stood
+  open. It was written before two of the four seats were the client's.
+  Entry 192 §2 holds the battery back until two rows or fewer stand open.
+  At three open rows the two disagreed, and the driver reworded the item
+  from "unseated" to "held for a parity seat" to pass the guard.
+- **Ruled: the guard counts the two parity seats.** With two rows or fewer
+  open, the next battery's item does not read `unseated`. Seen red on the
+  pass's own queue with the item marked so.
+- **The seats**: 5339 (row 57) and 5340 (row 111) hold the parity seats,
+  each with its leaf from a take of the pass. **The thirty-second (5317)
+  takes the client's second seat.** That seat finds no row of the play
+  list: P28 is Neon's, and P21 has one owner because every key lands in
+  `main.rs`. A seat that finds no row takes the next battery's item (entry
+  172 §2). It goes back to the client when a play row that is neither
+  stands open. **5341 (P21)** holds the client's first seat and opens on a
+  lister of the 327 unanswered entries by handler, since three items have
+  each picked a key group by hand.
+- **The seats' count is unmoved**, and is Ramon's.
+
+**§4. The leaves.**
+
+- **Row 57, 20,382, units alone** (run2526): one record, who 6's unit slot
+  9219, holds another path, 40 steps' bytes against 50. The line agrees on
+  23,759 of 24,001 states and the other eleven on every one.
+- **Row 111, 16,311, units, groups and cities** (run2525): fourteen of who
+  6's units of type 50 each hold one order more in ours, of type 26; ours
+  holds one group of who 6 more; one city's flags differ by bit 0x40.
+- Each take agrees with every other take of its file on every shared
+  frame. The pass named no mechanism for either.
+
+**§5. A pass stopped at a line resumes from its note.**
+
+- **What happened**: the pass had nine minutes. It spent them starting
+  what costs no Fable tokens: the acts' script, the two takes behind it,
+  two Opus readers. Then it wrote `pass-1221/STATE.md`: what was done,
+  what each reader asked for, the intended ruling, the owed steps in
+  order. The window was reset two hours and seventeen minutes later.
+  Everything the machine could do was done, and a cleared row picked up
+  at the merges.
+- **Ruled: a pass that may meet a line starts its machine work first and
+  writes its state where the next row can read it**, outside the repo and
+  outside the job. Each background task that ended woke the stopped row
+  for one request; it wrote its exit into the note and nothing else.
+
+**§6. The disk.**
+
+- The inventory read over on three rows and the project: the standing
+  build trees 44.5 GiB of 40, the caches 36.7 of 20, Neon's tree 10.0 of
+  10, the project 264.3 of 220; 113 GB free against a floor of 100.
+- **Cleared**: the gate tree's debug profile, which clippy rebuilds and
+  which had grown from 7.8 GiB to 19 since entry 178 §8. `cargo clean
+  --profile dev` on that tree: 109 → 128 GB free.
+- **Put to Ramon**: 12.9 GiB under the gate logs are two stopped takes of
+  run2473, kept by item 5256 as the evidence of the `broken replay` halt.
+  Item 5273 compared them, took run2481 to the game's end, and no test
+  asks for run2473. They are not regenerable, so the deletion is his.
+- Neon's tree is Neon's to clean; its opener says so.
+
+**§7. What the tranche cost.**
+
+- Twenty landings in six hours of wall, 90.26 USD at list, 4.51 a landing
+  (4.65 the tranche before). A lane's clock read 53.0 minutes a landing,
+  10.1 working and 42.9 waiting, 24.6 of them in its own gate (44.1, 9.6,
+  34.5 and 21.7 the tranche before).
+- Fourteen gates, 255.3 minutes: eight booking gates at tier 1 and one
+  wider, two red on the host alone (the clock at load 15 and 27; a budget
+  test at load 192), admission 6,187 s summed and 312 s the longest. The
+  lanes' gates, Neon's and Astra's shared the one gate lock through the
+  evening. The drain, whole and alone: 28.9 minutes (release 23.2).
+- The disk read under its floor of 100 three times in the tranche.
+- The pass: two Opus 5.5 readers, 6.0 and 7.3 minutes; the acts 32
+  minutes; two takes, 4 and 6 minutes; Fable's week 98 → 99 before the
+  reset.
+
+**§8. What rests.**
+
+- **Not done**: P28 and the sound list; the packets in Astra's gated
+  test, and a listing line for its probe's stack slots; F12 and F11; the
+  other seven diplomacy orders played by the original (parked 5336a); the
+  three mouse-bound key entries; the Wine page fault of item 5288, which
+  no take met; the caches' row of the inventory.
+- **Parked and read for a score, none found**: 5338b (a dead function),
+  5315a (a march's target test that answers yes for any building, no row
+  parting on it), 5312a (two reach cases, now in F22's cell), 5336a (in
+  F30's).
+- **No person has played the client since 2026-11-25.**

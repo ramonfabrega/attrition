@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 23686796).
+# Every rondata release test's peak resident set alone, 2026-12-17, tools/suite_timings.py (tree 7a964d9c).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 7229	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_games_score_as_pinned_row_36
 5580	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_41
@@ -1967,6 +1967,7 @@
 197	diff::checksum_lines::packets::japanese_gunpowder_pair_packets
 196	diff::build::tests::run80_s_gem_widens_the_ai_s_border_by_forty_three_cells
 196	diff::minted::the_right_pressed_minted_script_s_effects_on_our_walk
+196	diff::negotiated::the_original_s_playback_of_the_negotiated_file_is_ours
 195	diff::harness::tests::run84_says_great_lakes_6994_belongs_to_the_second_squad
 195	load::tests::every_nation_s_graft_table_is_run3_s
 195	diff::checksum_lines::packets::turkish_enlightenment_pair_packets
@@ -2008,6 +2009,7 @@
 161	diff::minted::the_army_s_forming_claims_the_adopted_record_on_both_sides
 161	debug_view::tests::selected_failure_exports_actual_replay_context
 161	diff::minted::the_bucket_reader_reads_a_known_dump
+160	diff::negotiated::the_negotiated_script_s_effects_on_our_walk
 160	diff::minted::the_city_gathered_minted_script_s_effects_on_our_walk
 160	diff::start::by_size::tests::the_big_huge_size_s_takes_score_as_pinned
 159	diff::minted::what_the_picks_do_on_both_sides
@@ -2126,6 +2128,7 @@
 113	diff::minted::the_came_out_minted_packages_round_trip
 113	diff::minted::the_renamed_minted_packages_round_trip
 113	diff::minted::the_hotkeyed_minted_packages_round_trip
+113	diff::negotiated::the_negotiated_minted_packages_round_trip
 112	diff::held_twentieth::tests::the_twentieth_held_out_games_score_as_pinned_row_10
 112	diff::sample::tests::the_sample_s_regrown_figure_matches_its_recorded_move
 112	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
@@ -2710,6 +2713,7 @@
 8	diff::held_out::tests::the_seventh_s_files_carry_the_declared_seats_team_and_orders
 8	gamelog::tests::figure_angles_keep_the_first_valid_tag_and_require_all_four_slots
 8	gamelog::tests::scalar_reads_keep_first_values_and_record_the_requested_names
+8	input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does
 7	capture::readers::every_reader_of_a_path_opens_a_dump_through_the_door_or_names_its_reason
 7	trace::log::tests::every_streaming_reader_writes_its_row
 7	diff::held_out::tests::the_fifth_s_files_carry_the_declared_seats_and_team
@@ -2786,6 +2790,7 @@
 6	diff::held_thirty_first::tests::the_thirty_first_s_files_are_minted
 6	diff::held_thirty_first::tests::the_thirty_first_held_out_line_reads_as_pinned
 6	checksum::playback::window::tests::a_lone_range_is_read_by_its_call_site
+6	diff::negotiated::probe_the_negotiation_on_our_walk
 5	diff::held_twenty_eighth::tests::the_twenty_eighth_held_out_line_reads_as_pinned
 5	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_line_reads_as_pinned
 5	diff::held_twenty_fifth::tests::residue_8_s_eight_are_the_twenty_fifth_s_rows

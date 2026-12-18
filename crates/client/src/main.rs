@@ -1190,6 +1190,14 @@ impl App {
     }
 
     /// The window's inner size, or the driver's.
+    /// **The camera a fight is heard round** (`docs/PLAY.md` P27): the live
+    /// camera, the nearest of the fixed zooms and the window's width, which
+    /// `AudioEngine::poll_in` culls a hit and a death against. One function
+    /// so that a test reads what `tick` hands the engine.
+    fn listener(&self) -> audio::AudioListener {
+        audio::AudioListener::from_camera(&self.camera, self.world.sprite_zoom.0, self.size())
+    }
+
     fn size(&self) -> Option<(i32, i32)> {
         match &self.window {
             Some((w, ..)) => {
@@ -2133,8 +2141,7 @@ impl App {
         } else {
             self.world.blend = world::Blend::Current;
         }
-        let listener =
-            audio::AudioListener::from_camera(&self.camera, self.world.sprite_zoom.0, self.size());
+        let listener = self.listener();
         if let Some(a) = &mut self.audio {
             a.poll_in(
                 self.world.runner.sim(),

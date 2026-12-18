@@ -1348,4 +1348,48 @@ fn record_unit(d: &Driver, o: sim::observe::ObjId) -> usize {
         .expect("a unit under the object number")
 }
 
+/// **P27's wiring** (the pass of 2026-12-17, fifth; the sound reader's N7):
+/// the listener `tick` hands the engine is the window's own camera, the
+/// nearest fixed zoom and the window's width. `Driver` runs with no audio
+/// and every engine test calls `poll_in` with a listener of its own, so a
+/// tick that passed the wrong zoom or no size culled wrongly under green.
+/// At the pinned camera and 1,920 wide the window's halves are 7,680 and
+/// 13,824 (`docs/FORMATS.md`, the sound tables); at 960 wide there are 7
+/// bins of 128 and the halves are 3,584 and 6,451. With no size the width
+/// is the pinned screen's.
+#[test]
+fn the_tick_s_listener_is_the_window_s_camera() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.app.camera = pinned_camera();
+    d.app.camera.loc_x = 20_000.0;
+    d.app.camera.loc_y = 20_000.0;
+    let l = d.app.listener();
+    assert_eq!(l.half_extents(), Some((7_680, 13_824)), "at 1,920 wide");
+    assert!(
+        l.contains(sim::Pos::new(20_000, 20_000)),
+        "under the camera"
+    );
+    assert!(
+        !l.contains(sim::Pos::new(50_000, 20_000)),
+        "a fight across the map is outside the window"
+    );
+    d.app.bare = Some(Bare {
+        size: (960, 1080),
+        ms: 0,
+    });
+    assert_eq!(
+        d.app.listener().half_extents(),
+        Some((3_584, 6_451)),
+        "at 960 wide: the listener reads the window's width"
+    );
+    let headless = audio::AudioListener::from_camera(&pinned_camera(), PINNED_SPRITE_ZOOM.0, None);
+    assert_eq!(
+        headless.half_extents(),
+        Some((7_680, 13_824)),
+        "with no size the width is the pinned screen's"
+    );
+}
+
 mod controls;
