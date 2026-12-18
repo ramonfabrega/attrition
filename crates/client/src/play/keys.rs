@@ -24,7 +24,7 @@
 //! keys or'd (item 5309: a cycle's ctrl twin is `0x20000` on the plain
 //! entry's key).
 
-use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
+use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_TRAINS};
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
     OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
@@ -40,7 +40,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (76, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (104, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -53,6 +53,16 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// `_LIBRARY_MILITARY` (W, The Art of War) and `_ARMORY_LIGHT` (G, the
 /// Barracks' Slingers).
 pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
+
+/// The entries [`TYPED_TRAINS`] answers, in its order (item 5341,
+/// `docs/CLIENT_INPUT.md` §58): the rest of `OPTION_TRAIN`'s.
+pub const TYPED_TRAIN_ENTRIES: [usize; 28] = [
+    282, 285, 287, 289, 291, 292, 294, 296, 298, 300, 302, 304, 305, 307, 309, 311, 313, 315, 317,
+    318, 320, 322, 331, 333, 343, 344, 351, 352,
+];
+
+/// `OPTION_TRAIN`, the option every [`TYPED_TRAIN_ENTRIES`] entry runs.
+pub const OPTION_TRAIN: i16 = 47;
 
 /// The building cycles' entries the window answers (item 5309,
 /// `docs/CLIENT_INPUT.md` §43), in [`CYCLE_KEYS`]' order: `(plain, ctrl,
@@ -87,7 +97,7 @@ pub const CTRL: i32 = 0x2_0000;
 /// `LeaderData::get_key_type`. Options 47, 48 and 50 share one arm of
 /// `Options::exec@007188c0`, `GroupOut::issue_queue_up`.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 114), (48, 40), (47, 28), (0, 15), (4, 13)], 327);
+    ([(-1, 114), (48, 40), (0, 15), (4, 13), (1, 11)], 299);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -327,6 +337,12 @@ pub fn answered() -> Vec<(usize, i32)> {
                 .zip(TRAIN_KEYS)
                 .map(|(&e, &(key, _))| (e, virtual_key(key, false))),
         )
+        .chain(
+            TYPED_TRAIN_ENTRIES
+                .iter()
+                .zip(TYPED_TRAINS)
+                .map(|(&e, (key, _, _))| (e, virtual_key(key, false))),
+        )
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
@@ -389,6 +405,16 @@ mod tests {
         }
         for (&entry, &ty) in TRAIN_ENTRIES.iter().zip(&TRAIN_KEY_TYPES) {
             assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+        }
+        // A typed train's entry (item 5341): its building type, and the
+        // option and param the window queues through `get_key_type`.
+        for (&entry, (_, ty, unit)) in TYPED_TRAIN_ENTRIES.iter().zip(TYPED_TRAINS) {
+            assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+            assert_eq!(
+                options[entry],
+                (OPTION_TRAIN, unit as i16),
+                "entry {entry}'s option and unit"
+            );
         }
         // A cycle's entry is for any selection, and its option and type
         // are the ones the window runs on its key.
@@ -521,6 +547,10 @@ mod tests {
         assert_eq!(
             total + count(&map, &answered()).0,
             count(&map, &answered()).1
+        );
+        assert!(
+            groups.iter().all(|g| g.0 != OPTION_TRAIN),
+            "every OPTION_TRAIN entry is answered"
         );
         let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));

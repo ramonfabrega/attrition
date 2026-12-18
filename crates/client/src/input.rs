@@ -69,6 +69,79 @@ pub const TRAIN_KEYS: &[(char, i32)] = &[('v', 50), ('w', 572), ('g', 82)];
 /// `KeyMap::lookup@007d4780` answers a typed entry only when the
 /// selection holds one of its type.
 pub const TRAIN_KEY_TYPES: [i32; 3] = [0x19e, 0x1b3, 0x1ab];
+/// **The rest of the original's train keys** (item 5341,
+/// `docs/CLIENT_INPUT.md` §58): every `OPTION_TRAIN` entry (option 47)
+/// [`TRAIN_KEYS`] does not answer, in enum order, each `(key, building
+/// type, unit)`: the entry's default key, `default_types` and
+/// `keymap_options` param, the param before `LeaderData::get_key_type`
+/// resolves it ([`trained_as`]). The entries are
+/// `crate::play::keys::TYPED_TRAIN_ENTRIES`. Every [`TRAIN_KEYS`] entry
+/// on a key of this table comes before it in the enum, so a key walks
+/// [`TRAIN_KEYS`] first and this after, as `KeyMap::lookup` walks the enum.
+/// Not on the menu: [`crate::hud::menu`] draws [`TRAIN_KEYS`] alone.
+pub const TYPED_TRAINS: [(char, i32, i32); 28] = [
+    ('v', 420, 52),
+    ('h', 427, 132),
+    ('a', 427, 170),
+    ('f', 427, 69),
+    ('m', 427, 131),
+    ('e', 427, 123),
+    ('g', 428, 209),
+    ('h', 428, 227),
+    ('a', 428, 187),
+    ('m', 428, 261),
+    ('b', 430, 265),
+    ('w', 430, 63),
+    ('a', 430, 281),
+    ('b', 432, 346),
+    ('h', 432, 340),
+    ('f', 432, 334),
+    ('e', 432, 323),
+    ('a', 432, 351),
+    ('t', 432, 317),
+    ('f', 447, 287),
+    ('b', 447, 304),
+    ('h', 447, 310),
+    ('h', 520, 315),
+    ('g', 520, 313),
+    ('f', 443, 54),
+    ('h', 443, 58),
+    ('v', 436, 59),
+    ('b', 436, 61),
+];
+
+/// **The unit a train key queues** (item 5341, `docs/CLIENT_INPUT.md`
+/// §58): `LeaderData::get_key_type@006d6ac0`'s arm for `OPTION_TRAIN` on
+/// a unit type (`0x32..=0x19d`), `current_upgrade(get_graft(param))` of
+/// the console's leader: this nation's variant of the line, at the newest
+/// of the line it has. `Console::exec_keymap@007c2ce0` hands what it
+/// answers to `Options::exec` as the option's object, and the arm of 47
+/// queues it (`GroupOut::issue_queue_up`). Any other type, and a game
+/// with no sim or no tree for the type, is the param itself.
+pub fn trained_as(sim: Option<&sim::Sim>, who: usize, ti: i32) -> i32 {
+    use rondata::load::{BASE_BUILDTYPES, BASE_UNITTYPES};
+    if !(BASE_UNITTYPES..BASE_BUILDTYPES).contains(&ti) {
+        return ti;
+    }
+    let Some(sim) = sim else {
+        return ti;
+    };
+    let types = &sim.tables.unit_types;
+    let (tree, setup) = (&sim.tables.tech_tree, &sim.tables.setup);
+    let resolved = (|| {
+        let p = sim.tech.get(who)?;
+        let t = types
+            .get(usize::try_from(ti - BASE_UNITTYPES).ok()?)?
+            .tree?;
+        if t >= tree.types.len() {
+            return None;
+        }
+        let up = tree.current_upgrade(setup, p, tree.get_graft(setup, p, Some(t))?);
+        let u = types.iter().position(|u| u.tree == Some(up))?;
+        Some(u as i32 + BASE_UNITTYPES)
+    })();
+    resolved.unwrap_or(ti)
+}
 /// The keys that choose a building to place: the Farm (`TypeIndex` 417)
 /// and the Barracks (427, item 4195). Ours, not the original's hotkeys.
 pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
@@ -3767,11 +3840,16 @@ impl Input {
                     return self.event(frame, ev, view);
                 }
                 if self.building {
-                    let row = TRAIN_KEYS.iter().position(|(c, _)| *c == k)?;
-                    if !holds_type(view.scene, &self.selection, TRAIN_KEY_TYPES[row]) {
-                        return None;
-                    }
-                    let unit = TRAIN_KEYS[row].1;
+                    // `KeyMap::lookup`'s walk: the first entry on the key
+                    // whose type the selection holds, in enum order.
+                    let (_, _, unit) = TRAIN_KEYS
+                        .iter()
+                        .zip(TRAIN_KEY_TYPES)
+                        .map(|(&(c, unit), ty)| (c, ty, unit))
+                        .chain(TYPED_TRAINS)
+                        .filter(|r| r.0 == k)
+                        .find(|r| holds_type(view.scene, &self.selection, r.1))?;
+                    let unit = trained_as(view.sim, play as usize, unit);
                     let cmd = Command::QueueUp { unit, num: 1 };
                     Some((frame, play, vec![self.group(view.scene), cmd]))
                 } else {
@@ -7716,6 +7794,111 @@ pub(crate) mod tests {
             }
         }
         assert_eq!(key(library, 'a'), None, "A at a Library is no entry");
+        // The rest of the original's train keys (item 5341, §58), each at
+        // its building and nowhere else; with no sim the param itself.
+        for (k, ty, unit) in TYPED_TRAINS {
+            assert_eq!(key(of(ty), k), q(unit), "{k} at {ty}");
+            assert_eq!(
+                key(library, k).filter(|_| k != 'w'),
+                None,
+                "{k} at a Library"
+            );
+        }
+        // A key two buildings bind: the selection's type picks the entry.
+        assert_eq!(key(barracks, 'h'), q(132));
+        assert_eq!(key(of(428), 'h'), q(227));
+        assert_eq!(key(of(0x1a4), 'v'), q(52), "V at a University");
+        assert_eq!(key(city, 'v'), q(50), "V at a city");
+    }
+
+    /// **Every train key queues the nation's unit at its newest** (item
+    /// 5341, `docs/CLIENT_INPUT.md` §58): on the script's lobby, through
+    /// the window's key path with the game's sim, a key at a building of its
+    /// type queues `get_key_type`'s answer. Slot 0's Stable A is its
+    /// nation's variant of the param (187 → 191), slot 1's Airbase B its own
+    /// (304 → 307), slot 0's Barracks G the param (82) until the line's next
+    /// is owned, and that one after.
+    #[test]
+    fn a_train_key_queues_the_nation_s_unit_at_its_newest() {
+        let Ok(mut runner) = lobby() else {
+            println!("skipping: no lobby");
+            return;
+        };
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let key = |sim: &sim::Sim, who: u8, ty: i32, k: char| {
+            let id = ObjId { who, o: 2000 };
+            let b = sim::observe::BuildingScene {
+                village: false,
+                city: false,
+                trains: false,
+                ty: Some((ty - rondata::load::BASE_BUILDTYPES) as usize),
+                ..city_building(who, 2000)
+            };
+            let scene = Scene {
+                buildings: vec![b],
+                ..Scene::default()
+            };
+            let mut v = view(&c, &scene, &terrain);
+            v.sim = Some(sim);
+            let mut input = Input::new(who);
+            input.selection = vec![id];
+            input.building = true;
+            match input.event(6718, Event::Key(k), &v).map(|o| o.2[1].clone()) {
+                Some(Command::QueueUp { unit, num: 1 }) => Some(unit),
+                other => panic!("{k} at {ty}: {other:?}"),
+            }
+        };
+        let (stable, airbase, barracks) = (428, 447, 427);
+        assert_eq!(
+            key(runner.sim(), 0, stable, 'a'),
+            Some(191),
+            "the nation's variant"
+        );
+        assert_eq!(
+            key(runner.sim(), 1, airbase, 'b'),
+            Some(307),
+            "the nation's variant"
+        );
+        assert_eq!(key(runner.sim(), 0, barracks, 'g'), Some(82));
+        // Every type owned: the key queues a later one of 82's line, as
+        // the tree's own `JUMP` and `upgrade` links walk it, each the
+        // nation's own.
+        let sim = runner.sim_mut_for_a_test();
+        sim.tech[0].tech.iter_mut().for_each(|t| *t = true);
+        let ti_of = |sim: &sim::Sim, x| {
+            sim.tables
+                .unit_types
+                .iter()
+                .position(|u| u.tree == Some(x))
+                .map(|i| i as i32 + 50)
+        };
+        let tree = &sim.tables.tech_tree;
+        let mut line: Vec<usize> = sim.tables.unit_types[82 - 50].tree.into_iter().collect();
+        let mut k = 0;
+        while let Some(&x) = line.get(k) {
+            for y in [tree.types[x].jump, tree.types[x].upgrade]
+                .into_iter()
+                .flatten()
+            {
+                if !line.contains(&y) {
+                    line.push(y);
+                }
+            }
+            k += 1;
+        }
+        // Each a member of this nation's line: its variant of the type.
+        let (setup, p) = (&sim.tables.setup, &sim.tech[0]);
+        let line: Vec<i32> = line
+            .iter()
+            .filter_map(|&x| ti_of(sim, tree.get_graft(setup, p, Some(x))?))
+            .collect();
+        let newest = key(runner.sim(), 0, barracks, 'g').expect("G queues");
+        println!("82's line {line:?}, G queues {newest}");
+        assert!(
+            line.len() > 1 && line[1..].contains(&newest),
+            "the newest: {newest} of {line:?}"
+        );
     }
 
     /// **The rename's button** (item 4268, `docs/CLIENT_INPUT.md` §21):
