@@ -7691,9 +7691,9 @@ Entry 73 answers nothing.
 - **One reading**: each arm's effect, `next_event`'s walk, `add_event`'s head insertion and cap, and
   `check_scroll`'s ctrl and alt test.
 - **Not established**: whether `MessageWin::tell` is on in every game. Whether the keypad's arrows (`0x62` to `0x68`,
-  which `check_scroll` also reads) pan ours. Whether `draw_text`'s bit 19 is set in a retail game. The six windows
+  which `check_scroll` also reads) pan ours. Whether `draw_text`'s bit 19 is set in a retail game. ~~The six windows
   (5, 9, 74, 75, 103, 104) stay unanswered: ours has no stats window, screenshot flag, script editor, script log,
-  or save and load screens on a key.
+  or save and load screens on a key.~~ Answered at §75: 9, 103 and 104 built, 5, 74 and 75 cut from v1.
 
 ## 72. A plane's and a trader's right drag: the original's bytes (item 5370, CLIENT_FIDELITY F10)
 
@@ -7829,7 +7829,7 @@ original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
   `get_valid_spellcaster`. Not established equal.
 - `exec_keymap`'s `S_FEEDBACK` and the player's `accum_hotkeys` count are not played or kept.
 - **Not established**: whether any nation grafts one of the seven caster types. The walk takes the graft, and the
-  test runs one nation. The six windows stay unanswered (§71.5, parked 5369a).
+  test runs one nation. ~~The six windows stay unanswered (§71.5, parked 5369a).~~ Answered at §75.
 
 ## 74. A plane's and a trader's right drag, built (item 5373, CLIENT_FIDELITY F10)
 
@@ -7888,14 +7888,103 @@ a unit now falls through.
   buildings only. No packet ran a second end.
 - **Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.
 
-## 75. Reserved for the next item on the client track
+## 75. The six windows, and the Market's keys (item 5376, `docs/PLAY.md` P21)
+
+The six windows §71 left (parked 5369a), each read from its arm of `Console::exec_keymap@007c2ce0`: three built,
+three a screen v1 cuts. Then the largest group left with a game behind it, the Market's eight sell and buy keys.
+**P21 moves 258 → 269 of 403**, 3 and 8. **`crates/sim` is not touched.**
+
+### 75.1 The six windows, read
+
+- **9, ctrl alt S** (`SYSTEM_SCREENSHOT`): `BitMask<256>::toggle(scene->flags, 0x12)`. `Game::loop_render@005917e0`
+  reads the bit (`flags.ptr[2] & 4`) after a drawn frame, calls `Game::action_screen_shot@00588f00` (a file under
+  `.\ScreenShots`, named by `String::time_stamp`), and toggles the bit back. Two presses before a frame cancel.
+- **103, alt S** (`SYSTEM_SAVE_GAME`): `SaveGame::save_game_screen(&save_game, 0, "SVX", "")` while
+  `semaphore[0] & 0x50`, `info.flags & 0x800` and `semaphore[2] & 8` are clear and `iface_current` is visible.
+- **104, alt L** (`SYSTEM_LOAD_GAME`): `LoadGame::load_game_screen(&load_game, 0, "SVX")` while `semaphore[0] & 0x14`
+  and `semaphore[2] & 8` are clear. `0x10` is the playback bit and `4` the multiplayer one (§47, §67.1).
+- **5, shift alt N** (`SYSTEM_TOGGLE_MP_STAT_WIN`): `mp_stat_win` shown or hidden. **74, ctrl alt Z**
+  (`SYSTEM_SCRIPT_EDITOR`): a `ScriptEditor` made once, then `exec`, unless `semaphore[0] & 4`. **75, ctrl alt X**
+  (`SYSTEM_SCRIPT_LOG`): `ScriptLogWin::exec`. The multiplayer meta and the trigger system's editor are cut from v1
+  (CLAUDE.md, "Cut from v1"). **The three are not counted** in `ORIGINAL_KEYS`.
+
+### 75.2 The Market's keys, read
+
+Entries 353 to 360, `OPTION_SELL_FOOD` to `OPTION_BUY_OIL`: F, T, M and G sell food, timber, metal and oil, and with
+shift buy them. Each is kind `0x1b4` (the Market), option 60 (`OPTION_SELL`) or 57 (`OPTION_BUY`), and the good as
+the object, all three held to the install by the lister. `lookup` counts the console's selection by `is(get_graft(who,
+0x1b4))`, asking no owner. `exec_keymap`'s default arm passes the good through `LeaderData::get_key_type@006d6ac0`
+unchanged, because a good (types 0 to 5) is no building, unit or technology type. Then `Options::exec@0072c4b0` builds
+the `Option`, taking `disable` from the panel's own `(option, good)` button when the panel holds one, else 0.
+`Options::exec@007188c0` returns on a `disable`, and otherwise its `OPTION_SELL` and `OPTION_BUY` arms call
+`LeaderOut::issue_sell` and `issue_buy(good, 0)` on the console's leader (§16.1). **So the key is the button where
+the panel has one, and where it has none the key still issues the order**, which `process_sell` and `process_buy`
+then refuse in the sim without the ability or a market. The entries ahead of each row on its key, in mode 0 or
+through the train and queue masks, are unit kinds (−3, −5, −6, each asking `lookup`'s `+0x49` clear), the city
+(`0x19e`, 277 to 280) or another building type's typed rows.
+
+### 75.3 What is built
+
+- `wholekey::ACTS` takes 9 (`Action::Screenshot`), 103 (`Action::Save`) and 104 (`Action::Load`). `wholekey::CUT`
+  holds 5, 74 and 75 (`Action::Cut`), whose keys the window takes and does nothing with, so the arms below that read
+  the logical key never see them (shift alt N had reached ours' N arm and changed the selection).
+- The window: ctrl alt S toggles `App::shot_owed`. The next drawn frame is drawn again off-screen
+  (`gpu::Gpu::still`) and `write_screenshot` writes it to the next free `shot-NNNN.bmp` under `--screenshots DIR`
+  (else `RON_SHOTS_DIR`, else `ScreenShots` beside the saves), then the flag is cleared. Alt S is the menu's SAVE GAME
+  (`App::save_game`) and alt L its LOAD GAME (`App::load_game`), item 5318's.
+- `input::MARKET_KEYS` holds the eight rows. `Input::market_key` walks them with no ctrl or alt, on the row's shift,
+  over a selection holding a Market (`BuildingScene::market`, `is(MARKET)`), and the building arm of `Event::Key`
+  takes the row ahead of a typed row only when its entry is the lower. `Input::market_press` sends the button's
+  `Event::Sell` or `Event::Buy` where `input::market` offers the good. Otherwise it mints `sell` or `buy(who, good,
+  0)` itself, in a package of its own with no group.
+
+### 75.4 The tests, and their red
+
+- `driven::windows::the_original_s_window_keys_act_here`: on a started game with `--saves` and `--screenshots` in a
+  temporary directory. Shift alt N, ctrl alt Z and ctrl alt X change nothing and write nothing. Ctrl alt S owes the
+  shot and a second press clears it. `write_screenshot` writes `shot-0001.bmp`, then `shot-0002.bmp`, with the
+  pixel in BGR. Alt S writes `game-0001.rcx` and the game goes on, and alt L stands on the saved frame with the
+  saved scene. Seen red three ways. With 103 falling to the window, `alt S wrote …/game-0001.rcx` failed (no
+  file). With a cut key falling to the window, shift alt N left the selection `[ObjId { who: 0, o: 2006 }]`
+  against `[0, 1]`. With the toggle a set, `a second ctrl alt S toggles it back`.
+- `input::tests::minted_the_market_keys_as_the_original`, on `market_scene` with no city: F mints `sell(0, 0, 0)`,
+  and shift F (or a capital F) mints `buy(0, 0, 0)`. T and shift T do the same for timber. M (no metal button)
+  mints `sell(0, 4, 0)` and shift G mints `buy(0, 5, 0)`. A disabled sale or purchase mints nothing, and so do ctrl
+  F, alt F and a building that is no Market. Another slot's Market mints the console's sale. Seen red twice. With
+  the walk's call replaced by `None`, F gave `None` against `Some([Sell { who: 0, good: 0, flags: 0 }])`. With the
+  no-button arm sending the button's event, M gave `None` against `Some([Sell { who: 0, good: 4, flags: 0 }])`.
+- `play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` holds the Acts arm as `ACTS` and `CUT`, entry for
+  entry on the install's keys, and holds each cut entry first on its key and not answered.
+  `the_original_s_keys_are_answered_k_of_m` holds the Market rows' keys, kind, mode and options, and the kinds ahead.
+  `ORIGINAL_KEYS` (269, 403). `UNANSWERED`: option −1 51 (the console's two, the three cut, the default arm's six,
+  the script editor's 40), then 126 4, 24 2, 34 2, 36 2; 134 in all.
+
+### 75.5 Ours, not the original's
+
+- There are no save and load screens: alt S writes the next numbered save and alt L loads the newest, as the menu
+  does. The semaphore tests are not applied, because ours has no multiplayer and no playback window.
+- The shot is a numbered BMP, not a time-stamped file under the working directory.
+- The cut keys do nothing, where the original opens a window.
+
+### 75.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: each entry's arm and key, and the Market rows' keys, kinds and options (the
+  lister reads them).
+- **One reading**: the six arms' effects. The panel's `disable` taken only when it holds the button, and the order
+  issued otherwise, which no capture has played. That `lookup` asks no owner, so another slot's Market sells for
+  the console's leader.
+- **Not established**: a panel of several Markets (ours' `market` offers buttons for one finished building alone,
+  so two selected Markets issue the order unchecked); whether a nation grafts the Market; a mixed selection where
+  a typed row ours does not build would come first; whether alt S's `info.flags & 0x800` is set in any solo game.
+
+## 76. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 76. Reserved for the next item on the client track
+## 77. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

@@ -107,7 +107,7 @@ mod world;
 #[cfg(test)]
 mod driven;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 use trace::{Clock, Session};
@@ -175,6 +175,9 @@ struct Args {
     /// Where the menu's SAVE GAME writes and LOAD GAME reads (item 5318):
     /// `--saves DIR`, else [`recording::saves_dir`].
     saves: PathBuf,
+    /// Where ctrl alt S's shot is written (item 5376, `docs/CLIENT_INPUT.md`
+    /// §75): `--screenshots DIR`, else [`shots_dir`].
+    screenshots: PathBuf,
     frames: Option<u64>,
     play: bool,
     /// Whether live window audio playback is enabled (`--no-audio` disables).
@@ -262,6 +265,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         still: None,
         record: None,
         saves: recording::saves_dir(),
+        screenshots: shots_dir(),
         frames: None,
         play: false,
         look: None,
@@ -324,6 +328,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--mountain-flat" => a.mountain_flat = true,
             "--record" => a.record = Some(v()?.into()),
             "--saves" => a.saves = v()?.into(),
+            "--screenshots" => a.screenshots = v()?.into(),
             "--lobby" => a.lobby = true,
             "--fog" => a.fog = true,
             "--headless" => a.headless = true,
@@ -992,6 +997,32 @@ fn draw_page(
     }
 }
 
+/// Where ctrl alt S's shots go: `RON_SHOTS_DIR`, else `ScreenShots`
+/// beside the saves (the original writes `.\ScreenShots`, under the
+/// working directory, `Game::action_screen_shot@00588f00`).
+fn shots_dir() -> PathBuf {
+    std::env::var_os("RON_SHOTS_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            let saves = recording::saves_dir();
+            saves.parent().unwrap_or(&saves).join("ScreenShots")
+        })
+}
+
+/// **Ctrl alt S's shot** (item 5376, §75): `rgba`'s rows written as a BMP
+/// ([`gpu::bmp`]) to the next free `shot-NNNN.bmp` in `dir`, made if it
+/// is not there. The original names its file by a time stamp
+/// (`String::time_stamp`); ours numbers them, as the saves are numbered.
+fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let n = (1..)
+        .find(|n| !dir.join(format!("shot-{n:04}.bmp")).exists())
+        .unwrap_or(1);
+    let path = dir.join(format!("shot-{n:04}.bmp"));
+    std::fs::write(&path, gpu::bmp(rgba, size)).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(path)
+}
+
 struct App {
     /// Whether a control key is held (`ModifiersChanged`), for the hot
     /// keys (item 4270).
@@ -1071,6 +1102,11 @@ struct App {
     /// headless driver reads to say a key issued it.
     #[cfg(test)]
     minted: Vec<rondata::recgame::Order>,
+    /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
+    /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
+    /// drawn frame is written by [`write_screenshot`] and toggles it back,
+    /// as `Game::loop_render@005917e0` does after `action_screen_shot`.
+    shot_owed: bool,
 }
 
 /// The headless driver's window: its inner size and its wall clock in
@@ -1143,6 +1179,7 @@ impl App {
             fed: Vec::new(),
             #[cfg(test)]
             minted: Vec::new(),
+            shot_owed: false,
         }
     }
 
@@ -1511,6 +1548,27 @@ impl App {
                     }
                     return;
                 }
+                // The windows (item 5376, §75): ctrl alt S owes the next
+                // frame's shot; alt S and alt L are the menu's SAVE GAME
+                // and LOAD GAME; a screen v1 cuts takes its key and does
+                // nothing.
+                wholekey::Action::Screenshot => {
+                    self.shot_owed = !self.shot_owed;
+                    return;
+                }
+                wholekey::Action::Save => {
+                    if let Err(e) = self.save_game() {
+                        eprintln!("save: {e}");
+                    }
+                    return;
+                }
+                wholekey::Action::Load => {
+                    if let Err(e) = self.load_game() {
+                        eprintln!("load: {e}");
+                    }
+                    return;
+                }
+                wholekey::Action::Cut(_) => return,
                 wholekey::Action::Window => {}
             }
         }
@@ -2552,6 +2610,36 @@ impl ApplicationHandler for App {
                             Some(&self.input),
                             Some(live),
                         );
+                        // Ctrl alt S's shot (item 5376, §75): the frame
+                        // drawn again off-screen and written, the flag
+                        // toggled back.
+                        if self.shot_owed {
+                            self.shot_owed = false;
+                            let diplomacy = self.diplomacy_lines();
+                            let live = LiveOverlay {
+                                marquee,
+                                pings: &mut self.order_pings,
+                                now_ms: now,
+                                diplomacy,
+                            };
+                            let size = (s.width, s.height);
+                            let rgba = draw(
+                                &self.session,
+                                &gpu,
+                                &mut self.world,
+                                None,
+                                &self.camera,
+                                size,
+                                self.last_ms,
+                                Some(&self.input),
+                                Some(live),
+                            );
+                            match rgba.map(|p| write_screenshot(&self.args.screenshots, &p, size)) {
+                                Some(Ok(path)) => println!("SCREENSHOT {}", path.display()),
+                                Some(Err(e)) => eprintln!("screenshot: {e}"),
+                                None => {}
+                            }
+                        }
                     }
                     gpu.queue.present(texture);
                     self.presented += 1;
