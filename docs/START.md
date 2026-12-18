@@ -129,7 +129,9 @@ it (**not built**).
    loop builds each seat in the permutation's order and, unless the
    map's type (`World+0x30`) is 0x16, every unbuilt seat `is_team` names
    at once after it, in the same order; the slot `build_empire` takes is
-   a counter of empires built, so a team's start cells are consecutive.
+   a counter of empires built where `randomize_starts` is set, and else
+   the seat's rank among the active seats (`empire_slot`, item 5360,
+   `docs/RECGAME.md` §187).
    *Diff-backed* on the 2017 sample (run1650, `docs/RECGAME.md` §7): the
    person alone on team 0 at who 3, four computers on team 1; without
    the pull seats 2, 3 and 4 sit a cell round (`BUILD 2/2000 pos` ours
