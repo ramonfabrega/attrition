@@ -7,7 +7,9 @@
 //! `recgame::minted_packages` — the door the script uses
 //! (`docs/RECGAME.md` §9.2). Nothing here needs a window.
 //!
-//! - **A press selects** the drawn object of the issuing slot whose anchor
+//! - **A press selects** the issuing slot's unit whose figures' bounding
+//!   spheres the pixel's sight passes nearest ([`unit_score`], item 5345,
+//!   `docs/CLIENT_INPUT.md` §60), failing one the drawn object whose anchor
 //!   (its point at its own height, through `world_to_screen`) is nearest
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
@@ -50,8 +52,10 @@ pub(crate) const TILE: i32 = 192;
 pub(crate) const TILES_PER_CELL: i32 = 4;
 
 /// How near a press must fall to an object's anchor to select it, in
-/// pixels. Ours: the original's own hit test (a piece's drawn pixels) is
-/// not read (`docs/CLIENT_INPUT.md` §4).
+/// pixels. Ours: the original scores bounding volumes in world units
+/// (`docs/CLIENT_INPUT.md` §60), which a left press follows for a unit
+/// with a sphere; this radius stands for boxes, buildings and the right
+/// press's looks.
 pub const PICK_RADIUS: i32 = 24;
 
 /// The keys that train or research, and what — each a `queue_up` of the
@@ -1081,6 +1085,37 @@ pub struct View<'a> {
 
 impl View<'_> {
     /// A world point at height `z`, as a pixel.
+    /// **The line of sight through a pixel** (item 5345, §60), what
+    /// `Console::find_cam_vec@007c63a0` builds for `left_click`: a world
+    /// point the projection puts on `(px, py)` and the unit direction of
+    /// the line of such points, from the matrix's inverse at two heights
+    /// (as [`ground_at`]'s, which solves one). `None` where the matrix is
+    /// singular there.
+    pub fn sight(&self, px: i32, py: i32) -> Option<Sight> {
+        let m = self.matrix.0.map(f64::from);
+        let (w, h) = self.size.unwrap_or((
+            self.screen.scaled_xs,
+            (self.screen.scaled_ys as f32 * self.screen.natural_ratio) as i32,
+        ));
+        let sx = 2.0 * f64::from(px) / f64::from(w) - 1.0;
+        let sy = 1.0 - 2.0 * f64::from(py - i32::from(self.screen.console_y)) / f64::from(h);
+        let at = |z: f64| {
+            let (a, b) = (m[0] - sx * m[3], m[4] - sx * m[7]);
+            let (c, d) = (m[1] - sy * m[3], m[5] - sy * m[7]);
+            let e = sx * (m[11] * z + m[15]) - (m[8] * z + m[12]);
+            let f = sy * (m[11] * z + m[15]) - (m[9] * z + m[13]);
+            let det = a * d - b * c;
+            (det != 0.0).then(|| [(e * d - b * f) / det, (a * f - e * c) / det, z])
+        };
+        let (p, q) = (at(0.0)?, at(SIGHT_RISE)?);
+        let d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+        let n = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        Some(Sight {
+            at: p,
+            dir: d.map(|v| v / n),
+        })
+    }
+
     pub fn pixel(&self, x: i32, y: i32, z: i32) -> (i32, i32) {
         let p = render::camera::world_to_screen(&self.matrix, &self.screen, x, y, z, self.size);
         (p.x, p.y)
@@ -1127,6 +1162,96 @@ impl View<'_> {
             .filter(move |(id, ..)| id.who == who)
             .map(|(id, b, p, z)| (id, b, self.pixel(p.x, p.y, z)))
     }
+}
+
+/// The second height [`View::sight`] solves the pixel at, in world units.
+const SIGHT_RISE: f64 = 1000.0;
+
+/// **A pixel's line of sight** ([`View::sight`]): a world point on it and
+/// its unit direction.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sight {
+    pub at: [f64; 3],
+    pub dir: [f64; 3],
+}
+
+/// The XML's scale into world units: `GraphicPieces::init_bounding_volumes
+/// @00904380` multiplies each attribute by 3 (`lea (%eax,%eax,2)`, listing
+/// `90463f`–`904696`), and the packet's `internal_scale` stays the 1.0
+/// `BoundingVolumePacket::BoundingVolumePacket@004ad650` writes.
+const VOLUME_SCALE: i32 = 3;
+
+/// **A figure's score along a line of sight** (item 5345,
+/// `docs/CLIENT_INPUT.md` §60), as `GuyOut::distance_to_bounding_volume
+/// @005dbe30` asks its piece's `BoundingVolumePacket@00918b20`: for each
+/// sphere, `BoundingSphere::distance@00545630` — the line's distance from
+/// the sphere's centre (the figure's point plus the offset, unturned), a
+/// miss past the radius, halved inside half the radius; the packet keeps
+/// the **last** volume that hits, not the least (listing `918bac`–`918bb6`).
+/// `None` when every sphere misses. A `<BOX>` is not scored (ours, §60.3).
+pub fn figure_score(
+    s: &Sight,
+    f: &sim::observe::FigureScene,
+    volumes: &[rondata::artdata::Volume],
+) -> Option<f64> {
+    let mut last = None;
+    for v in volumes {
+        let rondata::artdata::Volume::Sphere { at, rad } = *v else {
+            continue;
+        };
+        let c = [
+            f.pos.x + VOLUME_SCALE * at[0],
+            f.pos.y + VOLUME_SCALE * at[1],
+            f.z + VOLUME_SCALE * at[2],
+        ]
+        .map(f64::from);
+        let w = [c[0] - s.at[0], c[1] - s.at[1], c[2] - s.at[2]];
+        let x = [
+            w[1] * s.dir[2] - w[2] * s.dir[1],
+            w[2] * s.dir[0] - w[0] * s.dir[2],
+            w[0] * s.dir[1] - w[1] * s.dir[0],
+        ];
+        let dist = (x[0] * x[0] + x[1] * x[1] + x[2] * x[2]).sqrt();
+        let r = f64::from(VOLUME_SCALE * rad);
+        if dist <= r {
+            last = Some(if dist < r * 0.5 { dist * 0.5 } else { dist });
+        }
+    }
+    last
+}
+
+/// Whether any of a unit's figures stands on a piece that carries a
+/// sphere: the units [`unit_score`] scores.
+fn scored(
+    u: &sim::observe::UnitScene,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+) -> bool {
+    u.figures.iter().any(|f| {
+        volumes.get(&f.gpiece).is_some_and(|v| {
+            v.iter()
+                .any(|v| matches!(v, rondata::artdata::Volume::Sphere { .. }))
+        })
+    })
+}
+
+/// **A unit's score** (item 5345, §60), `UnitOut::distance_to_bounding_volume
+/// @00608c00`: the least of its figures' [`figure_score`]s (`minss`,
+/// listing `608df3`). `None` when it carries no sphere ([`scored`]), and
+/// `Some(None)` when it does and the line misses them all.
+pub fn unit_score(
+    s: &Sight,
+    u: &sim::observe::UnitScene,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+) -> Option<Option<f64>> {
+    if !scored(u, volumes) {
+        return None;
+    }
+    Some(
+        u.figures
+            .iter()
+            .filter_map(|f| figure_score(s, f, volumes.get(&f.gpiece)?))
+            .min_by(f64::total_cmp),
+    )
 }
 
 /// `ObjectData::is_worker@0046fa10`: the type is `0x32`..`0x35`, the
@@ -1798,6 +1923,12 @@ pub struct Input {
     /// (item 4289, `docs/CLIENT_INPUT.md` §26.1): the fresh profile's, and
     /// no control changes them (DECISIONS 136 §4).
     pub prefs: rondata::prefs::Prefs,
+    /// **Each unit piece's bounding volumes** (item 5345,
+    /// `docs/CLIENT_INPUT.md` §60), the window's copy of
+    /// `crate::world::World::volumes`: what a left press scores a figure
+    /// against ([`figure_score`]). Empty until the window sets it, and a
+    /// figure whose piece has no sphere here is picked by its anchor.
+    pub volumes: std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
     /// The panel's roster (item 4290, `docs/CLIENT_INPUT.md` §32): what
     /// each building type's panel trains and researches and what the
     /// citizen's build pages offer. Empty until the window sets it from
@@ -2887,25 +3018,42 @@ impl Input {
     }
 
     /// **A left press's selection** (`Console::on_left_up@007cde90`'s
-    /// click, §1): the issuing slot's object whose anchor is nearest the
-    /// pixel within [`PICK_RADIUS`], or none, which clears it.
+    /// click into `Console::left_click@007c3bc0`, §1, §60): of the issuing
+    /// slot's units whose figures carry a sphere ([`Input::volumes`]), the
+    /// one whose [`unit_score`] along the pixel's line of sight is least;
+    /// failing one, of its buildings and its units that carry none, the
+    /// object whose anchor is nearest the pixel within [`PICK_RADIUS`]
+    /// (ours, §60.3); or none, which clears it.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
-        let hit = view
-            .anchors(self.player)
-            .map(|(id, b, (ax, ay))| {
-                let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
-                (d, id, b)
-            })
-            .filter(|(d, ..)| *d <= i64::from(PICK_RADIUS).pow(2))
-            .min_by_key(|(d, id, _)| (*d, *id));
+        let units = &view.scene.units;
+        let figure = view.sight(x, y).and_then(|s| {
+            units
+                .iter()
+                .filter(|u| u.id.who == self.player)
+                .filter_map(|u| Some((unit_score(&s, u, &self.volumes)??, u.id)))
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+                .map(|(_, id)| (id, false))
+        });
+        let anchored = |id: ObjId| !units.iter().any(|u| u.id == id && scored(u, &self.volumes));
+        let hit = figure.or_else(|| {
+            view.anchors(self.player)
+                .filter(|&(id, b, _)| b || anchored(id))
+                .map(|(id, b, (ax, ay))| {
+                    let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
+                    (d, id, b)
+                })
+                .filter(|(d, ..)| *d <= i64::from(PICK_RADIUS).pow(2))
+                .min_by_key(|(d, id, _)| (*d, *id))
+                .map(|(_, id, b)| (id, b))
+        });
         match hit {
-            Some((_, id, b)) => {
+            Some((id, b)) => {
                 self.selection = vec![id];
                 self.building = b;
             }
             None => self.selection.clear(),
         }
-        self.picked = hit.filter(|&(_, _, b)| !b).map(|(_, id, _)| id);
+        self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         self.page = None;
     }
 
@@ -8676,6 +8824,150 @@ pub(crate) mod tests {
         let mut b = city_building(who, o);
         (b.active, b.garrison_limit, b.inside) = (true, limit, inside);
         b
+    }
+
+    /// The machine gunner's `<BOUNDINGVOLUMES>` (`unit_graphics.xml`,
+    /// `MACHINEGUN-DEFAULT-AGE0` among others): one `<SPHERE x="5" y="0"
+    /// z="30" rad="55"/>`, a centre 90 world units over the figure and a
+    /// radius of 165 (item 5345, §60).
+    const GUNNER: rondata::artdata::Volume = rondata::artdata::Volume::Sphere {
+        at: [5, 0, 30],
+        rad: 55,
+    };
+    /// The piece the pick tests' figures stand on.
+    const GUNNER_PIECE: i32 = 7;
+    /// Where the pick tests' first figure stands, and the camera looks.
+    const PICK_AT: Pos = Pos {
+        x: 9_984,
+        y: 30_816,
+    };
+
+    /// A unit of `who`'s at `at` with one figure on [`GUNNER_PIECE`].
+    fn gunner(who: u8, o: i16, at: Pos) -> sim::observe::UnitScene {
+        let mut u = unit(who, o, HAND_TYPE, at.x, 0, 0);
+        u.pos = at;
+        u.figures = vec![sim::observe::FigureScene {
+            pos: at,
+            z: 0,
+            facing: sim::movement::Angle(0),
+            gpiece: GUNNER_PIECE,
+            anim: 0,
+            cur_time: 0,
+            end_time: 0,
+        }];
+        u
+    }
+
+    /// Slot 0's session with the gunner's volumes, or with none: the
+    /// anchor pick alone, which every press took before item 5345.
+    fn picking(volumes: bool) -> Input {
+        let mut input = Input::new(0);
+        if volumes {
+            input.volumes = std::sync::Arc::new([(GUNNER_PIECE, vec![GUNNER])].into());
+        }
+        input
+    }
+
+    /// [`camera_at`] [`PICK_AT`], zoomed by `k` (`parallel_distance / k`).
+    fn pick_camera(k: f32) -> render::Camera {
+        let mut c = camera_at(PICK_AT);
+        c.parallel_distance /= k;
+        c
+    }
+
+    /// The gunner's sphere centre over a figure at `at`.
+    fn gunner_centre(at: Pos) -> [i32; 3] {
+        [at.x + 15, at.y, 90]
+    }
+
+    /// The selection a press at `(x, y)` leaves.
+    fn pressed(input: &mut Input, v: &View, x: i32, y: i32) -> Vec<ObjId> {
+        assert_eq!(input.event(0, Event::Press { x, y }, v), None);
+        input.selection.clone()
+    }
+
+    /// **Two overlapping figures, at two zooms** (item 5345,
+    /// `docs/CLIENT_INPUT.md` §60.2): the pointer on B's sphere centre, and A
+    /// standing on the ground under that same pixel, so A's anchor is the
+    /// pixel itself and B's lies below it. The original scores each figure
+    /// by its sight line's distance from the sphere's centre (B: about
+    /// none; A: the centre's 90-unit rise, seen across the line) and picks
+    /// B; the anchor pick took A, at both zooms.
+    #[test]
+    fn a_press_picks_the_sphere_the_sight_passes_nearest() {
+        let terrain = TerrainScene::default();
+        let b_at = PICK_AT;
+        for k in [1.0, 2.0] {
+            let c = pick_camera(k);
+            let empty = Scene::default();
+            let probe = view(&c, &empty, &terrain);
+            let [cx, cy, cz] = gunner_centre(b_at);
+            let (px, py) = probe.pixel(cx, cy, cz);
+            let a_at = ground_at(&probe, px, py).unwrap();
+            let scene = Scene {
+                units: vec![gunner(0, 1, a_at), gunner(0, 2, b_at)],
+                ..Scene::default()
+            };
+            let v = view(&c, &scene, &terrain);
+            let (a, b) = (ObjId { who: 0, o: 1 }, ObjId { who: 0, o: 2 });
+            assert_eq!(v.pixel(a_at.x, a_at.y, 0), (px, py), "zoom {k}: A's anchor");
+            let (bx, by) = v.pixel(b_at.x, b_at.y, 0);
+            assert!(
+                by > py && bx.abs_diff(px) <= 8,
+                "zoom {k}: B's anchor below the pixel"
+            );
+            assert_eq!(
+                pressed(&mut picking(false), &v, px, py),
+                vec![a],
+                "zoom {k}: ours took A"
+            );
+            assert_eq!(
+                pressed(&mut picking(true), &v, px, py),
+                vec![b],
+                "zoom {k}: the sphere's B"
+            );
+        }
+    }
+
+    /// **The reach is the sphere's, in world units, not 24 px** (item 5345,
+    /// §60.2): a press beside the centre, along the screen's own
+    /// horizontal, `t` world units off. Zoomed out, 180 units (past the
+    /// 165 radius) lie inside 24 px of the anchor, which the anchor pick
+    /// took and the sphere misses; zoomed in, 150 units (inside it) lie
+    /// past 24 px, which the anchor pick missed and the sphere takes.
+    #[test]
+    fn the_pick_reaches_the_sphere_at_every_zoom() {
+        let terrain = TerrainScene::default();
+        let scene = Scene {
+            units: vec![gunner(0, 2, PICK_AT)],
+            ..Scene::default()
+        };
+        let b = ObjId { who: 0, o: 2 };
+        let [cx, cy, cz] = gunner_centre(PICK_AT);
+        for (k, t, sphere) in [(0.5, 180, false), (2.0, 150, true)] {
+            let c = pick_camera(k);
+            let v = view(&c, &scene, &terrain);
+            let centre = v.pixel(cx, cy, cz);
+            // The screen's horizontal on the ground: of the two diagonals,
+            // the one that leaves the pixel's row (nearly) where it was.
+            let side = [(1, -1), (1, 1)]
+                .into_iter()
+                .map(|(dx, dy)| {
+                    let q = (cx + t * dx * 1000 / 1414, cy + t * dy * 1000 / 1414);
+                    (v.pixel(q.0, q.1, cz), q)
+                })
+                .min_by_key(|((_, y), _)| (y - centre.1).abs())
+                .unwrap();
+            let ((px, py), _) = side;
+            assert!((py - centre.1).abs() <= 1, "zoom {k}: along the row");
+            let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+            let inside = (ax - px).pow(2) + (ay - py).pow(2) <= PICK_RADIUS.pow(2);
+            assert_eq!(inside, !sphere, "zoom {k}: the anchor pick parts");
+            let ours = pressed(&mut picking(false), &v, px, py);
+            assert_eq!(ours.is_empty(), sphere, "zoom {k}: ours");
+            let picked = pressed(&mut picking(true), &v, px, py);
+            assert_eq!(picked == vec![b], sphere, "zoom {k}: the sphere");
+        }
     }
 
     /// A unit of `who`'s admitted into `enters`.

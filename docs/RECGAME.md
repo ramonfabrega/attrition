@@ -15741,19 +15741,92 @@ too. No line has parted on it. Whether `GroupState::copied`'s
 checked. A copy writes no link, so an unlinked record would stay
 unlinked. Row 57's next parting is units on 20,382.
 
-## 181. Reserved for the next item on the parity track
+## 181. Row 57 of the thirty-first from 20,382: a push's group plans in army mode on the record's own `+0x8` (item 5339)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The unit.** Who 6's `6/89` is TypeIndex 97 (`EFIRELANCES`), land, uid
+1605, the captain of a squad of three (`6/89`, `6/208`, `6/234`). On
+20,381 all three ride the Transport `6/69` (type 321), `inside_up` 69. On
+20,382 they stand ashore at (33912, 15576), (34008, 15432) and (34104,
+15624), in group 402, each with the boat's `MOVETOORDER` to (36360, 22920)
+plus its own offset.
+
+**The value diff** (`print_ranges … run2526/map-18 20378 20382 --rec
+units:89 --all`, and `--rec units:-1` on 20,381..20,382). Both sides agree
+on everything except `6/89`'s path on 20,382. That includes the order, its
+`dest` (34056, 16776), the boat's path through 20,381, and `6/208`'s and
+`6/234`'s paths. In the original, `path.length` is 26 (`size` 50) and the
+coarse leg runs west of the shore: (34824, 22920), (34056, 22920), (33288,
+23688) … (31752, 22152) … (33288, 17544), then (34056, 16776). In ours,
+`path.length` is 20 (`size` 40) and the leg runs north-east: (36360,
+21384), (35592, 20616) … (34824, 17544), then (34056, 16776). The fine
+tail into (34056, 16776) agrees. The original's `6/208` path is ours'
+`6/89` path shifted by `6/208`'s offset.
+
+**Who acted, and how.** Ours: a probe behind `RON_PROBE_5339`
+(`7ee035feb`..`2786f9e57`, reverted whole as four commits ending
+`18670d16e`) puts `6/89`'s world-cell search inside the boat's own tick.
+The chain is `do_move` → `set_location_with` → `eject_riders` →
+`group_finish_insert` → `group_action_move_near` → `group_plan_path` →
+`find_wpath`, with `6/89` as the leader. The three searches run in the
+order 89, 208, 234, all with `army` mode off. **Forcing `army` on for
+`6/89`'s search alone reproduces the original's 26 steps node for node,
+and the units sum agrees on 20,382** (`ours 563875674 theirs 563875674
+agree`). `6/208` and `6/234` are unchanged by it.
+
+Which `army` source applies. The mode block in `find_wpath@00688fc0`
+(`68969e`..`68971b`) sets it for an AI unit that is not a worker or
+attacking and stands on a cell without `0x100` (HALFLAND). All three
+stand in world cell (44, 20), which is HALFLAND. Its `is_attacking` is
+asked of the unit, since `is_worker@0046fa10` leaves `ecx` alone. The
+other writer is `Group::action_move_near@00704990`. At `706178`..`70619f`
+it pushes the leader (`[ebp+0x1c]`, `find_leader`'s answer) and sets
+`0xe85eb0` (`pathfinder +0x70`) to 1 around the call when the group
+record's `+0x8` is `>= 0`. `PathFinder::init` and `find_wpath`'s tail
+zero it; no other function writes it. Group record 402 is who 6's pool
+index 18. On 20,380 and 20,381 both sides print it empty (`num` 0) with
+`army` 14, the number §180's takeover left there. Ours' pushed seat for
+the landing (`Pushed` 419) sits on index 18 with `names` `Some(14)`. No
+army stands on it, so ours' `slot_keeps_army_link` answered no.
+
+**The rule.** `Sim::slot_keeps_army_link` was built for golden chapter
+ninety-four (`docs/GOLDEN.md` §119). It asked for a valid army whose group
+sits on the slot and whose `num_units` is non-zero. That was a stand-in
+from before the groups line printed `+0x8`, and §119 called its second
+clause an assumption. It now asks the record's own field,
+`Sim::pool_record_army`: the `army` number the groups line prints, lifted
+out of `group_slot_fields` so the line and the rule read one source.
+Chapters ninety-four and sixty-two both stay whole on it.
+
+**The build** (`crates/sim/src/checksum/groups.rs`, `pool_record_army`;
+`crates/sim/src/groups/group/pool.rs`, `slot_keeps_army_link`). The test
+`a_push_onto_a_record_that_keeps_its_army_plans_as_the_army` holds it.
+Run through `tools/mutate.py` with the old clause restored, it was the one
+failure of 84 in `ai::army::tests::` (exit 101).
+
+**The score.** Row 57's units go 23,759 → 24,001, and **row 57 reads
+whole**: all twelve lines agree on every state, with no first parting. The
+pin is `THIRTY_FIRST_SCORES[2].moved`.
+
+**Coverage.** *Diff-backed*: `6/89`'s army-mode path on 20,382, by row
+57's units line; the record's `army` 14, by its groups line; and chapters
+ninety-four and sixty-two on the record's field, by their widenings.
+*Listing-backed*: the `706178`..`70619f` test and push, and the
+`68969e`..`68971b` block. *One reading*: that `+0x70` has no other writer,
+checked by grepping the export for `_112_4_` and `e85eb0`.
+
+**What is not established.** That the record's field, rather than the
+army's recount, is what parted chapter sixty-two from chapter
+ninety-four: both read the same under either rule. What a building
+group's push does with a kept `+0x8`: no game has placed one before a
+search.
 
 ## 182. A blow on a city building spills onto its repairers before the capture
 
 Item 5340, row 111 of the thirtieth from 16,311 (run2525's ranges, 16,307 to 16,561). **Established by a probe on
-the solve walk and a reading of the listing's order; the reorder is not built** (the item landed its first act at the
+the solve walk and a reading of the listing's order; ~~the reorder is not built~~** (the item landed its first act at the
 context ceiling, DECISIONS 134 §9). Confidence: high on the order, which is the decompile's straight-line sequence in
-one function; the diff that backs it comes when the reorder is built.
+one function; ~~the diff that backs it comes when the reorder is built~~ — built by item 5346, and diff-backed: row 111
+reads whole (§183).
 
 **The parting.** On 16,311 fourteen of who 6's Citizens (TI 50) hold a `GARRISONORDER` (26) at their head in ours,
 where the original's heads read GATHER (7, eleven units), EXPLORETO (3, two) and REPAIR (13, one). Ours holds one
@@ -15774,15 +15847,39 @@ extra group, and `action_alarm` lays a GARRISON on every Citizen in its radius.
 `Build::check_capture` (`:1306`–`:1322`), the reduce coming after both. So the repairer is struck while city 13 is
 still who 6's. Its `find_city_at` answers city 13, four tiles off, with the bell up, and nothing rings.
 
-**What is not established.** Whether the original's spill gate also sits inside the Build-proper return that
-`sunkawakan_pay` reads (`:1068`); ours spills for any surviving building target. The reorder keeps ours' gate.
+**What is not established.** ~~Whether the original's spill gate also sits inside the Build-proper return that
+`sunkawakan_pay` reads (`:1068`)~~ — it does, by the decompile's order (§183); ours spills for any surviving building
+target. The reorder keeps ours' gate.
 
-## 183. Reserved for the next item on the parity track
+## 183. The spill before the capture, built: row 111 of the thirtieth reads whole
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Item 5346, row 111 of the thirtieth from 16,311 (run2498 the score's take, run2525 the ranges), building §182's
+reading. **Established by a diff**: the held-out score of run2498 agrees on all twelve state checksums for all 17,788
+states. Confidence: high; the reorder is a move of one call, and the dump backs it on every frame after 16,310.
+
+**What was built.** `Sim::do_damage_round` (`crates/sim/src/combat/fight/delivery.rs`) runs `spill_onto_builders`
+straight after the flame, Sunkawakan and dock arms and ahead of its capture and reduce block, as
+`Object::do_damage@0064a480` walks the repairers (`:1155`–`:1300`) ahead of the `is_city` test and
+`Build::check_capture` (`:1306`–`:1322`). The gate is unchanged: a building target the blow did not kill. The trench
+arm, which ours keeps after the hit record, is the unit-target branch of the original's flame block (`:1054`–`:1065`),
+so it never meets the spill.
+
+**The value diff, state 16,311.** Before: fourteen of who 6's Citizens with `GARRISONORDER` (26) at their head against
+the original's GATHER, EXPLORETO and REPAIR; `last_group[0]` 388 against 387; city 16's `city_flags` 0xc9 against
+0x89. After: all three agree with the original's (heads 7, 3 and 13; 387; 0x89), and every line runs to the end:
+units, groups and cities 16,311, builds, guys and world 16,312, ammo and deaths 16,313, leaders 16,314 and goods 17,081
+→ 17,788 of 17,788 (`THIRTIETH_SCORES[5].moved`).
+
+**The killer.** `a_repairer_struck_by_a_capturing_blow_asks_for_its_city_before_the_capture` (`cities_tests.rs`): a
+computer's city A, bell up and at its ceiling, a Citizen repairing it and standing in a second city B's radius; three
+hoplites' blow captures A. B's bell stays down, no group is pushed and the repairer takes no GARRISON. With the spill
+moved back after the capture, B's bell rings (`tools/mutate.py`, exit 101 on that assertion). The domain test of the
+spill finds its outer blow by its target, since the nested hit is now recorded first; `combat.hits` is read by tests
+alone.
+
+**What is not established.** The original's spill sits after the Build-proper return at `:1068`–`:1072` (vslot
+`+0x20` answering 0 returns before `:1155`), so a struck non-Build-proper building spills onto nobody; ours spills for
+any surviving building target with combat columns. No capture on disk parts on it (parked 5346a).
 
 ## 184. Reserved for the next item on the parity track
 

@@ -1306,6 +1306,19 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     assert!(sim.has_at_least_units(2));
     assert!(!sim.has_at_least_units(3));
 
+    // Re-enter the tick's entry state (what `tick` does at its head) so the
+    // spawn and the close below run the incremental paths: since the tick's
+    // exit clears `ready`, a read between ticks takes the plain scan, and this
+    // test had gone vacuous (Neon's A5 on DECISIONS 193 §2; item 5344).
+    sim.sync_hero_index();
+    sim.sync_wonder_index();
+    sim.sync_object_slots();
+    assert!(
+        sim.roster.hero_index.ready
+            && sim.roster.object_slots.ready
+            && sim.cities.wonder_index.ready
+    );
+
     // Add a Fouché mid-run and verify fouche_stands flips to true.
     let mut fouche = crate::Unit::new(0, 2, Pos::new(1300, 1300), 100);
     fouche.ty = Some(0);
@@ -1320,6 +1333,16 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
     sim.close_caster_slot(u_hero);
     assert!(!sim.has_general(u_foot, 0x162));
     assert!(!sim.has_at_least_units(3));
+    // Still on the incremental paths, then the tick's exit state.
+    assert!(sim.roster.hero_index.ready && sim.roster.object_slots.ready);
+    sim.roster.object_slots.in_tick = false;
+    sim.roster.object_slots.ready = false;
+    sim.roster.hero_index.ready = false;
+    sim.cities.wonder_index.ready = false;
+    // And the plain scans agree with what the indices answered.
+    assert!(sim.fouche_stands(0));
+    assert_eq!(sim.unit_holding(0, 2), Some(u_fouche));
+    assert!(!sim.has_general(u_foot, 0x162));
 
     // In-place harness mutation of a building's slot index followed by
     // `Sim::setup()` must invalidate derived caches so lookups match the scan,
