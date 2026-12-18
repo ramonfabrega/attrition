@@ -1009,9 +1009,6 @@ impl Sim {
             }
         };
         let splash = target != Some(o);
-        if std::env::var("RON_PROBE_ALARM").is_ok() && frame == 16310 {
-            eprintln!("PROBE splash shooter {:?} owner {} landing {:?} centre {centre:?} target {target:?} o {o:?} {}/{} pos {pos:?} cell {:?} count {count}", p.shooter, p.owner, p.landing, self.owner_of(o), match o { Obj::Unit(i) => self.units[i].index, Obj::Building(i) => self.buildings[i].index, _ => -1 }, pos.cell());
-        }
         let angle = p.bearing();
         self.do_damage_round(
             p.shooter,
