@@ -772,6 +772,62 @@ fn a_push_onto_a_record_army_init_took_over_keeps_its_army() {
     assert_eq!(f[1], slot as i64, "and the record still names the army");
 }
 
+/// **A push onto a record that keeps its army plans as the army** (item
+/// 5339, `docs/RECGAME.md` §181): `Group::action_move_near@00704990` asks
+/// the group record's own `+0x8` (`706178`..`70619f`: `cmpl $0x0, 0x8(%eax)`,
+/// then `movl $0x1, 0xe85eb0` around `find_wpath`), and `copy_group` never
+/// writes it, so a push onto a record that still names an army plans in
+/// the pathfinder's `army` mode whether or not that army holds the slot.
+/// Row 57's who=6 Fire Lancer `6/89` lands on 20381 and its squad's group is
+/// pushed onto record 402, which reads `army` 14 with no army on it: the
+/// original's leader search takes the mode, and its path runs west round
+/// the shore, 26 steps against 20.
+#[test]
+fn a_push_onto_a_record_that_keeps_its_army_plans_as_the_army() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let mut first = Vec::new();
+    for i in 0..SLOTS as i32 {
+        let slot = sim.init_army(1, Some(c));
+        let u = put(&mut sim, 1, t, Pos::new(0x2000 + i * 0x200, 0x3000));
+        sim.army_add_unit(1, slot, u);
+        first.push((slot, u));
+    }
+    let (slot, old) = first[SLOTS - 1];
+    let pool = sim.ai.armies[1].list[slot]
+        .group
+        .pool
+        .expect("a pushed group");
+    assert_eq!(sim.init_army(1, Some(c)), slot, "the takeover");
+    let other = put(&mut sim, 1, t, Pos::new(0x6000, 0x3000));
+    let mut g = crate::groups::group::Group::stack(1);
+    sim.group_add(&mut g, other);
+    assert!(sim.push_group(&mut g, true));
+    sim.units[old].health = 0;
+    sim.frame += 1;
+    let lander = put(&mut sim, 1, t, Pos::new(0x7000, 0x3000));
+    let mut g = crate::groups::group::Group::stack(1);
+    sim.group_add(&mut g, lander);
+    assert!(sim.push_group(&mut g, true));
+    assert_eq!(sim.orders.last_group[1], pool, "the push takes the record");
+    assert!(
+        !sim.ai.armies[1]
+            .list
+            .iter()
+            .any(|a| a.valid && a.num_units != 0 && a.group.pool == Some(pool)),
+        "the fixture: no army with units holds the slot"
+    );
+    assert_eq!(
+        sim.pool_record_army(1, pool),
+        slot as i64,
+        "the record names the army"
+    );
+    assert!(
+        sim.slot_keeps_army_link(&g),
+        "the leader's plan reads the record's +0x8 and takes army mode"
+    );
+}
+
 /// **A push's kill leaves the army's counts** (item 5235, `docs/RECGAME.md`
 /// §114): `Groups::push_group@0070f9e0` takes a squad out of the army's
 /// group through `Group::kill@00714110`, and neither calls into `Army`, so

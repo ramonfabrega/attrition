@@ -5402,8 +5402,8 @@ Built for every type but the University's in item 5309 (§43); the University's 
 - **Backed by the executable's bytes**: the three entries' keys and types, read by the test.
 - **One reading**: `lookup`'s walk and its type arms, `do_cycle_buildtype`'s levels and walk. No score rests on them
   beyond P21's count.
-- **Not established**: whether a later age's light infantry is queued as 82 or as its upgrade (option 47's param is
-  82; the exec path is not read). Whether a graft (`get_graft`) makes another nation's Barracks or Library answer
+- **Not established**: ~~whether a later age's light infantry is queued as 82 or as its upgrade (option 47's param is
+  82; the exec path is not read)~~ (its upgrade, through `get_key_type`: §58.3). Whether a graft (`get_graft`) makes another nation's Barracks or Library answer
   its key; ours matches the index, and the city by `village`. What vslots `+0x20` and `+0x4c` of the cycle's walk
   check.
 - **Not played**: no capture presses V, W, G or a cycle key.
@@ -6461,12 +6461,99 @@ The mutations and their reds are in the journal (`docs/journal/2026-12-17-item-5
   index's record, which the `GROUPDATA` diff holds; the client's tests hold only that the window asks it.
 - **Not played**: no capture presses `,`.
 
-## 58. Reserved for the next item on the client track
+## 58. The unanswered keys by option, and the train keys built (item 5341, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+A lister of the 327 bound entries no test answered, each under the option it reaches, read from the install at
+test time. Then the train branch of the queue-up arm is built. **P21 moves 76 → 104 of 403** (`ORIGINAL_KEYS`
+re-pinned): the 28 `OPTION_TRAIN` entries the client did not answer. **`crates/sim` is not touched.**
+
+### 58.1 The lister
+
+`play::keys::the_unanswered_entries_by_the_option_each_reaches` reads the four tables as the keys test does
+(§47.5). It also reads each entry's name and each option's name, so the print is the table:
+
+- **The entry's name** (`play::keys::entry_names`): `KeyMap::keymap_strings`' dynamic initializer
+  (`??__E?keymap_strings@KeyMap@@2PAVString@@A@@YAXXZ`, `0x4062e0`) stores each entry's wide string with
+  `mov [abs], imm32` (`C7 05`) into `keymap_strings + entry · sizeof(String)`. It is scanned from its address in
+  the linker map to the map's next function, with `sizeof(String)` (`0x14`) read from the PDB. 382 of the 461
+  entries read; the rest are stored another way and print `?`.
+- **The option's name**: `OptionIndex`'s enumerators from the PDB (`rondata::pdb::Types::enumerators`, new; it
+  reads an `LF_ENUM`'s field list of `LF_ENUMERATE`).
+
+The groups at the first act, the five largest of 47: no option (−1) 114, the `SYSTEM_*` debug keys and the
+message keys, which `Console::exec_keymap@007c2ce0` answers by entry number; `OPTION_RESEARCH` (48) 40;
+`OPTION_TRAIN` (47) 28; `OPTION_BUILD` (0) 15; `OPTION_SPELL` (4) 13; then `OPTION_BUILD_MILITARY` 11,
+`_STANCE` and `_FORM` 6 each, `_BUY`, `_SELL` and `_TOGGLE_HELP` 4 each, and 36 more of one or two. The pin,
+`UNANSWERED`, holds the five largest groups and the total. After this item they are −1 114, research 40, build 15,
+spell 13, build military 11, with 299 in all.
+
+### 58.2 The handler, read
+
+Every entry with an option reaches `Options::exec@007188c0` through `exec_keymap`'s default arm. The object it
+hands is not the entry's param but `LeaderData::get_key_type@006d6ac0(console's leader, option, param)`.
+Options 47, 48 and 50 share one arm of `exec`: `GroupOut::issue_queue_up(selection, object, n)` and a flash, with
+`n` 5 for 47 with shift held, else 1. So train and research are one handler, the 68 entries split by
+`get_key_type`'s branch:
+
+- **A unit type (`0x32..=0x19d`) under option 47**: `current_upgrade(get_graft(param))`, the nation's variant of
+  the line at the newest it has. This is the 28 entries built here, and the three of §41.
+- **A unit type under option 48** (the ctrl `_UPGRADE` entries): the first of the panel's `Options` list with option
+  48 whose type passes the unit type's vslot `+0x60` with `(param, 0)`, else −1. Not built: the vslot is not named.
+- **A tech type (`0x220..=0x274`) under 48**: age, epoch and line branches through vslots `+0x34`, `+0x38` and `+0x2c`,
+  a walk of eight types for a tech not had, and a `WEALTH` offset. Not built.
+- **A building type (`0x19e..0x21f`)**: `current_upgrade(param)`; for `OPTION_BUILD`, not built.
+
+### 58.3 What is built
+
+- **`input::TYPED_TRAINS`**: the 28 rows `(key, building type, unit)`, in enum order. Their entries are
+  `play::keys::TYPED_TRAIN_ENTRIES`, each row's key, type, option and param checked against the install by the keys
+  test.
+- **The walk**: a key on a building selection takes the first row, `TRAIN_KEYS` then `TYPED_TRAINS`, on that key
+  whose type the selection holds. This is `KeyMap::lookup`'s first match in enum order. Every `TRAIN_KEYS` entry
+  sharing a key with a typed row comes before it in the enum (V 273 before 282 and 351, G 283 before 294 and 333,
+  W 184 before 304). Before this item, V at a University matched the city's row, failed its type, and answered
+  nothing.
+- **`input::trained_as`**: the train branch, `current_upgrade(get_graft(·))` of the player's tree. A unit's
+  `TypeIndex` goes to its tree id through `unit_types[ti − 50].tree` and back by the same field. It also runs for
+  `TRAIN_KEYS`' two unit rows, which answers §41.4's question: a later age's G queues the line's newest. A game
+  with no sim queues the param.
+- **Not on the menu**: `hud::menu` draws a button per `TRAIN_KEYS` row; the typed rows are keys only.
+
+### 58.4 The tests, and their red
+
+- `input::tests::the_original_s_train_keys_are_typed` (no sim): each typed row queues its param at its building
+  and nothing at a Library. A key two buildings bind takes the selection's: H is 132 at a Barracks and 227 at a
+  Stable; V is 52 at a University and 50 at a city.
+- `input::tests::a_train_key_queues_the_nation_s_unit_at_its_newest` (the script's lobby, the sim in the view): at
+  the start, slot 0's Stable A queues 191 (param 187) and slot 1's Airbase B queues 307 (param 304), each its
+  nation's variant; slot 0's Barracks G queues 82. With every type owned, G queues 104, a member of 82's line as
+  the tree's `JUMP` and `upgrade` links walk it.
+- The keys test counts the 28: `keys: 104 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | the typed table not walked | `v at 420`: `left: None`, `right: Some(QueueUp { unit: 52, num: 1 })`; the lobby test panics at its first key |
+| 2 | `trained_as` returns the param | `the nation's variant`: `left: Some(187)`, `right: Some(191)` |
+| 3 | the typed entries dropped from `answered()` | keys: `left: (76, 403)`, `right: (104, 403)`; the lister's pin too |
+| 4 | entry 285's key as J | `entry 285: the client answers 0x4a, the original binds 0x48`; the typed test at H on a Barracks |
+
+### 58.5 Ours, not the original's
+
+- Shift with a train key queues one. The original's arm queues five for 47 with shift held. Its lookup matches the
+  whole key, so a shifted letter reaches another entry or none, and ours reads the typed character (a shifted
+  letter is a capital, which no row binds).
+- The selection's building type is matched by index (§41.4), not through `get_graft`.
+
+### 58.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 28 entries' keys, types, options and params (the keys test), and every
+  name the lister prints.
+- **One reading**: `exec_keymap`'s hand-off through `get_key_type`, the shared queue-up arm, and the train branch.
+  The tree functions `trained_as` calls are the sim's, and the sim's diffs hold them.
+- **Not established**: the research branches and the build branch (58.2). Whether `n` 5 is reached from a key at
+  all. A train key on a selection that holds two buildings of one key's types is ours' first row in enum order,
+  which is the reading of `lookup` and is not driven.
+- **Not played**: no capture presses a train key.
 
 ## 59. A group's voice: the original's `find_leader` (item 5342, `docs/PLAY.md` P28)
 
