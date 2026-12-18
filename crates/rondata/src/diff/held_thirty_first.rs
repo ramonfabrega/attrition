@@ -1429,7 +1429,18 @@ pub(crate) const THIRTY_FIRST_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5315 (`docs/RECGAME.md` §168): `march_to_target` walks to a
+        // target whose type is of the city lineage, built or not. Who 2's
+        // army 0 on 11,512 holds who 5's City site `5/2086` at 1,319 damage
+        // of 1,320 hits; theirs walks group 134 to (41,568, 30,816), ours
+        // ordered the siege at the origin. Every line 11,513 -> 18,539: the
+        // row is whole.
+        moved: Some(super::held_out::Score {
+            states: 18539,
+            agreed: [18539; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2511: row 57
     Some(super::held_out::FirstScore {

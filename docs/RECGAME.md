@@ -15048,12 +15048,69 @@ or `copper_factory_hp` is a guess). Both sides agree on it, so it is no term her
 is this boat. Whether theirs' boat keeps fishing, i.e. whether `Unit::process` runs on it: the guy prints `stopped`
 1 and `cur_anim` 0 on 23,583.
 
-## 168. Reserved for the next item on the parity track
+## 168. Parity held out, thirty-first: row 37 from 11,513, an unfounded City site is walked to (item 5315)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+Scored off run2510 and read off run2519's ranges (11,509 to 11,763). **Score: row 37 is whole**: every
+line moves to 18,539, the original's close, with no first parting and no over. No take, no packet.
+
+**The parting, and the direction.** 11,509 to 11,512 agree. On 11,513 the original holds a march on groups
+record 134 (who 2's army 0, 111 members): `ox`/`oy` (41,568, 30,816), `o_dist` 182, `o_angle`
+296,943,616, `order_num` 3 → 4, `form_num` 1 → 111 and a formation's `off`/`curr` tables. Ours keeps the
+record as it stood. The 124 parted units are that group's: theirs kill each member's attack and walk it to
+its slot. Who 2's leader byte 2540 is `+0x9f4` (`retargets`, at field offset − 8), 1 there and 0 here,
+downstream of the same orders. **Theirs acted** (the record and every member changed), and the point it
+names is army 0's target.
+
+**Ours on the tick.** A probe behind `RON_PROBE_5315` (three commits, reverted whole as `f2a014e6d`), with
+`RON_DEBUG_ARMIES=11508-11514`. Army 2/0 holds `build 5/2086` at (41,568, 30,816), status 18 (`FORMING |
+MARCHING`), and on 11,512 runs `march_to_target` engaged: status 18 → 22 (`| MARCHED`). Its one group took
+the siege arm at the origin (45,299, 22,765), because `target_city_centre` answered no. The target is who
+5's City (`ty` 0, `is_city`) **site**: `city` None, `active` false, `hits` 1,320, damage 1,319.
+
+**The rule.** `Army::march_to_target@006f4d80`'s group loop tests the target object's `+0x8 & 0x20`. That
+is `SubObjectData::flags`' city bit, which `SubObject::init` sets from placement on every type
+`BuildTypeData::is_city` answers (the builds line's `build_flags_byte`; §12.3 reads the same bit at
+`Build::close`). Then it tests `damage >= hits(0) * 9 / 10`, with `hits(0)` the vslot `+0x11c`,
+`BuildData::hits`. When both hold, it orders `Group::action_move_to` straight to the target's point. Ours'
+`MarchToSim::target_city_centre` (`ai/army.rs`) asked whether the building was its founded city's centre.
+It now asks the type's `is_city`, so an unfounded site one hit from falling is walked to.
+
+**The value diff on 11,513**, `print_ranges … run2519/map-7 11513 11513 --rec groups:134`:
+
+| field | ours before | ours after | theirs |
+|---|---|---|---|
+| `ox`, `oy` | 0, 0 | 41,568, 30,816 | 41,568, 30,816 |
+| `o_dist` | 0 | 182 | 182 |
+| `o_angle` | 0 | 296,943,616 | 296,943,616 |
+| `order_num` | 3 | 4 | 4 |
+| `form_num` | 1 | 111 | 111 |
+
+`print_ranges … 11509 11763` now prints `0 ranges differ on states 11509..=11763`.
+
+| row 37 line | agreed before | agreed after |
+|---|---|---|
+| units | 11,513 | 18,539 |
+| builds | 11,518 | 18,539 |
+| walls | 18,539 | 18,539 |
+| ammo | 11,516 | 18,539 |
+| deaths | 11,583 | 18,539 |
+| groups | 11,513 | 18,539 |
+| guys | 11,513 | 18,539 |
+| leaders | 11,517 | 18,539 |
+| cities | 11,660 | 18,539 |
+| items | 12,311 | 18,539 |
+| goods | 11,782 | 18,539 |
+| world | 11,513 | 18,539 |
+
+Ours now closes on 18,538 as the original does, the human defeated (`ENDS` run2510 `(0, 1, -1, 0)`):
+`GAME_END` (124, 126) → (125, 126).
+
+**Killer.** `ai::army::tests::an_unfounded_city_site_nine_tenths_down_is_walked_to`: a City site with no
+city, one hit from falling, is walked to; the same site whole takes the origin. With the predicate answering
+no, it fails (`tests.rs:1090`).
+
+**What is not established.** `do_marching`'s view (`MarchSim::target_city_centre`) answers yes for every
+building, which is wider than the same bit (5315a). This row does not reach it.
 
 ## 169. Reserved for the next item on the parity track
 

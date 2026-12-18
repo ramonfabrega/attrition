@@ -1039,6 +1039,63 @@ fn an_engaged_army_forms_a_cell_behind_its_point() {
     assert_eq!(o, march_origin(p, Angle(-165_478_400)));
 }
 
+/// **An unfounded City site nine tenths down is walked to** (item 5315,
+/// `docs/RECGAME.md` §168): `march_to_target@006f4d80` tests the target
+/// object's `+0x8 & 0x20`, which `SubObject::init` sets from placement on
+/// every type of the city lineage. Row 37's who 2 army 0 on 11,512 holds
+/// who 5's City site `5/2086` (no city yet, not active) at 1,319 damage of
+/// 1,320 hits: theirs walks group 134 to the site's point (41,568,
+/// 30,816), and ours, asking for a founded city's centre, ordered the
+/// siege at the origin a cell behind. At full hits both take the origin.
+#[test]
+fn an_unfounded_city_site_nine_tenths_down_is_walked_to() {
+    let order = |health: i32| {
+        let (mut sim, c) = sim_with_city();
+        let t = soldier_type(&mut sim);
+        let village = sim.add_build_type(crate::cities::build::BuildType {
+            ident: crate::cities::build::Ident::Village,
+            ..crate::cities::build::BuildType::default()
+        });
+        let slot = sim.init_army(1, Some(c));
+        let p = Pos::new(3168, 31584);
+        let site = Pos::new(3168, 30816);
+        let fb = sim.add_building(0, site, 1);
+        sim.buildings[fb].ty = Some(village);
+        sim.buildings[fb].city = None;
+        sim.buildings[fb].active = false;
+        sim.buildings[fb].hits = 1320;
+        sim.buildings[fb].health = health;
+        sim.declare_war(1, 0);
+        {
+            let a = &mut sim.ai.armies[1].list[slot];
+            a.pos = p;
+            a.muster_angle = Angle(-165_478_400);
+            a.target = Some(Obj::Building(fb));
+            a.status = status::MARCHING | status::FORMING;
+        }
+        for k in 0..2 {
+            let u = put(&mut sim, 1, t, Pos::new(p.x + k * 0x40, p.y - 0x200));
+            sim.army_add_unit(1, slot, u);
+            sim.add_attack_order(u, Obj::Building(fb), QueuePos::New, true, true);
+        }
+        assert!(
+            sim.army_is_engaged(1, slot),
+            "the fixture: both are fighting"
+        );
+        sim.march_to_target(1, slot);
+        let g = sim.army_group(1, slot);
+        (sim.gstate(&g).expect("the army's record").o, site, p)
+    };
+    let (o, site, _) = order(1);
+    assert_eq!(o, site, "a site one hit from falling is walked to");
+    let (o, _, p) = order(1320);
+    assert_eq!(
+        o,
+        march_origin(p, Angle(-165_478_400)),
+        "a whole site is not"
+    );
+}
+
 #[test]
 fn engagement_points_the_whole_army_at_the_first_fighter_s_target() {
     let (mut sim, c) = sim_with_city();
