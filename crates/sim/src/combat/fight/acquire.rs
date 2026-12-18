@@ -1222,6 +1222,26 @@ impl Sim {
         // nearest one it saw is inside `0xf00`.
         let mut near: Option<(i32, Obj)> = None;
         let mut unit_candidates = 0;
+        let probe5359 = std::env::var("RON_PROBE_5359").is_ok()
+            && (23828..=23834).contains(&self.frame)
+            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 5 && self.units[i].index == 61);
+        if probe5359 {
+            let Obj::Unit(me) = attacker else { unreachable!() };
+            eprintln!(
+                "P5359 f{} search max_dist {max_dist:#x} flags {flags:#x} cavarch {cavarch} rings {rings} at {:?} heading {:#x} must_reach {must_reach} ai {ai} bt {}",
+                self.frame,
+                (at.x, at.y),
+                self.units[me].movement.heading.0,
+                std::backtrace::Backtrace::force_capture()
+                    .to_string()
+                    .lines()
+                    .filter(|l| l.contains("sim::") && !l.contains("backtrace"))
+                    .take(8)
+                    .map(str::trim)
+                    .collect::<Vec<_>>()
+                    .join(" < ")
+            );
+        }
         'rings: for r in 0..=rings {
             for dx in -r..=r {
                 for dy in -r..=r {
@@ -1425,6 +1445,15 @@ impl Sim {
                         if score == 0 && value != 0 {
                             score = 1;
                         }
+                        if probe5359 {
+                            eprintln!(
+                                "P5359 f{}   cand {:?} at {:?} dist {dist} targeted {targeted} in_range {in_range} value {value} score {score} best {:?}",
+                                self.frame,
+                                self.obj_o_who(o),
+                                { let q = self.pos_of(o); (q.x, q.y) },
+                                best.map(|(b, x)| (b, self.obj_o_who(x)))
+                            );
+                        }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
                         // `compare_target` answered 0 for — is never the
@@ -1449,6 +1478,14 @@ impl Sim {
         // This crate bumped on the *order* instead, which counted a
         // three-figure squad three times and never let the count fall.
         // `docs/COMBAT.md` §33.
+        if probe5359 {
+            eprintln!(
+                "P5359 f{} best {:?} near {:?}",
+                self.frame,
+                best.map(|(b, x)| (b, self.obj_o_who(x))),
+                near.map(|(d, x)| (d, self.obj_o_who(x)))
+            );
+        }
         if let Some((_, o)) = best {
             self.bump_targeted(o, 1);
         }
