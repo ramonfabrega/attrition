@@ -4504,7 +4504,11 @@ lobby.
   before its count array). The guard of `check_player_land` and its
   adoption arm rest on East Meets West's port.
 - Warring States: the overage path, where `scale_land_area` goes float and
-  `MapFairness` groups seats into teams; team games; a walk step off the
+  `MapFairness` groups seats into teams; ~~team games~~ (one team game
+  held: row 19 of the thirty-second, Huge, eight seats on teams 0, 1, 0,
+  1, 2, 3, 2, 3 — every cell's `land` agrees and the mask's seating is
+  the original's, the parting was `build_game`'s slot, `docs/START.md`
+  §2 step 7, item 5360; its stream is not traced); a walk step off the
   grid; and a search whose first candidate is 1 and that accepts nothing,
   which never ends in the original (`Unported::EndlessSearch`).
 - That 0 is the stale word in every game. It is the value on run1122's
