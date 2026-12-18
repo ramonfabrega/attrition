@@ -235,8 +235,13 @@
 /// (run2498), parted on 16311 now, is over in ours on its tick, 17788, as
 /// the original closes it on 17787, a team's victory: `ENDS` (0, 1, -1, 0)
 /// -> (0x50, 0xaf, 1, 5).
+/// Item 5355, the thirty-second (`docs/RECGAME.md` §185): (126, 126) ->
+/// (127, 128). Row 27 (run2530) is over in ours on its tick, 8730, as the
+/// original closes it on 8729, the human defeated (0, 1, -1, 0). Row 19
+/// (run2528), parted on state 0, is over in ours on 19832 against the
+/// original's close on 23759, the human defeated (0, 1, -1, 0).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (126, 126);
+pub(crate) const GAME_END: (usize, usize) = (127, 128);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -378,6 +383,8 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2512, 0, 1, -1, 0),
     (2513, 0, 0xff, -1, 8),
     (2515, 0, 1, -1, 0),
+    (2528, 0, 1, -1, 0),
+    (2530, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]
