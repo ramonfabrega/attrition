@@ -16227,12 +16227,73 @@ no Huge game holds. Which step of ours' map generation or placement comes back e
 Whether an idle start parts where a battery's would: the battery's human orders from round 1, and none of the sweep's
 files carries them. The sweep is not a battery: it is not in `BATTERIES`, and no `games_score_as_pinned` test names it.
 
-## 190. Reserved for the next item on the parity track
+## 190. Row 19 of the thirty-second from state 1: the sea-class-2 strategy arm and setup's gather refind (item 5371)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff** (run2535's ranges, state 1, `print_ranges` on the
+base). Leaders 1, 3, 4, 5 and 7: byte `+0xa6e`, `strategy[3]` (the
+`ushort[64]` at `+0xa68`), 0x01 in ours and 0x09 in the original. Build
+record 2001, seat 0's Woodcutter's Camp (type 418, TypeIndex 0x1a2):
+`gather_max` (`+0x80`) 5 in ours and 0 in the original, its
+`gather_from` 58 tiles on both sides.
+
+**The leaders: the class-2 arm.** `Leader::plan_strategy@006b9620`
+step 15, `:1609`–`:1635`: with `world+0x34` (`sea_map`) 2 and
+`strategy[r] & 6` clear, the region `r` takes 8 when some region `i` of
+1 to 63, not `r`, has a size (`Region +0x14`), carries `Region +0x8 & 8`
+(ours' `REGION_RESOURCE`), and holds no city of the leader's own
+`reg_cities` nor of any live leader's. Warring States is the only style
+whose `SEA_MAP` is 2; ours left the arm as a seam. It is built
+in `Sim::census_strategy` (`empty_resource_region`); the test is
+`sea_class_two_marks_a_thin_region_while_an_empty_resource_region_stands`.
+
+**The camp: the setup's refind** (run2538, a packet at logger frame 2).
+`gather_max` has three writers by raw offset: `Build::init`, its
+`find_gather_tiles` and `Build::update_max_gatherers`, which nothing
+calls. On the packet, `update_max_gatherers` writes 0 for seat 0's camp
+and 5 for seat 1's. `total_gather_access` answers 0 of 58 tiles, because
+every tile's cell is owned by seat 6, which is not an ally. Seat 6 is
+built after seat 0 (order 0, 2, 1, 3, 4, 6, 5, 7, §187), so at seat 0's
+`Build::init` the cells were seat 0's own. The 0 is a second
+`find_gather_tiles` run: `World::compute_all_territory@006b5700` calls
+`compute_reg_territory(r, 1)` on every region of 0 to 63 with a size,
+and that function's tail (`006b0bb0:280`–`:282`) sets `0x20` on each
+(`docs/ECONOMY.md` §17.2). So every game leaves setup with every region
+flagged, and on its first tick the daemon's cycle turns `0x20` into
+`0x10` and every gather building walks again. Ours' setup pass
+(`Sim::settle_borders`) set no flag. It now does before play. The test is
+`setup_s_territory_pass_flags_every_region_for_a_gather_refind`.
+**The walk is by slot, the region's number**: the loop's bound is
+`0x2200`, 64 records of `0x88`, so the water regions, numbered from
+`0x40`, are never walked and keep 0. The first landing walked this
+crate's indices 0 to 63, and the harness lobby's loader indexes its sea
+regions (65 to 70) ahead of the land: its start walk
+(`the_harness_lobby_s_start_is_the_installed_one_wide`) parted on those
+six, ours `0x20` against 0, and the merge was reverted. The flag now
+takes `region_number(r) < 0x40` and a size, and the start walk is back
+to its one parted region (region 1, ours `0x24` against `0xa4`, the
+`0x80` below). The test is
+`setup_s_territory_pass_leaves_the_water_regions_unflagged`; the index
+walk put back (`r < 0x40`) is red on the start walk at seven. In the
+other games the refind writes the value `Build::init` wrote, which is why
+no row parted on it before.
+
+**What it moved** (run2528, 23,760 states): **row 19 whole**, 23,760 of
+23,760 on every line, from state 1 on builds and leaders. `print_ranges`
+over run2535 reads 0 ranges on states 1 to 254. The game is over in ours on
+its tick, 23,760, as the original closes it on 23,759 (it was 19,832):
+`GAME_END` (127, 128) → (128, 128). `THIRTY_SECOND_SCORES`
+row 19's `moved`, re-pinned with `repin_held.py --row 19 --write`.
+Mutations (`tools/mutate.py`, both held, exit 101): the setup's flags
+off (`if false`) puts the first parting back on state 1, builds; the
+class-2 arm off (`sea_map == 99`) leaves every line whole but leaders.
+
+**What is not established.** The refind's other effects at tick 0 are
+checked only where a held game reaches them: a list that grows on the
+refind draws `4 × length` and would part the stream, and none did here.
+`0x80`, which the same tail raises, is not carried (`Borders::
+add_border_region`). In play, `settle_borders` is a test's wholesale
+pass and flags nothing; the original's in-play callers of
+`compute_all_territory` are not read.
 
 ## 191. Reserved for the next item on the parity track
 
