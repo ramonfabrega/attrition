@@ -766,7 +766,7 @@ fn a_push_onto_a_record_army_init_took_over_keeps_its_army() {
     let (f, members) = sim.group_slot_image(id);
     assert_eq!(
         members.iter().map(|m| m.0).collect::<Vec<_>>(),
-        vec![sim.units[ship].index as i16],
+        vec![sim.units[ship].index],
         "the push's member"
     );
     assert_eq!(f[1], slot as i64, "and the record still names the army");
