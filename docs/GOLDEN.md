@@ -13287,8 +13287,9 @@ number, from the same cause as before: the correct scout positions uncover a dra
 **Hypothesis for 1021 (unchecked).** The Scout still sits in slot 64, which the original's army 0 counts (list `+0xc`), so army 0's tick (frame ≡ 252 mod 256) commands it
 ATTACK_TO; ours seats the push in a `Pushed` entry and army 0's group stays empty. Parked row 9 (24th pass) warns that unifying the *equal* arm parted chapter 41 at 732.
 
-**What the diff backs.** `chapter_ninety_four_s_window_is_widened_whole` (`WANT_CH94`) and `chapter_sixty_two_s_word_frame_is_widened_whole`. **Not established**: the reset of
-`+0x8` by the recount; the 1021 order.
+**What the diff backs.** `chapter_ninety_four_s_window_is_widened_whole` (`WANT_CH94`) and `chapter_sixty_two_s_word_frame_is_widened_whole`. **Not established**: ~~the reset of
+`+0x8` by the recount~~ — the rule now reads the record's `+0x8` itself (`Sim::pool_record_army`), and this chapter and chapter 62 stay whole
+on it (item 5339, `docs/RECGAME.md` §181); the 1021 order.
 
 ## 120. Chapter ninety-four closes: a push onto an emptied army slot is the army's list (run914)
 

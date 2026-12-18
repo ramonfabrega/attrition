@@ -24,7 +24,7 @@
 //! keys or'd (item 5309: a cycle's ctrl twin is `0x20000` on the plain
 //! entry's key).
 
-use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
+use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_TRAINS};
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
     OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
@@ -40,7 +40,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (76, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (104, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -53,6 +53,16 @@ pub const DEFAULT_ENTRIES: [usize; 7] = [147, 176, 193, 277, 278, 279, 280];
 /// `_LIBRARY_MILITARY` (W, The Art of War) and `_ARMORY_LIGHT` (G, the
 /// Barracks' Slingers).
 pub const TRAIN_ENTRIES: [usize; 3] = [273, 184, 283];
+
+/// The entries [`TYPED_TRAINS`] answers, in its order (item 5341,
+/// `docs/CLIENT_INPUT.md` §58): the rest of `OPTION_TRAIN`'s.
+pub const TYPED_TRAIN_ENTRIES: [usize; 28] = [
+    282, 285, 287, 289, 291, 292, 294, 296, 298, 300, 302, 304, 305, 307, 309, 311, 313, 315, 317,
+    318, 320, 322, 331, 333, 343, 344, 351, 352,
+];
+
+/// `OPTION_TRAIN`, the option every [`TYPED_TRAIN_ENTRIES`] entry runs.
+pub const OPTION_TRAIN: i16 = 47;
 
 /// The building cycles' entries the window answers (item 5309,
 /// `docs/CLIENT_INPUT.md` §43), in [`CYCLE_KEYS`]' order: `(plain, ctrl,
@@ -76,6 +86,18 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
 
 /// The ctrl bit of a key in the map.
 pub const CTRL: i32 = 0x2_0000;
+
+/// **The unanswered entries, by the option each reaches** (item 5341,
+/// `docs/CLIENT_INPUT.md` §58): the bound entries the client does not
+/// answer, counted by their `keymap_options` option, the five largest
+/// groups `(option, entries)` in [`unanswered_by_option`]'s order, and
+/// every unanswered entry. Option −1 is no option: `Console::exec_keymap`
+/// answers those entries by their own number (the `SYSTEM_*` debug keys
+/// among them) and hands every other to `Options::exec` through
+/// `LeaderData::get_key_type`. Options 47, 48 and 50 share one arm of
+/// `Options::exec@007188c0`, `GroupOut::issue_queue_up`.
+pub const UNANSWERED: ([(i16, usize); 5], usize) =
+    ([(-1, 114), (48, 40), (0, 15), (4, 13), (1, 11)], 299);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -199,6 +221,92 @@ pub fn default_tables(install: &std::path::Path) -> Result<Tables, String> {
     Ok((map, options))
 }
 
+/// **The unanswered bound entries, grouped by option**: each bound entry
+/// (`pressable`) that `answered` does not name with the map's key, under
+/// its `keymap_options` option; the groups largest first, a tie by the
+/// lower option, each group's entries in enum order.
+pub fn unanswered_by_option(
+    map: &[(i32, i32)],
+    options: &[(i16, i16)],
+    answered: &[(usize, i32)],
+) -> Vec<(i16, Vec<usize>)> {
+    let mut groups: std::collections::BTreeMap<i16, Vec<usize>> = Default::default();
+    for (e, &(k, _)) in map.iter().enumerate() {
+        if pressable(k) && !answered.contains(&(e, k)) {
+            groups.entry(options[e].0).or_default().push(e);
+        }
+    }
+    let mut out: Vec<_> = groups.into_iter().collect();
+    out.sort_by_key(|(o, es)| (std::cmp::Reverse(es.len()), *o));
+    out
+}
+
+/// **Each entry's name**, `KeyMap::keymap_strings`: the wide string its
+/// dynamic initializer stores into the entry's `String` (`mov [abs],
+/// imm32`, `C7 05`, into `keymap_strings + entry · sizeof(String)`, the
+/// string's data at its offset 0), read from the install's executable,
+/// with `sizeof(String)` from its PDB. An entry whose store is not of
+/// that shape is `None`.
+pub fn entry_names(install: &std::path::Path) -> Result<Vec<Option<String>>, String> {
+    let map_path = install.join("sbl/rise_z.map");
+    let bytes = std::fs::read(&map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
+    let map = String::from_utf8_lossy(&bytes);
+    let at = |s: &str| map_address(&map, s).ok_or_else(|| format!("{s} not in the map"));
+    let strings = at("?keymap_strings@KeyMap@@2PAVString@@A")?;
+    let init = at("??__E?keymap_strings@KeyMap@@2PAVString@@A@@YAXXZ")?;
+    // The initializer ends where the next function of the map begins.
+    let end = map
+        .lines()
+        .filter_map(|l| {
+            let w: Vec<&str> = l.split_whitespace().collect();
+            (w.get(3) == Some(&"f"))
+                .then(|| u32::from_str_radix(w.get(2)?, 16).ok())
+                .flatten()
+        })
+        .filter(|&va| va > init)
+        .min()
+        .ok_or("no function after the initializer")?;
+    let pdb = install.join("sbl/rise.pdb");
+    let size = rondata::pdb::Types::open(&pdb)
+        .and_then(|t| t.size_of("String"))
+        .ok_or("String: not in rise.pdb")? as u32;
+    let exe = install.join("riseofnations.exe");
+    let pe = rondata::pe::Pe::open(&exe.to_string_lossy()).ok_or("riseofnations.exe: not a PE")?;
+    let code = pe
+        .bytes_at(init, (end - init) as usize)
+        .ok_or("the initializer: out of the image")?;
+    let mut names = vec![None; ENTRIES];
+    for i in 0..code.len().saturating_sub(10) {
+        if code[i..i + 2] != [0xc7, 0x05] {
+            continue;
+        }
+        let word = |j: usize| u32::from_le_bytes([code[j], code[j + 1], code[j + 2], code[j + 3]]);
+        let (to, data) = (word(i + 2), word(i + 6));
+        let Some(d) = to.checked_sub(strings) else {
+            continue;
+        };
+        let e = (d / size) as usize;
+        if d % size != 0 || e >= ENTRIES || names[e].is_some() {
+            continue;
+        }
+        let Some(wide) = pe.bytes_at(data, 256) else {
+            continue;
+        };
+        let units: Vec<u16> = wide
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|c| u16::from_le_bytes(*c))
+            .take_while(|&u| u != 0)
+            .collect();
+        let name = String::from_utf16_lossy(&units);
+        if !name.is_empty() && name.bytes().all(|b| b.is_ascii_graphic()) {
+            names[e] = Some(name);
+        }
+    }
+    Ok(names)
+}
+
 /// Whether a resolved key is one a person can press: positive, with a
 /// virtual key in its low word. A bare modifier bit is a dependent of an
 /// unbound entry, and the original's lookup matches it on no press.
@@ -228,6 +336,12 @@ pub fn answered() -> Vec<(usize, i32)> {
                 .iter()
                 .zip(TRAIN_KEYS)
                 .map(|(&e, &(key, _))| (e, virtual_key(key, false))),
+        )
+        .chain(
+            TYPED_TRAIN_ENTRIES
+                .iter()
+                .zip(TYPED_TRAINS)
+                .map(|(&e, (key, _, _))| (e, virtual_key(key, false))),
         )
         .chain(WINDOW_ENTRIES)
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
@@ -291,6 +405,16 @@ mod tests {
         }
         for (&entry, &ty) in TRAIN_ENTRIES.iter().zip(&TRAIN_KEY_TYPES) {
             assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+        }
+        // A typed train's entry (item 5341): its building type, and the
+        // option and param the window queues through `get_key_type`.
+        for (&entry, (_, ty, unit)) in TYPED_TRAIN_ENTRIES.iter().zip(TYPED_TRAINS) {
+            assert_eq!(map[entry].1, ty, "entry {entry}'s building type");
+            assert_eq!(
+                options[entry],
+                (OPTION_TRAIN, unit as i16),
+                "entry {entry}'s option and unit"
+            );
         }
         // A cycle's entry is for any selection, and its option and type
         // are the ones the window runs on its key.
@@ -370,6 +494,68 @@ mod tests {
         assert_eq!(count(&map, &answered()), ORIGINAL_KEYS);
     }
 
+    /// **The unanswered entries, by the option each reaches** (item 5341,
+    /// P21): every bound entry the client does not answer, read from the
+    /// install, grouped by its `keymap_options` option and named by the
+    /// install's own `OptionIndex` and `keymap_strings`. The print is the
+    /// table; the five largest groups and the total are the pin.
+    #[test]
+    fn the_unanswered_entries_by_the_option_each_reaches() {
+        let (map, options) = match default_tables(&install()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let names = entry_names(&install()).expect("keymap_strings reads");
+        let option_names: std::collections::HashMap<i64, String> =
+            rondata::pdb::Types::open(&install().join("sbl/rise.pdb"))
+                .and_then(|t| t.enumerators("OptionIndex"))
+                .expect("OptionIndex reads")
+                .into_iter()
+                .rev()
+                .map(|(n, v)| (v, n))
+                .collect();
+        // The names read are the entries': the ones the client answers
+        // by name in its own tables.
+        assert_eq!(names[252].as_deref(), Some("OPTION_CYCLE_MILITARY"));
+        assert_eq!(names[273].as_deref(), Some("OPTION_VILLAGE_PEASANT"));
+        let groups = unanswered_by_option(&map, &options, &answered());
+        let total: usize = groups.iter().map(|g| g.1.len()).sum();
+        println!(
+            "unanswered: {total} of {} bound entries",
+            count(&map, &answered()).1
+        );
+        for (option, entries) in &groups {
+            let named = option_names
+                .get(&i64::from(*option))
+                .map_or("no option", String::as_str);
+            let list: Vec<String> = entries
+                .iter()
+                .map(|&e| {
+                    let n = names[e].as_deref().unwrap_or("?");
+                    format!("{e} {n} {:#x}", map[e].0)
+                })
+                .collect();
+            println!(
+                "{option:>5} {named:<34} {:>3}: {}",
+                entries.len(),
+                list.join(", ")
+            );
+        }
+        assert_eq!(
+            total + count(&map, &answered()).0,
+            count(&map, &answered()).1
+        );
+        assert!(
+            groups.iter().all(|g| g.0 != OPTION_TRAIN),
+            "every OPTION_TRAIN entry is answered"
+        );
+        let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
+        assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));
+    }
+
     /// The pieces the lister rests on, with no install: a map line's
     /// address, a key's virtual key, and a count that refuses a wrong key
     /// and an unbound entry.
@@ -396,5 +582,21 @@ mod tests {
         resolve_dependents(&mut bare, &[0, 1, 1, 0]);
         assert_eq!(bare.map(|t| t.0), [0, CTRL, SHIFT, 0x51]);
         assert_eq!(count(&bare, &[(1, CTRL), (3, 0x51)]), (1, 1));
+        // The unanswered, by option: an answered entry and an unbound one
+        // are in no group; a wrong key answers nothing; the larger group
+        // first, a tie by the lower option.
+        let table = [
+            (0x41, -1),
+            (0x42, -1),
+            (0, -1),
+            (0x43, -1),
+            (0x44, -1),
+            (0x45, -1),
+        ];
+        let options = [(47, 50), (48, 1), (47, 2), (-1, -1), (47, 3), (-1, -1)];
+        assert_eq!(
+            unanswered_by_option(&table, &options, &[(0, 0x41), (1, 0x99)]),
+            vec![(-1, vec![3, 5]), (47, vec![4]), (48, vec![1])]
+        );
     }
 }
