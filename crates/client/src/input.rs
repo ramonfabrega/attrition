@@ -234,6 +234,55 @@ pub const PAGE_OPENERS: [(char, bool, bool, i32); 4] = [
     ('b', false, true, OPTION_BUILD_WONDER),
 ];
 
+/// **`OPTION_STANCE`**, `Options::exec@007188c0`'s case `0x11`:
+/// `Options::do_stance@00721480(object)` (item 5354, §65).
+pub const OPTION_STANCE: i32 = 0x11;
+
+/// **The stance keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the
+/// mode-0 entries 177 to 182 for units (`default_types` −3), each `(key,
+/// option)` on shift, `OPTION_STANCE` with the combat stance as its param.
+/// `LeaderData::get_key_type@006d6ac0` hands a param of 0 to 5 back as it
+/// is (a goods type, which no arm of it claims), so the param is
+/// `do_stance`'s option: aggressive, raid, raze, defensive, stand ground
+/// and hold fire, in the enum's order.
+pub const STANCE_KEYS: [(char, i32); 6] =
+    [('a', 0), ('r', 3), ('z', 4), ('e', 1), ('g', 2), ('h', 5)];
+
+/// **`OPTION_FORM`**, `Options::exec@007188c0`'s case `0x13`:
+/// `Options::do_formation@007215b0(object)` (item 5354, §65).
+pub const OPTION_FORM: i32 = 0x13;
+
+/// **The form keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the mode-0
+/// entries 170 to 175 for units (−3), each `(key, shift, form)` on alt,
+/// `OPTION_FORM` with the formation as its param (`get_key_type` hands
+/// −1 and 0 to 4 back as they are): `KEYMAP_OPTION_FORM` (the cycle, −1),
+/// `_FORM_LINE`, `_REFUSED`, `_ENVELOP`, `_E_RIGHT` and `_E_LEFT`.
+pub const FORM_KEYS: [(char, bool, i32); 6] = [
+    ('f', false, -1),
+    ('n', false, 0),
+    ('v', false, 1),
+    ('w', false, 2),
+    ('r', true, 3),
+    ('l', true, 4),
+];
+
+/// **The form row on a key**: the [`FORM_KEYS`] row whose key and shift
+/// these are (a capital is shift), its formation.
+pub fn form_row(k: char, shift: bool) -> Option<i32> {
+    let shift = shift || k.is_ascii_uppercase();
+    let k = k.to_ascii_lowercase();
+    FORM_KEYS
+        .iter()
+        .find(|r| r.0 == k && r.1 == shift)
+        .map(|r| r.2)
+}
+
+/// **The Aircraft Carrier** (`TypeIndex` 351): `default_types` of entry
+/// 164 (option 42), which `KeyMap::lookup@007d4780` reaches before alt F's
+/// form cycle (170) for a selection that counts one (`GroupData::count
+/// (COUNT_TYPE, get_graft(351))`).
+pub const CARRIER: i32 = 351;
+
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
 /// [`TYPED_TRAINS`] and [`TYPED_RESEARCHES`] merged by entry, as
@@ -579,6 +628,7 @@ pub const MINTS: &[&str] = &[
     "buildmask",
     "come_out",
     "stance",
+    "form",
     "cheat_ai_toggle",
     "disband",
     "unitmask",
@@ -810,6 +860,20 @@ pub enum Event {
     /// `group` and `stance(-1)` (`GroupOut::issue_stance@0070b100`
     /// inlined). The HUD's alone.
     Stance,
+    /// A stance key (item 5354, `docs/CLIENT_INPUT.md` §65): the same case
+    /// `0x11` with the key's param as the object, `do_stance(option)`,
+    /// which issues a non-negative option only to a selection whose
+    /// `GroupData::get_stance_type@0070d370` is `STANCE_COMBAT`.
+    StanceTo(i32),
+    /// A form key (item 5354, `docs/CLIENT_INPUT.md` §65):
+    /// `Options::exec@007188c0` case `0x13`, `Options::do_formation
+    /// @007215b0(form)`. A unit selection (the group's `buildings` byte,
+    /// `+0x49`, clear: `cmpb $0x0, 0x49(%ecx)` at `00721623`) that
+    /// `can_activate` writes its `group` and `form(form, 0, queue)`
+    /// (`GroupOut::issue_form@0070b090`, command 3), the queue read off the
+    /// keys held at the press: shift `QUEUE_LAST`, else alt `QUEUE_FIRST`,
+    /// else `QUEUE_NEW`.
+    Form(i32),
     /// A press on the selection's disband button (item 4287,
     /// `docs/CLIENT_INPUT.md` §29): `Options::exec@007188c0` case `0xf`,
     /// `Options::do_disband@0071df20(0)`, which writes the selection's
@@ -3978,6 +4042,60 @@ impl Input {
         })
     }
 
+    /// **The stance entry a key reaches** (item 5354, §65): on a unit
+    /// selection holding one of the slot's own, the [`STANCE_KEYS`] row on
+    /// the shifted key (shift, or a capital typed), with no ctrl or alt;
+    /// its option. No entry of either mode comes before one on its key.
+    pub fn stance_key(&self, k: char) -> Option<i32> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if ctrl || alt || self.building || !self.selection.iter().any(|id| id.who == self.player) {
+            return None;
+        }
+        if !(shift || k.is_ascii_uppercase()) {
+            return None;
+        }
+        let k = k.to_ascii_lowercase();
+        STANCE_KEYS.iter().find(|r| r.0 == k).map(|r| r.1)
+    }
+
+    /// **The form entry a key reaches** (item 5354, §65): on a unit
+    /// selection holding one of the slot's own, with alt and no ctrl, the
+    /// [`FORM_KEYS`] row on the key and shift (held, or a capital typed);
+    /// its formation. Only entry 164 comes before one on its key: alt F
+    /// on a selection holding a [`CARRIER`] is that entry's, which the
+    /// client does not build, and answers nothing.
+    pub fn form_key(&self, k: char, scene: &Scene) -> Option<i32> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if !alt || ctrl || self.building || !self.selection.iter().any(|id| id.who == self.player) {
+            return None;
+        }
+        let form = form_row(k, shift)?;
+        let carrier = scene
+            .units
+            .iter()
+            .any(|u| u.type_index == CARRIER && self.selection.contains(&u.id));
+        (form != -1 || !carrier).then_some(form)
+    }
+
+    /// **`GroupData::get_stance_type@0070d370` of the selection**, with the
+    /// walk: the slot's own selected units as the sim holds them (the
+    /// newest unit given each object number), as
+    /// [`sim::Sim::group_stance_type`] answers for a group.
+    fn stance_type(&self, sim: &sim::Sim) -> sim::groups::group::StanceType {
+        let mut group = sim::groups::group::Group::stack(self.player);
+        group.list = self
+            .selection
+            .iter()
+            .filter(|id| id.who == self.player)
+            .filter_map(|id| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.owner == self.player && u.index == id.o)
+            })
+            .collect();
+        sim.group_stance_type(&group)
+    }
+
     /// **The build page's entry a key reaches** (item 5351, §63), `(option,
     /// param)`: with a page open on a unit selection, the first
     /// [`PAGE_KEYS`] row on the whole key (shift as typed, no ctrl or alt).
@@ -4209,6 +4327,40 @@ impl Input {
                 let cmd = Command::Stance {
                     stance: STANCE_CYCLE,
                 };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::Form(form) => {
+                // `do_formation(form)`: a unit selection that
+                // `can_activate`; the rotation 0.
+                if self.selection.is_empty() || self.line.is_some() || self.building {
+                    return None;
+                }
+                let queued = if self.mods.shift {
+                    QUEUE_LAST
+                } else if self.mods.alt {
+                    QUEUE_FIRST
+                } else {
+                    QUEUE_NEW
+                };
+                let cmd = Command::Form {
+                    form,
+                    rotate: 0,
+                    queued,
+                };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::StanceTo(stance) => {
+                // `do_stance(option)`: as the cycle, and a non-negative
+                // option only where the selection's stance type is the
+                // combat one. With no walk the test is not asked.
+                if self.selection.is_empty() || self.line.is_some() {
+                    return None;
+                }
+                let combat = sim::groups::group::StanceType::Combat;
+                if stance >= 0 && view.sim.is_some_and(|sim| self.stance_type(sim) != combat) {
+                    return None;
+                }
+                let cmd = Command::Stance { stance };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
             Event::Disband => {
@@ -4640,6 +4792,17 @@ impl Input {
                 // of ours they share.
                 if let Some(ev) = self.keymapped(k, view.scene) {
                     return self.event(frame, ev, view);
+                }
+                // The form keys (item 5354, §65): entries 170 to 175, the
+                // first on their keys.
+                if let Some(form) = self.form_key(k, view.scene) {
+                    return self.event(frame, Event::Form(form), view);
+                }
+                // The stance keys (item 5354, §65): entries 177 to 182,
+                // after the defaults' shift T (176) and before every other
+                // entry on their keys.
+                if let Some(stance) = self.stance_key(k) {
+                    return self.event(frame, Event::StanceTo(stance), view);
                 }
                 if self.building {
                     // `KeyMap::lookup`'s walk: the first entry on the whole
@@ -8817,6 +8980,224 @@ pub(crate) mod tests {
         assert_eq!(press(None, 'k', false, false), (None, None), "K shut");
         // Ctrl or alt reach no page key: the whole key is matched.
         assert_eq!(press(Some(0), 'k', false, true), (None, Some(0)), "ctrl K");
+    }
+
+    /// **The stance keys set the stance** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), with no sim: on a selection of slot
+    /// 0's units, each [`STANCE_KEYS`] row on shift mints the selection's
+    /// `group` and `stance(option)`, the page open or shut (no mode-1 entry
+    /// is on the key). A building selection, ctrl, alt or the key without
+    /// shift mints nothing.
+    #[test]
+    fn the_original_s_stance_keys_set_the_stance() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let v = view(&c, &scene, &terrain);
+        let press = |building: bool, page: Option<i32>, k: char, mods: Mods| {
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who: 0, o: 7 }];
+            input.building = building;
+            input.page = page;
+            input.mods = mods;
+            input
+                .event(6718, Event::Key(k), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        let shift = Mods {
+            shift: true,
+            ..Mods::default()
+        };
+        let stance = |s: i32| Some(Some(Command::Stance { stance: s }));
+        // Red first: shift A on a unit, the aggressive stance.
+        assert_eq!(
+            press(false, None, 'A', shift),
+            stance(0),
+            "shift A, aggressive"
+        );
+        for (k, option) in STANCE_KEYS {
+            let up = k.to_ascii_uppercase();
+            assert_eq!(press(false, None, up, shift), stance(option), "{up}");
+            assert_eq!(
+                press(false, None, up, Mods::default()),
+                stance(option),
+                "{up} typed as a capital"
+            );
+            assert_eq!(
+                press(false, Some(1), up, shift),
+                stance(option),
+                "{up}, the page open"
+            );
+            assert_eq!(press(true, None, up, shift), None, "{up} on a building");
+            for m in [
+                Mods {
+                    ctrl: true,
+                    ..shift
+                },
+                Mods { alt: true, ..shift },
+            ] {
+                assert_ne!(press(false, None, up, m), stance(option), "{up} with {m:?}");
+            }
+        }
+        // Without shift the letter is another entry's, never a stance.
+        assert_ne!(press(false, None, 'r', Mods::default()), stance(3));
+    }
+
+    /// **The form keys set the formation** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), with no sim: on a selection of slot
+    /// 0's units, each [`FORM_KEYS`] row on alt mints the selection's
+    /// `group` and `form(form, 0, queue)`, the queue `do_formation`'s off
+    /// the keys held: alt alone `QUEUE_FIRST`, with shift `QUEUE_LAST`. A
+    /// building selection, ctrl, or the key without alt mints no form.
+    #[test]
+    fn the_original_s_form_keys_set_the_formation() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let v = view(&c, &scene, &terrain);
+        let press = |building: bool, k: char, mods: Mods| {
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who: 0, o: 7 }];
+            input.building = building;
+            input.mods = mods;
+            input
+                .event(6718, Event::Key(k), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        let form = |form: i32, queued: i32| {
+            Some(Some(Command::Form {
+                form,
+                rotate: 0,
+                queued,
+            }))
+        };
+        let alt = Mods {
+            alt: true,
+            ..Mods::default()
+        };
+        // Alt F, the formation's cycle, first on its key.
+        assert_eq!(press(false, 'f', alt), form(-1, QUEUE_FIRST), "alt F");
+        for (k, shift, f) in FORM_KEYS {
+            let mods = Mods { shift, ..alt };
+            let queued = if shift { QUEUE_LAST } else { QUEUE_FIRST };
+            assert_eq!(press(false, k, mods), form(f, queued), "alt {k} {shift}");
+            assert_eq!(press(true, k, mods), None, "{k} on a building");
+            let forms = |m: Mods| matches!(press(false, k, m), Some(Some(Command::Form { .. })));
+            assert!(!forms(Mods { ctrl: true, ..mods }), "ctrl {k}");
+            assert!(!forms(Mods { alt: false, ..mods }), "{k} without alt");
+            assert!(
+                !forms(Mods {
+                    shift: !shift,
+                    ..mods
+                }),
+                "{k} with shift {}",
+                !shift
+            );
+        }
+        // A selection holding the Aircraft Carrier: alt F is entry 164's
+        // (option 42, not built), and answers nothing; alt N still forms.
+        let fleet = Scene {
+            units: vec![unit(0, 7, CARRIER, 0, 0, 0)],
+            ..Scene::default()
+        };
+        let v = view(&c, &fleet, &terrain);
+        let mut input = Input::new(0);
+        input.selection = vec![ObjId { who: 0, o: 7 }];
+        input.mods = alt;
+        assert_eq!(
+            input.event(6718, Event::Key('f'), &v),
+            None,
+            "alt F, a carrier"
+        );
+        assert_eq!(
+            input
+                .event(6718, Event::Key('n'), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned()),
+            form(0, QUEUE_FIRST),
+            "alt N, a carrier"
+        );
+    }
+
+    /// **A stance key asks `do_stance`'s combat test** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), on the script's lobby with the game's
+    /// sim: `Options::do_stance@00721480` issues a non-negative option only
+    /// where `GroupData::get_stance_type@0070d370` answers
+    /// `STANCE_COMBAT`. Slot 0's soldier takes shift R; its citizen, a
+    /// worker, takes nothing; the stance button's cycle (−1) passes both.
+    #[test]
+    fn a_stance_key_asks_do_stance_s_combat_test() {
+        let Ok(mut runner) = lobby() else {
+            println!("skipping: no lobby");
+            return;
+        };
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let of_type = |sim: &sim::Sim, ty: sim::groups::group::StanceType| {
+            let u = (0..sim.units.len()).find(|&u| {
+                let mut g = sim::groups::group::Group::stack(0);
+                g.list = vec![u];
+                sim.units[u].alive() && sim.units[u].owner == 0 && sim.group_stance_type(&g) == ty
+            })?;
+            Some(ObjId {
+                who: 0,
+                o: sim.units[u].index,
+            })
+        };
+        let press = |sim: &sim::Sim, sel: ObjId, ev: Event| {
+            let mut v = view(&c, &scene, &terrain);
+            v.sim = Some(sim);
+            let mut input = Input::new(0);
+            input.selection = vec![sel];
+            input.mods.shift = matches!(ev, Event::Key(_));
+            input
+                .event(6718, ev, &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        use sim::groups::group::StanceType;
+        let sim = runner.sim();
+        let citizen = of_type(sim, StanceType::Worker).expect("slot 0 has a citizen");
+        let soldier = of_type(sim, StanceType::Combat);
+        let soldier = match soldier {
+            Some(s) => s,
+            None => {
+                // The lobby starts with no soldier: make the citizen's
+                // neighbour one, a type whose stance is the combat one.
+                let sim = runner.sim_mut_for_a_test();
+                let ty = (0..sim.tables.unit_types.len())
+                    .find(|&t| {
+                        sim.tables.unit_types[t]
+                            .cols
+                            .is(sim::ai::ai_load::role::ROLE_MILITARY)
+                            && !sim.tables.unit_types[t].combat.packs
+                    })
+                    .expect("a military type");
+                let u = sim
+                    .units
+                    .iter()
+                    .position(|u| u.alive() && u.owner == 0 && u.index != citizen.o)
+                    .expect("slot 0 has a second unit");
+                sim.units[u].ty = Some(ty);
+                ObjId {
+                    who: 0,
+                    o: sim.units[u].index,
+                }
+            }
+        };
+        let sim = runner.sim();
+        assert_eq!(
+            press(sim, soldier, Event::Key('R')),
+            Some(Some(Command::Stance { stance: 3 })),
+            "the soldier raids"
+        );
+        assert_eq!(press(sim, citizen, Event::Key('R')), None, "a worker");
+        assert_eq!(
+            press(sim, citizen, Event::Stance),
+            Some(Some(Command::Stance {
+                stance: STANCE_CYCLE
+            })),
+            "the cycle passes a worker"
+        );
     }
 
     /// **A build key places `get_key_type`'s answer** (item 5351,

@@ -7036,9 +7036,92 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 65. Reserved for the next item on the client track
+## 65. The stance and form keys: `do_stance` and `do_formation` with an object (item 5354, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The six stance keys and the six form keys, built and wired through the window's key path. **P21 moves 173 → 185 of
+403** (`ORIGINAL_KEYS` re-pinned); the lister's five largest groups are now −1 114, spell 13, buy 4, sell 4, help 4,
+with 218 in all (`UNANSWERED`). **`crates/sim` is not touched**: its `group_action_stance` already took an explicit
+option (`docs/GROUPS.md` §8), and `group_action_form` a formation.
+
+### 65.1 The entries, read off the executable
+
+All twelve are mode 0 (`STANDARD_OPTIONS`) and `default_types` −3, units: `KeyMap::lookup@007d4780` passes them for
+a group whose `buildings` byte (`+0x49`) is clear.
+
+- **Stance, 177 to 182, option 17 (`0x11`)**: shift A, E, G, R, Z and H, params 0 to 5: aggressive, defensive,
+  stand ground, raid, raze and hold fire (`CombatStanceIndex`'s order). No other entry of any mode is on these keys
+  before them, and no mode-1 entry is on them at all, so the page open or shut changes nothing. The mode-0
+  `OPTION_TRAIN` arm matches a key with its shift bit masked (`0x2f`, `& 0xfffeffff`). Its entries on A, E, G and H
+  come later (283 and on), and each has a building's kind.
+- **Form, 170 to 175, option 19 (`0x13`)**: alt F the cycle (−1), alt N line (0), alt V refused (1), alt W envelop
+  (2), alt shift R envelop right (3) and alt shift L envelop left (4). **One entry comes before**: 164, alt F, kind
+  351 (the Aircraft Carrier), option 42. A selection that counts one (`count(COUNT_TYPE, get_graft(351))`) reaches
+  164 and never the form cycle.
+- **`LeaderData::get_key_type@006d6ac0`** hands each param back unchanged. −1 is its first test. Params 0 to 5 are
+  goods types (`FOOD` to `OIL`), and `TypeData`'s vslots `+0x14`, `+0xc` and `+0x28` claim none of them as a
+  building, a unit or a technology. So the object `Options::exec@007188c0` receives is the param.
+
+### 65.2 The arms, read
+
+- **Case `0x11`, `Options::do_stance@00721480(object)`**: `can_activate(1, −1)`. Then, for a non-negative option,
+  `GroupData::get_stance_type@0070d370` must be `STANCE_COMBAT`: the leader's type, or the first member's that is
+  neither none nor caster. If so it writes the `group` and `stance(option)`, command 2, 5 bytes. The button's −1
+  (§27) passes the test.
+- **Case `0x13`, `Options::do_formation@007215b0(object)`**: the queue is read off the keys held at the press
+  (`GetKeyState`): shift gives `QUEUE_LAST`, else alt `QUEUE_FIRST`, else `QUEUE_NEW`. The group must
+  `can_activate` and its `buildings` byte must be clear: `cmpb $0x0, 0x49(%ecx)` at `00721623`, read in the listing
+  because the decompile prints `&_padding_ + 1`. It writes the `group` and `form(form, 0, queue)`
+  (`GroupOut::issue_form@0070b090`, command 3, 13 bytes). A form key holds alt, so it queues first, or last with
+  shift.
+
+### 65.3 What is built
+
+- **`input::STANCE_KEYS`**, `(key, option)`, and **`input::FORM_KEYS`**, `(key, shift, form)`, in enum order. Their
+  entries are `play::keys::STANCE_KEY_ENTRIES` and `FORM_KEY_ENTRIES`, and `answered()` counts them. The keys test
+  checks each against the install (key, kind, mode, option and param) and walks every other entry on its key.
+- **`Input::stance_key`**: on a unit selection holding one of the slot's own, the shifted key (or a capital typed),
+  with no ctrl or alt. It is asked after the defaults (176, shift T) and before every later entry. It fires
+  **`Event::StanceTo(option)`**, which mints `group` and `stance(option)`. With the walk, it mints nothing unless
+  `Sim::group_stance_type` over the selection is `Combat`.
+- **`Input::form_key`**: on a unit selection with alt and no ctrl, the row on the key and shift
+  (**`input::form_row`**). Alt F gives way to a selection holding a `CARRIER` (`type_index` 351). It fires
+  **`Event::Form(form)`**, which mints `group` and `form(form, 0, queue)` with 65.2's queue. `"form"` joins `MINTS`.
+- **`main.rs`**: with alt held, no ctrl, and a form row on the bare key (`key_without_modifiers`), the bare key goes
+  to the layer before any arm reads the composed one. macOS hands alt F over as `ƒ`, and alt N as a dead key.
+
+### 65.4 The tests, and their red
+
+- `input::tests::the_original_s_stance_keys_set_the_stance` (no sim): each row mints its stance, whether on shift or
+  a capital, with the page shut or open. A building selection, ctrl, alt or the plain letter mints none. **Red
+  first, before the wiring**: shift A, `left: None`, `right: Some(Some(Stance { stance: 0 }))`.
+- `input::tests::a_stance_key_asks_do_stance_s_combat_test` (the script's lobby and its sim): slot 0's soldier takes
+  shift R, `stance(3)`. Its citizen, a worker, takes nothing, and the cycle (−1) passes the citizen. **Red first**,
+  as above, on the soldier.
+- `input::tests::the_original_s_form_keys_set_the_formation` (no sim): each row mints `form(form, 0, QUEUE_FIRST)`,
+  or `QUEUE_LAST` with shift. A building, ctrl, no alt or the other shift mints none. A carrier's alt F mints
+  nothing, and its alt N still forms. Written after the build, so its reds are mutations (rows 2 to 4).
+- The keys test counts the 12: `keys: 185 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | no `do_stance` combat test | `a worker`: `left: Some(Some(Stance { stance: 3 }))`, `right: None` |
+| 2 | `form_key` unwired | alt F: `left: None`, `right: Some(Some(Form { form: -1, rotate: 0, queued: 0 }))` |
+| 3 | no carrier yield | `alt F, a carrier`: `left: Some((6718, 0, [Group …, Form { form: -1, … }]))`, `right: None` |
+| 4 | alt not read for the queue | alt F: `left: … queued: 2 }`, `right: … queued: 0 }` |
+
+### 65.5 Ours, not the original's
+
+- With no walk (a scene built by hand), a stance key does not ask the combat test, as the page openers ask no
+  citizen there (§63.3).
+- Entry 164 (option 42, the carrier's) is not built: a carrier's alt F answers nothing.
+- The scene's `type_index` stands in for `get_graft(351)`: a nation that grafts the carrier is not asked.
+
+### 65.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 12 entries' keys, kinds, modes, options and params, and entry 164 before
+  170 (the keys test). The `buildings` byte of `do_formation` comes from the listing.
+- **One reading**: `do_stance`'s combat test, `do_formation`'s queue, and `get_key_type` on goods types. The sim's
+  `group_stance_type` is the twin the sim's diffs hold.
+- **Not established**: whether any nation grafts type 351. Also not established: the masked train arm, which a shift
+  on a typed train key reaches in the original and not in ours (parked 5354a).
+- **Not played**: no capture presses a stance or form key.
