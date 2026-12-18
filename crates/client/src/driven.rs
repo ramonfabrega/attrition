@@ -1431,6 +1431,7 @@ fn the_tick_s_listener_is_the_window_s_camera() {
 }
 
 mod controls;
+mod keys;
 
 /// **Parked 5356a, diagnosed** (item 5364, `docs/CLIENT_INPUT.md` §68):
 /// what answers a second press at a unit's pixel once frames have stepped
