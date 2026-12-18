@@ -52,5 +52,6 @@ red, so what the photograph has and ours lacks is a second kind, the white rings
 
 ## Gate
 
-No code changed and no test was written. The reflex (`tools/guard.sh`) was run on the tree with this file
-added; its result is in the commit message.
+No code changed and no test was written. The reflex, `RON_LANE=1 zsh tools/guard.sh`, was run on `f85f1a2cd`,
+the tree with this file added: exit 0, the paperwork guards green (32, 7, 1 and 10 tests passed, none
+failed), 119 s, sampled peak 3,623 MiB. No release gate was run: the branch holds one journal file.
