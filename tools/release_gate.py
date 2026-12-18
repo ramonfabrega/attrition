@@ -106,6 +106,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from offline_tests import worker_batches
 from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
+from resource_budget import status as lease_status
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
 WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
@@ -1698,6 +1699,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         env[GATE_RUN_LOCKED] = '1'
     load_at_start = host_load()
     top_at_start = host_top()
+    lease_at_start = host_lease()
     # Item 5344: a mock gate takes no real slot (it runs inside a real
     # gate's offline step, which would hold one); a test names its own files.
     slots = (None if not lane or (mock_run and release_slots is None)
@@ -1722,6 +1724,9 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             if not verdicts:
                 print(LANE_GREEN, flush=True)
     finally:
+        # Item 5353: above the receipt's tail, which readers take by position
+        # (`Gate steps:` fourth from last, `Host top:` last).
+        print(lease_line(host_lease(), lease_at_start), flush=True)
         print(minutes_line([step_name(c) for c in commands], seconds), flush=True)
         print(steps_line(commands, reached), flush=True)
         print(admission_line(admission_summary(report_dir)), flush=True)
@@ -1960,6 +1965,76 @@ def top_line(end, start):
     def part(top):
         return 'n/a' if not top else ', '.join(f'{name} {cpu:.1f}' for name, cpu in top)
     return f"Host top: {part(end)} at end; {part(start)} at start"
+
+
+def host_lease():
+    """`host_lease_summary` of the live host, or None where `ps` or the
+    budget's slots cannot be read."""
+    try:
+        out = subprocess.run(['ps', '-axo', 'pid=,ppid=,pgid=,pcpu=,comm='], capture_output=True, text=True,
+                             timeout=20)
+        held = lease_status()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return host_lease_summary(out.stdout, held) if out.returncode == 0 else None
+
+
+def host_lease_summary(ps_text, held, n=3):
+    """Item 5353 (parked 5348a): `Host top:` names commands, not whose lease
+    they run under, so a gate that started at load 80.4 could not say whether
+    the lanes' own builds were outside the budget. This splits `ps`'s CPU
+    (`pid ppid pgid pcpu comm`) into the processes under a held slot (each
+    owner's supervisor and child, their process groups and descendants, as
+    `resource_budget.rss_for_roots` counts a lease's memory) and the rest.
+    `(leased cores, CPU slots held, unleased cores, the n largest unleased
+    commands)`; `ps`'s `pcpu` is a decaying average, so a short-lived
+    process reads low on both sides alike."""
+    table = {}
+    for line in ps_text.splitlines():
+        parts = line.split(None, 4)
+        if len(parts) != 5:
+            continue
+        try:
+            pid, parent, group, cpu = int(parts[0]), int(parts[1]), int(parts[2]), float(parts[3])
+        except ValueError:
+            continue
+        table[pid] = (parent, group, cpu, os.path.basename(parts[4].strip().rstrip('/')) or parts[4].strip())
+    roots = set()
+    for slot in held:
+        owner = slot.get('owner')
+        if isinstance(owner, dict):
+            roots.update(p for p in (owner.get('supervisor_pid'), owner.get('child_pid'))
+                         if type(p) is int and p > 0)
+    leased = set(roots) | {pid for pid, row in table.items() if row[1] in roots}
+    children = {}
+    for pid, row in table.items():
+        children.setdefault(row[0], []).append(pid)
+    pending = list(leased)
+    while pending:
+        for child in children.get(pending.pop(), []):
+            if child not in leased:
+                leased.add(child)
+                pending.append(child)
+    rest = {}
+    for pid, row in table.items():
+        if pid not in leased:
+            rest[row[3]] = rest.get(row[3], 0.0) + row[2]
+    top = sorted(rest.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
+    return (sum(table[p][2] for p in leased if p in table) / 100, len(held), sum(rest.values()) / 100,
+            [(name, round(cpu / 100, 1)) for name, cpu in top if round(cpu / 100, 1) > 0])
+
+
+def lease_line(end, start):
+    """`Host lease: leased 7.1 cores over 20 slots, unleased 2.1 (rustc 1.2, …)
+    at end; … at start` — beside `Host top:`, the share of the host's CPU the
+    budget admitted (item 5353)."""
+    def part(split):
+        if split is None:
+            return 'n/a'
+        leased, slots, unleased, top = split
+        named = f" ({', '.join(f'{name} {cpu:.1f}' for name, cpu in top)})" if top else ''
+        return f'leased {leased:.1f} cores over {slots} slots, unleased {unleased:.1f}{named}'
+    return f"Host lease: {part(end)} at end; {part(start)} at start"
 
 
 def admission_summary(report_dir):

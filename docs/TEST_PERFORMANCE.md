@@ -44,6 +44,21 @@ attempt keep the 600 s. What is not established: how often a lane now reads a
 red the 600 s would have turned green. That red is printed and booked by no
 one, as before.
 
+**`Host lease:` says whose the load is** (item 5353). `Host top:` names
+commands, not leases, so item 5348 could not tell whether the 80.4 load at
+`gate-book-5339-5341`'s start was the lanes' own unbudgeted builds (parked
+5348a). The receipt now prints, above `Gate minutes:`, the same `ps` CPU split
+in two at the gate's end and start. The first part is the processes under a
+held slot's supervisor or child, their process groups and descendants, as
+`resource_budget.rss_for_roots` counts a lease's memory. The second is the
+rest, with its three largest commands. It is a receipt line: no step or
+verdict moves. `ps`'s `pcpu` is a decaying average, so a short-lived `rustc`
+reads low. Item 5353's journal has the tranche reading. The lanes' transcripts
+held 5 bare `cargo` runs, 2.7 minutes in all, against 118 `check.sh` runs. A
+live `top` at load 54–69 found the host 0 % idle. The CPU was two leased
+`rustc`s of the `rondata` crate, at 5–6 cores each, one of them a lane gate's
+`--no-run` build in its 8-slot lease.
+
 Cargo exits 0 when an exact filter selects no test. For a green clock
 the successful attempt's own `clock.log` or `clock-drained.log` must
 show the clock binary, one selected test, the exact `CLOCK_TEST` passing

@@ -726,6 +726,7 @@ class GateTests(MockGateCase):
             self.assertTrue(lines[-2].startswith('Host load: '), lines[-4:])
             self.assertTrue(lines[-3].startswith('Admission wait: '), lines[-4:])
             self.assertTrue(lines[-1].startswith('Host top: '), lines[-4:])
+            self.assertTrue(lines[-6].startswith('Host lease: '), lines[-6:])
 
     # The pass of 2026-11-12: two timing tests went red at load 46-51 on 16
     # cores and the receipt said only the number; `Host top:` names what the
@@ -755,6 +756,45 @@ garbage line
         self.assertEqual(gate.top_line(end, [('zsh', 0.84)]),
                          'Host top: cargo 98.2, rustc 85.6 at end; zsh 0.8 at start')
         self.assertEqual(gate.top_line(None, None), 'Host top: n/a at end; n/a at start')
+
+    # Item 5353 (parked 5348a): `Host top:` names commands, not whose lease
+    # they run under, so a load of 80.4 could not say whether the lanes'
+    # builds were outside the budget. `Host lease:` splits the same `ps`
+    # CPU into the processes under a held slot's supervisor or child (its
+    # process group and descendants) and the rest. Red first: no such
+    # function or line existed.
+    LEASE_PS = '''  1     0     1   0.0 /sbin/launchd
+  100   1   100   2.0 /opt/python/Python
+  101   100 101 580.0 /opt/rust/bin/rustc
+  102   101 101  40.0 /opt/rust/bin/rustc
+  200   1   200   1.5 /opt/python/Python
+  201   200 201  90.0 /x/target/release/deps/rondata-584e
+  300   1   300 120.0 /opt/rust/bin/rustc
+  301   1   301  60.0 /Applications/Skydive.app/Contents/MacOS/Skydive
+  302   1   302  30.5 /opt/python/Python
+garbage
+'''
+    LEASE_HELD = [
+        dict(slot=0, owner=dict(lease='a', supervisor_pid=100, child_pid=101, cpu=8)),
+        dict(slot=1, owner=dict(lease='a', supervisor_pid=100, child_pid=101, cpu=8)),
+        dict(slot=2, owner=dict(lease='b', supervisor_pid=200, child_pid=None, cpu=1)),
+        dict(slot=3, owner=None),
+    ]
+
+    def test_the_lease_split_sums_cpu_under_held_slots_and_the_rest(self):
+        leased, slots, unleased, top = gate.host_lease_summary(self.LEASE_PS, self.LEASE_HELD)
+        # lease a: 2.0 + 580.0 + 40.0; lease b, admitted with no child yet:
+        # its supervisor, and 201 as its descendant.
+        self.assertEqual((round(leased, 1), slots, round(unleased, 1)), (7.1, 4, 2.1))
+        self.assertEqual(top, [('rustc', 1.2), ('Skydive', 0.6), ('Python', 0.3)])
+        self.assertEqual(gate.host_lease_summary('', []), (0.0, 0, 0.0, []))
+
+    def test_the_lease_line_reads_end_then_start(self):
+        end = (7.135, 4, 2.105, [('rustc', 1.2), ('Skydive', 0.6)])
+        self.assertEqual(gate.lease_line(end, (0.0, 0, 0.04, [])),
+                         'Host lease: leased 7.1 cores over 4 slots, unleased 2.1 (rustc 1.2, Skydive 0.6) at end; '
+                         'leased 0.0 cores over 0 slots, unleased 0.0 at start')
+        self.assertEqual(gate.lease_line(None, None), 'Host lease: n/a at end; n/a at start')
 
     def test_wider_release_is_capped_and_other_children_stay_conservative(self):
         for width in (2, 3, 4, 6, 8):
