@@ -14,8 +14,9 @@
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
 //! - **A drag selects a box** ([`View::boxed`], item 4180,
-//!   `docs/CLIENT_INPUT.md` §7): every unit of the issuing slot whose anchor
-//!   falls within [`BOX_MARGIN`] of the dragged rectangle, as
+//!   `docs/CLIENT_INPUT.md` §7, §64): every unit of the issuing slot one of
+//!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
+//!   dragged rectangle ([`unit_around`]; its anchor where it declares none), as
 //!   `Console::on_left_up@007cde90` takes them — in object order, listed by
 //!   `TypeIndex` as `SelectGroup::add@00716c10` inserts them, and filtered
 //!   by the default profile's civilian rule.
@@ -233,6 +234,69 @@ pub const PAGE_OPENERS: [(char, bool, bool, i32); 4] = [
     ('w', false, false, OPTION_BUILD_WONDER),
     ('b', false, true, OPTION_BUILD_WONDER),
 ];
+
+/// **`OPTION_STANCE`**, `Options::exec@007188c0`'s case `0x11`:
+/// `Options::do_stance@00721480(object)` (item 5354, §65).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the keys test reads it; the window keys on the rows"
+    )
+)]
+pub const OPTION_STANCE: i32 = 0x11;
+
+/// **The stance keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the
+/// mode-0 entries 177 to 182 for units (`default_types` −3), each `(key,
+/// option)` on shift, `OPTION_STANCE` with the combat stance as its param.
+/// `LeaderData::get_key_type@006d6ac0` hands a param of 0 to 5 back as it
+/// is (a goods type, which no arm of it claims), so the param is
+/// `do_stance`'s option: aggressive, raid, raze, defensive, stand ground
+/// and hold fire, in the enum's order.
+pub const STANCE_KEYS: [(char, i32); 6] =
+    [('a', 0), ('r', 3), ('z', 4), ('e', 1), ('g', 2), ('h', 5)];
+
+/// **`OPTION_FORM`**, `Options::exec@007188c0`'s case `0x13`:
+/// `Options::do_formation@007215b0(object)` (item 5354, §65).
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the keys test reads it; the window keys on the rows"
+    )
+)]
+pub const OPTION_FORM: i32 = 0x13;
+
+/// **The form keys** (item 5354, `docs/CLIENT_INPUT.md` §65): the mode-0
+/// entries 170 to 175 for units (−3), each `(key, shift, form)` on alt,
+/// `OPTION_FORM` with the formation as its param (`get_key_type` hands
+/// −1 and 0 to 4 back as they are): `KEYMAP_OPTION_FORM` (the cycle, −1),
+/// `_FORM_LINE`, `_REFUSED`, `_ENVELOP`, `_E_RIGHT` and `_E_LEFT`.
+pub const FORM_KEYS: [(char, bool, i32); 6] = [
+    ('f', false, -1),
+    ('n', false, 0),
+    ('v', false, 1),
+    ('w', false, 2),
+    ('r', true, 3),
+    ('l', true, 4),
+];
+
+/// **The form row on a key**: the [`FORM_KEYS`] row whose key and shift
+/// these are (a capital is shift), its formation.
+pub fn form_row(k: char, shift: bool) -> Option<i32> {
+    let shift = shift || k.is_ascii_uppercase();
+    let k = k.to_ascii_lowercase();
+    FORM_KEYS
+        .iter()
+        .find(|r| r.0 == k && r.1 == shift)
+        .map(|r| r.2)
+}
+
+/// **The Aircraft Carrier** (`TypeIndex` 351): `default_types` of entry
+/// 164 (option 42), which `KeyMap::lookup@007d4780` reaches before alt F's
+/// form cycle (170) for a selection that counts one (`GroupData::count
+/// (COUNT_TYPE, get_graft(351))`).
+pub const CARRIER: i32 = 351;
 
 /// **Every typed key a building selection answers**, in enum order:
 /// `(entry, key, ctrl, building type, option, param)` of [`TRAIN_KEYS`],
@@ -579,6 +643,7 @@ pub const MINTS: &[&str] = &[
     "buildmask",
     "come_out",
     "stance",
+    "form",
     "cheat_ai_toggle",
     "disband",
     "unitmask",
@@ -810,6 +875,20 @@ pub enum Event {
     /// `group` and `stance(-1)` (`GroupOut::issue_stance@0070b100`
     /// inlined). The HUD's alone.
     Stance,
+    /// A stance key (item 5354, `docs/CLIENT_INPUT.md` §65): the same case
+    /// `0x11` with the key's param as the object, `do_stance(option)`,
+    /// which issues a non-negative option only to a selection whose
+    /// `GroupData::get_stance_type@0070d370` is `STANCE_COMBAT`.
+    StanceTo(i32),
+    /// A form key (item 5354, `docs/CLIENT_INPUT.md` §65):
+    /// `Options::exec@007188c0` case `0x13`, `Options::do_formation
+    /// @007215b0(form)`. A unit selection (the group's `buildings` byte,
+    /// `+0x49`, clear: `cmpb $0x0, 0x49(%ecx)` at `00721623`) that
+    /// `can_activate` writes its `group` and `form(form, 0, queue)`
+    /// (`GroupOut::issue_form@0070b090`, command 3), the queue read off the
+    /// keys held at the press: shift `QUEUE_LAST`, else alt `QUEUE_FIRST`,
+    /// else `QUEUE_NEW`.
+    Form(i32),
     /// A press on the selection's disband button (item 4287,
     /// `docs/CLIENT_INPUT.md` §29): `Options::exec@007188c0` case `0xf`,
     /// `Options::do_disband@0071df20(0)`, which writes the selection's
@@ -1572,6 +1651,109 @@ pub fn building_score(
     }
 }
 
+/// **Whether a volume's centre is around the box** (item 5352,
+/// `docs/CLIENT_INPUT.md` §64.1): `BoundingBox::around_bounding_volume
+/// @00544860`, which a sphere's vslot `+8` is too (the linker folded the
+/// two, `vtables.txt`). The centre, `point + offset` unturned (`+4..+c` of
+/// `BoundingVolume`, listing `544870`–`5448a9`), projected unrounded, lies
+/// strictly within [`BOX_MARGIN`] of the sorted rectangle on every side.
+pub fn around_point(view: &View, c: [f64; 3], (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> bool {
+    let m = f64::from(BOX_MARGIN);
+    let (l, r) = (f64::from(x0.min(x1)), f64::from(x0.max(x1)));
+    let (t, b) = (f64::from(y0.min(y1)), f64::from(y0.max(y1)));
+    view.project(c)
+        .is_some_and(|(x, y)| -m < x - l && x - r < m && -m < y - t && y - b < m)
+}
+
+/// **A piece's packet around the box** (item 5352, §64.1),
+/// `BoundingVolumePacket::around_bounding_volume@00918860`: true at the
+/// first volume whose centre (the XML's offset ×3, a sphere's and a box's
+/// alike) is [`around_point`]; the scale is `internal_scale` × 1.0
+/// (`0xb69514`, read from the PE, listing `5dbde7`).
+pub fn packet_around(
+    view: &View,
+    point: [f64; 3],
+    volumes: &[rondata::artdata::Volume],
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> bool {
+    let k = f64::from(VOLUME_SCALE);
+    volumes.iter().any(|v| {
+        let (rondata::artdata::Volume::Sphere { at, .. }
+        | rondata::artdata::Volume::Box { at, .. }) = *v;
+        around_point(
+            view,
+            [0, 1, 2].map(|i| point[i] + k * f64::from(at[i])),
+            p0,
+            p1,
+        )
+    })
+}
+
+/// **Whether a box takes a unit** (item 5352, §64.1),
+/// `UnitOut::around_bounding_volume@00608a30`: any of its figures
+/// (`GuyOut::around_bounding_volume@005dbd20`, the figure's point) whose
+/// packet is [`packet_around`]. `None` when it declares no volume
+/// ([`scored`]): the anchor stands in (ours).
+pub fn unit_around(
+    view: &View,
+    u: &sim::observe::UnitScene,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> Option<bool> {
+    scored(u, volumes).then(|| {
+        u.figures.iter().any(|f| {
+            volumes.get(&f.gpiece).is_some_and(|v| {
+                packet_around(view, [f.pos.x, f.pos.y, f.z].map(f64::from), v, p0, p1)
+            })
+        })
+    })
+}
+
+/// **Whether a box takes a building** (item 5352, §64.1),
+/// `WallOut::around_bounding_volume@0063d920`: its point, and the packet of
+/// its [`BuildKey`] — the `<BUILD>`'s volumes while active, the
+/// construction slot's synthesised box while not. `None` when it has no
+/// key or its piece declares no volume: the anchor stands in (ours).
+pub fn building_around(
+    view: &View,
+    b: &sim::observe::BuildingScene,
+    key: Option<BuildKey>,
+    volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    p0: (i32, i32),
+    p1: (i32, i32),
+) -> Option<bool> {
+    let point = [b.pos.x, b.pos.y, b.z].map(f64::from);
+    match key? {
+        BuildKey::Piece(p) => {
+            let v = volumes.get(&p).filter(|v| !v.is_empty())?;
+            Some(packet_around(view, point, v, p0, p1))
+        }
+        BuildKey::Construction(slot) => {
+            let (at, _) = construction_box(slot)?;
+            Some(around_point(
+                view,
+                [0, 1, 2].map(|i| point[i] + at[i]),
+                p0,
+                p1,
+            ))
+        }
+    }
+}
+
+/// The issuing slot's boxes read: what [`View::boxed`] and
+/// [`View::boxed_buildings`] test each object against (item 5352, §64).
+#[derive(Clone, Copy)]
+pub struct Volumes<'a> {
+    /// [`Input::volumes`].
+    pub units: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    /// [`Input::build_volumes`].
+    pub builds: &'a std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    /// [`Input::buildings`].
+    pub keys: &'a std::collections::BTreeMap<ObjId, BuildKey>,
+}
+
 /// `ObjectData::is_worker@0046fa10`: the type is `0x32`..`0x35`, the
 /// Citizens and the Scholars.
 fn is_worker(ti: i32) -> bool {
@@ -1594,9 +1776,10 @@ impl View<'_> {
     /// §7): the issuing slot's units the dragged rectangle takes, in the
     /// order the selection lists them.
     ///
-    /// 1. The rectangle is sorted, and a unit is in it when its anchor is
-    ///    within [`BOX_MARGIN`] of it (the original projects each figure's
-    ///    bounding box centre; ours is the anchor).
+    /// 1. The rectangle is sorted, and a unit is in it when one of its
+    ///    figures' volume centres, projected, is within [`BOX_MARGIN`] of
+    ///    it ([`unit_around`], item 5352, §64); a unit that declares no
+    ///    volume, by its anchor (ours).
     /// 2. The units are walked in object order, as the loop walks the
     ///    object array, and the first [`SELECT_CAP`] are added. Each add
     ///    inserts the unit before the first member whose `TypeIndex` is
@@ -1607,7 +1790,13 @@ impl View<'_> {
     ///    Merchants and fishermen is a worker, and there is a worker, only
     ///    the workers stay; otherwise the civilians go — the workers, the
     ///    merchants and the fishing and merchant fleets.
-    pub fn boxed(&self, who: u8, (x0, y0): (i32, i32), (x1, y1): (i32, i32)) -> Vec<ObjId> {
+    pub fn boxed(
+        &self,
+        who: u8,
+        (x0, y0): (i32, i32),
+        (x1, y1): (i32, i32),
+        volumes: Volumes,
+    ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
         let mut inside: Vec<_> = self
@@ -1616,8 +1805,10 @@ impl View<'_> {
             .iter()
             .filter(|u| u.id.who == who)
             .filter(|u| {
-                let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
-                l < ax && ax < r && t < ay && ay < b
+                unit_around(self, u, volumes.units, (x0, y0), (x1, y1)).unwrap_or_else(|| {
+                    let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
+                    l < ax && ax < r && t < ay && ay < b
+                })
             })
             .map(|u| (u.id, u.type_index))
             .collect();
@@ -1643,8 +1834,9 @@ impl View<'_> {
 
     /// **The box's buildings** (`Console::on_left_up@007cde90`, §7.1's
     /// second step; item 4318): walked only when the box took no unit.
-    /// The issuing slot's buildings whose anchor is within [`BOX_MARGIN`]
-    /// of the rectangle, in object order, the first [`SELECT_CAP`], each
+    /// The issuing slot's buildings whose volume centre is within
+    /// [`BOX_MARGIN`] of the rectangle ([`building_around`], item 5352;
+    /// by the anchor where it has none, ours), in object order, the first [`SELECT_CAP`], each
     /// inserted before the first member of a greater type
     /// (`SelectGroup::add`): sorted by type, the building's `ty` being its
     /// `TypeIndex` less `BASE_BUILDTYPES`, and in object order within one.
@@ -1653,20 +1845,25 @@ impl View<'_> {
         who: u8,
         (x0, y0): (i32, i32),
         (x1, y1): (i32, i32),
+        volumes: Volumes,
     ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
-        let mut inside: Vec<_> = self
-            .scene
-            .buildings
-            .iter()
-            .filter(|b| b.id.who == who)
-            .filter(|bd| {
-                let (ax, ay) = self.pixel(bd.pos.x, bd.pos.y, bd.z);
-                l < ax && ax < r && t < ay && ay < b
-            })
-            .map(|b| (b.id, b.ty))
-            .collect();
+        let mut inside: Vec<_> =
+            self.scene
+                .buildings
+                .iter()
+                .filter(|b| b.id.who == who)
+                .filter(|bd| {
+                    let key = volumes.keys.get(&bd.id).copied();
+                    building_around(self, bd, key, volumes.builds, (x0, y0), (x1, y1))
+                        .unwrap_or_else(|| {
+                            let (ax, ay) = self.pixel(bd.pos.x, bd.pos.y, bd.z);
+                            l < ax && ax < r && t < ay && ay < b
+                        })
+                })
+                .map(|b| (b.id, b.ty))
+                .collect();
         inside.sort_by_key(|&(id, _)| id.o);
         inside.truncate(SELECT_CAP);
         inside.sort_by_key(|&(_, ty)| ty);
@@ -3978,6 +4175,60 @@ impl Input {
         })
     }
 
+    /// **The stance entry a key reaches** (item 5354, §65): on a unit
+    /// selection holding one of the slot's own, the [`STANCE_KEYS`] row on
+    /// the shifted key (shift, or a capital typed), with no ctrl or alt;
+    /// its option. No entry of either mode comes before one on its key.
+    pub fn stance_key(&self, k: char) -> Option<i32> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if ctrl || alt || self.building || !self.selection.iter().any(|id| id.who == self.player) {
+            return None;
+        }
+        if !(shift || k.is_ascii_uppercase()) {
+            return None;
+        }
+        let k = k.to_ascii_lowercase();
+        STANCE_KEYS.iter().find(|r| r.0 == k).map(|r| r.1)
+    }
+
+    /// **The form entry a key reaches** (item 5354, §65): on a unit
+    /// selection holding one of the slot's own, with alt and no ctrl, the
+    /// [`FORM_KEYS`] row on the key and shift (held, or a capital typed);
+    /// its formation. Only entry 164 comes before one on its key: alt F
+    /// on a selection holding a [`CARRIER`] is that entry's, which the
+    /// client does not build, and answers nothing.
+    pub fn form_key(&self, k: char, scene: &Scene) -> Option<i32> {
+        let Mods { shift, ctrl, alt } = self.mods;
+        if !alt || ctrl || self.building || !self.selection.iter().any(|id| id.who == self.player) {
+            return None;
+        }
+        let form = form_row(k, shift)?;
+        let carrier = scene
+            .units
+            .iter()
+            .any(|u| u.type_index == CARRIER && self.selection.contains(&u.id));
+        (form != -1 || !carrier).then_some(form)
+    }
+
+    /// **`GroupData::get_stance_type@0070d370` of the selection**, with the
+    /// walk: the slot's own selected units as the sim holds them (the
+    /// newest unit given each object number), as
+    /// [`sim::Sim::group_stance_type`] answers for a group.
+    fn stance_type(&self, sim: &sim::Sim) -> sim::groups::group::StanceType {
+        let mut group = sim::groups::group::Group::stack(self.player);
+        group.list = self
+            .selection
+            .iter()
+            .filter(|id| id.who == self.player)
+            .filter_map(|id| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.owner == self.player && u.index == id.o)
+            })
+            .collect();
+        sim.group_stance_type(&group)
+    }
+
     /// **The build page's entry a key reaches** (item 5351, §63), `(option,
     /// param)`: with a page open on a unit selection, the first
     /// [`PAGE_KEYS`] row on the whole key (shift as typed, no ctrl or alt).
@@ -4211,6 +4462,40 @@ impl Input {
                 };
                 Some((frame, play, vec![self.group(view.scene), cmd]))
             }
+            Event::Form(form) => {
+                // `do_formation(form)`: a unit selection that
+                // `can_activate`; the rotation 0.
+                if self.selection.is_empty() || self.line.is_some() || self.building {
+                    return None;
+                }
+                let queued = if self.mods.shift {
+                    QUEUE_LAST
+                } else if self.mods.alt {
+                    QUEUE_FIRST
+                } else {
+                    QUEUE_NEW
+                };
+                let cmd = Command::Form {
+                    form,
+                    rotate: 0,
+                    queued,
+                };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
+            Event::StanceTo(stance) => {
+                // `do_stance(option)`: as the cycle, and a non-negative
+                // option only where the selection's stance type is the
+                // combat one. With no walk the test is not asked.
+                if self.selection.is_empty() || self.line.is_some() {
+                    return None;
+                }
+                let combat = sim::groups::group::StanceType::Combat;
+                if stance >= 0 && view.sim.is_some_and(|sim| self.stance_type(sim) != combat) {
+                    return None;
+                }
+                let cmd = Command::Stance { stance };
+                Some((frame, play, vec![self.group(view.scene), cmd]))
+            }
             Event::Disband => {
                 // `do_disband(0)`: a selection that `can_activate`, in a
                 // game whose semaphore's `0x10` bit is clear, writes its
@@ -4397,11 +4682,16 @@ impl Input {
                 }
                 // The units first; the buildings only when the box took
                 // no unit (§7.1, item 4318).
-                self.selection = view.boxed(self.player, (x0, y0), (x1, y1));
+                let volumes = Volumes {
+                    units: &self.volumes,
+                    builds: &self.build_volumes,
+                    keys: &self.buildings,
+                };
+                self.selection = view.boxed(self.player, (x0, y0), (x1, y1), volumes);
                 self.building = false;
                 self.page = None;
                 if self.selection.is_empty() {
-                    self.selection = view.boxed_buildings(self.player, (x0, y0), (x1, y1));
+                    self.selection = view.boxed_buildings(self.player, (x0, y0), (x1, y1), volumes);
                     self.building = !self.selection.is_empty();
                 }
                 None
@@ -4640,6 +4930,17 @@ impl Input {
                 // of ours they share.
                 if let Some(ev) = self.keymapped(k, view.scene) {
                     return self.event(frame, ev, view);
+                }
+                // The form keys (item 5354, §65): entries 170 to 175, the
+                // first on their keys.
+                if let Some(form) = self.form_key(k, view.scene) {
+                    return self.event(frame, Event::Form(form), view);
+                }
+                // The stance keys (item 5354, §65): entries 177 to 182,
+                // after the defaults' shift T (176) and before every other
+                // entry on their keys.
+                if let Some(stance) = self.stance_key(k) {
+                    return self.event(frame, Event::StanceTo(stance), view);
                 }
                 if self.building {
                     // `KeyMap::lookup`'s walk: the first entry on the whole
@@ -5503,7 +5804,7 @@ pub(crate) mod tests {
         assert_eq!(nearest, BOX_NEAREST_OUT, "the nearest unit left out");
         assert!(grown(nearest.1) < 0, "outside the grown box");
         let ids: Vec<i16> = v
-            .boxed(0, BOX_DRAG.0, BOX_DRAG.1)
+            .boxed(0, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
             .iter()
             .map(|id| id.o)
             .collect();
@@ -8433,7 +8734,11 @@ pub(crate) mod tests {
                 px.iter().map(|p| p.1).min().unwrap(),
                 px.iter().map(|p| p.1).max().unwrap(),
             );
-            let ids: Vec<i16> = v.boxed(0, (l, t), (r, b)).iter().map(|id| id.o).collect();
+            let ids: Vec<i16> = v
+                .boxed(0, (l, t), (r, b), no_volumes())
+                .iter()
+                .map(|id| id.o)
+                .collect();
             ids
         };
         // A Scholar (52) first in object order, then two Citizens (50), of
@@ -8817,6 +9122,224 @@ pub(crate) mod tests {
         assert_eq!(press(None, 'k', false, false), (None, None), "K shut");
         // Ctrl or alt reach no page key: the whole key is matched.
         assert_eq!(press(Some(0), 'k', false, true), (None, Some(0)), "ctrl K");
+    }
+
+    /// **The stance keys set the stance** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), with no sim: on a selection of slot
+    /// 0's units, each [`STANCE_KEYS`] row on shift mints the selection's
+    /// `group` and `stance(option)`, the page open or shut (no mode-1 entry
+    /// is on the key). A building selection, ctrl, alt or the key without
+    /// shift mints nothing.
+    #[test]
+    fn the_original_s_stance_keys_set_the_stance() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let v = view(&c, &scene, &terrain);
+        let press = |building: bool, page: Option<i32>, k: char, mods: Mods| {
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who: 0, o: 7 }];
+            input.building = building;
+            input.page = page;
+            input.mods = mods;
+            input
+                .event(6718, Event::Key(k), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        let shift = Mods {
+            shift: true,
+            ..Mods::default()
+        };
+        let stance = |s: i32| Some(Some(Command::Stance { stance: s }));
+        // Red first: shift A on a unit, the aggressive stance.
+        assert_eq!(
+            press(false, None, 'A', shift),
+            stance(0),
+            "shift A, aggressive"
+        );
+        for (k, option) in STANCE_KEYS {
+            let up = k.to_ascii_uppercase();
+            assert_eq!(press(false, None, up, shift), stance(option), "{up}");
+            assert_eq!(
+                press(false, None, up, Mods::default()),
+                stance(option),
+                "{up} typed as a capital"
+            );
+            assert_eq!(
+                press(false, Some(1), up, shift),
+                stance(option),
+                "{up}, the page open"
+            );
+            assert_eq!(press(true, None, up, shift), None, "{up} on a building");
+            for m in [
+                Mods {
+                    ctrl: true,
+                    ..shift
+                },
+                Mods { alt: true, ..shift },
+            ] {
+                assert_ne!(press(false, None, up, m), stance(option), "{up} with {m:?}");
+            }
+        }
+        // Without shift the letter is another entry's, never a stance.
+        assert_ne!(press(false, None, 'r', Mods::default()), stance(3));
+    }
+
+    /// **The form keys set the formation** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), with no sim: on a selection of slot
+    /// 0's units, each [`FORM_KEYS`] row on alt mints the selection's
+    /// `group` and `form(form, 0, queue)`, the queue `do_formation`'s off
+    /// the keys held: alt alone `QUEUE_FIRST`, with shift `QUEUE_LAST`. A
+    /// building selection, ctrl, or the key without alt mints no form.
+    #[test]
+    fn the_original_s_form_keys_set_the_formation() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let v = view(&c, &scene, &terrain);
+        let press = |building: bool, k: char, mods: Mods| {
+            let mut input = Input::new(0);
+            input.selection = vec![ObjId { who: 0, o: 7 }];
+            input.building = building;
+            input.mods = mods;
+            input
+                .event(6718, Event::Key(k), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        let form = |form: i32, queued: i32| {
+            Some(Some(Command::Form {
+                form,
+                rotate: 0,
+                queued,
+            }))
+        };
+        let alt = Mods {
+            alt: true,
+            ..Mods::default()
+        };
+        // Alt F, the formation's cycle, first on its key.
+        assert_eq!(press(false, 'f', alt), form(-1, QUEUE_FIRST), "alt F");
+        for (k, shift, f) in FORM_KEYS {
+            let mods = Mods { shift, ..alt };
+            let queued = if shift { QUEUE_LAST } else { QUEUE_FIRST };
+            assert_eq!(press(false, k, mods), form(f, queued), "alt {k} {shift}");
+            assert_eq!(press(true, k, mods), None, "{k} on a building");
+            let forms = |m: Mods| matches!(press(false, k, m), Some(Some(Command::Form { .. })));
+            assert!(!forms(Mods { ctrl: true, ..mods }), "ctrl {k}");
+            assert!(!forms(Mods { alt: false, ..mods }), "{k} without alt");
+            assert!(
+                !forms(Mods {
+                    shift: !shift,
+                    ..mods
+                }),
+                "{k} with shift {}",
+                !shift
+            );
+        }
+        // A selection holding the Aircraft Carrier: alt F is entry 164's
+        // (option 42, not built), and answers nothing; alt N still forms.
+        let fleet = Scene {
+            units: vec![unit(0, 7, CARRIER, 0, 0, 0)],
+            ..Scene::default()
+        };
+        let v = view(&c, &fleet, &terrain);
+        let mut input = Input::new(0);
+        input.selection = vec![ObjId { who: 0, o: 7 }];
+        input.mods = alt;
+        assert_eq!(
+            input.event(6718, Event::Key('f'), &v),
+            None,
+            "alt F, a carrier"
+        );
+        assert_eq!(
+            input
+                .event(6718, Event::Key('n'), &v)
+                .map(|(_, _, cmds)| cmds.last().cloned()),
+            form(0, QUEUE_FIRST),
+            "alt N, a carrier"
+        );
+    }
+
+    /// **A stance key asks `do_stance`'s combat test** (item 5354,
+    /// `docs/CLIENT_INPUT.md` §65), on the script's lobby with the game's
+    /// sim: `Options::do_stance@00721480` issues a non-negative option only
+    /// where `GroupData::get_stance_type@0070d370` answers
+    /// `STANCE_COMBAT`. Slot 0's soldier takes shift R; its citizen, a
+    /// worker, takes nothing; the stance button's cycle (−1) passes both.
+    #[test]
+    fn a_stance_key_asks_do_stance_s_combat_test() {
+        let Ok(mut runner) = lobby() else {
+            println!("skipping: no lobby");
+            return;
+        };
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let scene = Scene::default();
+        let of_type = |sim: &sim::Sim, ty: sim::groups::group::StanceType| {
+            let u = (0..sim.units.len()).find(|&u| {
+                let mut g = sim::groups::group::Group::stack(0);
+                g.list = vec![u];
+                sim.units[u].alive() && sim.units[u].owner == 0 && sim.group_stance_type(&g) == ty
+            })?;
+            Some(ObjId {
+                who: 0,
+                o: sim.units[u].index,
+            })
+        };
+        let press = |sim: &sim::Sim, sel: ObjId, ev: Event| {
+            let mut v = view(&c, &scene, &terrain);
+            v.sim = Some(sim);
+            let mut input = Input::new(0);
+            input.selection = vec![sel];
+            input.mods.shift = matches!(ev, Event::Key(_));
+            input
+                .event(6718, ev, &v)
+                .map(|(_, _, cmds)| cmds.last().cloned())
+        };
+        use sim::groups::group::StanceType;
+        let sim = runner.sim();
+        let citizen = of_type(sim, StanceType::Worker).expect("slot 0 has a citizen");
+        let soldier = of_type(sim, StanceType::Combat);
+        let soldier = match soldier {
+            Some(s) => s,
+            None => {
+                // The lobby starts with no soldier: make the citizen's
+                // neighbour one, a type whose stance is the combat one.
+                let sim = runner.sim_mut_for_a_test();
+                let ty = (0..sim.tables.unit_types.len())
+                    .find(|&t| {
+                        sim.tables.unit_types[t]
+                            .cols
+                            .is(sim::ai::ai_load::role::ROLE_MILITARY)
+                            && !sim.tables.unit_types[t].combat.packs
+                    })
+                    .expect("a military type");
+                let u = sim
+                    .units
+                    .iter()
+                    .position(|u| u.alive() && u.owner == 0 && u.index != citizen.o)
+                    .expect("slot 0 has a second unit");
+                sim.units[u].ty = Some(ty);
+                ObjId {
+                    who: 0,
+                    o: sim.units[u].index,
+                }
+            }
+        };
+        let sim = runner.sim();
+        assert_eq!(
+            press(sim, soldier, Event::Key('R')),
+            Some(Some(Command::Stance { stance: 3 })),
+            "the soldier raids"
+        );
+        assert_eq!(press(sim, citizen, Event::Key('R')), None, "a worker");
+        assert_eq!(
+            press(sim, citizen, Event::Stance),
+            Some(Some(Command::Stance {
+                stance: STANCE_CYCLE
+            })),
+            "the cycle passes a worker"
+        );
     }
 
     /// **A build key places `get_key_type`'s answer** (item 5351,
@@ -9497,6 +10020,156 @@ pub(crate) mod tests {
             input.volumes = std::sync::Arc::new([(GUNNER_PIECE, vec![GUNNER])].into());
         }
         input
+    }
+
+    /// No volumes and no building keys: the anchor box every drag took
+    /// before item 5352.
+    fn no_volumes() -> Volumes<'static> {
+        static EMPTY: std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>> =
+            std::collections::BTreeMap::new();
+        static KEYS: std::collections::BTreeMap<ObjId, BuildKey> =
+            std::collections::BTreeMap::new();
+        Volumes {
+            units: &EMPTY,
+            builds: &EMPTY,
+            keys: &KEYS,
+        }
+    }
+
+    /// A drag from `p0` to `p1` through the layer, after the stroke has
+    /// crossed the left threshold ([`Stroke`], `CLICK_DRAG_HIGH` within
+    /// the first ticks): the selection it leaves.
+    fn dragged(input: &mut Input, v: &View, p0: (i32, i32), p1: (i32, i32)) -> Vec<ObjId> {
+        let mut stroke = Stroke::new(p0, 0);
+        stroke.move_left(p1, 1);
+        assert!(
+            stroke.dragged,
+            "the drag {p0:?} to {p1:?} crosses the threshold"
+        );
+        let (x0, y0, x1, y1) = (p0.0, p0.1, p1.0, p1.1);
+        assert_eq!(input.event(0, Event::Drag { x0, y0, x1, y1 }, v), None);
+        input.selection.clone()
+    }
+
+    /// **A box takes a tall unit by its volume's centre, not its anchor**
+    /// (item 5352, `docs/CLIENT_INPUT.md` §64.2). One unit, its figure on a
+    /// piece with the gunner's sphere (centre 90 up) or the tower's box
+    /// (centre 180 up), at zooms 1 and 2, so the centre's pixel stands
+    /// `gap` px over the anchor's. Box A's lower side lies between them
+    /// (its grown edge 2 px over the anchor): the original's centre is
+    /// inside and takes the unit; the anchor box, ours before this item,
+    /// took nothing. Box B's upper side lies between them the other way:
+    /// the anchor box took the unit, and the centre, 2 px over the grown
+    /// edge, leaves it out. Both drags cross the 64 px threshold.
+    #[test]
+    fn a_box_takes_a_tall_unit_by_its_volume_centre() {
+        let terrain = TerrainScene::default();
+        let id = ObjId { who: 0, o: 2 };
+        let scene = Scene {
+            units: vec![gunner(0, 2, PICK_AT)],
+            ..Scene::default()
+        };
+        for (volume, at) in [(GUNNER, [5, 0, 30]), (TOWER, [0, 0, 60])] {
+            for k in [1.0, 2.0] {
+                let c = pick_camera(k);
+                let v = view(&c, &scene, &terrain);
+                let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+                let (sx, sy) = v.pixel(PICK_AT.x + 3 * at[0], PICK_AT.y, 3 * at[2]);
+                let gap = ay - sy;
+                assert!(
+                    gap > 8 && sx.abs_diff(ax) < 8,
+                    "{volume:?} zoom {k}: gap {gap}"
+                );
+                let mut on = Input::new(0);
+                on.volumes = std::sync::Arc::new([(GUNNER_PIECE, vec![volume])].into());
+                let mut off = Input::new(0);
+                let from_above = (
+                    (ax - 100, ay - BOX_MARGIN - 2 - 100),
+                    (ax + 100, ay - BOX_MARGIN - 2),
+                );
+                let from_below = (
+                    (ax + 100, sy + BOX_MARGIN + 2 + 100),
+                    (ax - 100, sy + BOX_MARGIN + 2),
+                );
+                let (a0, a1) = from_above;
+                assert_eq!(
+                    dragged(&mut on, &v, a0, a1),
+                    vec![id],
+                    "{volume:?} zoom {k}: A"
+                );
+                assert!(
+                    dragged(&mut off, &v, a0, a1).is_empty(),
+                    "{volume:?} zoom {k}: A, ours"
+                );
+                let (b0, b1) = from_below;
+                assert!(
+                    dragged(&mut on, &v, b0, b1).is_empty(),
+                    "{volume:?} zoom {k}: B"
+                );
+                assert_eq!(
+                    dragged(&mut off, &v, b0, b1),
+                    vec![id],
+                    "{volume:?} zoom {k}: B, ours"
+                );
+            }
+        }
+    }
+
+    /// **A box takes a building by its volume's centre** (item 5352, §64.2):
+    /// the tower's box centre stands 180 units over the point, and an
+    /// unfinished one's construction box 25. A box whose grown lower side
+    /// lies midway between the two centres takes the finished building,
+    /// which the anchor box missed; unfinished, its centre lies under that
+    /// side and the box misses it.
+    #[test]
+    fn a_box_takes_a_building_by_its_volume_centre() {
+        let Ok(r) = lobby() else {
+            eprintln!("skipping: no lobby");
+            return;
+        };
+        let mut b = r.scene(None).buildings[0];
+        (b.id, b.owner, b.pos, b.z, b.active) = (ObjId { who: 0, o: 5 }, 0, PICK_AT, 0, true);
+        let terrain = TerrainScene::default();
+        let scene = Scene {
+            buildings: vec![b],
+            ..Scene::default()
+        };
+        for k in [1.0, 2.0] {
+            let c = pick_camera(k);
+            let v = view(&c, &scene, &terrain);
+            let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+            let (_, ty) = v.pixel(PICK_AT.x, PICK_AT.y, 180);
+            let (_, uy) = v.pixel(PICK_AT.x, PICK_AT.y, 25);
+            assert!(
+                uy - ty > 8 && ay >= uy,
+                "zoom {k}: the centres {ty} {uy} {ay}"
+            );
+            // The grown lower side midway between the two centres.
+            let edge = (ty + uy) / 2;
+            let (p0, p1) = (
+                (ax - 100, edge - BOX_MARGIN - 100),
+                (ax + 100, edge - BOX_MARGIN),
+            );
+            let keyed = |key| {
+                let mut input = Input::new(0);
+                input.build_volumes = std::sync::Arc::new([(TOWER_PIECE, vec![TOWER])].into());
+                input.buildings = [(b.id, key)].into();
+                input
+            };
+            let mut finished = keyed(BuildKey::Piece(TOWER_PIECE));
+            assert_eq!(dragged(&mut finished, &v, p0, p1), vec![b.id], "zoom {k}");
+            assert!(finished.building, "zoom {k}: a building selection");
+            let mut anchor = Input::new(0);
+            assert!(
+                dragged(&mut anchor, &v, p0, p1).is_empty(),
+                "zoom {k}: ours"
+            );
+            let mut unfinished = keyed(BuildKey::Construction(0));
+            assert!(
+                dragged(&mut unfinished, &v, p0, p1).is_empty(),
+                "zoom {k}: unfinished"
+            );
+        }
     }
 
     /// [`camera_at`] [`PICK_AT`], zoomed by `k` (`parallel_distance / k`).

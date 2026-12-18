@@ -407,8 +407,9 @@ on frames 230 and 239. So the minted move carries `form` 9 and `width` 50.
 
 **Ours.**
 
-- The box tests each unit's anchor (§1) within `BOX_MARGIN`, 30 px, of the rectangle. The original projects each
-  figure's bounding box centre instead.
+- ~~The box tests each unit's anchor (§1) within `BOX_MARGIN`, 30 px, of the rectangle. The original projects each
+  figure's bounding box centre instead.~~ Since item 5352 the box tests each figure's volume centres, a sphere's
+  and a box's alike, and a building's: §64. A unit that declares no volume keeps the anchor.
 - Only the issuing slot's units are taken. ~~A box with none clears the selection, where the original walks the
   buildings next.~~ Since item 4318 a box with none walks the issuing slot's buildings, by anchor (§30.3).
 - ~~The box uses four pixels at release.~~ The window remembers the first threshold crossing on a move.
@@ -500,7 +501,8 @@ each unit's slot, path goal and formation bytes equal on both sides.
 - **The pump drops `form` and `width`.** `rondata::input::group_move_to` passes neither, and `Sim::group_action_move_to`
   takes `max(get_form, 0)` and `get_form_mod_option` as the original does for (−1, −1). These are the values the right
   press mints, so the effect is the same here. A drag-set formation would part (§7.1; parked 4180b).
-- **The figure's bounding box.** The anchor stands in for its centre. A unit near the margin can fall either way.
+- ~~**The figure's bounding box.** The anchor stands in for its centre. A unit near the margin can fall either way.~~
+  Built from a reading at item 5352: §64.
 - **Another slot's units in a box, buildings in a box, shift, ctrl and alt,** and the planes' arm of the width's
   mean.
 - ~~**The single unit's main-view fields** (parked 4180a).~~ Played by run1572 (§9).
@@ -7029,14 +7031,200 @@ with the page open K is the Barracks and never the Barracks' cycle.
   a page button's press does. 387 and 392.
 - **Not played**: no capture presses a build key.
 
-## 64. Reserved for the next item on the client track
+## 64. Which units a box includes: the volumes' centres (item 5352, `docs/CLIENT_FIDELITY.md` F06)
+
+Until this item a box took a unit when its projected anchor lay within `BOX_MARGIN` (30 px) of the dragged rectangle
+(§7.1). §7.1 had already named the original's test, a figure's bounding box centre, and left it unbuilt. This section
+reads the test down to the volume, holds it with two tests that the anchor box fails, and builds it on the volumes
+§60 and §62 read.
+
+### 64.1 The test, read
+
+From the decompile, with the listing and the PE wherever the decompiler loses a float or an argument:
+
+- **The rectangle.** `Console::on_left_up@007cde90` packs `select_x`, `select_x2`, `select_y`, `select_y2` as
+  `RectTemplate<short>` halves `+0`, `+2`, `+4`, `+6` and sorts them. That is the same rectangle §7.1 names.
+- **A unit.** `UnitOut::around_bounding_volume@00608a30` applies the alive and drawn vslots (`+8`, `+0xbc`) and
+  the detection gate for another slot's hidden units. Then it returns true at the first of its `0xb5` figures that
+  `GuyOut::around_bounding_volume@005dbd20` takes. A unit is in the box when any one of its figures is.
+- **A figure.** `GuyOut::around_bounding_volume` builds a `GraphicChad` from the figure's point (`+0xc`, `+0x10`,
+  `+0x14`, listing `5dbd54`–`5dbd80`) and its angle + 180. It asks the piece's `RData` packet `0x14`, which is §60's
+  `BoundingVolumePacket`. A piece with no packet answers false. The scale it passes is the float at `0xb69514`, 1.0,
+  read from the PE (listing `5dbde7`). The decompile prints an unaffected register there.
+- **The packet** (`BoundingVolumePacket::around_bounding_volume@00918860`) calls each volume's vslot `+8` with
+  `internal_scale × 1.0` (listing `91888a`–`9188a2`). It returns at the first true.
+- **One function for both kinds.** `vtables.txt` puts `BoundingBox::around_bounding_volume@00544860` at slot `+8`
+  of both `BoundingBox::vftable` and `BoundingSphere::vftable`. The linker folded two identical bodies. It reads
+  `BoundingVolume::offset` (`+4`, `+8`, `+0xc`, which both classes inherit; listing `544870`–`5448a9`), adds it ×
+  scale to the point, unturned, and projects the result through `to_screen_matrix` unrounded. A volume is around
+  the box when `−30 < x − select_x`, `x − select_x2 < 30`, `−30 < y − select_y` and `y − select_y2 < 30`. The bounds
+  are `0xc1f00000` and `0x41f00000`, compared strictly. **The radius and the widths play no part:** a sphere and a
+  box are tested by their centre alone.
+- **A building** (`WallOut::around_bounding_volume@0063d920`) returns false off screen (vslot `+0x70`). It takes the
+  point `(+0x10, +0x14, +0xc)` and the render piece. While the building is not active, or `is_force_construction`, it
+  takes the construction piece instead (§62.1). The packet is then asked with the same scale (listing `63da6d`).
+- **The walk** (the loop that calls them). It runs the kinds from units on. It stops before the buildings once the
+  group holds units (`+0x49` clear), as §7.1 says. The slots are walked from the console's own, `who + i & 7`. A
+  slot is walked while the group is empty or the slot is the group's owner (`+0x4a`). An object is a candidate when
+  it is alive (`+8 & 1`) and drawn (`+0xbc`), and when the game is over or the object passes vslot `+0x48`
+  (`console->who`, 0). So another slot's seen units are taken when the box holds none of the console's own.
+
+So the original tests each volume's centre against the rectangle grown by 30 px, in pixels. A tall unit is taken
+by its body, not by its feet: its centre stands as many pixels over the anchor as the zoom gives the offset's
+height.
+
+### 64.2 The tests, and their red
+
+Both are in `client::input::tests`. Each drags through `Input::event` after a `Stroke` has crossed the 64 px
+threshold. Each also drags with the volumes emptied, which is the anchor box every drag took before this item,
+and asserts that it answers differently. That is the red on ours, kept inside the test, as in §60.2.
+
+- `a_box_takes_a_tall_unit_by_its_volume_centre`: one unit on a piece with the gunner's sphere (centre 90 up, 15
+  across) or the tower's box (centre 180 up). It runs at zooms 1 and 2. Box A's grown lower side lies 2 px over the
+  anchor: the centre is inside and the unit is taken, where the anchor box took nothing. Box B's grown upper side
+  lies 2 px under the centre: the anchor box took the unit, and the centre leaves it out.
+- `a_box_takes_a_building_by_its_volume_centre` (the lobby's building record): a box whose grown lower side lies
+  midway between the tower's centre (180 up) and construction slot 0's (25 up). The finished building is taken,
+  and the selection is a building's, where the anchor box took nothing. Unfinished, it is left out. The test was
+  red first on its own geometry: with the side 2 px over the anchor, the construction centre, a pixel or two over
+  the anchor at zoom 1, was inside.
+
+**Made to fail:** with the offset dropped from the centre (`0.0 × k`), both tests went red at zoom 1 on their
+first arm: `left: []`, `right: [ObjId { who: 0, o: 2 }]` and `[… o: 5 }]`.
+
+### 64.3 What is built, and ours
+
+- `around_point`, `packet_around`, `unit_around` and `building_around` follow §64.1. `View::boxed` and
+  `View::boxed_buildings` take a `Volumes` (`Input::volumes`, `Input::build_volumes`, `Input::buildings`). The
+  window now keys the buildings on a drag as well as a press (`main.rs`, `App::input`).
+- The script's box (`minted_boxed_at_the_opening_camera`, `INPUT_BOXED` 6 of 6) and the civilian rule's test are
+  unchanged. They run with no volumes, so they still take the anchor box.
+
+**Ours, not the original's:**
+
+- A unit whose figures declare no volume, and a building whose piece declares none or that has no key, keep the
+  anchor test. By the reading the original never boxes either. Of the unit entries that are drawn pieces, six
+  declare no volume: `BIPED`, `BIPED2`, `CAMEL`, `CREW`, `HORSE` and `SHEEP`. That was a one-off probe over
+  `artdata::unit_art`, not kept.
+- **Only the issuing slot's objects are candidates.** The original takes another slot's seen units when the box
+  holds none of its own (§64.1, the walk). The client has no selection of another slot's objects, for a press or
+  a box. This is the same missing path as F05's.
+- The alive and drawn vslots, the detection gate and `WallOut`'s `is_on_screen` are not applied.
+- The projection is `f64`, where the original's is `f32`. A centre within a rounding error of a grown side can
+  fall either way.
+
+### 64.4 Confidence, and what is not established
+
+This rests on one reading, not a blind second. The listing settled the scale and the offset fields. The PE settled
+the scale's constant. The vtable export settled that a sphere shares the box's test. No diff backs the box. No
+capture or packet holds the original's selection after a drag. F06 stays **Divergent** because another slot's
+units are not taken.
+
+Not established:
+
+- the figure's point as `GuyOut` reads it, assumed to be the `FigureScene` point at its own `z`, as in §60.4;
+- what vslot `+0x48` tests (seen by `console->who` is assumed; it is not named here);
+- that a box over an enemy's units alone selects them on the unmodified game, which a capture could show in a
+  minute.
+
+## 65. The stance and form keys: `do_stance` and `do_formation` with an object (item 5354, `docs/PLAY.md` P21)
+
+The six stance keys and the six form keys, built and wired through the window's key path. **P21 moves 173 → 185 of
+403** (`ORIGINAL_KEYS` re-pinned); the lister's five largest groups are now −1 114, spell 13, buy 4, sell 4, help 4,
+with 218 in all (`UNANSWERED`). **`crates/sim` is not touched**: its `group_action_stance` already took an explicit
+option (`docs/GROUPS.md` §8), and `group_action_form` a formation.
+
+### 65.1 The entries, read off the executable
+
+All twelve are mode 0 (`STANDARD_OPTIONS`) and `default_types` −3, units: `KeyMap::lookup@007d4780` passes them for
+a group whose `buildings` byte (`+0x49`) is clear.
+
+- **Stance, 177 to 182, option 17 (`0x11`)**: shift A, E, G, R, Z and H, params 0 to 5: aggressive, defensive,
+  stand ground, raid, raze and hold fire (`CombatStanceIndex`'s order). No other entry of any mode is on these keys
+  before them, and no mode-1 entry is on them at all, so the page open or shut changes nothing. The mode-0
+  `OPTION_TRAIN` arm matches a key with its shift bit masked (`0x2f`, `& 0xfffeffff`). Its entries on A, E, G and H
+  come later (283 and on), and each has a building's kind.
+- **Form, 170 to 175, option 19 (`0x13`)**: alt F the cycle (−1), alt N line (0), alt V refused (1), alt W envelop
+  (2), alt shift R envelop right (3) and alt shift L envelop left (4). **One entry comes before**: 164, alt F, kind
+  351 (the Aircraft Carrier), option 42. A selection that counts one (`count(COUNT_TYPE, get_graft(351))`) reaches
+  164 and never the form cycle.
+- **`LeaderData::get_key_type@006d6ac0`** hands each param back unchanged. −1 is its first test. Params 0 to 5 are
+  goods types (`FOOD` to `OIL`), and `TypeData`'s vslots `+0x14`, `+0xc` and `+0x28` claim none of them as a
+  building, a unit or a technology. So the object `Options::exec@007188c0` receives is the param.
+
+### 65.2 The arms, read
+
+- **Case `0x11`, `Options::do_stance@00721480(object)`**: `can_activate(1, −1)`. Then, for a non-negative option,
+  `GroupData::get_stance_type@0070d370` must be `STANCE_COMBAT`: the leader's type, or the first member's that is
+  neither none nor caster. If so it writes the `group` and `stance(option)`, command 2, 5 bytes. The button's −1
+  (§27) passes the test.
+- **Case `0x13`, `Options::do_formation@007215b0(object)`**: the queue is read off the keys held at the press
+  (`GetKeyState`): shift gives `QUEUE_LAST`, else alt `QUEUE_FIRST`, else `QUEUE_NEW`. The group must
+  `can_activate` and its `buildings` byte must be clear: `cmpb $0x0, 0x49(%ecx)` at `00721623`, read in the listing
+  because the decompile prints `&_padding_ + 1`. It writes the `group` and `form(form, 0, queue)`
+  (`GroupOut::issue_form@0070b090`, command 3, 13 bytes). A form key holds alt, so it queues first, or last with
+  shift.
+
+### 65.3 What is built
+
+- **`input::STANCE_KEYS`**, `(key, option)`, and **`input::FORM_KEYS`**, `(key, shift, form)`, in enum order. Their
+  entries are `play::keys::STANCE_KEY_ENTRIES` and `FORM_KEY_ENTRIES`, and `answered()` counts them. The keys test
+  checks each against the install (key, kind, mode, option and param) and walks every other entry on its key.
+- **`Input::stance_key`**: on a unit selection holding one of the slot's own, the shifted key (or a capital typed),
+  with no ctrl or alt. It is asked after the defaults (176, shift T) and before every later entry. It fires
+  **`Event::StanceTo(option)`**, which mints `group` and `stance(option)`. With the walk, it mints nothing unless
+  `Sim::group_stance_type` over the selection is `Combat`.
+- **`Input::form_key`**: on a unit selection with alt and no ctrl, the row on the key and shift
+  (**`input::form_row`**). Alt F gives way to a selection holding a `CARRIER` (`type_index` 351). It fires
+  **`Event::Form(form)`**, which mints `group` and `form(form, 0, queue)` with 65.2's queue. `"form"` joins `MINTS`.
+- **`main.rs`**: with alt held, no ctrl, and a form row on the bare key (`key_without_modifiers`), the bare key goes
+  to the layer before any arm reads the composed one. macOS hands alt F over as `ƒ`, and alt N as a dead key.
+
+### 65.4 The tests, and their red
+
+- `input::tests::the_original_s_stance_keys_set_the_stance` (no sim): each row mints its stance, whether on shift or
+  a capital, with the page shut or open. A building selection, ctrl, alt or the plain letter mints none. **Red
+  first, before the wiring**: shift A, `left: None`, `right: Some(Some(Stance { stance: 0 }))`.
+- `input::tests::a_stance_key_asks_do_stance_s_combat_test` (the script's lobby and its sim): slot 0's soldier takes
+  shift R, `stance(3)`. Its citizen, a worker, takes nothing, and the cycle (−1) passes the citizen. **Red first**,
+  as above, on the soldier.
+- `input::tests::the_original_s_form_keys_set_the_formation` (no sim): each row mints `form(form, 0, QUEUE_FIRST)`,
+  or `QUEUE_LAST` with shift. A building, ctrl, no alt or the other shift mints none. A carrier's alt F mints
+  nothing, and its alt N still forms. Written after the build, so its reds are mutations (rows 2 to 4).
+- The keys test counts the 12: `keys: 185 of 403`.
+
+| # | mutation | red |
+|---|---|---|
+| 1 | no `do_stance` combat test | `a worker`: `left: Some(Some(Stance { stance: 3 }))`, `right: None` |
+| 2 | `form_key` unwired | alt F: `left: None`, `right: Some(Some(Form { form: -1, rotate: 0, queued: 0 }))` |
+| 3 | no carrier yield | `alt F, a carrier`: `left: Some((6718, 0, [Group …, Form { form: -1, … }]))`, `right: None` |
+| 4 | alt not read for the queue | alt F: `left: … queued: 2 }`, `right: … queued: 0 }` |
+
+### 65.5 Ours, not the original's
+
+- With no walk (a scene built by hand), a stance key does not ask the combat test, as the page openers ask no
+  citizen there (§63.3).
+- Entry 164 (option 42, the carrier's) is not built: a carrier's alt F answers nothing.
+- The scene's `type_index` stands in for `get_graft(351)`: a nation that grafts the carrier is not asked.
+
+### 65.6 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the 12 entries' keys, kinds, modes, options and params, and entry 164 before
+  170 (the keys test). The `buildings` byte of `do_formation` comes from the listing.
+- **One reading**: `do_stance`'s combat test, `do_formation`'s queue, and `get_key_type` on goods types. The sim's
+  `group_stance_type` is the twin the sim's diffs hold.
+- **Not established**: whether any nation grafts type 351. Also not established: the masked train arm, which a shift
+  on a typed train key reaches in the original and not in ours (parked 5354a).
+- **Not played**: no capture presses a stance or form key.
+
+## 66. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 65. Reserved for the next item on the client track
+## 67. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

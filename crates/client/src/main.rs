@@ -1554,6 +1554,17 @@ impl App {
             }
             _ => {}
         }
+        // The form keys (item 5354, `docs/CLIENT_INPUT.md` §65): alt on a
+        // letter, which a platform may hand over composed (alt F as `ƒ`)
+        // or as a dead key (alt N); the map's key is the bare one, so the
+        // layer takes it before any arm below reads the composed key.
+        if self.input.mods.alt
+            && !self.input.mods.ctrl
+            && let Some(b) = self.bare_key
+            && input::form_row(b, self.input.mods.shift).is_some()
+        {
+            return self.input(input::Event::Key(b));
+        }
         match key {
             Key::Named(NamedKey::Enter) => self.input(input::Event::Enter),
             // The pause key (item 4252, `docs/CLIENT_INPUT.md` §13): an
@@ -1871,8 +1882,9 @@ impl App {
         // 4202, `docs/CLIENT_INPUT.md` §10).
         let viewer = Some(self.input.player);
         let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
-        // What a press scores each building against (item 5349, §62).
-        if matches!(ev, input::Event::Press { .. }) {
+        // What a press scores each building against (item 5349, §62), and
+        // a box tests (item 5352, §64).
+        if matches!(ev, input::Event::Press { .. } | input::Event::Drag { .. }) {
             self.input.set_buildings(&self.world.placed_buildings());
         }
         // The HUD first (item 4197): a press on a button is its key; item
