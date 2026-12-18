@@ -103,6 +103,8 @@ def git_fixture(commits=(), theirs=(), ours=(), theirs_diff=None, conflicts=None
             out = (theirs_diff or {}).get(args[-1], '')  # the base's side (Loop 3694)
         elif args[:3] in (['git', 'diff', '--name-status'], ['git', 'diff', '-U0']):
             out = ''  # `row_only_edits` (Loop 3608): no row-list edit in these cases
+        elif args[:2] == ['git', 'show']:
+            out = ''  # `closed_rows_moved` (item 5375): a battery module with no row entries
         else:
             raise AssertionError(f'the gate ran an unexpected git: {args}')
         return SimpleNamespace(stdout=out, returncode=0)
