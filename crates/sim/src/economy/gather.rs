@@ -588,18 +588,6 @@ impl Sim {
         self.buildings[b].gather_from = list;
         self.buildings[b].update_gather_capacity();
         self.buildings[b].gather_max = Some(self.max_gatherers(b));
-        if std::env::var_os("RON_GM_PROBE").is_some() {
-            let bd = &self.buildings[b];
-            let corner = self.tile_corner(ty, bd.pos);
-            let acc = self.total_gather_access(&bd.gather_from, ty, corner, who);
-            let mut owners = std::collections::BTreeMap::new();
-            for &t in &bd.gather_from {
-                let o = self.world.owner(World::cell_of_tile(t)).player();
-                *owners.entry(format!("{o:?}")).or_insert(0) += 1;
-            }
-            let allies: Vec<_> = (0..8).filter(|&o| o != who && self.is_ally(who, o)).collect();
-            eprintln!("GMPROBE b {b} who {who} ty {ty} pos {:?} list {} max {:?} access {acc} owners {owners:?} allies {allies:?}", bd.pos, bd.gather_from.len(), bd.gather_max);
-        }
     }
 
     /// **`MiningList::mtn` and `cliff`, as `find_gather_tcoords`' metal
