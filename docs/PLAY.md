@@ -66,12 +66,12 @@ finish line's own sentence (`docs/TRACKS.md`).
 | P18 | The page's rows answer the mouse | N | held | `a_click_on_a_page_line_is_the_row_drawn_there` |
 | P19 | A key finds the next idle Citizen, and another the capital | N | held | `a_busy_citizen_is_skipped_and_c_finds_the_city` |
 | P20 | An order is heard, and an age reached | N | held | `an_order_is_heard_and_an_age_reached` |
-| P21 | The original's keys do here what they do there: 73 of 403 answered (`the_original_s_keys_are_answered_k_of_m`); thirteen more entries are a bare modifier on an unbound entry and answer no input, and three are bound to the wheel and an extra button, counted in neither (`docs/CLIENT_INPUT.md` §47.5) | O | open | |
+| P21 | The original's keys do here what they do there: 76 of 403 answered (`the_original_s_keys_are_answered_k_of_m`); thirteen more entries are a bare modifier on an unbound entry and answer no input, and three are bound to the wheel and an extra button, counted in neither (`docs/CLIENT_INPUT.md` §47.5) | O | open | |
 | P22 | The pointer's cursor is the original's for what it is over: the ground, one's own unit and an enemy (`INPUT_CURSOR` 7 of 7, item 5308), a tree, a mountain and oil (`INPUT_CURSOR_RESOURCE` 14 of 14, items 5310 and 5312), and the enemy's reach, a member's `is_in_range` read off the walk (`INPUT_CURSOR_REACH` 8 of 8, item 5312; `docs/CLIENT_INPUT.md` §48); the three counts are `client::cursor`'s three tests | O | held | `the_enemy_arm_s_reach_is_the_original_s_k_of_m` |
 | P23 | A button's help is the original's text: 1,813 of 1,813 keyed buttons, 898 technologies with no entry (`INPUT_HELP`) | O | held | `a_button_s_help_is_the_original_s_text_k_of_m` |
 | P24 | A unit answers an order in its own voice, and a fight is heard: 284 of 284 order-voice units, 292 of 292 combat/death units, 57 of 57 buildings, 8,277 of 8,277 `<FILE>` refs (`SOUND_ORDER_VOICES`, `SOUND_COMBAT_VOICES`, `SOUND_BUILDING_VOICES`, `SOUND_FILE_REFS`) | O | held | `a_unit_answers_in_its_own_voice_and_a_fight_is_heard` |
 | P25 | A game is saved and loaded from the menu | F | held | `a_game_saved_from_the_menu_loads_on_its_frame` |
-| P26 | Peace, war and alliance are offered and answered in the window | F | open | |
+| P26 | Peace, war and alliance are offered and answered in the window: F9's screen mints the negotiated script (a peace asked and a food tribute, who 0 to 1 on frame 5), and the original's playback of that file (run2523) holds both seats' `DIPLOMACY` records and buckets equal to ours (`diff::negotiated`, `docs/CLIENT_INPUT.md` §56) | F | held | `a_diplomacy_click_in_the_window_mints_the_handler_s_order` |
 | P27 | A fight is heard only where the original lets it be: a hit or a death the player's side sees, near the camera, and never a fight in the fog or across the map | R | open | |
 | P28 | A group answers in the voice of the leader the original picks: the active, top-level members on the map first, then the active, top-level ones | R | open | |
 
@@ -80,7 +80,7 @@ finish line's own sentence (`docs/TRACKS.md`).
 *Rewritten by the pass of 2026-12-17, fourth. The section as first written (one row held, the O rows' tables
 unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **23 of 28 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **25 of 28 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
 - **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
   (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
@@ -91,8 +91,9 @@ unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
   the window plays every hit and death on the map, the computers' fights in the fog among them.
 - **P21's M is 403**, the entries a key press reaches (`docs/CLIENT_INPUT.md` §47.5); what the wheel and the fifth
   button do against the original's three mouse entries is not read.
-- **P26 is read, its first step built** (items 5325, 5326; `docs/CLIENT_INPUT.md` §50, §51): the original's two
-  screens mint nine orders ours' decoder already carries; ours' order stream takes all nine since item 5326 (§51),
-  and the window offers none yet.
+- **P26 is held on two of the nine orders** (items 5325, 5326, 5329, 5333, 5336; `docs/CLIENT_INPUT.md` §50 to
+  §54, §56): the window's treaty and tribute are played by the original (run2523) with both records equal to ours.
+  Declare, accept, reject, demand, propose_attack and the two clears are minted by the window and taken by the
+  stream, and no playback has carried them; a computer's answer to an offer is not on the take (§56.4).
 - **No person has played the client since 2026-11-25.** Every row here was found by reading. The rows a game
   finds are not on this list yet.

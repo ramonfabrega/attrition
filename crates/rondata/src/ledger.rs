@@ -287,6 +287,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "a script's packages into our file and through the order door, walked by start_walk's walk; it reads named fields of the orders' objects on both sides and its whole-record comparison is harness.rs's",
     ),
     (
+        "diff/negotiated.rs",
+        "the window's treaty and tribute minted and played back (item 5336): walked by minted.rs's walk, it reads named fields of two leaders' DIPLOMACY records and buckets on both sides; its whole-record comparison is harness.rs's",
+    ),
+    (
         "diff/cant_reach.rs",
         "the cant_reach tally and its pins; the row is compared in harness.rs's widen_block",
     ),
