@@ -26,8 +26,8 @@
 
 use crate::input::{DELETE, KEYMAP_DEFAULTS, TRAIN_KEY_TYPES, TRAIN_KEYS};
 use crate::playfeel::{
-    CYCLE_KEYS, GENERAL_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE, OPTION_CYCLE_NOZOOM,
-    UNIT_CYCLES,
+    CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
+    OPTION_CYCLE_NOZOOM, UNIT_CYCLES,
 };
 
 /// The `KEYMAP_OPTION_*` enum's entries: each static table's length
@@ -40,7 +40,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (73, 403);
+pub const ORIGINAL_KEYS: (usize, usize) = (76, 403);
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -233,6 +233,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(cycle_answered().into_iter().map(|(e, vk, _)| (e, vk)))
         .chain(UNIT_CYCLES.iter().map(|c| (c.entry, c.key)))
         .chain(GENERAL_CYCLES.iter().map(|c| (c.entry, c.key)))
+        .chain(MILITARY_CYCLES.iter().map(|c| (c.entry, c.key)))
         .collect()
 }
 
@@ -326,6 +327,22 @@ mod tests {
                 options[c.entry],
                 (c.option as i16, -1),
                 "general cycle entry {}'s option",
+                c.entry
+            );
+        }
+        // A military cycle's entry (item 5338): the original's key, for
+        // any selection, and the option whose arm the arguments are.
+        for c in MILITARY_CYCLES {
+            assert_eq!(
+                (map[c.entry].0, map[c.entry].1),
+                (c.key, -1),
+                "military cycle entry {}'s key and kind",
+                c.entry
+            );
+            assert_eq!(
+                options[c.entry],
+                (c.option as i16, -1),
+                "military cycle entry {}'s option",
                 c.entry
             );
         }
