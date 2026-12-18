@@ -1604,15 +1604,17 @@ selection except the fourth, which leaves one more closed row to tier 2.
 1. **`game_end::` is the gate's, not the row brief's.** `tools/brief.py`'s `ROW_TESTS` no longer names it. A lane
    gate (not `--whole`) whose brief does not name it asks `release_gate.game_end_moves`: the branch edits
    `crates/rondata/src/diff/game_end.rs`, or a `held_*.rs` battery module gains a line that says a row's game ends
-   otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state). Where
-   one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
+   otherwise in ours (`first: &[],` or `agreed: [N; 12],`, a row whole; `over: Some(…)`, ours over on a state;
+   `last: Some(…)`, a row the original closes) or loses one (`over: Some(…)` or `last: Some(…)` removed, item 5367).
+   Where one does, the gate appends `game_end::` to the word's filters. Either way it prints `Lane game end:` and the
    receipt's `lane.game_end` lists the paths (`null` where the brief named the filter). A module that cannot be read
-   counts, the safe side. `over: Some` is one clause wider than the ruling's words: a game ended on another state
+   counts, the safe side, and so does a branch that cannot be read (item 5367). `over: Some` is one clause wider than the ruling's words: a game ended on another state
    moves `ENDS` as surely as a row taken whole.
 2. **`coverage::` leaves the row brief** (`ROW_LEAVES`). The residue and chapter kinds keep it for a widening
    (parked 1623), and a row that reads a new key names it, which keeps it.
 3. **The guard step's debug sim library follows the release binaries.** Where `sim_crate_left` holds (a lane, not
-   `--whole`, no path under `SIM_BUILD_INPUTS`), the guard step is `guard.sh --built --sim-left`, and the script
+   `--whole`, no path under `SIM_BUILD_INPUTS`, which since item 5367 names the two files the sim's library tests
+   read outside the crate, `docs/NATIONS.md` and `tools/memcap.sh`), the guard step is `guard.sh --built --sim-left`, and the script
    skips its one debug `-p sim --lib` run. Every other line of the step runs as before.
 4. **`tier1_skips` keeps a core anchor by its whole name.** Row 66 of the twenty-seventh left tier 1.
 
