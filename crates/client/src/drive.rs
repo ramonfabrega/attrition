@@ -120,12 +120,25 @@ fn key_event(fields: &[&str], down: bool) -> Result<Delivered, String> {
         }
         _ => return Err("a key line is `K [C]`".into()),
     };
-    let key = key_of(name)?;
+    // `Numpad4`: the keypad's digit, its character as the key.
+    let pad = name
+        .strip_prefix("Numpad")
+        .and_then(|d| d.parse::<u8>().ok())
+        .filter(|d| *d < 10);
+    let key = match pad {
+        Some(d) => Key::Character(SmolStr::new(d.to_string())),
+        None => key_of(name)?,
+    };
     let bare = bare.or(match &key {
         Key::Character(c) => c.chars().next().map(|c| c.to_ascii_lowercase()),
         _ => None,
     });
-    Ok(Delivered::Key { key, bare, down })
+    Ok(Delivered::Key {
+        key,
+        bare,
+        pad,
+        down,
+    })
 }
 
 fn button_of(name: &str) -> Result<MouseButton, String> {
@@ -509,6 +522,7 @@ mod tests {
             Act::Event(Key {
                 key: named(NamedKey::ArrowUp),
                 bare: None,
+                pad: None,
                 down,
             })
         };
@@ -518,6 +532,7 @@ mod tests {
             [Act::Event(Key {
                 key: winit::keyboard::Key::Character(SmolStr::new(">")),
                 bare: Some('.'),
+                pad: None,
                 down: true,
             })]
         );
@@ -526,7 +541,17 @@ mod tests {
             [Act::Event(Key {
                 key: winit::keyboard::Key::Character(SmolStr::new("A")),
                 bare: Some('a'),
+                pad: None,
                 down: false,
+            })]
+        );
+        assert_eq!(
+            ev("down Numpad4"),
+            [Act::Event(Key {
+                key: winit::keyboard::Key::Character(SmolStr::new("4")),
+                bare: Some('4'),
+                pad: Some(4),
+                down: true,
             })]
         );
         assert_eq!(

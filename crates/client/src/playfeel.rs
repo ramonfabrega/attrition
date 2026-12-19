@@ -67,14 +67,55 @@ impl HeldArrows {
     }
 }
 
+/// What `Camera::check_scroll@008440f0` asks before a held key pans
+/// (`docs/CLIENT_INPUT.md` §77): the item-5384 sweep's fields, less shift,
+/// which it never reads.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct KeyScroll {
+    /// `keystate[0x11]` is down.
+    pub ctrl: bool,
+    /// `keystate[0x12]` is down.
+    pub alt: bool,
+    /// `Window::modal_count` is not 0.
+    pub modal: bool,
+    /// `Window::key_capture` is a window, and not the console.
+    pub captured: bool,
+}
+
+impl KeyScroll {
+    /// The keys that pan this present: an arrow or the keypad's digit
+    /// of its direction, and none under ctrl, alt, a modal window or a
+    /// capture.
+    pub fn keys(self, arrows: HeldArrows, keypad: HeldArrows) -> HeldArrows {
+        if self.ctrl || self.alt || self.modal || self.captured {
+            return HeldArrows::default();
+        }
+        HeldArrows {
+            left: arrows.left || keypad.left,
+            right: arrows.right || keypad.right,
+            up: arrows.up || keypad.up,
+            down: arrows.down || keypad.down,
+        }
+    }
+
+    /// Whether an edge may scroll: the check asks none of these of an
+    /// edge, so always. The sweep's 48 edge rows hold it.
+    pub fn edges(self) -> bool {
+        true
+    }
+}
+
 /// Interactive camera state: held-key velocity, edge-scroll, middle-mouse pan,
 /// and clamped zoom.
 #[derive(Clone, Debug)]
 pub struct CameraFeel {
     pub arrows: HeldArrows,
-    /// Ctrl or alt down: the held arrows do not pan
-    /// (`Camera::check_scroll@008440f0`, item 5369).
-    pub arrows_held_off: bool,
+    /// The keypad's 4, 6, 8 and 2 held, as left, right, up and down:
+    /// `check_scroll` pans on `keystate[0x64]`, `[0x66]`, `[0x68]` and
+    /// `[0x62]` as on the arrows.
+    pub keypad: HeldArrows,
+    /// What holds a held key's pan off (item 5384).
+    pub gate: KeyScroll,
     pub middle_drag: Option<(i32, i32)>,
     pub focused: bool,
     pub cursor_inside: bool,
@@ -86,7 +127,8 @@ impl Default for CameraFeel {
     fn default() -> Self {
         Self {
             arrows: HeldArrows::default(),
-            arrows_held_off: false,
+            keypad: HeldArrows::default(),
+            gate: KeyScroll::default(),
             middle_drag: None,
             focused: true,
             cursor_inside: false,
@@ -102,6 +144,7 @@ impl CameraFeel {
         self.focused = focused;
         if !focused {
             self.arrows.clear();
+            self.keypad.clear();
             self.middle_drag = None;
             self.cursor_inside = false;
         }
@@ -214,11 +257,7 @@ impl CameraFeel {
         // docs/CLIENT_FIDELITY.md for the scope of the comparison.
         let speed = camera.parallel_distance * PAN_SPEED_FACTOR * dt_s;
         let mut step = |x: f32, y: f32| Self::pan(camera, x * speed, y * speed, extent);
-        let arrows = if self.arrows_held_off {
-            HeldArrows::default()
-        } else {
-            self.arrows
-        };
+        let arrows = self.gate.keys(self.arrows, self.keypad);
         if arrows.left {
             step(-1.0, 0.0);
         }
@@ -3226,6 +3265,109 @@ mod tests {
                 CycleMode::Every,
                 CycleMode::Every
             ]
+        );
+    }
+    /// `tools/recomp/scroll_gate.py`'s pin, run1164's packet (frame
+    /// 4528): `Camera::check_scroll@008440f0` entered once a row, the
+    /// directions `Camera::scroll_dir` was entered with as one hex digit
+    /// (bit 0 direction 1, up; bit 1 direction 2, right; bit 2 direction
+    /// 3, down; bit 3 direction 4, left). 768 rows of keys with the
+    /// pointer mid screen, then 48 with it on the left edge and no key.
+    const ORIGINAL_SCROLL_GATE: &str = concat!(
+        "08214821400000ff08214821400000ff0000000000000000000000000000000000000000000000000000000000000000",
+        "0000000000000000000000000000000008214821400000ff08214821400000ff00000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "888888888888888888888888888888888888888888888888",
+    );
+
+    /// F15: ours' gate answers as the original's check on every row of
+    /// the sweep, the keys' and the edges' (`docs/CLIENT_INPUT.md` §77).
+    #[test]
+    fn the_scroll_gate_is_the_original_s_on_every_swept_row() {
+        let one = |k: usize| HeldArrows {
+            left: k == 0,
+            right: k == 1,
+            up: k == 2,
+            down: k == 3,
+        };
+        let all = HeldArrows {
+            left: true,
+            right: true,
+            up: true,
+            down: true,
+        };
+        let none = HeldArrows::default();
+        // The tool's key sets, in its order: none; the arrows `0x25`,
+        // `0x27`, `0x26`, `0x28`; the keypad's `0x64`, `0x66`, `0x68`,
+        // `0x62`; its `0x61`, `0x63`, `0x65`, `0x67`, `0x69`, which are no
+        // key of ours' pan; the four arrows; the keypad's four.
+        let mut sets = vec![("-".to_string(), none, none)];
+        for (k, vk) in [0x25, 0x27, 0x26, 0x28].into_iter().enumerate() {
+            sets.push((format!("{vk:x}"), one(k), none));
+        }
+        for (k, vk) in [0x64, 0x66, 0x68, 0x62].into_iter().enumerate() {
+            sets.push((format!("{vk:x}"), none, one(k)));
+        }
+        for vk in [0x61, 0x63, 0x65, 0x67, 0x69] {
+            sets.push((format!("{vk:x}"), none, none));
+        }
+        sets.push(("25+27+26+28".to_string(), all, none));
+        sets.push(("64+66+68+62".to_string(), none, all));
+        let digit = |h: HeldArrows| {
+            u32::from(h.up)
+                | u32::from(h.right) << 1
+                | u32::from(h.down) << 2
+                | u32::from(h.left) << 3
+        };
+        let mut rows = Vec::new();
+        for edge in [false, true] {
+            for modal in [false, true] {
+                for capture in ["null", "console", "other"] {
+                    for ctrl in [false, true] {
+                        for alt in [false, true] {
+                            for shift in [false, true] {
+                                let gate = KeyScroll {
+                                    ctrl,
+                                    alt,
+                                    modal,
+                                    captured: capture == "other",
+                                };
+                                let state = format!(
+                                    "ctrl {ctrl} alt {alt} shift {shift} modal {modal} capture {capture}"
+                                );
+                                if edge {
+                                    let ours = if gate.edges() { 8 } else { 0 };
+                                    rows.push((format!("left edge, {state}"), ours));
+                                    continue;
+                                }
+                                for (name, arrows, keypad) in &sets {
+                                    let ours = digit(gate.keys(*arrows, *keypad));
+                                    rows.push((format!("keys {name}, {state}"), ours));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(rows.len(), ORIGINAL_SCROLL_GATE.len(), "the sweep's rows");
+        let parted: Vec<String> = rows
+            .iter()
+            .zip(ORIGINAL_SCROLL_GATE.chars())
+            .filter(|((_, ours), theirs)| theirs.to_digit(16) != Some(*ours))
+            .map(|((row, ours), theirs)| format!("{row}: the original {theirs}, ours {ours:x}"))
+            .collect();
+        assert!(
+            parted.is_empty(),
+            "{} of {} rows part, the first: {:#?}",
+            parted.len(),
+            rows.len(),
+            &parted[..parted.len().min(6)]
         );
     }
 }
