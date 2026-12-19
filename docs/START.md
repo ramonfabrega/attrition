@@ -66,8 +66,7 @@ it (**not built**).
    4`), the opening techs and the goods (`Sim::new`'s `starting_goods`). The
    nation draw is not walked: `build_game` re-seeds right after, so nothing
    at frame 0 observes it. **Not built**: a random
-   style, a random age, a spread row's draws (refused, with a note), the
-   team assignment. (The war matrix is not this step's: it is
+   style, the team assignment; the age's and the resources' draws are §8. (The war matrix is not this step's: it is
    `Leader::init`'s, step 6.)
 3. **`Setup::build_game@005ac190`'s head**: re-seed from `info.seed`,
    `frame = tick = 0`, the market tables, `Objects::clear@0065d740` (per
@@ -944,3 +943,94 @@ walk's word is 0, first parting `Unit::think_scout+0x64c` against
 - **The lobby page** (item 4184): the choices this walk reads are set by
   a person on the client's page, and the harness lobby's start built from
   the page is this one, whole (`docs/LOBBY.md` §5).
+
+## 8. `init_rules_and_teams`' own draws: the random age and the starting resources
+
+Item 5385, 2026-12-19. §2's step 2 takes draws of its own from
+`game_random` as `info.seed` seeded it, before `Setup::build_game` re-seeds
+(§1). Nothing after the re-seed sees the stream, but each draw on it moves
+the next one, and two of them are written into the game.
+
+**The order, `Game::init_rules_and_teams@00589bb0`.** (1) The random age
+(`:108`–`:131`). (2) `Map::set_map@006a1340` (`:132`): it draws for
+`MAP_STYLE` 0 to 5 alone, `r % 17 + 6` until its table admits the style.
+(3) `Game::init_starting_resources@0058a500` (`:134`). (4) `Leaders::init`
+and `LeaderOptions::init`, which hold no `Random::get`. (5)
+`Game::init_teams@0058ae70` (`:361`), which holds three. (6)
+`Game::init_tribes@0058a600` (`:365`). Every draw is `Random::get(0,
+0xffff)`.
+
+**The random age.** `starting_technology == 9`: the age is `r %
+(ending_technology + 1)`, or 0 with **no draw** when `ending_technology`
+is 0. It is written back to `info.starting_technology`, and
+`starting_technology2` becomes `max(0, min(starting_technology2, age −
+1))`.
+
+**The starting resources.** `starting_resources == 12` ("Random"): one
+draw, `r % 12`, **written back to `info.starting_resources`**, so every
+later reader of the setting sees the rolled row and the table's own row 12
+(`1`/`20`) is never read. Then each good 0 to 5 in order: `base` is
+`STARTING_GOODS[g]` (`STARTING_GOODS[0]` for every good but knowledge
+under row 7); `lo`, `hi` are the row's two `DATA`. `lo == 0` is `base / 2`
+with no draw; else `span = (hi − lo) × base`, one draw `r % span` when
+`span > 1`, and `Game::starting[g] = lo × base` plus it. Row 8 assigns
+99,999 after its draw is spent. **`Game::starting` (`+0x600`) is one array
+for the game**: at most seven draws whatever the seat count, and
+`Leader::init` and `Leader::gain_tech` pay every leader from it (ORDERS
+§9.4), a good that waits for its age included.
+
+**Built**: `sim::cities::random_age::roll`,
+`sim::cities::starting_resources::walk`, `Lobby::starting_spread` (the
+draw's term per good, which `Sim::starting_good` adds), and
+`from_lobby`'s arm, which walks the age, then the resources, on one
+`Rng::new(info.seed)` and hands the stream to `init_tribes`. **Refused**,
+with a note: a row that draws on `MAP_STYLE` 0 to 5, because `set_map`'s
+draws come first and are not walked; it pays `lo × base`, as before.
+
+**How it was established.** Read at the addresses above, then scored on
+the survey's takes (`tools/survey.py`, `~/ron-survey/1223/`; the night of
+2026-12-18), every game seed 12345, whose first draws are 7235, 31442,
+16917, 4732, 45495, 18870, 39849.
+
+- **The value diff**: s009 (row 9, seven seats), state 0, the `leaders`
+  line, every one of the seven records, the `encrypt` ranges' low byte,
+  ours | original: `c8|eb`, `c8|f2`, `64|75`, `64|84`, `64|c3`. `200 + 7235
+  % 200 = 235 = 0xeb`, `200 + 31442 % 200 = 242`, `100 + 16917 % 100 =
+  117`, `100 + 4732 % 100 = 132`, `100 + 45495 % 100 = 195`.
+- **The takes whose only complaint was the spread**: 27, all parted on
+  state 0 before. After: 15 whole on state 0, of which 7 whole on all
+  twelve lines to the end (s009 s022 s092 s099 s115 s151 s218) and 8 with
+  a later first parting (s018 691, s070 8985, s085 209, s113 1, s122
+  22181, s177 209, s221 1101, s246 19727). Twelve still part on state 0
+  (s023 s041 s061 s074 s121 s139 s169 s196 s205 s213 s226 s235).
+- **The takes with a random age and a quiet start**: 15, all parted on
+  state 0 before. After: 10 whole on state 0, 3 of them to the end (s017
+  s212 s349); s073 s110 s198 s255 s432 still part on state 0.
+
+**Diff-backed**: one draw a good in good order (s009's five bytes); the
+sixth good's draw (s115 and s218 start with oil and are whole); rows 9,
+10 and 11; "Random" rolling `% 12` and then walking the rolled row (s115:
+`7235 % 12 = 11`); one array for two to eight seats; the random age as
+the stream's first draw and the resources behind it (s113 and s122 hold
+both, and state 0 is whole); the age's `% (ending + 1)` (the ten above).
+
+**A reading alone**: that the tribes' roll takes the stream behind these
+draws (no survey page holds a rolled seat: moving the roll back to the
+stream's head left s009, s099 and s151 whole); `starting_technology2`'s
+clamp; the no-draw arm at `ending_technology == 0`; row 7's base under a
+spread and the `span > 1` gate (no shipped row reaches either); row 8's
+99,999 over a rolled row.
+
+**Not established**: `init_teams`' three draws (they can move the tribes'
+roll and nothing else); `set_map`'s draws ahead of the resources (item
+5386's); what parts the twelve and the five on state 0: none has a ranges
+window, and each sits in a class that parts there without a spread too
+(an all-technologies start, the wide rules, a start that parts on many
+lines). A start built from a **dump's** `GAMEINFO` reads the settings
+after the roll: an age or a row that was rolled prints as a fixed one, so
+its draw is not walked and the tribes' roll would sit one draw early.
+
+**Kill conditions.** A take whole on state 0 at one seat count and not
+another (the array is not the game's); one whose `leaders` agree on state
+0 and whose goods part when a later age pays a good (the sixth draw); a
+rolled seat on a spread row whose nation parts (the tribes' place).

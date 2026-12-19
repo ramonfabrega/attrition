@@ -279,6 +279,20 @@ impl Setup<'_> {
         self.sim.set_tribe(who, tribe)
     }
 
+    /// [`Sim::roll_starting_age`] (`cities/nations.rs`).
+    pub fn roll_starting_age(&mut self, rng: &mut crate::combat::Rng) -> u32 {
+        self.sim.roll_starting_age(rng)
+    }
+
+    /// [`Sim::init_starting_resources`] (`cities/nations.rs`).
+    pub fn init_starting_resources(
+        &mut self,
+        rng: &mut crate::combat::Rng,
+        rows: &[(i32, i32)],
+    ) -> crate::cities::starting_resources::Walked {
+        self.sim.init_starting_resources(rng, rows)
+    }
+
     /// [`Sim::init_tribes`] (`cities/nations.rs`).
     pub fn init_tribes(
         &mut self,
