@@ -5772,6 +5772,7 @@ Item 5320 parked that thirteen of the 416 entries the lister called bound resolv
 111, 268 and 269, 440 and 441, 443 and 444, 448 and 449, 451 and 452, 454 and 455, each a dependent whose plain
 entry (110, 267, 439, 442, 447, 450, 453) has key 0. The pass read it at the address and against the executable's
 tables, and rules **M is 403: an entry is bound when its resolved key holds a virtual key** (`play::keys::pressable`).
+**M is 360 since item 5379** (§76): the script editor's 40 and the three cut screens' keys left it, by the same rule.
 
 - **No key press reaches them.** `KeyMap::lookup@007d4780` compares the pressed key with the entry's key or'd with
   its plain entry's, and the mouse argument with the plain entry's `mouse`. `Console::on_key_down` passes the
@@ -7957,7 +7958,7 @@ through the train and queue masks, are unit kinds (−3, −5, −6, each asking
   entry on the install's keys, and holds each cut entry first on its key and not answered.
   `the_original_s_keys_are_answered_k_of_m` holds the Market rows' keys, kind, mode and options, and the kinds ahead.
   `ORIGINAL_KEYS` (269, 403). `UNANSWERED`: option −1 51 (the console's two, the three cut, the default arm's six,
-  the script editor's 40), then 126 4, 24 2, 34 2, 36 2; 134 in all.
+  the script editor's 40), then 126 4, 24 2, 34 2, 36 2; 134 in all. Since item 5379 (§76): (269, 360), and 91.
 
 ### 75.5 Ours, not the original's
 
@@ -7977,12 +7978,67 @@ through the train and queue masks, are unit kinds (−3, −5, −6, each asking
   so two selected Markets issue the order unchecked); whether a nation grafts the Market; a mixed selection where
   a typed row ours does not build would come first; whether alt S's `info.flags & 0x800` is set in any solo game.
 
-## 76. Reserved for the next item on the client track
+## 76. The count's two exclusions: M is 360 (item 5379, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`docs/DECISIONS.md` entry 198 §5 ruled that two groups of bound entries leave P21's M once a test seen red holds
+each. This section is that act: M was 403 (§47.5) and is 360, K stays 269, and the unanswered count falls from 134 to
+91 with them. Nothing the window does changed.
+
+### 76.1 The script editor's 40
+
+Forty bound entries have `default_modes` 4, the PDB's `SCRIPT_IDE_OPTIONS` (§67.1's fifth row). `KeyMap::lookup@007d4780`
+walks the panel's mode and then mode 0, so an entry of mode 4 is found only while `Options::mode` is 4. The mode is
+written by `Options::set_mode@0072bca0` (`this->mode = param_1`). The export shows 29 calls of it: 14 in
+`Options::exec@007188c0`, 13 in `Options::exec_editor` (the scenario editor's, cut from v1, named here without its
+address: no game's trace enters it), and one each in `IFaceDiplo::on_button_clicked@00800160` and
+`IFaceDiploBase::on_key_click@008017f0`. Each passes an enumerator, and none is `SCRIPT_IDE_OPTIONS`. So a game's
+press never reaches one of the forty: it goes to a mode-0 entry on the same key (18 of the 40 share a key with one),
+to the hot-key fallback, or nowhere. §47.5's rule covers them: a key no press reaches is not a key.
+
+### 76.2 The three that open a screen v1 cuts
+
+Entries 5, 74 and 75 (`wholekey::CUT`, §75.1): the multiplayer stats window, the script editor and the script log.
+The window takes each key and does nothing (§75.4's test). They are named in the row's cell as the wheel's three
+are, counted in neither K nor M.
+
+### 76.3 What is built
+
+- `play::keys::script_ide` lists the entries of mode 4, `cut_screens` the entries of `CUT`, and `left_out` both.
+  `count` and `unanswered_by_option` take the list and count no entry of it as bound, answered or unanswered.
+- `ORIGINAL_KEYS` (269, 360). `LEFT_OUT` (40, 3), the bound entries of each group. `UNANSWERED`: option −1 8 (the
+  default arm's six and the console's two), then 126 4, 24 2, 34 2, 36 2; 91 in all. `SET_MODE_SITES` 29.
+- `docs/PLAY.md`'s cell reads 269 of 360 and names the two groups.
+
+### 76.4 The tests, and their red
+
+- `the_original_s_keys_are_answered_k_of_m` holds that the install binds 40 entries of mode 4 and the three of `CUT`,
+  that the client claims none of them, that no cut entry is of mode 4, and the count four ways: with nothing left
+  out (269, 403), with the editor's alone (269, 363), with the cut alone (269, 400), and with both the pin.
+- `the_no_option_entries_by_exec_keymap_s_arm` holds that every bound entry left out has no option, so item 5358's
+  114 still stand as the left-out, the answered and what is left; that the exclusion by mode is the `ScriptIde` arm
+  entry for entry; that what stays unanswered with no option is the default arm's six and entries 2 and 3; and that
+  the executable reaches `Options::set_mode` from 29 sites (`rondata::pe::Pe::references`, the address from the
+  linker map), the number of calls the reading above covered.
+- `the_key_lister_reads_a_map_and_counts`, with no install: an entry left out is neither bound nor answerable, and
+  is in no unanswered group.
+- **Seen red three ways.** With the editor's entries dropped from `left_out`: `left: (269, 400)`, `right: (269,
+  360)`; the no-option group 48 against 8; the unanswered `([(-1, 48), …], 131)` against `([(-1, 8), …], 91)`; and,
+  with the cell put back to 403, `the_play_list_s_keys_cell_is_the_pin` gave `Some((269, 403))` against
+  `Some((269, 360))`. With the cut entries dropped: `(269, 363)` against the pin, the group 11 against 8, 94 against
+  91. With `SET_MODE_SITES` at 28: `left: 29`, `right: 28`.
+
+### 76.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the forty's mode and keys, the three's arm and keys, and the number of sites
+  that reach `Options::set_mode` (the lister reads them on every run).
+- **One reading**: that none of the 29 calls passes mode 4. The test holds how many sites there are, not what each
+  pushes: the calls take their mode on several instruction shapes, and one site is reached by a jump from two pushes.
+  `Pe::references` sees no call through a register and no rel8 jump.
+- **Not established**: that nothing writes `Options::mode` but `set_mode` (the field's other writers were not
+  grepped); what the original does in a game on the 22 of the forty's keys no mode-0 entry binds (the hot-key
+  fallback, or nothing), and whether ours does the same there.
+- **Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
+  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.
 
 ## 77. Reserved for the next item on the client track
 
