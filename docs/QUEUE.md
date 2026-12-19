@@ -32,7 +32,7 @@ Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 271 of 272 whole · held out 263 of 264 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second · 256 of 256 whole · lines 1970 of 3072 as found, 3072 now · reach 70 % of states as found, 100 % now
-Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 87 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14241 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
+Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 86 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14317 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3754
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -54,12 +54,14 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-18, second, seats four of five: 5381 (row 129) and 5382 (row 29) the two parity seats, 5378 (row 22's start) the first a landing frees; 5379 (P21) the client's first seat and `main.rs`; 5384 (F15) the client's second; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5393. **Parity held out, thirty-third: row 29 from 14,241, the collision's `alive()` reads** (a rules item, scoped; the
-night's parity seat; RECGAME §194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5390's
-probe (`tools/mutate.py`): every `alive()` of the sim's `movement/collide.rs`, 19 sites, read as `open()` moves the
-row's first parting 14,241 → 14,276 (groups) and parts goods on 14,563, whole before, so one of the 19 is not the
-slot's bit in the original (parked 5390a). First act: the grid's insert and remove guards (`collide.rs` 1563 to 1697)
-first, each read at its original, red first on the row, goods held whole. Its count is row 29's first parting.
+5398. **Parity held out, thirty-third: row 29 from 14,317** (a rules item, scoped; a parity seat; RECGAME §195; run2583
+the score's take, run2591 its ranges from 14,233 to 14,487). Item 5393 took three readers to the slot's bit, each read
+at the address (the collision chain walk, `Groups::process`'s prune, `is_attacking_near`), the row from 14,241 to
+14,317 and ours' game to an end on 14,902 against the original's 14,871; goods part on 14,457 since, inside the
+diverged tail (§195 names the three hunks). On 14,317 units record 42 holds `flags` −127 in ours and 1 in the
+original, `orders.count` 1 against 0, and who 4's `o` 47 `collide_o` 42 against −1: the original has ended the unit
+whose slot is open past its hits and ours holds it. First act: who ends that unit in the original's frame, at the
+address, red first on the row. Its count is row 29's first parting.
 
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at

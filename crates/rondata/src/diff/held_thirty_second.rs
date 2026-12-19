@@ -1652,6 +1652,16 @@ pub(crate) mod tests {
     /// cause.
     const MOVED_STARTS: &[usize] = &[19];
 
+    /// **Refusals a later item lifted.** Row 22 (East Meets West under
+    /// teams) was refused at the declaration because its map was: the start
+    /// held no object, so `slot 0 has no unit 0`. Item 5378 composes the map
+    /// and the recipe names a human off it. [`REFUSED`] keeps the row: the
+    /// lister chose the thirty-second's eight with it passed over, and a
+    /// declared battery's rows do not move. The declaration checks the
+    /// recipe takes the row now, so the entry cannot outlive its cause.
+    /// Seen red at the merge of 2026-12-19, on the old assertion.
+    const COMPOSED_SINCE: &[usize] = &[22];
+
     /// **The thirty-second declaration** (item 5350's first act, before any
     /// file): each row of [`THIRTY_SECOND_ROWS`] with [`THIRTY_SECOND_EIGHTS`]
     /// on the page, from its own two seats, holds `MAP_SIZE 5` and eight
@@ -1748,8 +1758,17 @@ pub(crate) mod tests {
             let c = seated_page(&d.roster, &d.lobbies, row, &THIRTY_SECOND_EIGHTS, 2)
                 .unwrap_or_else(|why| panic!("row {row}: the page: {why}"));
             let (b, _) = built(&d, &c);
+            let got = super::super::held_out::building_rule(&b, THIRTY_SECOND_ROUND_LAST);
+            if COMPOSED_SINCE.contains(&row) {
+                assert!(
+                    got.is_ok(),
+                    "row {row}: listed in COMPOSED_SINCE, yet the recipe still refuses it: {:?}",
+                    got.err()
+                );
+                continue;
+            }
             assert_eq!(
-                super::super::held_out::building_rule(&b, THIRTY_SECOND_ROUND_LAST).err(),
+                got.err(),
                 Some(why.to_string()),
                 "row {row}: the recipe refuses it, and the lister passes it over"
             );
