@@ -8004,9 +8004,6 @@ every state of what it asks, and holds ours' gate to its answers row for row.
   conditions is read again here. What the left and right edges do ask (the console `dragging`, the panel's top
   less 40, `last_scroll`, a frame static) is F12's and is not this section's.
 
-`ConsoleWin::show@007d6350` sets `Window::key_capture` to the text console, so an open console is one capture
-that is not `MiscAccess::console`. That much is a reading.
-
 ### 77.2 The sweep: the check run on a packet
 
 `tools/recomp/scroll_gate.py <install> <packet> <out.tsv>` enters the check under unicorn on a packet's own
@@ -8069,10 +8066,10 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 
 - **Backed by the original's own run**: the gate's 816 rows, on one packet. The key half reads no state but the
   swept fields, so one packet answers it.
-- **One reading**: that the text console is a capture (§77.1). That the check's early returns are no part of
-  ours' question.
+- **One reading**: that the check's early returns are no part of ours' question.
 - **Not established**: which windows raise `Window::modal_count` while a game shows, and so whether ours' menu
-  should hold the keys off (parked 5384b). Whether the original's chat entry is a `key_capture`. Who writes
+  should hold the keys off (parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+  because none is traced (parked 5384d). Who writes
   `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
   panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
   `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
