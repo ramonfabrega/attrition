@@ -591,7 +591,7 @@ impl SwarmView for SimSwarm<'_> {
         self.g.list.get(i as usize).map_or(-1, |&u| u as i32)
     }
     fn m_alive(&mut self, _p: i32, m: i32) -> bool {
-        m >= 0 && self.sim.units[m as usize].alive()
+        m >= 0 && self.sim.units[m as usize].probe_g(68)
     }
     fn m_bc(&mut self, _p: i32, m: i32) -> bool {
         self.sim.units[m as usize].on_map

@@ -76,7 +76,7 @@ impl Sim {
         // not asked here (`706128` onwards).
         let leader = self
             .group_find_leader(g)
-            .filter(|&u| self.units[u].alive() && self.units[u].on_map);
+            .filter(|&u| self.units[u].probe_g(64) && self.units[u].on_map);
 
         // `local_50`: a move whose goal is already near enough plans no
         // route at all, so the stack is the goal and nothing else. It also
@@ -190,7 +190,7 @@ impl Sim {
         // everyone else's.
         for i in 0..g.list.len() {
             let u = g.list[i];
-            if self.units[u].alive() && self.units[u].on_map && !self.is_plane(u) {
+            if self.units[u].probe_g(65) && self.units[u].on_map && !self.is_plane(u) {
                 self.units[u].path.reverse();
             }
         }

@@ -145,7 +145,7 @@ impl HaltView for SimHalt<'_> {
         self.g.list[i as usize] as i32
     }
     fn obj_alive(&mut self, _p: i32, o: i32) -> bool {
-        self.sim.units[o as usize].alive()
+        self.sim.units[o as usize].probe_g(66)
     }
     fn obj_bc(&mut self, _p: i32, o: i32) -> bool {
         self.sim.units[o as usize].on_map
