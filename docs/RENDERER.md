@@ -8176,7 +8176,7 @@ Steps 2 and 3's reasons: item 4986's journal, "Moved".
 still pixel for pixel: every difference left was a plain box (item 4197)
 over the capital's five cells (§6.13; below; item 4844's journal).
 
-**The cells take the press (item 4845).** `frame::bar_cells` places each
+**The cells take the press (item 4845).** `frame::laid_cells` places each
 slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
 plus the left window's span for the cell), and the window hands them to
 the layer on `View::cells`. `hud::event` asks them before any box: a

@@ -264,7 +264,7 @@ pub struct Button {
 
 /// **One of the bar's cells** (item 4845, `docs/RENDERER.md` §6.28): the
 /// slot [`crate::frame::bar_slots`] lays and the screen rectangle its
-/// button stands in ([`crate::frame::bar_cells`]). The art draws it; a
+/// button stands in ([`crate::frame::laid_cells`]). The art draws it; a
 /// press inside it is [`Cell::event`], before any of the plain boxes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {

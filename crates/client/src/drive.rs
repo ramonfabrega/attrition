@@ -794,7 +794,7 @@ mod tests {
             [2000],
             "the press selects the city"
         );
-        let cell = frame::bar_cells(&b.app.world, 0, b.app.input.bar_selection(), size)
+        let cell = frame::laid_cells(&b.app.world, &b.app.input, size)
             .into_iter()
             .find(|c| matches!(c.event(), Some(input::Event::Train(_))))
             .expect("the city's bar has a cell that trains");
