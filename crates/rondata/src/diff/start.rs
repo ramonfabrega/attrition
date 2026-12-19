@@ -1057,9 +1057,10 @@ pub fn world_extent(root: &std::path::Path, map_size: i32, map_style: i32) -> Op
 /// 1. the extent ([`world_extent`]);
 /// 2. `init_rules_and_teams`: the lobby, the nations (`PLAYER tribe`), the
 ///    human bit (`PLAYER flags & 4`), the opening techs and the goods
-///    (`Sim::new`'s `starting_goods`; a lobby row with a spread draws, and
-///    is refused); the random-nation draw (`rand % 24`) is not walked —
-///    `build_game`'s re-seed discards it, so nothing at frame 0 observes it;
+///    (`Sim::new`'s `starting_goods`; a random age, a random map style,
+///    a "Random" row and a row with a spread draw first, items 5385 and
+///    5386); the nations' roll follows them on the same stream, which
+///    `build_game`'s re-seed then discards;
 /// 3. `Setup::build_game`'s re-seed from `info.seed` and `world->seed =
 ///    rand % 0xffff + 1`;
 /// 4. **the map** — `Map::make`, `Terrain::init` — composed for Great
@@ -1077,6 +1078,14 @@ pub fn from_lobby(
 ) -> FromLobby {
     let mut notes = Vec::new();
     let mut steps: Vec<(&'static str, bool)> = Vec::new();
+    // The head of `init_rules_and_teams` (item 5386, `docs/START.md` §9):
+    // under `GAME_RULES 0` the game holds the standard page's settings,
+    // whatever the lobby's page asked, and every step below reads those.
+    let reset = crate::lobby::standard::reset_info(game_info);
+    let reset: Option<Vec<(&str, &str)>> = reset
+        .as_ref()
+        .map(|r| r.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect());
+    let game_info = reset.as_deref().unwrap_or(game_info);
     let int = |key: &str| -> Option<i64> {
         game_info
             .iter()
@@ -1121,21 +1130,11 @@ pub fn from_lobby(
     // then `Map::set_map`, which turns a random style (0..=5) into the map
     // `World+0x30` holds (item 5386, `docs/MAPGEN.md` §38). `info.map_style`
     // keeps the lobby's own, and the extent above read that one.
-    // `GAME_RULES == 0` has reset the three age settings to their defaults
-    // (`GameInfo::default_setting`: 0, 1 and 7) before the age is read.
-    let standard = int("GAME_RULES") == Some(0);
-    let age_setting = |key: &str, default: i32| -> i32 {
-        if standard {
-            default
-        } else {
-            int(key).unwrap_or(default as i64) as i32
-        }
-    };
     let made = sim::mapgen::set_map::first_walk(
         seed,
-        age_setting("STARTING_TECHNOLOGY", 0),
-        age_setting("STARTING_TECHNOLOGY2", 1),
-        age_setting("ENDING_TECHNOLOGY", 7),
+        int("STARTING_TECHNOLOGY").unwrap_or(0) as i32,
+        int("STARTING_TECHNOLOGY2").unwrap_or(0) as i32,
+        int("ENDING_TECHNOLOGY").unwrap_or(7) as i32,
         int("MAP_STYLE").unwrap_or(-1) as i32,
         int("TEAM_STYLE").unwrap_or(0) as i32,
     );
@@ -1294,13 +1293,26 @@ pub fn from_lobby(
         &loaded.rush_minutes,
         &loaded.cannon_times,
     );
-    // The first walk's answers (item 5386): the age a random one drew and
-    // the defenders' under it, and the map a random style made, which
-    // `World+0x30` holds beside the lobby's own `info.map_style` and
-    // `get_mapstyle()` names.
-    if int("STARTING_TECHNOLOGY") == Some(9) {
-        sim.ai.lobby.starting_technology = made.age;
-        sim.ai.lobby.starting_technology2 = made.defenders;
+    // The function's own draws on the stream `info.seed` seeds, ahead of
+    // the tribes' (items 5385 and 5386, `docs/START.md` §8): the random
+    // age's, `Map::set_map`'s, then `init_starting_resources`' — "Random"
+    // rolls its row, and a row with a spread draws once a good.
+    let mut rules_rng = sim::combat::Rng::new(seed);
+    sim.setup().roll_starting_age(&mut rules_rng);
+    // The style's draws stand between the age's and the resources' (item
+    // 5386, `docs/MAPGEN.md` §38): the map made is `World+0x30`, held
+    // beside the lobby's own `info.map_style`, and `get_mapstyle()` names
+    // it. The map above was composed on the same walk's answer.
+    let again = sim::mapgen::set_map::set_map(
+        made.lobby,
+        int("TEAM_STYLE").unwrap_or(0) as i32,
+        &mut rules_rng,
+    );
+    if again != made.map {
+        notes.push(format!(
+            "the map: composed as style {}, and the lobby's walk makes {again}",
+            made.map
+        ));
     }
     if random_style {
         sim.ai.lobby.map_made = Some(made.map);
@@ -1311,14 +1323,9 @@ pub fn from_lobby(
             sim.ai.lobby.map_style_name = name.clone();
         }
     }
+    sim.setup()
+        .init_starting_resources(&mut rules_rng, &loaded.starting_resources);
     sim.setup().sync_setup_from_lobby();
-    let (lo, hi) = sim.ai.lobby.starting_resources_row;
-    let spread = lo != 0 && hi > lo;
-    if spread {
-        notes.push(format!(
-            "init_starting_resources: the row ({lo}, {hi}) has a spread, whose draws are not walked"
-        ));
-    }
     // `init_tribes` (item 4894): a seat whose tribe is past 23 is rolled on
     // the stream `info.seed` seeds — the one `build_game` re-seeds next, so
     // its draws reach nothing at frame 0 — and marked `leader_flags &
@@ -1335,20 +1342,7 @@ pub fn from_lobby(
         let human = row_int(p, "flags").unwrap_or(0) & 4 != 0;
         sim.cities.nation[who].human = human;
     }
-    // The roll below is seeded fresh, and the original's stands on the
-    // first walk after whatever the age and the style drew (item 5386).
-    if made.rng.seed != seed
-        && seats
-            .iter()
-            .flatten()
-            .any(|&t| sim::cities::random_tribe::is_random(t))
-    {
-        notes.push(
-            "init_tribes: the random age or style drew ahead of the roll, which is rolled from the seed"
-                .into(),
-        );
-    }
-    let tribes_rolled = match sim.setup().init_tribes(seed, &seats) {
+    let tribes_rolled = match sim.setup().init_tribes(rules_rng.seed, &seats) {
         Ok(_) => true,
         Err(g) => {
             notes.push(format!(
@@ -1366,7 +1360,7 @@ pub fn from_lobby(
     for who in 0..players {
         sim.setup().start_techs(who as sim::Player);
     }
-    steps.push(("init_rules_and_teams", !spread && tribes_rolled));
+    steps.push(("init_rules_and_teams", tribes_rolled));
     // 3. `build_game`'s re-seed and the world seed (computed above).
     sim.game_seed = game_seed;
     sim.rng = rng;

@@ -150,22 +150,3 @@ fn each_arm_makes_exactly_its_own_styles() {
         }
     }
 }
-
-/// The age's arithmetic at the listing: no draw at `ending` 0, and the
-/// defenders held to `age - 1` and to 0 from below. Reading only: every
-/// random-age take holds the base page's defenders (1) under an age of 2
-/// or 3, which the clamp leaves.
-#[test]
-fn the_random_age_and_the_defenders_clamp() {
-    let mut rng = Rng::new(12345);
-    assert_eq!(random_age(9, 3, 0, &mut rng), (0, 0));
-    assert_eq!(rng, Rng::new(12345));
-    // 7235 % 8 = 3: defenders 5 fall to 2, defenders 1 stay.
-    assert_eq!(random_age(9, 5, 7, &mut Rng::new(12345)), (3, 2));
-    assert_eq!(random_age(9, 1, 7, &mut Rng::new(12345)), (3, 1));
-    // 7235 % 5 = 0: an Ancient start has no defenders' age below it.
-    assert_eq!(random_age(9, 2, 4, &mut Rng::new(12345)), (0, 0));
-    // Not random: nothing moves and nothing is drawn.
-    assert_eq!(random_age(4, 6, 7, &mut rng), (4, 6));
-    assert_eq!(rng, Rng::new(12345));
-}

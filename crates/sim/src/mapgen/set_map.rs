@@ -9,10 +9,9 @@
 //! and of nothing the map's own stream holds. In order (the listing,
 //! 0x589c91..0x589cf0):
 //!
-//! 1. **the age**: `starting_technology == 9` is `Random::get(0, 0xffff) %
+//! 1. **the age** ([`crate::cities::random_age`], item 5385):
+//!    `starting_technology == 9` is `Random::get(0, 0xffff) %
 //!    (ending_technology + 1)`, with no draw when `ending_technology` is 0;
-//!    the defenders' `starting_technology2` is then held to `age - 1`, and
-//!    to 0 from below;
 //! 2. **the style**: `set_map(info.map_style)`, whose answer goes to
 //!    `World+0x30`. `info.map_style` keeps the lobby's value, and the
 //!    readers of each are different functions ([`Made`]).
@@ -71,29 +70,12 @@ pub fn set_map(style: i32, team_style: i32, rng: &mut Rng) -> i32 {
     }
 }
 
-/// **The random age** (`init_rules_and_teams`, 0x589c91..0x589ce1):
-/// `(starting_technology, starting_technology2)` as the game holds them
-/// after it. An age that is not 9 is left, and so are the defenders'.
-pub fn random_age(start: i32, defenders: i32, ending: i32, rng: &mut Rng) -> (i32, i32) {
-    if start != 9 {
-        return (start, defenders);
-    }
-    let age = if ending != 0 {
-        rng.get(0, 0xffff) % (ending + 1)
-    } else {
-        0
-    };
-    (age, defenders.min(age - 1).max(0))
-}
-
-/// What `init_rules_and_teams` leaves of the three settings its draws
+/// What `init_rules_and_teams` leaves of the age and the style its draws
 /// rewrite, and the stream after them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Made {
     /// `info.starting_technology`.
     pub age: i32,
-    /// `info.starting_technology2`.
-    pub defenders: i32,
     /// **`World+0x30`**: the map made. `Map::new_map`, `Map::make`, the
     /// start permutation's `0x16`, `get_mapstyle()` and
     /// `compute_site_stats`' map-edge tests read this one.
@@ -120,11 +102,10 @@ pub fn first_walk(
     team_style: i32,
 ) -> Made {
     let mut rng = Rng::new(seed);
-    let (age, defenders) = random_age(start, defenders, ending, &mut rng);
+    let ((age, _), _) = crate::cities::random_age::roll(&mut rng, start, defenders, ending);
     let map = set_map(style, team_style, &mut rng);
     Made {
         age,
-        defenders,
         map,
         lobby: style,
         rng,

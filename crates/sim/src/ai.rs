@@ -1148,6 +1148,10 @@ pub struct Lobby {
     /// and `+0x40`): what `Game::init_starting_resources` multiplies the
     /// base grant by. `1`/`1` is the Standard row; Deathmatch is `100`/`100`.
     pub starting_resources_row: (i32, i32),
+    /// Per good, what `Game::init_starting_resources`' draw added to
+    /// `Game::starting[g]` past `lo x base` — all zero on a row without a
+    /// spread ([`crate::cities::starting_resources`], item 5385).
+    pub starting_spread: [i32; 6],
     /// `STARTING_TECHNOLOGY`: 0 Ancient … 7 Information, 8 All
     /// Technologies (`rules.xml`'s `startingtechs`). The tech tree's
     /// `starting_age` (`Sim::sync_setup_from_lobby`).
@@ -1226,6 +1230,7 @@ impl Default for Lobby {
             starting_resources: 1,
             starting_resources2: 1,
             starting_resources_row: (1, 1),
+            starting_spread: [0; 6],
             starting_technology: 0,
             starting_technology2: 0,
             ending_technology: 7,

@@ -95,6 +95,49 @@ impl Sim {
         self.set_tribe_inner(who, tribe);
     }
 
+    /// **`Game::init_rules_and_teams@00589bb0`'s random starting age**
+    /// ([`super::random_age::roll`], item 5385) on `rng`, the stream
+    /// `info.seed` seeded: a lobby whose `starting_technology` is 9 takes
+    /// its age and its defenders' ages from it, written back to the lobby.
+    /// Returns the draws spent. [`Sim::sync_setup_from_lobby`] is the
+    /// caller's to run after.
+    pub fn roll_starting_age(&mut self, rng: &mut crate::combat::Rng) -> u32 {
+        let l = &mut self.ai.lobby;
+        let ((age, age2), draws) = super::random_age::roll(
+            rng,
+            l.starting_technology,
+            l.starting_technology2,
+            l.ending_technology,
+        );
+        l.starting_technology = age;
+        l.starting_technology2 = age2;
+        draws
+    }
+
+    /// **`Game::init_starting_resources@0058a500`**
+    /// ([`super::starting_resources::walk`], item 5385) on `rng`, the same
+    /// stream after the age's and the map style's draws: the lobby's
+    /// setting over `rows` (rules.xml's `startingresources`), the rolled
+    /// row, its pair and each good's spread written back to the lobby. The
+    /// leaders are paid from it by [`Sim::lay_starting_goods`], which a
+    /// caller that walks this after a leader's `start_techs` runs again.
+    pub fn init_starting_resources(
+        &mut self,
+        rng: &mut crate::combat::Rng,
+        rows: &[(i32, i32)],
+    ) -> super::starting_resources::Walked {
+        let w = super::starting_resources::walk(
+            rng,
+            self.ai.lobby.starting_resources,
+            rows,
+            self.tables.tuning.starting_goods,
+        );
+        self.ai.lobby.starting_resources = w.index;
+        self.ai.lobby.starting_resources_row = w.row;
+        self.ai.lobby.starting_spread = w.spread;
+        w
+    }
+
     /// **`Game::init_tribes@0058a600`** over the lobby's seats (slot order,
     /// `None` an inactive slot), on `game_random` seeded from `info.seed`
     /// ([`super::random_tribe::roll`], item 4894): every seat takes its
