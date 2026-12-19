@@ -72,6 +72,18 @@ print "dedup exit $?" >> "$acts"
 tail -1 "$dir/dedup.log" >> "$acts"
 mark "after dedup"
 
+# The caches' text, after the archives (DECISIONS 200 §6): the kept gate
+# logs and the earlier passes' directories stood 7.3 and 3.5 GiB raw and
+# held the caches over their budget for three passes. One tree a run, never
+# this pass's own directory, whose logs are open.
+caches="$HOME/Library/Caches/attrition"
+for tree in "$caches/gates" "$caches"/pass-*(N/) "$caches"/night-*(N/); do
+  [[ "${tree:A}" == "$dir" ]] && continue
+  python3 tools/archive_compress.py "$tree" >> "$dir/compress-caches.log" 2>&1 \
+    || print "compress $tree exit $?" >> "$acts"
+done
+mark "after the caches"
+
 if (( $(free) < clean_under )); then
   cargo clean --profile dev 2>&1 | tail -1 >> "$acts"
   mark "after dev clean"

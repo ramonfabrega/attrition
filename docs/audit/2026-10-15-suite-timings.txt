@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-18, tools/suite_timings.py (tree b6e151e4).
+# Every rondata release test timed alone, 2026-12-19, tools/suite_timings.py (tree 934ea392).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 6,580 s over 3272 tests; the run 110 min wall (20:12 to 22:02 -05:00; rebuilt from the run's log, the wall and memory tables overwritten at the write). Top 10 = 651 s, top 30 = 1350, top 100 = 2537; 1902 tests under 1 s.
+# Sum 6,616 s over 3287 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1356, top 100 = 2559; 1916 tests under 1 s.
 # By module: mapgen 644 s / 134 tests, held_out 557 s / 312 tests, golden 270 s / 346 tests, held_thirty_third 216 s / 19 tests, held_eighteenth 202 s / 26 tests.
 148.03	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 83.61	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -23,6 +23,7 @@
 35.99	diff::held_twenty_first::tests::the_twenty_first_held_out_games_score_as_pinned_row_45
 35.59	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_28
 35.40	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37
+33.11	diff::held_thirty_fourth::tests::the_value_sweep_scores_as_found
 31.95	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_132
 31.72	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 31.11	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_106
@@ -1953,6 +1954,7 @@
 0.65	diff::minted::the_buildmasked_game_s_round_in_flight_is_the_packet_s
 0.65	diff::russian_modern_pair::russian_modern_pair_run1162d_s_census_is_widened_whole
 0.65	diff::third_pair::run598_french_great_lakes_word
+0.65	diff::held_thirty_fourth::tests::the_thirty_fourth_s_sweep_is_every_value_no_game_holds
 0.64	debug_view::tests::selected_failure_exports_actual_replay_context
 0.64	diff::airbase_melee::airbase_melee_staging_walk
 0.64	diff::american_lakes_word::run1009_s_word_frame_is_widened_whole
@@ -2399,6 +2401,7 @@
 0.42	diff::roman_classical_pair::roman_classical_pair_captures_say_their_lobby
 0.42	diff::start_walk::the_built_start_s_goods_ever_seen_is_the_start_dump_s
 0.42	diff::third_pair::run601_s_word_frame_is_widened_whole
+0.41	diff::start::random_style::a_random_style_s_start_is_the_start_of_the_map_it_made
 0.41	artdata::tests::a_unit_piece_binds_by_graph_whatever_its_case
 0.41	diff::checksum_lines::packets::turkish_enlightenment_pair_packets
 0.41	diff::held_out::tests::row_120_s_barge_is_born_with_form_zero_on_run1716_s_ranges
@@ -2406,6 +2409,7 @@
 0.41	diff::lakota_medieval_pair::lakota_medieval_pair_captures_say_their_lobby
 0.41	diff::russian_gunpowder_pair::russian_gunpowder_pair_captures_say_their_lobby
 0.41	rules_section::tests::the_techs_part_only_on_ai
+0.40	diff::start::random_style::the_random_age_spends_the_draw_before_the_style
 0.40	artdata::tests::a_military_type_s_female_entry_is_no_piece_of_its
 0.40	diff::held_out::tests::row_30_s_decoy_member_lights_its_disc_on_run1755_s_ranges
 0.40	diff::iroquois_word::run923_s_food_row_is_widened_whole
@@ -2424,6 +2428,7 @@
 0.38	diff::held_out::tests::row_133_s_computer_offers_no_nuke_at_an_enemy_researching_the_shield_on_run1797_s_ranges
 0.38	diff::sample::tests::the_sample_s_start_is_the_playback_s
 0.38	recgame::tests::what_a_donor_lends_is_classed_across_the_recordings_on_disk
+0.37	diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value
 0.37	diff::british_medieval_pair::british_medieval_pair_captures_say_their_lobby
 0.37	diff::checksum_frames::the_stats_bits_follow_the_militia_line
 0.37	diff::french_medieval_pair::french_medieval_pair_captures_say_their_lobby
@@ -2441,6 +2446,7 @@
 0.36	diff::spanish_modern_pair::spanish_modern_pair_captures_say_their_lobby
 0.36	diff::start::tests::the_harness_lobby_s_map_is_the_traced_setup_path
 0.36	diff::third_pair::third_pair_starts_change_the_ai_nation_in_the_same_lobby
+0.35	diff::start::random_style::a_random_himalayas_treeifies_its_mountains
 0.35	checksum::tests::the_instrument_reproduces_the_printed_record
 0.35	diff::bantu_modern_pair::bantu_modern_pair_captures_say_their_lobby
 0.35	diff::chinese_modern_pair::chinese_modern_pair_captures_say_their_lobby
@@ -2450,6 +2456,7 @@
 0.35	diff::japanese_industrial_pair::japanese_industrial_pair_captures_say_their_lobby
 0.35	diff::lakota_enlightenment_pair::lakota_enlightenment_pair_captures_say_their_lobby
 0.35	diff::setup::tests::the_style_s_limits_give_the_start_dump_s_owners
+0.34	diff::start::random_style::a_random_new_world_is_not_widened
 0.34	diff::bantu_medieval_pair::bantu_medieval_pair_captures_say_their_lobby
 0.34	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_captures_say_their_lobby
 0.34	diff::greek_gunpowder_pair::greek_gunpowder_pair_captures_say_their_lobby
@@ -3271,6 +3278,14 @@
 0.01	trace::tests::something_that_is_not_a_trace_is_refused
 0.01	writers::a_one_line_literal_s_fields_are_read
 0.01	writers::the_scanner_follows_the_harness_into_a_directory
+0.01	diff::held_thirty_fourth::tests::a_moved_value_raises_the_line_s_now_and_not_its_found
+0.01	lobby::tests::the_age_rows_are_tied
+0.01	diff::survey_mint::tests::the_survey_s_files_are_minted
+0.01	diff::held_thirty_fourth::tests::the_value_sweep_s_files_are_minted
+0.01	diff::held_thirty_fourth::tests::the_handoff_s_value_sweep_line_is_the_pins
+0.00	lobby::standard::tests::rules_that_are_not_the_standard_keep_the_page
+0.00	lobby::standard::tests::the_keyed_block_is_rewritten_in_place
+0.00	lobby::standard::tests::every_take_of_the_standard_rules_prints_the_reset_page
 0.00	diff::held_out::tests::the_twelfth_s_files_are_minted
 0.00	testenv::fixture_audit::a_resumed_stand_up_s_requests_are_written_each_time
 0.00	trace::tests::frame_bounds_preserve_sync_filter_duplicates_gaps_and_unordered_traces

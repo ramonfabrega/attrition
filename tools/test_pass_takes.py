@@ -98,6 +98,15 @@ class ThePassTakes(unittest.TestCase):
         self.assertEqual(log.count('RNG_FROM=0 '), 2, log)
         self.assertNotIn('RNG_FROM=-', log)
 
+    def test_a_row_whose_end_is_under_the_capture_s_floor_is_refused_before_any_launch(self):
+        # The pass of 2026-12-19: a row parting on state 0 asked an end of 8,
+        # the capture refused it at its own bound (36) after the launch, and
+        # the chain read `waitrun exit 2 ... no receipt`.
+        code, log = takes('run9003\titem-v019.rcx\t8\t0\n' + ROW, 3600)
+        self.assertEqual(code, 2, log)
+        self.assertIn('run9003: an end frame of 8 is under the capture', log)
+        self.assertNotIn('golden_capture.sh', log)
+
     def test_a_row_whose_end_is_not_past_its_word_is_refused(self):
         code, log = takes('run9001\titem.rcx\t3444\t3444\n', 20000)
         self.assertEqual(code, 2, log)

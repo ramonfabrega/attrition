@@ -474,7 +474,8 @@ line. **The count of games whole is never the number** (DECISIONS 151 §1):
 a landing that moves its row's first parting has moved one. **A measure an
 item carries beside its build, left unbegun by two landings, is minted as an item of its own** (DECISIONS 169 §6). **A
 fidelity item names in its first act the comparison that moves its row**
-(DECISIONS 197 §6).
+(DECISIONS 197 §6), **and a row's state is its weakest claim inside its
+question** (DECISIONS 200 §5; `docs/CLIENT_FIDELITY.md` §1).
 
 ### The seats
 
@@ -548,6 +549,13 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `held_out::WHOLE_AS_FOUND`** (DECISIONS 176 §2; held by
   `a_battery_whole_as_found_folds_at_its_last_pin`). **A set that reads
   whole is read by its next battery as found** (DECISIONS 167 §2).
+- **A sweep's found column is never re-pinned either, and its line is the
+  queue's** (DECISIONS 200 §2): a landing that moves a swept value adds a
+  row to `VALUE_MOVED`, the driver writes `Value sweep:`, and
+  `the_handoff_s_value_sweep_line_is_the_pins` holds the two together. A
+  parted value's leaf is the pass's to take (`tools/pass_takes.sh`, values
+  that part on one state and one set of lines sharing a take), and a value
+  whose draft our page refused asks the fixture audit for nothing.
 
 ### A row's item, at its minting
 
@@ -574,6 +582,11 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   with a lister of every such read, crate-wide** (DECISIONS 162 §3, 163
   §3), **and a function two landings have each built one term of is booked
   as a lister of the whole function** (DECISIONS 165 §4).
+- **A predicate the address settles is built at every site the address
+  names, never only at the sites a shrink kept** (DECISIONS 200 §3): a mask
+  shrunk against a row's state says where that row's word is. The family's
+  other sites are read at their addresses and built in the same item, each
+  with a unit test, and the row is scored after.
 
 ### Takes
 
@@ -771,6 +784,13 @@ reason, 168 §3):
    the code it replaces, and what changes what a gate proves is a write-up
    for Ramon and never a landing (188 §2; the queue's Neon paragraph to
    2026-12-18).
+14. **Landings that reached the tree with no reader are read** (DECISIONS
+   200 §4): Opus readers by crate, a charter each, reading only, their
+   reports beside the gate logs. A code-changing row the pass has read
+   again at the address goes on the ledger as `RATIFIED`, a `FABLE:` row
+   as written, and a test fix-after rides the next landing of its crate,
+   named on the queue's lanes line. Such landings count against the
+   backstop's twenty.
 
 **It never moves what is the user's**: the roster, the worker count, the
 phase, the finish line, the thesis, a hard constraint, or anything a

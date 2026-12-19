@@ -24251,3 +24251,32 @@ that should have stood in the queue first. Five tests went red that no
 branch had red alone, and a gate started early is why there was time to
 mend them. No reader read any of the night's code.
 Record: `docs/audit/2026-12-19-fable-night.md`; entry 199.
+
+## 2026-12-19 — the pass: what a shrink kept, and what a row called a reading (Fable 5.2, steering)
+
+The afternoon was four landings behind a night of sixteen, and the pass
+that followed had less to measure than to read. Nobody had read the
+night's code. Three Opus readers took it by crate and came back in ten
+minutes each with the same verdict, nothing blocks, and three findings
+that changed what the queue says.
+
+The first was about row 29. The last lane had turned sixty-nine reads of
+"is this unit alive" into "is its slot open", kept the five the game
+needed, and moved the row one state. The reader went to the addresses.
+All five were right, and sixteen more of the same family were still
+wrong. A shrink against one state of one game finds that game's word; it
+says nothing of the sites it drops. The row's next item is the sixteen.
+
+The second was a row that read Verified. The scroll's gates had been run
+against the original on 816 rows, and the cell said, honestly, that which
+of our windows counts as modal was a reading. The reading was wrong for
+the one window a person opens most: with the menu up, a held arrow slides
+the map behind it. A row is now its weakest claim, and two rows came
+down.
+
+The third was the sweep of setting values no game had held. Seven of 146
+part, and four short takes named each one with both sides' numbers: a
+research that finishes sooner or later under Tech Cost, the Nomad start's
+groups, the Barbarians preset. The sweep is a line on the scoreboard, its
+found column never re-pinned.
+Record: `docs/audit/2026-12-19-fable-pass-thirty-fifth.md`; entry 200.

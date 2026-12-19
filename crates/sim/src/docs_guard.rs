@@ -116,8 +116,10 @@ const ITEM_LINES: usize = 8;
 /// batteries open and a fourth declared for the next. The section's bytes
 /// stay under the ceiling every section has. 33 since the pass of
 /// 2026-12-16 (entry 189 §4): the client's track took a line of its own,
-/// `Play:`, the first new scoreboard line since the bound was set.
-const HANDOFF_LINES: usize = 33;
+/// `Play:`, the first new scoreboard line since the bound was set. 34
+/// since the pass of 2026-12-19 (entry 200 §2): `Value sweep:`, parsed,
+/// the line the thirty-fourth's sweep items count against.
+const HANDOFF_LINES: usize = 34;
 
 /// A held-out battery's scoreboard line: `Parity held out, closed: …` and
 /// one `Parity held out, <ordinal>: …` an open battery. Parsed by

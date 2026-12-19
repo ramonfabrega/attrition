@@ -76,13 +76,26 @@ if [[ -f "$dir/tracer-defs" ]]; then
   for d in ${(f)"$(<"$dir/tracer-defs")"}; do [[ -n "$d" ]] && more+=(--tracer-def "$d"); done
 fi
 
-verdict=0
+# Every row is read before the first launch: a row the capture would refuse
+# stops the chain here, never after the games before it. The capture's own
+# floor is an end frame of 36 (`unattended_capture.py`: `36<=end_frame`); the
+# pass of 2026-12-19 asked 8 for a row parting on state 0 and read `waitrun
+# exit 2 ... no receipt` after the launch.
 while IFS=$'\t' read -r run rcx end word; do
   [[ -z "$run" || "$run" == \#* ]] && continue
   if [[ "$end" != <-> || "$word" != <-> ]] || (( end <= word )); then
     print "$run: a row asks an end frame past its first parting, both numbers" >> "$log"
     exit 2
   fi
+  if (( end < 36 )); then
+    print "$run: an end frame of $end is under the capture's floor of 36" >> "$log"
+    exit 2
+  fi
+done < "$takes"
+
+verdict=0
+while IFS=$'\t' read -r run rcx end word; do
+  [[ -z "$run" || "$run" == \#* ]] && continue
   if (( verdict != 0 )); then
     print "$run not launched" >> "$log"
     continue

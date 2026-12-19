@@ -7,11 +7,11 @@ that names no score is in the journal of the item that found it (DECISIONS 125).
 
 This file **deletes**; `queueledger.py` fails the build on a number that
 leaves in silence or is referred to and never booked; `docs_guard.rs` bounds
-it by items (18 at 8 lines, the handoff 33). **A finding that names no
+it by items (18 at 8 lines, the handoff 34). **A finding that names no
 score stays in its item's journal**: only the headline's frame, a floor, or a takes-chain books here.
 
 ## Where things stand
-*2026-12-19, **the tranche of the afternoon (`commander` 1d47da10, Opus 5.5; four lanes, four landings, the backstop's twenty reached): `Parity:` 271 of 272 whole, held out 263 of 264, unchanged; row 29 from 14,317 to 14,318 (5398, the slot's bit in the army, the formation, `Group::add` and the siege loops). P21 269 → 275 of 360 (5397, the default arm's six). `Client fidelity:` divergent 7 → 7 (5399, the minimap's plane patrol, 18 of 18 rows of `on_right_up` on run1164's packet). The thirty-fourth's first act (5383): 171 setting values no declared game holds, `Value sweep: 139 of 146 lobbies whole to state 254` as found, seven part, two refused, 23 left out, runs 2603 to 2750 filed.** The survey is still an instrument and no line, Ramon's (DECISIONS 199 §6). **What stands**: 5400 (P21's four groups with an option), 5401 (row 29 from 14,318: ours' `order.target` on who 7's building where the original's is the near unit), 5402 (the lister's eight to 24,000, runs 2592 to 2601 reserved). **For the pass**: the tables are `~/Library/Caches/attrition/gates/tables-1219-gates.txt` (four scoped gates, 0 red, 54.0 minutes) and `tables-1219-tranche.txt` (23.16 USD over four lanes, 48.2 minutes waiting a landing, 147 captures, all 5383's); owed from the night, an Opus reader on its twelve rows' code and F10 against F15 on one definition; 5383a (no client flag seats the human's nation) is a client item for the pass to mint or leave; the client's first-seat lane wrote no `For the Loop` past 5397a/b; one clock red beside load, green alone (gate-1219-5397). **The windows**: the week 1 %, Fable's 1 %, at the drain; both reset 2026-12-26 11:00Z. The disk read 137 GB. The next mint is 5403, the next run 2791.* **The headline is parity: 271 of 272 games agree on the twelve state checksums, thirty-two batteries closed** (DECISIONS 132 §10; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 29** (never 366 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§205, §98 to §194 assigned; CLIENT_INPUT §45–§81, §45 to §77 assigned.
+*2026-12-19, **the pass off the afternoon's tranche (`steer` d63f4968, Fable 5.2; `docs/audit/2026-12-19-fable-pass-thirty-fifth.md`, DECISIONS 200): no score moved by a landing. `Parity:` 271 of 272 whole, held out 263 of 264; row 29 stands on 14,318. `Value sweep:` is a scoreboard line, 139 of 146 as found and now, and the pass took its seven partings' leaves (runs 2791 to 2794). Three Opus 5.5 readers read the night's code and item 5398's: nothing blocks the merge, four rows on the ledger. `Client fidelity:` reads 5, 7, 9, 12, 4 by a ruling and no landing: F15 and F10 are Divergent, a row being its weakest claim.** **What stands**: 5401 (row 29, sixteen readers of the slot's bit at their addresses), 5402 (the lister's eight, declared before a leaf is built), 5403 to 5405 (the sweep's leaves: a research's time under `TECH_COST`, the Nomad start's groups, the `GAME_RULES` 8 preset), 5406 (the human's 22 nations), 5400 (P21's four groups), 5408 (the game menu and the scroll), 5407 (the minimap's trader arm). The survey is still an instrument and no line, Ramon's (DECISIONS 199 §6). **The windows**: the week 3 %, Fable's 3 %, at 16:21 −05:00; both reset 2026-12-26 11:00Z. The disk read 131 GB. The next mint is 5409, the next run 2795.* **The headline is parity: 271 of 272 games agree on the twelve state checksums, thirty-two batteries closed** (DECISIONS 132 §10; which row closed which battery, at which item, is `docs/audit/2026-12-18-queue-history.md`). **What stands closed is `docs/TRACKS.md`, "What stands closed"** (DECISIONS 186 §6): the milestone, the rules track, the start track and the renderer's rows, each one's count on its line below. **The stop is 99 % of the window** (`docs/LOOP.md`, the roster; DECISIONS 121). **The blind list: open 29** (never 366 · residue 337); lower map first — closed. Pools: AI §417–§419; GOLDEN §195–§198; MAPGEN none; RECGAME §98–§205, §98 to §196 assigned; CLIENT_INPUT §45–§84, §45 to §79 assigned.
 Scoreboard: EastIndies 1851/1850 w1850 · GreatLakes 1772/1772 w1850 · GreatSahara 1850/1850 w1850
 Long captures: every word whole · 2
 Second pair: every word whole · 2
@@ -28,11 +28,12 @@ Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
 Blind: never 366 · residue 337 · open 29
-Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
+Rubric: ported 752 · replaced by design 331 · open 557 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 271 of 272 whole · held out 263 of 264 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second · 256 of 256 whole · lines 1970 of 3072 as found, 3072 now · reach 70 % of states as found, 100 % now
 Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 86 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14318 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
+Value sweep: 139 of 146 lobbies whole to state 254 as found, 139 now · 146 of 148 taken, 2 refused, 23 left out
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3754
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -44,7 +45,7 @@ Play: 27 of 28 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
 Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 190 · lines 1,053 of 1,053
 
-**Opener: the pass (`steer`), off the tranche of 2026-12-19 afternoon (`commander` 1d47da10, Opus 5.5, the backstop's twenty).** Read that `~/Library/Caches/attrition/gates/gate-1219-drain.log` ends `gate exit 0` and that `origin/main` is the commit it gated; the note is `~/Library/Caches/attrition/handover/opener-steer-1219.md`. The next mint is 5403, the next run 2791.
+**Opener: continue the tranche (`commander`), off the pass of 2026-12-19.** Read that `~/Library/Caches/attrition/gates/gate-pass-1225.log` ends `gate exit 0` and that `origin/main` is the commit it gated; the note is `~/Library/Caches/attrition/handover/opener-commander-1225.md`. The next mint is 5409, the next run 2795.
 
 ## The queue
 
@@ -52,35 +53,74 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the first parity seat landed 5398 (row 29 14,317 → 14,318) and stands empty with 5401 its successor; the second landed 5383's first act (the value sweep, 139 of 146 whole to 254) and stands empty with 5402 its successor; the client's first seat landed 5397 (P21 269 → 275 of 360) and stands empty with 5400 its successor; its second seat landed 5399 (the minimap's plane patrol, divergent 7 → 7, 5399a and 5399b parked in its journal) and stands empty, the tranche at the backstop's twenty, no lane out, the whole gate and the pass next; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat takes 5400 and holds `main.rs`; its second takes 5408, then 5407; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5401. **Parity held out, thirty-third: row 29 from 14,318** (a rules item, scoped; a parity seat; RECGAME §196 at its
-seating; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5398 took the slot's bit to the
-army's normalize, the formation and order member tests, `Group::add` and the siege loops, the row from 14,317 to
-14,318 (groups, units); goods part on 14,461 since, inside the diverged tail. On 14,318 who 4's o 42 holds
-`order.target` who 7's building 2030 (uid 255) in ours and who 5's o 112 (uid 547, its `near_o`) in the original, and
-group 257's `num` is 1 against 0. First act: why ours' target stands on who 7's building where the original's is the
-near unit, at the address, red first on the row. Its count is row 29's first parting.
+5401. **Parity held out, thirty-third: row 29 from 14,318, the slot's bit at the address** (a rules item, scoped; a
+parity seat; RECGAME §195; run2583 the score's take, run2591 its ranges; the ledger's A-11 row; `pass-1225-reader-a.md`
+beside the gate logs). Item 5398 kept five of 69 `alive()` sites by a shrink against one state. Sixteen more ask the
+slot's bit at their address: the group's leader, map, count, role and normalize readers, `Group::add`'s squad walk,
+three siege loops, three of the army's, the collision walk's two. On 14,318 who 4's `o` 42 targets who 7's building 2030
+in ours and who 5's `o` 112 in the original. First act: the sixteen, each built at its address with a unit test on a
+member open past its hits, the row scored after. Its count is row 29's first parting.
 
-5402. **Parity held out, thirty-fourth: the lister's eight to 24,000, declared with their mint** (a rules item, whole;
-a parity seat; RECGAME §196; runs 2592 to 2601 reserved, untaken; DECISIONS 198 §3, §4). Item 5383 took the first act:
-171 setting values no declared game holds, 148 swept one lobby a value to state 254, `Value sweep: 139 of 146 lobbies
-whole to state 254` as found, 2 refused (VICTORY 10 stalls the original before frame 0, run2691; Early Info Age our
-page refuses, run2611 reserved), 23 left out (GAME_RULES 10; 22 human nations, parked 5383a). Seven part, each in its
-journal's words: GAME_RULES 8 on 0, STARTING_TOWN 0 on 52, TECH_COST 0, 2 on 135 and 4, 6, 8 on 202. First act: the
-eight, taken to 24,000 and declared with their mint in one landing. Its count is its line as found.
+5402. **Parity held out, thirty-fourth: the lister's eight to 24,000, declared with their mint** (a rules item, whole; a
+parity seat; RECGAME §196; runs 2592 to 2601 reserved, untaken; DECISIONS 198 §3, §4, 200 §2). Item 5383 took the first
+act, the value sweep, which is the `Value sweep:` line; its partings are items 5403 to 5405 and its 22 human nations
+item 5406. The declaration lands before any of them is built, so the eight read as found on a tree that holds none of
+their mends. First act: the eight, taken to 24,000 and declared with their mint in one landing. Its count is its line as
+found.
+
+5403. **Value sweep: `TECH_COST`'s five, a research's time** (a rules item, scoped; a parity seat; RECGAME §196; run2793
+and run2794 the leaves' ranges, 131 to 160 and 198 to 230). Values 0 and 2 part on 135, values 4, 6 and 8 on 202; 1, 5
+and 7 are whole. Under value 0 the capital's (`builds` record 2005) `queue[k].job_counter` reads 13,400 in ours and
+13,333 in the original on 135, and on 136 the original's head is type 565 where ours holds 551 at 13,500. Under value 4,
+on 202, ours' head is 565 at 0 and the original's 551 at 20,100. First act: the term that moves a research's time with
+the setting, at the address, red first on value 40. Its count is the `Value sweep:` line's now.
+
+5404. **Value sweep: `STARTING_TOWN` 0, the Nomad start's groups on 52** (a rules item, scoped; a parity seat; RECGAME
+§196; run2792 the leaf's ranges, 48 to 110; the ledger's `FABLE:` row on a Nomad leader's cap). Groups part on 52 and
+units on 102. On 52 groups 384, 385 and 386 (385 is who 6's, `num` 1, `army` −1, `role` 262912) read `form` −1, `stamp`
+51 and zeroed `ox`, `oy`, `role` and speeds in the original, and stand as on 51 in ours (`form` 9, `stamp` 0);
+`last_group[0]` is 386 against 385. First act: who writes those groups on state 51 in the original (`print_ranges --rec
+groups:385` over 48 to 52), at the address. Its count is the `Value sweep:` line's now.
+
+5405. **Value sweep: `GAME_RULES` 8, Barbarians at the Gates!** (a rules item, scoped; a parity seat; RECGAME §196;
+run2791 the leaf's ranges, 0 to 40). Units, builds, leaders and world part on state 0. On state 1, 2,264 ranges differ:
+units record 0 reads `mylos` 4 in ours and 6 in the original, records 1 and 2 `myhits` 40 against 50 and `mylos` 2
+against 4, and the original holds 3,648 unit ranges to ours' 3,645. The preset rewrites the page's later rows. First
+act: the two sides' start blocks diffed, and what the original makes of the preset at the address against
+`lobby/standard.rs`. Its count is the `Value sweep:` line's now.
+
+5406. **Value sweep: the human's 22 nations** (a rules item, scoped; a parity seat, and one flag in
+`crates/client/src/main.rs`'s `--page-of` arm; RECGAME §196; parked 5383a). No client flag presses `Event::Nation` on
+seat 0, so the sweep left 22 values out. First act: `--nation SEAT=TRIBE`, the 22 drafts minted and each file held to
+its value before any take, the takes from the next free run, each pinned as found. Its count is the `Value sweep:`
+line's taken and left out, 23 to 1.
 
 5400. **The original's keys, P21 from 275 of 360: the four groups with an option** (an input item, scoped; the client's
-first seat and `main.rs`; CLIENT_INPUT, its section at its seating; `docs/PLAY.md` P21; parked 5397a, 5397b). Item
-5397 took the default arm's six (31, 51, 53, 80, 459, 460) out of M, each held by a test seen red, and the lister reads
-85 unanswered, the console's two Ramon's. Not begun: the four groups whose keys reach an option (126 at 4, 24 at 2, 34
-at 2, 36 at 2). First act: the first group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K
-of M.
+first seat and `main.rs`; CLIENT_INPUT, its section at its seating; `docs/PLAY.md` P21; parked 5397a, 5397b). Item 5397
+took the default arm's six (31, 51, 53, 80, 459, 460) out of M, each held by a test seen red, and the lister reads 85
+unanswered, the console's two Ramon's. Not begun: the four groups whose keys reach an option (126 at 4, 24 at 2, 34 at
+2, 36 at 2). First act: the first group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K of
+M.
+
+5408. **F15, the game menu holds the keys from the scroll** (an input item, scoped; the client's second seat;
+CLIENT_INPUT §77.8; the ledger's A-11 row; `pass-1225-reader-c.md` F10, F2). The original's `MainMenuBase::exec` ends
+`set_modal(3)` and ours' Escape and F10 menu is not counted modal: a held arrow pans the map behind it. First act: a
+driven test red on ours (F10, an arrow held, a present, the camera unmoved and the edge still scrolling), then `modal`
+takes the menu. Then every caller of `Window::set_modal` in the export listed against ours' windows, each held by a
+driven state. Its count is `Client fidelity:` divergent, 9 to 8.
+
+5407. **F10, the minimap's trader arm** (an input item, scoped; the client's second seat; CLIENT_INPUT §77.7; parked
+5399a). For a caravan `WorldMap::on_right_up` asks `find_building` at the press's and the release's points, then
+`verify_trade` and `issue_trade`; ours mints the move. First act: `tools/recomp/minimap_right.py` with a `find_building`
+patch, as `right_drag.py` patches `find_first_target`, the original's bytes on run1164's packet for a caravan, red first
+on ours. Its count is `Client fidelity:` divergent, 8 to 7.
 
 ## Direct branch handoff
 
 Where a session working a branch directly (`AGENTS.md`; Astra on `codex/*`) leaves its handoff, and where the pass writes the settlement beside it (DECISIONS 60, 142 §2). **Every branch written here to 2026-12-18 is settled**, and the fourteen paragraphs are whole in `docs/audit/2026-12-18-queue-history.md`. What stands of them: `codex/client-fidelity` settled at `c1a407648` (DECISIONS 195 §2), Astra's next there F12 from rest across the lower panel and F11 over the zoom levels, the packets into the gated test, and a listing line for the probe's four stack slots; on `codex/tracer-hygiene` (190 §1) the launch `order`'s argument lines as a committed test and a `ranges.hook_sets` case with a part after a finished set and no part 0; on `codex/gate-receipts` the live table's moving start time and missing admission totals, and one latent false red in the offline check, open (`docs/audit/2026-12-16-astra-settlement.md`); the experiment's branch and the row's research branch of `codex/sample-target-tracking` stay unmerged, by design (settled 2026-11-26). **Neon ended on Ramon's word of 2026-12-18 and sound is the loop's** (DECISIONS 196 §1): P28 and the sound list are item 5342's, its four fix-afters in the gate and the caches item 5343's, and its worktree and `neon/*` branches stand unreaped. **The line below is the inventory's count, held by `fidelity_inventory_matches_the_queue`: a landing that changes a row's state moves `docs/CLIENT_FIDELITY.md`, `COUNTS` and this line together, and it is no tranche's score.**
-Client fidelity: 6 verified, 8 provisional, 7 divergent, 12 unverified, 4 missing
+Client fidelity: 5 verified, 7 provisional, 9 divergent, 12 unverified, 4 missing
 
 ## How to maintain this file
 

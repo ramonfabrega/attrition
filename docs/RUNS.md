@@ -54195,3 +54195,39 @@ The file: `~/ron-golden/recordings/item5383-v147-start254.rcx`, 59,268 bytes, SH
 The file: `~/ron-golden/recordings/item5383-v088-start254.rcx`, the start sweep's row 9 page at the Huge size with eight seats and `VICTORY 10` (Scenario Victory) set. The take: item 5383's `take.sh`, chain a, launched about 14:27 −05:00. **The original stalled before frame 0 twice, 300 s each** (`golden_capture.sh`: `stalled before frame 0 twice … see wine-stalled-2.log`), while the other chain's takes ran through on the other lane, so the stall is the value's and not the machine's. `waitrun.sh` exit 2; no receipt and no trace; `~/ron-golden/run2691/map-14/` holds the staged install alone. `GAME_RULES` 10 (Scenario) stalls the same way (the night survey's s029 and s114). `VALUE_FOUND[88]` pins it refused by the original.
 
 **Reserved and not taken, item 5383**: run2611 (value 008, `ENDING_TECHNOLOGY` 8, Early Info Age: our page refuses it, so no file was minted) and runs 2751 to 2790 (the driver's block for the sweep, past its 147 values). Runs 2592 to 2601 stay reserved for the thirty-fourth's eight, untaken by this landing.
+
+## run2791 — the value sweep's value 019, GAME_RULES 8, ranges from state 0 to 40 (2026-12-19, the pass, Fable 5.2)
+
+The file: `~/ron-golden/recordings/item5383-v019-start254.rcx`, 59,271 bytes, SHA-256 `1d6e4ec4f45febe3c9791127df103c6d891198cef0ffd68282f6c44e5da9836d`. The take: `zsh tools/pass_takes.sh` on `takes.tsv` of `~/Library/Caches/attrition/pass-1225/`, `RON_IGNORE_BROKEN_REPLAY` beside the script's own defines, `--end-frame 40`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=0`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:15:34 −05:00, exited 16:15:48 (14 s launch to exit, 2.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 41 frames, last frame 40, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2622, 41 frames shared, to 39: agree on every one.
+- In place, `~/ron-golden/run2791/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `4c124fc985e5603034d51a805456a929333bb0b3c5e4043e9b60d2c216ab78e6`; `rontrace.ranges`, 59,721,676 bytes in 1 piece(s); `rontrace.log`, 19,212,320 bytes.
+
+**What it holds**: The leaf take of the value sweep's value 19 (`docs/RECGAME.md` §196; item 5405): every line's ranges from state 0 to 40 of `item5383-v019-start254.rcx`, whose sums take is run2622. Equal to run2622 on every shared frame.
+
+## run2792 — the value sweep's value 022, STARTING_TOWN 0, ranges from state 48 to 110 (2026-12-19, the pass, Fable 5.2)
+
+The file: `~/ron-golden/recordings/item5383-v022-start254.rcx`, 59,271 bytes, SHA-256 `a4acc0e44a9956c25ef174bae0c23311db0dac4798e771359c090ef453bbf5b9`. The take: `zsh tools/pass_takes.sh` on `takes.tsv` of `~/Library/Caches/attrition/pass-1225/`, `RON_IGNORE_BROKEN_REPLAY` beside the script's own defines, `--end-frame 110`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=48`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:16:14 −05:00, exited 16:16:26 (12 s launch to exit, 9.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 111 frames, last frame 110, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2625, 111 frames shared, to 109: agree on every one.
+- In place, `~/ron-golden/run2792/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `2c57e5bab5feff8c3987e44310195e6fc008569058a457741e3a8ceea2f72876`; `rontrace.ranges`, 88,204,012 bytes in 1 piece(s); `rontrace.log`, 18,934,944 bytes.
+
+**What it holds**: The leaf take of the value sweep's value 22 (`docs/RECGAME.md` §196; item 5404): every line's ranges from state 48 to 110 of `item5383-v022-start254.rcx`, whose sums take is run2625. Equal to run2625 on every shared frame.
+
+## run2793 — the value sweep's value 040, TECH_COST 0, ranges from state 131 to 160 (2026-12-19, the pass, Fable 5.2)
+
+The file: `~/ron-golden/recordings/item5383-v040-start254.rcx`, 59,270 bytes, SHA-256 `c453f68761509e97ee59c3001c961ef1d12d12392f579b7f8a6c6cc97854a063`. The take: `zsh tools/pass_takes.sh` on `takes.tsv` of `~/Library/Caches/attrition/pass-1225/`, `RON_IGNORE_BROKEN_REPLAY` beside the script's own defines, `--end-frame 160`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=131`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:16:38 −05:00, exited 16:16:52 (14 s launch to exit, 11.3 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 2.6599057079292834, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004DC9 at address 7BF2123D (thread 0138), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 161 frames, last frame 160, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2643, 161 frames shared, to 159: agree on every one.
+- In place, `~/ron-golden/run2793/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `16c1a31567c15766d02397dca45195c9c2857a73816d3521003cd240a4d92fea`; `rontrace.ranges`, 43,657,832 bytes in 1 piece(s); `rontrace.log`, 19,366,976 bytes.
+
+**What it holds**: The leaf take of the value sweep's values 40 and 42 (`docs/RECGAME.md` §196; item 5403): every line's ranges from state 131 to 160 of `item5383-v040-start254.rcx`, whose sums take is run2643. Equal to run2643 on every shared frame.
+
+## run2794 — the value sweep's value 043, TECH_COST 4, ranges from state 198 to 230 (2026-12-19, the pass, Fable 5.2)
+
+The file: `~/ron-golden/recordings/item5383-v043-start254.rcx`, 59,271 bytes, SHA-256 `f76258115bd4288659e83f5f356df1a60198aab8ddc74a84cab130d33ad4f93a`. The take: `zsh tools/pass_takes.sh` on `takes.tsv` of `~/Library/Caches/attrition/pass-1225/`, `RON_IGNORE_BROKEN_REPLAY` beside the script's own defines, `--end-frame 230`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=198`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 16:17:15 −05:00, exited 16:17:32 (17 s launch to exit, 13.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 231 frames, last frame 230, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2646, 231 frames shared, to 229: agree on every one.
+- In place, `~/ron-golden/run2794/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `4eafe97db51bed41f2eee622e026b6efed8c321d7fb99b603bff24bc0df7c01d`; `rontrace.ranges`, 48,454,320 bytes in 1 piece(s); `rontrace.log`, 19,519,776 bytes.
+
+**What it holds**: The leaf take of the value sweep's values 43, 45 and 47 (`docs/RECGAME.md` §196; item 5403): every line's ranges from state 198 to 230 of `item5383-v043-start254.rcx`, whose sums take is run2646. Equal to run2646 on every shared frame.

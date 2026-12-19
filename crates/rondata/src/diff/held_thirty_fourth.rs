@@ -394,6 +394,43 @@ pub(crate) const VALUE_FOUND: [Option<&str>; 148] = [
     Some("whole"), // 147: computer 4, run2750
 ];
 
+/// **A value's score now**, where a landing has moved it: `(k, score)` in
+/// [`VALUE_FOUND`]'s words. The found column is never re-pinned (DECISIONS
+/// 144 §2, 200 §2): a worker adds its row here, the score test reads this
+/// column first, and the driver writes the queue's `Value sweep:` line.
+#[cfg(test)]
+pub(crate) const VALUE_MOVED: [(usize, &str); 0] = [];
+
+/// Value `k`'s pinned score: [`VALUE_MOVED`]'s where it holds one, else
+/// [`VALUE_FOUND`]'s.
+#[cfg(test)]
+pub(crate) fn value_now(k: usize) -> Option<&'static str> {
+    VALUE_MOVED
+        .iter()
+        .find(|(v, _)| *v == k)
+        .map_or(VALUE_FOUND[k], |(_, s)| Some(*s))
+}
+
+/// **The queue's `Value sweep:` line, from the pins alone** (DECISIONS 200
+/// §2): the lobbies whole through state 254 of those taken, as found and
+/// now; a refused value is no take.
+#[cfg(test)]
+pub(crate) fn value_sweep_line(now: &[Option<&str>]) -> String {
+    let count = |col: &[Option<&str>], f: &dyn Fn(&str) -> bool| {
+        col.iter().flatten().filter(|s| f(s)).count()
+    };
+    let refused = count(&VALUE_FOUND, &|s| s.contains("refused"));
+    let taken = count(&VALUE_FOUND, &|s| !s.contains("refused"));
+    format!(
+        "Value sweep: {} of {taken} lobbies whole to state {VALUE_LAST} as found, {} now \u{b7} \
+         {taken} of {} taken, {refused} refused, {} left out",
+        count(&VALUE_FOUND, &|s| s == "whole"),
+        count(now, &|s| s == "whole"),
+        VALUE_SWEEP.len(),
+        VALUE_LEFT_OUT.len()
+    )
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -709,6 +746,13 @@ pub(crate) mod tests {
 
     /// Where value `k`'s file and take sit.
     fn value_paths(k: usize) -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
+        // A value our page refused to draft has no file and no take, and
+        // asks the fixture audit for neither: the drain of 2026-12-19 read
+        // `2 missing fixtures` on value 8's two paths, which no take can
+        // ever fill (DECISIONS 200 §2; entry 198 §3's `owed`, for a draft).
+        if VALUE_FOUND[k].is_some_and(|f| f.starts_with("draft refused")) {
+            return (None, None);
+        }
         let home = std::path::PathBuf::from(std::env::var("HOME").unwrap_or_default());
         let rcx = crate::testenv::experiment(&home.join("ron-golden/recordings"), &file_name(k));
         let run = home.join(format!("ron-golden/run{}", value_run(k)));
@@ -788,9 +832,11 @@ pub(crate) mod tests {
             if score.states != (VALUE_LAST + 1) as u32 {
                 wrong.push(format!("value {k}: {} states, not 255", score.states));
             }
-            if VALUE_FOUND[k] != Some(got.as_str()) {
+            if value_now(k) != Some(got.as_str()) {
                 wrong.push(format!(
-                    "value {k} ({key} {v}): VALUE_FOUND[{k}] = Some({got:?}), pinned {:?}",
+                    "value {k} ({key} {v}): scores {got:?}, pinned {:?} (found {:?}); a move is a \
+                     row of VALUE_MOVED, never a new VALUE_FOUND",
+                    value_now(k),
                     VALUE_FOUND[k]
                 ));
             }
@@ -798,32 +844,54 @@ pub(crate) mod tests {
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
-    /// **The sweep's line, from its pins alone**: the lobbies whole through
-    /// state 254 of those taken; a refused draft is no take.
+    /// **The handoff's `Value sweep:` line is the pins'** (DECISIONS 200
+    /// §2): `docs/QUEUE.md` carries [`value_sweep_line`] to the byte, once.
+    /// Five items count against it, so it is parsed like every line an
+    /// item books on. Seen red on the queue with no such line, and on a
+    /// line one lobby off.
     #[test]
-    fn the_value_sweep_line_reads_as_pinned() {
-        let taken = VALUE_FOUND
-            .iter()
-            .flatten()
-            .filter(|f| !f.contains("refused"))
-            .count();
-        let whole = VALUE_FOUND
-            .iter()
-            .flatten()
-            .filter(|f| **f == "whole")
-            .count();
-        let refused = VALUE_FOUND
-            .iter()
-            .flatten()
-            .filter(|f| f.contains("refused"))
-            .count();
-        eprintln!(
-            "Value sweep: {whole} of {taken} lobbies whole to state {VALUE_LAST} · {taken} of {} \
-             taken, {refused} refused, {} left out",
-            VALUE_SWEEP.len(),
-            VALUE_LEFT_OUT.len()
-        );
+    fn the_handoff_s_value_sweep_line_is_the_pins() {
+        let now: Vec<Option<&str>> = (0..VALUE_SWEEP.len()).map(value_now).collect();
+        let want = value_sweep_line(&now);
+        eprintln!("{want}");
         assert_eq!(VALUE_FOUND.len(), VALUE_SWEEP.len());
-        assert!(whole <= taken && taken + refused <= VALUE_SWEEP.len());
+        for (k, score) in VALUE_MOVED {
+            assert!(
+                VALUE_FOUND[k].is_some_and(|f| f != score && !f.contains("refused")),
+                "VALUE_MOVED names value {k}, which holds no found score to move from, or moves \
+                 it to itself"
+            );
+        }
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let lines: Vec<&str> = q
+            .lines()
+            .filter(|l| l.starts_with("Value sweep:"))
+            .collect();
+        assert_eq!(
+            lines,
+            [want.as_str()],
+            "docs/QUEUE.md's `Value sweep:` line is not the pins'; write the line printed above"
+        );
+    }
+
+    /// The line counts a move: one parted value read whole raises `now`
+    /// and leaves the found count where it was.
+    #[test]
+    fn a_moved_value_raises_the_line_s_now_and_not_its_found() {
+        let found: Vec<Option<&str>> = VALUE_FOUND.to_vec();
+        let k = found
+            .iter()
+            .position(|f| f.is_some_and(|f| f != "whole" && !f.contains("refused")))
+            .expect("a parted value");
+        let mut now = found.clone();
+        now[k] = Some("whole");
+        let (a, b) = (value_sweep_line(&found), value_sweep_line(&now));
+        let nows = |l: &str| -> usize {
+            let at = l.find(" now").unwrap();
+            l[..at].rsplit(' ').next().unwrap().parse().unwrap()
+        };
+        assert_eq!(nows(&b), nows(&a) + 1, "{a}\n{b}");
+        assert_eq!(a.split(" as found").next(), b.split(" as found").next());
     }
 }

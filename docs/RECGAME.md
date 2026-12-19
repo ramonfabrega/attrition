@@ -16582,8 +16582,12 @@ refuses** (`flags` bit 31): no file. **Value 88 (`VICTORY` 10, Scenario Victory)
 twice** (run2691). The other lane's takes ran through beside it.
 
 **The score as found: 139 of 146 lobbies whole through state 254** (`VALUE_FOUND`; runs 2603 to 2750, run2611 untaken,
-run2691 stalled). `the_value_sweep_line_reads_as_pinned` prints `Value sweep: 139 of 146 lobbies whole to state 254 · 146
-of 148 taken, 2 refused, 23 left out`. Seven part:
+run2691 stalled). ~~`the_value_sweep_line_reads_as_pinned` prints `Value sweep: 139 of 146 lobbies whole to state 254 · 146
+of 148 taken, 2 refused, 23 left out`.~~ **The line is the queue's since the pass of 2026-12-19** (DECISIONS 200 §2):
+`the_handoff_s_value_sweep_line_is_the_pins` holds `docs/QUEUE.md`'s `Value sweep:` line to `value_sweep_line`, the
+lobbies whole as found and now. `VALUE_FOUND` is never re-pinned; a landing that moves a value adds its row to
+`VALUE_MOVED`, which the score test reads first. A value whose draft our page refused asks the fixture audit for
+nothing. Seven part:
 
 | value | setting | run | first partings (line, state) |
 |---|---|---|---|
@@ -16594,6 +16598,19 @@ of 148 taken, 2 refused, 23 left out`. Seven part:
 | 43 | `TECH_COST` 4 | run2646 | builds 202; units, leaders, world 203; guys 225 |
 | 45 | `TECH_COST` 6 | run2648 | builds 202; units, leaders, world 203; guys 210; items 218; groups 225 |
 | 47 | `TECH_COST` 8 | run2650 | builds 202; units, leaders, world 203; guys 253 |
+
+**The leaves, taken by the pass of 2026-12-19** (runs 2791 to 2794, every line's ranges from four states before each
+first parting, each equal to its value's sums take on every shared frame; `print_ranges` on `934ea3928`):
+
+| values | take | the leaf, both sides' values |
+|---|---|---|
+| 40, 42 | run2793, 131 to 160 | on 135 the capital's (`builds` record 2005, every seat's) `queue[k].job_counter` is 13,400 in ours and 13,333 in the original; on 136 the original's head is type 565 at 0 and ours holds type 551 at 13,500 |
+| 43, 45, 47 | run2794, 198 to 230 | on 202 ours' head is type 565 at 0 with `queued` 1, and the original's is type 551 at 20,100 with `queued` 2; 20,200 on 203 |
+| 22 | run2792, 48 to 110 | on 52 groups 384, 385 and 386 read `form` −1, `stamp` 51 and zeroed `ox`, `oy`, `role` and speeds in the original, and `form` 9, `stamp` 0 in ours as on 51; `last_group[0]` 386 against 385. Group 385 is who 6's, `num` 1, `army` −1 |
+| 19 | run2791, 0 to 40 | on state 1, 2,264 ranges differ: units record 0 `mylos` 4 in ours and 6 in the original, records 1 and 2 `myhits` 40 against 50 and `mylos` 2 against 4; 3,645 unit ranges in ours and 3,648 in the original |
+
+The original's research runs shorter than ours under `TECH_COST` 0 and 2 and longer under 4, 6 and 8; no mechanism is
+read. Items 5403 (`TECH_COST`), 5404 (`STARTING_TOWN` 0, the Nomad start) and 5405 (`GAME_RULES` 8) open on these.
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both

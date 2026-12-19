@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-18, tools/suite_timings.py (tree b6e151e4).
+# Every rondata release test's peak resident set alone, 2026-12-19, tools/suite_timings.py (tree 934ea392).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -2070,6 +2070,7 @@
 116	diff::held_twenty_fourth::tests::the_twenty_fourth_held_out_games_score_as_pinned_row_53
 116	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_86
 116	diff::roman_classical_pair::roman_classical_pair_is_no_other_lobby
+115	diff::held_thirty_fourth::tests::the_value_sweep_scores_as_found
 115	diff::held_twenty_ninth::tests::the_twenty_ninth_held_out_games_score_as_pinned_row_61
 115	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_106
 115	diff::setup::tests::the_style_s_limits_give_the_start_dump_s_owners
@@ -2231,6 +2232,7 @@
 81	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_107
 81	diff::held_thirty_third::tests::the_thirty_third_s_sweep_is_every_lobby_not_yet_at_the_huge_size
 81	diff::setup::tests::a_leader_s_opening_units_are_its_own_nation_s
+81	diff::start::random_style::a_random_style_s_start_is_the_start_of_the_map_it_made
 80	diff::held_fought::tests::the_fought_human_s_war_on_row_6_is_the_walk_s
 80	diff::held_seventeenth::tests::the_seventeenth_held_out_games_score_as_pinned_row_109
 80	diff::held_sixteenth::tests::the_sixteenth_held_out_games_score_as_pinned_row_47
@@ -2406,6 +2408,7 @@
 70	diff::sample::tests::the_sample_s_ranges_to_6400_name_each_first_parting
 70	diff::sample::tests::the_sample_s_ranges_to_8000_name_each_first_parting
 70	diff::start_walk::recording::the_demand_s_ammo_parts_by_range_on_run1698
+69	diff::start::random_style::the_random_age_spends_the_draw_before_the_style
 69	diff::held_out::tests::row_103_s_armored_scout_car_fires_from_its_turret_on_run1783_s_ranges
 69	diff::held_out::tests::row_10_s_jet_fighter_shot_down_falls_as_the_ammo_line_s_record_on_run1739_s_ranges
 69	diff::held_out::tests::row_130_s_helicopters_set_apart_keep_their_dest_angle_on_run1754_s_ranges
@@ -2531,6 +2534,7 @@
 65	diff::held_out::tests::row_96_s_bomber_breaks_a_tie_by_the_circle_walk
 65	diff::held_out::tests::row_97_s_nuke_leaves_its_crater_in_nuke_hits_on_run2050
 65	diff::held_out::tests::row_97_s_repairer_of_a_closed_tikal_finds_the_next_repair_on_run2055
+64	diff::start::random_style::a_random_himalayas_treeifies_its_mountains
 64	diff::held_out::tests::row_117_s_barge_lands_its_bowmen_on_its_queued_attack_on_run2016
 64	diff::held_out::tests::row_120_s_barge_is_born_with_form_zero_on_run1716_s_ranges
 64	diff::held_out::tests::row_120_s_scout_lands_with_its_figure_s_last_on_its_point_on_run1716_s_ranges
@@ -2546,6 +2550,7 @@
 64	diff::start::tests::the_harness_lobby_s_map_is_the_traced_setup_path
 64	diff::world::tests::run61_s_birds_fly_where_the_original_s_do
 64	stores::tests::the_scan_finds_dow_s_writers_and_a_perturbed_scan_misses_them
+64	diff::start::random_style::a_random_new_world_is_not_widened
 63	checksum::playback::combat::both_occupied_sprite_pools_match_every_record_in_window_a
 63	diff::held_out::tests::row_128_s_russian_age_fixes_the_borders_on_run1828_s_ranges
 63	diff::held_out::tests::row_140_s_boarder_keeps_its_walk_s_last_z_on_run1725_s_ranges
@@ -2566,6 +2571,7 @@
 56	artdata::tests::a_unit_piece_binds_by_graph_whatever_its_case
 56	diff::order::tests::two_order_lists_that_agree_are_walked_front_first_and_report_nothing
 56	recgame::tests::the_embedded_combat_table_is_the_composed_one
+55	diff::held_thirty_fourth::tests::the_thirty_fourth_s_sweep_is_every_value_no_game_holds
 54	artdata::tests::a_release_keeps_its_node_and_its_ammo_s_damage
 54	diff::unit::tests::run92_says_great_lakes_7674_takes_get_loc_s_second_arm
 54	load::tests::a_sim_can_be_built_from_the_load
@@ -2705,6 +2711,8 @@
 10	diff::held_twenty_third::tests::the_twenty_third_s_files_carry_the_declared_lobby_and_orders
 10	ledger::tests::every_differ_module_is_on_the_ledger
 10	mapgen::tests::great_sahara_s_groups_parse_as_read
+10	lobby::tests::the_age_rows_are_tied
+10	diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value
 9	artdata::tests::the_whole_animation_reader_agrees_with_key_times
 9	capture::indexed::tests::duplicate_labels_and_full_dump_siblings_keep_their_pairing
 9	capture::indexed::tests::eof_is_a_valid_boundary_but_a_changed_file_is_not
@@ -2816,6 +2824,11 @@
 7	testenv::source::case_expansion_preserves_checks_and_rejects_missing_or_misdirected_bodies
 7	testenv::source::nested_case_expansion_preserves_exact_body_and_rejects_missing_guard
 7	trace::site_rows::every_site_label_the_simulation_marks_has_a_row
+6	lobby::standard::tests::the_keyed_block_is_rewritten_in_place
+6	diff::held_thirty_fourth::tests::the_handoff_s_value_sweep_line_is_the_pins
+6	diff::held_thirty_fourth::tests::a_moved_value_raises_the_line_s_now_and_not_its_found
+6	diff::held_thirty_fourth::tests::the_value_sweep_s_files_are_minted
+6	diff::survey_mint::tests::the_survey_s_files_are_minted
 6	artdata::tests::a_building_piece_names_its_build_entry
 6	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
 6	artdata::tests::a_gaia_entry_s_piece_is_the_bird_range_s
@@ -3272,3 +3285,5 @@
 6	trace::tests::something_that_is_not_a_trace_is_refused
 6	writers::a_one_line_literal_s_fields_are_read
 6	writers::the_scanner_follows_the_harness_into_a_directory
+6	lobby::standard::tests::every_take_of_the_standard_rules_prints_the_reset_page
+6	lobby::standard::tests::rules_that_are_not_the_standard_keep_the_page

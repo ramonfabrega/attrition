@@ -1,6 +1,6 @@
-# Every rondata release test's CPU alone, 2026-12-18, tools/suite_timings.py (tree b6e151e4).
+# Every rondata release test's CPU alone, 2026-12-19, tools/suite_timings.py (tree 934ea392).
 # /usr/bin/time -l, one test per process, --test-threads 1; CPU seconds (user + sys), instructions retired (1e9), the test; -1 when unread.
-# Sum 8,165 CPU-seconds and 143.07e12 instructions over 3272 tests; the host's load 24.2 at the start and 8.4 at the end.
+# Sum 8,199 CPU-seconds and 143.78e12 instructions over 3287 tests; the host's load 8.8 at the start and 7.5 at the end.
 590.01	8802.37	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 302.91	5041.87	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
 92.97	1737.27	free::ages::the_draw_list_across_the_ages_resolves
@@ -23,6 +23,7 @@
 35.56	547.25	diff::held_twenty_fifth::tests::the_twenty_fifth_held_out_games_score_as_pinned_row_28
 35.51	679.78	diff::start::tests::every_lobby_s_start_built_from_its_choices
 35.36	555.23	diff::held_thirty_first::tests::the_thirty_first_held_out_games_score_as_pinned_row_37
+32.16	657.30	diff::held_thirty_fourth::tests::the_value_sweep_scores_as_found
 31.92	447.34	diff::held_eighteenth::tests::the_eighteenth_held_out_games_score_as_pinned_row_132
 31.68	587.68	diff::held_out::tests::the_fourteenth_held_out_games_score_as_pinned
 31.08	454.95	diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_106
@@ -2397,6 +2398,7 @@
 0.40	8.05	diff::start_walk::the_built_start_s_goods_ever_seen_is_the_start_dump_s
 0.40	8.11	diff::third_pair::run601_s_word_frame_is_widened_whole
 0.40	8.18	diff::army::tests::run29_s_group_pool_is_five_hundred_and_twelve_whole_groupdata_records
+0.40	8.93	diff::start::random_style::a_random_style_s_start_is_the_start_of_the_map_it_made
 0.39	6.61	artdata::tests::a_unit_piece_binds_by_graph_whatever_its_case
 0.39	7.73	diff::held_out::tests::row_120_s_barge_is_born_with_form_zero_on_run1716_s_ranges
 0.39	7.58	diff::held_out::tests::row_30_s_decoy_member_lights_its_disc_on_run1755_s_ranges
@@ -2404,6 +2406,7 @@
 0.39	8.59	diff::lakota_medieval_pair::lakota_medieval_pair_captures_say_their_lobby
 0.39	8.58	diff::russian_gunpowder_pair::russian_gunpowder_pair_captures_say_their_lobby
 0.39	7.08	rules_section::tests::the_techs_part_only_on_ai
+0.39	8.28	diff::start::random_style::the_random_age_spends_the_draw_before_the_style
 0.38	6.61	artdata::tests::a_military_type_s_female_entry_is_no_piece_of_its
 0.38	8.16	diff::mongol_enlightenment_pair::mongol_enlightenment_pair_captures_say_their_lobby
 0.38	7.55	diff::sample::tests::the_sample_s_start_built_from_its_header
@@ -2436,6 +2439,7 @@
 0.34	7.28	diff::french_classical_pair::french_classical_pair_captures_say_their_lobby
 0.34	6.51	diff::german_ancient_pair::german_ancient_pair_captures_say_their_lobby
 0.34	7.53	diff::third_pair::third_pair_starts_change_the_ai_nation_in_the_same_lobby
+0.34	7.87	diff::start::random_style::a_random_himalayas_treeifies_its_mountains
 0.33	6.76	diff::bantu_modern_pair::bantu_modern_pair_captures_say_their_lobby
 0.33	6.27	diff::held_out::tests::row_140_s_dutch_seat_starts_with_both_stats_bits_on_run1725_s_ranges
 0.33	6.58	diff::held_out::tests::the_script_rule_gives_run53_s_lobby_the_minted_script
@@ -2445,6 +2449,8 @@
 0.33	7.40	diff::chinese_modern_pair::chinese_modern_pair_captures_say_their_lobby
 0.33	6.54	diff::german_industrial_moderate_pair::german_industrial_moderate_pair_captures_say_their_lobby
 0.33	7.60	diff::japanese_industrial_pair::japanese_industrial_pair_captures_say_their_lobby
+0.33	6.75	diff::held_thirty_fourth::tests::the_thirty_fourth_s_sweep_is_every_value_no_game_holds
+0.33	7.23	diff::start::random_style::a_random_new_world_is_not_widened
 0.32	6.59	diff::greek_gunpowder_pair::greek_gunpowder_pair_captures_say_their_lobby
 0.32	6.25	diff::held_out::tests::row_23_s_setup_claims_oil_under_the_colonized_limit_on_run1781_s_ranges
 0.32	5.29	lobby::tests::the_rule_s_names_are_start_dumps_of_as_many_lobbies
@@ -2488,6 +2494,7 @@
 0.28	4.91	load::tests::the_nation_free_upgrade_blocks_name_the_units_they_hand_out
 0.28	4.91	load::tests::the_other_nation_free_tech_blocks_are_loaded
 0.28	4.48	lobby::tests::the_page_sets_every_lobby_on_disk
+0.28	4.69	diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value
 0.27	4.92	blind::tests::route_one_s_cast_is_refused_a_capture_eligible_city
 0.27	4.77	checksum::tests::run1100_s_records_are_read_whole
 0.27	5.29	diff::harness::tests::run79_s_window_is_the_half_step_s_second_sample
@@ -3273,3 +3280,11 @@
 0.00	0.03	trace::tests::something_that_is_not_a_trace_is_refused
 0.00	0.03	writers::a_one_line_literal_s_fields_are_read
 0.00	0.04	writers::the_scanner_follows_the_harness_into_a_directory
+0.00	0.03	diff::held_thirty_fourth::tests::a_moved_value_raises_the_line_s_now_and_not_its_found
+0.00	0.03	diff::held_thirty_fourth::tests::the_handoff_s_value_sweep_line_is_the_pins
+0.00	0.03	diff::held_thirty_fourth::tests::the_value_sweep_s_files_are_minted
+0.00	0.03	diff::survey_mint::tests::the_survey_s_files_are_minted
+0.00	0.03	lobby::standard::tests::every_take_of_the_standard_rules_prints_the_reset_page
+0.00	0.03	lobby::standard::tests::rules_that_are_not_the_standard_keep_the_page
+0.00	0.03	lobby::standard::tests::the_keyed_block_is_rewritten_in_place
+0.00	0.06	lobby::tests::the_age_rows_are_tied
