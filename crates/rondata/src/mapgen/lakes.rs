@@ -106,7 +106,7 @@ pub enum Refusal {
     Data(&'static str),
     /// A style's `make_continents` port answered nothing. Until item 5387
     /// this was a lobby past its allowance; `scale_land_area` now divides
-    /// there (`docs/MAPGEN.md` §38), and no port answers nothing.
+    /// there (`docs/MAPGEN.md` §39), and no port answers nothing.
     Continents,
     /// A later phase refused an arm it does not port.
     Unported(String),

@@ -619,7 +619,11 @@ mod tests {
     /// frame. It moves when the page's text or font does: it was
     /// `0xc3d4d3646a8473f4` until the page's mend (§78.6) drew every row
     /// and reworded its last two lines.
-    const PAGE_ON_START: u64 = 0xeadd_1b2c_dcc8_b228;
+    // Re-pinned at the merge of 2026-12-19: item 5388 ties the page's two age
+    // rows as the original's does, and the same lobby's end age reads
+    // "Information Age" where it read "Early Info Age" (0xeadd_1b2c_dcc8_b228
+    // on the branch that first pinned it). The still was read before the pin.
+    const PAGE_ON_START: u64 = 0x89c4_e788_3b04_25c4;
 
     /// One run of [`THREE`]: each still's file bytes.
     fn three(tag: &str, text: &str) -> Option<Vec<Vec<u8>>> {

@@ -452,6 +452,11 @@ def take_order(ids, starts=None, cap=CONFIRM, wide=None):
 
 def probe(example, *args):
     env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL))
+    # `RON_SURVEY_BIN=<dir>`: a copy of the examples built from one commit,
+    # run as they are, so a tree whose sources move keeps one sim's scores.
+    pinned = os.environ.get('RON_SURVEY_BIN')
+    if pinned:
+        return subprocess.run([str(Path(pinned) / example), *map(str, args)], env=env, capture_output=True, text=True)
     return subprocess.run(['zsh', 'tools/check.sh', 'probe', example, *map(str, args)], cwd=INTEGRATION,
                           env=env, capture_output=True, text=True)
 
