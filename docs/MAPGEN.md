@@ -2128,9 +2128,10 @@ click-free pool, archived and not in `blind::TRACES`).
   scored from the start whose index is the team's, not its seats'. Every
   loop (the scorer, the tally's add and take-back, the argmin and argmax)
   runs over the list's `p` entries, so a team listed twice has its
-  distance added twice. A reading, pinned by
-  `map_warring_states::tests::past_the_allowance_the_fairness_groups_seats`;
-  no diff holds it yet.
+  distance added twice. Pinned by
+  `map_warring_states::tests::past_the_allowance_the_fairness_groups_seats`.
+  State 0 is whole on s232 (3 on 2, grouped 0, 0, 1) by the checksum sums,
+  which hold the mask's land but no record of the tally (§37.3).
 
 So §11's "float, single" row is **integer-exact on its one call site**.
 What would kill the claim: a Warring States checksum trace whose seed and
@@ -4513,13 +4514,20 @@ lobby.
   word (`docs/START.md` §6). The census is **161 of 161**, and no other
   lobby moved.
 - run316's 7805 sync word, checked by the start harness.
-- **Past the allowance (item 5388), a reading only.** The four reads of
-  §37.1 step 5 and §37.2 steps 3 and 5 (and §18.2's grouping) are each
-  pinned by a unit test written from the listing
-  (`map_british_isles::tests`, `map_warring_states::tests`, each seen
-  red), and the masks run to their end on lobbies past the allowance. The
-  survey's takes score state 0 on the twelve sums only: what they say is
-  in `docs/journal/2026-12-19-item-5388-ef.md`.
+- **Past the allowance (item 5388).** Each read is pinned by a unit test
+  written from the listing (`map_british_isles::tests`,
+  `map_warring_states::tests`, each seen red). The survey's takes hold
+  state 0 on the twelve checksum sums. There is no ranges record and no
+  mask trace, so no record is diffed. Whole at state 0, on all twelve
+  lines: Warring States s232 (3 nations on Small, first parting at state
+  887) and s028 (7 on Large, at 1177). Both read the seats' shift, and
+  both read the teams grouped (3 on 2 is 0, 0, 1; 7 on 4 is 0, 0,
+  1, 1, 2, 2, 3). British Isles s133 (8 on Small, 2 islands, `S` 173, not
+  alone, first parting at 22063). British Isles s143 (7 on Tiny,
+  4 islands, `S` 120 **alone**, one start held: `(26, 7)` twice, first
+  parting at state 1). So the `S`-alone target and the held start are
+  each backed by one whole state 0. The sums cannot say which record a
+  read moved. The partings are in the journal.
 
 **Made to fail**, each change applied alone and then reverted:
 
@@ -4542,8 +4550,9 @@ lobby.
   adoption arm rest on East Meets West's port.
 - ~~Warring States: the overage path, where `scale_land_area` goes float and
   `MapFairness` groups seats into teams~~ (read at the listing and ported,
-  item 5388: §37.2 steps 3 and 5, §18.2; held by the reading and by
-  `map_warring_states::tests`, not yet by a diff, §37.3). Warring States:
+  item 5388: §37.2 steps 3 and 5, §18.2; state 0 whole on two takes past
+  it, s232 and s028, by the sums alone, §37.3; s185, 4 on Tiny, parts at
+  state 0 beside two other rows' phrases, Senate constant and Train). Warring States:
   ~~team games~~ (one team game
   held: row 19 of the thirty-second, Huge, eight seats on teams 0, 1, 0,
   1, 2, 3, 2, 3 — every cell's `land` agrees and the mask's seating is
@@ -4551,10 +4560,19 @@ lobby.
   §2 step 7, item 5360; its stream is not traced); a walk step off the
   grid; and a search whose first candidate is 1 and that accepts nothing,
   which never ends in the original (`Unported::EndlessSearch`).
-- British Isles past the allowance: the `S`-alone target of step 5 and the
-  island count given to `scale_land_area` rest on the listing alone
-  (item 5388); no take past the allowance has a ranges record or a mask
-  trace, so no diff holds them (§37.3).
+- British Isles past the allowance (item 5388): three takes part at state
+  0. s050 and s224 share one mask (6 on Tiny, a held start), and s192 has
+  8 on Tiny with three of each island's four starts held. Each parts on
+  `builds`, `leaders` and `world`, and s192 and s224 on `units` and `guys`
+  too. s050's `units` stay whole to state 477. Each draft prints
+  `build_cities: produce_building refused` for a seat on a held start.
+  The open question is what the original's city builder does on a start
+  two seats share. s143 holds one such start whole, so it is not the mask
+  alone. **First act:** a ranges take of s050 at state 0, `builds` and
+  `world`. **Kill:** if a held start's seat's records differ in place,
+  not in kind, the mask's held start is wrong for that lobby. A first
+  search that finds nothing still refuses (`Unported::NoStart`: the
+  original appends the last island's number and a stack address).
 - That 0 is the stale word in every game. It is the value on run1122's
   frame. A different call path could leave a different word, and a
   different lobby could then part.
