@@ -666,7 +666,7 @@ impl AttackView for SimAttack<'_> {
         );
     }
     fn o_alive(&mut self, h: usize) -> bool {
-        self.sim.units[h].probe_g(4)
+        self.sim.units[h].alive()
     }
     fn o_orderable(&mut self, h: usize) -> bool {
         self.sim.units[h].on_map

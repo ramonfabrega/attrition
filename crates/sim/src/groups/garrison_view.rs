@@ -402,7 +402,7 @@ impl GarrisonView for SimGarrison<'_> {
         self.g.list[i as usize] as i32
     }
     fn obj_alive(&mut self, _p: i32, o: i32) -> bool {
-        self.sim.units[o as usize].probe_g(9)
+        self.sim.units[o as usize].alive()
     }
     fn obj_bc(&mut self, _p: i32, o: i32) -> bool {
         self.sim.units[o as usize].on_map

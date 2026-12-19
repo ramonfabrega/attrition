@@ -564,7 +564,7 @@ impl AlarmView for SimAlarm<'_> {
     }
     fn obj_alive(&mut self, _p: i32, o: i32) -> bool {
         match Self::untag(o) {
-            crate::combat::Obj::Unit(u) => self.sim.units[u].probe_g(0),
+            crate::combat::Obj::Unit(u) => self.sim.units[u].alive(),
             crate::combat::Obj::Building(_) => false,
         }
     }
