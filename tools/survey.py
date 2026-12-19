@@ -498,9 +498,10 @@ def adopt():
 
 def scorer():
     """Scores each finished take not yet in survey.tsv, until the workers are done."""
-    games = {g['id']: g for g in read_tsv(SURVEY / 'plan.tsv')}
     idle_rounds = 0
     while True:
+        # The plan is read each round: it can grow under a running scorer.
+        games = {g['id']: g for g in read_tsv(SURVEY / 'plan.tsv')}
         minted = {m['id']: m for m in read_tsv(SURVEY / 'minted.tsv')}
         scored = {r['id'] for r in read_tsv(SURVEY / 'survey.tsv')}
         adopt()
