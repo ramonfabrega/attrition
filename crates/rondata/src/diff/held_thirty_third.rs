@@ -1511,21 +1511,29 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // its hits, so who 4's group 259 keeps `o` 42, open at `health` -10
         // after its rescale on 14237, at `num` 88: groups agreeing 14237 ->
         // 14253 (first 14248); the row parts on 14241 (units, ammo, guys).
+        // Item 5393 (`docs/RECGAME.md` §195): three more readers of the slot's
+        // bit, each on that unit: the collision chain walk (14241, who 4's
+        // `o` 122 `collide_o` -1 against 42), `Groups::process`'s prune of an
+        // army's list (14276, group 259 `num` 87 against 88) and
+        // `is_attacking_near` (14286, who 4's `o` 10 `pause` 0 against 15).
+        // The row parts on 14317 (ammo, groups, guys, units); goods lose
+        // their whole line, 14872 -> 14860 agreeing, first 14457.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14241, 14248, 14872, 14241, 14254, 14253, 14241, 14250, 14261, 14872, 14872, 14243,
+                14317, 14323, 14872, 14317, 14327, 14317, 14317, 14326, 14330, 14872, 14860, 14320,
             ],
             first: &[
-                ("units", (14241, Some(2485270571), 2209160820)),
-                ("builds", (14248, Some(3450175610), 3289874573)),
-                ("ammo", (14241, Some(2892361239), 3301830588)),
-                ("deaths", (14254, Some(1283847771), 2081277461)),
-                ("groups", (14248, Some(1100197296), 1724296637)),
-                ("guys", (14241, Some(2446347373), 3889581390)),
-                ("leaders", (14247, Some(1169870615), 2226573078)),
-                ("cities", (14261, Some(641048781), 2126946586)),
-                ("world", (14243, Some(2659075104), 854607035)),
+                ("units", (14317, Some(1745287470), 3233091433)),
+                ("builds", (14318, Some(1382672432), 2620450865)),
+                ("ammo", (14317, Some(3808841284), 128339236)),
+                ("deaths", (14327, Some(2422709786), 1014795681)),
+                ("groups", (14317, Some(3092633033), 3478378963)),
+                ("guys", (14317, Some(3996433883), 2775237042)),
+                ("leaders", (14326, Some(3542144910), 425318065)),
+                ("cities", (14330, Some(1374202818), 1448127429)),
+                ("goods", (14457, Some(1116188685), 954707973)),
+                ("world", (14320, Some(1813492868), 1711977940)),
             ],
             over: None,
         }),

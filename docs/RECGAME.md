@@ -16408,22 +16408,86 @@ units).
 - Two aircraft's `cruising_alt`: who 4's record 152, ours 1900, original 1500; who 6's record 40, ours 1700, original
   1500.
 
-**A hypothesis killed for the next word.** `Unit::detect_unit_collision@00617060`'s candidate test calls the object's
-vslot `0x18`, which on `Unit::vftable` (`00b417d0`) is `Buffer::is_pending_load`, a folded `return 1`. Ours'
+~~**A hypothesis killed for the next word.** `Unit::detect_unit_collision@00617060`'s candidate test calls the
+object's vslot `0x18`, which on `Unit::vftable` (`00b417d0`) is `Buffer::is_pending_load`, a folded `return 1`. Ours'
 `node_alive` asks `alive()`. Switched to `open()`, it moves nothing on row 29: the same 14,241, the same nine firsts.
-It is not built.
+It is not built.~~ **Not killed: half of a pair** (item 5393, §195). `chain_from` filters on `alive()` before
+`node_alive` is asked, so neither moves alone; switched together they are 14,241's word, and both are built.
 
 **Diff-backed**: the move, by row 29's score pin (`THIRTY_THIRD_SCORES[1].moved`). **A reading alone**: that no other
 `alive()` read in the groups' code wants `open()`. `Groups::process`'s normalize (`query.rs`, its army and pushed
 loops) and `Sim::group_normalize` are the same function. Switched, they move nothing on this row and are not built
-(item 5382's journal, parked 5382a).
+(item 5382's journal, parked 5382a). **The army's loop is built since** (item 5393, §195): once the chain walk
+agrees on 14,241 it is 14,276's word. The pushed loop and `group_normalize` stand parked.
 
-## 195. Reserved for the next item on the parity track
+## 195. Three more readers of the slot's bit: the chain walk, `Groups::process`, the pause
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5393, 2026-12-19. Row 29 again (run2583 the score's take, run2591 its ranges), from 14,241. Who 4's `o` 42
+(type 272) is the unit of §194: its slot open at `myhits` 200 under `damage` 210 from 14,237, `flags` 1 on both sides
+through 14,316.*
+
+**The probe.** Every `alive()` of `movement/collide.rs` (19 sites) and of `groups/` (69 sites) went behind an
+environment mask in probe commits, each reverted whole, so one build scored any subset on the row. Read as `open()`:
+
+| sites | row 29's first parting | goods agreeing |
+|---|---|---|
+| none | 14,241 | 14,872 (whole) |
+| the grid's seven (`coll_add`, `coll_come_out`, `coll_rebirth`, `coll_follow`, `coll_repaint`, `birth_come_out`'s two) | 14,241, every line as pinned | 14,872 |
+| `chain_from` alone, or `node_alive` alone | 14,241, every line as pinned | 14,872 |
+| `chain_from` + `node_alive` | 14,276 (groups) | 14,563 |
+| all 19 (item 5390's blunt switch) | 14,276, every line as the pair's | 14,563 |
+| all but that pair | 14,241, every other line as pinned | 14,565 |
+| `chain_hit_size` alone | 14,241, every other line as pinned | 14,565 |
+| the pair + `groups_process`'s army list | 14,286 (units) | 14,563 |
+| those + `is_attacking_near` (the build) | 14,317 (ammo, groups, guys, units) | 14,860 |
+
+**The grid's guards are not the row's.** Read at the address all the same, since item 5390 named them:
+`Object::add_to_world@0064d8c0` and `Object::remove_from_world@00647970` paint and clear on vslot `+8`
+(`SubObjectData::is_active`, the slot's bit) and `+0xbc` (`is_on_map`), type `+0x218 != 2` and `+0x248 != 0`;
+`Guy::set_new_location@005d86f0`'s `CollCheck::move_unit` has no liveness test, only not-air and the guy's number
+under `+0x304`; `Guy::process@005e0230`'s repaint has none of its own, and its caller's gate is
+`Objects::process_all@0065dce0:115`, `+8 & 1`. None reads hit points. Ours' guards read `alive()` and are not built:
+switched, they move no line of this row either way (item 5393's journal, parked 5393b).
+
+**The three readers, each at the address, each with its frame.**
+
+1. **The chain walk, 14,241.** `Unit::detect_unit_collision@00617060:150`–`:170` asks its candidate not-self, vslot
+   `+0x18` (`Buffer::is_pending_load` on `Unit::vftable` `00b417d0`, a folded `return 1`), not air, `is_on_map` and
+   `UnitData::is_here`. It asks no `is_active` and no hit points: whatever `add_to_world` linked is a candidate. Ours'
+   `chain_from` (`crates/sim/src/movement/collide.rs`) made a node `Live` on `alive()` and `node_alive` asked `alive()`
+   again, so §194's switch of `node_alive` alone could move nothing. Both now read `open()`. **The value diff**: who
+   4's `o` 122 (type 283) on 14,241, `collide_o` ours −1, original 42 (`collide_who` 4), `orders.count` ours 2, original
+   12, its guy `stopped` ours 0, original 1; with the pair, every range of 14,241 agrees (the five shells, who 3's
+   `o` 282 and the two aircraft's `cruising_alt` with it).
+2. **`Groups::process`'s prune, 14,276.** Frame 14,275 is `3 mod 64`, as record 259 is: the slot's turn.
+   `Group::normalize@00711540:50` drops a member on `(obj+8 & 1) == 0` and reads no hit points (§194 read the same
+   line for `seat_normalize`). Ours' `groups_process` (`crates/sim/src/groups/group/query.rs`) kept an army's member
+   on `alive()`; it now reads `open()`. **The value diff**: group 259 (who 4, army 2) on 14,276, `num` ours 87,
+   original 88, the list shifted from member 0x2a; who 4's `o` 42 agrees on every field on 14,274 to 14,277.
+3. **The pause's count, 14,286.** `Group::is_attacking_near@00710e40:30` asks a member vslot `+8` and `+0xbc`. Ours'
+   `is_attacking_near` (`crates/sim/src/orders/think.rs`) skipped a member on `alive()`; it now reads `open()`. **The
+   value diff**: who 4's `o` 10 (unit slot 1089, type 63, at (30381, 61469)) on 14,286, `order.move.pause` ours 0,
+   original 15, the only range of the state.
+
+**The score.** Row 29's first parting moves 14,241 (ammo, guys, units) → 14,317 (ammo, groups, guys, units), by
+`THIRTY_THIRD_SCORES[1].moved`. **Goods lose their whole line**: 14,860 of 14,872 states agree, the first parting on
+14,457, 140 states past the row's own. Under the base the goods line agreed to the end of a game that had parted on
+every other line by 14,261; no reader here writes a good, and the line is read as the diverged tail's, not as a
+verdict on a reader. That is a reading, not a diff: it stands until the row is whole to 14,457.
+
+**The next word, 14,317** (`print_ranges` 14,316..14,317 on run2591, the three readers switched): units record 42,
+`flags` ours −127, original 1, `orders.count` ours 1 (front `type` 10), original 0, and the original's record ends
+before `guys.length`; who 4's `o` 47 (unit slot 936, type 283) holds `collide_o` ours 42, original −1, and stands at
+(29352, 61320) against (29372, 61325). The original has taken `o` 42 out of the world, or made it anew, by 14,317 and
+ours still holds it.
+
+**Diff-backed**: the three readers, by the row's score pin and the three value diffs above. **A reading alone**: the
+grid's guards and every other `alive()` of the two modules; `groups_process`'s pushed list and
+`Sim::group_normalize` (§194's parked 5382a, the same line of `normalize`), which move nothing on this row and are
+not built.
+
+**Not established**: which unit record 42 is on 14,317's ranges (the print names no who on them); why goods part on
+14,457; what `chain_hit_size`'s `alive()` should read, the one site that alone moves the goods line (parked 5393a).
 
 ## 196. Reserved for the next item on the parity track
 

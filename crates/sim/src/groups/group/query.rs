@@ -33,12 +33,15 @@ impl Sim {
                 // `normalize`'s prune, on the army's list too (§23): a
                 // member whose `+0x80` no longer names this slot is
                 // dropped. The army's own counts are `Army::normalize`'s
-                // and wait for it.
+                // and wait for it. **The first half is the slot's bit**
+                // (`normalize@00711540:50`, `(+8 & 1) == 0`; item 5393,
+                // `docs/RECGAME.md` §195): a member open at or past its
+                // hits stays, as it does in `seat_normalize` (§194).
                 let keep: Vec<usize> = self.ai.armies[w].list[a]
                     .units
                     .iter()
                     .copied()
-                    .filter(|&u| self.units[u].alive() && self.units[u].group_ptr == Some(s))
+                    .filter(|&u| self.units[u].open() && self.units[u].group_ptr == Some(s))
                     .collect();
                 self.army_keep_units(w, a, keep);
                 let g = self.army_group(who, a);
