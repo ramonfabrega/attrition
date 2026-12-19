@@ -369,6 +369,34 @@ fn a_caravan_s_path_takes_the_road_stack_s_doubled_size() {
     assert_eq!(sim.units[u].path.size(), 64, "the road's size, not 50");
 }
 
+/// **A road of one point** (item 5394, `docs/CARAVAN.md` §7.1): the
+/// survey's s002 put a caravan on one and this crate read the popped
+/// path at 0. `Stack<PathData>::pop@0046d870` returns the slot it left
+/// and `peek@0046d890` answers `list[0]` on an empty stack, so the
+/// original's goal is the popped point and its next waypoint the same
+/// point again: the unit takes a move to it and keeps no path, the
+/// region being its own.
+#[test]
+fn a_road_of_one_point_walks_to_that_point() {
+    let mut sim = bare();
+    let here = Pos::new(960, 960);
+    let u = sim.add_unit(crate::Unit::new(1, 0, here, 10));
+    let v = sim.init_caravan(1, u).expect("a slot");
+    sim.units[u].caravan = Some(v);
+    let end = node(960 + 192, 960);
+    sim.economy.caravans[1].slots[v].road = vec![end];
+    road_grow(&mut sim.economy.caravans[1].slots[v].road_size, 2);
+    let orders = sim.units[u].orders.len();
+    sim.trade_walk(u, v, 0, 0);
+    assert!(sim.units[u].path.is_empty(), "the one node, popped");
+    assert_eq!(sim.units[u].orders.len(), orders + 1, "a move to it");
+    assert_eq!(
+        sim.economy.caravans[1].slots[v].road,
+        vec![end],
+        "the road, inverted, is itself"
+    );
+}
+
 /// **`unit_masks & 0x200`, the caravan has unloaded** (item 4234,
 /// `docs/CARAVAN.md` §7): `do_trade:470` sets it on the unload (run1585's
 /// `1/14` on 4030, which the minted packets hold), the checksum walks it in

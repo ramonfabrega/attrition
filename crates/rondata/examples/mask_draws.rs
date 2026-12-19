@@ -63,6 +63,8 @@ fn run() -> Result<bool, String> {
         seed: game_seed,
         teams,
         team_style: int("TEAM_STYLE").unwrap_or(0),
+        // Not a random style: the style's own file (item 5386's field).
+        info_style: None,
     };
     let range = loaded
         .unit_of_type_index(349)
