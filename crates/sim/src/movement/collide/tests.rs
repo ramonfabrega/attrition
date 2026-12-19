@@ -3682,7 +3682,9 @@ fn a_unit_open_past_its_hits_blocks_both_collision_walks() {
         "the chain walk meets the open unit"
     );
     // The group pass: `y` far off, ordered to the spot `x` asks.
-    let (mut sim, x, y) = pair(a, Pos::new(5 * 0x30 + 0x18, 5 * 0x30 + 0x18));
+    // `y` in world cell 0, the spot in cell 8: the chain walk's nine
+    // cells round the spot do not reach it.
+    let (mut sim, x, y) = pair(a, Pos::new(0x18, 0x18));
     for u in [x, y] {
         sim.units[u].on_map = true;
     }
@@ -3695,7 +3697,7 @@ fn a_unit_open_past_its_hits_blocks_both_collision_walks() {
     assert!(sim.push_group(&mut g, true));
     sim.units[y].health = -10;
     sim.units[y].open_past_hits = true;
-    let spot = Pos::new(30 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let spot = Pos::new(8 * 0x300 + 0x18, 8 * 0x300 + 0x18);
     sim.units[y].orders_pos = spot;
     assert!(
         sim.find_ordered_collision(x, spot),
