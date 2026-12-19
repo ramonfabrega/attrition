@@ -1169,6 +1169,45 @@ mod tests {
         let _ = std::fs::remove_dir_all(&out);
     }
 
+    /// **A clear site the leader cannot pay for places nothing, and the
+    /// build stays armed** (item 5395, `docs/CLIENT_INPUT.md` §78.7), by a
+    /// drive. A Citizen selected, the stockpile emptied (a state no drive
+    /// of a second reaches, set on the walk as item 5335's tests set
+    /// theirs), the Farm armed by F: a press on open grass mints no order
+    /// and the Farm stays armed, as `Options::picked_spot@00721c40`
+    /// returns where `GroupData::validate_build@00708620` answers 0, which
+    /// it does on a clear site where `TypeData::can_pay_cost@00667570`
+    /// does not pay. The stockpile given back, the same press mints the
+    /// build.
+    #[test]
+    fn a_site_the_leader_cannot_pay_for_places_nothing() {
+        let out = scratch("afford");
+        let Some(mut d) = citizen_selected(&out) else {
+            return;
+        };
+        let who = usize::from(d.app.input.player);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let held = std::mem::take(&mut sim.economy.ledgers[who].bucket);
+        run(&mut d.app, "key f\nclick left 1100 620\n", &out).expect("the drive");
+        assert_eq!(
+            &d.app.minted[..],
+            &[],
+            "a press on a site the leader cannot pay for minted an order"
+        );
+        assert!(d.app.input.armed(), "the refused press let the Farm go");
+        d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = held;
+        run(&mut d.app, "click left 1100 620\n", &out).expect("the drive");
+        assert!(
+            matches!(
+                d.app.minted.first().and_then(|o| o.2.last()),
+                Some(rondata::commands::Command::Build { build: 417, .. })
+            ),
+            "with the stockpile back the press places: {:?}",
+            d.app.minted
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
     #[test]
     fn a_drive_mints_the_tests_driver_s_orders() {
         let Some((drive, driver, orders)) = walk((0, 0)) else {

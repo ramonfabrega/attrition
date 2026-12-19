@@ -65,8 +65,8 @@ it (**not built**).
    the lobby, the nations off the `PLAYER` rows, the human bit (`flags &
    4`), the opening techs and the goods (`Sim::new`'s `starting_goods`). The
    nation draw is not walked: `build_game` re-seeds right after, so nothing
-   at frame 0 observes it. **Not built**: the team assignment; the age's
-   and the resources' draws are §8, the style's `docs/MAPGEN.md` §38. (The war matrix is not this step's: it is
+   at frame 0 observes it. The age's and the resources' draws are §8, the
+   style's `docs/MAPGEN.md` §38, the team assignment §10. (The war matrix is not this step's: it is
    `Leader::init`'s, step 6.)
 3. **`Setup::build_game@005ac190`'s head**: re-seed from `info.seed`,
    `frame = tick = 0`, the market tables, `Objects::clear@0065d740` (per
@@ -1069,8 +1069,8 @@ clamp; the no-draw arm at `ending_technology == 0`; row 7's base under a
 spread and the `span > 1` gate (no shipped row reaches either); row 8's
 99,999 over a rolled row.
 
-**Not established**: `init_teams`' three draws (they can move the tribes'
-roll and nothing else); ~~`set_map`'s draws ahead of the resources~~
+**Not established**: ~~`init_teams`' three draws~~ (§10: they deal a seat
+its team); ~~`set_map`'s draws ahead of the resources~~
 (item 5386, `docs/MAPGEN.md` §38); what parts the twelve and the five on state 0: none has a ranges
 window, and each sits in a class that parts there without a spread too
 (an all-technologies start, the wide rules, a start that parts on many
@@ -1130,3 +1130,88 @@ a team game (s089, s167), Nile Delta's `make_continents` (s256), a nomad
 start (s118). s403 (Australian Outback, quiet) still parts on `units`,
 `builds`, `guys`, `leaders`, `cities` and `goods`, unexplained. None
 parts on more lines than before.
+
+## 10. The team assignment: a seat on team 5 is dealt one
+
+Item 5391, 2026-12-19. `Game::init_teams@0058ae70`, called by
+`init_rules_and_teams` (`:361`) on §8's stream, after the resources'
+draws and before the tribes'.
+
+**What a team is.** `info.player[].team` under 4 is one of the four
+teams; **5 is a seat that asks to be dealt one**; any other value (4, 6,
+7, 8) is a seat on none. The function counts the seated teams, deals each
+team-5 seat, **writes the dealt team back to `info.player[].team`**, and
+sets `num_sides` and the game's team bit (`semaphore[0] & 0x80`, any
+leader with a teammate). Every later question of who is whose ally reads
+the row: the diplomacy, the map's sides, `build_game`'s order of empires.
+
+**The deal** (the unranked path, `:362`–`:567`, without the multiplayer
+handicap, whose keys take one draw a seat first):
+
+1. `on_team[t]` counts each leader whose team is under 4; `max_on` is the
+   largest count.
+2. The team size: team styles 4, 5 and 6 name 2, 3 and 4, any other
+   style `(nations + 1) / 2`; a named size comes down until twice it fits
+   in `nations + 1`; and it is never under the largest team seated.
+3. The teams wanted: `nations` over the size, rounded up.
+4. Each team-5 seat, in slot order (`sort@0092d680`, a stable bubble
+   over keys that are all 0). While fewer teams are seated than wanted
+   the candidate is `r % wanted` (0, undrawn, when one is wanted); once
+   enough are seated it is `r & 3`, drawn again while it names an empty
+   team. The candidate is refused and the pick repeated while its team
+   is full, or while it is one of the largest and the count of largest
+   teams is under the teams wanted. That count then steps up, or falls
+   back to 1 once it reached the teams wanted. Every draw is
+   `Random::get(0, 0xffff)`.
+
+**Built**: `sim::cities::random_team::deal`, and `from_lobby`'s block
+ahead of the map, which takes the first walk where the age's and the
+style's draws left it (`set_map::first_walk`, `docs/MAPGEN.md` §38),
+walks the resources' draws, deals, and hands every later reader of a
+`PLAYER` row the dealt team; the tribes' roll takes the stream behind
+the deal's draws. **Refused**, with a note: a deal under team style 3.
+
+**How it was established.** The survey (`tools/survey.py`,
+`~/ron-survey/1223/`) writes its free-for-alls as seat `s` on team `s`,
+so every one of six or more seats holds a seat on team 5, and none of
+five. Over the taken games whose start said nothing else and whose age
+is fixed, a free-for-all of five or more seats parted on state 0 on many
+lines in 16 of 17; every other shape in 7 of 89.
+
+- **The value diff**: s019 (six seats, seed 12345), state 0, the cities
+  line, `x, y`: record 3 ours (7008, 37728), original (18528, 13152);
+  record 2 ours (22368, 60768), original (7008, 37728) — the same cells
+  dealt to other seats, as a team game deals them. Four teams of one are
+  seated and two wanted, so seat 5's team is one draw, `7235 & 3 = 3`.
+- **The takes**: all twenty free-for-alls of six or more seats pass
+  state 0 (every one parted there before): s047 s054 s214 s402 s491
+  whole to the end; s019 4306, s041 1076, s074 3683, s110 19971, s121
+  1676, s128 1076, s159 2913, s169 1476, s182 9676, s187 17137, s198
+  551, s205 209, s255 161, s360 102, s432 2683. Of the seventeen, 16
+  whole on state 0, from 1, by the deal alone; the five-seat ones are
+  not its: s093 377, s286 1947, and s023, which §9's reset takes off
+  state 0 (4305), so on the merged tree the seventeen read 17.
+
+**Diff-backed**: team 5 as the dealt seat and 4, 6, 7 as none; the deal
+once four teams are seated (`r & 3`, one draw); its place on the stream
+behind the resources' draws (s041 s074 s121 s169 s205 play a spread row:
+their draw is the stream's seventh, 39849, and `39849 & 3 = 1` where the first names 3) and behind the age's
+(s110 s198 s255 s432: the second draw, `31442 & 3 = 2`); the dealt team reaching the diplomacy and the
+order of empires (state 0 whole on every line).
+
+**A reading alone**: every arm the survey's one shape does not enter —
+`r % wanted` while teams are missing, the redraw on an empty team, both
+refusals, the count of largest teams and its fall back to 1, the team
+size under styles 4, 5 and 6, two rows of one leader, more than one
+dealt seat (and so the sort's order), and that the tribes' roll follows
+the deal.
+
+**Not established**: team style 3's rewrite (`:131`: a row's team
+becomes whether it is not the console's own, ahead of the count); the
+ranked path; the multiplayer handicap's keys; `num_sides` and the team
+bit as fields (nothing here writes them: ours derives sides from the
+teams).
+
+**Kill conditions.** A free-for-all of six or more seats whose state 0
+parts on cities' `x, y` again (the deal named another team); a lobby
+with two team-5 seats that parts there (the order, or an arm above).

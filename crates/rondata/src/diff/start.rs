@@ -1140,6 +1140,67 @@ pub fn from_lobby(
     // `World+0x30`, which every reader of the map made takes from here on.
     let map_made = int("MAP_STYLE").map(|_| i64::from(made.map));
     let random_style = sim::mapgen::set_map::is_random(made.lobby);
+    // `Game::init_teams`' deal (item 5391, `docs/START.md` §10), ahead of
+    // the map, which reads the teams: a seat on team 5 is dealt one of the
+    // four on the same first walk, behind the age's, the style's and the
+    // resources' draws (§8), and every later reader of a `PLAYER` row's
+    // team takes the dealt one. Refused: a deal under team style 3, which
+    // rewrites every row's team first.
+    let (team_draws, dealt_teams) = {
+        let team_style = int("TEAM_STYLE").unwrap_or(0) as i32;
+        let slots: Vec<Option<(usize, i32)>> = player_rows
+            .iter()
+            .map(|p| {
+                let w = row_int(p, "who").filter(|w| (0..8).contains(w))?;
+                Some((w as usize, row_int(p, "team").unwrap_or(8) as i32))
+            })
+            .collect();
+        let asked = slots
+            .iter()
+            .flatten()
+            .any(|&(_, t)| t == sim::cities::random_team::DEALT);
+        if !asked {
+            (0, Vec::new())
+        } else if team_style == 3 {
+            notes.push(
+                "init_teams: a seat on team 5 is not dealt one (team style 3's teams are not built)"
+                    .to_string(),
+            );
+            (0, Vec::new())
+        } else {
+            let mut r = made.rng;
+            sim::cities::starting_resources::walk(
+                &mut r,
+                int("STARTING_RESOURCES").unwrap_or(1) as i32,
+                &loaded.starting_resources,
+                tuning.starting_goods,
+            );
+            let d = sim::cities::random_team::deal(&mut r, &slots, team_style);
+            let teams: Vec<Option<String>> = d
+                .teams
+                .iter()
+                .zip(&slots)
+                .map(|(t, s)| match (t, s) {
+                    (Some(t), Some((_, was))) if t != was => Some(t.to_string()),
+                    _ => None,
+                })
+                .collect();
+            (d.draws, teams)
+        }
+    };
+    let dealt_rows: Vec<Vec<(&str, &str)>> = player_rows
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            p.iter()
+                .map(|&(k, v)| match dealt_teams.get(i) {
+                    Some(Some(t)) if k == "team" => (k, t.as_str()),
+                    _ => (k, v),
+                })
+                .collect()
+        })
+        .collect();
+    let player_rows: &[Vec<(&str, &str)>] = &dealt_rows;
     // 4: the map, on the stream `world->seed` left (`setup.cpp` 716).
     let mut checkpoints = Vec::new();
     let map = (|| {
@@ -1340,6 +1401,10 @@ pub fn from_lobby(
         seats[who] = Some(row_int(p, "tribe").unwrap_or(-1));
         let human = row_int(p, "flags").unwrap_or(0) & 4 != 0;
         sim.cities.nation[who].human = human;
+    }
+    // `init_teams`' draws sit between the resources' and the tribes'.
+    for _ in 0..team_draws {
+        rules_rng.roll();
     }
     let tribes_rolled = match sim.setup().init_tribes(rules_rng.seed, &seats) {
         Ok(_) => true,
