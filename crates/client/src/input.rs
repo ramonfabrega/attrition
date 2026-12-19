@@ -2480,13 +2480,16 @@ pub fn one_package(orders: impl IntoIterator<Item = Order>) -> Option<Order> {
 
 /// **The placement's ghost** ([`Input::ghost`], item 4695): the armed
 /// type, the site's centre as the build would place it, its footprint's
-/// four corners on the ground, and whether the site is clear there.
+/// four corners on the ground, whether the site is clear there, and
+/// `blocked_site`'s verdict when it is not (item 5389: the verdict picks
+/// the footprint's colour, `docs/CLIENT_INPUT.md` §78.6).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ghost {
     pub ty: i32,
     pub at: Pos,
     pub corners: [(i32, i32, i32); 4],
     pub clear: bool,
+    pub blocked: sim::cities::place::Blocked,
 }
 
 /// The session's input state: who issues, and what is selected or chosen.
@@ -3510,8 +3513,8 @@ impl Input {
         let bt = sim.tables.build_types.get(rec)?;
         let at = ground_at(view, x, y)?;
         let at = sim.snap_center_placed(rec, at, Some(self.player));
-        let clear = sim.blocked_site(Some(self.player), rec, at, None)
-            == sim::cities::place::Blocked::Clear;
+        let blocked = sim.blocked_site(Some(self.player), rec, at, None);
+        let clear = blocked == sim::cities::place::Blocked::Clear;
         let (hx, hy) = (bt.x_size * TILE / 2, bt.y_size * TILE / 2);
         let z = view.ground_z(at.x, at.y);
         Some(Ghost {
@@ -3524,6 +3527,7 @@ impl Input {
                 (at.x - hx, at.y + hy, z),
             ],
             clear,
+            blocked,
         })
     }
 
@@ -4096,6 +4100,24 @@ impl Input {
         else {
             return Some(None);
         };
+        // A refused site issues nothing and the pick stands (item 5389,
+        // §78.6): `Options::picked_spot@00721c40`'s build cases return
+        // where `GroupData::validate_build@00708620` answers 0, ahead of
+        // the issue and of the pick's reset; and it answers 0 where
+        // `blocked_site`, asked with the group's leader at the snapped
+        // point, is not `BLOCKED_NONE`. With the walk only: a script's
+        // bare view has no ground to ask.
+        if let Some(sim) = view.sim
+            && let Ok(rec) = usize::try_from(ty - rondata::load::BASE_BUILDTYPES)
+            && rec < sim.tables.build_types.len()
+        {
+            let site = sim.snap_center_placed(rec, at, Some(self.player));
+            if sim.blocked_site(Some(self.player), rec, site, None)
+                != sim::cities::place::Blocked::Clear
+            {
+                return Some(None);
+            }
+        }
         let (queued, armed) = self.placed_queue(ty);
         if !armed {
             self.placing = None;

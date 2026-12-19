@@ -944,6 +944,122 @@ mod tests {
         let _ = std::fs::remove_dir_all(&out);
     }
 
+    /// The pixels of `rgba` within 150 of `(x, y)` that are the pure
+    /// `colour`, a ghost's ink: no figure, ground or roof is drawn in it.
+    fn inked(rgba: &[u8], size: (u32, u32), (x, y): (i32, i32), colour: [u8; 3]) -> usize {
+        let (w, h) = (size.0 as i32, size.1 as i32);
+        let mut n = 0;
+        for py in (y - 150).max(0)..(y + 150).min(h) {
+            for px in (x - 150).max(0)..(x + 150).min(w) {
+                let i = ((py * w + px) * 4) as usize;
+                n += usize::from(rgba[i..i + 3] == colour);
+            }
+        }
+        n
+    }
+
+    /// **The placement tells allowed ground from refused, and a press on
+    /// refused ground places nothing** (item 5389, §78.6; the first
+    /// drive's D3), by a drive. A Citizen selected and the Farm armed by
+    /// its key: over open grass the footprint is drawn in the clear
+    /// site's green and never in the refusal's red; over the capital's
+    /// own buildings it is drawn in red and never in green. A press over
+    /// the capital mints no order and leaves the Farm armed, as
+    /// `Options::picked_spot@00721c40` returns where
+    /// `GroupData::validate_build@00708620` answers 0; the next press, on
+    /// the grass, mints the build.
+    #[test]
+    fn the_placement_tells_refused_ground_and_a_press_there_places_nothing() {
+        let Some(mut d) = Driver::page() else {
+            return;
+        };
+        seat(&mut d.app).expect("a device");
+        let out = scratch("ghost");
+        let go = |d: &mut Driver, text: String| run(&mut d.app, &text, &out).expect("the drive");
+        go(
+            &mut d,
+            "key Up\nkey Enter\nmove 960 700\ntick 1000\n".into(),
+        );
+        let (citizen, (x, y)) = on_screen(&d, "Citizen");
+        go(&mut d, format!("click left {x} {y}\nkey f\n"));
+        assert_eq!(
+            d.app.input.selection,
+            [citizen],
+            "the press selects the Citizen"
+        );
+        assert!(d.app.input.armed(), "F on a Citizen arms the Farm");
+        let size = d.app.size().unwrap();
+        let city = d
+            .app
+            .world
+            .runner
+            .scene(Some(0))
+            .buildings
+            .iter()
+            .find(|c| c.owner == 0 && c.id.o == 2000)
+            .map(|c| (c.pos.x, c.pos.y, c.z))
+            .expect("slot 0's capital");
+        let m = d.app.camera.to_screen_matrix();
+        let on_city = render::camera::world_to_screen(
+            &m,
+            &pinned_screen(),
+            city.0,
+            city.1,
+            city.2,
+            Some(size),
+        );
+        let (on_city, on_grass) = ((on_city.x, on_city.y), (1100, 620));
+        let (green, red) = ([0, 255, 0], [255, 0, 0]);
+        // The outline, on each ground.
+        go(&mut d, format!("move {} {}\n", on_grass.0, on_grass.1));
+        let (rgba, dims) = frame(&mut d.app).expect("a still");
+        let (g, r) = (
+            inked(&rgba, dims, on_grass, green),
+            inked(&rgba, dims, on_grass, red),
+        );
+        assert!(
+            g > 50 && r == 0,
+            "over open grass the footprint is {g} green pixels and {r} red"
+        );
+        go(&mut d, format!("move {} {}\n", on_city.0, on_city.1));
+        let (rgba, dims) = frame(&mut d.app).expect("a still");
+        let (g, r) = (
+            inked(&rgba, dims, on_city, green),
+            inked(&rgba, dims, on_city, red),
+        );
+        assert!(
+            r > 50 && g == 0,
+            "over the capital the footprint is {r} red pixels and {g} green"
+        );
+        // The press, on each ground.
+        let minted = d.app.minted.len();
+        go(&mut d, format!("click left {} {}\n", on_city.0, on_city.1));
+        assert_eq!(
+            &d.app.minted[minted..],
+            &[],
+            "a press over the capital minted an order"
+        );
+        assert!(d.app.input.armed(), "the refused press let the Farm go");
+        go(
+            &mut d,
+            format!("click left {} {}\n", on_grass.0, on_grass.1),
+        );
+        assert_eq!(
+            d.app.minted.len(),
+            minted + 1,
+            "a press on the grass places"
+        );
+        assert!(
+            matches!(
+                d.app.minted[minted].2.last(),
+                Some(rondata::commands::Command::Build { build: 417, .. })
+            ),
+            "{:?}",
+            d.app.minted[minted]
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
     #[test]
     fn a_drive_mints_the_tests_driver_s_orders() {
         let Some((drive, driver, orders)) = walk((0, 0)) else {

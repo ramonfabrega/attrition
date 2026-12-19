@@ -584,7 +584,7 @@ fn build_live(
             bar: false,
         };
         if let Some(g) = input.ghost(&view) {
-            hud::paint_ghost(&mut p, &g, input.player, &project);
+            hud::paint_ghost(&mut p, &g, &project);
         }
         if let Some(live) = live {
             playfeel::paint_rally_points(
