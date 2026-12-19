@@ -399,7 +399,7 @@ impl Sim {
     pub(crate) fn army_normalize_as(&mut self, who: Player, slot: usize, prune: bool) {
         let w = who as usize;
         self.army_take_index_record(who, slot);
-        // `Group::normalize` on the group first (§3.3): the dead, and a
+        // `Group::normalize` on the group first (§3.3): a closed slot (`:50`, `+8 & 1`, not hits; item 5398), and a
         // member whose `+0x80` no longer names the group (`docs/GROUPS.md`
         // §23) — `1/64` once the sort of 11512 has cleared it.
         let pool = self.ai.armies[w].list[slot].group.pool;
@@ -408,8 +408,6 @@ impl Sim {
             .iter()
             .copied()
             .filter(|&u| {
-                // `Group::normalize@00711540:50`: `(+8 & 1) == 0`, the
-                // slot's bit, never hit points (item 5398, §195).
                 u < self.units.len()
                     && self.units[u].open()
                     && (pool.is_none() || self.units[u].group_ptr == pool)
