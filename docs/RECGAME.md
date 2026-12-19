@@ -16346,19 +16346,77 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 193. Reserved for the next item on the parity track
+## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 129 is whole**: run2588's twelve state checksums agree on every one of its 7,332 states, the original's close
+on 7,331 among them. They parted on 3,744 (units, guys, world), and ours ended the game on 6,010. That answers
+parked 5377a: the original is not over before row 129's one march on 6,020; ours ended early because it parted here.
 
-## 194. Reserved for the next item on the parity track
+**The arm** (`Unit::come_out@00617c10`, `619c10`..`619d6f`, the export's lines 1072 to 1127). Once
+`ObjectsData::find_unit_with_radius` has found a unit at the routing's last point and the third re-seat has run,
+a trainee whose type's `+0x1e8` is nonzero and whose found unit's owner (`objects +0x200`) `LeaderData::is_enemy`
+takes `Unit::add_attack_order(found, QUEUE_LAST, m, m)`, itself and then down its `+0x90` chain, and jumps to
+`LAB_00619fe2`: no move order follows. `m` is 1 where the point's action (`local_9f0`) is nonzero and 0 where it is
+zero; the listing holds the two as separate loops, `(…, 0, 0)` and `(…, 1, 1)`. Ours: `Sim::gather_route_last`
+(`crates/sim/src/cities/rally.rs`), after the third re-seat, over the captain and `squad_of`, then a return. The
+hook `found_enemy_armed` is gone with the seam it marked.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The value diff, on 3,744** (the original's side from the audit's print of run2590,
+`docs/audit/2026-12-19-fable-night.md`, row 129): who 0's Citizen `o` 16 (unit slot 255, type 50) holds order type
+10, flags 0, on `o` 0x0e of who 3 (uid 0x17), its attack record mandatory 0, defensive 0, def (−1, −1), `new_ord` 1,
+standing at (46056, 10440). Ours held type 1, flags 4, a move to the point (46152, 10488), from (46104, 10536), the
+fourth re-seat's place. With the arm, the units, guys and world checksums agree on 3,744 and on every state after.
+
+**How it was established**: a reading at the address (the night's audit, row 129), confirmed against the export
+here, and the row's diff. **Diff-backed**: the arm's zero-action half, on row 129. **A reading alone**: the
+action-nonzero half (`mandatory` 1 and the action bit), which no capture enters; the unit test
+`an_armed_trainee_whose_point_holds_an_enemy_s_unit_attacks_it_and_takes_no_move` holds both halves as read.
+
+**Not established**: the squad chain's order. Ours walks `squad_of` (sim index order); the original walks `+0x90`
+from the trainee. Row 129's trainee is a lone Citizen, so the diff does not reach it.
+
+## 194. A group keeps a member whose slot is open, whatever its hits
+
+*Item 5382, 2026-12-19. The thirty-third's row 29 (run2583 the score's take, run2591 its ranges from 14,233 to
+14,487): Great Sahara at the Huge size, difficulty 3, a start in age 7.*
+
+**The parting.** Who 4's group 259 (army 2) holds `num` 88, with member 0x2a at `list[17]`, on both sides on 14,234
+to 14,236. On 14,237 ours held 87 and the original 88 (the pass's print, `docs/audit/2026-12-19-fable-night.md`,
+row 29). The member is who 4's `o` 42 (type 272). On 14,237 its `myhits` falls 240 → 200 on both sides, under
+`damage` 210, with `damage_frame` unmoved: a rescale of its hits, not a blow. Its slot's bit stays set on both sides.
+
+**The original.** `Group::get_num@00714700`, for a group of four or more, drops a member whose object's `+8 & 1` is
+clear, and reads nothing else. With fewer than four and an `id`, it calls `Group::normalize@00711540`, which tests the
+same bit first and then the back-pointer. Neither reads hit points.
+
+**Ours.** `Sim::seat_get_num`'s arm for four or more and `Sim::seat_normalize` (`crates/sim/src/groups/group/pool.rs`)
+dropped a member on `!alive()`, that is `health <= 0`. A rescale under the damage leaves the slot open at
+`health <= 0` (`Unit::open_past_hits`, item 5319, §171), and `Unit::open` is the reader of the slot's bit. Both now
+read `open()`.
+
+**The value diff.** Group 259 on 14,237: `num` ours 87, original 88, then ours 88. Row 29's `groups` agreeing moves
+14,237 → 14,253 (groups' first parting 14,248). The row's first parting moves 14,237 (groups) → 14,241 (ammo, guys,
+units).
+
+**The next word, 14,241** (`print_ranges` 14,240..14,241 on run2591):
+
+- Who 4's `o` 122 (record 122, type 283, at (29612, 61739)): `collide_o` ours −1, original 42 (`collide_who` 4).
+  `orders.count` ours 2, original 12, and its front order's `type` ours 12, original 1. Its guy reads `stopped` ours 0,
+  original 1, and `path.length` ours 1, original 0.
+- Five shells' `land_x`/`land_y` part by 1 to 9 units: records 0, 3, 18, 24 and 40.
+- Who 3's `o` 282 (type 52): guy `end_time` ours 118, original 30; `cur_anim` ours 32, original 29.
+- Two aircraft's `cruising_alt`: who 4's record 152, ours 1900, original 1500; who 6's record 40, ours 1700, original
+  1500.
+
+**A hypothesis killed for the next word.** `Unit::detect_unit_collision@00617060`'s candidate test calls the object's
+vslot `0x18`, which on `Unit::vftable` (`00b417d0`) is `Buffer::is_pending_load`, a folded `return 1`. Ours'
+`node_alive` asks `alive()`. Switched to `open()`, it moves nothing on row 29: the same 14,241, the same nine firsts.
+It is not built.
+
+**Diff-backed**: the move, by row 29's score pin (`THIRTY_THIRD_SCORES[1].moved`). **A reading alone**: that no other
+`alive()` read in the groups' code wants `open()`. `Groups::process`'s normalize (`query.rs`, its army and pushed
+loops) and `Sim::group_normalize` are the same function. Switched, they move nothing on this row and are not built
+(item 5382's journal, parked 5382a).
 
 ## 195. Reserved for the next item on the parity track
 

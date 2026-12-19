@@ -30,9 +30,9 @@ Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · 
 Blind: never 366 · residue 337 · open 29
 Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
-Parity: 264 of 264 whole · held out 256 of 256 · the sample whole
+Parity: 271 of 272 whole · held out 263 of 264 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second · 256 of 256 whole · lines 1970 of 3072 as found, 3072 now · reach 70 % of states as found, 100 % now
-Parity held out, thirty-third: 6 of 8 whole · 8 taken · lines 76 of 96 as found, 76 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14237 whole whole whole whole 3744 whole now · reach 97 % of states as found, 97 % now · reach in the first 6,001 states 95 % as found, 95 % now
+Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 87 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14241 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3754
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -54,23 +54,13 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-18, second, seats four of five: 5381 (row 129) and 5382 (row 29) the two parity seats, 5378 (row 22's start) the first a landing frees; 5379 (P21) the client's first seat and `main.rs`; 5384 (F15) the client's second; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5381. **Parity held out, thirty-third: row 129 from 3,744** (a rules item, scoped; the first parity seat; RECGAME
-§193; run2588 the score's take, run2590 its ranges from 3,740 to 3,994). Great Sahara at the Huge size, difficulty 4;
-the original closes the game on 7,331 and ours is over on 6,010 (parked 5377a). **Read at the address, 2026-12-18**
-(`docs/audit/2026-12-19-fable-night.md`, row 129): the parting is the SEAM under the third re-seat in the sim's
-`cities/rally.rs`, hook `found_enemy_armed`. An armed trainee that finds an enemy's unit on its point attacks it
-and takes no move order; on 3,744 who 0's `o` 16 holds order type 10, flags 0, on `3/14` in the original, and type 1,
-flags 4, in ours. First act: build that arm red first on the row, mandatory and action both the point's action.
-Its count is row 129's first parting.
-
-5382. **Parity held out, thirty-third: row 29 from 14,237** (a rules item, scoped; the second parity seat; RECGAME
-§194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Great Sahara at the Huge size, difficulty
-3, a start in age 7; the original closes the game on 14,871 and ours is not over by then. **Read at the address,
-2026-12-18** (`docs/audit/2026-12-19-fable-night.md`, row 29): who 4's group 259 holds member 0x2a on both sides to
-14,236 and ours drops it on 14,237, where the unit's `myhits` falls 240 → 200 under `damage` 210 with its slot open.
-The original's group count and normalize test the slot's bit; ours' `seat_get_num` and `seat_normalize` test
-`alive()`. First act: a lister of every `alive()` read in the groups' code whose original reads the slot's bit, then
-`open()` at each, red first on the row. Its count is row 29's first parting.
+5390. **Parity held out, thirty-third: row 29 from 14,241** (a rules item, scoped; the night's parity seat; RECGAME
+§194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5382 took the groups' count and
+normalize to the slot's bit and the row from 14,237 to 14,241 (group 259's `num` 87 → 88, the original's). On 14,241
+who 4's `o` 122 (type 283) holds `collide_o` 42 and is stopped with 12 orders in the original, and `collide_o` −1
+walking with 2 in ours; unit 42 is the unit whose slot is open past its hits. `node_alive` on `open()` moved nothing
+(parked 5382b). First act: which record of the state the original writes first, then that reader, red first on the
+row. Its count is row 29's first parting.
 
 5378. **East Meets West under teams: the harness refuses the lobby** (a start item, scoped; unseated; RECGAME,
 its section at its seating; parked from 5362's sweep). Row 22 (map 19 with eight seats) parts on state 0 in nine
@@ -82,7 +72,7 @@ pass that count, and score run2543; the style's team arm has never run (DECISION
 sweep's line, 40 of 41 lobbies whole to state 254.
 
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
-rules item, whole; unseated, its shape the pass's, Ramon's to change until its declaration; RECGAME, its section at
+rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
 its seating; DECISIONS 198 §4). As found the lister's eight parted 3 of 8, residue 9 parted 2 of 8 and the lobby
 sweep 1 of 41, at 40 s a take. First act: the setting values the lister reads on no game, one lobby a value, each
 taken to state 254, its line the lobbies whole there and each parting an item. Then the lister's eight to 24,000,

@@ -1506,7 +1506,29 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5382 (`docs/RECGAME.md` §194): `Group::get_num`'s arm for four
+        // or more and `normalize` drop a member on the slot's `+8 & 1`, not
+        // its hits, so who 4's group 259 keeps `o` 42, open at `health` -10
+        // after its rescale on 14237, at `num` 88: groups agreeing 14237 ->
+        // 14253 (first 14248); the row parts on 14241 (units, ammo, guys).
+        moved: Some(super::held_out::Score {
+            states: 14872,
+            agreed: [
+                14241, 14248, 14872, 14241, 14254, 14253, 14241, 14250, 14261, 14872, 14872, 14243,
+            ],
+            first: &[
+                ("units", (14241, Some(2485270571), 2209160820)),
+                ("builds", (14248, Some(3450175610), 3289874573)),
+                ("ammo", (14241, Some(2892361239), 3301830588)),
+                ("deaths", (14254, Some(1283847771), 2081277461)),
+                ("groups", (14248, Some(1100197296), 1724296637)),
+                ("guys", (14241, Some(2446347373), 3889581390)),
+                ("leaders", (14247, Some(1169870615), 2226573078)),
+                ("cities", (14261, Some(641048781), 2126946586)),
+                ("world", (14243, Some(2659075104), 854607035)),
+            ],
+            over: None,
+        }),
     }),
     // run2584: row 49
     Some(super::held_out::FirstScore {
@@ -1583,7 +1605,19 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(6010),
         },
-        moved: None,
+        // Item 5381 (`docs/RECGAME.md` §193): `come_out`'s enemy-unit arm.
+        // who 0's Citizen `o` 16, out onto a point `3/14` holds, takes
+        // `add_attack_order(3/14, QUEUE_LAST, 0, 0)` and no move: on 3,744
+        // its order is type 10, flags 0 in both (ours held type 1, flags 4,
+        // a move to (46152, 10488)). Units, guys and world 3,744 -> 7,332,
+        // every other line with them, and ours' end 6,010 -> none: the row
+        // whole to the original's close on 7,331.
+        moved: Some(super::held_out::Score {
+            states: 7332,
+            agreed: [7332; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2589: row 149
     Some(super::held_out::FirstScore {

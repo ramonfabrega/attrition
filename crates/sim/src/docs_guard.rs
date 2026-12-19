@@ -739,8 +739,17 @@ fn a_queue_line_grown_to_its_old_length_is_refused() {
     let dated = queue_byte_overruns(&grow("*20", 4_579));
     assert_eq!(dated.len(), 1, "{dated:?}");
     assert!(dated[0].contains("\"Where things stand\""), "{dated:?}");
-    // An item's own bytes are its cap's, never its section's.
-    let item = queue_byte_overruns(&grow("5381. ", 8_791));
+    // An item's own bytes are its cap's, never its section's. The item is
+    // whichever stands first: one named by its number left the queue at
+    // its landing and took this test red with it (5381, 2026-12-19).
+    let first = q
+        .lines()
+        .find_map(|l| {
+            let (n, _) = l.split_once(". ")?;
+            (n.len() == 4 && n.bytes().all(|b| b.is_ascii_digit())).then(|| format!("{n}. "))
+        })
+        .expect("docs/QUEUE.md holds an item");
+    let item = queue_byte_overruns(&grow(&first, 8_791));
     assert!(item.is_empty(), "{item:?}");
 }
 
@@ -2794,7 +2803,7 @@ const UNSCANNED_SEAMS: &[(&str, usize)] = &[
     ("crates/sim/src/cities/queue.rs", 1),
     ("crates/sim/src/orders/order.rs", 2),
     ("crates/sim/src/orders/think.rs", 3),
-    ("crates/sim/src/cities/rally.rs", 3),
+    ("crates/sim/src/cities/rally.rs", 2),
 ];
 
 /// **A `SEAM` that says "no capture has X" names the scan that found

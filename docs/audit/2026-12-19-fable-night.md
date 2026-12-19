@@ -262,7 +262,9 @@ m)` over the captain and then its squad, then a return, in the place the
 SEAM comment stands. **What would kill it**: the arm built and the row's
 first parting not past 3,744, or the original's Citizen holding a move
 order on a state after 3,744 (run2590 holds its ranges to 3,994).
-**Standing**: a reading and the print; no build, no diff.
+**Standing**: a reading and the print; no build, no diff. **Built by item 5381**
+(`docs/RECGAME.md` §193): the row whole, 7,332 of 7,332 states on the
+twelve checksums.
 
 ### Row 29 from 14,237 (item 5382): a group keeps a member whose slot is open, whatever its hits
 
