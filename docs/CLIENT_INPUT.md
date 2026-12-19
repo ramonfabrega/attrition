@@ -8105,8 +8105,7 @@ pass's eight stills: `look/drive/<name>.bmp`, `look/png/drive-<name>.png`, the c
 ### 78.6 What the first drive found, mended or left (the item's second landing)
 
 Of the ten things the first drive's stills showed (the journal's D1 to D10), four were taken up the same
-night: three mended, each held by a drive in `drive::tests` seen red before its mend, and one left with its
-cause.
+night, each held by a drive in `drive::tests` seen red before its mend.
 
 **The opening page (D1), mended. The page is ours: the rule was its own last two lines.** It drew 50 of the
 harness lobby's 52 rows at 1920 × 1080, not "Remove the last seat" and not "Start"; Enter on a setting row
@@ -8172,23 +8171,82 @@ the tiles and the type's model over them; the gather types' entries; `validate_b
 the leader cannot afford, which ours still mints and the sim refuses; the sound and the feedback line. The
 three inks are ours: the constants' bytes were not read.
 
-**The build page (D2), left, with its cause.** Pressing a Citizen's Build cell replaces the bar's icons with
-eighteen boxes of text across the bar, the minimap and the unit's panel. That is the state
-`docs/RENDERER.md` §6.28 records ("A build page open, the window lays no cells and the page's rows stand"), not
-a live press parting from a test: `Input::bar_selection` hands the bar no selection while a page is open, so
-`hud::paint` draws `roster_beside`'s rows. The `Hud:` line's 2,711 buttons are counted off the original's
-panels and pages on disk and say nothing of how a page is drawn. The client has the pages' entries (§32.6)
-and each building's picture; it has no cell for a building on the page and no event for a build cell. A
-layout is missing, so nothing was built. **First act for an item**: read `UnitOut::make_options@00615fc0`'s
-build-mode adds with their cells on the held citizens' packets, as `HUD_STANDARD_CELLS` read the standard
-adds; the kill is a page whose cells the export does not give. The journal has the longer account.
+**The build page (D2), built the same night as item 5392: §79.** The second landing left it with its cause
+(a build page laid no cells, `docs/RENDERER.md` §6.28's own words; the text roster stood in).
 
-## 79. Reserved for the next item on the client track
+## 79. A citizen's build page as the bar's cells (item 5392)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-19, the night row `night-drive`, on `steer`'s word. The page's content was §32.6's; this section is
+where each button stands and what a press on it sends. `docs/RENDERER.md` §6.28 points here: that section has
+no room under its ceiling.*
+
+Until this item a build page open laid no cells: `Input::bar_selection` handed the bar no selection, and the
+page's buttons were the text roster's boxes, six a row across the bar, the minimap and the unit's panel
+(§78.6, D2). Now the page is the bar's cells, each building's picture in its cell, and no box stands.
+
+### 79.1 The layout, and what on disk gives it
+
+**The pages on disk give every cell.** `~/ron-data/pages/*.tsv` is `panels.py --citizens` over 18 packets
+(run1579 on), two citizens each: for each citizen and each of its three pages, every add with the cell
+`Options::add` was passed (columns 7 and 8). Over the 18 files, 36 citizens and 108 pages:
+
+- **A building's cell is its type's, one cell a type.** 41 building types appear, each at one cell on every
+  page that holds it, and that cell is the record's `GRID_X`/`GRID_Y` in `buildingrules.xml` (the Farm (0, 1),
+  the Library (0, 0), the University (4, 0), the Barracks (0, 0) on its own page). The rules' own comment
+  says what the field is: "Column in which building's button appears on build menu".
+  `frame::slots::SlotArt::build_grid` reads the rules.
+- **The three turns stand at three cells on every page**: `BACK` (2, 3), `NEXT` (3, 3), `CANCEL` (4, 3), added
+  after the buildings in that order (`frame::slots::TURN_CELLS`).
+- **The adds come in the roster's order** (`Roster::build_pages`, §32.6), buildings by type, and two may name
+  one cell: the Oil Well and the Oil Platform are both (3, 1) on the first page.
+
+`input::tests::a_build_page_s_cells_are_the_original_s_k_of_m` holds it: every add of every page on disk
+against ours, **`HUD_BUILD_PAGE_CELLS` 1,797 of 1,797** (seen red on its unset pin).
+
+**No photograph with a build page open was found** (`docs/RUNS.md` names none). The cells are the bar's own
+grid (`num_x_slots` × `num_y_slots`, 5 × 4), the one a citizen's standard cells stand in and three photographs
+hold, so nothing here is laid by guess; what no photograph holds is the pictures as drawn (§79.4).
+
+### 79.2 What is built
+
+- **The page's slots** (`frame::slots::page_arm`): page `k`'s buttons, each `(option k, type, disable)` at its
+  type's cell, then the three turns, placed by `frame::slots::place`, `IFaceOptions::setup_selected@008165b0`'s
+  three loops as every other panel is placed: the first add of a cell stands, so the Oil Platform is not drawn
+  where the Oil Well is offered. A building whose record writes no cell is added at (−1, −1) and takes the
+  first free cell (no type on disk is one).
+- **Which page** (`Input::bar_page`): the open page, for a unit selection holding one of the slot's own
+  citizens, the selection `Input::panel` offers the pages to.
+- **One door for the window** (`frame::laid_slots`, `frame::laid_cells`): the slots and cells the window
+  draws, presses and hovers. The draw, the press and a drive's `where` call it; the three had each asked
+  `bar_cells` with `bar_selection` and added the skull.
+- **A cell's press** (`hud::Cell::event`): a building's cell sends `Event::Place(type)`, what its roster box
+  sent and what its key sends where it has one; a turn's sends `Event::Page`. A greyed cell (`disable`)
+  sends nothing, as every greyed cell.
+- **No box stands** (`hud::page_laid`): with the page's cells laid the roster's rows, the menu's F and B
+  boxes and the plain EXPLORE and GARRISON boxes stand down, drawn and pressed alike. The keys stay.
+
+### 79.3 The test, and its red
+
+`drive::tests::a_build_page_is_the_bar_s_cells_and_a_cell_arms_as_its_key_does`, by a drive. A Citizen
+selected, the Build cell pressed: the Farm's cell is laid at (0, 1) and the turns at their three cells; no
+roster box stands; then a press on the Farm's cell and a press on the grass, against F and the same press on
+a second client. Both mint one `build` on the same frame, and the two recordings are one file, byte for byte.
+**Red before the build**: "the Farm's cell: []", no cell laid.
+
+### 79.4 Confidence, and what is not established
+
+- **Backed by the disk**: each building's cell and the turns' cells (the K of M above). The files hold the
+  adds, the cells `Options::add` was passed.
+- **One reading**: that `setup_selected` places a build page as it places any panel. The files do not hold
+  the placed panel, so the Oil Platform's absence is the loops' word, not a packet's.
+- **Not established**: the pictures as drawn. A building's picture is cut from its page as an upgrade's cell
+  is (`SlotArt::picture`); no photograph holds a build page, so no pixel is compared. A greyed cell's picture
+  is the bar's, moved (−1, −1); **ours**: where that move leaves the page (a picture in its page's first row or
+  column, six of the first page's fourteen) a build page's cell is drawn unmoved on that axis, where the bar
+  elsewhere draws nothing. What the original samples at −1 is not read.
+- **Not established**: `options_disabled`, which `place` does not build; a page with more buildings than
+  cells (none on disk); whether a nation's page differs (the 36 packets are the lobbies on disk).
+- **Ours**: the page stays open after a placement, as it did; what the original shows then is not read.
 
 ## 80. Reserved for the next item on the client track
 

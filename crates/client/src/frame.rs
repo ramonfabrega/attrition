@@ -872,8 +872,51 @@ pub fn bar_cells(
     let Some(art) = &frame.slot_art else {
         return Vec::new();
     };
+    cells_of(&frame, art, bar_slots(world, who, sel), size)
+}
+
+/// **The slots the window lays for `input`** (item 5392,
+/// `docs/RENDERER.md` §6.28): a citizen's build page while one is open
+/// ([`slots::page_arm`]), else the selection's ([`bar_slots`]).
+pub fn laid_slots(world: &crate::world::World, input: &crate::input::Input) -> Vec<slots::Slot> {
+    let sim = world.runner.sim();
+    if let Some(page) = input.bar_page(sim)
+        && let Some(art) = world.frame_art.as_ref().and_then(|a| a.slot_art.clone())
+    {
+        return slots::page_arm(sim, &world.names.roster, &art, input.player, page);
+    }
+    bar_slots(world, input.player, input.bar_selection())
+}
+
+/// **The cells the window lays for `input` on a `size` window** (item
+/// 5392): [`laid_slots`] at their rectangles, and the skull's
+/// ([`disband_cell`]). What the window draws, presses and hovers.
+pub fn laid_cells(
+    world: &crate::world::World,
+    input: &crate::input::Input,
+    size: (i32, i32),
+) -> Vec<crate::hud::Cell> {
+    let who = input.player;
+    let mut cells = match console_frame(world, who) {
+        Some(frame) => match &frame.slot_art {
+            Some(art) => cells_of(&frame, art, laid_slots(world, input), size),
+            None => Vec::new(),
+        },
+        None => Vec::new(),
+    };
+    cells.extend(disband_cell(world, who, &input.selection, size));
+    cells
+}
+
+/// `slots` at the screen rectangles their buttons stand in.
+fn cells_of(
+    frame: &MinimapFrame,
+    art: &slots::SlotArt,
+    slots: Vec<slots::Slot>,
+    size: (i32, i32),
+) -> Vec<crate::hud::Cell> {
     let (bx, by) = frame.bar_origin(size);
-    bar_slots(world, who, sel)
+    slots
         .into_iter()
         .filter_map(|slot| {
             // Item 4934: the Library's window lays its own rectangles.
