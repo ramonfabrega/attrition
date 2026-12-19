@@ -319,6 +319,7 @@ impl Sim {
         for mut at in arms {
             let w = who as usize;
             std::mem::swap(&mut self.tech[w], &mut *at);
+            self.roster.muster[w].cap_unset = false;
             self.recompute_pop_caps();
             self.calc_anti_attrition(who);
             self.calc_attrition(who);
@@ -820,6 +821,7 @@ impl Sim {
         let level = self.tech[who as usize].military_level();
         if self.roster.muster[who as usize].military_level != level {
             self.roster.muster[who as usize].military_level = level;
+            self.roster.muster[who as usize].cap_unset = false;
             self.recompute_pop_caps();
         }
         // The Military epoch's sibling: a **Civic** epoch widens every one of

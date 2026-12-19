@@ -71,15 +71,30 @@ fn the_regions_stay_land() {
     assert!(land < 6400 - 400, "{land} land cells");
 }
 
-/// A lobby past the map size's allowance refuses before any draw.
+/// A lobby past the map size's allowance makes its mask on the scaled
+/// numbers (item 5387): `avoid_continent` 8 at three nations of two is
+/// `trunc(8 / 1.5)`, 5; and the four `avoid_edge` margins are scaled with
+/// no floor, so a margin of 1 becomes 0 and takes no edge draw, where the
+/// same margins inside the allowance take theirs.
 #[test]
-fn a_lobby_past_its_allowance_refuses_before_a_draw() {
-    let mut grid = MapGrid::new(60, 60);
-    let mut draws = Draws::new(1);
-    let s = LakeStyle {
-        overage_allowance: 2,
-        ..style()
+fn a_lobby_past_its_allowance_scales_its_margins() {
+    let edge = crate::mapgen::map_lakes::site::EDGE;
+    let run = |allowance: i32| {
+        let mut grid = MapGrid::new(60, 60);
+        let mut draws = Draws::new(1);
+        let s = LakeStyle {
+            avoid_continent: 8,
+            avoid_edge: [1; 4],
+            overage_allowance: allowance,
+            ..style()
+        };
+        let m = new_world_make_continents(&mut grid, 3, s, &mut draws).expect("a mask");
+        (m, draws.log.iter().filter(|d| d.0 == edge).count())
     };
-    assert!(new_world_make_continents(&mut grid, 3, s, &mut draws).is_none());
-    assert!(draws.log.is_empty());
+    let (past, past_edges) = run(2);
+    assert_eq!(past.map.avoid_continent, 5);
+    assert_eq!(past_edges, 0, "a margin scaled to 0 draws nothing");
+    let (inside, inside_edges) = run(4);
+    assert_eq!(inside.map.avoid_continent, 8);
+    assert!(inside_edges > 0, "a margin of 1 draws");
 }

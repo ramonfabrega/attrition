@@ -473,9 +473,9 @@ pub struct FromLobby {
 /// `EGYPTIAN_GRANARY_EARLY > 1`, a Lumber Mill for 10 when
 /// `FRENCH_LUMBERMILL_EARLY > 1`. A Large Town (`starting_town` 3) takes
 /// `Setup::large_city_buildings@005aac80`'s list first instead (item 4211).
-/// Refused, with the reason: the Iroquois' Senate (its constant is not
-/// loaded), and a refused placement. The Americans' farm
-/// count is `AMERICANS_STARTING_FARMS` (item 4186).
+/// A Senate (0x1b6) for 0x12 when `IROQUOIS_SENATE` is not 0, which it is
+/// as shipped (item 5388). Refused, with the reason: a refused placement.
+/// The Americans' farm count is `AMERICANS_STARTING_FARMS` (item 4186).
 pub fn pre_placed_buildings(
     sim: &mut Sim,
     loaded: &Loaded,
@@ -568,8 +568,8 @@ pub fn pre_placed_buildings(
     if bonus(sim, 10) && french > 1 {
         produce(sim, 0x1a8)?;
     }
-    if bonus(sim, 0x12) {
-        return Err("the Iroquois' Senate constant is not loaded".into());
+    if bonus(sim, 0x12) && sim.tables.tuning.iroquois_senate != 0 {
+        produce(sim, 0x1b6)?;
     }
     Ok(())
 }
@@ -612,13 +612,14 @@ const MERCHANT_DUTCH: i32 = 0x3e;
 /// through `place_unit` beside the first scout; the Koreans add
 /// `KOREAN_CITIZENS[0]` citizens. Refused, with the reason: the Greek
 /// scholars' `go_inside` (inert while `GREEK_START_SCHOLARS` is 0, as
-/// shipped), and `place_unit`'s two unbuilt arms (a Nomad start,
-/// `Build::train` after sixty refusals).
+/// shipped). A Nomad start has no city (`city` is `None`, the original's
+/// −1) and places every citizen from the start cell; sixty refusals
+/// beside a city end in `Build::train` (item 5388, arm d).
 pub fn build_units(
     sim: &mut Sim,
     who: usize,
     start: (i32, i32),
-    city: usize,
+    city: Option<usize>,
     starting_town: i64,
 ) -> Result<(), String> {
     let bonus = |sim: &Sim, n: usize| {
@@ -651,9 +652,7 @@ pub fn build_units(
     }
     let at = Pos::new(start.0 * 0x300 + 0x180, start.1 * 0x300 + 0x180);
     let place = |sim: &mut Sim, ty: usize| -> Result<usize, String> {
-        sim.setup()
-            .place_unit(who as sim::Player, Some(city), ty, at)
-            .map_err(|e| format!("place_unit: {e:?} is not built"))
+        Ok(sim.setup().place_unit(who as sim::Player, city, ty, at))
     };
     if starting_town != 0 {
         let scout = leader_unit_type(sim, who, SCOUT).ok_or("no SCOUT unit type")?;
@@ -1473,6 +1472,23 @@ pub fn from_lobby(
                 ));
                 break;
             };
+            // A Nomad start (`starting_town == 0`, item 5388 arm d):
+            // `Setup::build_cities@005ab910` writes the leader's `home_reg`
+            // from the start cell's region, builds no city and returns −1
+            // (so its `pop_cap` stays 0), and `build_units` places every
+            // citizen from the start cell.
+            if town == 0 {
+                sim.setup()
+                    .nomad_start(who as sim::Player, sim::Cell::new(sx, sy));
+                match build_units(&mut sim, who, (sx, sy), None, town) {
+                    Ok(()) => empire_words.push((who, "units", sim.rng.seed)),
+                    Err(e) => {
+                        notes.push(format!("build_units, seat {who}: {e}"));
+                        units_built = false;
+                    }
+                }
+                continue;
+            }
             let pos = sim.snap_center(ty, Pos::new(sx * 0x300, sy * 0x300));
             let b = sim.setup().init_build(who as sim::Player, ty, pos, false);
             // The Chinese village becomes a Large City before its start
@@ -1497,7 +1513,7 @@ pub fn from_lobby(
                     }
                     // `build_units(who, slot, city, starting_town)`, the
                     // rest of this empire, before the next is begun.
-                    match build_units(&mut sim, who, (sx, sy), b, town) {
+                    match build_units(&mut sim, who, (sx, sy), Some(b), town) {
                         Ok(()) => empire_words.push((who, "units", sim.rng.seed)),
                         Err(e) => {
                             notes.push(format!("build_units, seat {who}: {e}"));

@@ -49,6 +49,55 @@ The page opens on **the harness lobby** (`Choices::harness`, the events
 Small, the person's Nubians named `Player 1` against the computer's
 British, William the Conqueror (the fifth leader of `tribes/british.xml`).
 
+### 2.1 The two age rows are tied
+
+Read at the address for item 5388 (arm a), 2026-12-19, off the survey's 63
+drafts that exited 101 on `attempt to divide by zero` in the sim's
+`get_preq` (`crates/sim/src/tech.rs`, `span = setup.ending - start + 1`).
+The sim's arithmetic is the original's: `TypeData::get_preq@00668700`
+divides `0x1c` by `ending_technology - start + 1` with no test of the
+divisor, where `LeaderData::techs_per_age@006d7280` tests the same span
+for 0. The divisor is never 0 in the original because **its page cannot
+hold an end age under the start age**, and ours could.
+
+- **The end age's byte is its entry's index plus one.** `endingtechs`
+  opens on the Classical age, and `SetupWin::setup_game@005b3860` stores
+  the combo's index, then adds one: the block's `ENDING_TECHNOLOGY 1` is
+  Classical and 7 is Information. The eighth entry, Early Info Age, is
+  stored as 7 with `GameInfo.flags` bit 31 set (and the bit is cleared on
+  every other entry). `SetupWin::setup_combos@005bf490` shows the byte
+  less one. Every other row's byte is its entry's index.
+- **A start past the end takes the end up to it**
+  (`SetupWin::process_combo_change@005b94a0`, the start combo's arm, 0x40):
+  the start age set to `s` with `s` over the end age sets the end age to
+  `s`; All Technologies (entry 8) sets the Information age whatever the
+  end was; Random Age (entry 9) moves nothing.
+- **An end under the start takes the start down to it** (the end combo's
+  arm, 0x42): the end age set under the start age sets the start age to
+  it. Nothing moves when the start is Random, or when it is All
+  Technologies and the end set is the Information age.
+- `GameInfo::load_from_config@005d4da0` raises a profile's end age to the
+  greater of its two start settings, and a Random start is drawn at
+  `Game::init_rules_and_teams@00589bb0` as `r % (ending_technology + 1)`,
+  which cannot pass the end age.
+
+So the block's end age is 1 to 7 and is never under its start age, but
+for All Technologies with 7 and a Random start before its draw: 43 pairs
+(35 with the start at or under the end, one, and seven).
+`Choices::apply` holds the two arms and the plus one, `Choices::entry`
+reads a row's entry back from its byte, `events_for` gives the end age's
+event the byte less one, and a blank page's end age is its first entry,
+byte 1. The page's keys press one entry at a time and every press is an
+event, so `Page::keys_for` takes the way on which the presses leave what
+the one event leaves: straight to the entry, never round the list's end,
+and a Random start is reached from the first entry backwards (and left
+for an age forwards), so that no press passes All Technologies.
+
+**Early Info Age is refused by name** (`lobby::EARLY_INFO_AGE`): the
+block's reader takes `flags` as a signed word, the original's print of a
+`flags` with bit 31 is on no dump, and the sim's `Setup::no_finals` is
+set by no lobby. Its first act is a capture of that lobby's block.
+
 ## 3. The page
 
 `client::lobby::Page`: the rows (every offered setting, the seed, one row a
@@ -203,6 +252,19 @@ dump by `Start:`, `docs/START.md` §5); and that the ground the client
 draws for a built start has the capture's `WORLD seed`, and its tileset
 where the capture prints the 7805 word or the style has one tileset.
 
+**Diff-backed, the age rows (§2.1)**: every block on disk holds an end
+age the two arms allow. Over 1,313 dumps' blocks (start, end): (0, 1) 43,
+(0, 7) 672, (1, 1) 62, (2, 2) 80, (3, 3) 65, (3, 7) 8, (4, 4) 72, (5, 5)
+50, (5, 7) 3, (6, 6) 83, (7, 7) 53, (8, 7) 122; none holds an end age of
+0, an end under the start but (8, 7), or `flags` bit 31. And the page
+reproduces each of the declared lobbies' blocks through the tied rows
+(`Lobby:`). **A reading alone**: the two arms themselves (no capture
+presses an end age under a start age and prints the block after), the
+Random start's arms, the profile's raise, and Early Info Age's bit.
+`lobby::tests::the_age_rows_are_tied` walks all 43 pairs and
+`lobby::tests::the_age_rows_keys_make_what_the_event_makes` (the client's)
+presses every entry from each.
+
 **What the page cannot set** (`lobby::NOT_SET`). The block prints each of
 these at the value every lobby on disk holds, so a lobby that held another
 would part and be counted out. None does.
@@ -225,6 +287,19 @@ would part and be counted out. None does.
 
 **Not established**:
 
+- the rest of `SetupWin::process_combo_change@005b94a0`: the page ties
+  only the two age rows. The same function ties a victory to an
+  elimination, a wonder count and the rush rules, and a team style and a
+  game rule to rows of their own; none is read past its first lines, and
+  a page that presses one of those rows holds a lobby the original's page
+  may not;
+- what the original does with a recording whose header holds an end age
+  under its start age. The survey's first 183 such drafts were minted and
+  some were taken: the original plays them on a negative span, and one
+  whose end age is one under its start would divide by zero in
+  `get_preq` as ours does. The client refuses to load such a header
+  (`recording::choices_of`), and the sim holds no test of the divisor,
+  as the original holds none;
 - the pairing of each setting with its category, past the consumers and
   corroborations of §4, and so whether a row's name is what the original
   shows for that byte (the harness lobby reads "Defender Bonus: Double

@@ -77,15 +77,23 @@ fn the_starts_are_on_the_ring_and_land() {
     assert_eq!(grid.cell(x1, y1).land, 0);
 }
 
-/// A lobby past the map size's allowance refuses before any draw.
+/// A lobby past the map size's allowance makes its mask on the scaled
+/// numbers (item 5387): at three nations of two on 60 by 60 a continent
+/// is `trunc(900 / 1.5)`, 600 cells, where the same lobby inside its
+/// allowance has 900.
 #[test]
-fn a_lobby_past_its_allowance_refuses_before_a_draw() {
-    let mut grid = MapGrid::new(60, 60);
-    let mut draws = Draws::new(1);
-    let s = LakeStyle {
-        overage_allowance: 2,
-        ..style()
+fn a_lobby_past_its_allowance_scales_its_continents() {
+    let run = |allowance: i32| {
+        let mut grid = MapGrid::new(60, 60);
+        let mut draws = Draws::new(1);
+        let s = LakeStyle {
+            overage_allowance: allowance,
+            ..style()
+        };
+        let m = nile_delta_make_continents(&mut grid, 3, s, &mut draws).expect("a mask");
+        assert!(!draws.log.is_empty());
+        m
     };
-    assert!(nile_delta_make_continents(&mut grid, 3, s, &mut draws).is_none());
-    assert!(draws.log.is_empty());
+    assert!(run(2).size <= 600);
+    assert!(run(4).size > 600);
 }
