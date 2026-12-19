@@ -148,12 +148,13 @@ class Tables(unittest.TestCase):
 
     def test_a_window_a_new_signature_and_ten_at_most(self):
         rows = [self.row(1, 'parted', 'units', 5), self.row(2, 'parted', 'units', 9),
-                self.row(3, 'parted', 'groups+units', 4), self.row(4, 'whole')]
+                self.row(3, 'parted', 'groups+units', 4), self.row(4, 'whole'), self.row(6, 'parted', 'units', 0)]
         for r in rows:
             survey.append_tsv(survey.SURVEY / 'survey.tsv', survey.ROW_COLS, r)
-        self.assertEqual([survey.queue_window(r) for r in rows], [True, False, True, False])
-        self.assertEqual([w['id'] for w in survey.read_tsv(survey.SURVEY / 'windows.tsv')], ['s001', 's003'])
-        old, survey.WINDOWS_FIRST = survey.WINDOWS_FIRST, 2
+        self.assertEqual([survey.queue_window(r) for r in rows], [True, False, True, False, True])
+        self.assertEqual([w['id'] for w in survey.read_tsv(survey.SURVEY / 'windows.tsv')], ['s001', 's003', 's006'])
+        self.assertEqual(survey.signature(rows[4]), 'units@start')
+        old, survey.WINDOWS_FIRST = survey.WINDOWS_FIRST, 3
         try:
             r = self.row(5, 'parted', 'world', 7)
             survey.append_tsv(survey.SURVEY / 'survey.tsv', survey.ROW_COLS, r)

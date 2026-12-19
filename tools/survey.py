@@ -263,8 +263,10 @@ def parse_score(text):
 
 
 def signature(row):
-    """A parted game's cluster key before a print refines it: the lines that part first."""
-    return row.get('first_lines') or '-'
+    """A parted game's cluster key before a print refines it: the lines that
+    part first, and whether on state 0 (the start) or later (play)."""
+    at = 'start' if str(row.get('first_state')) == '0' else 'play'
+    return f"{row.get('first_lines') or '-'}@{at}"
 
 
 # ---- the lanes ----------------------------------------------------------------
@@ -642,7 +644,7 @@ def main(argv=None):
     p.add_argument('--first', type=int, default=1)
     p.add_argument('--seed', type=int, default=1223); p.add_argument('--coverage')
     p = sub.add_parser('draft'); p.add_argument('--upto', type=int, default=10**6)
-    sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('scorer'); sub.add_parser('report')
+    sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('windows'); sub.add_parser('scorer'); sub.add_parser('report')
     p = sub.add_parser('worker'); p.add_argument('name')
     p = sub.add_parser('window'); p.add_argument('id')
     a = ap.parse_args(argv)
@@ -669,6 +671,13 @@ def main(argv=None):
             word = 'drafted' if r.returncode == 0 and out.exists() else f'refused {r.returncode}: ' + ' '.join(said)[:200]
             append_tsv(SURVEY / 'drafts.tsv', ('id', 'word'), {'id': g['id'], 'word': word})
             print(g['id'], word)
+    elif a.cmd == 'windows':
+        # Every scored row asked again, in the table's order: a signature no
+        # window holds yet is queued, to the cap.
+        rows = read_tsv(SURVEY / 'survey.tsv')
+        for r in rows:
+            if queue_window(r, rows={x['id']: x for x in rows}):
+                print('queued', r['id'], signature(r))
     elif a.cmd == 'starts':
         # Each planned game drafted again to a scratch file, its log kept:
         # the client's `the start:` lines say where our start stops.
