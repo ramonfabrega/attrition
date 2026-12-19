@@ -95,7 +95,7 @@ runs reserved and not taken; the fifth seat stands empty with no item.
 survey of 292 games over the whole lobby page came 27 whole as found, and 83 on the night's tree after the resources'
 spread, the random styles, `scale_land_area` past its allowance and the team deal; the sweep 41 of 41; the survey is
 an instrument and its line Ramon's; **play** — `client --drive FILE` draws a driven game with no window; the page's
-Start, the build page's cells and the placement's inks mended by it; the keys 269 of 360, F15 Verified; **the loop** —
+Start, the build page's cells and the placement's inks mended by it; the keys 275 of 360, F15 Verified; **the loop** —
 twelve rows in three hours on a reset's quota, the disk taken to its floor by cargo's incremental cache, five reds no
 branch had alone, and no reader on the night's code.
 

@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (269, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (275, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -180,9 +180,11 @@ pub const CTRL: i32 = 0x2_0000;
 /// stay unanswered, 142; then the Market's eight (options 57 and 60): 134.
 /// Since item 5379 (§76) the script editor's 40 and the three cut are in
 /// neither count ([`LEFT_OUT`]): option −1 holds 8, the default arm's six
-/// and the console's two, and 91 in all.
+/// and the console's two, and 91 in all. Since item 5397 (§76.6) the
+/// default arm's six ([`crate::wholekey::DEFAULT`]): option −1 holds the
+/// console's two, and 85 in all.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 8), (126, 4), (24, 2), (34, 2), (36, 2)], 91);
+    ([(126, 4), (-1, 2), (24, 2), (34, 2), (36, 2)], 85);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -615,6 +617,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::DOES_NOTHING)
         .chain(crate::wholekey::CHEAT_OFF)
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
+        .chain(crate::wholekey::DEFAULT)
         .chain(
             SPELL_KEYS
                 .iter()
@@ -1090,7 +1093,8 @@ mod tests {
             .find(|g| g.0 == -1)
             .map(|g| g.1)
             .unwrap_or_default();
-        assert_eq!(left.len(), UNANSWERED.0[0].1);
+        let no_option = UNANSWERED.0.iter().find(|g| g.0 == -1).map(|g| g.1);
+        assert_eq!(Some(left.len()), no_option);
         // The entries out of M that hold a key (item 5379, §76): each a
         // no-option entry, so the 114 item 5358 found are these, the
         // answered and what is left.
@@ -1111,6 +1115,7 @@ mod tests {
         none.extend(&gone);
         none.extend(whole.iter().map(|w| w.0));
         none.extend(crate::wholekey::ACTS.iter().map(|a| a.0));
+        none.extend(crate::wholekey::DEFAULT.iter().map(|a| a.0));
         none.sort_unstable();
         let mut by: std::collections::BTreeMap<Arm, Vec<usize>> = Default::default();
         for &e in &none {
@@ -1168,10 +1173,9 @@ mod tests {
             .filter(|&e| pressable(map[e].0))
             .collect();
         assert_eq!(by[&Arm::ScriptIde], ide_gone, "the script editor's entries");
-        let mut stay = by[&Arm::Default].clone();
-        stay.extend([2, 3]);
-        stay.sort_unstable();
-        assert_eq!(left, stay, "the default arm's six and the console's two");
+        // Item 5397 (§76.6): the default arm's six are answered, so what
+        // stays is the console's two.
+        assert_eq!(left, vec![2, 3], "the console's two");
         let pe = rondata::pe::Pe::open(&install().join("riseofnations.exe").to_string_lossy())
             .expect("riseofnations.exe");
         let map_text = std::fs::read(install().join("sbl/rise_z.map")).expect("rise_z.map");
@@ -1206,6 +1210,30 @@ mod tests {
             let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
             assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
             assert_eq!(crate::wholekey::action(k), a, "entry {e}'s action");
+            assert!(
+                answered().iter().filter(|x| x.1 == k).count() == 1,
+                "the window answers one entry on entry {e}'s key {k:#x}"
+            );
+        }
+        // The default arm's six (item 5397, §76.6): `DEFAULT` entry for
+        // entry on the install's keys, each the first mode-0 entry on its
+        // key and the only one of any mode a game reaches, answered once.
+        assert_eq!(keyed(Arm::Default), crate::wholekey::DEFAULT.to_vec());
+        for &(e, k) in &crate::wholekey::DEFAULT {
+            assert_eq!(options[e].0, -1, "entry {e} has no option");
+            let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
+            assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
+            for f in (0..ENTRIES).filter(|&f| map[f].0 == k && f != e) {
+                assert!(
+                    modes[f] == 0 || modes[f] == SCRIPT_IDE_OPTIONS,
+                    "entry {f} of mode {} is on entry {e}'s key {k:#x}",
+                    modes[f]
+                );
+            }
+            assert_eq!(
+                crate::wholekey::action(k),
+                crate::wholekey::Action::Default(e)
+            );
             assert!(
                 answered().iter().filter(|x| x.1 == k).count() == 1,
                 "the window answers one entry on entry {e}'s key {k:#x}"
