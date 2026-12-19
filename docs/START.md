@@ -1121,6 +1121,12 @@ against the print's 2. Before the reset was built all ten parted at state
 arms, by the ten prints. **A reading alone**: the semaphore arm; that the
 reset stands before the age's draw (the listing's order; s181 and s220
 print age 0 from a page's 5, and no take holds a random age under these
-rules). **Not established**: what eight of the ten takes' state 0 says
-after it. The two this item scored, s181 and s220, parted on five lines
-before and are whole at state 0 with it (`docs/MAPGEN.md` §38.4).
+rules).
+
+**The ten takes' state 0, with the reset** (all ten parted there before
+it): five are whole (s023, s053, s139, s181, s220). Four stop on a
+refusal the builder names, none of them the reset's: East Meets West in
+a team game (s089, s167), Nile Delta's `make_continents` (s256), a nomad
+start (s118). s403 (Australian Outback, quiet) still parts on `units`,
+`builds`, `guys`, `leaders`, `cities` and `goods`, unexplained. None
+parts on more lines than before.
