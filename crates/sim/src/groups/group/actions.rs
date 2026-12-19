@@ -1274,7 +1274,7 @@ impl Sim {
             && let Some(&u) = g
                 .list
                 .iter()
-                .find(|&&u| self.units[u].alive() && self.units[u].on_map && self.is_supply_unit(u))
+                .find(|&&u| self.units[u].open() && self.units[u].on_map && self.is_supply_unit(u))
         {
             self.group_add(&mut sub, u);
         }
@@ -1282,7 +1282,7 @@ impl Sim {
             && let Some(&u) = g
                 .list
                 .iter()
-                .find(|&&u| self.units[u].alive() && self.units[u].on_map && self.is_hero_unit(u))
+                .find(|&&u| self.units[u].open() && self.units[u].on_map && self.is_hero_unit(u))
         {
             self.group_add(&mut sub, u);
         }
@@ -1429,7 +1429,9 @@ impl Sim {
         if g.list.is_empty() {
             return;
         }
-        if !(self.units[target].alive() && self.units[target].on_map) {
+        // `006fcd30:70`-`:72`: the target's vslot `+8` (the slot's bit) and
+        // `+0xbc`, never hit points (item 5401, `docs/RECGAME.md` §195.2).
+        if !(self.units[target].open() && self.units[target].on_map) {
             return;
         }
         if let Some(st) = self.gstate_mut(g) {
@@ -1448,7 +1450,8 @@ impl Sim {
             list: Vec::new(),
         };
         for &m in &g.list {
-            if !(self.units[m].alive() && self.units[m].on_map) || self.is_plane(m) {
+            // `:187`-`:191`: vslot `+8`, `+0xbc`, `+0xc0` (item 5401).
+            if !(self.units[m].open() && self.units[m].on_map) || self.is_plane(m) {
                 continue;
             }
             let flag = |f: u32| {
@@ -1475,11 +1478,12 @@ impl Sim {
         {
             self.clear_orders(cap);
         }
-        // `get_num_cap`: the captains still standing.
+        // `get_num_cap` (`:232`): the captains whose slot's bit is set
+        // (`Group::get_num_cap@007145c0`, `+8 & 1`; item 5401).
         if !local
             .list
             .iter()
-            .any(|&m| self.units[m].alive() && self.units[m].captain)
+            .any(|&m| self.units[m].open() && self.units[m].captain)
         {
             return;
         }
@@ -1934,10 +1938,11 @@ impl Sim {
             let p = self.units[c].pos;
             let mut total = 0;
             for &u in &g.list {
-                // `0070d830:194` gates every summed member on
-                // `is_valid_unit() && is_on_map()`, so a garrisoned or
-                // carried member does not drag the anchor towards itself.
-                if !self.units[u].alive() || !self.units[u].on_map {
+                // `0070d830:193`-`:194` gates every summed member on
+                // vslot `+8` (the slot's bit) and `+0xbc`, so a garrisoned
+                // or carried member does not drag the anchor towards
+                // itself, and one open past its hits does (item 5401).
+                if !self.units[u].open() || !self.units[u].on_map {
                     continue;
                 }
                 let q = self.units[u].pos;

@@ -3566,3 +3566,52 @@ fn a_listed_joiner_that_walks_is_appended_to_the_record_again() {
     );
     assert_eq!(sim.units[b].group_ptr, Some(p), "and pointed at it");
 }
+
+/// **The army's three readers ask the slot's bit** (item 5401,
+/// `docs/RECGAME.md` §195.2): `Army::add_unit@006f9f40:25`-`:30` returns on
+/// vslot `+8`, `Army::center_of_gravity@006f8a20:25`-`:30` sums a member
+/// on `+8 & 1`, vslot `+8` and `+0xbc`, and `Army::is_engaged@006f56d0:30`
+/// counts one on vslot `+8` and `+0xbc`. None reads hit points: a member
+/// open past its hits joins, weighs in the centre, and counts as engaged.
+#[test]
+fn an_army_member_open_past_its_hits_joins_weighs_and_engages() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let p = Pos::new(3168, 31584);
+    let fb = sim.add_building(0, Pos::new(3168, 30816), 1);
+    sim.buildings[fb].hits = 1200;
+    sim.buildings[fb].health = 1200;
+    sim.declare_war(1, 0);
+    {
+        let a = &mut sim.ai.armies[1].list[slot];
+        a.pos = p;
+        a.target = Some(Obj::Building(fb));
+    }
+    // `a` stands, `b` (open past its hits) fights, three cells east.
+    let a = put(&mut sim, 1, t, Pos::new(p.x, p.y - 0x200));
+    let b = put(&mut sim, 1, t, Pos::new(p.x + 3 * 0x300, p.y - 0x200));
+    sim.army_add_unit(1, slot, a);
+    sim.units[b].health = -10;
+    sim.units[b].open_past_hits = true;
+    sim.army_add_unit(1, slot, b);
+    assert!(
+        sim.ai.armies[1].list[slot].units.contains(&b),
+        "add_unit takes the open member"
+    );
+    let ca = sim.units[a].pos.cell();
+    let cb = sim.units[b].pos.cell();
+    assert_eq!(
+        sim.army_centre_of_gravity(1, slot),
+        Cell {
+            x: (ca.x + cb.x) / 2,
+            y: (ca.y + cb.y) / 2
+        },
+        "the open member weighs in the centre"
+    );
+    sim.add_attack_order(b, Obj::Building(fb), QueuePos::New, true, true);
+    assert!(
+        sim.army_is_engaged(1, slot),
+        "the open member is the one fighting, one of two"
+    );
+}

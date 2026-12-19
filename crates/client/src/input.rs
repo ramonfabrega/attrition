@@ -1310,7 +1310,7 @@ pub struct View<'a> {
     /// scene built by hand, whose panel is the static roster.
     pub sim: Option<&'a sim::Sim>,
     /// The bar's cells where the window draws them (item 4845,
-    /// [`crate::frame::bar_cells`]): a press inside one is the option it
+    /// [`crate::frame::laid_cells`]): a press inside one is the option it
     /// lays ([`crate::hud::Cell::event`]). Empty where no frame is drawn,
     /// and the plain HUD's boxes stand alone.
     pub cells: &'a [crate::hud::Cell],

@@ -53,15 +53,15 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and takes 5409, holding `main.rs`; its second took 5408 and 5407 (landed) and takes 5410; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat took 5401 (landed) and takes 5412; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and 5409 (landed) and takes 5411, holding `main.rs`; its second took 5408 and 5407 (landed) and takes 5410; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5401. **Parity held out, thirty-third: row 29 from 14,318, the slot's bit at the address** (a rules item, scoped; a
-parity seat; RECGAME §195; run2583 the score's take, run2591 its ranges; the ledger's A-11 row; `pass-1225-reader-a.md`
-beside the gate logs). Item 5398 kept five of 69 `alive()` sites by a shrink against one state. Sixteen more ask the
-slot's bit at their address: the group's leader, map, count, role and normalize readers, `Group::add`'s squad walk,
-three siege loops, three of the army's, the collision walk's two. On 14,318 who 4's `o` 42 targets who 7's building 2030
-in ours and who 5's `o` 112 in the original. First act: the sixteen, each built at its address with a unit test on a
-member open past its hits, the row scored after. Its count is row 29's first parting.
+5412. **Parity held out, thirty-third: row 29 from 14,318, the near search** (a rules item, scoped; a parity seat;
+RECGAME §195; run2583 the score's take, run2591 its ranges; parked 5401a, 5401b). Item 5401 built the ledger's A-11
+family at its addresses (the sixteen, `action_guard`'s three, `get_num_cap`) and the reader's A1, the liveness test moved
+to `CommandPackage::process_group`'s caller; 23 mutations held, the row unmoved. On 14,318 who 4's `o` 42 `near_o` is
+who 7's building 2030 in ours and who 5's `o` 112 in the original, and ours joins army 4/3's group 256 (`num` 9
+against 8). First act: that near search at its address, upstream of every site built, red first. Its count is row 29's
+first parting.
 
 5402. **Parity held out, thirty-fourth: the lister's eight to 24,000, declared with their mint** (a rules item, whole; a
 parity seat; RECGAME §196; runs 2592 to 2601 reserved, untaken; DECISIONS 198 §3, §4, 200 §2). Item 5383 took the first
@@ -97,12 +97,12 @@ seat 0, so the sweep left 22 values out. First act: `--nation SEAT=TRIBE`, the 2
 its value before any take, the takes from the next free run, each pinned as found. Its count is the `Value sweep:`
 line's taken and left out, 23 to 1.
 
-5409. **The original's keys, P21 from 279 of 360: the three groups with an option left, and F6** (an input item, scoped;
-the client's first seat and `main.rs`; CLIENT_INPUT §80; `docs/PLAY.md` P21; parked 5400a, 5400b). Item 5400 took the
-help keys (option 126, four entries), each held by a test seen red. Not begun: the groups whose keys reach an option at
-24, 34 and 36 (two entries each), and the pass reader's F6 (`frame::bar_cells` a test-only twin of what the window lays,
-`frame/tests.rs:1789` asserting the opposite; `pass-1225-reader-c.md`), whose nine call sites 5400's journal lists.
-First act: F6, then the next group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K of M.
+5411. **The original's keys, P21 from 279 of 360: options 24, 34 and 36** (an input item, scoped; the client's first seat
+and `main.rs`; CLIENT_INPUT §80; `docs/PLAY.md` P21). Item 5409 landed F6 alone and read option 24's arm
+(`Options::exec`'s third switch, `case 0x17` and `0x18`, shared with option 23's one entry): it mints an order. Not
+begun: 24 (156 F, 157 ctrl Up), 34 (159 B, 330), 36 (160 A, 163 ctrl A); F and B are ours' build keys, so each group
+settles which selections the original's entry reaches before ours'. First act: option 24, red first on ours against the
+arm, with the order's value diff. Its count is P21's K of M.
 
 5410. **F10, the minimap's trader arm built: 8 of 40 rows** (an input item, scoped; the client's second seat; CLIENT_INPUT
 §77.10; parked 5407a; `MINIMAP_TRADER_AGREED`). Item 5407 ran the original's own `find_building`, `verify_trade` and
