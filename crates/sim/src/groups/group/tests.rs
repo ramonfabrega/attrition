@@ -7078,7 +7078,11 @@ fn a_group_keeps_a_member_whose_slot_is_open_past_its_hits() {
     s.units[us[1]].open_past_hits = true;
     // Closed: it leaves.
     s.units[us[2]].health = 0;
-    assert_eq!(s.seat_get_num(seat), 4, "the open member stays, the closed one leaves");
+    assert_eq!(
+        s.seat_get_num(seat),
+        4,
+        "the open member stays, the closed one leaves"
+    );
     assert!(s.orders.pushed[i].list.contains(&us[1]));
     assert!(!s.orders.pushed[i].list.contains(&us[2]));
     // `normalize` whole, the arm for fewer than four, keeps it too.
@@ -7089,5 +7093,9 @@ fn a_group_keeps_a_member_whose_slot_is_open_past_its_hits() {
     let j = h.pushed.expect("a pushed seat");
     s.units[b].health = -10;
     s.units[b].open_past_hits = true;
-    assert_eq!(s.seat_get_num(Seat::Pushed(j)), 2, "normalize keeps the open member");
+    assert_eq!(
+        s.seat_get_num(Seat::Pushed(j)),
+        2,
+        "normalize keeps the open member"
+    );
 }
