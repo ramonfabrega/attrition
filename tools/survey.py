@@ -570,6 +570,8 @@ def window(gid, name='window'):
     p = probe('print_ranges', INSTALL, SURVEY / f'recordings/{gid}-{END}.rcx', mp, lo, hi)
     (SURVEY / f'ranges/{gid}.print.txt').write_text(p.stdout + p.stderr)
     log(name, f'window {gid} print_ranges {lo}..{hi} exit {p.returncode}, {len(p.stdout.splitlines())} lines')
+    if mp is not None and shutil.which('afsctool', path=PATH):
+        subprocess.run(['afsctool', '-c', '-T', 'LZFSE', str(rd / gid)], capture_output=True)
     return 0
 
 
@@ -648,6 +650,67 @@ def report(rows, starts=None):
     return '\n'.join(lines)
 
 
+def md_share(rows, key, label, names=None):
+    """A Markdown table: whole of scored, by one setting."""
+    out = [f'| {label} | whole | scored | share |', '|---|---:|---:|---:|']
+    for v, rs in sorted(by(rows, key).items(), key=lambda kv: (len(kv[0]), kv[0])):
+        a, b = share(rs)
+        name = f'{v} {names[int(v)]}' if names and v.isdigit() and int(v) < len(names) else v
+        out.append(f'| {name} | {a} | {b} | {100 * a // b if b else 0}% |')
+    return '\n'.join(out)
+
+
+def first_print(gid):
+    """A window's first parted lines, as print_ranges wrote them."""
+    p = SURVEY / f'ranges/{gid}.print.txt'
+    if not p.exists():
+        return []
+    keep = [l for l in p.read_text().splitlines()
+            if l and not l.startswith(('resource budget', 'check.sh')) and 'holds no set' not in l
+            and ' original range ' not in l and ' ours range ' not in l]
+    return keep[:6]
+
+
+def tables(rows, starts):
+    """The audit document's tables, from the table on disk."""
+    out = []
+    w, n = share(rows)
+    out.append(f'**Whole as found: {w} of {n}**' + (f' ({100 * w // n}%).' if n else '.'))
+    quiet = [r for r in rows if start_class(starts.get(r['id'], '')) == 'nothing said']
+    qw, qn = share(quiet)
+    out.append(f'Of the games whose start our client says nothing of: **{qw} of {qn}** whole.')
+    out.append('')
+    out.append("### By our start's own words\n")
+    out.append('| the start says | games | whole | part on state 0 | part later | first lines (count) |')
+    out.append('|---|---:|---:|---:|---:|---|')
+    for c, t in sorted(start_table(rows, starts).items(), key=lambda kv: -kv[1]['n']):
+        sigs = '; '.join(f'{k} {v}' for k, v in sorted(t['sigs'].items(), key=lambda kv: -kv[1]))
+        out.append(f"| {c} | {t['n']} | {t['whole']} | {t['at0']} | {t['later']} | {sigs} |")
+    for key, label in (('map', 'map (MAP_STYLE)'), ('size', 'size (MAP_SIZE)'),
+                       ('start_age', 'start age (STARTING_TECHNOLOGY)'), ('difficulty', 'difficulty'),
+                       ('seats', 'seats'), ('human', 'human'), ('wide', 'wide')):
+        out.append(f'\n### By {label}, every game\n')
+        out.append(md_share(rows, key, label))
+        out.append(f'\n### By {label}, quiet starts only\n')
+        out.append(md_share(quiet, key, label))
+    out.append('\n### The partings by signature (lines that part first, on the start or in play)\n')
+    out.append('| signature | games | ids | window |')
+    out.append('|---|---:|---|---|')
+    parted = [r for r in rows if r['verdict'] == 'parted']
+    windows = {w['id'] for w in read_tsv(SURVEY / 'windows.tsv')}
+    for k, rs in sorted(by([dict(r, sig=signature(r)) for r in parted], 'sig').items(), key=lambda kv: -len(kv[1])):
+        ex = [r['id'] for r in rs if r['id'] in windows]
+        out.append(f"| {k} | {len(rs)} | {' '.join(r['id'] for r in rs)} | {' '.join(ex) or '-'} |")
+    out.append('\n### Every parted game\n')
+    out.append('| id | map | size | seats | start age | diff | human | last | early | first state | first lines | start says |')
+    out.append('|---|---|---|---|---|---|---|---|---|---|---|---|')
+    for r in sorted(parted, key=lambda r: r['id']):
+        out.append(f"| {r['id']} | {r['map']} | {r['size']} | {r['seats']} | {r['start_age']} | {r['difficulty']} | "
+                   f"{r['human']} | {r['last']} | {r['early']} | {r['first_state']} | {r['first_lines']} | "
+                   f"{start_class(starts.get(r['id'], ''))} |")
+    return '\n'.join(out)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -655,7 +718,7 @@ def main(argv=None):
     p.add_argument('--first', type=int, default=1)
     p.add_argument('--seed', type=int, default=1223); p.add_argument('--coverage')
     p = sub.add_parser('draft'); p.add_argument('--upto', type=int, default=10**6)
-    sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('windows'); sub.add_parser('scorer'); sub.add_parser('report')
+    sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('windows'); sub.add_parser('tables'); sub.add_parser('scorer'); sub.add_parser('report')
     p = sub.add_parser('worker'); p.add_argument('name')
     p = sub.add_parser('window'); p.add_argument('id')
     a = ap.parse_args(argv)
@@ -726,6 +789,9 @@ def main(argv=None):
         return scorer()
     elif a.cmd == 'window':
         return window(a.id)
+    elif a.cmd == 'tables':
+        starts = {r['id']: r['start'] for r in read_tsv(SURVEY / 'start.tsv')}
+        print(tables(read_tsv(SURVEY / 'survey.tsv'), starts))
     elif a.cmd == 'report':
         starts = {r['id']: r['start'] for r in read_tsv(SURVEY / 'start.tsv')}
         print(report(read_tsv(SURVEY / 'survey.tsv'), starts))
