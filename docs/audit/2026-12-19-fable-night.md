@@ -125,6 +125,64 @@ bytes in six hunks (`night-1223/claude-md-proposed.diff`, not applied),
 and "Ratification, and the passes" to a file of its own, which that
 file's table would have to name.
 
+### `night-perf` (cbdcf1e7, Fable 5.2 by its report, two Opus 5.5 builders): a replay costs a quarter less
+
+Landed 19:32 −05:00 at `ef5062fea` (30 commits: 16 its own, 11 and 3 of
+its builders), merged at `1c24575a2`; a second tip, `6de34cac7`, answered
+the reader's notes at 19:54 and is merged at `b6e151e49`. Its report is
+`night-1223/night-perf.md`, its story `docs/journal/2026-12-18-night-
+perf.md`, the mechanic's section the last of `docs/TEST_PERFORMANCE.md`.
+
+| what | before | after | |
+|---|---:|---:|---|
+| the reference game (`item5377-row069-24000.rcx`, 24,001 states), instructions | 1,043.3 G | 758.9 G | −27.3 %, 1.37× |
+| the same, wall | 68.7 s | 49.6 s | |
+| the corpus (159 score tests, six threads), instructions | 51,795 G | 39,750 G | −23.3 %, 1.30× |
+| the whole gate's release step beside the survey's Wine games | 35.8 min (`gate-night-1.log`, load 14.8 → 11.8, four rows building) | 25.1 min (`gate-night-2.log`, load 5.3 → 15.3) | |
+| the same with no game beside it | 25.9 min (`gate-pass-1223.log`, load 9.2 → 12.8) | not measured | |
+
+The first three rows are the row's own measurements (its report's §6);
+the gates' minutes are read off the three logs. **Instructions are the
+like-for-like number**: no two gates of the night stood beside the same
+load, and 25.1 against 35.8 flatters the branch by the four rows that were
+building during the first. Every corpus row of its table reads 159
+passed, every game as pinned, and `gate-night-2.log` is whole with
+`--require-fixtures` (9 of 9 steps, 283,040 requests, 0 missing).
+
+**Three times is not there, and the row says why.** The profile is flat:
+nothing holds a tenth. What is left across the corpus is the units walk
+18.5 %, the world line 11 %, the leaders line 7.2 %, the pathfinder's
+search 6.6 % (its §6). Another night inside one replay is perhaps another
+tenth. Above it the row measured two wishes and killed both (the build
+profile; selection by coverage: the mean sim landing re-runs 78 % of the
+corpus' CPU). One it left standing: one walk a game for the tests that
+replay the same game, about a sixth of the 14,042 s timed. **Ten times is
+a ruling, fewer games a gate or fewer gates a landing, and Ramon's.**
+
+**How this row settled it.** The guard on each merged tree (exit 0
+twice). One Opus 5.5 reader (by its transcript: 216 records of
+`claude-opus-5-5`; 247,054 tokens over both readings), briefed with the
+range and told to hunt a behaviour change the corpus could miss, a
+differential test that cannot fail, a float and a weakened pin. Its
+report is `night-1223/steer/perf-review.md`: **merge as is, no blocker,
+six notes**. It read every changed function as equal for every input it
+could build, turned the leaders line's old name arms into the new index
+arms mechanically and diffed them, and listed each memo the branch adds
+with its writers. It ran no test.
+
+- Two reference asserts could not fail (each compared a value with where
+  it came from): deleted in the second tip.
+- A type table sized to the largest type index: bounded at `u16::MAX`,
+  the old walk answering past it. The reader's second reading: the cap
+  bounds memory, never behaviour, and its test cannot catch an off-by-one
+  under five. Left as a note.
+- **No reference check of the sim's runs inside the corpus**: they are
+  `cfg(test)` of `crates/sim` and run in its own tests and the soak; the
+  corpus holds the branch by the games' twelve sums alone. The branch's
+  prose said otherwise and is corrected.
+- `World` is `!Sync` since the two height memos (`Cell` tables behind
+  `&self`); `Sim` already was, and the compiler holds it.
+
 ## Two rows read at the address, and a start read off its own log
 
 The two open rows of the thirty-third, read by this row while the four ran,
