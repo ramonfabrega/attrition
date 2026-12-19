@@ -1425,7 +1425,7 @@ Of the territory's 198 open or layout-only functions under the nine stems
   generator run (item 3815); `eliminate_pools`' merge and the 1,000-miss
   shrink are reading-only or unit-tested (3815b); ~~`scale_land_area`'s
   float path~~ is §38's, held by the emulator's values and measured on
-  29 takes (item 5387);
+  42 takes (item 5387);
 - §5's East Indies `MapEastIndies::make_continents@00697540`: draw for
   draw on 418 traces, the
   49,611 and 55,533, and its seed, part 2 and part 5 at 7807 on 202 files,
@@ -3572,7 +3572,7 @@ every `EDGES_ONLY` half now fails a test. Of the rest:
   `eliminate_pools_in` takes the first land neighbour, as before (parked
   3948b). No corpus file has two seas whose cells touch.
 - There is one lobby: 2 nations, 60×60, `jungle`. ~~The float path of
-  `scale_land_area` is refused.~~ Built by item 5387 (§38): five
+  `scale_land_area` is refused.~~ Built by item 5387 (§38): seven
   Mediterranean takes past the allowance are the port's stream.
 
 ## 30. Australian Outback's chain, 8 of 8 (item 3949)
@@ -4587,16 +4587,16 @@ own gate, since the function no longer refuses for it.
 recording's map from its header and walks the chain's draw log, site and
 word, against the draw-site trace of the original playing that recording
 (`rondata::mapgen::setup_draws`). On the survey's 42 taken games that
-drafted the phrase: 29 reach the map on the trace's word, and **all 29
-are the trace's stream for the map's whole chain**, 3,335 to 31,279
-draws each (African Watering Hole 6, Mediterranean 5, Great Lakes 2, New
-World 2, Colonial Powers 3, East Indies 3, Sea Power 5, Nile Delta 3);
-the other 13 reach 716 on another word, their lobby's resources row
-having a spread whose draws the start walk does not take
-(`docs/START.md` §2 step 2), and say nothing either way. Of the 28 whose
-only complaint was the phrase, state 0 agrees on the twelve checksums on
-15, and 7 are whole games; the 13 left part past the map, and item
-5387's journal names each.
+drafted the phrase, **all 42 are the trace's stream for the map's whole
+chain**, 3,335 to 43,609 draws each (African Watering Hole 7,
+Mediterranean 7, Great Lakes 3, New World 4, Colonial Powers 6, East
+Indies 5, Sea Power 5, Nile Delta 5). The alignment is on site and word:
+a resources row with a spread draws on the lobby's seed before
+`build_game` seeds the stream with it again, so the map's first word
+stands twice in such a trace, and a probe that took the first read 13 of
+the 42 as opening on another word. State 0 agrees on the twelve
+checksums on 21 of the 42, and 10 are whole games; the 21 left part past
+the map, and item 5387's journal names each.
 
 This is an instrument's reading, on takes that live outside both
 archives (`~/ron-survey/1223`), and no test of the suite reads them. What
@@ -4617,7 +4617,6 @@ World's margins left unscaled (7,244 edge draws for 0).
   game still refuses there, §24).
 - The crowded arms a mask enters more often past the allowance (the
   restarts, the 1,000-miss shrink, a short island) are held only as far
-  as the 29 streams happen to enter them; which arms each entered was not
+  as the 42 streams happen to enter them; which arms each entered was not
   counted.
 - British Isles and Warring States past the allowance, as above.
-- The 13 takes whose stream reaches the map on another word.

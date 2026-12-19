@@ -9,14 +9,22 @@
 //! `rondata::mapgen::lakes::composed_map`, whose log is every draw from
 //! `map.cpp` 7805 on; the trace's side is `rondata::mapgen::setup_draws`,
 //! the draws before its first `FRAME`. Ours is aligned on the trace by its
-//! first word and walked while site and word agree. One line: the lobby,
+//! first draw, site and word, and walked while site and word agree. One line: the lobby,
 //! both lengths, and the first parting with each side's site and word.
 //! Where the map is whole, the rest of the setup walk follows
 //! (`rondata::diff::from_lobby`): its notes, and each word it lands on at a
 //! setup checkpoint or after a `build_empire` step, looked for in the
 //! trace's stream past the map; the first word the trace never holds is
-//! where the walk parted. Exit 0 when the map and the walk's words are the trace's, 1
-//! when either parts or the chain refuses, 2 on an error.
+//! where the walk parted. **A word found is not a step agreed**: the
+//! stream passes every word a walk that is ahead or behind will land on,
+//! so a found word says only that the draw count is one the trace
+//! reaches. `MASK_DRAWS_WORDS=1` prints each word's draw, to set beside
+//! the trace's own boundaries (a seat's `Build::find_gather_tiles` run
+//! opens its `build_empire`); item 5387's two quiet partings were placed
+//! that way. The walk's last word stands before no setup draw and is
+//! never found, on a whole game too, so the words are printed and never
+//! judged: exit 0 when the map is the trace's stream, 1 when it parts or
+//! the chain refuses, 2 on an error.
 use rondata::mapgen::lakes::{LakesLobby, Style, composed_map};
 use std::path::Path;
 
@@ -87,9 +95,13 @@ fn run() -> Result<bool, String> {
     let Some(first) = ours.first() else {
         return Err("the chain drew nothing".into());
     };
-    let Some(at) = theirs.iter().position(|d| d.1 == first.1) else {
+    // Site and word: a resources row with a spread draws on the lobby's
+    // seed before `build_game` seeds the stream with it again, so the
+    // map's first word stands twice in such a trace.
+    let Some(at) = theirs.iter().position(|d| d == first) else {
         println!(
-            "{head}: ours opens on word {:#x}, which the trace's {} setup draws never hold",
+            "{head}: ours opens on {:#x} word {:#x}, which the trace's {} setup draws never hold",
+            first.0,
             first.1,
             theirs.len()
         );
@@ -124,6 +136,10 @@ fn run() -> Result<bool, String> {
                 .map(|&(seat, step, w)| (format!("seat {seat} {step}"), w))
                 .chain(walk.words.iter().map(|&(f, l, w)| (format!("{f} {l}"), w)));
             let rest = &seg[ours.len().min(seg.len())..];
+            for (step, carried) in walk.steps.iter().filter(|s| !s.1) {
+                println!("  step not carried: {step} ({carried})");
+            }
+            let verbose = std::env::var_os("MASK_DRAWS_WORDS").is_some();
             let (mut found, mut missing) = (0, Vec::new());
             // The trace's draw each found word stands before, and the
             // last of them: where the original went on from our walk.
@@ -132,6 +148,9 @@ fn run() -> Result<bool, String> {
                 match rest.iter().position(|d| d.1 == w) {
                     Some(k) => {
                         found += 1;
+                        if verbose {
+                            println!("    {name}: {w:#x} before the trace's draw {k}");
+                        }
                         if last.as_ref().is_none_or(|(at, _)| k >= *at) {
                             last = Some((k, name));
                         }
@@ -164,7 +183,7 @@ fn run() -> Result<bool, String> {
                     )
                 }
             );
-            Ok(whole)
+            Ok(true)
         }
         _ => {
             let i = parting.unwrap_or(seg.len());
