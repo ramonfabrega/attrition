@@ -153,7 +153,7 @@ impl Sim {
     /// run31's twelve squads are **36** members and not 12
     /// (`docs/GROUPS.md` §12.2).
     pub fn group_add_keeping(&self, g: &mut Group, u: usize, keep_captain: bool) {
-        if !self.units[u].alive() {
+        if !self.units[u].probe_g(32) {
             return;
         }
         if self.units[u].owner != g.who && !g.list.is_empty() {
@@ -178,7 +178,7 @@ impl Sim {
         // `+0x90 >= 0` and active: the next figure joins behind its captain,
         // and with `keep_captain = 1` so that it is not swapped back for one.
         if let Some(sub) = self.units[u].o_down
-            && self.units[sub].alive()
+            && self.units[sub].probe_g(33)
         {
             self.group_add_keeping(g, sub, true);
         }
@@ -201,7 +201,7 @@ impl Sim {
             &mut cx,
             n,
             force,
-            |(s, g), k| s.units[g.list[k]].alive(),
+            |(s, g), k| s.units[g.list[k]].probe_g(34),
             |(s, g)| i32::from(s.push_group_slot(g)),
             |(s, g), k| s.units[g.list[k]].group_ptr.map_or(-1, i16::from),
             // The port asks each member's named group before the copy, in
@@ -530,7 +530,7 @@ impl Sim {
             let Some(s) = self.units[m].group_ptr else {
                 continue;
             };
-            if !self.units[m].alive() || s == pool {
+            if !self.units[m].probe_g(35) || s == pool {
                 continue;
             }
             // **The index's record is the seat that lists the member**
@@ -624,7 +624,7 @@ impl Sim {
         if state.pool.is_none() {
             return;
         }
-        let live = list.iter().any(|&u| self.units[u].alive());
+        let live = list.iter().any(|&u| self.units[u].probe_g(36));
         let newer = |pool, stamp| pool == state.pool && stamp >= state.stamp;
         let pushed = !live
             && (self
@@ -790,7 +790,7 @@ impl Sim {
             return;
         }
         if me.units.iter().any(|&u| {
-            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+            u < self.units.len() && self.units[u].probe_g(37) && self.units[u].group_ptr == Some(s)
         }) && self.linked_record_holds_own(who, slot, s) != Some(held)
         {
             return;
@@ -883,11 +883,11 @@ impl Sim {
                 .units
                 .iter()
                 .copied()
-                .find(|&m| self.units[m].alive() && self.units[m].group_ptr == index),
+                .find(|&m| self.units[m].probe_g(38) && self.units[m].group_ptr == index),
             None => (self.ai.armies[w].list[slot].num_units != 0)
                 .then(|| self.army_get_unit(who, slot, 0))
                 .flatten()
-                .filter(|&f| self.units[f].alive()),
+                .filter(|&f| self.units[f].probe_g(39)),
         }
     }
 
@@ -978,7 +978,7 @@ impl Sim {
             if sorted.binary_search(&u).is_ok() {
                 return true;
             }
-            k = self.units[u].o_down.filter(|&d| self.units[d].alive());
+            k = self.units[u].o_down.filter(|&d| self.units[d].probe_g(40));
             n += 1;
         }
         false
@@ -998,7 +998,7 @@ impl Sim {
         let live = |l: &[usize]| -> Vec<usize> {
             l.iter()
                 .copied()
-                .filter(|&u| self.units[u].alive() && self.units[u].group_ptr == Some(s))
+                .filter(|&u| self.units[u].probe_g(41) && self.units[u].group_ptr == Some(s))
                 .collect()
         };
         let w = who as usize;
@@ -1036,7 +1036,7 @@ impl Sim {
         let a = &self.ai.armies[who as usize].list[slot];
         let s = a.group.pool?;
         let live = |u: usize| {
-            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+            u < self.units.len() && self.units[u].probe_g(42) && self.units[u].group_ptr == Some(s)
         };
         if let Some(h) = self.linked_record_holds_own(who, slot, s) {
             return Some(self.army_group(who, h));
@@ -1104,7 +1104,7 @@ impl Sim {
             return None;
         }
         let live = |u: usize| {
-            u < self.units.len() && self.units[u].alive() && self.units[u].group_ptr == Some(s)
+            u < self.units.len() && self.units[u].probe_g(43) && self.units[u].group_ptr == Some(s)
         };
         let mut own = a.units.iter().copied().filter(|&u| live(u)).peekable();
         own.peek()?;
@@ -1147,7 +1147,7 @@ impl Sim {
             Some(g) => g
                 .list
                 .into_iter()
-                .filter(|&u| self.units[u].alive() && self.units[u].group_ptr == s)
+                .filter(|&u| self.units[u].probe_g(44) && self.units[u].group_ptr == s)
                 .collect(),
             None => own,
         }
@@ -1198,7 +1198,7 @@ impl Sim {
         if let Some((i, _)) = pushed().find(|(_, p)| p.list.contains(&u)) {
             return Some(Seat::Pushed(i));
         }
-        let live = |l: &[usize]| l.iter().any(|&m| self.units[m].alive());
+        let live = |l: &[usize]| l.iter().any(|&m| self.units[m].probe_g(45));
         if let Some((a, _)) = armies().find(|(_, a)| live(&a.units)) {
             return Some(Seat::Army(who, a));
         }
@@ -1418,7 +1418,7 @@ impl Sim {
         self.seat_get_num(seat);
         self.seat_list(seat)
             .iter()
-            .filter(|&&u| self.units[u].alive() && self.is_captain(u))
+            .filter(|&&u| self.units[u].probe_g(46) && self.is_captain(u))
             .count()
     } // twin of Group::get_num_cap
 
@@ -1439,7 +1439,7 @@ impl Sim {
         s: u8,
     ) {
         for &f in chain {
-            if self.units[f].alive() {
+            if self.units[f].probe_g(47) {
                 self.units[f].group_ptr = Some(s);
             }
         }
@@ -1470,7 +1470,7 @@ impl Sim {
         // follower `Group::sort` re-adds on 6013, and the squad comes back
         // at the end of army 2/2's list (item 5046, `docs/RECGAME.md`
         // §24.2.3).
-        let active = self.units[o].alive();
+        let active = self.units[o].probe_g(48);
         if !keep_captain && !self.units[o].captain {
             // The tail call: `add(unit +0x8e, who, 0, const)`.
             if let Some(up) = self.units[o].o_up {
@@ -1513,7 +1513,7 @@ impl Sim {
         st.stamp = frame;
         if active
             && let Some(d) = self.units[o].o_down
-            && self.units[d].alive()
+            && self.units[d].probe_g(49)
         {
             self.seat_add(seat, d, true, konst);
         }
@@ -1532,7 +1532,7 @@ impl Sim {
             return;
         }
         if let Some(d) = self.units[o].o_down
-            && (konst || self.units[d].alive())
+            && (konst || self.units[d].probe_g(50))
         {
             self.seat_kill(seat, d, true, konst);
         }
@@ -1658,7 +1658,7 @@ impl Sim {
             u,
             units.len(),
             |i| units[i].o_up,
-            |i| units[i].o_down.filter(|&d| units[d].alive()),
+            |i| units[i].o_down.filter(|&d| units[d].probe_g(51)),
         );
         for f in walked {
             self.units[f].group_ptr = s;

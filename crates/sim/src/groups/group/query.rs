@@ -61,7 +61,7 @@ impl Sim {
                 // `angles` entries leave with it.
                 for k in (0..self.orders.pushed[i].list.len()).rev() {
                     let u = self.orders.pushed[i].list[k];
-                    if self.units[u].alive() && self.units[u].group_ptr == Some(s) {
+                    if self.units[u].probe_g(53) && self.units[u].group_ptr == Some(s) {
                         continue;
                     }
                     let p = &mut self.orders.pushed[i];
@@ -119,7 +119,7 @@ impl Sim {
         for on_map_only in [true, false] {
             let mut best: Option<(usize, usize, usize)> = None;
             for (i, &u) in g.list.iter().enumerate() {
-                if !self.units[u].alive() || !self.units[u].captain {
+                if !self.units[u].probe_g(54) || !self.units[u].captain {
                     continue;
                 }
                 if on_map_only && !self.units[u].on_map {
@@ -146,12 +146,12 @@ impl Sim {
         !g.list.is_empty()
             && g.list
                 .iter()
-                .any(|&u| self.units[u].alive() && self.units[u].captain && self.units[u].on_map)
+                .any(|&u| self.units[u].probe_g(55) && self.units[u].captain && self.units[u].on_map)
     }
 
     /// `GroupData::num_valid`: members whose object is valid.
     pub fn group_num_valid(&self, g: &Group) -> i32 {
-        g.list.iter().filter(|&&u| self.units[u].alive()).count() as i32
+        g.list.iter().filter(|&&u| self.units[u].probe_g(56)).count() as i32
     } // twin of GroupData::num_valid
 
     /// `Group::normalize@00711540` (§4.3): drop the dead, last to first,
@@ -163,7 +163,7 @@ impl Sim {
     /// `Army::find_target` normalizes the remaining army (ARMY §12).
     pub fn group_normalize(&mut self, g: &mut Group) {
         g.list
-            .retain(|&u| u < self.units.len() && self.units[u].alive());
+            .retain(|&u| u < self.units.len() && self.units[u].probe_g(57));
         self.group_set_speed(g);
     }
 
@@ -191,7 +191,7 @@ impl Sim {
     /// tests `buildings` (`+0x49`) first — so its callers pass no list.
     pub(crate) fn group_find_role(&self, list: &[usize]) -> u32 {
         list.iter()
-            .filter(|&&u| u < self.units.len() && self.units[u].alive())
+            .filter(|&&u| u < self.units.len() && self.units[u].probe_g(58))
             .filter_map(|&u| self.units[u].ty)
             .fold(0, |r, t| r | self.tables.unit_types[t].cols.role)
     }
@@ -368,7 +368,7 @@ impl Sim {
         // Six is the largest option count (`STANCE_COMBAT`).
         let mut counts = [0i32; 6];
         for &u in &g.list {
-            if !self.units[u].alive() || self.unit_stance_type(u) != ty {
+            if !self.units[u].probe_g(59) || self.unit_stance_type(u) != ty {
                 continue;
             }
             let opt = if ty == StanceType::Combat {
@@ -395,7 +395,7 @@ impl Sim {
         let mut form = -1;
         let mut seen = false;
         for &u in &g.list {
-            if !self.units[u].alive() || !self.units[u].on_map {
+            if !self.units[u].probe_g(60) || !self.units[u].on_map {
                 continue;
             }
             let f = i32::from(self.units[u].form);
@@ -582,7 +582,7 @@ impl Sim {
     /// which unlike [`Sim::active`] asks nothing about the map or combat.
     pub(super) fn obj_alive_pos(&self, o: crate::combat::Obj) -> Option<Pos> {
         let alive = match o {
-            crate::combat::Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            crate::combat::Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.probe_g(61)),
             crate::combat::Obj::Building(b) => self.buildings.get(b).is_some_and(|b| b.alive),
         };
         alive.then(|| self.pos_of(o))
@@ -660,7 +660,7 @@ impl Sim {
         let mut g = g.clone();
         self.group_normalize(&mut g);
         g.list.iter().all(|&u| {
-            !(self.units[u].alive() && self.units[u].on_map)
+            !(self.units[u].probe_g(62) && self.units[u].on_map)
                 || self
                     .current_order(u)
                     .is_none_or(|o| matches!(o.index(), index::ATTACK_TO | index::GROUP_ATTACK_TO))
@@ -670,7 +670,7 @@ impl Sim {
     /// Whether a member takes an order at all: active, on the map, and not
     /// a plane. Every action's inner loop opens with this.
     pub(super) fn group_member_orderable(&self, u: usize) -> bool {
-        self.units[u].alive() && self.units[u].on_map && !self.is_plane(u)
+        self.units[u].probe_g(63) && self.units[u].on_map && !self.is_plane(u)
     }
 
     // ------------------------------------------------------------------

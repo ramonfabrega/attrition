@@ -241,12 +241,12 @@ impl ActionFormView for SimActionForm<'_> {
             .list
             .iter()
             .copied()
-            .filter(|&u| self.sim.units[u].alive())
+            .filter(|&u| self.sim.units[u].probe_g(5))
             .collect();
         match live.len() {
             0 => 0,
             1 => match self.sim.group_find_leader(self.g) {
-                Some(l) if self.sim.units[l].alive() => i32::from(self.sim.units[l].form),
+                Some(l) if self.sim.units[l].probe_g(6) => i32::from(self.sim.units[l].form),
                 _ => 0,
             },
             _ => {

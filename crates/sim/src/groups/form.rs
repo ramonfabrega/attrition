@@ -578,7 +578,7 @@ impl Sim {
     /// loops, which slide **every** active on-map member including a
     /// follower.
     pub(crate) fn form_member_active(&self, u: usize) -> bool {
-        self.units[u].alive() && self.units[u].on_map
+        self.units[u].probe_g(7) && self.units[u].on_map
     }
 
     /// `UnitData::is_modern_infantry@00607b40`: `unit_flags & 0x100` and a
@@ -1082,7 +1082,7 @@ impl Sim {
     pub fn group_form_mod_option(&self, g: &Group) -> i32 {
         let (mut sum, mut n) = (0, 0);
         for &u in &g.list {
-            if !(self.units[u].alive() && self.units[u].on_map) || self.is_plane(u) {
+            if !(self.units[u].probe_g(8) && self.units[u].on_map) || self.is_plane(u) {
                 continue;
             }
             let w = i32::from(self.units[u].form_width);

@@ -92,7 +92,7 @@ impl Sim {
         ty: usize,
         pos: QueuePos,
     ) -> Option<usize> {
-        if !self.group_is_on_map(g) || !g.list.iter().any(|&u| self.units[u].alive()) {
+        if !self.group_is_on_map(g) || !g.list.iter().any(|&u| self.units[u].probe_g(10)) {
             return None;
         }
         let tree = self.tables.build_types[ty].tree?;
@@ -173,7 +173,7 @@ impl Sim {
         let mut set = true;
         let mut n = 0;
         for &u in &g.list {
-            if !self.units[u].alive() || self.is_plane(u) {
+            if !self.units[u].probe_g(11) || self.is_plane(u) {
                 continue;
             }
             set = set && !self.units[u].auto_explore;
@@ -212,7 +212,7 @@ impl Sim {
             // receives a stance. (The building arm's gate is `is_build` —
             // 1 for a Build and 0 for a Wall, so a wall never receives one
             // either; the simulation has no buildings group to reach it.)
-            if !self.units[u].alive() || self.is_plane(u) || self.unit_stance_type(u) != ty {
+            if !self.units[u].probe_g(12) || self.is_plane(u) || self.unit_stance_type(u) != ty {
                 continue;
             }
             // `0070d440:117`: `+0xb1 = option`, one byte for **every**
@@ -1079,7 +1079,7 @@ impl Sim {
             .list
             .iter()
             .copied()
-            .filter(|&u| self.units[u].alive())
+            .filter(|&u| self.units[u].probe_g(13))
             .collect();
         let (mut a, mut b) = (Vec::new(), Vec::new());
         for &u in &live {
@@ -1248,7 +1248,7 @@ impl Sim {
             list: Vec::new(),
         };
         for &u in &g.list {
-            if self.units[u].alive() && self.units[u].on_map && self.is_siege_unit(u) {
+            if self.units[u].probe_g(14) && self.units[u].on_map && self.is_siege_unit(u) {
                 self.group_add(&mut sub, u);
             }
         }
@@ -1272,7 +1272,7 @@ impl Sim {
             && let Some(&u) = g
                 .list
                 .iter()
-                .find(|&&u| self.units[u].alive() && self.units[u].on_map && self.is_supply_unit(u))
+                .find(|&&u| self.units[u].probe_g(15) && self.units[u].on_map && self.is_supply_unit(u))
         {
             self.group_add(&mut sub, u);
         }
@@ -1280,7 +1280,7 @@ impl Sim {
             && let Some(&u) = g
                 .list
                 .iter()
-                .find(|&&u| self.units[u].alive() && self.units[u].on_map && self.is_hero_unit(u))
+                .find(|&&u| self.units[u].probe_g(16) && self.units[u].on_map && self.is_hero_unit(u))
         {
             self.group_add(&mut sub, u);
         }
@@ -1348,7 +1348,7 @@ impl Sim {
         // §128: 1/141's `off` (23, 0) at index 62).
         if let Some(mine) = mine {
             for (k, &m) in g.list.iter().enumerate() {
-                if !(self.units[m].alive() && self.units[m].on_map) {
+                if !(self.units[m].probe_g(17) && self.units[m].on_map) {
                     continue;
                 }
                 let Some(j) = walked.list.iter().position(|&x| x == m) else {
@@ -1427,7 +1427,7 @@ impl Sim {
         if g.list.is_empty() {
             return;
         }
-        if !(self.units[target].alive() && self.units[target].on_map) {
+        if !(self.units[target].probe_g(18) && self.units[target].on_map) {
             return;
         }
         if let Some(st) = self.gstate_mut(g) {
@@ -1446,7 +1446,7 @@ impl Sim {
             list: Vec::new(),
         };
         for &m in &g.list {
-            if !(self.units[m].alive() && self.units[m].on_map) || self.is_plane(m) {
+            if !(self.units[m].probe_g(19) && self.units[m].on_map) || self.is_plane(m) {
                 continue;
             }
             let flag = |f: u32| {
@@ -1477,7 +1477,7 @@ impl Sim {
         if !local
             .list
             .iter()
-            .any(|&m| self.units[m].alive() && self.units[m].captain)
+            .any(|&m| self.units[m].probe_g(20) && self.units[m].captain)
         {
             return;
         }
@@ -1695,7 +1695,7 @@ impl Sim {
         if self.is_plane(leader)
             || g.list
                 .iter()
-                .any(|&m| self.units[m].alive() && self.is_plane(m))
+                .any(|&m| self.units[m].probe_g(21) && self.is_plane(m))
         {
             self.group_action_air_patrol(g, to, queue);
             return;
@@ -1744,8 +1744,8 @@ impl Sim {
     pub fn group_action_air_patrol(&mut self, g: &Group, to: Pos, _queue: QueuePos) {
         let to = self.restrict_pos(to);
         for &m in &g.list {
-            if !self.units[m].alive() || !self.is_plane(m) {
-                crate::seam!("air_patrol_non_plane", self.units[m].alive());
+            if !self.units[m].probe_g(22) || !self.is_plane(m) {
+                crate::seam!("air_patrol_non_plane", self.units[m].probe_g(23));
                 continue;
             }
             let busy = self.is_busy(m);
@@ -1797,7 +1797,7 @@ impl Sim {
         }
         for &u in units {
             let un = &self.units[u];
-            if !un.alive() || un.on_map || !self.is_plane(u) {
+            if !un.probe_g(24) || un.on_map || !self.is_plane(u) {
                 continue;
             }
             let Some(host) = un.inside else {
@@ -1831,7 +1831,7 @@ impl Sim {
     pub fn group_action_air_attack_ground(&mut self, g: &Group, at: Pos, queue: QueuePos) {
         let at = self.restrict_pos(at);
         for &m in &g.list {
-            if !self.units[m].alive() || !self.is_plane(m) {
+            if !self.units[m].probe_g(25) || !self.is_plane(m) {
                 continue;
             }
             if self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE) {
@@ -1887,7 +1887,7 @@ impl Sim {
     /// scenario's filter of units that ignore orders.
     pub fn group_action_return(&mut self, g: &Group) {
         for &m in &g.list {
-            if !self.units[m].alive() || !self.is_plane(m) {
+            if !self.units[m].probe_g(26) || !self.is_plane(m) {
                 continue;
             }
             if self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE) {
@@ -1935,7 +1935,7 @@ impl Sim {
                 // `0070d830:194` gates every summed member on
                 // `is_valid_unit() && is_on_map()`, so a garrisoned or
                 // carried member does not drag the anchor towards itself.
-                if !self.units[u].alive() || !self.units[u].on_map {
+                if !self.units[u].probe_g(27) || !self.units[u].on_map {
                     continue;
                 }
                 let q = self.units[u].pos;
@@ -1985,7 +1985,7 @@ impl Sim {
     /// gates, a plane's none (item 3968).
     pub fn group_action_flight(&mut self, g: &Group, target: Obj, kind: Flight) {
         let live = match target {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.probe_g(28)),
             Obj::Building(b) => self.buildings.get(b).is_some_and(|b| b.alive),
         };
         if !live {
@@ -2017,7 +2017,7 @@ impl Sim {
             let mut air = Group::stack(g.who);
             let mut rest = Group::stack(g.who);
             for &u in &g.list {
-                if !self.units[u].alive() {
+                if !self.units[u].probe_g(29) {
                     continue;
                 }
                 if self.is_plane(u) {
@@ -2043,7 +2043,7 @@ impl Sim {
         }
         let point = self.pos_of(target);
         for &u in &g.list {
-            if !self.units[u].alive() {
+            if !self.units[u].probe_g(30) {
                 continue;
             }
             // `MOVE_TO`'s gate (`6fb5f0`..`6fb67b`): `ObjectData::can_carry`
@@ -2119,7 +2119,7 @@ impl Sim {
         // A city at zero health is still on the map. This order can
         // enter the capture arm and send the group to its centre.
         let live = match target {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.probe_g(31)),
             Obj::Building(_) => self.struck(target),
         };
         if !live {
