@@ -1116,9 +1116,14 @@ pub mod cadence {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lobby {
     pub team_style: i32,
-    /// `MAP_STYLE`: the index into `map_styles` — `world+0x30`, the map
-    /// type `compute_site_stats` tests for `0xc` and `0x11`.
+    /// `MAP_STYLE`: the index into `map_styles` — `GameInfo.map_style`,
+    /// the lobby's own, which `compute_site_stats` and `found_cities` test
+    /// for `0x14`. A random style keeps its 0..=5 here.
     pub map_style: i32,
+    /// `world+0x30` where it is not `map_style`: the map a random style
+    /// made (`Map::set_map`, [`crate::mapgen::set_map`]). Read through
+    /// [`Lobby::map_made`].
+    pub map_made: Option<i32>,
     /// The style's name, as `get_mapstyle()` returns it and the scripts
     /// compare it: rules.xml's `mapstyles` category in file order (0
     /// "Random" … 14 "Great Lakes" … 22 "British Isles").
@@ -1204,11 +1209,20 @@ pub struct Lobby {
     pub seed: Option<i32>,
 }
 
+impl Lobby {
+    /// **`world+0x30`**, the map made: the type `compute_site_stats` tests
+    /// for `0xc` and `0x11`. The lobby's style unless that was random.
+    pub fn map_made(&self) -> i32 {
+        self.map_made.unwrap_or(self.map_style)
+    }
+}
+
 impl Default for Lobby {
     fn default() -> Lobby {
         Lobby {
             team_style: 1,
             map_style: 14,
+            map_made: None,
             map_style_name: "Great Lakes".to_string(),
             difficulty: 0,
             starting_town: 2,

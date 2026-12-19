@@ -62,6 +62,17 @@ pub struct Page {
     draft: Option<String>,
     /// The last refusal, or the start's notes, shown under the rows.
     pub note: Option<String>,
+    /// The first row drawn, once the wheel or a press has said it
+    /// ([`Page::scroll`], [`Page::hold`]); `None` keeps the cursor's row
+    /// in the middle, and a key that moves the cursor lets go of it.
+    top: Option<usize>,
+}
+
+/// The rows a window `height` pixels high has room for: its text lines at
+/// the page's scale less the seven the title, the count, the keys and a
+/// note take. The harness lobby's 52 rows fit a 1080-line window whole.
+pub fn room(height: i32) -> usize {
+    (height.max(0) as usize / 18).saturating_sub(7)
 }
 
 impl Page {
@@ -136,6 +147,7 @@ impl Page {
             row: 0,
             draft: None,
             note: None,
+            top: None,
         }
     }
 
@@ -173,14 +185,16 @@ impl Page {
                     (self.row + 1) % n
                 };
                 self.draft = None;
+                self.top = None;
                 return Outcome::Nothing;
             }
+            // Enter plays, from any row (the page's last line says so);
+            // on the two rows that are an act, it is the act.
             Key::Enter => {
                 return match row {
                     Row::AddSeat => self.event(Event::AddSeat),
                     Row::RemoveSeat => self.event(Event::RemoveSeat),
-                    Row::Start => Outcome::Start,
-                    _ => Outcome::Nothing,
+                    _ => Outcome::Start,
                 };
             }
             _ => {}
@@ -199,7 +213,7 @@ impl Page {
         let e = match row {
             Row::Setting(i) if arrow => Event::Set {
                 setting: i,
-                value: step(self.roster.entries(i), usize::from(c.settings[i])) as u8,
+                value: step(self.roster.entries(i), usize::from(c.entry(i))) as u8,
             },
             Row::Flag(b) if arrow => Event::Flag {
                 bit: b,
@@ -337,7 +351,7 @@ impl Page {
                     .map(|c| c.title.trim_end_matches(':').to_string())
                     .filter(|t| !t.is_empty())
                     .unwrap_or_else(|| SETTINGS[i].replace('_', " "));
-                format!("{title}: {}", entry(id, usize::from(c.settings[i])))
+                format!("{title}: {}", entry(id, usize::from(c.entry(i))))
             }
             Row::Seed => format!("Seed: {}", self.draft_or(row, c.seed.to_string())),
             Row::Flag(b) => format!(
@@ -384,20 +398,60 @@ impl Page {
         }
     }
 
-    /// The page's lines: a title, at most `room` rows around the cursor,
+    /// **The rows drawn in `room` lines**: the first row of the scrolled
+    /// window and its length. Start, the last row, is not scrolled: it
+    /// stands in the room's last line whatever the window shows, so the
+    /// page a window opens on draws it (item 5389, `docs/CLIENT_INPUT.md`
+    /// §78.6). The window follows the cursor unless the wheel or a press
+    /// holds it.
+    fn window(&self, room: usize) -> (usize, usize) {
+        let scrolled = self.rows().len() - 1;
+        let span = room.max(1).min(scrolled + 1) - 1;
+        let centred = self
+            .row
+            .min(scrolled.saturating_sub(1))
+            .saturating_sub(span / 2);
+        (self.top.unwrap_or(centred).min(scrolled - span), span)
+    }
+
+    /// The wheel: the window `by` rows down the list (up when negative),
+    /// held there; the cursor and the settings stay.
+    pub fn scroll(&mut self, room: usize, by: i32) {
+        let (first, span) = self.window(room);
+        let last = (self.rows().len() - 1 - span) as i32;
+        self.top = Some((first as i32 + by).clamp(0, last) as usize);
+    }
+
+    /// The window held where it stands: a press moves the cursor to the
+    /// row under it, and the rows do not move under the pointer.
+    pub fn hold(&mut self, room: usize) {
+        self.top = Some(self.window(room).0);
+    }
+
+    /// The page's lines: a title, the count of rows above and below the
+    /// window when any is, at most `room` rows (the window's and Start),
     /// the keys, and the note.
     pub fn lines(&self, room: usize) -> Vec<String> {
         let rows = self.rows();
-        let room = room.max(1).min(rows.len());
-        let first = self.row.saturating_sub(room / 2).min(rows.len() - room);
-        let mut out = vec!["ATTRITION - THE LOBBY".to_string(), String::new()];
-        for (i, r) in rows.iter().enumerate().skip(first).take(room) {
+        let (first, span) = self.window(room);
+        let below = rows.len() - 1 - first - span;
+        let more = if first + below == 0 {
+            String::new()
+        } else {
+            format!("  {first} ROWS ABOVE AND {below} BELOW: WHEEL OR UP/DOWN")
+        };
+        let mut out = vec!["ATTRITION - THE LOBBY".to_string(), more];
+        let shown = (first..first + span).chain([rows.len() - 1]);
+        for i in shown {
             let mark = if i == self.row { "> " } else { "  " };
-            out.push(format!("{mark}{}", self.text(*r)));
+            out.push(format!("{mark}{}", self.text(rows[i])));
         }
         out.push(String::new());
-        out.push("UP/DOWN OR CLICK: A ROW. LEFT/RIGHT OR CLICK: VALUE. TYPE: SEED/NAME.".into());
-        out.push("ENTER OR CLICK START TO PLAY.".into());
+        out.push(
+            "UP/DOWN OR CLICK: A ROW. WHEEL: SCROLL. LEFT/RIGHT OR CLICK: VALUE. TYPE: SEED/NAME."
+                .into(),
+        );
+        out.push("ENTER OR CLICK START TO PLAY. ENTER ON ADD OR REMOVE A SEAT DOES THAT.".into());
         if let Some(n) = &self.note {
             out.push(n.clone());
         }
@@ -407,11 +461,13 @@ impl Page {
     /// Map a visible line index in [`Self::lines`] (0-based, where rows begin
     /// at line 2) back to the index into [`Self::rows`].
     pub fn row_at_line(&self, room: usize, line_idx: usize) -> Option<usize> {
-        let rows = self.rows();
-        let room = room.max(1).min(rows.len());
-        let first = self.row.saturating_sub(room / 2).min(rows.len() - room);
+        let (first, span) = self.window(room);
         let offset = line_idx.checked_sub(2)?;
-        (offset < room).then_some(first + offset)
+        match offset.cmp(&span) {
+            std::cmp::Ordering::Less => Some(first + offset),
+            std::cmp::Ordering::Equal => Some(self.rows().len() - 1),
+            std::cmp::Ordering::Greater => None,
+        }
     }
 
     /// Click row `idx`: moves the cursor there and activates/cycles it
@@ -439,8 +495,34 @@ impl Page {
         let (row, mut keys) = match e {
             Event::Set { setting, value } => {
                 let n = self.roster.entries(*setting);
-                let d = (usize::from(*value) + n - usize::from(c.settings[*setting])) % n.max(1);
-                (Row::Setting(*setting), vec![Key::Right; d])
+                let (from, to) = (usize::from(c.entry(*setting)), usize::from(*value));
+                // The two age rows are tied (`Choices::apply`), and every
+                // press on the way is an event of its own: the keys take
+                // the way on which the presses leave what the one event
+                // leaves. Straight there, never round the list's end; but a
+                // Random start is reached from the first entry backwards and
+                // left for an age forwards, so that neither passes All
+                // Technologies, which sets the end age.
+                let random = usize::from(rondata::lobby::RANDOM_AGE);
+                let straight = |from: usize, to: usize| {
+                    if to >= from {
+                        vec![Key::Right; to - from]
+                    } else {
+                        vec![Key::Left; from - to]
+                    }
+                };
+                let keys = match *setting {
+                    rondata::lobby::ENDING_TECHNOLOGY => straight(from, to),
+                    rondata::lobby::STARTING_TECHNOLOGY if to == random && from != random => {
+                        vec![Key::Left; from + 1]
+                    }
+                    rondata::lobby::STARTING_TECHNOLOGY if from == random && to + 1 < random => {
+                        vec![Key::Right; to + 1]
+                    }
+                    rondata::lobby::STARTING_TECHNOLOGY => straight(from, to),
+                    _ => vec![Key::Right; (to + n - from) % n.max(1)],
+                };
+                (Row::Setting(*setting), keys)
             }
             Event::Seed(v) => {
                 let now = c.seed.to_string();
@@ -549,6 +631,63 @@ mod tests {
         let before = page.choices.clone();
         assert!(page.press(&Event::Team { seat: 1, team: 9 }).is_err());
         assert_eq!(page.choices, before);
+    }
+
+    /// **The age rows' keys make what the one event makes** (item 5388,
+    /// arm a; `docs/LOBBY.md` §2.1): from every state the two tied rows
+    /// reach, each entry of each row pressed through `press`, which refuses
+    /// when the keys' presses leave another lobby than `Choices::apply` of
+    /// the event alone. Early Info Age is refused and leaves the page.
+    #[test]
+    fn the_age_rows_keys_make_what_the_event_makes() {
+        use rondata::lobby::{EARLY_INFO_AGE, ENDING_TECHNOLOGY, STARTING_TECHNOLOGY};
+        let Some(root) = install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let roster = Roster::read(&root).unwrap();
+        let ages = |c: &Choices| {
+            (
+                c.settings[STARTING_TECHNOLOGY],
+                c.settings[ENDING_TECHNOLOGY],
+            )
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        let mut open = vec![Page::new(roster.clone()).unwrap().choices];
+        let mut pressed = 0;
+        while let Some(c) = open.pop() {
+            if !seen.insert(ages(&c)) {
+                continue;
+            }
+            let sets = (0..roster.entries(STARTING_TECHNOLOGY) as u8)
+                .map(|v| (STARTING_TECHNOLOGY, v))
+                .chain((0..EARLY_INFO_AGE).map(|v| (ENDING_TECHNOLOGY, v)));
+            for (setting, value) in sets {
+                let mut page = Page::on(c.clone(), roster.clone());
+                page.press(&Event::Set { setting, value })
+                    .unwrap_or_else(|e| panic!("{:?} then {setting}={value}: {e}", ages(&c)));
+                pressed += 1;
+                open.push(page.choices);
+            }
+            let mut page = Page::on(c.clone(), roster.clone());
+            assert!(
+                page.press(&Event::Set {
+                    setting: ENDING_TECHNOLOGY,
+                    value: EARLY_INFO_AGE,
+                })
+                .is_err()
+            );
+            assert_eq!(page.choices, c);
+        }
+        assert_eq!(seen.len(), 43, "{seen:?}");
+        assert_eq!(pressed, 43 * 17);
+        // The survey's s038, as `--set` presses it: the end age's third
+        // entry, then the start age's fourth.
+        let mut page = Page::new(roster).unwrap();
+        for (setting, value) in [(ENDING_TECHNOLOGY, 2), (STARTING_TECHNOLOGY, 3)] {
+            page.press(&Event::Set { setting, value }).unwrap();
+        }
+        assert_eq!(ages(&page.choices), (3, 3));
     }
 
     /// **P18, the page's rows answer the mouse** (`docs/PLAY.md`): a

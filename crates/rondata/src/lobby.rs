@@ -99,6 +99,21 @@ pub const CATEGORY: [Option<&str>; 30] = [
 /// one — and offers no event for it.
 pub const PLAYERS: usize = 3;
 
+/// `STARTING_TECHNOLOGY`'s and `ENDING_TECHNOLOGY`'s places in [`SETTINGS`]:
+/// the two rows the page ties (`Choices::apply`, `docs/LOBBY.md` §2.1).
+pub const STARTING_TECHNOLOGY: usize = 16;
+pub const ENDING_TECHNOLOGY: usize = 18;
+
+/// `startingtechs`' ninth and tenth entries, which the original's page
+/// names by number: All Technologies and Random Age.
+pub const ALL_TECHNOLOGIES: u8 = 8;
+pub const RANDOM_AGE: u8 = 9;
+
+/// `endingtechs`' eighth entry, Early Info Age: `SetupWin::setup_game`
+/// stores it as the Information age with `flags` bit 31, which this page
+/// does not hold yet, so the entry is refused (`docs/LOBBY.md` §6).
+pub const EARLY_INFO_AGE: u8 = 7;
+
 /// The settings the page prints at the value every lobby on disk holds
 /// and offers no event for: `SCENARIO_TYPE`, `SCRIPT_TYPE` and `MODS` —
 /// scenarios and mods are cut from v1 (`CLAUDE.md`).
@@ -373,10 +388,14 @@ fn display(name: &str) -> String {
 }
 
 impl Choices {
-    /// No seat and every byte 0: the page's events build a lobby from here.
+    /// No seat and every row on its first entry: the page's events build a
+    /// lobby from here. Every byte is 0 but `ENDING_TECHNOLOGY`'s, whose
+    /// first entry the block prints as 1 ([`entry`](Self::entry)).
     pub fn blank() -> Choices {
+        let mut settings = [0; 30];
+        settings[ENDING_TECHNOLOGY] = 1;
         Choices {
-            settings: [0; 30],
+            settings,
             seed: 0,
             flags: 0,
             seats: Vec::new(),
@@ -394,6 +413,18 @@ impl Choices {
             c.apply(&e, roster)?;
         }
         Ok(c)
+    }
+
+    /// **The entry a setting's row stands on.** A row's byte is its entry's
+    /// index on every row but `ENDING_TECHNOLOGY`'s, whose byte is the index
+    /// plus one (`SetupWin::setup_game@005b3860`): `endingtechs` opens on
+    /// the Classical age, and the block's 1 is Classical.
+    pub fn entry(&self, setting: usize) -> u8 {
+        if setting == ENDING_TECHNOLOGY {
+            self.settings[setting].saturating_sub(1)
+        } else {
+            self.settings[setting]
+        }
     }
 
     /// One event. A value the page cannot hold is refused, and the
@@ -419,7 +450,44 @@ impl Choices {
                         SETTINGS[*setting]
                     ));
                 }
-                self.settings[*setting] = *value;
+                // **The two age rows** (`docs/LOBBY.md` §2.1). The end age's
+                // byte is its entry's index plus one
+                // (`SetupWin::setup_game@005b3860`), and the original's page
+                // never holds an end age under the start age
+                // (`SetupWin::process_combo_change@005b94a0`): a start past
+                // the end takes the end up to it, All Technologies sets the
+                // Information age, and an end under the start takes the
+                // start down to it. A Random start moves nothing and is
+                // moved by nothing.
+                match *setting {
+                    ENDING_TECHNOLOGY => {
+                        if *value == EARLY_INFO_AGE {
+                            return Err(
+                                "ENDING_TECHNOLOGY's Early Info Age is flags bit 31, which the page does not hold"
+                                    .into(),
+                            );
+                        }
+                        let end = *value + 1;
+                        let start = self.settings[STARTING_TECHNOLOGY];
+                        self.settings[ENDING_TECHNOLOGY] = end;
+                        if start > end
+                            && start != RANDOM_AGE
+                            && (start, end) != (ALL_TECHNOLOGIES, 7)
+                        {
+                            self.settings[STARTING_TECHNOLOGY] = end;
+                        }
+                    }
+                    STARTING_TECHNOLOGY => {
+                        let start = *value;
+                        self.settings[STARTING_TECHNOLOGY] = start;
+                        if start == ALL_TECHNOLOGIES {
+                            self.settings[ENDING_TECHNOLOGY] = 7;
+                        } else if start != RANDOM_AGE && start > self.settings[ENDING_TECHNOLOGY] {
+                            self.settings[ENDING_TECHNOLOGY] = start;
+                        }
+                    }
+                    _ => self.settings[*setting] = *value,
+                }
             }
             Event::Seed(s) => self.seed = *s,
             Event::Flag { bit, on } => {
@@ -623,7 +691,7 @@ fn printable(name: &str) -> bool {
 /// `Player 1`.
 pub fn harness_events() -> Vec<Event> {
     let values: [u8; 30] = [
-        1, 14, 2, 0, 0, 2, 1, 0, 2, 1, 1, 3, 1, 5, 0, 0, 0, 1, 7, 1, 0, 5, 4, 8, 1, 3, 2, 0, 0, 0,
+        1, 14, 2, 0, 0, 2, 1, 0, 2, 1, 1, 3, 1, 5, 0, 0, 0, 1, 6, 1, 0, 5, 4, 8, 1, 3, 2, 0, 0, 0,
     ];
     let mut e: Vec<Event> = (0..30)
         .filter(|&i| i != PLAYERS && !NOT_OFFERED.contains(&i))
@@ -742,9 +810,20 @@ pub fn events_for(lobby: &Lobby, roster: &Roster) -> Vec<Event> {
         if i == PLAYERS || NOT_OFFERED.contains(&i) {
             continue;
         }
-        if let Some(value) = lobby.get(k).and_then(|v| v.trim().parse().ok()) {
-            e.push(Event::Set { setting: i, value });
-        }
+        let Some(value) = lobby.get(k).and_then(|v| v.trim().parse::<u8>().ok()) else {
+            continue;
+        };
+        // The end age's entry is its byte less one (`Choices::entry`); a
+        // block that prints 0 names no entry and parts.
+        let value = if i == ENDING_TECHNOLOGY {
+            match value.checked_sub(1) {
+                Some(v) => v,
+                None => continue,
+            }
+        } else {
+            value
+        };
+        e.push(Event::Set { setting: i, value });
     }
     if let Some(s) = lobby.get("(int)seed").and_then(|v| v.trim().parse().ok()) {
         e.push(Event::Seed(s));
@@ -803,6 +882,7 @@ pub fn events_for(lobby: &Lobby, roster: &Roster) -> Vec<Event> {
 }
 
 pub mod rule;
+pub mod standard;
 
 /// The kids of `GAME` that mark a start dump (`tools/start_lobbies.py`):
 /// `GameLog::begin_game`'s records ahead of the first frame.
@@ -1611,6 +1691,104 @@ mod tests {
         }
         assert!(c.apply(&Event::AddSeat, &roster).is_err());
         assert_eq!(c.lobby().get("PLAYERS"), Some("7"));
+    }
+
+    /// **The two age rows are tied as the original's page ties them**
+    /// (`docs/LOBBY.md` §2.1; item 5388, arm a). The survey's lobby s038
+    /// presses the end age's third entry and then the start age's fourth,
+    /// Gunpowder twice: the block reads `ENDING_TECHNOLOGY 3`, the entry's
+    /// index plus one, never 2, on which `TypeData::get_preq`'s span is 0.
+    /// Then every state the two rows' events reach from the harness lobby,
+    /// each asserted to be one the original's page can hold: the end age 1
+    /// to 7 and not under the start age, All Technologies with 7, or a
+    /// Random start.
+    #[test]
+    fn the_age_rows_are_tied() {
+        let Some(roster) = roster() else { return };
+        let set = |c: &mut Choices, setting: usize, value: u8| {
+            c.apply(&Event::Set { setting, value }, &roster)
+        };
+        let ages = |c: &Choices| {
+            (
+                c.settings[STARTING_TECHNOLOGY],
+                c.settings[ENDING_TECHNOLOGY],
+            )
+        };
+        let mut c = Choices::harness(&roster).unwrap();
+        assert_eq!(
+            ages(&c),
+            (0, 7),
+            "the harness lobby, Ancient to Information"
+        );
+        set(&mut c, ENDING_TECHNOLOGY, 2).unwrap();
+        set(&mut c, STARTING_TECHNOLOGY, 3).unwrap();
+        assert_eq!(ages(&c), (3, 3), "s038: Gunpowder to Gunpowder");
+        let block = c.lobby();
+        assert_eq!(block.get("STARTING_TECHNOLOGY"), Some("3"));
+        assert_eq!(block.get("ENDING_TECHNOLOGY"), Some("3"));
+        // The end combo's arm: an end age under the start pulls the start
+        // down. The start combo's arm: a start past the end pushes it up.
+        set(&mut c, ENDING_TECHNOLOGY, 1).unwrap();
+        assert_eq!(ages(&c), (2, 2));
+        set(&mut c, STARTING_TECHNOLOGY, 5).unwrap();
+        assert_eq!(ages(&c), (5, 5));
+        set(&mut c, ENDING_TECHNOLOGY, 6).unwrap();
+        assert_eq!(ages(&c), (5, 7));
+        // All Technologies sets the Information age; an end age under it
+        // then takes the start with it.
+        set(&mut c, STARTING_TECHNOLOGY, 8).unwrap();
+        assert_eq!(ages(&c), (8, 7));
+        set(&mut c, ENDING_TECHNOLOGY, 3).unwrap();
+        assert_eq!(ages(&c), (4, 4));
+        // A Random start moves nothing and is moved by nothing.
+        set(&mut c, STARTING_TECHNOLOGY, 9).unwrap();
+        assert_eq!(ages(&c), (9, 4));
+        set(&mut c, ENDING_TECHNOLOGY, 0).unwrap();
+        assert_eq!(ages(&c), (9, 1));
+        // Early Info Age is refused and leaves the page.
+        let before = c.clone();
+        assert!(set(&mut c, ENDING_TECHNOLOGY, EARLY_INFO_AGE).is_err());
+        assert_eq!(c, before);
+        // Every state the two rows reach.
+        let mut seen = std::collections::BTreeSet::new();
+        let mut open = vec![Choices::harness(&roster).unwrap(), Choices::blank()];
+        while let Some(c) = open.pop() {
+            if !seen.insert(ages(&c)) {
+                continue;
+            }
+            let (s, e) = ages(&c);
+            assert!((1..=7).contains(&e), "the end age {e}");
+            assert!(
+                s <= e || (s, e) == (ALL_TECHNOLOGIES, 7) || s == RANDOM_AGE,
+                "the page holds start {s} over end {e}"
+            );
+            assert_eq!(c.entry(ENDING_TECHNOLOGY), e - 1);
+            for v in 0..roster.entries(STARTING_TECHNOLOGY) as u8 {
+                let mut n = c.clone();
+                set(&mut n, STARTING_TECHNOLOGY, v).unwrap();
+                open.push(n);
+            }
+            for v in 0..EARLY_INFO_AGE {
+                let mut n = c.clone();
+                set(&mut n, ENDING_TECHNOLOGY, v).unwrap();
+                open.push(n);
+            }
+        }
+        // 35 pairs with the start at or under the end, All Technologies
+        // with the Information age, and a Random start with each of seven.
+        assert_eq!(seen.len(), 35 + 1 + 7, "{seen:?}");
+        // A block's end age reads back as the entry that made it.
+        for &(s, e) in &seen {
+            let mut c = Choices::blank();
+            set(&mut c, STARTING_TECHNOLOGY, s).unwrap();
+            set(&mut c, ENDING_TECHNOLOGY, e - 1).unwrap();
+            assert_eq!(ages(&c), (s, e));
+            let mut again = Choices::blank();
+            for ev in events_for(&c.lobby(), &roster) {
+                again.apply(&ev, &roster).unwrap();
+            }
+            assert_eq!(ages(&again), (s, e), "the events for {s}, {e}");
+        }
     }
 
     /// The roster reads the lists the page shows: the thirty settings'

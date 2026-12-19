@@ -7996,10 +7996,9 @@ and writes the section in the stub's place.
 *2026-12-19, the night row `night-drive`. An instrument, ours: the original has no such flag and nothing here is
 read from it. No score line moves; `Play:` and `Client fidelity:` hold rows a drive can now put under an eye.*
 
-The night row of 2026-12-18 looked at the client for a person and gave no order: the binary's still is an idle
-game's, the tests' driver (`driven::Driver`, item 5292) draws nothing, and a real window wants a hand and a
-display. `client --drive FILE` is that hand: FILE's lines are the events a window delivers, steps of its clock and
-stills' names, run with no window, no grant and no display.
+The binary's still is an idle game's, the tests' driver (`driven::Driver`, item 5292) draws nothing, and a real
+window wants a hand and a display. `client --drive FILE` is that hand: FILE's lines are the events a window
+delivers, steps of its clock and stills' names, run with no window, no grant and no display.
 
 ### 78.1 The grammar
 
@@ -8026,11 +8025,11 @@ refuses the file with its number (`drive::parse`, `drive::line`).
 `client --drive FILE [--drive-out DIR]` opens as a window does: with `--lobby` on the page, without it on the
 pair's game at `--frame`. `--size` is the window's size. The stills go under `--drive-out`, else beside FILE.
 `--drive` refuses `--still`, `--headless`, `--silhouette` and `--page-still`. The run prints each line as
-`DRIVE <number> <text>` before what it caused, so the client's own `ORDER`, `LOBBY`, `SAVED` and `LOADED` lines
-follow the line that made them; each still prints `STILL <path>: <state>`, the state being the page or the frame,
-the window's size and clock, the pointer's pixel and its cursor's number (`cursor::chosen`, P22: the number,
-since no pointer is drawn into a still), the camera and the selection. A drive stops where the window would
-close. A drive that saves should name `--saves`, or the menu's SAVE GAME writes among the person's own.
+`DRIVE <number> <text>` before what it caused, so the client's `ORDER`, `LOBBY` and `SAVED` lines follow the
+line that made them; each still prints `STILL <path>: <state>`: the page or the frame, the window's size and
+clock, the pointer's pixel and its cursor's number (P22: no pointer is drawn into a still), the camera and
+the selection. A drive stops where the window would close. A drive that saves should name `--saves`, or the
+menu's SAVE GAME writes among the person's own.
 
 ### 78.2 Where a line enters, and what a still is
 
@@ -8041,9 +8040,9 @@ pointer's position, the button and its state, the wheel's delta, the focus, the 
 the same function. Three things stay in `window_event` because they need the event loop: the close, the
 pointer's image (`show_pointer`; its number is `App::pointer_number`), and the present's surface.
 
-So a drive enters above what the tests' driver calls. `Driver` calls `on_key`, `on_mouse`, `on_moved` and
-`tick`, and sets the modifiers and the bare key on the fields; the arms for the modifiers, the wheel, the
-resize, the focus and the pointer's entering had no caller but winit. A drive walks them.
+So a drive enters above the tests' driver, which calls `on_key`, `on_mouse`, `on_moved` and `tick` and sets
+the modifiers and the bare key on the fields: the arms for the modifiers, the wheel, the resize, the focus
+and the pointer's entering had no caller but winit. A drive walks them.
 
 **One frame.** `App::compose` is the frame the window shows: the page's lines while the page is up, else the
 game under its HUD and its live overlay (the marquee, the order's mark, the tooltip, the menu, the end's banner,
@@ -8064,12 +8063,13 @@ on a window's. Nothing is delivered that the file does not say: a drive that wan
 - **`a_line_is_the_window_s_events`**: each line of §78.1 is the `Delivered`s it names; ten malformed lines are
   refused; a bad line refuses the file by its number; a line keeps its number past blanks and comments.
 - **`a_drive_of_three_events_is_held_to_its_stills`**: `key Up`, `key Enter`, `click left 960 437` on the
-  harness lobby's page, a still after each. The page's still (the list's last rows, the cursor on Start) is
-  pinned by FNV-1a of its file, `0xc3d4d3646a8473f4`; each still is a whole 1920 × 1080 picture (6,220,854
-  bytes); each event changed the picture; a second run of the same text writes the same bytes, still for still.
-  **Seen red**: with `key Down` for `key Up` the page's still read `0x93b4fc7adcf48c18` against the pin. The
-  pin moves when the page's text or the overlay's font does, and on nothing the renderer's rows count: the two
-  game stills are held to each other and to the second run, never to a number.
+  harness lobby's page, a still after each. The page's still (the list, the cursor on Start) is pinned by
+  FNV-1a of its file, `0xeadd1b2cdcc8b228` (`0xc3d4d3646a8473f4` until §78.6's mend of the page reworded
+  it); each still is a whole 1920 × 1080 picture (6,220,854 bytes); each event changed the picture; a second
+  run of the same text writes the same bytes, still for still. **Seen red**: with `key Down` for `key Up` the
+  page's still read `0x93b4fc7adcf48c18` against the first pin. The pin moves when the page's text or the
+  overlay's font does, and on nothing the renderer's rows count: the two game stills are held to each other
+  and to the second run, never to a number.
 - **`a_drive_mints_the_tests_driver_s_orders`**: one walk, twice. The tests' driver by its own methods (Up,
   Enter, a second of ticks, a press on the Scout, a right press on the ground, a press on the city, a press on
   the first cell of its bar that trains) and the same events as a drive's text through `drive::run`. Both mint
@@ -8081,29 +8081,107 @@ on a window's. Nothing is delivered that the file does not say: a drive that wan
 
 ### 78.4 The first drive, and the pass's
 
-`tools/drives/first.drive` walks what the night row could not: the page to Start by the mouse, a selection, a
-move order, a Farm placed, a box, the menu, a save, the diplomacy screen, the wheel, an arrow, a pause, the
-edge, a load, another size; 26 stills. `zsh tools/pass_look.sh <pass dir> --drive FILE` runs a drive beside the
+`tools/drives/first.drive` walks what the night row could not: the page at two sizes and scrolled, Start by the
+mouse, a selection, a move order, a Farm placed, a box, the menu, a save, the diplomacy screen, the wheel, an
+arrow, a pause, the edge, a load, another size; 26 stills. `zsh tools/pass_look.sh <pass dir> --drive FILE` runs a drive beside the
 pass's eight stills: `look/drive/<name>.bmp`, `look/png/drive-<name>.png`, the client's lines in
-`look/drive.txt`. What the first drive's stills showed a person is the item's report and its journal
-(`docs/journal/2026-12-19-item-5389.md`), not this section: this document says what an event becomes.
+`look/drive.txt`. What its stills showed a person is the journal's (`docs/journal/2026-12-19-item-5389.md`).
 
 ### 78.5 Confidence, and what is not established
 
 - **Backed by a test**: the grammar; that a drive's events mint what the tests' driver mints for them; that a
   drive is repeatable to the byte on one machine.
 - **By construction, no test**: that `window_event`'s translation is field extraction alone. winit's `KeyEvent`
-  cannot be built outside winit, so no test hands `window_event` a key; the door is `App::deliver` and the
-  function above it is thirty lines with no branch on the client's state.
+  cannot be built outside winit, so no test hands `window_event` a key.
 - **Not established**: that a real window delivers what a drive's author writes. A real pointer sends a move
-  for every pixel and a drive sends the ones it is told; a real key repeats while held and a drive's does not;
-  a real window opens with a resize, a focus and the modifiers' state, and a drive opens with nothing. The
-  stills are one GPU's (this machine's): the pinned page still is text on an empty frame, and the byte equality
-  of two runs was seen here only.
-- **Not drawn**: the pointer. A still carries its cursor's number in its caption and no picture of it, so P22
-  is under a reader's eye as a number alone. The sound: a drive opens no audio engine.
+  for every pixel, a real key repeats while held, and a real window opens with a resize and a focus; a drive
+  sends what it is told. The stills are this machine's GPU's, and the byte equality of two runs was seen here
+  only.
+- **Not drawn**: the pointer (a still's caption carries its cursor's number). No sound: a drive opens no
+  audio engine.
 - **Not reached by the first drive**: the end of a game said on screen (P17), a fight, a double click, a
   rally point, the chat line and the console, the 269 keys. Each is a drive someone writes.
+
+### 78.6 What the first drive found, mended or left (the item's second landing)
+
+Of the ten things the first drive's stills showed (the journal's D1 to D10), four were taken up the same
+night: three mended, each held by a drive in `drive::tests` seen red before its mend, and one left with its
+cause.
+
+**The opening page (D1), mended. The page is ours: the rule was its own last two lines.** It drew 50 of the
+harness lobby's 52 rows at 1920 × 1080, not "Remove the last seat" and not "Start"; Enter on a setting row
+and the wheel did nothing; and a press moves the cursor and steps the row's value, so a mouse reached Start
+only by changing a setting. Now:
+
+- **Start is not scrolled.** It stands in the list's last line whatever the window shows (`Page::window`,
+  `Page::lines`, `Page::row_at_line`), so every page a window opens on draws it, at any size.
+- **A 1080-line window has room for the harness lobby whole** (`lobby::room`: the text lines less seven, 53
+  rows at 1080 and 33 at 720; it was less ten).
+- **The wheel scrolls the list** a row a line and holds it there (`Page::scroll`; the window's `MouseWheel`
+  arm, which was the game's alone). It moves neither the cursor nor a setting. A key that moves the cursor
+  lets the list follow it again. When rows stand outside the window, the line under the title counts them
+  (`N ROWS ABOVE AND M BELOW: WHEEL OR UP/DOWN`).
+- **A press leaves the rows under the pointer** (`Page::hold`, in `page_click`): the list no longer jumps to
+  centre the row pressed.
+- **Enter plays from any row** but "Add a seat" and "Remove the last seat", where it is the row's act, as
+  before; the page's last line says both. `keys_for` presses Enter on those two rows only, so no replay
+  of a lobby changes.
+
+Held by `the_opening_page_does_what_its_last_lines_say`, at 1920 × 1080 and 1280 × 720: a press where the
+opening page draws Start starts the game the page opened on (`App::opened` equals the page's choices as it
+opened); Enter on the opening row starts it; `wheel -100` draws "Remove the last seat" with Start still
+drawn, the cursor on row 0 and the choices untouched, and `wheel 100` comes back to the first row; Down walks
+the cursor through all 52 rows and each is drawn. **Red before the mend**: "at 1920 x 1080: the opening page
+draws no Start".
+
+**The frame a window's game starts on (D10), mended.** `--frame` defaults to 3294, the photographs' frame,
+for a still; the page's Start read the same field, so `client --lobby` with no `--frame` ran 3,294 frames
+before handing the game over. Start now reads `--frame` only when the command line gave one
+(`Args::frame_named`), else the game's start: frame 1 under a recording, which every window game has, frame
+0 where the lobby cannot be recorded. Held by `a_window_with_no_frame_named_starts_at_the_start` (Up and
+Enter: frame 1; with `--frame 40`, frame 40). **Red before the mend**: frame 3294.
+
+**The placement (D3), mended, on two addresses.** §39's ghost drew the footprint's outline in the owner's
+unit colour on a clear site and in red on a refused one, and slot 0's unit colour is red, so a person in the
+first seat saw one ink on both; and a press on a refused site minted a `build` the sim then dropped.
+
+- **The colour.** `BuildTypeOut::draw_template@00634250`, which `Options::draw_cursor_follows@00723c00`
+  calls for the type under the cursor, fills a table of eleven colours from the named constants (in order:
+  `YELLOW`, `DARK_GREEN`, `GREEN`, `WHITE`, `RED`, `GREEN`, `GREEN`, `ORANGE`, `ORANGE`, `RED`, `RED`) and
+  draws each tile of the footprint in one entry. It asks `BuildTypeData::blocked_site` once for the site.
+  With no verdict a plain tile takes entry 5 or 6 by its parity, both `GREEN` (a gather type's tile takes 0
+  to 3 by what it would gather). With a verdict every tile takes entry 7, `ORANGE`, when the verdict is one
+  of eight (`BLOCKED_CITY_RADIUS`, `_ONE`, `_ONE_OTHER`, `_FARM`, `_CITY_DISTANCE`, `_FORT_DISTANCE`,
+  `_FORT_CITY_DISTANCE`, `_WONDER`), and entry 4, `RED`, otherwise. Ours draws the outline, not the tiles
+  (`hud::ghost_colour`): green on a clear site, orange for those eight verdicts, red for every other.
+- **The press.** `Options::picked_spot@00721c40`'s cases for the three build options call
+  `GroupData::validate_build@00708620` and return when it answers 0, before anything is issued and before
+  the pick is reset. `validate_build` snaps the point (`snap_center` with the group's owner), asks
+  `blocked_site` with that owner, and on a verdict plays `S_INVALID_BUILD_LOCATION`, adds `say_blocked`'s
+  line to the feedback in red, and answers 0. Ours (`Input`'s build arm): with the walk in view, a press
+  whose snapped site `Sim::blocked_site` does not clear mints nothing and leaves the build armed.
+
+Held by `the_placement_tells_refused_ground_and_a_press_there_places_nothing`: a Citizen selected and the Farm
+armed by F; over open grass the still holds green ink within 150 px of the pointer and no red, over the
+capital's own buildings red and no green; a press over the capital mints nothing and the Farm stays armed;
+the next press, on the grass, mints the `build`. **Red before the mend**: "over open grass the footprint is 0
+green pixels and 1016 red".
+
+*One reading, no second reader, and no capture has played a refused press.* Not built, each the original's:
+the tiles and the type's model over them; the gather types' entries; `validate_build`'s other 0, a clear site
+the leader cannot afford, which ours still mints and the sim refuses; the sound and the feedback line. The
+three inks are ours: the constants' bytes were not read.
+
+**The build page (D2), left, with its cause.** Pressing a Citizen's Build cell replaces the bar's icons with
+eighteen boxes of text across the bar, the minimap and the unit's panel. That is the state
+`docs/RENDERER.md` §6.28 records ("A build page open, the window lays no cells and the page's rows stand"), not
+a live press parting from a test: `Input::bar_selection` hands the bar no selection while a page is open, so
+`hud::paint` draws `roster_beside`'s rows. The `Hud:` line's 2,711 buttons are counted off the original's
+panels and pages on disk and say nothing of how a page is drawn. The client has the pages' entries (§32.6)
+and each building's picture; it has no cell for a building on the page and no event for a build cell. A
+layout is missing, so nothing was built. **First act for an item**: read `UnitOut::make_options@00615fc0`'s
+build-mode adds with their cells on the held citizens' packets, as `HUD_STANDARD_CELLS` read the standard
+adds; the kill is a page whose cells the export does not give. The journal has the longer account.
 
 ## 79. Reserved for the next item on the client track
 

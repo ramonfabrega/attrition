@@ -76,7 +76,7 @@ fn shrunk(land: i32, cells: i32, players: i32) -> i32 {
 /// map's outer ring (`EDGES_ONLY`), and [`eliminate_edge_canals`].
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn sea_power_make_continents(
     grid: &mut MapGrid,
     players: i32,

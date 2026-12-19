@@ -172,6 +172,10 @@ struct Args {
     install: PathBuf,
     logs: PathBuf,
     frame: i64,
+    /// Whether `--frame` was given. A still with none is frame 3294, the
+    /// photographs'; a game the page starts with none starts at its start
+    /// (item 5389, `docs/CLIENT_INPUT.md` §78.6).
+    frame_named: bool,
     size: (u32, u32),
     still: Option<PathBuf>,
     record: Option<PathBuf>,
@@ -269,6 +273,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             .unwrap_or_else(|| PathBuf::from("game")),
         logs: world::gamelog_dir(),
         frame: 3294,
+        frame_named: false,
         size: (1920, 1080),
         still: None,
         record: None,
@@ -421,6 +426,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     if a.drive_out.is_some() && a.drive.is_none() {
         return Err("--drive-out names where a --drive writes".into());
     }
+    a.frame_named = initial_frame.is_some();
     a.frame = initial_frame.unwrap_or(if a.record.is_some() { 1 } else { 3294 });
     if let Some(path) = &a.record {
         a.lobby = true;
@@ -578,7 +584,7 @@ fn build_live(
             bar: false,
         };
         if let Some(g) = input.ghost(&view) {
-            hud::paint_ghost(&mut p, &g, input.player, &project);
+            hud::paint_ghost(&mut p, &g, &project);
         }
         if let Some(live) = live {
             playfeel::paint_rally_points(
@@ -981,10 +987,8 @@ fn draw_page(
     page: &lobby::Page,
     size: (u32, u32),
 ) -> Option<Vec<u8>> {
-    let scale = 2;
-    let room = (size.1 as usize / (9 * scale)).saturating_sub(10);
-    let lines = page.lines(room);
-    let overlay = overlay::triangles(&lines, (size.0 as i32, size.1 as i32), scale as i32);
+    let lines = page.lines(lobby::room(size.1 as i32));
+    let overlay = overlay::triangles(&lines, (size.0 as i32, size.1 as i32), 2);
     let frame = gpu::Frame {
         terrain_version: u32::MAX,
         patch_version: u32::MAX,
@@ -1354,7 +1358,13 @@ impl App {
                         }
                     }
                 }
-                let mut frame = self.args.frame;
+                // The still's default frame is no game's start (§78.6): a
+                // Start with no `--frame` opens on the game's own.
+                let mut frame = if self.args.frame_named {
+                    self.args.frame
+                } else {
+                    0
+                };
                 // Every window game is recorded (item 5318): `--record`
                 // names a file for its end, and the menu's SAVE GAME
                 // writes it so far. A lobby the window cannot record (no
@@ -1523,11 +1533,13 @@ impl App {
             return;
         };
         let scale = 2usize;
-        let room = (screen_h / (9 * scale)).saturating_sub(10);
+        let room = lobby::room(screen_h as i32);
         let outcome = {
             let Some(page) = self.page.as_mut() else {
                 return;
             };
+            // The rows stay under the pointer (§78.6).
+            page.hold(room);
             let line_count = page.lines(room).len();
             let Some(line_idx) = playfeel::lobby_line_at(y, line_count, scale as i32) else {
                 return;
@@ -2664,7 +2676,20 @@ impl App {
             Delivered::CursorEntered => self.feel.cursor_inside = true,
             Delivered::CursorLeft => self.feel.cursor_inside = false,
             Delivered::Wheel(delta) => {
-                if self.page.is_none() {
+                let height = self.size().map(|(_, h)| h);
+                if let Some(page) = &mut self.page {
+                    // The page's list (item 5389, §78.6): a line of the
+                    // wheel is a row, a pixel delta a row each text line
+                    // of it; away from the person is up the list.
+                    let rows = match delta {
+                        MouseScrollDelta::LineDelta(_, y) => y,
+                        MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / 18.0,
+                    };
+                    let by = -rows.round() as i32;
+                    if let Some(h) = height.filter(|_| by != 0) {
+                        page.scroll(lobby::room(h), by);
+                    }
+                } else {
                     match delta {
                         MouseScrollDelta::LineDelta(_, y) => {
                             playfeel::CameraFeel::zoom_lines(&mut self.camera, y);

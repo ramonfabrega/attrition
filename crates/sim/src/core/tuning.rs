@@ -1398,6 +1398,10 @@ pub struct Tuning {
     pub spanish_extra_scout: i32,
     pub greek_start_scholars: i32,
     pub americans_starting_farms: i32,
+    /// `Setup::build_civ_specific@005ab760`'s Iroquois arm (item 5388, arm
+    /// b; `docs/START.md` §2 step 7): a Senate beside the starting city
+    /// when it is not 0. 0 as shipped: the arm is inert.
+    pub iroquois_senate: i32,
     /// Percent more hit points on every Mayan building.
     pub maya_building_hp: i32,
     /// Percent off a Mayan building's timber —
@@ -2038,6 +2042,7 @@ impl Tuning {
         spanish_extra_scout: 1,
         greek_start_scholars: 0,
         americans_starting_farms: 3,
+        iroquois_senate: 0,
         maya_building_hp: 25,
         maya_building_timber: 25,
         roman_fort_hp: 0,
@@ -3072,6 +3077,7 @@ impl Tuning {
                 "AMERICANS_STARTING_FARMS",
                 Slot::Value(T.americans_starting_farms),
             ),
+            ("IROQUOIS_SENATE", Slot::Value(T.iroquois_senate)),
             ("MAYA_BUILDING_HP", Slot::Value(T.maya_building_hp)),
             ("MAYA_BUILDING_TIMBER", Slot::Value(T.maya_building_timber)),
             ("ROMAN_FORT_HP", Slot::Value(T.roman_fort_hp)),

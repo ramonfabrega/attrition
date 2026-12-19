@@ -62,7 +62,7 @@ pub struct NileDelta {
 /// region lists the canals' `find_all` rebuilt.
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn nile_delta_make_continents(
     grid: &mut MapGrid,
     players: i32,

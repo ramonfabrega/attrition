@@ -471,7 +471,7 @@ impl Grower<'_> {
     }
 }
 
-/// **`Map::scale_land_area@0068b1e0`** (`docs/MAPGEN.md` §38), with
+/// **`Map::scale_land_area@0068b1e0`** (`docs/MAPGEN.md` §39), with
 /// `Map::get_player_overage@0068b280`'s gate: at or under the map size's
 /// allowance the value is returned as given. Past it the original divides
 /// twice in singles and truncates: `ratio = fl(players) / fl(allowance)`,
@@ -592,7 +592,7 @@ pub(crate) fn eliminate_pools_in(grid: &mut MapGrid, edges_only: bool) {
 /// `check_player_land`'s disc of land round each start-city cell.
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn great_lakes_make_continents(
     grid: &mut MapGrid,
     players: i32,

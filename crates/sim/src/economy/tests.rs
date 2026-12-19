@@ -340,6 +340,97 @@ fn the_commerce_cap_bites_and_knowledge_escapes_it() {
     assert_eq!(l.bucket[know], 25 * 20);
 }
 
+/// **`starting_resources == 8` accrues nothing** (`Leader::do_gather@
+/// 006ce450:52`; item 5385's successor). The survey's s033, state 1, each
+/// leader record: `leftover` and `income` read 0 in the original where a
+/// city's 10 a tick left 160 in ours. The pile is assigned 99,999 and the
+/// escrow cleared; a good not yet available is not touched.
+#[test]
+fn an_unlimited_lobby_assigns_the_pile_and_accrues_nothing() {
+    let t = Tuning::RON;
+    let mut h = Holdings::new();
+    h.unlimited = true;
+    h.escrow_rate = [50; RESOURCES];
+    let oil = Resource::Oil.index();
+    h.available[oil] = false;
+    let mut l = Ledger {
+        rate: [10 * RATE_SCALE; RESOURCES],
+        cap: [70 * RATE_SCALE; RESOURCES],
+        escrow: [7; RESOURCES],
+        bucket: [5; RESOURCES],
+        ..Ledger::default()
+    };
+    pay(&t, &mut l, &h, 1);
+    for r in Resource::ALL {
+        let i = r.index();
+        if i == oil {
+            assert_eq!((l.bucket[i], l.escrow[i]), (5, 7));
+            continue;
+        }
+        assert_eq!(l.bucket[i], UNLIMITED_GOODS, "{r:?}");
+        assert_eq!(
+            (l.income[i], l.leftover[i], l.escrow[i], l.collected[i]),
+            (0, 0, 0, 0),
+            "{r:?}"
+        );
+    }
+}
+
+/// **`game_rules == 9` pays half as much again, after the handicap**
+/// (`do_gather@006ce450:169`). The survey's s015, state 1: `leftover` 240
+/// on the human where a city's 160 stood in ours, and 222 on the computer
+/// at difficulty 2, `160 x 93 / 100 = 148`, `148 x 3 / 2 = 222`. The
+/// displayed `income` is the rate before either.
+#[test]
+fn game_rules_nine_pays_half_as_much_again() {
+    let t = Tuning::RON;
+    let food = Resource::Food.index();
+    let paid = |handicap: i32, game_rules: i32| {
+        let mut h = Holdings::new();
+        h.handicap = handicap;
+        h.game_rules = game_rules;
+        let mut l = Ledger::default();
+        l.rate[food] = 10 * RATE_SCALE;
+        l.cap[food] = 70 * RATE_SCALE;
+        pay(&t, &mut l, &h, 1);
+        (l.income[food], l.leftover[food])
+    };
+    assert_eq!(paid(0, 1), (160, 160));
+    assert_eq!(paid(0, 9), (160, 240));
+    assert_eq!(paid(-7, 9), (160, 222));
+}
+
+/// **A tech cost of 5 or more thins the knowledge that arrives**
+/// (`do_gather@006ce450:157`): three quarters for 5 and 6, half from 7,
+/// after the handicap and before `game_rules == 9`'s half again; no other
+/// good, and not the displayed `income`.
+#[test]
+fn a_dear_tech_cost_thins_the_knowledge_that_arrives() {
+    let t = Tuning::RON;
+    let (food, know) = (Resource::Food.index(), Resource::Knowledge.index());
+    let paid = |tech_cost: i32, game_rules: i32| {
+        let mut h = Holdings::new();
+        h.tech_cost = tech_cost;
+        h.game_rules = game_rules;
+        let mut l = Ledger::default();
+        for g in [food, know] {
+            l.rate[g] = 10 * RATE_SCALE;
+            l.cap[g] = 70 * RATE_SCALE;
+        }
+        pay(&t, &mut l, &h, 1);
+        assert_eq!(l.income[know], 160);
+        (l.leftover[food], l.leftover[know])
+    };
+    for cost in 0..=4 {
+        assert_eq!(paid(cost, 1), (160, 160), "{cost}");
+    }
+    assert_eq!(paid(5, 1), (160, 120));
+    assert_eq!(paid(6, 1), (160, 120));
+    assert_eq!(paid(7, 1), (160, 80));
+    assert_eq!(paid(8, 1), (160, 80));
+    assert_eq!(paid(6, 9), (240, 180));
+}
+
 #[test]
 fn a_dutch_stockpile_past_its_grant_earns_interest_past_the_cap() {
     // `do_gather@006ce450:116`–`147`: five percent of the stockpile past

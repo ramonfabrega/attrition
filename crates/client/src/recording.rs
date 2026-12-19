@@ -280,6 +280,20 @@ pub fn choices_of(rec: &RecGame, roster: &rondata::lobby::Roster) -> Result<Choi
     for e in rondata::lobby::events_for(&lobby, roster) {
         choices.apply(&e, roster)?;
     }
+    // The page ties its two age rows (`docs/LOBBY.md` §2.1): a header whose
+    // end age is under its start age is no lobby the page holds, and the
+    // page's events for it would hand back another one in silence.
+    let page = choices.lobby();
+    for k in ["STARTING_TECHNOLOGY", "ENDING_TECHNOLOGY"] {
+        let (file, ours) = (lobby.get(k).map(str::trim), page.get(k).map(str::trim));
+        if file != ours {
+            return Err(format!(
+                "the file's header holds {k} {}, where the page's age rows hold {}",
+                file.unwrap_or("nothing"),
+                ours.unwrap_or("nothing")
+            ));
+        }
+    }
     Ok(choices)
 }
 

@@ -33,8 +33,9 @@
 //!   `leader_flags & 8` (the human-cap bypass) — never set.
 //! * `LeaderData::village_num` — 0; run8's leader block shows it 0 with a
 //!   Small City standing, so it is not the settlement count.
-//! * The map type `world+0x30` is taken as [`crate::ai::Lobby::map_style`],
-//!   which is also `GameInfo.map_style`; the original reads two fields.
+//! * The map type `world+0x30` is [`crate::ai::Lobby::map_made`] and
+//!   `GameInfo.map_style` is [`crate::ai::Lobby::map_style`]: the original
+//!   reads two fields, and a random lobby style parts them (item 5386).
 //! * `Region.coords` order — the original walks the region's own coordinate
 //!   list; [`crate::world::World::cells_in`] is row-major. On run1385p's
 //!   2775 sweep the two visit the same cells in the same order, all 77
@@ -639,7 +640,7 @@ impl Sim {
         v = mul_div(target_adj + 1, v, 2);
 
         // 7. The map edge, on the moved coordinates.
-        let map = self.ai.lobby.map_style;
+        let map = self.ai.lobby.map_made();
         if map != 0xc && map != 0x11 {
             let (lo_x, hi_x, lo_y, hi_y) = if cities < 3 {
                 (world_w / 5, world_w * 4 / 5, world_h / 5, world_h * 4 / 5)
@@ -839,7 +840,7 @@ impl Sim {
         cities: i32,
         ally_land: bool,
     ) -> SiteStats {
-        let map = self.ai.lobby.map_style;
+        let map = self.ai.lobby.map_made();
         if map != 0xc && map != 0x11 && (cities == 1 || self.ai.lobby.team_style == 2) {
             let mut sum = 0i32;
             let nations = self.territory.players.len() as i32;

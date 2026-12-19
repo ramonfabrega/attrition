@@ -1055,6 +1055,8 @@ impl Sim {
             };
             let owner = self.cities.cities[c].owner as usize;
             self.roster.muster[owner].bonuses.cities.push(level);
+            // `City::init@00737050` calls its owner's `calc_pop_cap`.
+            self.roster.muster[owner].cap_unset = false;
         }
         self.sync_leader_pop();
         self.recompute_pop_caps();

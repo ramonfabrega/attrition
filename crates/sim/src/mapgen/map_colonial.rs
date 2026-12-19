@@ -63,7 +63,7 @@ pub struct Colonial {
 /// on `avoid_continent`, and `eliminate_pools(EDGES_ONLY)`.
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn colonial_powers_make_continents(
     grid: &mut MapGrid,
     players: i32,

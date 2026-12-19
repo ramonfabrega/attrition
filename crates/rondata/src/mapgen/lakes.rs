@@ -54,6 +54,12 @@ pub struct LakesLobby {
     /// `GAMEINFO`'s `TEAM_STYLE`: Colonial Powers' outsiders are the
     /// unteamed computers under style 7 (`docs/MAPGEN.md` §32.1).
     pub team_style: i64,
+    /// `game.info.map_style` where it is not the style composed: a random
+    /// lobby style keeps its own 0..=5 there while `Map::set_map` puts the
+    /// map made in `World+0x30` (`docs/MAPGEN.md` §38). `place_all`'s
+    /// `!= 9` reads this one, so a random style's Himalayas treeifies its
+    /// mountains. `None` is a concrete style, the composed style's own id.
+    pub info_style: Option<i32>,
 }
 
 /// One checkpoint's state, as the setup trace prints it: the file and
@@ -100,7 +106,7 @@ pub enum Refusal {
     Data(&'static str),
     /// A style's `make_continents` port answered nothing. Until item 5387
     /// this was a lobby past its allowance; `scale_land_area` now divides
-    /// there (`docs/MAPGEN.md` §38), and no port answers nothing.
+    /// there (`docs/MAPGEN.md` §39), and no port answers nothing.
     Continents,
     /// A later phase refused an arm it does not port.
     Unported(String),
@@ -377,8 +383,9 @@ pub fn composed_map(
         )
         .map(|_| ()),
         Style::ColonialPowers => {
-            // The outsiders are unteamed computers under team style 7
-            // (§32.1); no lobby on disk is one, and the arm is unread.
+            // The outsiders are the computers on no human's team under team
+            // style 7 (§32.5); the lobby carries no human bit, and no take
+            // reaches the arm.
             if lobby.team_style == 7 {
                 return Err(Refusal::Unported(
                     "Colonial Powers' outsiders under team style 7".into(),
@@ -394,18 +401,15 @@ pub fn composed_map(
             .map(|_| ())
         }
         Style::EastMeetsWest => {
-            // `num_sides` is the nations when no seat has a team (run1524,
-            // the default lobby, §24); a team game's sides are unread.
-            let none = sim::mapgen::map_east_west::NO_TEAM;
-            if lobby.teams.iter().flatten().any(|&t| t != none) {
-                return Err(Refusal::Unported(
-                    "East Meets West's sides in a team game".into(),
-                ));
-            }
+            // `num_sides` is `Game::init_teams`' count (§24.1): written
+            // before `Map::make`, so the mask reads it.
+            let sides = sim::mapgen::map_east_west::num_sides(&lobby.teams).ok_or_else(|| {
+                Refusal::Unported("East Meets West's sides: a random team".into())
+            })?;
             sim::mapgen::map_east_west::east_west_make_continents(
                 &mut grid,
                 lobby.nations,
-                lobby.nations,
+                sides,
                 &lobby.teams,
                 style()?,
                 &mut d,
@@ -463,7 +467,8 @@ pub fn composed_map(
     grid.fill_fertile(&fractal, &fertile_partitions(&fert.baseland));
     say("map.cpp", 7854, &grid, &d.rng, empty);
     // §7: the groups and their tail.
-    let groups = place_all_inputs_of(root, style_file, &tileset, xs, ys, which.id())
+    let info_style = lobby.info_style.unwrap_or(which.id());
+    let groups = place_all_inputs_of(root, style_file, &tileset, xs, ys, info_style)
         .ok_or(Refusal::Data("the style's place_all inputs"))?;
     place_all(&mut grid, &mut d, &groups);
     say("map.cpp", 7859, &grid, &d.rng, empty);

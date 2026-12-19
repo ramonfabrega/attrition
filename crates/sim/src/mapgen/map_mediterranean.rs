@@ -135,7 +135,7 @@ fn walk_in(grid: &MapGrid, sea: (i32, i32), angle: &mut i32, reach: i32) -> (i32
 /// ends with `eliminate_pools` over the map's outer ring.
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn mediterranean_make_continents(
     grid: &mut MapGrid,
     players: i32,

@@ -151,7 +151,7 @@ fn a_join_reaches_every_record_whose_mask_meets_it() {
 }
 
 /// **`Map::scale_land_area@0068b1e0` past the allowance** (item 5387,
-/// `docs/MAPGEN.md` §38): the original's own answers, the function called
+/// `docs/MAPGEN.md` §39): the original's own answers, the function called
 /// under `tools/emu/callfn.py`'s machine with `game->info`'s size byte
 /// synthesized, as `(v, players, allowance, answer)`. The last rows of
 /// each group are where two single divisions and `v · allowance /

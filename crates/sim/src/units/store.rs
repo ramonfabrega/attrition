@@ -633,6 +633,11 @@ impl Sim {
             // `:80`: `has_preq(VIRTUAL_REALITY_BONUS)` sets the cap to the
             // lobby's limit (item 5172).
             m.bonuses.virtual_reality = vr[who];
+            // A leader `calc_pop_cap` has not run for keeps `Leader::init`'s
+            // 0 (`Muster::cap_unset`).
+            if m.cap_unset {
+                continue;
+            }
             m.cap = crate::economy::cost::pop_cap(
                 &self.tables.tuning,
                 m.military_level,

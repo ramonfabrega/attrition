@@ -53,7 +53,7 @@ pub struct WateringHole {
 /// step past it), on the ring.
 ///
 /// Never `None` since item 5387: past the map size's allowance
-/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn african_watering_hole_make_continents(
     grid: &mut MapGrid,
     players: i32,

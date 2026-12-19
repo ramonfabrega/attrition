@@ -52,14 +52,21 @@ impl Driver {
 
     /// [`Driver::page`] with more arguments, as the command line gives them.
     pub fn page_with(extra: &[&str]) -> Option<Driver> {
+        let mut argv = vec!["--frame", "1"];
+        argv.extend(extra);
+        Driver::page_of(&argv)
+    }
+
+    /// The page as `client --lobby --no-audio` and `extra` open it, with no
+    /// `--frame` of the driver's own (item 5389: the frame a window's Start
+    /// opens on when the command line names none).
+    pub fn page_of(extra: &[&str]) -> Option<Driver> {
         let root = install()?;
         let mut argv: Vec<String> = [
             "--install",
             root.to_str().expect("a UTF-8 install path"),
             "--lobby",
             "--no-audio",
-            "--frame",
-            "1",
         ]
         .iter()
         .map(|s| s.to_string())
