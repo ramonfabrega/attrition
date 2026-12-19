@@ -952,7 +952,7 @@ impl<'a> SimDetect<'a> {
         while let Some(o) = next {
             next = s.chain_words(o).below;
             let Obj::Unit(w) = o else { continue };
-            if s.units[w].alive() {
+            if probe_live(&s.units[w], 0) {
                 return DetectNode::Live(w);
             }
             let wreck = s.units[w].on_map
@@ -1074,7 +1074,7 @@ impl DetectCollisionView for SimDetect<'_> {
     }
     fn node_alive(&mut self, n: Self::Node) -> bool {
         match n {
-            DetectNode::Live(i) => self.sim.units[i].alive(),
+            DetectNode::Live(i) => probe_live(&self.sim.units[i], 1),
             _ => true,
         }
     }
@@ -1505,7 +1505,7 @@ impl Sim {
                 while let Some(o) = next {
                     next = self.units[o].down;
                     if o != u
-                        && self.units[o].alive()
+                        && probe_live(&self.units[o], 2)
                         && self.world.tregion_alt(self.units[o].pos.tile()) == region
                     {
                         out.push(o);
@@ -1524,7 +1524,7 @@ impl Sim {
             for o in order {
                 let p = self.units[o].pos;
                 if o == u
-                    || !self.units[o].alive()
+                    || !probe_live(&self.units[o], 3)
                     || !self.units[o].on_map
                     || self.world.tregion_alt(p.tile()) != region
                 {
@@ -1560,7 +1560,7 @@ impl Sim {
     /// held it (item 2088). The move is `coll_move`; a repaint at a new
     /// point clears the old one first (`coll_remove`).
     pub(crate) fn coll_add(&mut self, u: usize) {
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(probe_live(&self.units[u], 4) && self.units[u].on_map) {
             return;
         }
         let at = self.units[u].pos;
@@ -1589,7 +1589,7 @@ impl Sim {
     /// boarded from on 1008, clears unit cell (890, 771) of Freighter
     /// `1/27`'s birth disc in run713's watch; this crate left it set.
     pub(crate) fn coll_come_out(&mut self, u: usize, from: Pos) {
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(probe_live(&self.units[u], 5) && self.units[u].on_map) {
             return;
         }
         let to = self.units[u].pos;
@@ -1602,7 +1602,7 @@ impl Sim {
     /// that figure with the new type's radius, so its old disc is cleared
     /// even though the previous occupant is closed (`docs/COLLISION.md` §23).
     pub(crate) fn coll_rebirth(&mut self, u: usize, from: Pos) {
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(probe_live(&self.units[u], 6) && self.units[u].on_map) {
             return;
         }
         let to = self.units[u].pos;
@@ -1618,7 +1618,7 @@ impl Sim {
         let Some(from) = self.units[u].coll_at else {
             return;
         };
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(probe_live(&self.units[u], 7) && self.units[u].on_map) {
             return;
         }
         let to = self.units[u].movement.body.pos;
@@ -1651,7 +1651,7 @@ impl Sim {
     /// 0's disc and no other's; `squad_size` is thereby always satisfied.
     pub(crate) fn coll_repaint(&mut self, u: usize) {
         // Off the map, only [`Sim::repaints_off_map`]'s two arms repaint.
-        if !(self.units[u].alive() && self.units[u].on_map) && !self.repaints_off_map(u) {
+        if !(probe_live(&self.units[u], 8) && self.units[u].on_map) && !self.repaints_off_map(u) {
             return;
         }
         // `avg_speed` (`GuyData +0x84`) is `Guy::move`'s running quarter of
@@ -1694,7 +1694,7 @@ impl Sim {
     /// it, since that unit's own birth paints it again after this exit.
     pub fn birth_come_out(&mut self, u: usize, birth: Pos, later: &[usize]) {
         let size = self.coll_size(u);
-        if size == 0 || self.is_air(u) || !(self.units[u].alive() && self.units[u].on_map) {
+        if size == 0 || self.is_air(u) || !(probe_live(&self.units[u], 9) && self.units[u].on_map) {
             return;
         }
         let here = self.units[u].coll_at.unwrap_or(self.units[u].pos);
@@ -1712,7 +1712,7 @@ impl Sim {
                 let r = self.coll_size(v);
                 r != 0
                     && !self.is_air(v)
-                    && self.units[v].alive()
+                    && probe_live(&self.units[v], 10)
                     && self.units[v].on_map
                     && self.units[v].coll_at.is_some_and(|at| {
                         let c = ucell(at);
@@ -2146,7 +2146,7 @@ impl Sim {
         // figure on its offset instead of leaving it to walk four more
         // frames and pay an arrival stand the original never pays.
         if from != to {
-            let on_map = self.units[u].on_map && self.units[u].alive();
+            let on_map = self.units[u].on_map && probe_live(&self.units[u], 11);
             let cell_change = on_map && from.cell() != to.cell();
             // **The forest cloak on a tile step** (`005f8d20:61-82`, item
             // 3958, `docs/AI.md` §402): a tile crossing inside one world
@@ -2466,7 +2466,7 @@ impl Sim {
         // answers 1 for anything. So a wreck the walk reaches answers 0
         // here, and the corner rule makes it hard. A live candidate is
         // already alive and on the map at both callers.
-        if !self.units[o].alive() || !self.units[o].on_map {
+        if !probe_live(&self.units[o], 12) || !self.units[o].on_map {
             return 0;
         }
         let size = self.coll_size(o);
@@ -2655,7 +2655,7 @@ impl Sim {
             let mut next = self.terrain.chain_heads[s];
             while let Some(o) = next {
                 next = self.units[o].down;
-                if o == u || self.is_air(o) || !self.units[o].alive() || !self.units[o].on_map {
+                if o == u || self.is_air(o) || !probe_live(&self.units[o], 13) || !self.units[o].on_map {
                     continue;
                 }
                 let here = self.unit_is_here(o, cell);
@@ -2694,7 +2694,7 @@ impl Sim {
                 let Some(w) = self.unit_holding(d.who, d.o) else {
                     continue;
                 };
-                if self.units[w].alive()
+                if probe_live(&self.units[w], 14)
                     || !self.units[w].on_map
                     || self.units[w].coll_at.is_some()
                     || self.units[w].pos.cell() != p.cell()
@@ -3050,7 +3050,7 @@ impl Sim {
             let u = &self.units[o];
             Some(o) != exempt
                 && u.owner < 8
-                && u.alive()
+                && probe_live(&u, 15)
                 && u.on_map
                 && crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y)
                     <= self.profile(Obj::Unit(o)).big_radius + r_coll
@@ -3105,7 +3105,7 @@ impl Sim {
     ) -> bool {
         (0..self.units.len()).any(|o| {
             let u = &self.units[o];
-            if Some(o) == exempt || u.owner != who || !u.alive() {
+            if Some(o) == exempt || u.owner != who || !probe_live(&u, 16) {
                 return false;
             }
             // The seven `MoveOrder` kinds, which `orders::index` already
@@ -3172,7 +3172,7 @@ impl Sim {
                 (c.x, c.y)
             },
             |o| {
-                if !self.units[o].alive() || !self.units[o].on_map {
+                if !probe_live(&self.units[o], 17) || !self.units[o].on_map {
                     return None;
                 }
                 let r = self.coll_size(o);
@@ -3218,7 +3218,7 @@ impl Sim {
                 }
                 // The dying host of a `kill_contents` is still active and
                 // on the map ([`MovementState::closing_host`], item 4836).
-                let live = self.units[o].alive() || self.movement.closing_host == Some(o);
+                let live = probe_live(&self.units[o], 18) || self.movement.closing_host == Some(o);
                 if !live || !self.units[o].on_map {
                     return None;
                 }
@@ -3730,3 +3730,16 @@ impl Sim {
 
 #[cfg(test)]
 mod tests;
+
+/// PROBE (item 5393, one commit, reverted whole): site `n`'s liveness read
+/// as the slot's bit when bit `n` of `RON_COLLIDE_OPEN` (hex) is set.
+pub(crate) fn probe_live(u: &crate::Unit, n: u32) -> bool {
+    static MASK: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    let m = *MASK.get_or_init(|| {
+        std::env::var("RON_COLLIDE_OPEN")
+            .ok()
+            .and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok())
+            .unwrap_or(0)
+    });
+    if m >> n & 1 != 0 { u.open() } else { u.alive() }
+}
