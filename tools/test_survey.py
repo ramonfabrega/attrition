@@ -197,5 +197,93 @@ class Tables(unittest.TestCase):
         self.assertFalse(survey.claim(p))
 
 
+class Rescore(unittest.TestCase):
+    """The rescore verb on a fixture survey: it writes under --out alone,
+    deletes no trace, carries a whole game whose trace is gone, keeps a page
+    refusal apart, and resumes."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.survey, self.out = root / 'survey', root / 'out'
+        for d in ('takes', 'recordings', 'logs'):
+            (self.survey / d).mkdir(parents=True)
+        cols = survey.ROW_COLS
+        rows = [dict(id='s001', verdict='whole', first_state='', first_lines=''),
+                dict(id='s002', verdict='parted', first_state='0', first_lines='units'),
+                dict(id='s003', verdict='parted', first_state='500', first_lines='leaders'),
+                dict(id='s004', verdict='parted', first_state='0', first_lines='world')]
+        for r in rows:
+            survey.append_tsv(self.survey / 'survey.tsv', cols, r)
+            survey.append_tsv(self.survey / 'plan.tsv', survey.PLAN_COLS,
+                              dict(id=r['id'], base='b.txt', seats=2, teams='pairs', fight=0, wide=0, nations='',
+                                   sets='MAP_STYLE=1'))
+            (self.survey / f"recordings/{r['id']}-{survey.END}.rcx").write_text('rcx')
+            mp = self.survey / f"takes/{r['id']}/map-5"
+            mp.mkdir(parents=True)
+            (mp / 'receipt.json').write_text('{}')
+            if r['id'] != 's001':
+                (mp / 'trace.bin').write_text('trace')
+        # s001 was whole as found: the scorer deleted its map dir.
+        import shutil
+        shutil.rmtree(self.survey / 'takes/s001/map-5')
+        self.before = self.snapshot()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def snapshot(self):
+        return {str(p.relative_to(self.survey)): p.read_bytes() if p.is_file() else None
+                for p in sorted(self.survey.rglob('*'))}
+
+    @staticmethod
+    def draft(g, scratch, build):
+        (Path(scratch) / f"{g['id']}.rcx").write_text('draft')
+        if g['id'] == 's004':
+            return 1, "client: ENDING_TECHNOLOGY's Early Info Age is flags bit 31", ''
+        return 0, '', 'nothing' if g['id'] == 's003' else ''
+
+    @staticmethod
+    def score(rcx, mp, build):
+        gid = Path(rcx).name.split('-')[0]
+        if gid == 's002':
+            return 0, 'recording through closing package: states 0..=24000, requested endpoint 24000\n', ''
+        return 1, PARTED, ''
+
+    def test_rescore_writes_only_under_out_and_deletes_no_trace(self):
+        rows = survey.rescore(self.out, Path('/build'), jobs=2, survey=self.survey, draft=self.draft,
+                              score=self.score, rev='abc')
+        self.assertEqual(self.snapshot(), self.before)
+        # s002 scores whole tonight and keeps every file of its take.
+        self.assertTrue((self.survey / 'takes/s002/map-5/trace.bin').exists())
+        got = {r['id']: r for r in survey.read_tsv(self.out / 'rescore.tsv')}
+        self.assertEqual(set(got), {'s001', 's002', 's003', 's004'})
+        self.assertEqual(got['s001']['verdict'], survey.WHOLE_DELETED)
+        self.assertEqual(got['s002']['verdict'], 'whole')
+        self.assertEqual(got['s002']['old_verdict'], 'parted')
+        self.assertEqual(got['s002']['old_first_state'], '0')
+        self.assertEqual(got['s003']['first_state'], '4210')
+        self.assertEqual(got['s003']['start'], 'nothing')
+        self.assertTrue(got['s004']['verdict'].startswith(survey.REFUSED))
+        self.assertIn('Early Info Age', got['s004']['draft_words'])
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(list((self.out).glob('rescore-*')), [])
+        # Resumable: a second run scores nothing.
+        self.assertEqual(survey.rescore(self.out, Path('/build'), survey=self.survey, draft=self.draft,
+                                        score=self.score), [])
+
+    def test_report_bands_and_regressions(self):
+        survey.rescore(self.out, Path('/build'), jobs=1, survey=self.survey, draft=self.draft, score=self.score)
+        rows = survey.read_tsv(self.out / 'rescore.tsv')
+        rows.sort(key=lambda r: r['id'])
+        text = survey.rescore_report(rows, audit_n=3)
+        self.assertIn("the audit's 3: **2 whole now** against 1 as found", text)
+        self.assertIn('| 0 or 1 | 2 | 0 |', text)
+        self.assertIn('Earlier now than as found: 0', text)
+        r = dict(rows[2], first_state='12')
+        self.assertTrue(survey.earlier(r))
+        self.assertFalse(survey.earlier(rows[1]))
+
+
 if __name__ == '__main__':
     unittest.main()
