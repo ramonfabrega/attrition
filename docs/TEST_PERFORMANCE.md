@@ -1723,4 +1723,71 @@ the sim's `debug_assert`s. The booking gate runs all three on every merge, whole
 alone, `TheGuardStepOnALane`). Item 5363's first act showed the booking gate's release selection red on a moved
 `GAME_END` pin. Tier 1 no longer runs row 66, which the drain's whole gate and tier 2 still do.
 
+## A replay's long tail, measured in instructions (2026-12-18, the `night-perf` row)
 
+One night row on Fable 5.2 with two builders on Opus 5.5, asked to make a replay several times faster with no
+byte of state changed ([journal](journal/2026-12-18-night-perf.md)). It is 1.30× on the corpus and 1.37× on
+the reference game, not several times, and this section says why.
+
+**The measure.** The host ran at load 12 to 199 all night, and wall, user seconds and cycles moved with it: the
+corpus oracle (`held_out_games_score_as_pinned`, 159 tests, 6 threads) read 624 s on the base tree and 758 s on a
+faster one. Every figure here is **instructions retired** by the scoring process itself (`/usr/bin/time -l` on the
+binary), which moved under 0.3 % between runs of one binary. For the record, the branch's corpus run took 434 s of
+wall at load 9 to 11 (2,535 s user against the base's 3,876).
+
+| | base `6125ab724` | the branch | |
+|---|---:|---:|---:|
+| the reference game (the thirty-third's row 69, 24,001 states) | 1,043.3 G | 758.9 G | −27.3 % |
+| the corpus, 159 score tests, every row as pinned | 51,795 G | 39,750 G | −23.3 % |
+
+**Where a replay's time is.** On the reference game (eight seats, Huge) the tick is 63 % and the scorer's twelve
+sums 37 %; reading the original's take is under 1 %. **Across the corpus the sums are the larger half (51 %)**: a
+small game carries the same fixed-size lines as a Huge one, so the leaders line is 12 % of the corpus and the world
+line 9 %, twice their share of the reference game. A profile of one game is a poor guide to the suite; the
+corpus-wide one is `sample` on the oracle's own process across its threads.
+
+**Nothing holds a tenth.** The tick steps a live unit in 0.85 µs, and the sums cost about 5 ns a world cell and
+38 ns a collision block. What was there to take was a long tail, and three kinds of it:
+
+- **Walks over everything ever born.** A dead unit keeps its slot (the reference game ends with 6,836 units and
+  1,999 open), and a dozen per-unit questions walked the whole roster or every building: a reused building
+  number (3.3 % of the reference game), the rally armour's hero (3.2 %), the ring search's square and its two
+  lists a cell, the repair circle, the wonder backstop, the hero walks, a hero type's record.
+- **Lookups by name and containers by key**: the leaders walk matched each leaf's name against 205 strings (a
+  `memcmp` that was 1.9 % of the corpus); the pathfinder's validity memo was a `BTreeMap`; the groups line found
+  each pool slot's holders by scanning, 512 slots a state.
+- **Small pieces fed one at a time**: Adler's short ranges now go through a buffer to the 16-byte kernel (4 % of
+  the reference game on its own); the terrain height under a figure is memoised (by the sloped triangle's five
+  inputs, and by point with the corner grid's three writers invalidating); the cell records are built in step.
+
+Every change keeps the code it replaces as a reference and asserts against it under `cfg(test)` at the call, so
+the sim's tests check it on each call they make, and each assert was seen red on a named mutation.
+
+**Tried, measured, not kept.**
+
+- *The build profile.* Incremental off with 16 units −1.1 % instructions, one unit −3.7 %, fat LTO −3.7 %, thin
+  −1.2 %: not worth a lane's incremental rebuild.
+- *Summing the world line's rows apart* (each writer of the collision grid marking its row, an unmarked row's sum
+  taken by Adler's linearity): −0.6 %. Some 300 blocks change a state, spread over most rows, and a cache carries
+  a false-green risk (a missed writer serves a stale sum that agrees) the walk does not.
+- *A cache of unchanged records*: dead on arrival, because every figure's animation clock moves each frame. Of
+  the world line's 828 KB a state 14 % changes, of the leaders' 234 KB 83 % (eight 27 KB images, each touched).
+- *Sorting key tuples* in place of `sort_by_key` through the roster: +0.3 %.
+
+**What three times and ten would take** (argued from these measurements, not established):
+
+- Inside one replay, another night of the same work is perhaps another tenth. The remaining tail is in
+  `night-1223/perf/builder-A.md` and `builder-B.md`; across the corpus the units walk is still 18 % of the work,
+  the world line 11 %, the leaders line 7 % and the pathfinder's search 7 %.
+- *One walk a game* across the tests that replay it: the batteries' non-score tests are 1,504 s of the suite's
+  14,042 s timed, and `game_end::` 788 CPU-seconds a gate. About a sixth, if all of them rode the score's walk.
+- *Choosing the games a diff can reach, by coverage*: measured and small. Of the 36 sim landings since
+  `d471605f8`, mapped onto the 135 per-game line tables of 2026-12-16, 21 touch a line every game executes, and
+  the mean landing still re-runs 78 % of the corpus' CPU (`night-1223/perf/selection_estimate.py`).
+- **Ten is a ruling**: fewer games a gate, or fewer gates a landing. Nothing measured here reaches it by doing
+  the same work faster or once.
+
+**Not established.** The corpus figure is the score tests alone; the other tests that tick the sim (the
+widenings, the packet and start walks) were not measured and should fall by about the tick's share. Wall time on
+a quiet host was not taken. `World` is `!Sync` since the height memos (two `Cell` tables behind `&self`); `Sim`
+already was, and the workspace type-checks.
