@@ -222,6 +222,7 @@ is append-only and amended in place, as it always was.
 - 196 standing — Ramon, 2026-12-18: Neon has ended and sound is the loop's (P28 item 5342); a fifth seat is the gate lane's (item 5343), its count a lane's wait a landing; the battery waits for a parity seat and is chosen by what no game has covered; the client is the finish line; the two stopped takes of run2473 deleted.
 - 197 standing — The pass of 2026-12-18: twenty landings in 6 h 10 on five seats, the four score seats 2.4 an hour against 3.3 on four; a row lane's gate runs `game_end::` and `coverage::` only where its diff can move them, the guard's debug sim library is skipped off a sim path, `tier1_skips` matches exactly, the gate lane's item is scoped, a booking gate's admission priority is not built and the slots stay Ramon's; the thirty-third opens on a start sweep to state 254 and then takes residue 9; a battery's declaration lands with its mint; a key whose press does nothing in a retail game is answered by nothing, and P21 opens on the 114 entries with no option; the client's second seat takes the pick fault of 5356a, then another slot's objects in a selection; Neon's trees reaped
 - 198 standing — The pass of 2026-12-18, second: twenty landings in 5 h 35 on five seats, the four score seats 2.7 an hour against 2.4, a lane's wait 52.8 → 40.9 minutes a landing, four of ten booking gates red; the pass takes and pins a declared battery a drain finds owed (the thirty-third, 6 of 8 whole as found, rows 129 and 29 open with their ranges taken) and an untaken declared row files no fixture request; a lane's gate keeps `coverage::` only where its branch touches what `rondata` is built from and the harness lobby's start where it moves the sim's source; the thirty-fourth is the lister's eight behind a sweep of setting values; P21's cell is held to its pin and the script editor's 40 and the three cut screens' keys leave M once a test holds them; the fifth seat stands empty with no item, Ramon's
+- 199 standing — The night of 2026-12-18: on Ramon's word the commander is paused and four rows spend a reset's quota off the gate; the queue keeps state and is bounded in bytes, a rule lives in `docs/LOOP.md` with its tool and its number; the held-out style's team arm is scored as found and then read like any other; a look's rows are a person's to add
 
 ## 1. Fidelity before divergence
 
@@ -24286,3 +24287,89 @@ the next tranche's count. The mechanism behind row 129's or row 29's
 leaf: the pass printed each and read no further. Whether a sweep of
 setting values finds a start fault at the rate the lobby sweep did.
 Whether the fifth seat costs the other four landings.
+
+## 199. A night off the loop: four rows on the quota a reset left, the queue keeps state and is bounded in bytes, the held-out style's team arm is read like any other, and a look's rows are a person's to add (2026-12-18, the night)
+
+*The `steer` row (84f41756, Fable 5.2), a fresh row off the pass of
+2026-12-18, second, from 17:11 −05:00. Its record is
+`docs/audit/2026-12-19-fable-night.md`.*
+
+**§1. The night is Ramon's word, and it is no rule.** On the row, about
+17:05 −05:00 on 2026-12-18: a Fable reset had left about twelve hours to
+spend half the week, and he asked that the commander be paused and the
+tokens go to what is not bound by the gate. The pass before spawned four
+rows off `6125ab724`, each in its own worktree, each with a report it
+appends to outside git: `night-perf` (replay speed), `night-survey` (a wide
+sample of games outside the gate), `night-look` (the client, read with
+eyes) and `night-docs` (what every session pays to read). Each stops at
+95 % of either window, under 105 GB free, or at 05:30 −05:00.
+
+- **Each branch is settled as a side branch is** (entries 188 §2, 193 §1):
+  merged, the guards on the merged tree before any reader, one Opus 5.5
+  reader where code moves, gated whole with the others, pushed.
+- **The 95 % is the night's and Fable's week still stops a pass at 90 %**
+  (entry 134 §1). A stop Ramon names on the row for one night is quoted
+  with his word and changes no clause.
+
+**§2. The queue keeps state; a rule lives in `docs/LOOP.md` with its tool
+and its decision's number; the case that taught it is `docs/audit/`'s.**
+`night-docs`' cut is ratified as merged (`b382c6fed`): `docs/LOOP.md`
+68,539 → 48,932 bytes, `docs/QUEUE.md` 41,438 → 18,786, `docs/TRACKS.md`
+26,291 → 11,778, `docs/METHOD.md` 20,203 → 9,894, nothing deleted, every
+moved byte whole under `docs/audit/`. The row's two Opus 5.5 readers found
+twenty rules lost or weakened and it mended them; this row read the cut
+files whole and the queue's forty-one retired clauses against where each
+now lives, and composed the briefs for items 5381 and 5379 before and
+after: they differ in the base's SHA alone.
+
+- **The queue's sections are bounded in bytes** (`QUEUE_SECTION_BYTES` in
+  `crates/sim/src/docs_guard.rs`): the line pin held "The queue" at eight
+  lines while one of them grew to 8,791 bytes. A ceiling and no floor: the
+  dated line 3,500, each other section's non-item mass 2,500. Held by
+  `a_queue_section_is_bounded_in_bytes`, and
+  `a_queue_line_grown_to_its_old_length_is_refused` feeds it the old
+  lengths and asserts the refusal.
+- **The roster's chain bullet and the kill rule's "pilot" are amended**:
+  the chain closed at the milestone (entry 143 §1). The kill rule stands.
+  The old clauses are whole in the retired file.
+- **Stand as written**: a scoped gate is refused "past the backstop",
+  with no seat count in the sentence; the wake is a one-shot into the row
+  the driver has just cleared, whose only act is a spawn, which is what
+  Ramon's word of 2026-12-07 asks; a take from its word keeps every line to
+  12,000 states and a take from frame 0 only the lines its score parts on
+  (entries 148 §4, 173 §4, as "Takes" now reads them).
+- **Ramon's, with the proposed `CLAUDE.md` diff**: "Ratification, and the
+  passes" to a file of its own, which changes that file's table; and
+  `CLAUDE.md`'s sentence that `docs/METHOD.md` holds each clause with its
+  case, which is now one hop on.
+- **Not built**: `Recording:` and `Hud:` in the closed form (about 2,500
+  bytes of every reading; a guard parses each). A pass's, when a seat is
+  idle.
+
+**§3. The held-out style's number was taken once, and its team arm is
+read like any other style's.** East Meets West is the held-out style
+(entries 54, 61, 111 §1), and `docs/MAPGEN.md` §24 says a parting on a
+later take parks by frame and books nothing. That rule kept the first
+measurement honest, and the measurement stands: 8 of 8 phases on run1524,
+never read against. Row 22 of the start sweep is the first East Meets West
+lobby with a team, and ours refuses it in the harness, so the start
+sweep's line reads 40 of 41. Ruled: item 5378 lifts the refusal and scores
+the team arm on run2543 as found, and that first score is written beside
+§24 as the style's second held-out number; a parting after it is read and
+mended as any style's. The item is renamed for its cause: the teams, not
+the Huge size.
+
+**§4. What a look finds is put before a person.** `night-look` read about
+130 stills against the original's photographs and drove no order: a still
+is of an idle game, and nothing that draws is driven without a hand. Its
+ranked list is in the record. No row of `docs/PLAY.md` was added (the play
+track: the rows a game finds are a person's to add), and five are proposed
+there.
+
+- **`tools/pass_look.sh` draws a photograph's twin**: the pass's seven
+  stills shared a camera with no photograph on disk, and its two late ones
+  drew no HUD. An eighth, `twin-run1814b`, is frame 3294 at run1814b's
+  camera, and the late two select the capital.
+- **The instrument the look lacked** is a flag on the binary that reads a
+  list of events and writes a still at each. Recommended to Ramon as the
+  fifth seat's item (entry 198 §6); not minted.

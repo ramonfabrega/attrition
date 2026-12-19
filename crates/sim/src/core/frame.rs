@@ -76,6 +76,7 @@ impl Sim {
         self.sync_wonder_index();
         self.sync_object_slots();
         self.sync_piece_cache();
+        self.sync_type_rows();
         let frame = self.frame;
         let mut events = Vec::new();
         // The staged input's marks, taken before the clear and put back at
@@ -588,6 +589,7 @@ impl Sim {
         self.roster.object_slots.ready = false;
         self.roster.hero_index.ready = false;
         self.cities.wonder_index.ready = false;
+        self.roster.type_rows.ready = false;
         events
     }
 

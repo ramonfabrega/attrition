@@ -1152,10 +1152,7 @@ impl Sim {
     /// The leader's per-type count at `+0x56fe + ti × 2` — the muster's
     /// count of type `ti` — non-zero: `has_general`'s early `return -1`.
     pub(crate) fn hero_counted(&self, who: Player, ti: i32) -> bool {
-        self.tables
-            .unit_types
-            .iter()
-            .position(|t| t.type_index == ti)
+        self.unit_rec_of_index(ti)
             .and_then(|r| {
                 self.roster
                     .muster
@@ -1173,7 +1170,7 @@ impl Sim {
     /// ([`Sim::plunder_kill`], `docs/AI.md` §261).
     pub(crate) fn hero_near(&self, who: Player, ti: i32, at: Pos, slack: i32) -> bool {
         self.hero_counted(who, ti)
-            && self.any_hero_unit(|h| {
+            && self.any_hero_unit_of(who, |h| {
                 let x = &self.units[h];
                 x.owner == who
                     && x.type_index == ti
@@ -1835,6 +1832,26 @@ impl Sim {
     /// (`flags & 1`). The captain it starts from is marked unasked.
     pub(crate) fn set_in_danger(&mut self, u: usize) {
         let units = &self.units;
+        // A figure that is its own squad (no `o_up`, no live `o_down`:
+        // every unit, while a squad is one figure) is the walk's whole
+        // answer, and is marked without the list the walk builds: a
+        // list a unit struck, a frame, was 0.5 % of a held-out walk.
+        if units[u].o_up.is_none() && units[u].o_down.filter(|&d| units[d].alive()).is_none() {
+            #[cfg(test)]
+            assert_eq!(
+                crate::squad_walk(
+                    u,
+                    units.len(),
+                    |i| units[i].o_up,
+                    |i| units[i].o_down.filter(|&d| units[d].alive()),
+                ),
+                [u],
+                "set_in_danger({u}): the lone figure against the squad's walk"
+            );
+            self.units[u].in_danger = true;
+            self.units[u].guy_flag_0x20 = true;
+            return;
+        }
         let marked = crate::squad_walk(
             u,
             units.len(),

@@ -527,7 +527,35 @@ impl Sim {
     /// the only way the original's `uid` test on it can fail, because a
     /// closed building keeps its uid until `Objects::find_free` reuses the
     /// number. A handle that was never valid counts as reused.
+    ///
+    /// The newest building on the number is [`Sim::building_holding`]'s
+    /// answer, the slot table's inside a tick: the number is reused exactly
+    /// when that is not `b`. A citizen with a build, repair, garrison or
+    /// gather order asks this on every frame, and the scan it replaces
+    /// ([`Sim::building_slot_reused_scan`]) was 3.3 % of a held-out walk.
     pub(crate) fn building_slot_reused(&self, b: usize) -> bool {
+        let Some(bd) = self.buildings.get(b) else {
+            return true;
+        };
+        // A number below zero is in no table.
+        let reused = if bd.index < 0 {
+            self.building_slot_reused_scan(b)
+        } else {
+            self.building_holding(bd.owner, bd.index) != Some(b)
+        };
+        #[cfg(test)]
+        assert_eq!(
+            reused,
+            self.building_slot_reused_scan(b),
+            "building_slot_reused({b}) against its scan"
+        );
+        reused
+    }
+
+    /// [`Sim::building_slot_reused`] as it was written first: every later
+    /// building asked for the same owner and number. The reference the
+    /// table's answer is held to in every test of this crate.
+    pub(crate) fn building_slot_reused_scan(&self, b: usize) -> bool {
         let Some(bd) = self.buildings.get(b) else {
             return true;
         };

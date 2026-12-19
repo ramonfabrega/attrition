@@ -1222,12 +1222,12 @@ impl Sim {
         // nearest one it saw is inside `0xf00`.
         let mut near: Option<(i32, Obj)> = None;
         let mut unit_candidates = 0;
+        let mut here: Vec<Obj> = Vec::new();
         'rings: for r in 0..=rings {
-            for dx in -r..=r {
-                for dy in -r..=r {
-                    if combat::ring_of(dx, dy) != r {
-                        continue;
-                    }
+            // The ring's offsets from the table, in the order the walk of
+            // the square met them ([`combat::ring_cells`]).
+            for &(dx, dy) in combat::ring_cells(r) {
+                {
                     let cell = crate::Cell::new(centre.x + dx, centre.y + dy);
                     if !self.world.contains(cell) {
                         continue;
@@ -1250,15 +1250,35 @@ impl Sim {
                     // above who 2's `2/248` and `2/17`, and the search of
                     // who 1's `1/236` stops at `2/17`, its eleventh unit;
                     // theirs scored the building and took it.
-                    let here: Vec<Obj> = self
-                        .object_chain(cell)
-                        .into_iter()
-                        .filter(|&o| match o {
-                            Obj::Unit(_) => o != attacker && self.active(o),
-                            Obj::Building(_) => building_on_walk(self, o),
-                        })
-                        .collect();
-                    for o in here {
+                    //
+                    // The cell's list is built in one buffer the search
+                    // keeps, link by link ([`Sim::object_head`], each
+                    // object's `below`), where each cell allocated a
+                    // chain and a filtered copy of it. It is whole before
+                    // the first candidate is asked, as it was:
+                    // `valid_target` can write (a capture attempt).
+                    let on_walk = |sim: &Self, o: Obj| match o {
+                        Obj::Unit(_) => o != attacker && sim.active(o),
+                        Obj::Building(_) => building_on_walk(sim, o),
+                    };
+                    here.clear();
+                    let mut next = self.object_head(cell);
+                    while let Some(o) = next {
+                        next = self.chain_words(o).below;
+                        if on_walk(self, o) {
+                            here.push(o);
+                        }
+                    }
+                    #[cfg(test)]
+                    assert_eq!(
+                        here,
+                        self.object_chain(cell)
+                            .into_iter()
+                            .filter(|&o| on_walk(self, o))
+                            .collect::<Vec<Obj>>(),
+                        "find_nearby_target: the cell's list against the chain's copy"
+                    );
+                    for &o in &here {
                         if !self.valid_target(attacker, o) {
                             continue;
                         }

@@ -656,51 +656,58 @@ impl WorldOutput for Adler {
     fn cells_section(&mut self, sim: &Sim) {
         let w = &sim.world;
         let cell_count = (w.width() * w.height()) as usize;
-        let cells = w.cells_slice();
-        let who = w.who_slice();
-        let who2 = w.who2_slice();
-        let region = w.region_slice();
+        // Each grid cut to the cell count once, and walked in step: the
+        // per-cell record is the largest single cost of a score walk
+        // (4 % of the corpus' score tests), and it was six indexed reads
+        // and twenty-one indexed stores a cell.
+        let cells = &w.cells_slice()[..cell_count];
+        let who = &w.who_slice()[..cell_count];
+        let who2 = &w.who2_slice()[..cell_count];
+        let region = &w.region_slice()[..cell_count];
         let was_seen = w.was_seen_slice();
-        let heads = &sim.terrain.object_heads;
+        let heads = &sim.terrain.object_heads[..cell_count];
         let mut buf = [0u8; 21 * 64];
         let mut n = 0usize;
-        for s in 0..cell_count {
-            let d = cells[s];
-            let (down, down_who) = match heads[s] {
+        let walk = cells.iter().zip(who).zip(who2).zip(region).zip(heads);
+        for (s, ((((d, &who), &who2), &region), &head)) in walk.enumerate() {
+            let (down, down_who) = match head {
                 Some(h) => {
                     let (o, owner, _) = sim.chain_ident(h);
                     (o, i16::from(owner))
                 }
                 None => (d.down, d.down_who),
             };
-            let r1: i16 = region[s].map_or(-1, |r| w.region_number(r) as i16);
+            let r1: i16 = region.map_or(-1, |r| w.region_number(r) as i16);
             let r2: i16 = d.region2.map_or(-1, |r| w.region_number(r) as i16);
             let fl = d.flags.to_le_bytes();
             let r1b = r1.to_le_bytes();
             let r2b = r2.to_le_bytes();
             let db = down.to_le_bytes();
             let dwb = down_who.to_le_bytes();
-            buf[n] = fl[0];
-            buf[n + 1] = fl[1];
-            buf[n + 2] = d.land as u8;
-            buf[n + 3] = d.land_sub;
-            buf[n + 4] = r1b[0];
-            buf[n + 5] = r1b[1];
-            buf[n + 6] = r2b[0];
-            buf[n + 7] = r2b[1];
-            buf[n + 8] = db[0];
-            buf[n + 9] = db[1];
-            buf[n + 10] = dwb[0];
-            buf[n + 11] = dwb[1];
-            buf[n + 12] = d.val;
-            buf[n + 13] = d.goods;
-            buf[n + 14] = 0; // light
-            buf[n + 15] = owner_byte(who[s]) as u8;
-            buf[n + 16] = owner_byte(who2[s]) as u8;
-            buf[n + 17] = d.blocked;
-            buf[n + 18] = d.bad;
-            buf[n + 19] = d.solid as u8;
-            buf[n + 20] = was_seen.get(s).copied().unwrap_or(0);
+            let record: [u8; 21] = [
+                fl[0],
+                fl[1],
+                d.land as u8,
+                d.land_sub,
+                r1b[0],
+                r1b[1],
+                r2b[0],
+                r2b[1],
+                db[0],
+                db[1],
+                dwb[0],
+                dwb[1],
+                d.val,
+                d.goods,
+                0, // light
+                owner_byte(who) as u8,
+                owner_byte(who2) as u8,
+                d.blocked,
+                d.bad,
+                d.solid as u8,
+                was_seen.get(s).copied().unwrap_or(0),
+            ];
+            buf[n..n + 21].copy_from_slice(&record);
             n += 21;
             if n == buf.len() {
                 self.eat(&buf);

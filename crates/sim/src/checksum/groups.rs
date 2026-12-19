@@ -50,6 +50,23 @@ const GROUP_SLOTS: usize = 512;
 /// A player's slots in the array (`get_open_slot` walks `who·64 + 0..45`).
 const SLOTS_PER_PLAYER: usize = 64;
 
+/// Every pool slot's holders ([`Sim::slot_holders`]), by `[who][s]`: the
+/// army [`Sim::pool_army`] names and the first pushed entry on the slot.
+struct SlotHolders {
+    army: [[Option<usize>; SLOTS_PER_PLAYER]; 8],
+    pushed: [[Option<usize>; SLOTS_PER_PLAYER]; 8],
+}
+
+impl SlotHolders {
+    fn at(&self, who: Player, s: u8) -> (Option<usize>, Option<usize>) {
+        let (w, s) = (who as usize, s as usize);
+        if w >= 8 || s >= SLOTS_PER_PLAYER {
+            return (None, None);
+        }
+        (self.army[w][s], self.pushed[w][s])
+    }
+}
+
 /// One slot as the walk reads it: the 21 fields' values in
 /// [`GROUP_RECORD_FIELDS`] order, then per member `(list, off_x, off_y, curr_x,
 /// curr_y, angles)`.
@@ -74,8 +91,9 @@ impl Sim {
 
     fn walk_groups(&self, sink: &mut impl ChecksumSink) {
         let mut scratch = Vec::new();
+        let holders = self.slot_holders();
         for id in 0..GROUP_SLOTS {
-            let (f, members) = self.group_slot_image(id);
+            let (f, members) = self.group_slot_image_with(id, &holders);
             let record = id as i16;
             let mut b = [0u8; 0x48];
             let mut off = 0;
@@ -132,10 +150,24 @@ impl Sim {
 
     /// Slot `id`'s fields and members, from the record this crate holds on
     /// it (`docs/CHECKSUM.md` §19 has the rule for each field).
+    #[cfg(test)]
     pub(crate) fn group_slot_image(&self, id: usize) -> SlotImage {
+        self.group_slot_image_with(id, &self.slot_holders())
+    }
+
+    /// [`Sim::group_slot_image`] with every slot's holders found once
+    /// ([`Sim::slot_holders`]).
+    fn group_slot_image_with(&self, id: usize, holders: &SlotHolders) -> SlotImage {
         let who = (id / SLOTS_PER_PLAYER) as Player;
         let s = (id % SLOTS_PER_PLAYER) as u8;
-        let Some((st, units, builds)) = self.group_slot_record(who, s) else {
+        let (army, pushed) = holders.at(who, s);
+        #[cfg(test)]
+        assert_eq!(
+            (army, pushed),
+            (self.pool_army(who, s), self.pool_pushed(who, s)),
+            "slot_holders: who {who} slot {s} against the scans"
+        );
+        let Some((st, units, builds)) = self.group_slot_record_of(who, army, pushed) else {
             // `Groups::clear@00713f20`: `Group::clear(id)` — `army`
             // and `form` −1, every other field 0 — and then `stamp`
             // and `priority` zeroed again.
@@ -145,7 +177,83 @@ impl Sim {
             f[3] = -1;
             return (f, Vec::new());
         };
-        self.group_slot_fields(id, st, units, builds)
+        self.group_slot_fields(id, st, units, builds, army, pushed)
+    }
+
+    /// **Every pool slot's holders, found once**: per `(who, s)`, what
+    /// [`Sim::pool_army`] and [`Sim::pool_pushed`] answer. The groups line
+    /// asks both for each of its 512 slots, twice, and each asked walks
+    /// the player's armies (collecting them) and every pushed entry: a
+    /// fortieth of a replay. One pass over the armies and one over the
+    /// pushed entries answer every slot, by `pool_army`'s own rule.
+    fn slot_holders(&self) -> SlotHolders {
+        let mut out = SlotHolders {
+            army: [[None; SLOTS_PER_PLAYER]; 8],
+            pushed: [[None; SLOTS_PER_PLAYER]; 8],
+        };
+        // The newest stamp a pushed entry holds on each slot, for
+        // `pool_army`'s `newer` test.
+        let mut newest: [[Option<i64>; SLOTS_PER_PLAYER]; 8] = [[None; SLOTS_PER_PLAYER]; 8];
+        for (k, p) in self.orders.pushed.iter().enumerate() {
+            let (w, Some(s)) = (p.who as usize, p.state.pool) else {
+                continue;
+            };
+            if w >= 8 {
+                continue;
+            }
+            let s = s as usize;
+            if s >= SLOTS_PER_PLAYER {
+                continue;
+            }
+            out.pushed[w][s].get_or_insert(k);
+            let n = &mut newest[w][s];
+            *n = Some(n.map_or(p.state.stamp, |v| v.max(p.state.stamp)));
+        }
+        for (w, armies) in self.ai.armies.iter().enumerate().take(8) {
+            let list = &armies.list;
+            // Per slot: the first valid army on it, the first linked one,
+            // and the first that took another's record (`names`).
+            let mut first = [None::<usize>; SLOTS_PER_PLAYER];
+            let mut linked = [None::<usize>; SLOTS_PER_PLAYER];
+            let mut named = [None::<usize>; SLOTS_PER_PLAYER];
+            for (i, a) in list.iter().enumerate() {
+                let Some(s) = a.group.pool.filter(|_| a.valid) else {
+                    continue;
+                };
+                let s = s as usize;
+                if s >= SLOTS_PER_PLAYER {
+                    continue;
+                }
+                first[s].get_or_insert(i);
+                if !a.group.unlinked {
+                    linked[s].get_or_insert(i);
+                }
+                if a.group.names.is_some() {
+                    named[s].get_or_insert(i);
+                }
+            }
+            for s in 0..SLOTS_PER_PLAYER {
+                let Some(f) = first[s] else { continue };
+                out.army[w][s] = if let Some(l) = linked[s] {
+                    Some(l)
+                } else {
+                    let f = named[s].unwrap_or(f);
+                    let newer = newest[w][s].is_some_and(|n| n >= list[f].group.stamp);
+                    (!newer).then_some(f)
+                };
+            }
+        }
+        out
+    }
+
+    /// The first [`crate::groups::group::Pushed`] entry on `who`'s pool
+    /// slot `s`, in the stack's order: the scan [`Sim::group_slot_record`]
+    /// and [`Sim::pool_record_army`] make.
+    fn pool_pushed(&self, who: Player, s: u8) -> Option<usize> {
+        self.orders
+            .pushed
+            .iter()
+            .position(|p| p.who == who && p.state.pool == Some(s))
     }
 
     /// **The record on `who`'s pool slot `s`**: the one seat of the slot's
@@ -160,13 +268,20 @@ impl Sim {
         who: Player,
         s: u8,
     ) -> Option<(&GroupState, &[usize], &[usize])> {
+        self.group_slot_record_of(who, self.pool_army(who, s), self.pool_pushed(who, s))
+    }
+
+    /// [`Sim::group_slot_record`] from the slot's holders: the army
+    /// [`Sim::pool_army`] names and the entry [`Sim::pool_pushed`] does.
+    fn group_slot_record_of(
+        &self,
+        who: Player,
+        army: Option<usize>,
+        pushed: Option<usize>,
+    ) -> Option<(&GroupState, &[usize], &[usize])> {
         let w = who as usize;
-        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
-        let pushed = self
-            .orders
-            .pushed
-            .iter()
-            .find(|p| p.who == who && p.state.pool == Some(s));
+        let army = army.map(|a| &self.ai.armies[w].list[a]);
+        let pushed = pushed.map(|k| &self.orders.pushed[k]);
         // A linked army can lose its last member between group and army
         // processing. The empty record then still belongs to that army
         // if the other empty copy predates it (run1844, slot 130).
@@ -196,13 +311,14 @@ impl Sim {
     /// pushed seat no army holds reads the number its record kept
     /// (`Army::init` took the army over, item 5229).
     pub(crate) fn pool_record_army(&self, who: Player, s: u8) -> i64 {
+        self.pool_record_army_of(who, self.pool_army(who, s), self.pool_pushed(who, s))
+    }
+
+    /// [`Sim::pool_record_army`] from the slot's holders.
+    fn pool_record_army_of(&self, who: Player, army: Option<usize>, pushed: Option<usize>) -> i64 {
         let w = who as usize;
-        let army = self.pool_army(who, s).map(|a| &self.ai.armies[w].list[a]);
-        let pushed = self
-            .orders
-            .pushed
-            .iter()
-            .find(|p| p.who == who && p.state.pool == Some(s));
+        let army = army.map(|a| &self.ai.armies[w].list[a]);
+        let pushed = pushed.map(|k| &self.orders.pushed[k]);
         army.map_or_else(
             || pushed.and_then(|p| p.state.names).map_or(-1, i64::from),
             |a| {
@@ -222,12 +338,13 @@ impl Sim {
         st: &GroupState,
         units: &[usize],
         builds: &[usize],
+        army: Option<usize>,
+        pushed: Option<usize>,
     ) -> SlotImage {
         let who = (id / SLOTS_PER_PLAYER) as Player;
-        let s = (id % SLOTS_PER_PLAYER) as u8;
         let w = who as usize;
         let num = units.len() + builds.len();
-        let army_no = self.pool_record_army(who, s);
+        let army_no = self.pool_record_army_of(who, army, pushed);
         // `who` (`+0x4a`): `Group::clear` writes 0, `copy_group` and any
         // `Group::add` onto an empty record the owner — so a cleared record
         // reads 0 until a member joins it, and a prune that empties it after

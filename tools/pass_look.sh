@@ -10,7 +10,13 @@
 # photograph holds (166 §5): on the harness's lobby at frame 3294, the
 # capital (`--select 2000`), a Citizen (`1`), a military unit (`0`), a box of
 # several (`0,1,2,3`) and a building that is not the capital (`2001`); then
-# frames 12,000 and 20,000 with nothing selected, a game well under way.
+# frames 12,000 and 20,000 with the capital selected, a game well under way,
+# and `twin-run1814b`, frame 3294 at the one camera a photograph of the
+# lobby's game was taken at (`--look 2639.94,30287.94`, run1814b under
+# `~/ron-data/lab-experiments/2026-11-23-item-4612/`). The night of
+# 2026-12-18 found the first seven shared a camera with no photograph on
+# disk and the late two drew no HUD
+# (`docs/audit/2026-12-19-fable-night.md`).
 # `--logs` is an empty directory, so the game is the lobby's own and reads
 # no dump, and it is checked empty after.
 #
@@ -45,10 +51,11 @@ client="$(cargo metadata --format-version 1 --no-deps 2>/dev/null | python3 -c '
 [[ -x "$client" ]] || { print "no client binary at $client" >> "$log"; exit 1; }
 
 verdict=0
-still() {  # name frame [select]
-  local name="$1" frame="$2" pick="${3:-}"
+still() {  # name frame [select] [look]
+  local name="$1" frame="$2" pick="${3:-}" at="${4:-}"
   local args=(--install "$install" --lobby --headless --logs "$look/logs" --frame "$frame")
   [[ -n "$pick" ]] && args+=(--select "$pick")
+  [[ -n "$at" ]] && args+=(--look "$at")
   local began=$SECONDS
   "$client" $args --still "$look/$name.bmp" > "$look/$name.txt" 2>&1
   local code=$?
@@ -66,8 +73,9 @@ still select-1 3294 1
 still select-0 3294 0
 still select-0_1_2_3 3294 0,1,2,3
 still select-2001 3294 2001
-still frame-12000 12000
-still frame-20000 20000
+still frame-12000 12000 2000
+still frame-20000 20000 2000
+still twin-run1814b 3294 2000 2639.94,30287.94
 
 left=$(ls -A "$look/logs" | wc -l | tr -d ' ')
 print "logs directory holds $left file(s) after (0: the stills read no dump)" >> "$log"
