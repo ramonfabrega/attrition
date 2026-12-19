@@ -65,9 +65,9 @@ it (**not built**).
    the lobby, the nations off the `PLAYER` rows, the human bit (`flags &
    4`), the opening techs and the goods (`Sim::new`'s `starting_goods`). The
    nation draw is not walked: `build_game` re-seeds right after, so nothing
-   at frame 0 observes it. **Not built**: a random
-   style, a random age, a spread row's draws (refused, with a note), the
-   team assignment. (The war matrix is not this step's: it is
+   at frame 0 observes it. **Not built**: a spread row's draws (refused,
+   with a note), the team assignment. The random age and style are built
+   (item 5386). (The war matrix is not this step's: it is
    `Leader::init`'s, step 6.)
 3. **`Setup::build_game@005ac190`'s head**: re-seed from `info.seed`,
    `frame = tick = 0`, the market tables, `Objects::clear@0065d740` (per
@@ -593,7 +593,8 @@ run2128 agrees on all twelve lines.
   633 logs, 1,334 ordered pairs, every one predicted — 1,322 at war under
   `TEAM_STYLE 1`, 12 at peace under `RUSH_RULES 10`.
 - **Read once, from the decompile**: the extent's style-16 and half-size
-  arms; that `GAMEINFO`'s `PLAYER tribe` is the nation *after* the random
+  arms (a random style's New World keeps the unwidened grid, held by six
+  takes: `docs/MAPGEN.md` §38.4); that `GAMEINFO`'s `PLAYER tribe` is the nation *after* the random
   roll — which is what the builder takes; the roll's one draw is spent
   on a stream the re-seed discards, so whether a nation was chosen or
   rolled changes nothing at frame 0.
@@ -712,10 +713,10 @@ run2128 agrees on all twelve lines.
   `GameInfo::default_setting@005d7200`'s answers, and the builder keeps
   the page's: all ten such takes print the defaults (`STARTING_TECHNOLOGY
   0`, `STARTING_RESOURCES 1`, `ENDING_TECHNOLOGY 7`, `POP_LIMIT 5`) and
-  all ten part at state 0. A random age (`STARTING_TECHNOLOGY 9`) is read
-  as age 7: 30 scored takes, none whole. And `init_tribes`' roll is
+  all ten part at state 0; it prints no note. `init_tribes`' roll is
   seeded fresh, where the age, the style, a spread row and `init_teams`
-  draw ahead of it on the same walk. None prints a note.
+  draw ahead of it on the same walk (noted only under a random age or
+  style). The random age was read as age 7 until this item built it.
 
 ## 7. Frame zero wider than the block, and the game run from it
 

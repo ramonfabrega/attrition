@@ -54,6 +54,12 @@ pub struct LakesLobby {
     /// `GAMEINFO`'s `TEAM_STYLE`: Colonial Powers' outsiders are the
     /// unteamed computers under style 7 (`docs/MAPGEN.md` §32.1).
     pub team_style: i64,
+    /// `game.info.map_style` where it is not the style composed: a random
+    /// lobby style keeps its own 0..=5 there while `Map::set_map` puts the
+    /// map made in `World+0x30` (`docs/MAPGEN.md` §38). `place_all`'s
+    /// `!= 9` reads this one, so a random style's Himalayas treeifies its
+    /// mountains. `None` is a concrete style, the composed style's own id.
+    pub info_style: Option<i32>,
 }
 
 /// One checkpoint's state, as the setup trace prints it: the file and
@@ -461,7 +467,8 @@ pub fn composed_map(
     grid.fill_fertile(&fractal, &fertile_partitions(&fert.baseland));
     say("map.cpp", 7854, &grid, &d.rng, empty);
     // §7: the groups and their tail.
-    let groups = place_all_inputs_of(root, style_file, &tileset, xs, ys, which.id())
+    let info_style = lobby.info_style.unwrap_or(which.id());
+    let groups = place_all_inputs_of(root, style_file, &tileset, xs, ys, info_style)
         .ok_or(Refusal::Data("the style's place_all inputs"))?;
     place_all(&mut grid, &mut d, &groups);
     say("map.cpp", 7859, &grid, &d.rng, empty);

@@ -42,7 +42,7 @@ use crate::combat::Rng;
 pub const KIND: [u8; 17] = [2, 2, 2, 2, 2, 2, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1];
 
 /// The first concrete style, and the count `set_map` draws over.
-pub const FIRST: i32 = 6;
+const FIRST: i32 = 6;
 const STYLES: i32 = 17;
 
 /// `style < 6`: the lobby asks `set_map` for a map.

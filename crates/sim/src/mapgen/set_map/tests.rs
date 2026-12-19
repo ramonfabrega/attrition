@@ -5,12 +5,14 @@
 
 use super::*;
 
+type Take = (&'static str, i32, i32, i32, i32, i32, i32, u32);
+
 /// One take: its id, the lobby's `MAP_STYLE` and `TEAM_STYLE`,
 /// `STARTING_TECHNOLOGY` and `ENDING_TECHNOLOGY` as `init_rules_and_teams`
 /// reads them at 0x589c91, the age the original's `GAMEINFO` prints after
 /// the start, the style of the `make_continents` its trace enters, and the
 /// draws its trace holds under `Map::set_map`. Every take's seed is 12345.
-const TAKES: [(&str, i32, i32, i32, i32, i32, i32, u32); 63] = [
+const TAKES: [Take; 63] = [
     ("s001", 5, 1, 9, 2, 2, 15, 1),
     ("s003", 4, 1, 8, 7, 8, 8, 3),
     ("s004", 0, 11, 7, 3, 7, 15, 2),
