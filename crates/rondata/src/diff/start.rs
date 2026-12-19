@@ -1057,9 +1057,10 @@ pub fn world_extent(root: &std::path::Path, map_size: i32, map_style: i32) -> Op
 /// 1. the extent ([`world_extent`]);
 /// 2. `init_rules_and_teams`: the lobby, the nations (`PLAYER tribe`), the
 ///    human bit (`PLAYER flags & 4`), the opening techs and the goods
-///    (`Sim::new`'s `starting_goods`; a lobby row with a spread draws, and
-///    is refused); the random-nation draw (`rand % 24`) is not walked —
-///    `build_game`'s re-seed discards it, so nothing at frame 0 observes it;
+///    (`Sim::new`'s `starting_goods`; a random age, a "Random" row and a
+///    row with a spread draw first, item 5385, and a row that draws behind
+///    a random map style is refused); the nations' roll follows them on
+///    the same stream, which `build_game`'s re-seed then discards;
 /// 3. `Setup::build_game`'s re-seed from `info.seed` and `world->seed =
 ///    rand % 0xffff + 1`;
 /// 4. **the map** — `Map::make`, `Terrain::init` — composed for Great
@@ -1267,14 +1268,33 @@ pub fn from_lobby(
         &loaded.rush_minutes,
         &loaded.cannon_times,
     );
-    sim.setup().sync_setup_from_lobby();
-    let (lo, hi) = sim.ai.lobby.starting_resources_row;
-    let spread = lo != 0 && hi > lo;
+    // The function's own draws on the stream `info.seed` seeds, ahead of
+    // the tribes' (item 5385, `docs/START.md` §8): the random age's,
+    // `Map::set_map`'s, then `init_starting_resources`' — "Random" rolls
+    // its row, and a row with a spread draws once a good. `set_map` draws
+    // for styles 0 to 5 alone and its walk is not built, so on those a row
+    // that draws is refused: its draws sit past a count nobody has.
+    let mut rules_rng = sim::combat::Rng::new(seed);
+    sim.setup().roll_starting_age(&mut rules_rng);
+    let spread = matches!(sim.ai.lobby.map_style, 0..=5)
+        && sim::cities::starting_resources::walk(
+            &mut { rules_rng },
+            sim.ai.lobby.starting_resources,
+            &loaded.starting_resources,
+            sim.tables.tuning.starting_goods,
+        )
+        .draws
+            != 0;
     if spread {
-        notes.push(format!(
-            "init_starting_resources: the row ({lo}, {hi}) has a spread, whose draws are not walked"
-        ));
+        notes.push(
+            "init_starting_resources: the row's draws follow a random map style's, which are not walked"
+                .to_string(),
+        );
+    } else {
+        sim.setup()
+            .init_starting_resources(&mut rules_rng, &loaded.starting_resources);
     }
+    sim.setup().sync_setup_from_lobby();
     // `init_tribes` (item 4894): a seat whose tribe is past 23 is rolled on
     // the stream `info.seed` seeds — the one `build_game` re-seeds next, so
     // its draws reach nothing at frame 0 — and marked `leader_flags &
@@ -1291,7 +1311,7 @@ pub fn from_lobby(
         let human = row_int(p, "flags").unwrap_or(0) & 4 != 0;
         sim.cities.nation[who].human = human;
     }
-    let tribes_rolled = match sim.setup().init_tribes(seed, &seats) {
+    let tribes_rolled = match sim.setup().init_tribes(rules_rng.seed, &seats) {
         Ok(_) => true,
         Err(g) => {
             notes.push(format!(
