@@ -1514,3 +1514,75 @@ fn leader_arms_answer_the_fields_they_name() {
         assert!(seen.insert(k), "arm {name}'s index is its own");
     }
 }
+
+/// **The streamed world sum is the named ranges' sum on a world whose cells
+/// all differ**: every field of every cell's record takes a value its
+/// neighbours do not (flags, land, both regions and their numbers, the
+/// chain's pair on an empty cell and under a unit, value, goods, both
+/// claimants, the three counts, `was_seen`), so a byte the streamed walk
+/// ([`crate::checksum::world`]'s `cells_section` for the sum) misplaces,
+/// drops or reads off a neighbouring cell parts the two. Seen red with the
+/// value and goods bytes swapped, and with `was_seen` read one cell on.
+#[test]
+fn the_streamed_world_sum_is_the_ranges_sum_on_cells_that_all_differ() {
+    use crate::world::{Cell, CellData, Owner, Pos, Terrain, World};
+
+    let (xs, ys) = (6, 5);
+    let mut sim = crate::Sim::new(crate::Tuning::RON, World::new(xs, ys), 3);
+    sim.tables.unit_types.push(crate::UnitType::default());
+    let land = sim.world.add_region(Terrain::Land);
+    let other = sim.world.add_region(Terrain::Land);
+    sim.world.set_region_number(land, 7);
+    sim.world.set_region_number(other, 300);
+    assert!(sim.world.set_fog(vec![0; (xs * ys * 4) as usize]));
+    for y in 0..ys {
+        for x in 0..xs {
+            let c = Cell::new(x, y);
+            let k = (y * xs + x) as u8;
+            sim.world.set_cell_data(
+                c,
+                CellData {
+                    flags: 0x0100 + u16::from(k) * 3,
+                    land: -(k as i8) - 1,
+                    land_sub: 40 + k,
+                    region2: (k % 3 != 0).then_some(if k % 2 == 0 { land } else { other }),
+                    val: 80 + k,
+                    goods: 120 + k,
+                    blocked: 160 + k,
+                    solid: (k as i8) - 20,
+                    bad: 200 + k,
+                    down: -2 - i16::from(k),
+                    down_who: 500 + i16::from(k),
+                },
+            );
+            if k % 4 != 1 {
+                sim.world
+                    .set_region(c, if k % 2 == 0 { other } else { land });
+            }
+            let claim = |n: u8| match n % 4 {
+                0 => Owner::None,
+                1 => Owner::Ambiguous,
+                n => Owner::Player(n - 2),
+            };
+            sim.world.set_owner(c, claim(k), claim(k / 2 + 1));
+            // Two of the cell's four fog cells, by two leaders' bits.
+            sim.world.set_seen(2 * x, 2 * y, 1 << (k % 3));
+            sim.world.set_seen(2 * x + 1, 2 * y + 1, 1 << ((k + 1) % 3));
+        }
+    }
+    // A unit heads one cell's chain: its number and owner print there.
+    let u = sim.add_unit(crate::Unit::new(1, 0, Pos::new(1200, 1500), 100));
+    sim.units[u].ty = Some(0);
+    sim.movement.coll.set(19, 35, true);
+
+    let ranges = sim.checksum_world();
+    assert_eq!(sim.checksum_world_adler(), ranges.adler());
+    // And the cells are what makes the line differ: the same world with one
+    // cell's value moved prints another sum.
+    let before = sim.checksum_world_adler();
+    let mut d = sim.world.cell_data(Cell::new(4, 3));
+    d.val ^= 0x55;
+    sim.world.set_cell_data(Cell::new(4, 3), d);
+    assert_ne!(sim.checksum_world_adler(), before);
+    assert_eq!(sim.checksum_world_adler(), sim.checksum_world().adler());
+}
