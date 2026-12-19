@@ -733,7 +733,7 @@ impl Sim {
         let (mut near, mut attacking) = (0, 0);
         for m in self.seat_list(seat).clone() {
             let unit = &self.units[m];
-            if !unit.alive() || !unit.on_map || !unit.captain {
+            if !unit.probe_t() || !unit.on_map || !unit.captain {
                 continue;
             }
             if self.profile(Obj::Unit(m)).attack == 0 {
