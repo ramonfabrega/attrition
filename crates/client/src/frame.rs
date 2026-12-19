@@ -859,7 +859,9 @@ pub fn bar_laid(world: &crate::world::World, who: sim::Player) -> bool {
 /// §6.28): each slot [`bar_slots`] lays, at the screen rectangle its
 /// button stands in, the console frame's `bar_origin` plus the left
 /// window's span for its grid cell ([`slots::draw`]'s). Empty without the
-/// frame's art, where the window draws no bar.
+/// frame's art, where the window draws no bar. The tests' own since item
+/// 5392: the window asks [`laid_cells`].
+#[cfg(test)]
 pub fn bar_cells(
     world: &crate::world::World,
     who: sim::Player,
