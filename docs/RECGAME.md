@@ -16503,8 +16503,58 @@ grid's guards and every other `alive()` of the two modules; `groups_process`'s p
 `Sim::group_normalize` (§194's parked 5382a, the same line of `normalize`), which move nothing on this row and are
 not built.
 
-**Not established**: which unit record 42 is on 14,317's ranges (the print names no who on them); why goods part on
-14,457; what `chain_hit_size`'s `alive()` should read, the one site that alone moves the goods line (parked 5393a).
+**Not established**: ~~which unit record 42 is on 14,317's ranges (the print names no who on them)~~ **who 4's `o`
+42 itself** (item 5398, below: the record spans every who's `o` 42, and `--rec units:42` names them); why goods part on
+14,457 (14,461 since item 5398); what `chain_hit_size`'s `alive()` should read, the one site that alone moves the goods
+line (parked 5393a).
+
+### 195.1 Four more readers on 14,317: the army's normalize, the layout, the order, the add (item 5398)
+
+*Item 5398, 2026-12-19. Row 29 (run2583 the score's take, run2591 its ranges), from 14,317.*
+
+**The parting, the whole record.** Units record 42 is every player's `o` 42. The parted one is who 4's `o` 42 (type
+272), §194's unit, open at `myhits` 200 under `damage` 210, agreeing on every field on 14,315 and 14,316. On 14,317:
+`flags` ours 0x81, original 0x01 (bit 0x80 is `Unit::attacking`, `checksum/units.rs`' `unit_flags_byte`);
+`orders.count` ours 1 (an attack, `order.target` who 7's building 2030, uid 255), original 0. Group 259 (who 4, army
+2) on the same state: `num` ours 87, original 88, ours' list without member 0x2a at `[17]`, and both sides re-lay the
+formation (`off_x`, `curr_x` all move from 14,316). **The direction**: ours dropped the member and kept its attack;
+the original kept the member and ended its attack. Nothing ends the unit: its slot stays open in both.
+
+**The first reader, found by a probe.** `seat_remove_at`, probed for a group of 88 on 14,313 to 14,318, was never
+called: an army's list in this crate is `ai.armies[w].list[a].units`, rewritten whole by `army_keep_units`.
+`Sim::army_normalize_as` (`crates/sim/src/ai/army.rs`) filtered it on `alive()`. Its original,
+`Army::normalize@006f9b50`, calls `Group::normalize@00711540` on each group of the army, and line 50 there drops a
+member on `(obj+8 & 1) == 0`, the slot's bit, and reads no hit points (the same line as §194's `seat_normalize`).
+Switched to `open()` alone, group 259's `num` and list agree on 14,317, and its formation arrays and `o` 42's attack
+still part.
+
+**The rest, by mask.** Item 5393's `RON_GROUPS_OPEN` probe (69 sites of `groups/`), re-applied on this tree: with all
+69 read as `open()` alone, row 29 reads as pinned; with the army switch, 14,317 agrees whole. A greedy shrink of the
+mask (each site dropped in turn, kept if 14,317 stayed whole) leaves five, each necessary given the others. Each read
+at the address:
+
+| ours | original | its test |
+|---|---|---|
+| `form_member_active` (`groups/form.rs`) | `categorize` and `compute_dests`' member test | vslot `+8`, `+0xbc` |
+| `group_member_orderable` (`groups/group/query.rs`) | every action's inner loop | vslot `+8`, `+0xbc`, not a plane |
+| `group_add_keeping` (`groups/group/pool.rs`) | `Group::add@00714350` | vslot `+0x18` alone (a folded `return 1` on a unit, §195) |
+| `group_action_siege_attack_to`'s sub-group and copy-back loops (`groups/group/actions.rs`) | `Group::action_siege_attack_to@0070d830`, `:72` and `:269` | vslot `+8`, `+0xbc` |
+
+None reads hit points. All six now read `open()`. **The value diff**: on 14,317 every range agrees; `o` 42's `flags`
+0x01 and `orders.count` 0 on both sides, group 259 `num` 88. Row 29's first parting moves 14,317 (ammo, groups, guys,
+units) → 14,318 (groups, units), by `THIRTY_THIRD_SCORES[1].moved`; goods agreeing 14,860 → 14,864, their first
+parting 14,457 → 14,461; every other line's first parting moves later (ammo, guys and world to 14,346, builds to
+14,357).
+
+**The next word, 14,318** (`print_ranges` 14,317..14,318, the built tree; 9 ranges): who 4's `o` 42's
+`order.target` ours who 7's building 2030 (uid 255), original who 5's `o` 112 (uid 547), its `near_o`; group 257
+(who 4) `num` ours 1 (`stamp` 14,317), original 0, and `last_group[0]` ours 257, original 258. The original's new
+attack is on the unit near it; ours re-took the building.
+
+**Diff-backed**: the six readers, by the row's pin and the 14,317 value diff; the four with a unit test
+(`a_member_open_past_its_hits_is_normalized_added_laid_out_and_ordered`) each have a mutation that fails it. **The
+siege loops' two** are held by the row's pin alone. **A reading alone**: the other 63 `groups/` sites of the mask,
+which move nothing here (parked 5393d stands for them).
 
 ## 196. Reserved for the next item on the parity track
 

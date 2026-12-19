@@ -1518,6 +1518,14 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `is_attacking_near` (14286, who 4's `o` 10 `pause` 0 against 15).
         // The row parts on 14317 (ammo, groups, guys, units); goods lose
         // their whole line, 14872 -> 14860 agreeing, first 14457.
+        // Item 5398 (`docs/RECGAME.md` §195): four more readers of the slot's
+        // bit, on the same unit: `Army::normalize`'s `Group::normalize`, the
+        // formation's and the actions' member tests, `Group::add` and the
+        // siege sub-group's two loops. On 14317 group 259 `num` ours 87,
+        // original 88, and `o` 42's `flags` ours 0x81 (the attack latch),
+        // original 1, `orders.count` 1 against 0: the original keeps it in the
+        // army and its order clears it. The row parts on 14318 (groups,
+        // units); goods 14860 -> 14864 agreeing, first 14461.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
