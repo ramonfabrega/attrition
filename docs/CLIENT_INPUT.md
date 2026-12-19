@@ -8584,12 +8584,97 @@ a second client. Both mint one `build` on the same frame, and the two recordings
   cells (none on disk); whether a nation's page differs (the 36 packets are the lobbies on disk).
 - **Ours**: the page stays open after a placement, as it did; what the original shows then is not read.
 
-## 80. Reserved for the next item on the client track
+## 80. The help keys, option 126 (item 5400, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+P21 moves **275 of 360 → 279 of 360**. The four bound entries of option 126 `OPTION_TOGGLE_HELP` are answered. They
+are 114 `OPTION_TOGGLE_HELP` (ctrl Z) and 116 to 118 `OPTIONS_HELP_LOW`, `_MEDIUM` and `_HIGH` (ctrl alt 1 to 3). The
+unanswered count falls from 85 to 81. Their groups now lead with the console's two, then 24, 34, 36 and 44 at two
+each. The three other groups with an option (24, 34, 36) are not begun.
+
+### 80.1 The arm, read
+
+- **`Console::exec_keymap@007c2ce0`** sends the four to its switch's default (114 to 118 are past the byte table's
+  `0x6f`). On a key press it plays `S_FEEDBACK`, as for §76.6's six. It then calls `Options::exec@0072c4b0` with
+  `keymap_options[e][0]`, 126, and `LeaderData::get_key_type@006d6ac0(126, keymap_options[e][1])`. That function
+  returns a negative object as it is, so 114's object is −1. 116 to 118 carry 1, 2 and 3: no type the function
+  rewrites, so they pass through unchanged (the lister prints them in its last column).
+- **`Options::exec@007188c0`**. Its first switch has no case for 126. Its common block stores the option as the
+  panel's own and sets `selecting_spot` 0. It also clears the instructions message, calls `Cursors::set(−1)`, sets
+  `drop_type` −1 and sets the camera's `follow` 0. Its second switch takes `case 0x7e` (shared with `0x7f`, which
+  steps down). With a negative object, `prefs.verbosity` becomes `(v + 1) & 3` (the decompiler's sign fix-up does not
+  apply to a level that is never negative), and 0 is then read as 1. So ctrl Z walks low, medium, high, low. With an
+  object, the level is that object, 3 at most. The arm then writes `loc_str_array +0xead8` and the level's name
+  (`+0xd930`, `+0xdb4c`, `+0xdb60`, `+0xdb74`) through `MessageWin::add_message` in `RED`, and plays
+  `S_PREF_CHANGE`. Those strings are `translated_strings.xml`'s `Help Text Detail: ` and `OFF`, `LOW`, `MEDIUM`,
+  `HIGH`, the offset over `0x14` counted from 1, as `Sell:` at `+0xa014` is. The tail of the function issues only the
+  market, treaty and diplomacy orders, so the press mints none.
+- **What the level governs that ours draws.** `Scene::set_help_type@008be140` returns under verbosity 2 before it
+  writes a line, so a typed button shows no help at low. `Scene::load_help_key@008bd7f0`'s third read takes the high
+  suffix (`int_str_array +0x1b97c`, `rondata::help::SLOT_V`) at 3 and the other (`SLOT_NV`) under it. A new profile's
+  level is 2 (`rondata::help::DEFAULT_VERBOSITY`).
+- **The sounds.** `SoundGlobalCat`'s `S_FEEDBACK` is 0x25 and `S_PREF_CHANGE` is 0x60.
+  `dynamic_initializer_for_'sound_global_cat_names'@00410fc0` writes `FEEDBACK` and `PREF_CHANGE` there, which are
+  `Data/soundglobals.xml`'s keys.
+
+### 80.2 What is built
+
+- `wholekey::HELP`, the four `(entry, key, object)`, and `Action::Help { entry, object }`, which `wholekey::action`
+  gives in enum order with the other tables. `wholekey::next_verbosity` is the arm's arithmetic.
+- `App::verbosity`, a new profile's 2. It is a profile's, so `forget_the_last_game` leaves it. `main.rs`'s whole-key
+  arm handles `Action::Help` in four steps: `Input::exec_no_option` (the common block), `App::play_feedback`, the
+  level, then `App::play_pref_change` (`PREF_CHANGE`). It then returns, so no arm below reads ctrl Z or ctrl alt 1 as
+  a letter or a hot key.
+- `hud::Names::help_high`, the typed help at 3 (`hud::help_by_type` now takes the level). `Names::help_at` gives none
+  under 2, `help` at 2 and `help_high` at 3. `playfeel::tooltip_for_hover` takes the level, which the window passes
+  through `LiveOverlay::verbosity`.
+- `play::keys::answered` takes the four. `ORIGINAL_KEYS` is (279, 360). `UNANSWERED` is −1 2, 24 2, 34 2, 36 2 and
+  44 2, 81 in all. `OPTION_TOGGLE_HELP` is 126.
+
+### 80.3 The tests, and their red
+
+- `driven::keys::the_help_keys_set_the_help_s_level_here` runs on a started game. One of slot 0's units is selected,
+  page 0 is open, and a placement (424), a Move pick, a craft and a garrison are armed. Seven presses go through the
+  window's own key path: ctrl Z three times from medium (high, low, medium), ctrl alt 1, 3 and 2, then ctrl Z. Each
+  press must leave the four arms cleared, the page and the selection as they were, no event fed, no order issued
+  and nothing else moved. It must ask once each for `FEEDBACK` and `PREF_CHANGE`, and leave the level the original's.
+  **Red on ours first**, before the arm was built: all seven fed their key to `Input::event` (`changed [fed]`) and
+  left `armed (Some(424), Some(9), Some(0), true)` with `sounds (0, 0)` and the level unmoved; `left: [0, 1, 2, 3,
+  4, 5, 6]`, `right: []`.
+- `play::keys::tests::the_help_keys_by_exec_keymap_s_arm` checks `HELP` against the install's option-126 entries,
+  entry for entry with their keys and objects. Each entry must take `Arm::Default`, be the first mode-0 entry on its
+  key with no entry of another mode a game reaches there, map to `Action::Help` with its object, and be answered
+  once. The test also holds the PDB's `OPTION_TOGGLE_HELP` 126, `S_FEEDBACK` 0x25 and `S_PREF_CHANGE` 0x60.
+- `playfeel::tests::a_hover_s_help_is_read_at_the_help_s_level` hovers every `TypeIndex` of the three tables (578)
+  at each level. Low shows no help. Medium and high equal `help_by_type` at that level. Medium has help on 350
+  types, and high differs from it on 21.
+- The key-count tests (`the_original_s_keys_are_answered_k_of_m`, `the_unanswered_entries_by_the_option_each_reaches`,
+  `the_play_list_s_keys_cell_is_the_pin`) hold the new pins.
+- **Seen red by mutation**: the item's journal quotes each red (`docs/journal/2026-12-19-item-5400.md`).
+
+### 80.4 Ours, not the original's
+
+- **No message window.** Ours draws no `MessageWin` line, so `Help Text Detail: MEDIUM` is not shown. The press is
+  heard (`PREF_CHANGE`) and seen in the next tooltip.
+- **The level is not saved.** The original's lives in the player profile and is written with it. Ours starts each
+  run at a new profile's 2.
+- **Only the typed help reads the level.** Many other readers of `prefs.verbosity` change text ours does not draw or
+  draws its own way. They are `Options::describe` (a button's name and description), `MouseOver::describe` and
+  `Scene::prepare_mouseover_text` (the mouse-over lines, none under 1), `Scene::render_mouseover_text`,
+  `BuildTypeOut::draw_template` and `GoodTypeOut::say_income_bonus`. Ours' tooltip title and cost line do not change
+  with it.
+- `S_FEEDBACK` is played here as for §76.6's six (parked 5397a still names the rest). No camera follow, instructions
+  message or cursor is cleared beyond the pick's, as in §76.6.
+
+### 80.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes** (read on every run): the four entries, their keys, their objects, their arm,
+  and the option and sound enumerators.
+- **One reading**: the arm's arithmetic (`case 0x7e`), that the common block precedes it, and that
+  `set_help_type`'s early return leaves no help line at low. It was not checked whether the scene's help list holds a
+  previous button's lines there: the caller (`Options::describe`) was read only as far as its call. No packet was
+  taken. The level is a preference no dump prints, and the press mints no order.
+- **Not established**: what the 21 types whose high help differs look like in the original's window, and what reaches
+  `Options::exec`'s `0x7f` (a step down): no key entry was checked for it.
 
 ## 81. Reserved for the next item on the client track
 

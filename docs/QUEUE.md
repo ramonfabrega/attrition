@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat takes 5400 and holds `main.rs`; its second took 5408 (landed) and takes 5407; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and takes 5409, holding `main.rs`; its second took 5408 (landed) and takes 5407; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5401. **Parity held out, thirty-third: row 29 from 14,318, the slot's bit at the address** (a rules item, scoped; a
 parity seat; RECGAME §195; run2583 the score's take, run2591 its ranges; the ledger's A-11 row; `pass-1225-reader-a.md`
@@ -97,12 +97,12 @@ seat 0, so the sweep left 22 values out. First act: `--nation SEAT=TRIBE`, the 2
 its value before any take, the takes from the next free run, each pinned as found. Its count is the `Value sweep:`
 line's taken and left out, 23 to 1.
 
-5400. **The original's keys, P21 from 275 of 360: the four groups with an option** (an input item, scoped; the client's
-first seat and `main.rs`; CLIENT_INPUT, its section at its seating; `docs/PLAY.md` P21; parked 5397a, 5397b). Item 5397
-took the default arm's six (31, 51, 53, 80, 459, 460) out of M, each held by a test seen red, and the lister reads 85
-unanswered, the console's two Ramon's. Not begun: the four groups whose keys reach an option (126 at 4, 24 at 2, 34 at
-2, 36 at 2). First act: the first group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K of
-M.
+5409. **The original's keys, P21 from 279 of 360: the three groups with an option left, and F6** (an input item, scoped;
+the client's first seat and `main.rs`; CLIENT_INPUT §80; `docs/PLAY.md` P21; parked 5400a, 5400b). Item 5400 took the
+help keys (option 126, four entries), each held by a test seen red. Not begun: the groups whose keys reach an option at
+24, 34 and 36 (two entries each), and the pass reader's F6 (`frame::bar_cells` a test-only twin of what the window lays,
+`frame/tests.rs:1789` asserting the opposite; `pass-1225-reader-c.md`), whose nine call sites 5400's journal lists.
+First act: F6, then the next group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K of M.
 
 5407. **F10, the minimap's trader arm** (an input item, scoped; the client's second seat; CLIENT_INPUT §77.7; parked
 5399a). For a caravan `WorldMap::on_right_up` asks `find_building` at the press's and the release's points, then
