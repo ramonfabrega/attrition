@@ -230,7 +230,20 @@ fn num_sides_is_the_teams_held_plus_the_teamless() {
         None,
         None,
     ];
-    assert_eq!(num_sides(&mixed), Some(3), "team 2, and two seats on none of 0-3");
-    let random = [Some(0), Some(RANDOM_TEAM), None, None, None, None, None, None];
+    assert_eq!(
+        num_sides(&mixed),
+        Some(3),
+        "team 2, and two seats on none of 0-3"
+    );
+    let random = [
+        Some(0),
+        Some(RANDOM_TEAM),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    ];
     assert_eq!(num_sides(&random), None);
 }

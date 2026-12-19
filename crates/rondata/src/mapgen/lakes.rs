@@ -375,8 +375,9 @@ pub fn composed_map(
         )
         .map(|_| ()),
         Style::ColonialPowers => {
-            // The outsiders are unteamed computers under team style 7
-            // (§32.1); no lobby on disk is one, and the arm is unread.
+            // The outsiders are the computers on no human's team under team
+            // style 7 (§32.5); the lobby carries no human bit, and no take
+            // reaches the arm.
             if lobby.team_style == 7 {
                 return Err(Refusal::Unported(
                     "Colonial Powers' outsiders under team style 7".into(),
