@@ -16470,10 +16470,27 @@ switched, they move no line of this row either way (item 5393's journal, parked 
    original 15, the only range of the state.
 
 **The score.** Row 29's first parting moves 14,241 (ammo, guys, units) → 14,317 (ammo, groups, guys, units), by
-`THIRTY_THIRD_SCORES[1].moved`. **Goods lose their whole line**: 14,860 of 14,872 states agree, the first parting on
-14,457, 140 states past the row's own. Under the base the goods line agreed to the end of a game that had parted on
-every other line by 14,261; no reader here writes a good, and the line is read as the diverged tail's, not as a
-verdict on a reader. That is a reading, not a diff: it stands until the row is whole to 14,457.
+`THIRTY_THIRD_SCORES[1].moved`. **The game ends in ours now**: over on 14,902, the human defeated, where the original
+closes on 14,871 and ours was not over by then (`game_end::ENDS`, run2583, (0, 0, −1, −1) → (0, 1, −1, 0); `GAME_END`
+unchanged, the end is 30 states late).
+
+**The cost, and the three hunks.** Goods lose their whole line on row 29: 14,860 of 14,872 states agree, and the
+line's first parting is 14,457, 140 states past the row's own 14,317 (the built tree's score print, its `first`
+list; no goods state parts before the row does). Under the base the goods line agreed to the end of a game that had
+parted on every other line by 14,261. No reader here writes a good. The driver ruled the landing on that (`steer`,
+2026-12-19): a row's count is its first parting, and agreement lost inside a game already diverged does not hold a
+reading back. It stays a reading until the row is whole to 14,457. The landing is three hunks, and each reverts
+alone:
+
+| hunk | where | row 29 with the hunks to here |
+|---|---|---|
+| 1, the chain walk | `movement/collide.rs`: `chain_from`, `node_alive`, `scan_colliders`' two reads | 14,276, goods agreeing 14,563 |
+| 2, `Groups::process`'s prune | `groups/group/query.rs`: `groups_process`, the army's list | 14,286, goods agreeing 14,563 |
+| 3, the pause's count | `orders/think.rs`: `is_attacking_near` | 14,317, goods agreeing 14,860 |
+
+The ladder is the masks' (the probe tree), cumulative: no run scored hunk 2 or 3 without the one before it, and the
+last row is the built tree's own. Every other game the lane gate walks reads as pinned (item 5393's journal, the
+gate).
 
 **The next word, 14,317** (`print_ranges` 14,316..14,317 on run2591, the three readers switched): units record 42,
 `flags` ours −127, original 1, `orders.count` ours 1 (front `type` 10), original 0, and the original's record ends

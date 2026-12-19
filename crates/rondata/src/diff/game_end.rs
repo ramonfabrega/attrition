@@ -258,6 +258,10 @@
 /// Item 5381 (`docs/RECGAME.md` §193): (130, 132) -> (131, 132). Row 129
 /// (run2588), whole now, is over in ours on its tick, 7332, as the
 /// original closes it on 7331, the human defeated: `ENDS` unchanged.
+/// Item 5393 (`docs/RECGAME.md` §195): (131, 132) unchanged. Row 29
+/// (run2583), parted on 14317 now, is over in ours on 14902, the human
+/// defeated, where the original closes it on 14871 and ours was not over
+/// by then before: `ENDS` (0, 0, -1, -1) -> (0, 1, -1, 0).
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (131, 132);
 
@@ -404,7 +408,7 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2528, 0, 1, -1, 0),
     (2530, 0, 1, -1, 0),
     (2582, 0, 1, -1, 0),
-    (2583, 0, 0, -1, -1),
+    (2583, 0, 1, -1, 0),
     (2586, 0, 1, -1, 0),
     (2588, 0, 1, -1, 0),
 ];
