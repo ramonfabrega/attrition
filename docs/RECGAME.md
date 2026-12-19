@@ -16506,12 +16506,54 @@ not built.
 **Not established**: which unit record 42 is on 14,317's ranges (the print names no who on them); why goods part on
 14,457; what `chain_hit_size`'s `alive()` should read, the one site that alone moves the goods line (parked 5393a).
 
-## 196. Reserved for the next item on the parity track
+## 196. Parity held out, thirty-fourth: the sweep of the setting values no declared game holds (item 5383, the first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 198 §4): the thirty-fourth opens on every setting value no declared game holds, one lobby a
+value, each taken to state 254; its line is the lobbies whole there, and each parting is an item. The lister's eight to
+24,000 follow, declared with their mint.
+
+**The lister** is `held_thirty_fourth::tests::the_thirty_fourth_s_sweep_is_every_value_no_game_holds`. Its dimensions
+are §170's: the map, both ages, the difficulty, the 22 rules keys, the human's nation and a computer's. Each is counted
+over the 264 games the 33 batteries declare, against the entries the install's `rules.xml` offers (`Roster::entries`)
+or its 24 nations. **The end age's block byte is its entry plus one** (`Choices::entry`), so its values are bytes 1 to 8,
+and `--set` takes the byte less one. The page offers no entry for `SCENARIO_TYPE`, `SCRIPT_TYPE` or `MODS`. **171 values
+no game holds; 148 swept and 23 left out** (`VALUE_LEFT_OUT`): `GAME_RULES` 10 (Scenario), which stalls the original
+before frame 0, and 22 human nations. Every rule lobby on disk seats nation 4 or 11 as the human. Of every capture's
+start dump, only the 2017 sample's 18 seat another human (nation 15). The client's `--seat` adds a computer, and no flag
+presses `Event::Nation` on seat 0. Eighteen of the 22 rules keys hold one value across all 264 games.
+
+**A value's lobby** is the start sweep's row 9 page (`gamelog-run1012`, whole through 254 as run2542) at the Huge size
+with the thirty-second's six added seats and four teams of two. The value's `--set` stands before `MAP_SIZE=5`: a
+`GAME_RULES` preset rewrites the page's later rows. A computer's nation takes the first added seat.
+`the_value_sweep_s_files_carry_their_value` holds each minted file to its value, the Huge size, eight seats and every
+other row at the base file's. `GAME_RULES` values are exempt from that last check. It was red first on value 8's first
+file, which read end age 1 when its `--set` asked byte 0. **Value 8 (`ENDING_TECHNOLOGY` 8, Early Info Age) our page
+refuses** (`flags` bit 31): no file. **Value 88 (`VICTORY` 10, Scenario Victory) stalled the original before frame 0
+twice** (run2691). The other lane's takes ran through beside it.
+
+**The score as found: 139 of 146 lobbies whole through state 254** (`VALUE_FOUND`; runs 2603 to 2750, run2611 untaken,
+run2691 stalled). `the_value_sweep_line_reads_as_pinned` prints `Value sweep: 139 of 146 lobbies whole to state 254 · 146
+of 148 taken, 2 refused, 23 left out`. Seven part:
+
+| value | setting | run | first partings (line, state) |
+|---|---|---|---|
+| 19 | `GAME_RULES` 8, Barbarians at the Gates! | run2622 | units, builds, leaders, world 0; groups, guys 1; cities 2; goods 188 |
+| 22 | `STARTING_TOWN` 0 | run2625 | groups 52; units 102 |
+| 40 | `TECH_COST` 0 | run2643 | builds 135; leaders 136; units 137; world 142; groups 156; guys 157 |
+| 42 | `TECH_COST` 2 | run2645 | builds 135; leaders 136; units 137; world 142; groups 156; guys 157 |
+| 43 | `TECH_COST` 4 | run2646 | builds 202; units, leaders, world 203; guys 225 |
+| 45 | `TECH_COST` 6 | run2648 | builds 202; units, leaders, world 203; guys 210; items 218; groups 225 |
+| 47 | `TECH_COST` 8 | run2650 | builds 202; units, leaders, world 203; guys 253 |
+
+`TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
+and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
+reveals, every population limit, rush rule, cannon time, elimination, the victories but 10, every goal and computer
+nation 4 came whole.
+
+**Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint. Whether a
+value parts on another page: one base was used, so a value whose effect needs a later age, other seats or a human's
+orders reads whole here. Whether the twelve lines fold every field a value moves. The human's 22 nations are unswept,
+and so is any value on two dimensions at once.
 
 ## 197. Reserved for the next item on the parity track
 
