@@ -987,10 +987,8 @@ fn draw_page(
     page: &lobby::Page,
     size: (u32, u32),
 ) -> Option<Vec<u8>> {
-    let scale = 2;
-    let room = (size.1 as usize / (9 * scale)).saturating_sub(10);
-    let lines = page.lines(room);
-    let overlay = overlay::triangles(&lines, (size.0 as i32, size.1 as i32), scale as i32);
+    let lines = page.lines(lobby::room(size.1 as i32));
+    let overlay = overlay::triangles(&lines, (size.0 as i32, size.1 as i32), 2);
     let frame = gpu::Frame {
         terrain_version: u32::MAX,
         patch_version: u32::MAX,
@@ -1535,11 +1533,13 @@ impl App {
             return;
         };
         let scale = 2usize;
-        let room = (screen_h / (9 * scale)).saturating_sub(10);
+        let room = lobby::room(screen_h as i32);
         let outcome = {
             let Some(page) = self.page.as_mut() else {
                 return;
             };
+            // The rows stay under the pointer (§78.6).
+            page.hold(room);
             let line_count = page.lines(room).len();
             let Some(line_idx) = playfeel::lobby_line_at(y, line_count, scale as i32) else {
                 return;
@@ -2676,7 +2676,20 @@ impl App {
             Delivered::CursorEntered => self.feel.cursor_inside = true,
             Delivered::CursorLeft => self.feel.cursor_inside = false,
             Delivered::Wheel(delta) => {
-                if self.page.is_none() {
+                let height = self.size().map(|(_, h)| h);
+                if let Some(page) = &mut self.page {
+                    // The page's list (item 5389, §78.6): a line of the
+                    // wheel is a row, a pixel delta a row each text line
+                    // of it; away from the person is up the list.
+                    let rows = match delta {
+                        MouseScrollDelta::LineDelta(_, y) => y,
+                        MouseScrollDelta::PixelDelta(pos) => pos.y as f32 / 18.0,
+                    };
+                    let by = -rows.round() as i32;
+                    if let Some(h) = height.filter(|_| by != 0) {
+                        page.scroll(lobby::room(h), by);
+                    }
+                } else {
                     match delta {
                         MouseScrollDelta::LineDelta(_, y) => {
                             playfeel::CameraFeel::zoom_lines(&mut self.camera, y);

@@ -335,7 +335,7 @@ pub fn whereabouts(app: &App) -> Vec<String> {
     };
     if let Some(page) = &app.page {
         let scale = 2;
-        let room = (size.1.max(0) as usize / (9 * scale)).saturating_sub(10);
+        let room = lobby::room(size.1);
         let lh = overlay::line_height(scale as i32);
         for (i, text) in page.lines(room).iter().enumerate() {
             let y = 8 + 2 * scale as i32 + i as i32 * lh + lh / 2;
@@ -596,9 +596,11 @@ mod tests {
         "key Up\nstill page\nkey Enter\nstill game\nclick left 960 437\nstill picked\n";
 
     /// The page's still after `key Up`, as FNV-1a of its file: the lobby's
-    /// last rows with the cursor on Start, in the overlay's font on an
-    /// empty frame. It moves when the page's text or font does.
-    const PAGE_ON_START: u64 = 0xc3d4_d364_6a84_73f4;
+    /// rows with the cursor on Start, in the overlay's font on an empty
+    /// frame. It moves when the page's text or font does: it was
+    /// `0xc3d4d3646a8473f4` until the page's mend (§78.6) drew every row
+    /// and reworded its last two lines.
+    const PAGE_ON_START: u64 = 0xeadd_1b2c_dcc8_b228;
 
     /// One run of [`THREE`]: each still's file bytes.
     fn three(tag: &str, text: &str) -> Option<Vec<Vec<u8>>> {
@@ -829,6 +831,116 @@ mod tests {
             40,
             "--frame 40 is where Start opens"
         );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// The page's lines as `where` prints them: each line's middle and
+    /// its text.
+    fn page_lines(app: &App) -> Vec<(i32, String)> {
+        whereabouts(app)
+            .iter()
+            .filter_map(|l| {
+                let (_, rest) = l.strip_prefix("page line ")?.split_once(" at y ")?;
+                let (y, text) = rest.split_once(':')?;
+                Some((y.parse().ok()?, text.trim_start().to_string()))
+            })
+            .collect()
+    }
+
+    /// Where the row reading `row` is drawn, if it is.
+    fn drawn_at(app: &App, row: &str) -> Option<i32> {
+        page_lines(app)
+            .into_iter()
+            .find(|(_, t)| t.trim_start_matches('>').trim() == row)
+            .map(|(y, _)| y)
+    }
+
+    /// The harness page seated, at `size`.
+    fn page_at(size: (u32, u32), out: &Path) -> Option<Driver> {
+        let mut d = Driver::page()?;
+        seat(&mut d.app).expect("a device");
+        run(&mut d.app, &format!("resize {} {}\n", size.0, size.1), out).expect("the resize");
+        Some(d)
+    }
+
+    /// **The opening page does what its last two lines say** (item 5389,
+    /// §78.6; the first drive's D1), at 1920 x 1080 and at 1280 x 720, by
+    /// a drive. Start is drawn on the page as it opens, and a press on it
+    /// starts the game the page opened on, no setting stepped on the way.
+    /// Enter on the opening row starts it too. The wheel scrolls the list
+    /// to its last row and back and changes neither a setting nor the
+    /// cursor's row. Down walks the cursor through every row, and every
+    /// row it stands on is drawn.
+    #[test]
+    fn the_opening_page_does_what_its_last_lines_say() {
+        let out = scratch("page");
+        for size in [(1920, 1080), (1280, 720)] {
+            let at = format!("at {} x {}", size.0, size.1);
+            // A press on Start, where the opening page draws it.
+            let Some(mut d) = page_at(size, &out) else {
+                return;
+            };
+            let opened = d.app.page.as_ref().expect("the page").choices.clone();
+            let y = drawn_at(&d.app, "Start")
+                .unwrap_or_else(|| panic!("{at}: the opening page draws no Start"));
+            run(&mut d.app, &format!("click left 400 {y}\n"), &out).expect("the click");
+            assert!(
+                d.app.page.is_none(),
+                "{at}: a press on Start started nothing"
+            );
+            assert_eq!(
+                d.app.opened.as_ref(),
+                Some(&opened),
+                "{at}: the game started is not the page's as it opened"
+            );
+            // Enter, on the row the page opens on.
+            let mut d = page_at(size, &out).expect("the install is there");
+            run(&mut d.app, "key Enter\n", &out).expect("the key");
+            assert!(
+                d.app.page.is_none(),
+                "{at}: Enter on the opening row started nothing"
+            );
+            assert_eq!(d.app.opened.as_ref(), Some(&opened));
+            // The wheel, to the list's end and back.
+            let mut d = page_at(size, &out).expect("the install is there");
+            run(&mut d.app, "wheel -100\n", &out).expect("the wheel");
+            assert!(
+                drawn_at(&d.app, "Remove the last seat").is_some(),
+                "{at}: the wheel does not reach the list's last row: {:#?}",
+                page_lines(&d.app)
+            );
+            assert!(
+                drawn_at(&d.app, "Start").is_some(),
+                "{at}: Start is not drawn on the scrolled page"
+            );
+            let page = d.app.page.as_ref().expect("the page");
+            assert_eq!(
+                (page.row, &page.choices),
+                (0, &opened),
+                "{at}: the wheel moved the cursor or a setting"
+            );
+            run(&mut d.app, "wheel 100\n", &out).expect("the wheel");
+            assert!(
+                drawn_at(&d.app, "Teams & Allies: Survival of the Fittest").is_some(),
+                "{at}: the wheel does not come back to the first row"
+            );
+            // Down, through every row.
+            let rows = d.app.page.as_ref().expect("the page").rows().len();
+            for k in 0..rows {
+                run(&mut d.app, "key Down\n", &out).expect("the key");
+                let page = d.app.page.as_ref().expect("Down left the page");
+                assert_eq!(page.row, (k + 1) % rows);
+                let marked = page_lines(&d.app)
+                    .iter()
+                    .filter(|(_, t)| t.starts_with('>'))
+                    .count();
+                assert_eq!(
+                    marked, 1,
+                    "{at}: the cursor's row {} of {rows} is not drawn",
+                    page.row
+                );
+            }
+        }
         let _ = std::fs::remove_dir_all(&out);
     }
 

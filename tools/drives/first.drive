@@ -11,20 +11,17 @@
 # The pixels are the harness lobby's at 1920 x 1080 from frame 1 (seed
 # 12345): a `where` line prints what stands where when they move.
 
-# The opening page. Enter on its first row starts nothing, and the wheel
-# does not scroll it: 01 and 02 are one picture.
+# The opening page: every row of the harness lobby, Start the last (the
+# first run of this drive found it not drawn, §78.6). The same page in a
+# smaller window, where the list scrolls and Start stays; the wheel to
+# the list's end. Then the first size again, and a press on Start.
 still 01-page
-key Enter
-wheel -3
-still 02-enter
-
-# Start is below the last row drawn. A click on a row low in the list
-# moves the cursor there, scrolls the list and steps the row's value:
-# seat 2's handicap. A right click on it steps it back; then Start.
-click left 400 921
-still 03-page-after-a-click
-click right 400 885
-click left 400 939
+resize 1280 720
+still 02-page-1280x720
+wheel -30
+still 03-page-scrolled
+resize 1920 1080
+click left 400 975
 focus on
 enter
 tick 1000
