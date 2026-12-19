@@ -843,7 +843,13 @@ pub enum Event {
     /// [`rondata::script::clicked_main_view`] carry. The window sends it
     /// from a press on the minimap at [`crate::minimap::to_world`]'s point
     /// (item 4581); the event carries the point rather than a pixel.
+    /// `(x0, y0)` is the press's point and `(x, y)` the release's, the
+    /// minimap's `down_x/down_y` and `down_x2/down_y2` (`+0x1328`,
+    /// `+0x1330`): the trader arm searches at both (item 5410, §77.10),
+    /// and every other arm reads the release's.
     MapRightPress {
+        x0: i32,
+        y0: i32,
         x: i32,
         y: i32,
     },
@@ -1012,6 +1018,14 @@ pub enum Event {
     /// word through `ConsoleWin::parse_cmd@007d6470` and `run_cmd
     /// @007d6a70`'s console half. Ours: the `~` key.
     Console,
+}
+
+impl Event {
+    /// A right press and release on the minimap at one world point
+    /// ([`Event::MapRightPress`] with both ends at `(x, y)`).
+    pub const fn map_right_click(x: i32, y: i32) -> Event {
+        Event::MapRightPress { x0: x, y0: y, x, y }
+    }
 }
 
 /// `spell(type, ox, whom, x, y)`, as `CommandManager::issue_spell@00941b80`
@@ -2302,6 +2316,82 @@ impl View<'_> {
     pub fn trade_refused(&self, who: u8, first: ObjId, second: Option<ObjId>) -> bool {
         self.sim
             .is_none_or(|s| s.verify_trade(who, (first.who, first.o), second.map(|b| (b.who, b.o))))
+    }
+
+    /// **Whether the selection's leader is a caravan** (item 5410,
+    /// `docs/CLIENT_INPUT.md` §77.10): `GroupData::find_leader@0070ccb0`
+    /// ([`sim::Sim::group_find_leader`]) of `who`'s units the selection
+    /// names, and the leader's vslot `+0xd0`, `UnitData::is_caravan
+    /// @0046ce90`, its type's `unit_flags2 & 8` (`FLAG2_CARAVAN`). Each
+    /// object number is the newest unit given it, as the sound's leader
+    /// reads it. Ours: `false` where the view has no walk, a scene built
+    /// by hand, whose trade `verify_trade` would refuse in any case.
+    pub fn leads_caravan(&self, who: u8, selection: &[ObjId]) -> bool {
+        let Some(sim) = self.sim else {
+            return false;
+        };
+        let mut group = sim::groups::group::Group::stack(who);
+        group.list = selection
+            .iter()
+            .filter(|id| id.who == who)
+            .filter_map(|id| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.owner == who && u.index == id.o)
+            })
+            .collect();
+        sim.group_find_leader(&group)
+            .and_then(|u| sim.units[u].ty)
+            .is_some_and(|t| {
+                sim.tables.unit_types[t]
+                    .cols
+                    .flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN)
+            })
+    }
+
+    /// **`ObjectsData::find_building@0065d260(x, y, 0, −1, 0xc00, 0, 2,
+    /// VILLAGE, 0)`**, the minimap trader arm's search (item 5410,
+    /// `docs/CLIENT_INPUT.md` §77.10): of any slot, the cells
+    /// `circle_x/y[..circle_radius[4]]` round the point's cell (`(0xc00 +
+    /// 0x2ff) / 0x300`), each live, finished building (vslots `+0xc`,
+    /// `+0x4c`) that is a city (filter 2, `is(VILLAGE, 0)`), the nearest
+    /// by `vector_dist` of the two points' tiles with `<=`, so a tie goes
+    /// to the last met. The walk is the original's cell by cell; within a
+    /// cell ours takes the scene's slot order where the original walks the
+    /// chain from its head, which no two cities in one cell can tell
+    /// apart. The `<= 0xc00` bound is in tiles and never binds inside four
+    /// cells.
+    pub fn city_near(&self, at: Pos) -> Option<ObjId> {
+        const RADIUS: i32 = 0xc00;
+        let circ = sim::ai::ai_place::circle();
+        let n = circ.radius[((RADIUS + 0x2ff) / 0x300) as usize];
+        let home = at.cell();
+        let a = at.tile();
+        let mut met: Vec<(usize, usize)> = self
+            .scene
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.active && b.village)
+            .filter_map(|(i, b)| {
+                let c = b.pos.cell();
+                let (dx, dy) = (c.x - home.x, c.y - home.y);
+                (0..n)
+                    .find(|&k| circ.x[k] == dx && circ.y[k] == dy)
+                    .map(|k| (k, i))
+            })
+            .collect();
+        met.sort_unstable();
+        let mut best: Option<(i32, ObjId)> = None;
+        for (_, i) in met {
+            let b = &self.scene.buildings[i];
+            let p = b.pos.tile();
+            let d = sim::world::vector_dist(p.x - a.x, p.y - a.y);
+            if d <= RADIUS && best.is_none_or(|(e, _)| d <= e) {
+                best = Some((d, b.id));
+            }
+        }
+        best.map(|(_, id)| id)
     }
 }
 
@@ -5252,7 +5342,7 @@ impl Input {
                     ],
                 ))
             }
-            Event::MapRightPress { x, y } => {
+            Event::MapRightPress { x0, y0, x, y } => {
                 // The minimap's arm: the point on the map, the selection
                 // able to act, `MOVE_TO` with −1/−1. With ctrl it is
                 // `ATTACK_TO` in its place, alt or not (item 4297, §35.1).
@@ -5277,6 +5367,29 @@ impl Input {
                         y,
                         action: 0,
                         add_to_end: i32::from(self.mods.shift || self.mods.ctrl),
+                    };
+                    return Some((frame, play, vec![self.group(view.scene), cmd]));
+                }
+                // The trader arm (item 5410, §77.10), ahead of the plane's:
+                // a leader that is a caravan searches for a city at the
+                // press's point and at the release's. A first found is the
+                // trade, or nothing when `verify_trade` refuses; none falls
+                // through to the move. Both ends one city: the second is
+                // −1 and keeps its slot (`8c77e0`–`8c77f9`).
+                if view.leads_caravan(self.player, &self.selection)
+                    && let Some(first) = view.city_near(Pos { x: x0, y: y0 })
+                {
+                    let found = view.city_near(Pos { x, y });
+                    let second = found.filter(|&b| b != first);
+                    if view.trade_refused(self.player, first, second) {
+                        return None;
+                    }
+                    let cmd = Command::Trade {
+                        ox: i32::from(first.o),
+                        whom: i32::from(first.who),
+                        oxx: second.map_or(-1, |b| i32::from(b.o)),
+                        whose: found.map_or(-1, |b| i32::from(b.who)),
+                        queued: self.map_queue(),
                     };
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
@@ -5633,14 +5746,7 @@ pub(crate) mod tests {
                     y: o(0).1,
                 },
             ),
-            (
-                30,
-                cam(t0),
-                Event::MapRightPress {
-                    x: named.0,
-                    y: named.1,
-                },
-            ),
+            (30, cam(t0), Event::map_right_click(named.0, named.1)),
             (
                 60,
                 None,
@@ -8905,7 +9011,7 @@ pub(crate) mod tests {
         }
         // The minimap: `ATTACK_TO` in place of `MOVE_TO`, alt or not.
         let to = Pos { x: 9574, y: 25876 };
-        let map = Event::MapRightPress { x: to.x, y: to.y };
+        let map = Event::map_right_click(to.x, to.y);
         for (m, want) in [
             (mods(false, true, false), atk(to, QUEUE_NEW)),
             (mods(true, true, false), atk(to, QUEUE_LAST)),
@@ -13857,14 +13963,14 @@ pub(crate) mod tests {
                 let got = match kind {
                     "move_to minimap" => {
                         input.mods = map_mods(queued);
-                        input.event(frame, Event::MapRightPress { x: to.x, y: to.y }, &v0)
+                        input.event(frame, Event::map_right_click(to.x, to.y), &v0)
                     }
                     "attack_to" if queued == QUEUE_FIRST => {
                         input.mods = Mods {
                             ctrl: true,
                             ..map_mods(queued)
                         };
-                        input.event(frame, Event::MapRightPress { x: to.x, y: to.y }, &v0)
+                        input.event(frame, Event::map_right_click(to.x, to.y), &v0)
                     }
                     "attack_to" => camera_reaching(&scene, &terrain, to).and_then(|(c, (x, y))| {
                         let v = view(&c, &scene, &terrain);
@@ -14220,7 +14326,7 @@ pub(crate) mod tests {
                 ..Input::new(0)
             };
             input
-                .event(1, Event::MapRightPress { x, y }, &v)
+                .event(1, Event::map_right_click(x, y), &v)
                 .map(|o| o.2)
         };
         let gp = |add_to_end: i32| Command::GatherPoint {
@@ -14266,7 +14372,7 @@ pub(crate) mod tests {
             building: true,
             ..Input::new(0)
         };
-        let ev = Event::MapRightPress { x: 9574, y: 25876 };
+        let ev = Event::map_right_click(9574, 25876);
         let got = crate::hud::turn(&mut input, HUD_SIZE, 5, &[ev, ev], &v).unwrap();
         assert_eq!(
             got,
@@ -14381,7 +14487,7 @@ pub(crate) mod tests {
                 ..Input::new(1)
             };
             let got = input
-                .event(1, Event::MapRightPress { x: 36842, y: 16523 }, &v)
+                .event(1, Event::map_right_click(36842, 16523), &v)
                 .map(|o| rondata::commands::encode(&o.2))
                 .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
                 .unwrap_or_default();
@@ -14568,34 +14674,122 @@ pub(crate) mod tests {
         ("enemy_own", "ctrl", (40800, 16992), ""),
     ];
 
+    /// **The points [`MINIMAP_TRADER`]'s case names** (item 5407, the
+    /// tool's docstring), on run1164's packet: slot 1's METROPOLIS 2000,
+    /// that point plus 600 on x, its second city 2011, slot 0's VILLAGE
+    /// 2000, slot 1's Market 2018, and the ground five cells and more from
+    /// every building. A case is `<press>_<release>`.
+    const TRADER_POINTS: [(&str, (i32, i32)); 6] = [
+        ("own", (40800, 16992)),
+        ("near", (41400, 16992)),
+        ("own2", (35424, 11616)),
+        ("enemy", (6240, 30048)),
+        ("market", (38784, 16512)),
+        ("ground", (40800, 10080)),
+    ];
+
+    /// **The frame run1164's packet was taken on** (`RON_STATE_FRAME`,
+    /// `docs/RUNS.md` run1164), of run1151's game.
+    const RUN1164_PACKET_FRAME: i64 = 4528;
+
+    /// **Ours' walk of run1164's game** (item 5410): run1164 is run1151's
+    /// game on every frame (rngcmp 4533 frames, 0 differing), and ours
+    /// walks run1150's start through run1151 with every draw whole to its
+    /// end (`rondata::diff::american_modern_pair`). So the walk at the
+    /// packet's frame holds the packet's cities, its Market and slot 1's
+    /// Caravan 26 where the original's do, and answers `verify_trade` from
+    /// its own routes. `None` when the captures are not on this machine.
+    fn run1164_walk() -> Option<FreeRunner> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let install = rondata::Install::new(&root);
+        let logs = crate::world::gamelog_dir();
+        let start = logs.join("gamelog-run1150-greatsahara-american-modern-start.txt");
+        let long = logs.join("gamelog-run1151-greatsahara-american-modern-trace.txt");
+        let trace = logs.join("rontrace-run1151.log");
+        if !install.looks_valid() || !start.is_file() || !long.is_file() || !trace.is_file() {
+            println!(
+                "skipping: no install or no run1150/run1151 at {}",
+                logs.display()
+            );
+            return None;
+        }
+        let loaded = rondata::load::load(&install).ok()?;
+        let trace = rondata::trace::Trace::read(&trace).ok()?;
+        let mut r = FreeRunner::from_captures(
+            &loaded,
+            &long,
+            &[start.as_path()],
+            trace.as_ref(),
+            sim::Tuning::RON,
+        )
+        .ok()?;
+        r.run_to(RUN1164_PACKET_FRAME, None, |_| {});
+        Some(r)
+    }
+
     /// **`MINIMAP_TRADER_AGREED`**: of [`MINIMAP_TRADER`]'s 40 rows, those
     /// ours mints byte for byte from [`Event::MapRightPress`] at the
-    /// release's point (ours carries no press). Ours has no trader arm and
-    /// mints the move on every row, which the original issues only where
-    /// the press finds no city: `ground_ground` and `ground_own`, 8 rows.
-    /// The first act's red (item 5407); the arm's build moves it.
-    const MINIMAP_TRADER_AGREED: (usize, usize) = (8, 40);
+    /// case's press and release, on ours' walk of run1164's game at the
+    /// packet's frame ([`run1164_walk`]). Item 5407's red, with no trader
+    /// arm and the release's point alone: 8, the ground presses, and the
+    /// walk with the arm off gives the same 8. Item 5410 built the arm:
+    /// 40. Its mutations, red: `whose` read off the second end after the
+    /// one-city reduction, 28 (the 12 one-city trades part); the arm past
+    /// `verify_trade`'s refusal, 24 (the 16 refused rows mint a trade).
+    const MINIMAP_TRADER_AGREED: (usize, usize) = (40, 40);
 
-    /// **The minimap's trader arm, counted** (item 5407, §77.10): ours
-    /// against the original's 40 rows, the count pinned as
+    /// **The minimap's trader arm, counted** (items 5407, 5410, §77.10):
+    /// ours against the original's 40 rows, the count pinned as
     /// [`MINIMAP_TRADER_AGREED`].
     #[test]
     fn a_minimap_press_with_a_caravan_against_the_original() {
-        let terrain = TerrainScene {
-            width: 64,
-            height: 64,
-            ..TerrainScene::default()
+        let Some(r) = run1164_walk() else {
+            return;
         };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
         let c = crate::pinned_camera();
-        let caravan = unit(1, 26, sim::ids::ty::CARAVAN as i32, 9000, 0, 50);
-        let scene = Scene {
-            units: vec![caravan],
-            leaders: vec![leader_scene(0), leader_scene(1)],
-            ..Scene::default()
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
         };
-        let v = view(&c, &scene, &terrain);
-        let mut agreed = Vec::new();
-        for (case, keys, (x, y), want) in MINIMAP_TRADER {
+        let point = |name: &str| {
+            TRADER_POINTS
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|&(_, p)| p)
+                .unwrap_or_else(|| panic!("no point named {name}"))
+        };
+        // The walk stands where the packet does: the four buildings the
+        // points name, and the Caravan.
+        let stands: Vec<String> = [(1, 2000), (1, 2011), (0, 2000), (1, 2018)]
+            .iter()
+            .map(|&(who, o)| {
+                scene
+                    .buildings
+                    .iter()
+                    .find(|b| b.id == ObjId { who, o })
+                    .map_or(format!("{who}/{o} none"), |b| {
+                        format!("{who}/{o} at ({}, {}) city {}", b.pos.x, b.pos.y, b.village)
+                    })
+            })
+            .collect();
+        let caravan = scene
+            .units
+            .iter()
+            .find(|u| u.id == ObjId { who: 1, o: 26 })
+            .map(|u| (u.type_index, u.pos));
+        println!(
+            "RUN1164 WALK at {}: {stands:?}, 1/26 {caravan:?}",
+            r.frame()
+        );
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, keys, release, want) in MINIMAP_TRADER {
+            let (from, to) = case.split_once('_').expect("a case is <press>_<release>");
+            let ((x0, y0), (x, y)) = (point(from), point(to));
+            assert_eq!((x, y), release, "{case}: the release's point");
             let mods = Mods {
                 shift: keys.contains("shift"),
                 ctrl: keys.contains("ctrl"),
@@ -14607,18 +14801,22 @@ pub(crate) mod tests {
                 ..Input::new(1)
             };
             let got = input
-                .event(1, Event::MapRightPress { x, y }, &v)
+                .event(1, Event::MapRightPress { x0, y0, x, y }, &v)
                 .map(|o| rondata::commands::encode(&o.2))
                 .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
                 .unwrap_or_default();
             if got == want {
                 agreed.push(format!("{case} {keys}"));
+            } else {
+                parted.push(format!(
+                    "{case} {keys}: the original {want:?}, ours {got:?}"
+                ));
             }
         }
         assert_eq!(
             (agreed.len(), MINIMAP_TRADER.len()),
             MINIMAP_TRADER_AGREED,
-            "the rows ours mints as the original: {agreed:#?}"
+            "the rows ours parts on: {parted:#?}"
         );
     }
 
@@ -14785,10 +14983,8 @@ pub(crate) mod tests {
                             let (x, y) = b.rect.centre();
                             Event::Press { x, y }
                         }
-                        Command::GatherPoint { x, y, .. } => Event::MapRightPress { x, y },
-                        Command::MoveTo { to_x, to_y, .. } => {
-                            Event::MapRightPress { x: to_x, y: to_y }
-                        }
+                        Command::GatherPoint { x, y, .. } => Event::map_right_click(x, y),
+                        Command::MoveTo { to_x, to_y, .. } => Event::map_right_click(to_x, to_y),
                         _ => unreachable!(),
                     })
                     .collect();
@@ -15275,7 +15471,7 @@ pub(crate) mod tests {
             ),
         ];
         let ground = Event::RightPress { x: 900, y: 500 };
-        let map = Event::MapRightPress { x: 100, y: 100 };
+        let map = Event::map_right_click(100, 100);
         for (mods, q, mapq) in [
             (none, QUEUE_NEW, QUEUE_NEW),
             (shift, QUEUE_LAST, QUEUE_LAST),
@@ -15676,7 +15872,7 @@ pub(crate) mod tests {
                                 ..Input::new(0)
                             };
                             let ours = input
-                                .event(p.frame, Event::MapRightPress { x: to_x, y: to_y }, &v)
+                                .event(p.frame, Event::map_right_click(to_x, to_y), &v)
                                 .map(|o| o.2[1].clone());
                             minted += usize::from(
                                 ours.as_ref() == Some(c)
