@@ -192,16 +192,19 @@ fn the_sea_is_inverted_and_the_island_grows_in_it() {
     }
 }
 
-/// A lobby past its allowance takes `scale_land_area`'s float path:
-/// refused before a draw.
+/// A lobby past its allowance takes `scale_land_area`'s float path and
+/// makes its mask on the scaled `avoid_continent` (item 5387): 8 at
+/// three nations of two is `trunc(8 / 1.5)`, 5.
 #[test]
-fn a_lobby_past_its_allowance_draws_nothing() {
+fn a_lobby_past_its_allowance_scales_avoid_continent() {
     let mut grid = MapGrid::new(60, 60);
     let mut d = Draws::new(1);
     let s = LakeStyle {
+        avoid_continent: 8,
         overage_allowance: 2,
         ..style()
     };
-    assert_eq!(mediterranean_make_continents(&mut grid, 3, s, &mut d), None);
-    assert!(d.log.is_empty());
+    let m = mediterranean_make_continents(&mut grid, 3, s, &mut d).expect("a mask");
+    assert_eq!(m.map.avoid_continent, 5);
+    assert!(!d.log.is_empty());
 }

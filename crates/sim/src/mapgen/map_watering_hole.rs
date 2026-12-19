@@ -52,8 +52,8 @@ pub struct WateringHole {
 /// last generation's angle stepped by `0xffffffff / players` (the first a
 /// step past it), on the ring.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
 pub fn african_watering_hole_make_continents(
     grid: &mut MapGrid,
     players: i32,

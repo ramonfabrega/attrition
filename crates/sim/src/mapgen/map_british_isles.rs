@@ -57,16 +57,24 @@ pub struct BritishIsles {
 /// Why the port stops where the original would go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unported {
-    /// The nations pass the map size's allowance, where `scale_land_area`
-    /// takes its float path.
+    /// `scale_land_area` refused: never, once it is total (item 5387).
     Overage,
     /// The only island grows short: the original then credits a player to
     /// the word before its count array (the listing's `incl (%eax)` at
     /// 0x695950 with the pointer one slot below `counts[0]`).
     LoneIslandShort,
-    /// `place_start_in_region` finds no cell: the original appends the
-    /// out-parameters' previous values, which the first call has not set.
+    /// `place_start_in_region` finds no cell before any start is found: the
+    /// original appends its out-parameters as they stand, the last island's
+    /// number and a stack address (0x695777, 0x69532a).
     NoStart,
+}
+
+/// Step 4's target (0x695722..0x695763): `get_player_overage` of the
+/// nations (not the islands), with `edx` zeroed before the call and left by
+/// it, so past the allowance an island grows to `S` alone exactly when `S`
+/// is its floor 0x78, and otherwise to its own players' shares.
+pub fn grows_alone(players: i32, allow: i32, share: i32) -> bool {
+    (players == 0 || players > allow) && share == 0x78
 }
 
 /// **`MapBritishIsles::make_continents@00695130`** (`docs/MAPGEN.md` §37).
@@ -88,13 +96,15 @@ pub enum Unported {
 ///    angle then steps by half of `counts[i]` and half of `counts[(i + 1) %
 ///    islands]` steps.
 /// 4. Each island in turn grows on to `counts[i]·S` within `R / 3`
-///    (`param_6` 1: the record's count). Short of half of that, or of 0x78,
+///    (`param_6` 1: the record's count), or to `S` alone when the nations
+///    pass the allowance and `S` is 0x78. Short of half of that, or of 0x78,
 ///    the islands drop by one: when the short island is the new last, the
 ///    island before it takes its player count and the loop runs on (and so
 ///    ends); otherwise the generation starts again.
 /// 5. Each island's players, in island order, take
 ///    `place_start_in_region(i + 1, min 10)` against the starts found so
-///    far; the seats then take them in a drawn order — `r % players`,
+///    far (a search that finds none appends the last start found again);
+///    the seats then take them in a drawn order — `r % players`,
 ///    re-drawn while that start is taken — by `World::add_starting_location`.
 /// 6. `Map::check_player_land` at ring 5 guarded by `avoid_continent` (the
 ///    listing's `ecx` 1, `edx` +0x30, ring −1) on the records' lists as
@@ -160,11 +170,14 @@ pub fn british_isles_make_continents(
                 .wrapping_add(next.wrapping_mul(step) >> 1)
                 .wrapping_add((counts[i as usize] as u32).wrapping_mul(step) >> 1);
         }
-        // `get_player_overage` is 0 inside the allowance, so every island
-        // grows to its own players' shares (the `S` alone arm is past it).
+        let alone = grows_alone(players, allow, share);
         let mut i = 0;
         while i < islands {
-            let size = counts[i as usize] * share;
+            let size = if alone {
+                share
+            } else {
+                counts[i as usize] * share
+            };
             let _ = g.grow_region(i + 1, size, radius / 3);
             let grown = g.lakes.points[(i + 1) as usize].len() as i32;
             if grown < size / 2 || grown < 0x78 {
@@ -181,11 +194,17 @@ pub fn british_isles_make_continents(
             i += 1;
         }
         let (mut fx, mut fy) = (Vec::new(), Vec::new());
+        // The out-parameters (`-0x14`, `-0x84`) outlive each call, and a
+        // search that finds no cell writes neither (its return is dropped):
+        // the start appended is then the last one found. Before any is
+        // found they hold the last island's number and a stack address.
+        let mut held = None;
         for i in 0..islands {
             for _ in 0..counts[i as usize] {
                 let list = g.lakes.points[(i + 1) as usize].clone();
-                let (x, y) = place_start_in_list(g.grid, &list, (&fx, &fy), 10, g.draws)
-                    .ok_or(Unported::NoStart)?;
+                let found = place_start_in_list(g.grid, &list, (&fx, &fy), 10, g.draws);
+                let (x, y) = found.or(held).ok_or(Unported::NoStart)?;
+                held = Some((x, y));
                 fx.push(x);
                 fy.push(y);
             }
@@ -222,3 +241,6 @@ pub fn british_isles_make_continents(
         });
     }
 }
+
+#[cfg(test)]
+mod tests;
