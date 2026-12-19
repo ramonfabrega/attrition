@@ -114,6 +114,19 @@ def time_one(binary, name, env):
     return time.monotonic() - t0, done.returncode, mib, cpu, instructions
 
 
+def sibling(out, kind):
+    """The memory or CPU file beside a timings file: `-suite-timings`
+    becomes `-suite-<kind>`, and a name without that stem takes `-<kind>`
+    before its suffix. The night of 2026-12-18: `--out
+    suite-timings-new.txt` holds no `-suite-timings`, the replace left the
+    name as it was, and the three tables were written to one path, the CPU
+    table last; the wall and memory tables were rebuilt from the run's log."""
+    name = out.name.replace('-suite-timings', f'-suite-{kind}')
+    if name == out.name:
+        name = f'{out.stem}-{kind}{out.suffix}'
+    return out.with_name(name)
+
+
 def render_cpu(rows, when, tree, load=''):
     """A sibling file, `<stem>-cpu.txt`: CPU seconds (user + system), then
     instructions retired in units of 1e9, then the test, most CPU first; the
@@ -250,7 +263,7 @@ def main(argv=None):
     if args.out or args.stale_only:
         out = args.out or timings
         out.write_text(text)
-        mem_out = out.with_name(out.name.replace('-suite-timings', '-suite-memory'))
+        mem_out = sibling(out, 'memory')
         if args.stale_only and mem_out.exists():
             old_mem = {n: m for m, n in ((float(a), b) for a, b in
                        (l.split('\t') for l in mem_out.read_text().splitlines() if not l.startswith('#')))}
@@ -258,7 +271,7 @@ def main(argv=None):
                 old_mem[n] = mib
             mem = [(m, n) for n, m in old_mem.items() if n in live]
         mem_out.write_text(render_memory(mem, date.today().isoformat(), tree))
-        cpu_out = out.with_name(out.name.replace('-suite-timings', '-suite-cpu'))
+        cpu_out = sibling(out, 'cpu')
         if args.stale_only and cpu_out.exists():
             old_cpu = {n: (float(c), float(i) * 1e9) for c, i, n in
                        (l.split('\t') for l in cpu_out.read_text().splitlines() if not l.startswith('#'))}

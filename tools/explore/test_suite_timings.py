@@ -21,6 +21,18 @@ OLD = """# Every rondata release test timed alone, 2026-10-15, tools/suite_timin
 """
 
 
+class Siblings(unittest.TestCase):
+    def test_the_three_tables_never_share_a_path(self):
+        for name in ('2026-10-15-suite-timings.txt', 'suite-timings-new.txt', 'out.txt', 'out'):
+            out = Path('/x') / name
+            paths = {out, suite_timings.sibling(out, 'memory'), suite_timings.sibling(out, 'cpu')}
+            self.assertEqual(len(paths), 3, name)
+        self.assertEqual(suite_timings.sibling(Path('/x/2026-10-15-suite-timings.txt'), 'memory').name,
+                         '2026-10-15-suite-memory.txt')
+        self.assertEqual(suite_timings.sibling(Path('/x/suite-timings-new.txt'), 'cpu').name,
+                         'suite-timings-new-cpu.txt')
+
+
 class StaleOnly(unittest.TestCase):
     def test_new_rows_merge_under_the_kept_ones(self):
         text = suite_timings.merged(OLD, [(2.5, 'diff::golden::c'), (4.0, 'diff::golden::b')],
