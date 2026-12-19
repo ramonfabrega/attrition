@@ -69,13 +69,12 @@ taken to state 254, its line the lobbies whole there and each parting an item. T
 declared with their mint in one landing; a pass that finds them owed takes them (198 §3). Its count is its line as
 found.
 
-5379. **The original's keys, P21 from 269 of 403: the count's two exclusions, then the default arm's six** (an input
-item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §76; `docs/PLAY.md` P21; DECISIONS 198 §5; parked
-5376a). The lister reads 134 unanswered: option −1 51; 126 4, 24 2, 34 2, 36 2. Ruled: the script editor's 40
-(bound in a mode no call sets) and the three that open a screen v1 cuts (the `CUT` table) leave M, 403 → 360, once a
-test seen red holds each exclusion; the default arm's six are acts, the feedback sound and the armed option cleared;
-the console's two stay unanswered, Ramon's. First act: the two exclusions, the pin, the cell and the unanswered
-count moved together. Then the six, red first on ours, then the four groups with an option. Its count is P21's K of M.
+5397. **The original's keys, P21 from 269 of 360: the default arm's six, then the four groups with an option** (an input
+item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §76; `docs/PLAY.md` P21; parked 5379d). Item 5379
+took the script editor's 40 and the three cut screens' keys out of M, each held by a test seen red, and the lister
+reads 91 unanswered. The default arm's six (31, 51, 53, 80, 459, 460) are acts, the feedback sound and the armed
+option cleared; the console's two stay unanswered, Ramon's. First act: the six, red first on ours. Then the four
+groups with an option. Its count is P21's K of M.
 
 5384. **Scrolling's modifier and modal gates, F15** (an input item, scoped; the client's second seat; CLIENT_INPUT
 §77; `docs/CLIENT_FIDELITY.md` F15; parked 5369b, 5373a). Item 5369 built the scroll's ctrl and alt gate from a
