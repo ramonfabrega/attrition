@@ -8183,8 +8183,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 ### 77.5 Ours, not the original's
 
 - **Which of ours' windows is a capture.** Ours' chat line is taken for one. ~~No window of ours is taken for a
-  modal one~~: the line and the diplomacy screen are, since item 5399 (§77.8). The page stops the whole advance
-  as before.
+  modal one~~: the line, the diplomacy screen and the menu are, since items 5399 and 5408 (§77.8, §77.9).
+  ~~The page stops the whole advance as before.~~ The page is never over a game (§77.9).
 - **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
   The original's `keystate` holds every key and the check alone decides.
 - The pan's rate and the edges' own conditions are untouched (F11, F12).
@@ -8195,8 +8195,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
   swept fields, so one packet answers it.
 - **One reading**: that the check's early returns are no part of ours' question.
 - **Not established**: ~~which windows raise `Window::modal_count` while a game shows~~ (§77.8 reads the
-  chat box's and the diplomacy screen's; whether ours' page, standing for the original's options window, should
-  hold the keys off and not the edges is still open, parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+  chat box's and the diplomacy screen's, §77.9 every caller; ~~whether ours' page, standing for the original's
+  options window, should hold the keys off and not the edges is still open, parked 5384b~~: it stands for none, §77.9). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
   `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
   panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
@@ -8249,8 +8249,9 @@ vtable's slot `+0x3c0` (`Window::set_modal` in each one's table, `vtables.txt`):
 - **the diplomacy screen**: `IFaceDiploBase::update_visibility@00801d00` shows it and calls `set_modal(2)`, and
   hides it after `release_modal`;
 - the options window (`OptionsWin::exec@0082a6e0`, flag 2 while playing), the objectives (`ObjectivesDlg::exec
-  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows: ours' page stops
-  the whole advance, edges too (parked 5384b).
+  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows. ~~Ours' page stops
+  the whole advance, edges too (parked 5384b).~~ Ours' page is never over a game, and the menu, which this list
+  missed, is modal too: §77.9.
 
 **Built.** The present's gate counts ours' line and ours' diplomacy screen modal. The line was held off already as
 the capture; **the diplomacy screen was not: an arrow held under it panned**, and does not now. An edge still
@@ -8261,6 +8262,50 @@ the arrow pans again once it is shut.
 
 **Confidence.** The check's answer under a modal count is the packet's (§77.2). That these two windows raise the
 count is one reading, of their openers and of `set_modal`; no packet holds either open.
+
+### 77.9 Every caller of `Window::set_modal`, against ours' windows (item 5408, F15)
+
+**The lister.** All 156 vtables in `vtables.txt` with a slot `+0x3c0` name it `Window::set_modal`, and the
+three overloads (`@0041b680`, `@0043c6f0`, `@0043c750`) each forward to that slot, so its callers are the 51
+call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, less `ConquestRewardWin::init
+@00758e60`, whose `+0x3c0` is a field) and 15 direct calls in 13 functions (`Window::set_modal(`).
+
+| the original's window, opened over a game | its flag | ours | held by |
+|---|---|---|---|
+| the chat box, `ChatBox::exec@0093cf80` | 2 | the line | (1), (2) |
+| the diplomacy screen, `IFaceDiploBase::update_visibility@00801d00` | 2 | the diplomacy screen, F9 | (1), (2) |
+| **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
+| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | no window: a banner | F38, Missing |
+
+**Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
+credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
+(`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
+call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
+(`BasePop::exec`, `Popup::on_modal_end`), the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
+multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
+(`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
+editor and the script debugger (`IFaceEditorTypeEditor`, `TerrainWin`, `ScriptEditor`'s two, `ScriptLogWin`,
+`WatchEditBox`, `TriggerFuncBrowser`, `ParamRegisterWindow`, `SectionProfWin`), GameSpy (8) and the
+workshop's three. **Ours' page is never over a game**: it opens at launch and at `return_to_lobby`, which ends
+the play, so it stands for the frontend and for no window of this list (5399b's premise).
+
+**Built.** The present's gate counts the menu modal. **Red first**: (3) with ours as it stood, `a held arrow
+panned under the menu (F10)`, `loc_x` 3168 to 3684; (1) 2 of 32 states parted, the menu's with ctrl and alt up.
+
+- (1) `driven::scroll::every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge`: none and the three
+  windows, each opened by its own key, × ctrl, alt and shift as the window delivers them. A held arrow pans
+  across a present only with no window and ctrl and alt up; the left edge scrolls under all 32. This drives the
+  present's own edge path, where the sweep's 48 edge rows read `KeyScroll::edges` (`pass-1225-reader-c.md` F2).
+- (2) `driven::scroll::the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge` (§77.4, §77.8).
+- (3) `driven::scroll::the_game_menu_holds_the_keys_and_no_edge`: by F10 and by Escape, an arrow and keypad 6
+  held pan nothing, the edge scrolls, and shut, the arrow pans.
+
+**Confidence.** That the edge scrolls under a modal window: `Game::loop_render@005917e0` calls `check_scroll`
+whenever `render_phase` is over 0, outside its `modal_idle` branch; a reading. Which window shows over a game
+is a reading of each opener's name and caller, traced only for the four in the table. **Not established**:
+whether `render_phase` stays over 0 while the menu pauses a game. The end window's hold on the keys is F38's:
+ours paints a banner with no window and none of its four buttons (`EndGameWin::on_button_clicked@0083ac70`:
+achievements, close, the report, quit), and only its close releases the count.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
