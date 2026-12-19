@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (275, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (279, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -182,9 +182,14 @@ pub const CTRL: i32 = 0x2_0000;
 /// neither count ([`LEFT_OUT`]): option −1 holds 8, the default arm's six
 /// and the console's two, and 91 in all. Since item 5397 (§76.6) the
 /// default arm's six ([`crate::wholekey::DEFAULT`]): option −1 holds the
-/// console's two, and 85 in all.
+/// console's two, and 85 in all. Since item 5400 (§80) the help keys,
+/// option 126's four ([`crate::wholekey::HELP`]): 81.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(126, 4), (-1, 2), (24, 2), (34, 2), (36, 2)], 85);
+    ([(-1, 2), (24, 2), (34, 2), (36, 2), (44, 2)], 81);
+
+/// `OptionIndex`'s `OPTION_TOGGLE_HELP` (the PDB's enumerator): the option
+/// of [`crate::wholekey::HELP`]'s entries.
+pub const OPTION_TOGGLE_HELP: i16 = 126;
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -618,6 +623,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::CHEAT_OFF)
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
         .chain(crate::wholekey::DEFAULT)
+        .chain(crate::wholekey::HELP.iter().map(|&(e, k, _)| (e, k)))
         .chain(
             SPELL_KEYS
                 .iter()
@@ -1045,6 +1051,66 @@ mod tests {
         );
         let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));
+    }
+
+    /// **The help keys, by `exec_keymap`'s arm** (item 5400,
+    /// `docs/CLIENT_INPUT.md` §80): the bound entries of option
+    /// `OPTION_TOGGLE_HELP` are [`crate::wholekey::HELP`] entry for entry,
+    /// on the install's keys and with `keymap_options`' objects; each takes
+    /// the switch's default, is the first mode-0 entry on its key with no
+    /// entry of another mode a game reaches there, is the window's
+    /// `Action::Help` with its object, and is answered once. The two
+    /// sounds are the PDB's `SoundGlobalCat` slots the window plays by
+    /// name (`dynamic_initializer_for_'sound_global_cat_names'@00410fc0`
+    /// writes `FEEDBACK` at 0x25 and `PREF_CHANGE` at 0x60).
+    #[test]
+    fn the_help_keys_by_exec_keymap_s_arm() {
+        let (map, options) = match default_tables(&install()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let modes = default_modes(&install()).expect("default_modes reads");
+        let arms = exec_keymap_arms(&install(), &modes).expect("exec_keymap reads");
+        let pdb = rondata::pdb::Types::open(&install().join("sbl/rise.pdb")).expect("rise.pdb");
+        let named = |e: &str, n: &str| {
+            pdb.enumerators(e)
+                .and_then(|v| v.into_iter().find(|(m, _)| m == n))
+                .map(|v| v.1)
+        };
+        assert_eq!(
+            named("OptionIndex", "OPTION_TOGGLE_HELP"),
+            Some(i64::from(OPTION_TOGGLE_HELP))
+        );
+        assert_eq!(named("SoundGlobalCat", "S_FEEDBACK"), Some(0x25));
+        assert_eq!(named("SoundGlobalCat", "S_PREF_CHANGE"), Some(0x60));
+        let help: Vec<(usize, i32, i32)> = (0..ENTRIES)
+            .filter(|&e| options[e].0 == OPTION_TOGGLE_HELP && pressable(map[e].0))
+            .map(|e| (e, map[e].0, i32::from(options[e].1)))
+            .collect();
+        assert_eq!(help, crate::wholekey::HELP.to_vec(), "option 126's entries");
+        for &(e, k, object) in &crate::wholekey::HELP {
+            assert_eq!(arms[e], Arm::Default, "entry {e}'s arm");
+            let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
+            assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
+            for f in (0..ENTRIES).filter(|&f| map[f].0 == k && f != e) {
+                assert!(
+                    modes[f] == 0 || modes[f] == SCRIPT_IDE_OPTIONS,
+                    "entry {f} of mode {} is on entry {e}'s key {k:#x}",
+                    modes[f]
+                );
+            }
+            assert_eq!(
+                crate::wholekey::action(k),
+                crate::wholekey::Action::Help { entry: e, object }
+            );
+            assert!(
+                answered().iter().filter(|x| x.1 == k).count() == 1,
+                "the window answers one entry on entry {e}'s key {k:#x}"
+            );
+        }
     }
 
     /// **The 114 no-option entries, by what `exec_keymap` does with

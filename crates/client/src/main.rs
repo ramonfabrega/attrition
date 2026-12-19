@@ -470,6 +470,8 @@ const DIPLOMACY_SCALE: i32 = 2;
 
 /// `S_FEEDBACK`'s key in `Data/soundglobals.xml` ([`App::play_feedback`]).
 const FEEDBACK_SOUND: &str = "FEEDBACK";
+/// `S_PREF_CHANGE`'s key in `Data/soundglobals.xml` ([`App::play_pref_change`]).
+const PREF_CHANGE_SOUND: &str = "PREF_CHANGE";
 
 /// Transient interactive overlays drawn only in live window sessions (never
 /// on `--still`, `--headless`, or `--silhouette`).
@@ -480,6 +482,8 @@ struct LiveOverlay<'a> {
     /// The diplomacy screen's lines while it is open (item 5333), drawn
     /// over everything at [`diplomacy::origin`].
     diplomacy: Vec<String>,
+    /// The help's level the tooltip reads its help at (item 5400, §80).
+    verbosity: i32,
 }
 
 #[cfg(test)]
@@ -605,6 +609,7 @@ fn build_live(
                 &scene,
                 world.runner.sim(),
                 input.player,
+                live.verbosity,
             ) {
                 playfeel::paint_tooltip(&mut p, &tip, screen);
             }
@@ -1139,6 +1144,16 @@ struct App {
     /// reads it.
     #[cfg(test)]
     feedback: usize,
+    /// **The `S_PREF_CHANGE` plays the window has asked for** (item 5400,
+    /// §80): the help keys' arm plays it. Counted as [`App::feedback`] is.
+    #[cfg(test)]
+    pref_changes: usize,
+    /// **The help's level, `player_profile.prefs.verbosity`** (item 5400,
+    /// §80): a new profile's, [`rondata::help::DEFAULT_VERBOSITY`], until a
+    /// help key sets it ([`wholekey::next_verbosity`]). A profile's, so a
+    /// new game keeps it; the tooltip's help is read at it
+    /// ([`hud::Names::help_at`]).
+    verbosity: i32,
 }
 
 /// The headless driver's window: its inner size and its wall clock in
@@ -1215,6 +1230,9 @@ impl App {
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
+            #[cfg(test)]
+            pref_changes: 0,
+            verbosity: rondata::help::DEFAULT_VERBOSITY,
         }
     }
 
@@ -1629,6 +1647,18 @@ impl App {
                     self.play_feedback();
                     return;
                 }
+                // The help keys (item 5400, §80): the default arm's
+                // feedback, then `Options::exec` with option 126: its
+                // common block clears the armed spot and placement, and
+                // its arm sets the help's level and plays the preference
+                // sound. No order.
+                wholekey::Action::Help { object, .. } => {
+                    self.input.exec_no_option();
+                    self.play_feedback();
+                    self.verbosity = wholekey::next_verbosity(self.verbosity, object);
+                    self.play_pref_change();
+                    return;
+                }
                 wholekey::Action::Window => {}
             }
         }
@@ -1935,6 +1965,18 @@ impl App {
         }
         if let Some(a) = &mut self.audio {
             a.play_key(FEEDBACK_SOUND);
+        }
+    }
+
+    /// **`SoundGlobal::play(S_PREF_CHANGE)`** (item 5400, §80): the global
+    /// sound 0x60, `PREF_CHANGE` by the same table.
+    fn play_pref_change(&mut self) {
+        #[cfg(test)]
+        {
+            self.pref_changes += 1;
+        }
+        if let Some(a) = &mut self.audio {
+            a.play_key(PREF_CHANGE_SOUND);
         }
     }
 
@@ -2815,6 +2857,7 @@ impl App {
             pings: &mut self.order_pings,
             now_ms: now,
             diplomacy,
+            verbosity: self.verbosity,
         };
         draw(
             &self.session,
