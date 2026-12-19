@@ -147,8 +147,105 @@ const BATTERY_LINE: &str = "Parity held out, ";
 const QUEUE_SECTIONS: &[(&str, usize)] = &[
     ("", 12),
     ("The queue", 8),
-    ("How to maintain this file", 34),
+    // Lowered from 34 on 2026-12-18 (the night row `night-docs`): four bullets
+    // that `docs/LOOP.md` and `docs/METHOD.md` already say left for
+    // `docs/audit/2026-11-09-loop-retired-clauses.md`.
+    ("How to maintain this file", 21),
 ];
+
+/// The same sections' non-item mass **in bytes**, a ceiling and no floor
+/// (the night of 2026-12-18, `docs/DECISIONS.md` entry 199 §2).
+///
+/// [`QUEUE_SECTIONS`] counts lines, and a line has no length: "The queue"
+/// stood at its eight lines from 2026-11-14 to 2026-12-18 while one of them,
+/// the lanes line, grew to 8,791 bytes, a clause a ruling, and the handoff's
+/// dated line to 4,579. A line pin cannot refuse that; this one does. Each
+/// ceiling is the section's size on 2026-12-18 after the night's cut, with
+/// room for a pass to write its own state: a rule goes in `docs/LOOP.md`,
+/// never on the end of a queue line. "Where things stand" is measured by
+/// its first line alone, the dated paragraph: the lines under it are the
+/// scoreboard's, which guards parse and landings lengthen.
+const QUEUE_SECTION_BYTES: &[(&str, usize)] = &[
+    ("Where things stand", 3_500),
+    ("The queue", 2_500),
+    ("Direct branch handoff", 2_500),
+    ("How to maintain this file", 2_500),
+];
+
+/// Which of the queue's lines belong to an item: its numbered opening line
+/// to the blank line that ends it, that blank included.
+fn queue_item_lines(lines: &[&str]) -> Vec<bool> {
+    let mut item_line = vec![false; lines.len()];
+    let mut i = 0;
+    while i < lines.len() {
+        let opens = (i == 0 || lines[i - 1].trim().is_empty())
+            && lines[i]
+                .split_once(". ")
+                .and_then(|(n, _)| n.parse::<u32>().ok())
+                .is_some();
+        if opens {
+            while i < lines.len() && !lines[i].trim().is_empty() {
+                item_line[i] = true;
+                i += 1;
+            }
+            // The blank line that separates it from the next entry belongs
+            // to the item too. Without this an item still costs its
+            // section one line, which is a fitting loop with a slower fuse.
+            if i < lines.len() {
+                item_line[i] = true;
+                i += 1;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    item_line
+}
+
+/// Every section of [`QUEUE_SECTION_BYTES`] that is over its ceiling, as
+/// the sentence the guard prints. Empty on a queue that fits.
+fn queue_byte_overruns(q: &str) -> Vec<String> {
+    let lines: Vec<&str> = q.lines().collect();
+    let item_line = queue_item_lines(&lines);
+    let mut have: Vec<(String, usize)> = Vec::new();
+    let mut first = false;
+    for (i, line) in lines.iter().enumerate() {
+        if let Some(h) = line.strip_prefix("## ") {
+            have.push((h.to_string(), 0));
+            first = true;
+            continue;
+        }
+        let Some((heading, bytes)) = have.last_mut() else {
+            continue;
+        };
+        if heading == "Where things stand" {
+            if first {
+                *bytes = line.len();
+            }
+        } else if !item_line[i] {
+            *bytes += line.len() + 1;
+        }
+        first = false;
+    }
+    let mut over = Vec::new();
+    for (heading, ceiling) in QUEUE_SECTION_BYTES {
+        let Some((_, bytes)) = have.iter().find(|(h, _)| h == heading) else {
+            over.push(format!(
+                "docs/QUEUE.md has no section {heading:?}; QUEUE_SECTION_BYTES names it"
+            ));
+            continue;
+        };
+        if bytes > ceiling {
+            over.push(format!(
+                "docs/QUEUE.md's {heading:?} holds {bytes} bytes outside its items against a \
+                 ceiling of {ceiling}. A standing rule is `docs/LOOP.md`'s and a settled \
+                 branch's paragraph `docs/audit/`'s: move what is not state, and never raise \
+                 the ceiling to fit a clause"
+            ));
+        }
+    }
+    over
+}
 
 /// Bytes, per `## ` section. The unit is the section because that is what
 /// a session reads: an item names §6.4 and §4, never the file. A whole-file
@@ -576,30 +673,7 @@ fn a_queue_section_may_only_shrink() {
     // maintenance notes. Items are bounded by their own cap and by nothing
     // else.
     let lines: Vec<&str> = q.lines().collect();
-    let mut item_line = vec![false; lines.len()];
-    let mut i = 0;
-    while i < lines.len() {
-        let opens = (i == 0 || lines[i - 1].trim().is_empty())
-            && lines[i]
-                .split_once(". ")
-                .and_then(|(n, _)| n.parse::<u32>().ok())
-                .is_some();
-        if opens {
-            while i < lines.len() && !lines[i].trim().is_empty() {
-                item_line[i] = true;
-                i += 1;
-            }
-            // The blank line that separates it from the next entry belongs
-            // to the item too. Without this an item still costs its
-            // section one line, which is a fitting loop with a slower fuse.
-            if i < lines.len() {
-                item_line[i] = true;
-                i += 1;
-            }
-        } else {
-            i += 1;
-        }
-    }
+    let item_line = queue_item_lines(&lines);
     let mut have: Vec<(String, usize)> = vec![(String::new(), 0)];
     for (i, line) in lines.iter().enumerate() {
         if let Some(h) = line.strip_prefix("## ") {
@@ -629,6 +703,45 @@ fn a_queue_section_may_only_shrink() {
              lower the pin in QUEUE_SECTIONS to bank the shrink"
         );
     }
+}
+
+/// A queue section's lines have a length too: each section's non-item bytes
+/// are under [`QUEUE_SECTION_BYTES`].
+#[test]
+fn a_queue_section_is_bounded_in_bytes() {
+    let over = queue_byte_overruns(&read("QUEUE.md"));
+    assert!(over.is_empty(), "{}", over.join("\n"));
+}
+
+/// The byte ceiling can fail: the queue as it stands with the lanes line
+/// at the length it had on 2026-12-18 (8,791 bytes) is refused on "The
+/// queue" and on nothing else, and so is a dated line at its 4,579.
+#[test]
+fn a_queue_line_grown_to_its_old_length_is_refused() {
+    let q = read("QUEUE.md");
+    let grow = |marker: &str, to: usize| -> String {
+        let mut out = String::new();
+        let mut done = false;
+        for line in q.lines() {
+            out.push_str(line);
+            if !done && line.starts_with(marker) {
+                out.push_str(&"x".repeat(to.saturating_sub(line.len())));
+                done = true;
+            }
+            out.push('\n');
+        }
+        assert!(done, "docs/QUEUE.md has no line that starts {marker:?}");
+        out
+    };
+    let lanes = queue_byte_overruns(&grow("**The lanes**", 8_791));
+    assert_eq!(lanes.len(), 1, "{lanes:?}");
+    assert!(lanes[0].contains("\"The queue\""), "{lanes:?}");
+    let dated = queue_byte_overruns(&grow("*20", 4_579));
+    assert_eq!(dated.len(), 1, "{dated:?}");
+    assert!(dated[0].contains("\"Where things stand\""), "{dated:?}");
+    // An item's own bytes are its cap's, never its section's.
+    let item = queue_byte_overruns(&grow("5381. ", 8_791));
+    assert!(item.is_empty(), "{item:?}");
 }
 
 #[test]
