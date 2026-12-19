@@ -4703,8 +4703,11 @@ no take reaches.
   is the takes'.
 - **The defenders' clamp.** Every random-age take holds the base page's
   1 under an age of 2 or 3, which the clamp leaves.
-- **Past state 0.** The takes were scored at state 0 alone here; the
-  survey's scorer has the games' length.
+- **Past state 0.** The count is state 0's. Of the 35 whole there, 29
+  are still whole at state 300 and six part by then (s006 and s245 on
+  `leaders` at state 1, s264 on `builds` at 1, s190 at 135, s236 at 209,
+  s156 at 277), on no pattern of style or map. The survey's scorer has
+  the games' length.
 - **The seven partings with no note** are placed, not explained: the
   phase is the trace's, the field is not read.
 - **A recording the original wrote.**
