@@ -336,9 +336,9 @@ pub fn whereabouts(app: &App) -> Vec<String> {
     if let Some(page) = &app.page {
         let scale = 2;
         let room = lobby::room(size.1);
-        let lh = overlay::line_height(scale as i32);
+        let lh = overlay::line_height(scale);
         for (i, text) in page.lines(room).iter().enumerate() {
-            let y = 8 + 2 * scale as i32 + i as i32 * lh + lh / 2;
+            let y = 8 + 2 * scale + i as i32 * lh + lh / 2;
             out.push(format!("page line {i} at y {y}: {text}"));
         }
         out.push(format!(
