@@ -1526,17 +1526,25 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // original 1, `orders.count` 1 against 0: the original keeps it in the
         // army and its order clears it. The row parts on 14318 (groups,
         // units); goods 14860 -> 14864 agreeing, first 14461.
+        // Item 5401 (`docs/RECGAME.md` §195.2): twenty more readers of the
+        // slot's bit at their addresses, and `Group::add`'s append with no
+        // liveness test, its caller's (`process_group`) test in the harness.
+        // The row still parts on 14318 (units, groups), ours' sums moved:
+        // who 4's `o` 42, idle, now joins its army's group 256 through
+        // `Army::add_unit` (num ours 9, original 8); the original's own near
+        // search names who 5's `o` 112 (ours who 7's building 2030) and it
+        // attacks, in group 259. Goods 14864 -> 14574 agreeing, first 14461.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14318, 14357, 14872, 14346, 14355, 14318, 14346, 14347, 14395, 14872, 14864, 14346,
+                14318, 14357, 14872, 14346, 14355, 14318, 14346, 14347, 14395, 14872, 14574, 14346,
             ],
             first: &[
-                ("units", (14318, Some(1284523449), 3804054616)),
+                ("units", (14318, Some(2771869270), 3804054616)),
                 ("builds", (14357, Some(3406629525), 350423702)),
                 ("ammo", (14346, Some(1554132693), 3849858792)),
                 ("deaths", (14355, Some(740789007), 480807694)),
-                ("groups", (14318, Some(473946515), 1485101576)),
+                ("groups", (14318, Some(948230588), 1485101576)),
                 ("guys", (14346, Some(3946638048), 2870405818)),
                 ("leaders", (14347, Some(858184205), 2970737293)),
                 ("cities", (14362, Some(3151144182), 785032430)),

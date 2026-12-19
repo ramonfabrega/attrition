@@ -533,7 +533,7 @@ impl Sim {
     /// counts move as the original's do, `num_units` by the list's change
     /// and `num_captains` by one.
     pub fn army_add_unit(&mut self, who: Player, slot: usize, u: usize) {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return;
         }
         let w = who as usize;
@@ -1602,7 +1602,7 @@ impl Sim {
         let mut sx = 0;
         let mut sy = 0;
         for &u in &self.army_counted(who, slot, a.units.clone()) {
-            if self.units[u].alive() && self.units[u].on_map {
+            if self.units[u].open() && self.units[u].on_map {
                 let c = self.units[u].pos.cell();
                 sx += c.x;
                 sy += c.y;
@@ -1643,7 +1643,7 @@ impl Sim {
         let mut count = 0;
         for u in units {
             let unit = &self.units[u];
-            if !unit.alive() || !unit.on_map {
+            if !unit.open() || !unit.on_map {
                 continue;
             }
             // `get_action()`, not the front order: the test at `6f5207`
