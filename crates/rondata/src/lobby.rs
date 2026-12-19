@@ -803,6 +803,7 @@ pub fn events_for(lobby: &Lobby, roster: &Roster) -> Vec<Event> {
 }
 
 pub mod rule;
+pub mod standard;
 
 /// The kids of `GAME` that mark a start dump (`tools/start_lobbies.py`):
 /// `GameLog::begin_game`'s records ahead of the first frame.

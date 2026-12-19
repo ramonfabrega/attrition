@@ -1631,9 +1631,9 @@ a take enters `008595f0`.
 
 **Item 3908's** (§22): the eleven styles' `make_continents`,
 `Map::eliminate_edge_canals` and `Map::find_region_centroid` are entered on
-eleven joined traces (measured, `blind::TRACES`); the lobby ids, the callers,
-the `set_map` table and the `!eval` route to `check_starting_loc` are
-reading-only, the route's falsifier a `cover=1` take §22.3 writes.
+eleven joined traces (measured, `blind::TRACES`); the lobby ids, the callers
+and the `!eval` route to `check_starting_loc` are reading-only (the
+`set_map` table is held since: §38), the route's falsifier a `cover=1` take §22.3 writes.
 
 ## 14. What is not established
 
@@ -2826,9 +2826,11 @@ first goes through `Map::set_map@006a1340`, which turns it into a concrete
 style before the switch. `set_map` draws `r % 17 + 6` until a 19-byte stack
 table accepts it: styles 0 and 3 accept any non-zero byte, 1 and 4 accept the
 land byte 2, and 2 and 5 accept the water byte 1. Some arms also turn down
-16, 17 and, under team style 2, 15. The table and arms are reading-only.
+16, 17 and, under team style 2, 15. ~~The table and arms are reading-only.
 They come from the decompiler's stack layout, and no traced lobby has used a
-random style. The click-free lane's `--map N` writes the profile's
+random style.~~ The call is `init_rules_and_teams`', not `new_map`'s, and
+the table, the arms and the draw's place are settled at the listing and
+held by 63 takes: §38. The click-free lane's `--map N` writes the profile's
 `<MAP_STYLE>` (`tools/explore/unattended_capture.py`, `set_map`), and
 `verify_game` refuses a game whose dumped style is not `N`. So a capture's
 `--map N` is `new_map`'s case `N`:
@@ -4515,3 +4517,183 @@ lobby.
   frame. A different call path could leave a different word, and a
   different lobby could then part.
 - The +0x4c/+0x48 compare is held by one stream, not read off the listing.
+
+## 38. A random style made a map: `Map::set_map` (item 5386)
+
+The lobby's first six map styles are random ones, and the start builder
+stopped on every one of them (`the map: style Some(N) has no composed
+chain`): 211 of the 841 lobbies the survey of 2026-12-18 planned
+(`tools/survey.py`). This section is how
+the original turns such a style into a map. **The choice is ported** (`sim::mapgen::set_map`) and held by every
+random-style take then on disk, and **the builder walks it**
+(`rondata::diff::start::from_lobby`, §38.4): the phrase prints on none of
+the 201 random-style drafts on disk, and state 0 is whole against the
+original on 35 of the 61 takes, where it was whole on none.
+
+### 38.1 Where, on which stream, over which list
+
+- **Where.** `Game::init_rules_and_teams@00589bb0` calls
+  `Map::set_map@006a1340` at 0x589ce5 with `ecx = info.map_style`
+  (`game+0x25`) and writes the answer to `World+0x30`.
+  `Setup::build_game@005ac190` hands `World+0x30` to
+  `Map::new_map@006a0950` (0x5ac62b), so `new_map`'s own `style < 6` call
+  of `set_map` (§22.1) is not reached from `build_game`: the style it is
+  handed is already 6 or more.
+- **Which stream.** `game_random` on the *first* walk of `info.seed`, the
+  walk `build_game`'s re-seed discards (`docs/START.md` §1). One step
+  stands before it on that walk: the random age (0x589c91),
+  `starting_technology == 9`, which draws `r % (ending_technology + 1)`
+  when `ending_technology` is not 0 and then holds the defenders'
+  `starting_technology2` to `age - 1`, and to 0 from below. So the map a
+  random style makes is a function of the seed, the lobby's style, the
+  team style and whether the age was random. Nothing of the map's own
+  stream enters it.
+- **`GAME_RULES == 0` stands before both.** The head of
+  `init_rules_and_teams` puts the page back to the standard one
+  (`docs/START.md` §9), so a random age is 0 again by the time it is
+  read, and draws nothing.
+- **The list.** `set_map` leaves a style of 6 or more, and one below 0,
+  as it is. Otherwise it draws `r % 17 + 6` until its arm takes the
+  candidate. The arm reads a byte a style from a table built on the stack
+  (`[esp + style + 8]` after its one push; the stores at 0x6a1349 to
+  0x6a138c), for styles 6 to 22: **2 2 2 2 2 2 1 2 2 1 1 1 1 1 1 1 1**,
+  2 a land map and 1 a water map. The jump table at 0x6a150c sends lobby
+  styles 0 and 3 to one arm, 1 and 4 to a second, 2 and 5 to a third:
+
+  | lobby style | takes | turns down | so it makes |
+  |---|---|---|---|
+  | 0, 3 | any byte but 0 | 16, 17 | 6 to 15, 18 to 22 |
+  | 1, 4 | byte 2 | none | 6 to 11, 13, 14 |
+  | 2, 5 | byte 1 | 17 | 12, 15, 16, 18 to 22 |
+
+  Under `team_style == 2` (`game+0x24`) every arm turns 15 down as well.
+  Warring States is a water map by this table, and Mediterranean (12) the
+  one water map below 15.
+- **What it then runs.** One of the seventeen classes 6 to 22, each of
+  which §15's chain composes. No random style resolves to a map with no
+  chain.
+
+### 38.2 The takes: 63 of 63
+
+The survey's takes are function-coverage traces with every draw recorded.
+A scratch reader (the item's journal) took, for each of the 63 takes of a
+random style then on disk, the `game` stream's draws before the re-seed by
+caller, and the `make_continents` the trace enters. Every take's seed is
+12345, whose first walk is 7235, 31442, 16917: candidates 16, 15 and 8.
+
+| lobby | random age first | draws under `set_map` | map entered | takes |
+|---|---|---|---|---|
+| 2, 5 | no | 1 (16) | `MapNewWorld` | 18 |
+| 2, 5 | yes | 1 (15) | `MapWarringStates` | 3 (s001, s134, s175) |
+| 0, 3 | no | 2 (16 down, 15) | `MapWarringStates` | 20 |
+| 0 | yes | 1 (15) | `MapWarringStates` | 1 (s245) |
+| 3, `TEAM_STYLE 2` | no | 3 (16 and 15 down, 8) | `MapAmazonBasin` | 1 (s264) |
+| 1, 4 | no | 3 (16 and 15 down, 8) | `MapAmazonBasin` | 18 |
+| 1, 4 | yes | 2 (15 down, 8) | `MapAmazonBasin` | 2 (s039, s057) |
+
+`sim::mapgen::set_map`'s test holds the map, the age the original's
+`GAMEINFO` prints afterwards and the count of draws on all 63. **Seen
+red**: with the table's byte for 15 set to 2, s001 makes 12 against the
+take's 15. The age agrees on the six random-age takes (7235 % 3 = 2 on
+s001, 7235 % 8 = 3 on the other five). s181 and s220 are `GAME_RULES 0`
+lobbies whose page asks age 5: the original prints 0 and draws nothing
+for it, as it prints the default on all ten `GAME_RULES 0` takes.
+
+### 38.3 Two fields, and who reads which
+
+`info.map_style` keeps the lobby's 0 to 5 and `World+0x30` holds the map
+made (`GAMEINFO` prints `MAP_STYLE 5` on s001 after the start). Their
+readers are different functions, so no style arm that reads the lobby's
+field is taken on a random map:
+
+| reads `info.map_style` | its test | on a random map |
+|---|---|---|
+| `Game::init@0058c480`, the extent | `== 16` widens | a random New World is **not** widened |
+| `TerrainGroups::place_all@006a70d0` | `!= 9` treeifies | a random Himalayas **does** treeify its mountains |
+| `LeaderData::can_see_borders@006d5f60` | 16, 17 | neither arm |
+| `Leader::found_cities@006c7a60`, `Leader::compute_site_stats@006cd040` | 20 | neither arm |
+
+`World+0x30` is read by `new_map`, `Map::make`, `build_game`'s `0x16`
+test (`docs/START.md` §2 step 5), `compute_site_stats`' `0xc` and `0x11`
+tests and `ScenarioFuncSet::get_mapstyle@009e4cc0`, which names the map
+made to the scripts.
+
+### 38.4 The builder's arm, and what the takes say of it
+
+`from_lobby` takes the style twice from one function. Ahead of the map it
+runs `sim::mapgen::set_map::first_walk` on the seed: the age
+(`sim::cities::random_age`, item 5385), then the style. It composes the
+map made and writes it to the world's record. After the map, on the
+stream item 5385 walks (`docs/START.md` §8), the style's draws stand
+between the age's and the resources', so a row that draws behind a random
+style is walked and no longer refused, and the tribes' roll takes the
+stream after all three. `sim::ai::Lobby::map_made` is `World+0x30`, which
+`compute_site_stats`' two map-edge tests read and `get_mapstyle()` names;
+the lobby's own style stays for the extent and for `place_all`'s inputs
+(`LakesLobby::info_style`). A note names a lobby whose two walks part;
+none does.
+
+**The drafts** (the survey's 201 random-style lobbies with a page on
+disk, each through this tree's `from_lobby`): `has no composed chain`
+prints on 0, where it printed on every one. 141 compose their map (68
+Amazon Basin, 39 New World, 34 Warring States), 112 of them with no note
+at all. 60 stop at the map on the made style's own refusal, which is
+another item's kind: Warring States' mask refuses an overage on 38, and
+New World's `make_continents` refuses on 22, as it refuses 17 lobbies
+that choose New World outright (many seats on a small grid).
+
+**The takes** (61 random-style games taken and done, state 0 by
+`checksum::playback::compare_until` against each take's sums):
+
+| map made | state 0 whole | parted | the parted |
+|---|---|---|---|
+| Amazon Basin | 18 | 3 | s069 a nomad start, s088, s174 on `leaders` alone |
+| Warring States | 9 | 2 + 12 refused | s081, s168 on `leaders` alone |
+| New World | 8 | 4 + 5 refused | s225 a nomad start, s005, s044, s206 |
+
+25 were whole on the style's arm alone. Ten more came with the merge of
+item 5385 and the standard rules' reset: the eight that parted on
+`leaders` under a row that draws (s035, s039, s112, s126, s141, s180,
+s190, s236: the resources' draws behind the style's, in that order), and
+s181 and s220 under `GAME_RULES 0`.
+
+Of the 43 takes whose only complaint was the phrase, 26 are whole at
+state 0 and 17 are not: 11 on the made map's refusal, s225 on its nomad
+start, and five with no note. **The seven partings with no note**, by
+line: s081 (Warring States, seven seats, the largest size) and s088
+(Amazon Basin, eight seats, the second size) on `units`, `builds`,
+`guys`, `leaders`, `cities`, `goods` and `world` at least; s005, s044 and
+s206 (New World, six, four and eight seats) on `units`, `builds`, `guys`,
+`leaders` and `world` at least; s168 and s174 on `leaders` alone (ours 2340953194
+against 1565072190, and 1419019626 against 3122299891). Their records
+and fields are not read: a take holds sums, and a ranges window is the
+capture lane's.
+
+**What the whole ones hold.** The eight New World takes are five sizes
+(0, and 3 to 6) with two to seven seats, every line of state 0, the `world` line's cells
+among them: **the grid is not widened** (§38.3's first row). s039, s057,
+s134 and s245 drew a random age and are whole: the age and its draw
+ahead of the style. `rondata::diff::start::random_style`'s four tests
+hold the builder's side: a random style's start is the start of the map
+it made, row for row (lobby 4 against style 8 chosen); the extent (60
+against 66); the age's draw moving the style (Warring States with it,
+New World without); and `place_all`'s read of the lobby's style, which
+no take reaches.
+
+### 38.5 What is not established
+
+- **The table's other fourteen bytes.** One seed reaches styles 8, 15
+  and 16; the rest rest on the listing.
+- **§38.3's `place_all` row and its two leader rows are readings.** No
+  take makes Himalayas or Sea Power from a random style. The extent row
+  is the takes'.
+- **The defenders' clamp.** Every random-age take holds the base page's
+  1 under an age of 2 or 3, which the clamp leaves.
+- **Past state 0.** The takes were scored at state 0 alone here; the
+  survey's scorer has the games' length.
+- **The seven partings with no note** above, and whether the five that
+  part on `world` do so in the made map's chain or after it.
+- **A recording the original wrote.**
+  `RecordGame::write_random_game_info@009534e0` reads `World+0x30`; what
+  a playback of such a file does with it is unread. The takes play files
+  this crate minted, whose header holds the lobby's style.

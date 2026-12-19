@@ -1057,10 +1057,10 @@ pub fn world_extent(root: &std::path::Path, map_size: i32, map_style: i32) -> Op
 /// 1. the extent ([`world_extent`]);
 /// 2. `init_rules_and_teams`: the lobby, the nations (`PLAYER tribe`), the
 ///    human bit (`PLAYER flags & 4`), the opening techs and the goods
-///    (`Sim::new`'s `starting_goods`; a random age, a "Random" row and a
-///    row with a spread draw first, item 5385, and a row that draws behind
-///    a random map style is refused); the nations' roll follows them on
-///    the same stream, which `build_game`'s re-seed then discards;
+///    (`Sim::new`'s `starting_goods`; a random age, a random map style,
+///    a "Random" row and a row with a spread draw first, items 5385 and
+///    5386); the nations' roll follows them on the same stream, which
+///    `build_game`'s re-seed then discards;
 /// 3. `Setup::build_game`'s re-seed from `info.seed` and `world->seed =
 ///    rand % 0xffff + 1`;
 /// 4. **the map** — `Map::make`, `Terrain::init` — composed for Great
@@ -1078,6 +1078,14 @@ pub fn from_lobby(
 ) -> FromLobby {
     let mut notes = Vec::new();
     let mut steps: Vec<(&'static str, bool)> = Vec::new();
+    // The head of `init_rules_and_teams` (item 5386, `docs/START.md` §9):
+    // under `GAME_RULES 0` the game holds the standard page's settings,
+    // whatever the lobby's page asked, and every step below reads those.
+    let reset = crate::lobby::standard::reset_info(game_info);
+    let reset: Option<Vec<(&str, &str)>> = reset
+        .as_ref()
+        .map(|r| r.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect());
+    let game_info = reset.as_deref().unwrap_or(game_info);
     let int = |key: &str| -> Option<i64> {
         game_info
             .iter()
@@ -1117,11 +1125,27 @@ pub fn from_lobby(
     let seed = int("(int)seed").unwrap_or(0) as u32;
     let mut rng = sim::combat::Rng::new(seed);
     let game_seed = rng.get(0, 0xffff) % 0xffff + 1;
+    // 2's draws ahead of `init_starting_resources`, on the FIRST walk of
+    // `info.seed` (the one the re-seed above discards): the random age,
+    // then `Map::set_map`, which turns a random style (0..=5) into the map
+    // `World+0x30` holds (item 5386, `docs/MAPGEN.md` §38). `info.map_style`
+    // keeps the lobby's own, and the extent above read that one.
+    let made = sim::mapgen::set_map::first_walk(
+        seed,
+        int("STARTING_TECHNOLOGY").unwrap_or(0) as i32,
+        int("STARTING_TECHNOLOGY2").unwrap_or(0) as i32,
+        int("ENDING_TECHNOLOGY").unwrap_or(7) as i32,
+        int("MAP_STYLE").unwrap_or(-1) as i32,
+        int("TEAM_STYLE").unwrap_or(0) as i32,
+    );
+    // `World+0x30`, which every reader of the map made takes from here on.
+    let map_made = int("MAP_STYLE").map(|_| i64::from(made.map));
+    let random_style = sim::mapgen::set_map::is_random(made.lobby);
     // 4: the map, on the stream `world->seed` left (`setup.cpp` 716).
     let mut checkpoints = Vec::new();
     let map = (|| {
         let root = loaded.install_root.as_deref()?;
-        let Some(which) = int("MAP_STYLE").and_then(crate::mapgen::lakes::Style::of) else {
+        let Some(which) = map_made.and_then(crate::mapgen::lakes::Style::of) else {
             notes.push(format!(
                 "the map: style {:?} has no composed chain",
                 int("MAP_STYLE")
@@ -1148,6 +1172,7 @@ pub fn from_lobby(
                 t
             },
             team_style: int("TEAM_STYLE").unwrap_or(0),
+            info_style: random_style.then_some(made.lobby),
         };
         let sea = crate::mapgen::sea_map(root, which.file())?;
         match crate::mapgen::lakes::composed_map(root, which, &lobby, range, |c| {
@@ -1198,7 +1223,7 @@ pub fn from_lobby(
             w.set_record(sim::world::WorldRecord {
                 starts: Some(m.grid.starts.clone()),
                 halfland: Some(m.halfland.clone()),
-                map: int("MAP_STYLE").map(|v| v as i32),
+                map: map_made.map(|v| v as i32),
                 seed: Some(game_seed),
                 tallies: None,
             });
@@ -1249,7 +1274,7 @@ pub fn from_lobby(
         let named = loaded
             .install_root
             .as_deref()
-            .zip(int("MAP_STYLE").and_then(crate::mapgen::lakes::Style::of))
+            .zip(map_made.and_then(crate::mapgen::lakes::Style::of))
             .and_then(|(root, s)| crate::mapgen::territory_limits(root, s.file()))
             .unwrap_or([None; 6]);
         let pick = |k: usize| named[k].unwrap_or(triple[k % 3]);
@@ -1269,31 +1294,37 @@ pub fn from_lobby(
         &loaded.cannon_times,
     );
     // The function's own draws on the stream `info.seed` seeds, ahead of
-    // the tribes' (item 5385, `docs/START.md` §8): the random age's,
-    // `Map::set_map`'s, then `init_starting_resources`' — "Random" rolls
-    // its row, and a row with a spread draws once a good. `set_map` draws
-    // for styles 0 to 5 alone and its walk is not built, so on those a row
-    // that draws is refused: its draws sit past a count nobody has.
+    // the tribes' (items 5385 and 5386, `docs/START.md` §8): the random
+    // age's, `Map::set_map`'s, then `init_starting_resources`' — "Random"
+    // rolls its row, and a row with a spread draws once a good.
     let mut rules_rng = sim::combat::Rng::new(seed);
     sim.setup().roll_starting_age(&mut rules_rng);
-    let spread = matches!(sim.ai.lobby.map_style, 0..=5)
-        && sim::cities::starting_resources::walk(
-            &mut { rules_rng },
-            sim.ai.lobby.starting_resources,
-            &loaded.starting_resources,
-            sim.tables.tuning.starting_goods,
-        )
-        .draws
-            != 0;
-    if spread {
-        notes.push(
-            "init_starting_resources: the row's draws follow a random map style's, which are not walked"
-                .to_string(),
-        );
-    } else {
-        sim.setup()
-            .init_starting_resources(&mut rules_rng, &loaded.starting_resources);
+    // The style's draws stand between the age's and the resources' (item
+    // 5386, `docs/MAPGEN.md` §38): the map made is `World+0x30`, held
+    // beside the lobby's own `info.map_style`, and `get_mapstyle()` names
+    // it. The map above was composed on the same walk's answer.
+    let again = sim::mapgen::set_map::set_map(
+        made.lobby,
+        int("TEAM_STYLE").unwrap_or(0) as i32,
+        &mut rules_rng,
+    );
+    if again != made.map {
+        notes.push(format!(
+            "the map: composed as style {}, and the lobby's walk makes {again}",
+            made.map
+        ));
     }
+    if random_style {
+        sim.ai.lobby.map_made = Some(made.map);
+        if let Some(name) = usize::try_from(made.map)
+            .ok()
+            .and_then(|i| loaded.map_styles.get(i))
+        {
+            sim.ai.lobby.map_style_name = name.clone();
+        }
+    }
+    sim.setup()
+        .init_starting_resources(&mut rules_rng, &loaded.starting_resources);
     sim.setup().sync_setup_from_lobby();
     // `init_tribes` (item 4894): a seat whose tribe is past 23 is rolled on
     // the stream `info.seed` seeds — the one `build_game` re-seeds next, so
@@ -1329,7 +1360,7 @@ pub fn from_lobby(
     for who in 0..players {
         sim.setup().start_techs(who as sim::Player);
     }
-    steps.push(("init_rules_and_teams", !spread && tribes_rolled));
+    steps.push(("init_rules_and_teams", tribes_rolled));
     // 3. `build_game`'s re-seed and the world seed (computed above).
     sim.game_seed = game_seed;
     sim.rng = rng;
@@ -1370,7 +1401,7 @@ pub fn from_lobby(
         // its head (`Map+0x2ec`, item 4196), as Warring States' does at
         // 0x698b95 (item 4211): their seats keep the starts the mask
         // placed them on, and the permutation draws nothing.
-        let randomize = !matches!(int("MAP_STYLE"), Some(19 | 15));
+        let randomize = !matches!(map_made, Some(19 | 15));
         let start_list = start_permutation(&mut sim.rng, randomize);
         words.push(("setup.cpp", 955, sim.rng.seed));
         steps.push(("the start permutation", true));
@@ -1433,7 +1464,7 @@ pub fn from_lobby(
                     .and_then(|p| row_int(p, "team"))
             })
             .collect();
-        let order = empire_order(&start_list, &teams, int("MAP_STYLE"));
+        let order = empire_order(&start_list, &teams, map_made);
         for (k, &who) in order.iter().enumerate() {
             let slot = empire_slot(k, who, randomize, |w| w < players);
             let (Some(ty), Some(&(sx, sy))) = (village, starts.get(slot)) else {
@@ -1646,6 +1677,10 @@ pub fn built_from_lobby(loaded: &Loaded, built: FromLobby) -> (Built, Vec<String
 /// census and its takes, read by tests alone.
 #[cfg(test)]
 pub(crate) mod by_size;
+
+/// A random lobby style, built (item 5386).
+#[cfg(test)]
+mod random_style;
 
 #[cfg(test)]
 mod tests {
