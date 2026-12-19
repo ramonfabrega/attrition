@@ -393,14 +393,24 @@ def worker(name):
         log(name, f'{gid} taken in {secs} s on lane {r and r.get("lane")}, last frame {r and r.get("last_frame")}')
 
 
+# Settings under which the original stalls before frame 0, so a take only
+# loses a lane for 40 minutes: GAME_RULES 10 ("Scenario"), s029 and s114,
+# both takes each (the night of 2026-12-18).
+STALLS = ('GAME_RULES=10',)
+
+
 def next_job():
     """A window owed first (they are short), else the next minted game nobody has claimed."""
     for w in read_tsv(SURVEY / 'windows.tsv'):
         if claim(SURVEY / f'ranges/{w["id"]}.claim'):
             return ('window', w['id'])
     minted = {m['id']: m for m in read_tsv(SURVEY / 'minted.tsv')}
+    planned = {g['id']: g for g in read_tsv(SURVEY / 'plan.tsv')}
     for gid in take_order(sorted(minted)):
         if minted[gid]['word'].startswith('error'):
+            continue
+        held = [kv for kv in planned.get(gid, {}).get('sets', '').split(',') if kv in STALLS]
+        if held:
             continue
         if not (SURVEY / f'recordings/{gid}-{END}.rcx').exists():
             continue
