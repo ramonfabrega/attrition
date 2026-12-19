@@ -78,17 +78,18 @@ reads 91 unanswered. The default arm's six (31, 51, 53, 80, 459, 460) are acts, 
 option cleared; the console's two stay unanswered, Ramon's. First act: the six, red first on ours. Then the four
 groups with an option. Its count is P21's K of M.
 
-5384. **Scrolling's modifier and modal gates, F15** (an input item, scoped; the client's second seat; CLIENT_INPUT
-§77; `docs/CLIENT_FIDELITY.md` F15; parked 5369b, 5373a). Item 5369 built the scroll's ctrl and alt gate from a
-reading and the row still reads Divergent; the keypad's four arrows pan in the original, and ours does not tell the
-keypad apart. First act: the comparison that moves the row (DECISIONS 197 §6), the original's scroll check run on a
-packet over the modifier, modal and keypad states against ours' gate, red first where they part. Then the minimap's
-plane patrol, which ours mints as a move. Its count is the divergent rows of `Client fidelity:`, 8 as found.
+5399. **The minimap's plane patrol, and which of our windows are modal to the scroll** (an input item, scoped; the
+client's second seat; CLIENT_INPUT §77; `docs/CLIENT_FIDELITY.md` F15; parked 5373a, 5384a to 5384d). Item 5384 ran
+the original's scroll check on run1164's packet over 816 rows and ours' gate answers each as it does (76 parted, none
+now), so F15 reads Verified for the check's own fields on one packet. Not built: a right press on the minimap with
+planes selected, which the original issues as a patrol and ours mints as a move; and no window of ours is counted
+modal, where the check reads a modal count. First act: the patrol, red first on the minted bytes against the
+original's measured on a packet. Its count is the divergent rows of `Client fidelity:`, 7 as found.
 
 ## Direct branch handoff
 
 Where a session working a branch directly (`AGENTS.md`; Astra on `codex/*`) leaves its handoff, and where the pass writes the settlement beside it (DECISIONS 60, 142 §2). **Every branch written here to 2026-12-18 is settled**, and the fourteen paragraphs are whole in `docs/audit/2026-12-18-queue-history.md`. What stands of them: `codex/client-fidelity` settled at `c1a407648` (DECISIONS 195 §2), Astra's next there F12 from rest across the lower panel and F11 over the zoom levels, the packets into the gated test, and a listing line for the probe's four stack slots; on `codex/tracer-hygiene` (190 §1) the launch `order`'s argument lines as a committed test and a `ranges.hook_sets` case with a part after a finished set and no part 0; on `codex/gate-receipts` the live table's moving start time and missing admission totals, and one latent false red in the offline check, open (`docs/audit/2026-12-16-astra-settlement.md`); the experiment's branch and the row's research branch of `codex/sample-target-tracking` stay unmerged, by design (settled 2026-11-26). **Neon ended on Ramon's word of 2026-12-18 and sound is the loop's** (DECISIONS 196 §1): P28 and the sound list are item 5342's, its four fix-afters in the gate and the caches item 5343's, and its worktree and `neon/*` branches stand unreaped. **The line below is the inventory's count, held by `fidelity_inventory_matches_the_queue`: a landing that changes a row's state moves `docs/CLIENT_FIDELITY.md`, `COUNTS` and this line together, and it is no tranche's score.**
-Client fidelity: 5 verified, 8 provisional, 8 divergent, 12 unverified, 4 missing
+Client fidelity: 6 verified, 8 provisional, 7 divergent, 12 unverified, 4 missing
 
 ## How to maintain this file
 
