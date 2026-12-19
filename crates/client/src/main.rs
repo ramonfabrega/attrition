@@ -172,6 +172,10 @@ struct Args {
     install: PathBuf,
     logs: PathBuf,
     frame: i64,
+    /// Whether `--frame` was given. A still with none is frame 3294, the
+    /// photographs'; a game the page starts with none starts at its start
+    /// (item 5389, `docs/CLIENT_INPUT.md` §78.6).
+    frame_named: bool,
     size: (u32, u32),
     still: Option<PathBuf>,
     record: Option<PathBuf>,
@@ -269,6 +273,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             .unwrap_or_else(|| PathBuf::from("game")),
         logs: world::gamelog_dir(),
         frame: 3294,
+        frame_named: false,
         size: (1920, 1080),
         still: None,
         record: None,
@@ -421,6 +426,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     if a.drive_out.is_some() && a.drive.is_none() {
         return Err("--drive-out names where a --drive writes".into());
     }
+    a.frame_named = initial_frame.is_some();
     a.frame = initial_frame.unwrap_or(if a.record.is_some() { 1 } else { 3294 });
     if let Some(path) = &a.record {
         a.lobby = true;
@@ -1354,7 +1360,13 @@ impl App {
                         }
                     }
                 }
-                let mut frame = self.args.frame;
+                // The still's default frame is no game's start (§78.6): a
+                // Start with no `--frame` opens on the game's own.
+                let mut frame = if self.args.frame_named {
+                    self.args.frame
+                } else {
+                    0
+                };
                 // Every window game is recorded (item 5318): `--record`
                 // names a file for its end, and the menu's SAVE GAME
                 // writes it so far. A lobby the window cannot record (no

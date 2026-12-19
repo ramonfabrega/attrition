@@ -801,6 +801,37 @@ mod tests {
         Some((recorded(&a, "walk-a"), recorded(&b, "walk-b"), orders))
     }
 
+    /// **A window opened on the lobby starts its game at the game's
+    /// start** (item 5389, §78.6; the first drive's D10). `client --lobby`
+    /// with no `--frame`, Start pressed: the game stands on frame 1, the
+    /// frame a recorded game's opening order is stepped into, never the
+    /// still's default 3294 with the computer having played them. A
+    /// `--frame N` the command line does give is still where Start opens.
+    #[test]
+    fn a_window_with_no_frame_named_starts_at_the_start() {
+        let Some(mut d) = Driver::page_of(&[]) else {
+            return;
+        };
+        seat(&mut d.app).expect("a device");
+        let out = scratch("frame");
+        run(&mut d.app, "key Up\nkey Enter\n", &out).expect("the drive runs");
+        assert!(d.app.page.is_none(), "Up and Enter left the page up");
+        assert_eq!(
+            d.app.world.runner.frame(),
+            1,
+            "Start with no --frame opened the game on another frame"
+        );
+        let mut d = Driver::page_of(&["--frame", "40"]).expect("the install is there");
+        seat(&mut d.app).expect("a device");
+        run(&mut d.app, "key Up\nkey Enter\n", &out).expect("the drive runs");
+        assert_eq!(
+            d.app.world.runner.frame(),
+            40,
+            "--frame 40 is where Start opens"
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
     #[test]
     fn a_drive_mints_the_tests_driver_s_orders() {
         let Some((drive, driver, orders)) = walk((0, 0)) else {
