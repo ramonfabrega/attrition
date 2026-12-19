@@ -1399,3 +1399,118 @@ fn incremental_indices_match_full_scans_across_tick_spawns_and_deaths() {
         }
     }
 }
+
+/// **`World::data_z`'s slope memo agrees with the arithmetic** on a rough
+/// grid: every corner a different single (fractions, negatives, a `-0`),
+/// every point asked twice, so the second ask is the memo's. The memo's
+/// own `#[cfg(test)]` check compares each answer with
+/// `World::slope_z`; this test is what reaches the sloped arm on a grid
+/// whose triangles are all different.
+#[test]
+fn data_z_slope_memo_agrees_on_a_rough_grid() {
+    use crate::num::single::Single;
+    let mut w = crate::World::new(3, 3);
+    let n = (w.corner_stride() * (4 * 3 + 1)) as usize;
+    let third = Single::from_i32(1).divss(Single::from_i32(3));
+    let grid: Vec<Single> = (0..n as i32)
+        .map(|i| match i % 7 {
+            0 => Single::from_bits(0x8000_0000),
+            1 => Single::from_i32(-(i % 23)),
+            _ => Single::from_i32((i * 7919) % 311).mulss(third),
+        })
+        .collect();
+    assert!(w.set_corner_singles(grid));
+    let mut seen = Vec::new();
+    for pass in 0..2 {
+        let mut k = 0;
+        for y in (0..12 * 192).step_by(53) {
+            for x in (0..12 * 192).step_by(47) {
+                let z = w.data_z(x, y);
+                if pass == 0 {
+                    seen.push(z);
+                } else {
+                    assert_eq!(z, seen[k], "data_z({x}, {y}) on the second ask");
+                }
+                k += 1;
+            }
+        }
+    }
+}
+
+/// **The groups line's slot holders agree with the scans** when a slot is
+/// crowded: two pushed entries on one slot (the first is the record), an
+/// unlinked army a newer push overrides, two unlinked armies of which the
+/// second took a record (`names`), and a linked army behind an unlinked
+/// one. `group_slot_image_with`'s own `#[cfg(test)]` check compares every
+/// slot's holders with `Sim::pool_army` and `Sim::pool_pushed`.
+#[test]
+fn group_slot_holders_agree_with_the_scans_on_crowded_slots() {
+    use crate::groups::group::{GroupState, Pushed};
+    let mut sim = crate::Sim::new(crate::Tuning::RON, crate::world::World::new(8, 8), 2);
+    let push = |sim: &mut crate::Sim, pool: u8, stamp: i64| {
+        sim.orders.pushed.push(Pushed {
+            who: 1,
+            list: Vec::new(),
+            state: GroupState {
+                pool: Some(pool),
+                stamp,
+                ..GroupState::default()
+            },
+            builds: Vec::new(),
+        });
+    };
+    let army = |sim: &mut crate::Sim,
+                k: usize,
+                pool: u8,
+                stamp: i64,
+                unlinked: bool,
+                names: Option<i16>| {
+        let a = &mut sim.ai.armies[1].list[k];
+        a.valid = true;
+        a.group.pool = Some(pool);
+        a.group.stamp = stamp;
+        a.group.unlinked = unlinked;
+        a.group.names = names;
+    };
+    // Slot 5: two pushed entries, no army.
+    push(&mut sim, 5, 3);
+    push(&mut sim, 5, 7);
+    // Slot 6: an unlinked army, and a push newer than it.
+    army(&mut sim, 0, 6, 10, true, None);
+    push(&mut sim, 6, 20);
+    // Slot 7: two unlinked armies, the second named, and an older push.
+    army(&mut sim, 1, 7, 30, true, None);
+    army(&mut sim, 2, 7, 40, true, Some(12));
+    push(&mut sim, 7, 35);
+    // Slot 8: an unlinked army before a linked one.
+    army(&mut sim, 3, 8, 50, true, None);
+    army(&mut sim, 4, 8, 60, false, None);
+    let line = sim.checksum_groups();
+    assert!(!line.ranges.is_empty());
+    for s in 5..=8u8 {
+        let id = 64 + usize::from(s);
+        let _ = sim.group_slot_image(id);
+    }
+    assert_eq!(sim.pool_army(1, 6), None, "the newer push holds slot 6");
+    assert_eq!(
+        sim.pool_army(1, 7),
+        Some(2),
+        "the named army, newer than the push, holds slot 7"
+    );
+    assert_eq!(sim.pool_army(1, 8), Some(4), "the linked army holds slot 8");
+}
+
+/// **The leaders walk's arms answer the fields they name**: every arm of
+/// `Sim::walk_leader_long` matches an index in `LEADER_FIELDS`, found at
+/// compile time from the name it once matched as a string; each index
+/// must be in the table and hold that name, and no two arms share one.
+#[test]
+fn leader_arms_answer_the_fields_they_name() {
+    use super::leaders::{LEADER_FIELDS, arm::NAMES};
+    let mut seen = std::collections::BTreeSet::new();
+    for &(k, name) in NAMES {
+        assert!(k < LEADER_FIELDS.len(), "arm {name} is in the table");
+        assert_eq!(LEADER_FIELDS[k].0, name, "arm {name}'s index");
+        assert!(seen.insert(k), "arm {name}'s index is its own");
+    }
+}

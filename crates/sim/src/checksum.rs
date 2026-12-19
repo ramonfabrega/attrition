@@ -77,8 +77,28 @@ impl Line {
 /// Batches up to 4,096 bytes between modulo reductions and folds 16-byte
 /// blocks without a serial dependency on `b`, producing the exact same `u32`
 /// as [`adler32`] with zero heap allocations.
+///
+/// **The walkers' small ranges are buffered**: a byte, a word or a
+/// fifteen-byte record is copied into [`Adler::BUF`] bytes held here, and
+/// the buffer is folded whole by the 16-byte blocks, where each small
+/// range was folded a byte at a time on the `a`→`b` dependency chain. The
+/// sum is a function of the byte stream alone, so where the stream is
+/// cut into folds changes nothing. Under `#[cfg(test)]` every byte also
+/// enters a byte-at-a-time reference, and [`Adler::finish`] asserts the
+/// two agree.
 #[derive(Clone, Copy, Debug)]
 pub struct Adler {
+    sums: Sums,
+    buf: [u8; Adler::BUF],
+    len: usize,
+    #[cfg(test)]
+    reference: (u32, u32),
+}
+
+/// The running Adler-32 halves and the bytes folded since the last
+/// reduction ([`Adler`]'s, before its buffer).
+#[derive(Clone, Copy, Debug)]
+struct Sums {
     a: u32,
     b: u32,
     pending: usize,
@@ -90,23 +110,11 @@ impl Default for Adler {
     }
 }
 
-impl Adler {
+impl Sums {
     const MOD: u32 = 65521;
     // Even with both halves at 65520 and every byte at 255, after 4096 bytes
     // b <= 2,408,114,175 < u32::MAX, so no overflow occurs under overflow-checks.
     const MAX_PENDING: usize = 4096;
-
-    pub const fn new() -> Self {
-        Self::from_seed(1)
-    }
-
-    pub const fn from_seed(seed: u32) -> Self {
-        Self {
-            a: (seed & 0xffff) % Self::MOD,
-            b: (seed >> 16) % Self::MOD,
-            pending: 0,
-        }
-    }
 
     #[cold]
     #[inline(never)]
@@ -114,39 +122,6 @@ impl Adler {
         self.a %= Self::MOD;
         self.b %= Self::MOD;
         self.pending = 0;
-    }
-
-    #[inline]
-    pub fn eat_byte(&mut self, x: u8) {
-        if self.pending >= Self::MAX_PENDING {
-            self.reduce();
-        }
-        // MAX_PENDING = 4096 guarantees no u32 overflow before reduce().
-        self.a = self.a.wrapping_add(u32::from(x));
-        self.b = self.b.wrapping_add(self.a);
-        self.pending += 1;
-    }
-
-    #[inline]
-    pub fn eat(&mut self, bytes: &[u8]) {
-        // Fast path for small fields (1..63 bytes, the vast majority of checksum
-        // ranges): avoid 16-lane SIMD setup/teardown and speculative modulo.
-        if bytes.len() < 64 {
-            if self.pending + bytes.len() > Self::MAX_PENDING {
-                self.reduce();
-            }
-            let mut a = self.a;
-            let mut b = self.b;
-            for &x in bytes {
-                a = a.wrapping_add(u32::from(x));
-                b = b.wrapping_add(a);
-            }
-            self.a = a;
-            self.b = b;
-            self.pending += bytes.len();
-            return;
-        }
-        self.eat_large(bytes);
     }
 
     #[inline(never)]
@@ -207,14 +182,106 @@ impl Adler {
     }
 
     /// Feed `n` zero bytes in O(1) time.
+    fn eat_zeros(&mut self, n: usize) {
+        self.reduce();
+        let add = ((n as u64) % u64::from(Self::MOD)) * u64::from(self.a);
+        self.b = ((u64::from(self.b) + add) % u64::from(Self::MOD)) as u32;
+    }
+}
+
+impl Adler {
+    const MOD: u32 = Sums::MOD;
+    /// The buffer the small ranges gather in before a fold.
+    const BUF: usize = 1024;
+
+    pub const fn new() -> Self {
+        Self::from_seed(1)
+    }
+
+    pub const fn from_seed(seed: u32) -> Self {
+        let (a, b) = ((seed & 0xffff) % Self::MOD, (seed >> 16) % Self::MOD);
+        Self {
+            sums: Sums { a, b, pending: 0 },
+            buf: [0; Self::BUF],
+            len: 0,
+            #[cfg(test)]
+            reference: (a, b),
+        }
+    }
+
+    /// The byte-at-a-time fold every byte also takes under test: zlib's
+    /// definition, reduced at every step.
+    #[cfg(test)]
+    fn reference_eat(&mut self, bytes: impl IntoIterator<Item = u8>) {
+        let (mut a, mut b) = self.reference;
+        for x in bytes {
+            a = (a + u32::from(x)) % Self::MOD;
+            b = (b + a) % Self::MOD;
+        }
+        self.reference = (a, b);
+    }
+
+    /// Folds what the buffer holds.
+    #[inline]
+    fn flush(&mut self) {
+        if self.len > 0 {
+            self.sums.eat_large(&self.buf[..self.len]);
+            self.len = 0;
+        }
+    }
+
+    #[inline]
+    pub fn eat_byte(&mut self, x: u8) {
+        #[cfg(test)]
+        self.reference_eat([x]);
+        if self.len == Self::BUF {
+            self.flush();
+        }
+        self.buf[self.len] = x;
+        self.len += 1;
+    }
+
+    #[inline]
+    pub fn eat(&mut self, bytes: &[u8]) {
+        #[cfg(test)]
+        self.reference_eat(bytes.iter().copied());
+        let n = bytes.len();
+        if self.len + n <= Self::BUF {
+            self.buf[self.len..self.len + n].copy_from_slice(bytes);
+            self.len += n;
+            return;
+        }
+        self.eat_past_buffer(bytes);
+    }
+
+    /// [`Adler::eat`] of a range the buffer cannot take whole: the buffer
+    /// is folded, and then the range itself if it would fill one.
+    #[inline(never)]
+    fn eat_past_buffer(&mut self, bytes: &[u8]) {
+        self.flush();
+        if bytes.len() >= Self::BUF {
+            self.sums.eat_large(bytes);
+        } else {
+            self.buf[..bytes.len()].copy_from_slice(bytes);
+            self.len = bytes.len();
+        }
+    }
+
+    /// Feed `n` zero bytes in O(1) time.
     #[inline]
     pub fn eat_zeros(&mut self, n: usize) {
         if n == 0 {
             return;
         }
-        self.reduce();
-        let add = ((n as u64) % u64::from(Self::MOD)) * u64::from(self.a);
-        self.b = ((u64::from(self.b) + add) % u64::from(Self::MOD)) as u32;
+        #[cfg(test)]
+        self.reference_eat(std::iter::repeat_n(0, n));
+        if self.len + n <= Self::BUF {
+            self.buf[self.len..self.len + n].fill(0);
+            self.len += n;
+            return;
+        }
+        self.flush();
+        self.sums.eat_zeros(n);
     }
 
     #[inline]
@@ -241,8 +308,16 @@ impl Adler {
 
     #[inline]
     pub fn finish(mut self) -> u32 {
-        self.reduce();
-        (self.b << 16) | self.a
+        self.flush();
+        self.sums.reduce();
+        let sum = (self.sums.b << 16) | self.sums.a;
+        #[cfg(test)]
+        assert_eq!(
+            sum,
+            (self.reference.1 << 16) | self.reference.0,
+            "Adler: the buffered fold against the byte-at-a-time reference"
+        );
+        sum
     }
 }
 
