@@ -24206,3 +24206,48 @@ that took the pin to 269. A test holds the two together now.
 Ramon came onto the row while the takes ran and asked that no commander
 go out until he had talked with the pass.
 Record: `docs/audit/2026-12-18-fable-pass-thirty-fourth.md`; entry 198.
+
+## 2026-12-19 — the night: what an arbitrary lobby was hiding (Fable 5.2, steering)
+
+Parity read 264 of 264 when the night began, and it was true of the games
+it counted. Those games sit on three maps at two sizes with one reveal and
+fixed resources. A survey row took 292 games spread over everything the
+lobby page offers, and 27 came whole. Most of the rest never started: our
+own start builder said why before any take, in its own words, on 573 of
+the lobbies it was asked to draft.
+
+So the second half of the night went to the start. Five hours stood
+before a reset with a third of the week unspent, and Ramon said to spend
+it. Twelve rows went out over three hours. The largest complaint was the
+starting resources' random amounts, whose draws nobody had walked, and
+the row that walked them found three more lobby arms in the function that
+gathers, each written down in August as unreached. The random map styles
+were a choice and its draws on a stream the start re-seeds and throws
+away. The chain that refused continents at the small sizes was a branch
+that runs when a lobby seats more nations than its size allows for. A
+seat on team 5 is a seat asking to be dealt a team, and the reading that
+said team 4 was off by one.
+
+The survey's games were scored again on the merged tree: 83 whole, and
+none parting earlier than it had. Partings on the first two states fell
+from 233 to 63. It is still not a line. Whether it becomes the headline
+is Ramon's.
+
+The two rows read at the address the evening before both moved as read.
+Row 129 came whole on one arm. Row 29 took four readings, each of the
+same bit, and ends its game now within 31 states of the original's; it
+gave up a line that had agreed all the way down, 140 states past where
+the game had already parted, and the row is counted by where it parts.
+
+A client row built the hand no pass had: a file of the window's events,
+run with no window, a still at each name. Its first drive found that the
+opening page told a person to click Start and drew no Start. By four the
+page draws it, the build page shows its buildings, and a footprint is
+green where a building may stand.
+
+What it cost is in the record. The disk went to its floor in fifteen
+minutes on seven build trees. Nine item numbers were minted in briefs
+that should have stood in the queue first. Five tests went red that no
+branch had red alone, and a gate started early is why there was time to
+mend them. No reader read any of the night's code.
+Record: `docs/audit/2026-12-19-fable-night.md`; entry 199.

@@ -9,7 +9,41 @@ The pass before it is `2026-12-18-fable-pass-thirty-fourth.md`.*
 
 ## For Ramon
 
-(written at the handover)
+**The headline moved: `Parity:` 271 of 272, from 264 of 264.** The
+thirty-third's eight games joined the count with seven whole. Row 129 is
+whole (7,332 of 7,332 states); row 29 went from 14,237 to 14,317 on four
+readings at the address and is the one open row.
+
+**The number the night was spent on is not a line yet: 83 of the survey's
+292 games are whole on the merged tree, against 27 as found, and none
+parts earlier** (0 of 302; `tools/survey.py rescore`, each game from its
+minted recording). First partings on state 0 or 1 fell from 233 to 63 of
+302. The survey is an instrument: nothing of it is pinned, and no gate
+reads it.
+
+**Yours to decide**:
+
+1. **Whether the survey's count becomes a scoreboard line.** It changes
+   what the headline is. Parity on the declared games says 271 of 272; an
+   arbitrary lobby is whole 28 % of the time. This row recommends a line,
+   read by `rescore` at a pass, and the thirty-fourth reshaped around it.
+2. **Astra's three Codex trees hold 23 GB of build output**, about 16 GB
+   of it cargo's incremental cache, for branches already settled. Not
+   touched. The night ran out of disk once (below).
+3. **`docs/CLAUDE.md`'s proposed diff** from the first burst
+   (`~/Library/Caches/attrition/night-1223/claude-md-proposed.diff`) and
+   the fifth seat's item are still yours.
+4. **A ruling made mid-night, yours to overturn**: row 29's landing lost
+   the goods line's whole agreement (first parting 14,457) for a first
+   parting 76 states later. Ruled that a row's count is its first parting
+   (DECISIONS 199 §7). The three readers are separate hunks and any one
+   reverts alone (`docs/RECGAME.md` §195).
+
+**What a person would now see that they could not at 17:00**: the opening
+page draws Start at both window sizes and Enter plays; a game starts on
+frame 1; the build page shows each building's picture in its cell and a
+press arms it; the placement's outline is green, orange or red by the
+original's verdicts, and a refused or unaffordable site mints nothing.
 
 ## What each row delivered
 
@@ -309,6 +343,68 @@ red first on the row. **What would kill it**: `open()` at the count and
 the normalize, and the row's first parting not past 14,237.
 **Standing**: a reading and two prints; no build, no diff.
 
+## The second burst, 01:15 to 04:30 −05:00: twelve rows on the week's last quota
+
+*The same `steer` row (6874c2f3, Fable 5.2), after a `/clear`. Ramon, on
+the row at about 01:07 −05:00 on 2026-12-19: five hours to the reset and
+plenty of Fable left, what could it be spent on. This row recommended the
+start's breadth off the survey's clusters, an instrument for the client
+and the two rows already read at the address; his word, about 01:12:
+"lets do as you suggest". The week read 67 % and Fable's 28 % at 01:07,
+84 % and 60 % at 04:30. `night-1224/` is
+`~/Library/Caches/attrition/night-1224/`; each row's report is
+`night-1224/<row>.md` and its story its item's journal.*
+
+| row | model | items | what moved, both values |
+|---|---|---|---|
+| `night-129` | Opus 5.5, by its transcript | 5381, 5390 | row 129's first parting 3,744 → whole, 7,332 of 7,332; with the arm off the row returns to its found score. 5390 is a probe and no build: every `alive()` of the collision code read as `open()` moves row 29 14,241 → 14,276 and parts goods |
+| `night-29` | Opus 5.5, by its transcript | 5382 | row 29's first parting 14,237 → 14,241; group 259's `num` ours 87 → 88, the original's |
+| `night-29b` | Fable 5.2, by its own line | 5393 | row 29 14,241 → 14,317 on three readers of the slot's bit; ours' game over on 14,902 against the original's 14,871, not over before; goods' whole line lost, first 14,457 |
+| `night-res` | Fable 5.2, by its transcript | 5385, 5391 | takes whose only complaint was the resources' spread, whole on state 0: 0 → 20 of 27; `leaders` at state 1 under `STARTING_RESOURCES 8`: 9 games → 0, under `GAME_RULES 9`: 5 → 0; free-for-alls of six seats or more passing state 0: 0 → 20 of 20 |
+| `night-styles` | Fable 5.2, by its transcript | 5386 | random-style takes whole on state 0: 0 → 35 of 61, 29 of them whole at state 300; the standard rules' reset, five of ten `GAME_RULES 0` takes whole on state 0 from none |
+| `night-cont` | Fable 5.2, by its transcript | 5387 | the map's draws the original's on 42 of 42 takes; state 0 whole 0 → 27 of 42; whole games 0 → 10 |
+| `night-small` | Fable 5.2, by its transcript; two Opus 5.5 builders by its report | 5388, 5378, 5394 | quiet drafts 200 → 385 of 841 planned lobbies (with 5387's); takes whole on state 0 among the 41 that carried one of its phrases: 4 → 12; the start sweep 40 → 41 of 41; s002 from a panic of ours in play to scored, first parting 1,051 |
+| `night-drive` | Fable 5.2, by its transcript | 5389, 5392, 5395 | no score line; the client's tests 455 → 464; stills under a hand 0 → 26; `HUD_BUILD_PAGE_CELLS` 1,797 of 1,797 |
+| `night-keys` | Fable 5.2, by its own line | 5379 | P21 269 of 403 → 269 of 360; unanswered 134 → 91 |
+| `night-scroll` | Fable 5.2, by its own line | 5384 | F15 Divergent → Verified; ours parted from `Camera::check_scroll` on 76 of 816 rows of run1164's packet, on none now |
+| `night-survey` | Opus 5.5, by its transcript | none | 292 games taken and scored, 27 whole as found (`docs/audit/2026-12-19-survey.md`) |
+| `night-rescore` | Opus 5.5 asked, not verified | none | `survey.py rescore`: 83 of 292 whole on `20e416402`; of 302, first partings on state 0 or 1 233 → 63, 2 to 300 8 → 28, 301 to 6,000 12 → 78, past 6,000 16 → 43, whole 33 → 90; none earlier |
+
+**How it was settled.** Each landing merged as it came and was read by its
+refs; the guards after each booking (twelve runs, `night-1224/steer/guard-
+book*.log`). An early run of the held-out corpus and the start and lobby
+tests on `516e68360`, 195 of 195, before the standard rules' reset was
+believed. Three whole gates: `gate-night-3.log` stopped at the merge pins
+on the census (1,457 → 1,458 backed, 751 → 752 port, item 5387's);
+`gate-night-4.log` ran the release step and was red on two tests, both a
+pin one row held and another row's landing moved; `gate-night-5.log` is
+the tree's: `7e56c3323`, whole with `--require-fixtures`, 9 of 9 steps,
+283,040 requests and 0 missing, release 24.1 minutes at a load of 8.6 to
+15.3, exit 0 at 05:01 and pushed. **No Opus reader read the night's code**: thirteen landings in
+three hours left no seat for one, and the readings are listed as readings
+in their documents. That is owed at the next pass.
+
+**This row read with its own eyes**: six stills against the rows' words
+(the page with no Start and with it, the build page's text boxes and its
+cells, the green footprint, the merged tree's page before its pin moved).
+
+## What still parts, by size
+
+From `night-1224/night-rescore.md` and the rows' reports. None is booked:
+the survey names no line until Ramon says it is one (DECISIONS 199 §6).
+
+| what | size | where it is written |
+|---|---|---|
+| the rule settings beyond the base page | 2 of 122 games whole, against 88 of 180 at the base page's | the survey's audit, "For the loop" |
+| `leaders` alone parting on state 0 or 1 | 23 games | `night-rescore.md` |
+| the page refuses `ENDING_TECHNOLOGY` 7, Early Info Age (the original holds it as 7 with `flags` bit 31) | 20 taken games, 53 planned lobbies; s040, s124 and s269 played into the game before | item 5388's journal |
+| a nation's own building at the start (the Egyptians' Granary, the French Lumber Mill), minted 5396 and not built | 2 games placed, 13 not bisected | item 5387's journal: the spiral's cell test, build flag `m` |
+| team style 3's rewrite of every seat's team | 4 planned lobbies refuse by name | `docs/START.md` §10 |
+| a random team on East Meets West; two seats on one start | 3 and 7 planned lobbies | item 5388's journal |
+| seven random-style takes placed by phase | 7 games | `docs/MAPGEN.md` §38.4 |
+| all-technologies starts: an ally's sight | 3 games | `night-res.md`, group 2 |
+| the client: the sea and trees in colour inside unexplored black; the game running under the menu; a save that says nothing | no count | `night-drive.md` §6 |
+
 ## What did not work
 
 - **The first night row spent its context reading.** Row 84f41756 reached
@@ -332,3 +428,33 @@ the normalize, and the row's first parting not past 14,237.
   the clock's test red while three Wine games ran, green alone; release
   35.8 minutes against 25.9 on `gate-pass-1223.log` with no game beside
   it. A gate's minutes read beside a capture lane are not the suite's.
+- **Seven build trees took 24 GB in fifteen minutes** (124 → 100 GB free,
+  01:16 to 01:31) and two rows stopped at the floor. Most of a row's tree
+  was cargo's incremental cache (4.7 GB release and 1.6 GB debug of one
+  tree's 7.9). The rows dropped it and built with `CARGO_INCREMENTAL=0`
+  from 01:50; the disk read 135 GB for the rest of the night. This row
+  seated seven rows on a headroom it had measured at 21 GB.
+- **The night's items were minted in briefs.** 5385 to 5389, 5391, 5392,
+  5395 and 5396 never stood in the queue, and the ledger refused the
+  first reference to one. A booking names the journal's path where it
+  would have named the item.
+- **Hand-written briefs named no section.** Two rows wrote
+  `docs/MAPGEN.md` §38 and two `docs/START.md` §9; each pair was
+  renumbered at its merge, with ten citations in code. `tools/brief.py`
+  reserves a section and this row did not use it for the start rows.
+- **Five reds that no branch had alone**: two public constants named
+  `RANDOM_AGE`; an example missing another row's new field (the guard
+  compiles no example); the opening page's pinned still, moved by another
+  row's end-age text; a refusal pinned for row 22 that item 5378 lifted;
+  the census. Rows found two, the gates three. A whole gate started at
+  03:20, before the last landings, is what left time to mend them.
+- **A guard test of the first burst named item 5381 by number** and went
+  red when the item landed. It takes the first item standing.
+- **The host read a load of 166 on 16 cores** at 04:00: a whole gate,
+  three lane gates, three Wine games and a re-score. One lane gate lost
+  its offline step to a 12-second wall bound, and two rows landed seven
+  minutes past their stop.
+- **Clocks were guessed.** A row's report ran 18 minutes ahead of
+  `date`; this row told another it was 03:00 at 02:52.
+- **A fix cost reach and said so**: the end age's tie stops 20 taken
+  games at the page that drafted before, as another lobby.

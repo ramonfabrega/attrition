@@ -222,7 +222,7 @@ is append-only and amended in place, as it always was.
 - 196 standing — Ramon, 2026-12-18: Neon has ended and sound is the loop's (P28 item 5342); a fifth seat is the gate lane's (item 5343), its count a lane's wait a landing; the battery waits for a parity seat and is chosen by what no game has covered; the client is the finish line; the two stopped takes of run2473 deleted.
 - 197 standing — The pass of 2026-12-18: twenty landings in 6 h 10 on five seats, the four score seats 2.4 an hour against 3.3 on four; a row lane's gate runs `game_end::` and `coverage::` only where its diff can move them, the guard's debug sim library is skipped off a sim path, `tier1_skips` matches exactly, the gate lane's item is scoped, a booking gate's admission priority is not built and the slots stay Ramon's; the thirty-third opens on a start sweep to state 254 and then takes residue 9; a battery's declaration lands with its mint; a key whose press does nothing in a retail game is answered by nothing, and P21 opens on the 114 entries with no option; the client's second seat takes the pick fault of 5356a, then another slot's objects in a selection; Neon's trees reaped
 - 198 standing — The pass of 2026-12-18, second: twenty landings in 5 h 35 on five seats, the four score seats 2.7 an hour against 2.4, a lane's wait 52.8 → 40.9 minutes a landing, four of ten booking gates red; the pass takes and pins a declared battery a drain finds owed (the thirty-third, 6 of 8 whole as found, rows 129 and 29 open with their ranges taken) and an untaken declared row files no fixture request; a lane's gate keeps `coverage::` only where its branch touches what `rondata` is built from and the harness lobby's start where it moves the sim's source; the thirty-fourth is the lister's eight behind a sweep of setting values; P21's cell is held to its pin and the script editor's 40 and the three cut screens' keys leave M once a test holds them; the fifth seat stands empty with no item, Ramon's
-- 199 standing — The night of 2026-12-18: on Ramon's word the commander is paused and four rows spend a reset's quota off the gate; the queue keeps state and is bounded in bytes, a rule lives in `docs/LOOP.md` with its tool and its number; the held-out style's team arm is scored as found and then read like any other; a look's rows are a person's to add
+- 199 standing — The night of 2026-12-18: on Ramon's word the commander is paused and four rows spend a reset's quota off the gate; the queue keeps state and is bounded in bytes, a rule lives in `docs/LOOP.md` with its tool and its number; the held-out style's team arm is scored as found and then read like any other; a look's rows are a person's to add; a speed branch is settled on instructions; the survey is an instrument and its line is Ramon's; a second burst of twelve rows on the week's last quota, where a row's count is its first parting and a line lost past it is the diverged tail's
 
 ## 1. Fidelity before divergence
 
@@ -24405,3 +24405,61 @@ reader's notes.
 - **Ten times is fewer games a gate or fewer gates a landing, and that is
   Ramon's.** Entry 198 §2 stands: no test is skipped, tiered or dropped by
   a lane to save time.
+
+**§6. The survey is an instrument, and whether it becomes a line is
+Ramon's.** `night-survey` took 292 games spread over the whole lobby page
+(`tools/survey.py`, `docs/audit/2026-12-19-survey.md`): 27 whole as found,
+231 of the 265 parted on state 0 or 1. Its branch is settled as merged:
+the tool, its test and an opt-in mint, nothing declared, nothing pinned,
+no gate reading it.
+
+- **A night's work is read against it by `rescore`**: every taken game
+  scored again from its minted recording on the tree named, nothing
+  written into the survey's directory, no trace deleted. On `20e416402`:
+  83 of 292 whole, none parting earlier of 302.
+- **The line is Ramon's.** A `Survey:` line would change what the
+  headline is: parity on the declared games against an arbitrary lobby.
+  This row recommends it, read at a pass, and recommends the
+  thirty-fourth (item 5383) be reshaped around the survey, whose sweep
+  is the item's first act taken wide. Until he says so nothing of the
+  survey books: what still parts is listed by size in the record.
+
+**§7. A second burst on the week's last quota, and what it ruled.**
+Ramon's word on the row, about 01:12 −05:00 on 2026-12-19, after this row
+recommended it: twelve rows between 01:15 and 04:30, each as §1's. The
+record has the table.
+
+- **A row's count is its first parting, and a line lost past it is the
+  diverged tail's.** Item 5393 took row 29 from 14,241 to 14,317 on three
+  readers of the slot's bit, each read at the address with its value
+  diff, and goods, whole before, part on 14,457. Ruled on the row: land
+  it. Agreement on one line inside a game that has already parted is
+  incidental, and a reading is not held back to keep it. Two conditions,
+  both met: no record of the lost line parts before the row's own first
+  parting, and every other game reads as pinned. `docs/RECGAME.md` §195
+  names the three hunks so one reverts alone. Ramon's to overturn.
+- **A refusal that names itself stands over a lobby drafted as
+  another.** Item 5388's tie of the page's two age rows stops 53 planned
+  lobbies at the page on `ENDING_TECHNOLOGY` 7, which the original holds
+  with `flags` bit 31; 16 of them drafted before, as the Information age.
+  The cost is 20 of the survey's taken games, and it is an item when the
+  survey has a line.
+- **A declared battery's rows do not move when a refusal lifts.** Item
+  5378 composes row 22's map, which the thirty-second's lister had passed
+  over as refused. `REFUSED` keeps the row; `COMPOSED_SINCE` asserts the
+  recipe takes it now, so the entry cannot outlive its cause.
+- **F15 stands Verified as its row wrote it**, on the original's check
+  run on one packet over 816 rows, its domain said in the row. F10 reads
+  Provisional on the same kind of evidence; the next pass reads the two
+  against one definition.
+- **A night's item is minted in the queue before its brief, and a brief
+  names its row's section.** Nine numbers were minted in briefs and two
+  pairs of rows took one section number each; the record's "What did not
+  work" has both. `tools/brief.py` does both already.
+- **A row builds with `CARGO_INCREMENTAL=0`.** The incremental cache was
+  most of each tree and took the disk to its floor in fifteen minutes.
+- **A whole gate is started before the last landings when more than
+  three rows are merging**: it found three reds no branch had alone
+  while the rows that could mend them were still out.
+- **No reader read the night's code.** Owed at the next pass, with the
+  reading-only claims the rows listed in their documents.
