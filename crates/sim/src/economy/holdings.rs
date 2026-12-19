@@ -941,6 +941,9 @@ impl Sim {
         h.commerce = commerce;
         h.republic = republic;
         h.handicap = handicap;
+        h.unlimited = self.ai.lobby.resources_unlimited();
+        h.tech_cost = self.ai.lobby.tech_cost;
+        h.game_rules = self.ai.lobby.game_rules;
         h.taxation = levels.taxation;
         h.british = self.cities.nation[w].british;
         h.mongols = self.cities.nation[w].mongols;

@@ -682,6 +682,16 @@ pub struct Holdings {
     /// **AI leaders only.** A human earns 100% of their capped rate unless the
     /// multiplayer handicap option is on. See [`gather_handicap`].
     pub handicap: i32,
+    /// The lobby's three arms of `Leader::do_gather@006ce450`
+    /// (`docs/ECONOMY.md`, "The lobby's arms of `do_gather`"; item 5385's
+    /// successor). `starting_resources == 8`: [`pay`] assigns the pile and
+    /// clears the escrow, and accrues nothing.
+    pub unlimited: bool,
+    /// `info.tech_cost`: from 5 the knowledge that arrives is three
+    /// quarters of the paid rate, from 7 half.
+    pub tech_cost: i32,
+    /// `info.game_rules`: under 9 every good arrives half as fast again.
+    pub game_rules: i32,
     /// `LeaderData::escrow_rate` (`+0x480`), the percent of the paid rate
     /// that [`pay`] reserves into [`Ledger::escrow`]. Written every frame
     /// from the census, and zero for a human: `do_gather`'s escrow arm is
@@ -1492,6 +1502,16 @@ pub fn pay(t: &Tuning, ledger: &mut Ledger, h: &Holdings, frame: i64) {
             continue;
         }
 
+        // `starting_resources == 8` (`do_gather@006ce450:52`): the pile is
+        // assigned and the escrow cleared, and the frame's accrual is not
+        // run — `income`, `over_cap`, `leftover` and the collected count
+        // keep what they held, which from `Leader::init` is zero.
+        if h.unlimited {
+            ledger.bucket[i] = UNLIMITED_GOODS;
+            ledger.escrow[i] = 0;
+            continue;
+        }
+
         // `support` would be subtracted here. It is always zero: the original's
         // `Leader::calc_support` writes six zeros and returns, and nothing else
         // fills the array. There is no unit upkeep in Rise of Nations.
@@ -1538,6 +1558,22 @@ pub fn pay(t: &Tuning, ledger: &mut Ledger, h: &Holdings, frame: i64) {
 
         if h.handicap != 0 {
             rate = (h.handicap + 100) * rate / 100;
+        }
+
+        // The lobby's two scales of what arrives (`:157`–`:173`), after
+        // the handicap and before the accumulator: knowledge under a tech
+        // cost of 5 or more, then every good under `game_rules == 9`.
+        // (`info.flags & 2` takes the second arm too, and `*ai_speed > 1`
+        // multiplies after it: neither is a lobby setting, neither built.)
+        if r == Resource::Knowledge && h.tech_cost > 4 {
+            rate = if h.tech_cost < 7 {
+                rate * 3 / 4
+            } else {
+                rate / 2
+            };
+        }
+        if h.game_rules == 9 {
+            rate = rate * 3 / 2;
         }
 
         // The accumulator. Written the original's way — a divide, a remainder,
