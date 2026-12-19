@@ -91,7 +91,7 @@ by its diff; a declared battery a drain finds owed is taken and pinned by the pa
 runs reserved and not taken; the fifth seat stands empty with no item.
 
 **At the night of 2026-12-18 to 19** (entry 199 §5 to §7; no pass, the commander paused): **checksum** — parity 271 of
-272, held out 263 of 264: the thirty-third's eight joined, row 129 whole, row 29 from 14,237 to 14,317; **start** — a
+272, held out 263 of 264: the thirty-third's eight joined, row 129 whole, row 29 from 14,237 to 14,318; **start** — a
 survey of 292 games over the whole lobby page came 27 whole as found, and 83 on the night's tree after the resources'
 spread, the random styles, `scale_land_area` past its allowance and the team deal; the sweep 41 of 41; the survey is
 an instrument and its line Ramon's; **play** — `client --drive FILE` draws a driven game with no window; the page's
