@@ -8038,8 +8038,77 @@ are, counted in neither K nor M.
 - **Not established**: that nothing writes `Options::mode` but `set_mode` (the field's other writers were not
   grepped); what the original does in a game on the 22 of the forty's keys no mode-0 entry binds (the hot-key
   fallback, or nothing), and whether ours does the same there.
-- **Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
-  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.
+- ~~**Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
+  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.~~ The six answered at §76.6: 85, the
+  console's two and 83 with an option.
+
+### 76.6 The default arm's six (item 5397)
+
+P21 moves **269 of 360 → 275 of 360**. The six entries `Console::exec_keymap@007c2ce0` sends to its switch's default
+with no option are answered: 31 `SYSTEM_TOGGLE_GAME_CONSOLE` (ctrl alt G), 51 `SYSTEM_INCREASE_NET_RATIO` (ctrl alt
+`=`), 53 `SYSTEM_DECREASE_NET_RATIO` (ctrl alt `-`), 80 `SYSTEM_SCRIPT_EDITOR_EDIT_MODE` (ctrl alt E), 459
+`SYSTEM_MARWAN_START` (ctrl alt `[`) and 460 `SYSTEM_MARWAN_STOP` (ctrl alt `]`). Their names are debug switches,
+but the switch's byte table sends them to the default and not to an arm of their own (§67.1), so a retail press does
+what any keyed option's press does with option −1.
+
+**The arm, read.** The default runs for every entry of the map's 461 (`play::keys::ENTRIES`) the byte table does not send elsewhere, so every keyed option's press takes it, these six
+among them. With `param_2` 0 (a key press) it plays `SoundGlobal::play(S_FEEDBACK)`. It bumps the player's
+`accum_hotkeys` byte under the leader's flag 2, the player not over, and no message set. Then it calls
+`Options::exec@0072c4b0(keymap_options[e][0], get_key_type(…), 0)`. That wrapper builds an `Option` and looks the
+pair up among the panel's buttons for its `disable`. `Options::add@0072c290` refuses an option below 0 with "Invalid
+Option Added", so no panel holds −1: the lookup misses and `disable` is 0. `Options::exec@007188c0` sets `rebuild`
+and clears the feedback line. It issues `unitmask(0x40000, 1)` only under `info.flags & 0x10` and
+`LEADER_COOP_SOLO`, which no game on disk sets. Its first switch has no case −1, so it falls through to the common
+block that stores the option as the panel's own (`opt`). That block sets `selecting_spot` 0, clears the
+instructions message, calls `Cursors::set(−1)`, sets `drop_type` −1 and sets the camera's `follow` 0. No later
+switch has a default arm, so −1 reaches the return. It calls no `set_mode` and touches no selection.
+
+**`S_FEEDBACK` is the global sound `FEEDBACK`.** `SoundGlobal::init@0097f390` keys each `<GLOBAL>` of
+`Data/soundglobals.xml` by its `<KEY>` through `SoundGlobal::lookup_cat_index@0097f1f0`, which matches the
+names `dynamic_initializer_for_'sound_global_cat_names'@00410fc0` writes, and slot `0x25` is `"FEEDBACK"`
+(`interfacefeedback` in the shipped file).
+
+**What is built.**
+
+- `wholekey::DEFAULT`, the six `(entry, key)`, and `Action::Default(e)`, which `wholekey::action` gives a key of
+  theirs in enum order with the other tables.
+- `Input::exec_no_option`: `placing`, `casting`, `garrisoning` and `picking` cleared, which are ours' `drop_type`
+  and the three spots `selecting_spot` arms. The page (`mode_data`) and the selection stay.
+- `main.rs`'s whole-key arm: `Action::Default` runs `exec_no_option` and `App::play_feedback`, which plays
+  `FEEDBACK` through the audio engine and, under test, counts the play. It then returns, so no arm below reads the
+  bare letter.
+- `play::keys::answered` takes the six. `ORIGINAL_KEYS` (275, 360). `UNANSWERED`: 126 4, then option −1 2 (the
+  console's two), 24 2, 34 2, 36 2; 85 in all.
+
+**The tests, and their red.**
+
+- `driven::keys::the_default_arm_s_keys_clear_the_armed_option_here`, on a started game: one of slot 0's units
+  selected, page 0 open, a placement (424), a Move pick, a craft and a garrison armed. Each of the six, pressed
+  through the window's own key path, leaves the armed four cleared, the page and the selection as they were, no
+  event fed, no order issued and no other window state moved, and asks for one feedback sound. **Red on ours first**,
+  before any build: the four lettered keys fed their bare letter to `Input::event` (`changed [fed]`), and all six
+  left `armed (Some(424), Some(9), Some(0), true)`; `left: [31, 51, 53, 80, 459, 460]`, `right: []`. With
+  `exec_no_option`'s call taken out, the same six left armed. With `play_feedback`'s call taken out, `feedback 0`
+  on each.
+- `play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` holds the Default arm as `DEFAULT` entry for
+  entry on the install's keys. It holds each as optionless, the first mode-0 entry on its key, with no entry of
+  another mode a game reaches on it, `action` its own, and answered once. What stays unanswered with no option is
+  `[2, 3]`. With the six dropped from `answered`, the three key tests went red: `left: (269, 403)`, `right: (275,
+  403)`; the no-option group `Some(8)` against `Some(2)`; and `([(-1, 8), (126, 4), …], 91)` against `([(126, 4),
+  (-1, 2), …], 85)`. With 460's key written `0x600dc`, the map's own key check and the counts went red
+  (`(-1, 3)`, 86).
+
+**Ours, not the original's.** Ours has no camera follow to clear, no instructions message and no cursor that
+`Cursors::set` names apart from the pick's. The `accum_hotkeys` byte is not kept: no dump this repo reads prints
+it, and nothing in ours shows a player's statistics. `S_FEEDBACK` is played for these six only. The original plays it
+on every keyed option's press, because every keyed option takes the same default arm. Ours' other keys do not play
+it, and it names no score (parked 5397a).
+
+**Confidence, and what is not established.** The arm assignment and the keys are the executable's bytes, read on
+every run. The path through `Options::exec` for −1 is one reading of the decompile, checked against the absence of
+a `default:` in either of its later switches. No packet was taken, because nothing a dump prints moves. That no
+panel holds option −1 rests on `Options::add`'s refusal; a writer of the panel's array other than `add` was not
+grepped.
 
 ## 77. The scroll's keys and its gates (item 5384, `docs/CLIENT_FIDELITY.md` F15)
 
