@@ -7168,3 +7168,40 @@ fn a_group_keeps_a_member_whose_slot_is_open_past_its_hits() {
         "normalize keeps the open member"
     );
 }
+
+/// **Four more readers of the slot's bit** (item 5398, `docs/RECGAME.md`
+/// §195): `Army::normalize@006f9b50`'s `Group::normalize@00711540:50`
+/// (`+8 & 1`), `Group::add@00714350` (vslot `+0x18` alone), the formation's
+/// member test and every action's orderable test (vslot `+8` and `+0xbc`).
+/// Who 4's `o` 42 in run2591, open at `myhits` 200 under `damage` 210, stays
+/// in army 2 on 14,317 and takes the army's order there; this crate dropped
+/// it on `alive()`. Open past its hits: in. Closed: out.
+#[test]
+fn a_member_open_past_its_hits_is_normalized_added_laid_out_and_ordered() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    let slot = s.init_army(1, None);
+    for u in [a, b, c] {
+        s.army_add_unit(1, slot, u);
+    }
+    s.army_normalize(1, slot);
+    s.units[b].health = -10;
+    s.units[b].open_past_hits = true;
+    s.units[c].health = 0;
+    assert!(s.form_member_active(b) && !s.form_member_active(c));
+    assert!(s.group_member_orderable(b) && !s.group_member_orderable(c));
+    let mut g = Group {
+        who: 1,
+        army: None,
+        pushed: None,
+        list: Vec::new(),
+    };
+    s.group_add_keeping(&mut g, b, false);
+    s.group_add_keeping(&mut g, c, false);
+    assert_eq!(g.list, vec![b]);
+    s.army_normalize(1, slot);
+    assert_eq!(s.ai.armies[1].list[slot].units, vec![a, b]);
+}

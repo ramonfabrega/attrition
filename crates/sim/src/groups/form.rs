@@ -577,8 +577,12 @@ impl Sim {
     /// The same two without the captain test — `compute_dests`' two tail
     /// loops, which slide **every** active on-map member including a
     /// follower.
+    ///
+    /// **The slot's bit, not hit points** (item 5398, `docs/RECGAME.md`
+    /// §195): a member open past its hits ([`crate::Unit::open`]) is laid
+    /// out with the rest.
     pub(crate) fn form_member_active(&self, u: usize) -> bool {
-        self.units[u].alive() && self.units[u].on_map
+        self.units[u].open() && self.units[u].on_map
     }
 
     /// `UnitData::is_modern_infantry@00607b40`: `unit_flags & 0x100` and a

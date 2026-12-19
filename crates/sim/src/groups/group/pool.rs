@@ -152,8 +152,12 @@ impl Sim {
     /// o_down` order. A player's selection is exactly that, and it is why
     /// run31's twelve squads are **36** members and not 12
     /// (`docs/GROUPS.md` §12.2).
+    ///
+    /// **The slot's bit, not hit points** (item 5398, `docs/RECGAME.md`
+    /// §195): `00714350` asks the object's vslot `+0x18` alone, so a member
+    /// open past its hits is added.
     pub fn group_add_keeping(&self, g: &mut Group, u: usize, keep_captain: bool) {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return;
         }
         if self.units[u].owner != g.who && !g.list.is_empty() {
