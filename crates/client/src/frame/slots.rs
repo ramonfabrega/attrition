@@ -442,6 +442,45 @@ fn research(
         .collect()
 }
 
+/// The cells a build page's three turns take, on every page: `BACK`
+/// (2, 3), `NEXT` (3, 3) and `CANCEL` (4, 3), in the order the page adds
+/// them (item 5392: the 18 files of `~/ron-data/pages`, 36 citizens'
+/// 108 pages, each with the three at these cells).
+pub const TURN_CELLS: [(i32, (i32, i32)); 3] = [
+    (crate::input::OPTION_BACK, (2, 3)),
+    (crate::input::OPTION_NEXT, (3, 3)),
+    (crate::input::OPTION_CANCEL, (4, 3)),
+];
+
+/// **A citizen's build page** (item 5392, `docs/RENDERER.md` §6.28):
+/// page `page`'s buildings ([`Roster::build_pages`], the original's adds
+/// in their order, each with its `disable`) at their rules' cells
+/// ([`SlotArt::build_grid`]), then the three turns ([`TURN_CELLS`]),
+/// placed as `setup_selected` places any adds ([`place`]). A building
+/// whose record writes no cell is added at (−1, −1), which the third
+/// loop seats in the first free cell.
+pub fn page_arm(
+    sim: &sim::Sim,
+    roster: &Roster,
+    art: &SlotArt,
+    who: sim::Player,
+    page: i32,
+) -> Vec<Slot> {
+    let mut adds: Vec<Slot> = roster
+        .build_pages(sim, usize::from(who))
+        .into_iter()
+        .filter(|b| b.option == page)
+        .map(|b| Slot {
+            option: b.option,
+            ty: b.ty,
+            disable: b.disable,
+            grid: art.build_grid(b.ty).unwrap_or((-1, -1)),
+        })
+        .collect();
+    adds.extend(TURN_CELLS.map(|(option, grid)| Slot::typeless(option, grid)));
+    place(&adds, art.cells)
+}
+
 /// **The unit arm** (item 4887, `docs/RENDERER.md` §6.28): for one of
 /// `who`'s citizens selected alone, `UnitOut::make_options@00615fc0`'s
 /// standard adds ([`crate::input::standard_adds`], the add order of the
@@ -693,6 +732,9 @@ pub struct SlotArt {
     overlays: [Crop; 2],
     /// The grid's columns and rows (`num_x_slots`, `num_y_slots`).
     pub cells: (i32, i32),
+    /// Item 5392: per building record, its `GRID_X`/`GRID_Y`, the cell
+    /// its button takes on a citizen's build page.
+    build_grids: Vec<(i32, i32)>,
     /// Each page named above, decoded, by its id.
     pages: std::collections::BTreeMap<String, render::tga::Image>,
     /// Item 4934: the Library's window, `IFACELIBRARY`.
@@ -832,10 +874,9 @@ impl SlotArt {
                 tag_text(r, "TEX_CLIP"),
             )
         };
-        let builds = records(&read("buildingrules.xml")?, "BUILDING")
-            .iter()
-            .map(|r| rules_pic(r))
-            .collect();
+        let building_records = records(&read("buildingrules.xml")?, "BUILDING");
+        let builds = building_records.iter().map(|r| rules_pic(r)).collect();
+        let build_grids = building_records.iter().map(|r| grid_of(r)).collect();
         let techs = records(&read("techrules.xml")?, "TECH")
             .iter()
             .map(|r| (grid_of(r), rules_pic(r)))
@@ -909,6 +950,7 @@ impl SlotArt {
             unit_base,
             overlays,
             cells,
+            build_grids,
             pages: Default::default(),
             library: super::library::Art::parse(&iface),
             market: std::fs::read_to_string(root.join("interface.txt"))
@@ -968,6 +1010,16 @@ impl SlotArt {
         (g.0 >= 0 && g.1 >= 0).then_some(g)
     }
 
+    /// **A building type's cell on a citizen's build page** (item 5392):
+    /// its record's `GRID_X`/`GRID_Y`, `None` for a type that is no
+    /// building or a record that writes neither.
+    pub fn build_grid(&self, ty: i32) -> Option<(i32, i32)> {
+        let g = *self
+            .build_grids
+            .get(usize::try_from(ty - BASE_BUILDTYPES).ok()?)?;
+        (g.0 >= 0 && g.1 >= 0).then_some(g)
+    }
+
     /// **A craft's column** (item 4911): its row's `GRID_X`, `None` for a
     /// type that is no craft.
     pub fn craft_column(&self, ty: i32) -> Option<i32> {
@@ -1009,7 +1061,20 @@ impl SlotArt {
             None => cell,
         };
         let off = usize::from(s.disable != 0);
-        let (x, y) = (x.checked_sub(off)?, y.checked_sub(off)?);
+        // Item 5392: a build page's greyed cell whose picture stands in
+        // its page's first row or column is drawn unmoved on that axis.
+        // Six of the first page's fourteen are such (the Small City, the
+        // Temple, the University, the Oil Well, the Refinery, the Senate),
+        // and the move to −1 left them undrawn. Ours: what the original
+        // samples at −1 is not read.
+        let build_page = (crate::input::OPTION_BUILD..=crate::input::OPTION_BUILD_WONDER)
+            .contains(&s.option)
+            && (BASE_BUILDTYPES..BASE_TECHTYPES).contains(&s.ty);
+        let (x, y) = if build_page {
+            (x.saturating_sub(off), y.saturating_sub(off))
+        } else {
+            (x.checked_sub(off)?, y.checked_sub(off)?)
+        };
         (x + w <= page.width && y + h <= page.height).then_some((page, (x, y, w, h)))
     }
 

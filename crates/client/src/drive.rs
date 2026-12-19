@@ -359,13 +359,7 @@ pub fn whereabouts(app: &App) -> Vec<String> {
         }
     }
     let who = app.input.player;
-    let mut cells = frame::bar_cells(&app.world, who, app.input.bar_selection(), size);
-    cells.extend(frame::disband_cell(
-        &app.world,
-        who,
-        &app.input.selection,
-        size,
-    ));
+    let cells = frame::laid_cells(&app.world, &app.input, size);
     for c in &cells {
         out.push(format!(
             "bar cell at ({}, {}): option {} type {} disable {} grid {:?}",
@@ -1056,6 +1050,121 @@ mod tests {
             ),
             "{:?}",
             d.app.minted[minted]
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// The harness game with the first Citizen on the screen selected,
+    /// seated, a second in.
+    fn citizen_selected(out: &Path) -> Option<Driver> {
+        let mut d = Driver::page()?;
+        seat(&mut d.app).expect("a device");
+        run(
+            &mut d.app,
+            "key Up\nkey Enter\nmove 960 700\ntick 1000\n",
+            out,
+        )
+        .expect("the start");
+        let (citizen, (x, y)) = on_screen(&d, "Citizen");
+        run(&mut d.app, &format!("click left {x} {y}\n"), out).expect("the press");
+        assert_eq!(
+            d.app.input.selection,
+            [citizen],
+            "the press selects the Citizen"
+        );
+        Some(d)
+    }
+
+    /// The middle of the bar's cell at grid `(col, row)`, as the art lays
+    /// the bar on the driver's window: the cell `option`'s own, read off
+    /// a Citizen's standard cells, moved by whole cells.
+    fn cell_at(d: &Driver, grid: (i32, i32)) -> (i32, i32) {
+        let size = d.app.size().unwrap();
+        let who = d.app.input.player;
+        let frame = frame::console_frame(&d.app.world, who).expect("the console's art");
+        let art = frame.slot_art.as_ref().expect("the slots' art");
+        let (bx, by) = frame.bar_origin(size);
+        let i = usize::try_from(grid.1 * art.cells.0 + grid.0).expect("a cell of the grid");
+        let (x0, y0, x1, y1) = frame.slot_spans[i];
+        (bx + (x0 + x1) / 2, by + (y0 + y1) / 2)
+    }
+
+    /// **A build page is the bar's cells, and a cell arms as its key does**
+    /// (item 5392, `docs/RENDERER.md` §6.28), by a drive. A Citizen
+    /// selected, the Build cell pressed: the page's cells are laid on the
+    /// bar's grid, the Farm's at its rules' cell (0, 1) and BACK, NEXT and
+    /// CANCEL at (2, 3), (3, 3) and (4, 3), as every page on disk has
+    /// them; no box of the text roster stands. A press on the Farm's cell
+    /// and a press on the ground mints what F and the same press mint: the
+    /// two recordings are one file, byte for byte.
+    #[test]
+    fn a_build_page_is_the_bar_s_cells_and_a_cell_arms_as_its_key_does() {
+        let out = scratch("cells");
+        let Some(mut by_key) = citizen_selected(&out) else {
+            return;
+        };
+        run(
+            &mut by_key.app,
+            "key f\nclick left 1100 620\ntick 500\n",
+            &out,
+        )
+        .expect("the key");
+        assert_eq!(by_key.app.minted.len(), 1, "F and a press place the Farm");
+
+        let mut by_cell = citizen_selected(&out).expect("the install is there");
+        let build = cell_at(&by_cell, (0, 1));
+        run(
+            &mut by_cell.app,
+            &format!("click left {} {}\n", build.0, build.1),
+            &out,
+        )
+        .expect("the Build cell");
+        assert_eq!(
+            by_cell.app.input.page,
+            Some(0),
+            "the Build cell opens its page"
+        );
+        // The page, as the bar's cells.
+        let size = by_cell.app.size().unwrap();
+        let who = by_cell.app.input.player;
+        let cells = frame::laid_cells(&by_cell.app.world, &by_cell.app.input, size);
+        let at = |option: i32, ty: i32| {
+            cells
+                .iter()
+                .find(|c| c.slot.option == option && c.slot.ty == ty)
+                .map(|c| c.slot.grid)
+        };
+        assert_eq!(at(0, 417), Some((0, 1)), "the Farm's cell: {cells:?}");
+        assert_eq!(at(input::OPTION_BACK, -1), Some((2, 3)));
+        assert_eq!(at(input::OPTION_NEXT, -1), Some((3, 3)));
+        assert_eq!(at(input::OPTION_CANCEL, -1), Some((4, 3)));
+        let scene = by_cell.app.world.runner.scene(Some(who));
+        let sim = Some(by_cell.app.world.runner.sim());
+        let boxes = hud::roster_beside(&by_cell.app.input, &scene, sim, size, &cells);
+        assert!(
+            boxes.is_empty(),
+            "{} boxes of the text roster stand beside the page's cells",
+            boxes.len()
+        );
+        // The Farm's cell, then the ground.
+        let farm = cell_at(&by_cell, (0, 1));
+        run(
+            &mut by_cell.app,
+            &format!(
+                "click left {} {}\nclick left 1100 620\ntick 500\n",
+                farm.0, farm.1
+            ),
+            &out,
+        )
+        .expect("the Farm's cell");
+        assert_eq!(
+            format!("{:?}", by_cell.app.minted),
+            format!("{:?}", by_key.app.minted),
+            "the cell minted other orders than the key"
+        );
+        assert!(
+            recorded(&by_cell, "cells-a") == recorded(&by_key, "cells-b"),
+            "the cell's recording is not the key's"
         );
         let _ = std::fs::remove_dir_all(&out);
     }

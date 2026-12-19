@@ -487,6 +487,21 @@ search left it**: `5ee14e` and `5ee151` save `to_x` and `to_y` before
 either is written, and the loop tail reads those, so the offsets do not
 compound down the chain.
 
+**A road of one point** (item 5394). The pseudocode's `path.list[0]` and
+`path.top` are read after the pop whatever the length, and neither the
+pop nor the peek refuses an empty stack. `Stack<PathData>::pop@0046d870`
+raises a length under 1 to 1, lowers it, and returns `list + length`:
+the slot it left, which stays as written. `Stack<PathData>::peek@0046d890`
+answers `list` itself when the length is not above 0. So on a road of one
+point the copy holds one node, the pop leaves length 0 with `list[0]`
+still that node, the move order's goal is that node, and the peek reads
+it again: in the caravan's own region the path stays empty; in another
+the second pop changes nothing and the push puts the node back with
+`flags | 4`. The survey's s002 reached it (a start with one seat's
+Library refused, so not the original's game) and this crate, which read
+the popped path at 0, panicked; `a_road_of_one_point_walks_to_that_point`
+holds the arm. **A reading alone**: no capture holds a one-point road.
+
 With no road — `build_road` answered 0 — the arm instead asks
 `UnitType::find_nearby_spot` for a point between `local_38` and `local_38 +
 0xc0` of the *other* city, swept from ~~`find_angle(1, 0)`~~ a

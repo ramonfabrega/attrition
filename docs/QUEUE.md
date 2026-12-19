@@ -61,14 +61,6 @@ row's first parting 14,241 → 14,276 (groups) and parts goods on 14,563, whole 
 slot's bit in the original (parked 5390a). First act: the grid's insert and remove guards (`collide.rs` 1563 to 1697)
 first, each read at its original, red first on the row, goods held whole. Its count is row 29's first parting.
 
-5394. **A caravan on a road of one point panics the sim** (a rules item, scoped; no seat yet; `docs/CARAVAN.md`, its
-section at its seating; found on the survey's s002, `docs/journal/2026-12-19-item-5388.md`). `economy/caravan.rs:713`, `trade_walk`: the path is
-popped and then read at 0. Read at the address, not built: `Unit::do_trade` pops the copied road and reads its first
-entry whatever the length, so on a one-entry road the goal is the popped point, and it then peeks an empty stack.
-s002 (East Meets West under teams) composes since item 5378 with one seat's Library refused, so the game that reaches
-the panic is already not the original's. First act: what the original's peek answers on length 0, at the listing;
-then the arm, red first on s002's recording. Its count is the survey's games that end in a panic of ours, 1 as found.
-
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
 its seating; DECISIONS 198 §4). As found the lister's eight parted 3 of 8, residue 9 parted 2 of 8 and the lobby
