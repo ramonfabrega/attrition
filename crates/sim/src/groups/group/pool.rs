@@ -1265,6 +1265,10 @@ impl Sim {
     /// Drop list index `i` and the per-member arrays' entry with it — the
     /// shift `Group::kill` and `normalize` both do over all five arrays.
     pub(super) fn seat_remove_at(list: &mut Vec<usize>, st: &mut GroupState, i: usize) {
+        let f = crate::PROBE_FRAME.load(std::sync::atomic::Ordering::Relaxed);
+        if std::env::var_os("RON_PROBE_RM").is_some() && (14313..=14318).contains(&f) && list.len() == 88 {
+            eprintln!("PROBE_RM frame {f} unit {} at {i} len 88\n{}", list[i], std::backtrace::Backtrace::force_capture());
+        }
         list.remove(i);
         if i < st.off.len() {
             st.off.remove(i);

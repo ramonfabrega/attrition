@@ -71,6 +71,7 @@ impl Sim {
     ///   more tick up to 32 frames after walking out — and, symmetrically,
     ///   takes nothing for up to 32 frames after walking in.
     pub fn tick(&mut self) -> Vec<Tick> {
+        crate::PROBE_FRAME.store(self.frame, std::sync::atomic::Ordering::Relaxed);
         self.in_play = true;
         self.sync_hero_index();
         self.sync_wonder_index();

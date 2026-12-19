@@ -475,3 +475,6 @@ mod sweep;
 #[cfg(test)]
 #[path = "test_support/install.rs"]
 pub(crate) mod testenv;
+
+/// PROBE (item 5398, one commit, reverted whole): the frame `tick` is on.
+pub static PROBE_FRAME: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(-1);
