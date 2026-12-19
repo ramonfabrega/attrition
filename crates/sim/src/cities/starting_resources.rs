@@ -27,10 +27,10 @@ use crate::combat::Rng;
 use crate::economy::RESOURCES;
 
 /// `starting_resources == 12`: the lobby's "Random", rolled to a row.
-pub const RANDOM: i32 = 12;
+pub const RANDOM_ROW: i32 = 12;
 
 /// The row a setting past the table keeps: Standard.
-pub const STANDARD: (i32, i32) = (1, 1);
+pub const STANDARD_ROW: (i32, i32) = (1, 1);
 
 /// What the walk leaves.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,16 +50,16 @@ pub struct Walked {
 /// `STARTING_GOODS`.
 pub fn walk(rng: &mut Rng, index: i32, rows: &[(i32, i32)], goods: [i32; RESOURCES]) -> Walked {
     let mut draws = 0;
-    let index = if index == RANDOM {
+    let index = if index == RANDOM_ROW {
         draws += 1;
-        rng.roll() % RANDOM
+        rng.roll() % RANDOM_ROW
     } else {
         index
     };
     let row = usize::try_from(index)
         .ok()
         .and_then(|i| rows.get(i).copied())
-        .unwrap_or(STANDARD);
+        .unwrap_or(STANDARD_ROW);
     let (lo, hi) = row;
     let mut spread = [0; RESOURCES];
     if lo != 0 {

@@ -11,12 +11,12 @@
 use crate::combat::Rng;
 
 /// `starting_technology == 9`: the lobby's random age.
-pub const RANDOM: i32 = 9;
+pub const RANDOM_AGE: i32 = 9;
 
 /// The roll: `(starting_technology, starting_technology2)` after it and
 /// the draws spent. Any other setting comes back as it went in.
 pub fn roll(rng: &mut Rng, starting: i32, starting2: i32, ending: i32) -> ((i32, i32), u32) {
-    if starting != RANDOM {
+    if starting != RANDOM_AGE {
         return ((starting, starting2), 0);
     }
     let (age, draws) = if ending != 0 {

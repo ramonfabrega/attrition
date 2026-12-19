@@ -50,7 +50,7 @@ fn a_flat_row_draws_nothing() {
 #[test]
 fn random_rolls_a_row_then_walks_it() {
     let mut rng = Rng::new(12345);
-    let w = walk(&mut rng, RANDOM, &ROWS, GOODS);
+    let w = walk(&mut rng, RANDOM_ROW, &ROWS, GOODS);
     assert_eq!((w.index, w.row, w.draws), (11, (5, 20), 7));
     assert_eq!(
         w.spread,
@@ -65,10 +65,10 @@ fn random_rolls_a_row_then_walks_it() {
     );
     // A roll that lands on a flat row spends the one draw.
     let seed = (0u32..)
-        .find(|&s| Rng::new(s).roll() % RANDOM == 7)
+        .find(|&s| Rng::new(s).roll() % RANDOM_ROW == 7)
         .unwrap();
     let mut rng = Rng::new(seed);
-    let w = walk(&mut rng, RANDOM, &ROWS, GOODS);
+    let w = walk(&mut rng, RANDOM_ROW, &ROWS, GOODS);
     assert_eq!(
         (w.index, w.row, w.draws, w.spread),
         (7, (100, 100), 1, [0; 6])
