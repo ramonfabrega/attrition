@@ -224,7 +224,7 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     ),
     (
         "diff/held_thirty_fourth.rs",
-        "parity held out's thirty-fourth (item 5383): the lister of every value the page offers that none of the 264 declared games holds, and the sweep of one lobby a value, the start sweep's row 9 on the Huge map with eight seats and that value set, each client-recorded start scored by checksum::playback's twelve state checksums to state 254; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+        "parity held out's thirty-fourth (items 5383 and 5402): the lister of every value the page offers that none of the 264 declared games holds, and the sweep of one lobby a value, the start sweep's row 9 on the Huge map with eight seats and that value set, each client-recorded start scored by checksum::playback's twelve state checksums to state 254, then the lister's eight declared on the Huge map with their mint; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
         "diff/held_thirty_third.rs",
