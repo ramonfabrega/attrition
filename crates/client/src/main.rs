@@ -2387,11 +2387,14 @@ impl App {
         {
             // What `Camera::check_scroll@008440f0` asks of the keys and
             // never of the edges (item 5384, §77). Ours' line is the
-            // capture; no window of ours is taken for a modal one.
+            // capture. The line and the diplomacy screen are each modal:
+            // `ChatBox::exec` and `IFaceDiploBase::update_visibility` open
+            // theirs with `set_modal(2)`, which counts it (item 5399,
+            // §77.8).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: false,
+                modal: self.input.line.is_some() || self.diplomacy.open,
                 captured: self.input.line.is_some(),
             };
             let allow_edge = self.feel.gate.edges()
