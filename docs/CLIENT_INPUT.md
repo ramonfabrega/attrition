@@ -7747,7 +7747,7 @@ neither side issues anything.
 - The hit test: which object a press names (F05). Here it is patched, not run.
 - `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
   `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
-- The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
+- ~~The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.~~ Run, §77.7 (item 5399).
 - ~~The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
   It is parked 5370a, with the comparison above as its test.~~ Built, §74 (item 5373).
 
@@ -7887,7 +7887,8 @@ a unit now falls through.
 - **One reading**: the second end and its arms (`FILTER_NOT_ME`, both-foreign refusal, the route test, which ours
   asks both ways where `get_empty_trade_routes` reads the first city's `vans`), the ally arm, and the search's flags (bit 0 clear) taking
   buildings only. No packet ran a second end.
-- **Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.
+- ~~**Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.~~
+  Built and run on a packet, §77.7 (item 5399).
 
 ## 75. The six windows, and the Market's keys (item 5376, `docs/PLAY.md` P21)
 
@@ -8037,8 +8038,77 @@ are, counted in neither K nor M.
 - **Not established**: that nothing writes `Options::mode` but `set_mode` (the field's other writers were not
   grepped); what the original does in a game on the 22 of the forty's keys no mode-0 entry binds (the hot-key
   fallback, or nothing), and whether ours does the same there.
-- **Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
-  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.
+- ~~**Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
+  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.~~ The six answered at §76.6: 85, the
+  console's two and 83 with an option.
+
+### 76.6 The default arm's six (item 5397)
+
+P21 moves **269 of 360 → 275 of 360**. The six entries `Console::exec_keymap@007c2ce0` sends to its switch's default
+with no option are answered: 31 `SYSTEM_TOGGLE_GAME_CONSOLE` (ctrl alt G), 51 `SYSTEM_INCREASE_NET_RATIO` (ctrl alt
+`=`), 53 `SYSTEM_DECREASE_NET_RATIO` (ctrl alt `-`), 80 `SYSTEM_SCRIPT_EDITOR_EDIT_MODE` (ctrl alt E), 459
+`SYSTEM_MARWAN_START` (ctrl alt `[`) and 460 `SYSTEM_MARWAN_STOP` (ctrl alt `]`). Their names are debug switches,
+but the switch's byte table sends them to the default and not to an arm of their own (§67.1), so a retail press does
+what any keyed option's press does with option −1.
+
+**The arm, read.** The default runs for every entry of the map's 461 (`play::keys::ENTRIES`) the byte table does not send elsewhere, so every keyed option's press takes it, these six
+among them. With `param_2` 0 (a key press) it plays `SoundGlobal::play(S_FEEDBACK)`. It bumps the player's
+`accum_hotkeys` byte under the leader's flag 2, the player not over, and no message set. Then it calls
+`Options::exec@0072c4b0(keymap_options[e][0], get_key_type(…), 0)`. That wrapper builds an `Option` and looks the
+pair up among the panel's buttons for its `disable`. `Options::add@0072c290` refuses an option below 0 with "Invalid
+Option Added", so no panel holds −1: the lookup misses and `disable` is 0. `Options::exec@007188c0` sets `rebuild`
+and clears the feedback line. It issues `unitmask(0x40000, 1)` only under `info.flags & 0x10` and
+`LEADER_COOP_SOLO`, which no game on disk sets. Its first switch has no case −1, so it falls through to the common
+block that stores the option as the panel's own (`opt`). That block sets `selecting_spot` 0, clears the
+instructions message, calls `Cursors::set(−1)`, sets `drop_type` −1 and sets the camera's `follow` 0. No later
+switch has a default arm, so −1 reaches the return. It calls no `set_mode` and touches no selection.
+
+**`S_FEEDBACK` is the global sound `FEEDBACK`.** `SoundGlobal::init@0097f390` keys each `<GLOBAL>` of
+`Data/soundglobals.xml` by its `<KEY>` through `SoundGlobal::lookup_cat_index@0097f1f0`, which matches the
+names `dynamic_initializer_for_'sound_global_cat_names'@00410fc0` writes, and slot `0x25` is `"FEEDBACK"`
+(`interfacefeedback` in the shipped file).
+
+**What is built.**
+
+- `wholekey::DEFAULT`, the six `(entry, key)`, and `Action::Default(e)`, which `wholekey::action` gives a key of
+  theirs in enum order with the other tables.
+- `Input::exec_no_option`: `placing`, `casting`, `garrisoning` and `picking` cleared, which are ours' `drop_type`
+  and the three spots `selecting_spot` arms. The page (`mode_data`) and the selection stay.
+- `main.rs`'s whole-key arm: `Action::Default` runs `exec_no_option` and `App::play_feedback`, which plays
+  `FEEDBACK` through the audio engine and, under test, counts the play. It then returns, so no arm below reads the
+  bare letter.
+- `play::keys::answered` takes the six. `ORIGINAL_KEYS` (275, 360). `UNANSWERED`: 126 4, then option −1 2 (the
+  console's two), 24 2, 34 2, 36 2; 85 in all.
+
+**The tests, and their red.**
+
+- `driven::keys::the_default_arm_s_keys_clear_the_armed_option_here`, on a started game: one of slot 0's units
+  selected, page 0 open, a placement (424), a Move pick, a craft and a garrison armed. Each of the six, pressed
+  through the window's own key path, leaves the armed four cleared, the page and the selection as they were, no
+  event fed, no order issued and no other window state moved, and asks for one feedback sound. **Red on ours first**,
+  before any build: the four lettered keys fed their bare letter to `Input::event` (`changed [fed]`), and all six
+  left `armed (Some(424), Some(9), Some(0), true)`; `left: [31, 51, 53, 80, 459, 460]`, `right: []`. With
+  `exec_no_option`'s call taken out, the same six left armed. With `play_feedback`'s call taken out, `feedback 0`
+  on each.
+- `play::keys::tests::the_no_option_entries_by_exec_keymap_s_arm` holds the Default arm as `DEFAULT` entry for
+  entry on the install's keys. It holds each as optionless, the first mode-0 entry on its key, with no entry of
+  another mode a game reaches on it, `action` its own, and answered once. What stays unanswered with no option is
+  `[2, 3]`. With the six dropped from `answered`, the three key tests went red: `left: (269, 403)`, `right: (275,
+  403)`; the no-option group `Some(8)` against `Some(2)`; and `([(-1, 8), (126, 4), …], 91)` against `([(126, 4),
+  (-1, 2), …], 85)`. With 460's key written `0x600dc`, the map's own key check and the counts went red
+  (`(-1, 3)`, 86).
+
+**Ours, not the original's.** Ours has no camera follow to clear, no instructions message and no cursor that
+`Cursors::set` names apart from the pick's. The `accum_hotkeys` byte is not kept: no dump this repo reads prints
+it, and nothing in ours shows a player's statistics. `S_FEEDBACK` is played for these six only. The original plays it
+on every keyed option's press, because every keyed option takes the same default arm. Ours' other keys do not play
+it, and it names no score (parked 5397a).
+
+**Confidence, and what is not established.** The arm assignment and the keys are the executable's bytes, read on
+every run. The path through `Options::exec` for −1 is one reading of the decompile, checked against the absence of
+a `default:` in either of its later switches. No packet was taken, because nothing a dump prints moves. That no
+panel holds option −1 rests on `Options::add`'s refusal; a writer of the panel's array other than `add` was not
+grepped.
 
 ## 77. The scroll's keys and its gates (item 5384, `docs/CLIENT_FIDELITY.md` F15)
 
@@ -8112,8 +8182,9 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 
 ### 77.5 Ours, not the original's
 
-- **Which of ours' windows is a capture.** Ours' chat line is taken for one. No window of ours is taken for a
-  modal one: `modal` is always false in the present, and the page stops the whole advance as before.
+- **Which of ours' windows is a capture.** Ours' chat line is taken for one. ~~No window of ours is taken for a
+  modal one~~: the line and the diplomacy screen are, since item 5399 (§77.8). The page stops the whole advance
+  as before.
 - **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
   The original's `keystate` holds every key and the check alone decides.
 - The pan's rate and the edges' own conditions are untouched (F11, F12).
@@ -8123,14 +8194,73 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 - **Backed by the original's own run**: the gate's 816 rows, on one packet. The key half reads no state but the
   swept fields, so one packet answers it.
 - **One reading**: that the check's early returns are no part of ours' question.
-- **Not established**: which windows raise `Window::modal_count` while a game shows, and so whether ours' menu
-  should hold the keys off (parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+- **Not established**: ~~which windows raise `Window::modal_count` while a game shows~~ (§77.8 reads the
+  chat box's and the diplomacy screen's; whether ours' page, standing for the original's options window, should
+  hold the keys off and not the edges is still open, parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
   `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
   panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
   `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
   conditions under a drag (the console `dragging` passes an edge at once, ours holds every edge off while the
-  left button is down; parked 5384c). The minimap's plane patrol (5373a) is not built.
+  left button is down; parked 5384c). ~~The minimap's plane patrol (5373a) is not built.~~ Built, §77.7.
+
+### 77.7 The minimap's plane patrol, run on a packet (item 5399, F10)
+
+`WorldMap::on_right_up@008c7050` is the minimap's right release. Past its gates (the selection's
+`Group::can_activate`, the point inside the map, no spot being picked) it reads shift, ctrl and alt, sets the
+minimap's queue (§33.1), and for a unit selection takes three arms in order: a trader's search (a leader that is a
+caravan; ours does not take it, parked 5399a), then `GroupData::count(COUNT_DOMAIN, 4)`: **with a plane in the
+selection `issue_patrol(x, y, queue)`, whatever the keys**; without one the attack-move under ctrl and the move
+without (§35.1).
+
+**The oracle.** `tools/recomp/minimap_right.py <install> <packet> <out.tsv>` runs it under `step4.py` on a packet
+from slot 1's seat, the seat and the group poked as `right_drag.py` pokes them (§72.1). One function is patched:
+`WorldMap::get_mouse_loc@008d26a0` writes the row's world point and answers 1, because which point a minimap pixel
+names goes through the minimap's own camera, which is renderer state (F23's question). `step4.py`'s `GetKeyState`
+answers held for the virtual keys `STEP4_KEYS` lists, so six key sets run: none, shift, ctrl, alt, ctrl and alt,
+shift and ctrl.
+
+On run1164's packet (frame 4528), at the point (36842, 16523), 18 rows, exit 0:
+
+| selection | the original's package, every key set |
+|---|---|
+| a Bomber (45, `0x130`) | `group(1: 45)`, `patrol(36842, 16523, queued)`; queued 2, 1 under shift, 0 under alt; ctrl changes nothing |
+| a land unit (0, `0x4b`) | `group(1: 0)`, `move_to(36842, 16523, 0, 0, orders, queued, −1, −1, 0)`; orders 1, 2 (`ATTACK_TO`) under ctrl |
+| the Bomber ahead of the land unit | `group(1: 45, 0)`, the Bomber's `patrol` on every row |
+
+**Built.** `Event::MapRightPress` asks `View::has_plane` before ctrl and mints `Patrol { x, y, the minimap's queue
+}`. `input::tests::minted_a_minimap_press_as_the_original_on_every_row` pins the 18 packages as `MINIMAP_RIGHT` and
+encodes ours' (`rondata::commands::encode`) against each. **Red first: 12 of 18 parted**, every plane and mixed row,
+ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f00008b40000002, ours
+0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
+
+**Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: the trader's
+arm on the minimap (5399a), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
+that cannot activate): one reading.
+
+### 77.8 Which of ours' windows is modal (item 5399, F15)
+
+`Window::modal_count` has one incrementing writer, `Window::set_modal@00a55460`: a window that is not already the
+modal one is pushed and counted before its flags are read, so flag 2 (no blocking loop) counts it as surely as a
+blocking call. `Window::release_modal@00a552c0` uncounts it. The windows a game shows that reach it through their
+vtable's slot `+0x3c0` (`Window::set_modal` in each one's table, `vtables.txt`):
+
+- **the chat box**: `ChatBox::exec@0093cf80` ends `set_modal(2)`; `ChatBox::on_key_click@0093d760` releases it;
+- **the diplomacy screen**: `IFaceDiploBase::update_visibility@00801d00` shows it and calls `set_modal(2)`, and
+  hides it after `release_modal`;
+- the options window (`OptionsWin::exec@0082a6e0`, flag 2 while playing), the objectives (`ObjectivesDlg::exec
+  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows: ours' page stops
+  the whole advance, edges too (parked 5384b).
+
+**Built.** The present's gate counts ours' line and ours' diplomacy screen modal. The line was held off already as
+the capture; **the diplomacy screen was not: an arrow held under it panned**, and does not now. An edge still
+scrolls under it, as the check asks no modal count of an edge (§77.2's 48 rows).
+`driven::scroll::the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge` opens the screen with F9 and holds the
+arrow: red on ours as it stood (`a held arrow panned under the screen`), green now; the edge scrolls under it, and
+the arrow pans again once it is shut.
+
+**Confidence.** The check's answer under a modal count is the packet's (§77.2). That these two windows raise the
+count is one reading, of their openers and of `set_modal`; no packet holds either open.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 

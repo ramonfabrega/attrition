@@ -28,6 +28,8 @@ fn press_of(whole: i32) -> (Key, Option<char>, input::Mods) {
         0x70..=0x7b => n(wholekey::F_KEYS[(vk - 0x70) as usize]),
         0xbb => (ch("="), Some('='), mods),
         0xbd => (ch("-"), Some('-'), mods),
+        0xdb => (ch("["), Some('['), mods),
+        0xdd => (ch("]"), Some(']'), mods),
         0x41..=0x5a => {
             let c = (vk as u8 as char).to_ascii_lowercase();
             (ch(&c.to_string()), Some(c), mods)
@@ -150,4 +152,74 @@ fn the_original_s_empty_keys_change_nothing_here() {
         acted.len()
     );
     assert_eq!(acted, Vec::<usize>::new(), "entries whose key acted here");
+}
+
+/// **The default arm's six** (item 5397, `docs/CLIENT_INPUT.md` §76.6): each
+/// key of [`wholekey::DEFAULT`] pressed through the window's own key path
+/// on a started game, with one of slot 0's units selected, a build page
+/// open, a placement and a pick armed. `Options::exec` with option −1
+/// clears `selecting_spot` and `drop_type` and leaves the mode and the
+/// selection: here every arm goes, the page and the selection stay, no
+/// order is issued, nothing else moves, and the feedback sound is owed
+/// once a press.
+#[test]
+fn the_default_arm_s_keys_clear_the_armed_option_here() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let own = d
+        .app
+        .world
+        .runner
+        .scene(Some(0))
+        .units
+        .iter()
+        .find(|u| u.owner == 0)
+        .expect("slot 0 has a unit")
+        .id;
+    let mut wrong = Vec::new();
+    for &(entry, key) in &wholekey::DEFAULT {
+        d.app.input.selection = vec![own];
+        d.app.input.building = false;
+        d.app.input.page = Some(0);
+        d.app.input.placing = Some(424);
+        d.app.input.picking = Some(input::OPTION_MOVE_TO);
+        d.app.input.casting = Some(0);
+        d.app.input.garrisoning = true;
+        let before = seen(&d);
+        let sounds = d.app.feedback;
+        let (k, bare, mods) = press_of(key);
+        d.app.input.mods = mods;
+        d.app.ctrl = mods.ctrl;
+        d.app.bare_key = bare;
+        d.key(k);
+        d.app.bare_key = None;
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        let after = seen(&d);
+        let i = &d.app.input;
+        let armed = (i.placing, i.picking, i.casting, i.garrisoning);
+        let played = d.app.feedback - sounds;
+        let ok = after == before
+            && armed == (None, None, None, false)
+            && i.page == Some(0)
+            && played == 1;
+        if !ok {
+            println!(
+                "entry {entry} {key:#x}: changed [{}], armed {armed:?}, page {:?}, feedback {played}",
+                changed(&before, &after),
+                i.page
+            );
+            wrong.push(entry);
+        }
+        d.app.input.paused = before.paused;
+        d.app.input.menu = false;
+        d.app.input.line = None;
+        d.app.input.console = false;
+        d.app.playing = before.playing;
+        d.app.camera = before.camera;
+    }
+    assert_eq!(wrong, Vec::<usize>::new(), "the default arm's entries");
 }

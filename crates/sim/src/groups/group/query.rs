@@ -669,8 +669,9 @@ impl Sim {
 
     /// Whether a member takes an order at all: active, on the map, and not
     /// a plane. Every action's inner loop opens with this.
+    /// The slot's bit, not hit points (item 5398, `docs/RECGAME.md` §195).
     pub(super) fn group_member_orderable(&self, u: usize) -> bool {
-        self.units[u].alive() && self.units[u].on_map && !self.is_plane(u)
+        self.units[u].open() && self.units[u].on_map && !self.is_plane(u)
     }
 
     // ------------------------------------------------------------------

@@ -111,6 +111,22 @@ pub const ACTS: [(usize, i32, Action); 8] = [
     (109, 0x10020, Action::Event { forward: false }),
 ];
 
+/// **The entries of `exec_keymap`'s default arm with no option** (§67.1's
+/// Default, item 5397, §76.6), `(entry, key)`: `SYSTEM_TOGGLE_GAME_CONSOLE`
+/// (31), `_INCREASE_NET_RATIO` and `_DECREASE_NET_RATIO` (51, 53),
+/// `_SCRIPT_EDITOR_EDIT_MODE` (80), `_MARWAN_START` and `_STOP` (459,
+/// 460). The arm plays `S_FEEDBACK` and runs `Options::exec@0072c4b0`
+/// with option −1: no order, the panel's armed spot and placement
+/// cleared ([`crate::input::Input::exec_no_option`]).
+pub const DEFAULT: [(usize, i32); 6] = [
+    (31, 0x60047),
+    (51, 0x600bb),
+    (53, 0x600bd),
+    (80, 0x60045),
+    (459, 0x600db),
+    (460, 0x600dd),
+];
+
 /// **The acting arms that open a screen v1 cuts** (item 5376, §75;
 /// CLAUDE.md, "Cut from v1"), `(entry, key)`: `SYSTEM_TOGGLE_MP_STAT_WIN`
 /// (5, the multiplayer stats window, `mp_stat_win`), `SYSTEM_SCRIPT_EDITOR`
@@ -138,6 +154,9 @@ pub enum Action {
     Load,
     /// A [`CUT`] entry: a screen v1 cuts; the window does nothing.
     Cut(usize),
+    /// A [`DEFAULT`] entry: the feedback sound, and the armed option
+    /// cleared.
+    Default(usize),
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -223,9 +242,10 @@ fn char_vk(c: char) -> Option<i32> {
 }
 
 /// **What the window does with a whole key**: the first entry of
-/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`] or [`ACTS`] on it, as `lookup`
-/// walks them in enum order, by its action ([`Action::Nothing`] for the
-/// first two, [`Action::Cut`] for the third); else [`Action::Window`].
+/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`] or [`ACTS`] on it,
+/// as `lookup` walks them in enum order, by its action ([`Action::Nothing`]
+/// for the first two, [`Action::Cut`] for the third, [`Action::Default`]
+/// for the fourth); else [`Action::Window`].
 pub fn action(whole: i32) -> Action {
     let mut taken: Option<(usize, Action)> = None;
     let nothing = DOES_NOTHING
@@ -233,7 +253,8 @@ pub fn action(whole: i32) -> Action {
         .chain(&CHEAT_OFF)
         .map(|&(e, k)| (e, k, Action::Nothing(e)));
     let cut = CUT.iter().map(|&(e, k)| (e, k, Action::Cut(e)));
-    for (e, k, a) in nothing.chain(cut).chain(ACTS) {
+    let default = DEFAULT.iter().map(|&(e, k)| (e, k, Action::Default(e)));
+    for (e, k, a) in nothing.chain(cut).chain(default).chain(ACTS) {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {
             taken = Some((e, a));
         }

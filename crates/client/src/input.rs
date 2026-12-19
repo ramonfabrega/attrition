@@ -4572,6 +4572,20 @@ impl Input {
         Some((!before).then_some(t))
     }
 
+    /// **`Options::exec@007188c0` with option −1** (item 5397, §76.6), what
+    /// `exec_keymap`'s default arm runs for an entry with no option: past
+    /// `rebuild` and the feedback line, no arm of its switches takes −1, and
+    /// what every option runs first is all it does: `selecting_spot` 0 and
+    /// `drop_type` −1, so a pick, a craft, a garrison and a placement armed
+    /// all go. The mode is not set, so a build page stays, and the
+    /// selection stays. No order is minted.
+    pub fn exec_no_option(&mut self) {
+        self.placing = None;
+        self.casting = None;
+        self.garrisoning = false;
+        self.picking = None;
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()
@@ -5267,7 +5281,17 @@ impl Input {
                     return Some((frame, play, vec![self.group(view.scene), cmd]));
                 }
                 let at = Pos { x, y };
-                let cmd = if self.mods.ctrl {
+                // A selection with a plane (`count(COUNT_DOMAIN, 4)`)
+                // patrols to the point whatever the keys; ctrl is read
+                // only without one (item 5399, §77.7, measured on a
+                // packet).
+                let cmd = if view.has_plane(&self.selection) {
+                    Command::Patrol {
+                        to_x: x,
+                        to_y: y,
+                        queued: self.map_queue() as i8,
+                    }
+                } else if self.mods.ctrl {
                     attack_to(at, self.map_queue())
                 } else {
                     move_to(at, -1, -1, self.map_queue())
@@ -14264,6 +14288,112 @@ pub(crate) mod tests {
             )
         );
         assert_eq!(crate::hud::turn(&mut input, HUD_SIZE, 6, &[], &v), None);
+    }
+
+    /// **The minimap's press, the original's bytes** (item 5399,
+    /// `docs/CLIENT_INPUT.md` §77.7, `docs/CLIENT_FIDELITY.md` F10): the
+    /// 18 rows `tools/recomp/minimap_right.py` ran `WorldMap::on_right_up
+    /// @008c7050` for on run1164's packet (frame 4528, slot 1's seat), each
+    /// row's package after its size, hex. A plane (a Bomber, object 45,
+    /// `0x130`) alone or ahead of a land unit (object 0, `0x4b`) is
+    /// `patrol` whatever ctrl says; the land unit alone is the move, or
+    /// the attack-move under ctrl. The queue is the minimap's on every row.
+    const MINIMAP_RIGHT: [(&str, &str, &str); 18] = [
+        ("plane", "none", "0001012d000aea8f00008b40000002"),
+        ("plane", "shift", "0001012d000aea8f00008b40000001"),
+        ("plane", "ctrl", "0001012d000aea8f00008b40000002"),
+        ("plane", "alt", "0001012d000aea8f00008b40000000"),
+        ("plane", "ctrl+alt", "0001012d000aea8f00008b40000000"),
+        ("plane", "shift+ctrl", "0001012d000aea8f00008b40000001"),
+        (
+            "land",
+            "none",
+            "000101000007ea8f00008b40000000000000000000000102ffff00",
+        ),
+        (
+            "land",
+            "shift",
+            "000101000007ea8f00008b40000000000000000000000101ffff00",
+        ),
+        (
+            "land",
+            "ctrl",
+            "000101000007ea8f00008b40000000000000000000000202ffff00",
+        ),
+        (
+            "land",
+            "alt",
+            "000101000007ea8f00008b40000000000000000000000100ffff00",
+        ),
+        (
+            "land",
+            "ctrl+alt",
+            "000101000007ea8f00008b40000000000000000000000200ffff00",
+        ),
+        (
+            "land",
+            "shift+ctrl",
+            "000101000007ea8f00008b40000000000000000000000201ffff00",
+        ),
+        ("mixed", "none", "0002012d0000000aea8f00008b40000002"),
+        ("mixed", "shift", "0002012d0000000aea8f00008b40000001"),
+        ("mixed", "ctrl", "0002012d0000000aea8f00008b40000002"),
+        ("mixed", "alt", "0002012d0000000aea8f00008b40000000"),
+        ("mixed", "ctrl+alt", "0002012d0000000aea8f00008b40000000"),
+        ("mixed", "shift+ctrl", "0002012d0000000aea8f00008b40000001"),
+    ];
+
+    /// **The minimap's plane patrol** (item 5399, §77.7): ours mints each
+    /// of [`MINIMAP_RIGHT`]'s rows byte for byte, from slot 1's seat at
+    /// the packet's point (36842, 16523).
+    #[test]
+    fn minted_a_minimap_press_as_the_original_on_every_row() {
+        let terrain = TerrainScene {
+            width: 64,
+            height: 64,
+            ..TerrainScene::default()
+        };
+        let c = crate::pinned_camera();
+        let mut plane = unit(1, 45, 0x130, 9000, 0, 50);
+        plane.plane = true;
+        let land = unit(1, 0, 0x4b, 4000, 0, 50);
+        let scene = Scene {
+            units: vec![plane, land],
+            leaders: vec![leader_scene(0), leader_scene(1)],
+            ..Scene::default()
+        };
+        let v = view(&c, &scene, &terrain);
+        let mut parted = Vec::new();
+        for (case, keys, want) in MINIMAP_RIGHT {
+            let selection = match case {
+                "plane" => vec![ObjId { who: 1, o: 45 }],
+                "land" => vec![ObjId { who: 1, o: 0 }],
+                _ => vec![ObjId { who: 1, o: 45 }, ObjId { who: 1, o: 0 }],
+            };
+            let mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: keys.contains("ctrl"),
+                alt: keys.contains("alt"),
+            };
+            let mut input = Input {
+                selection,
+                mods,
+                ..Input::new(1)
+            };
+            let got = input
+                .event(1, Event::MapRightPress { x: 36842, y: 16523 }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            if got != want {
+                parted.push(format!("{case} {keys}: the original {want}, ours {got}"));
+            }
+        }
+        assert!(
+            parted.is_empty(),
+            "{} of 18 rows part: {parted:#?}",
+            parted.len()
+        );
     }
 
     /// **`INPUT_TURNS`** (item 4302, `docs/CLIENT_INPUT.md` §36): of the

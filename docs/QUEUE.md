@@ -32,7 +32,7 @@ Rubric: ported 751 · replaced by design 331 · open 558 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 271 of 272 whole · held out 263 of 264 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second · 256 of 256 whole · lines 1970 of 3072 as found, 3072 now · reach 70 % of states as found, 100 % now
-Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 86 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14317 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
+Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 86 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14318 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3754
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -52,16 +52,15 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the two parity seats take 5398 (row 29) and 5383 (the thirty-fourth, whose sweep the night's survey took wide); the client's first seat and `main.rs` take 5397 (P21), its second 5399 (F15's patrol); the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the first parity seat landed 5398 (row 29 14,317 → 14,318) and stands empty with 5401 its successor; the second takes 5383 (the thirty-fourth, whose sweep the night's survey took wide); the client's first seat landed 5397 (P21 269 → 275 of 360) and stands empty with 5400 its successor; its second seat landed 5399 (the minimap's plane patrol, divergent 7 → 7, 5399a and 5399b parked in its journal) and stands empty, the tranche at the backstop's twenty with 5383 out alone; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5398. **Parity held out, thirty-third: row 29 from 14,317** (a rules item, scoped; a parity seat; RECGAME §195; run2583
-the score's take, run2591 its ranges from 14,233 to 14,487). Item 5393 took three readers to the slot's bit, each read
-at the address (the collision chain walk, `Groups::process`'s prune, `is_attacking_near`), the row from 14,241 to
-14,317 and ours' game to an end on 14,902 against the original's 14,871; goods part on 14,457 since, inside the
-diverged tail (§195 names the three hunks). On 14,317 units record 42 holds `flags` −127 in ours and 1 in the
-original, `orders.count` 1 against 0, and who 4's `o` 47 `collide_o` 42 against −1: the original has ended the unit
-whose slot is open past its hits and ours holds it. First act: who ends that unit in the original's frame, at the
-address, red first on the row. Its count is row 29's first parting.
+5401. **Parity held out, thirty-third: row 29 from 14,318** (a rules item, scoped; a parity seat; RECGAME §196 at its
+seating; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5398 took the slot's bit to the
+army's normalize, the formation and order member tests, `Group::add` and the siege loops, the row from 14,317 to
+14,318 (groups, units); goods part on 14,461 since, inside the diverged tail. On 14,318 who 4's o 42 holds
+`order.target` who 7's building 2030 (uid 255) in ours and who 5's o 112 (uid 547, its `near_o`) in the original, and
+group 257's `num` is 1 against 0. First act: why ours' target stands on who 7's building where the original's is the
+near unit, at the address, red first on the row. Its count is row 29's first parting.
 
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
@@ -71,20 +70,12 @@ taken to state 254, its line the lobbies whole there and each parting an item. T
 declared with their mint in one landing; a pass that finds them owed takes them (198 §3). Its count is its line as
 found.
 
-5397. **The original's keys, P21 from 269 of 360: the default arm's six, then the four groups with an option** (an input
-item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §76; `docs/PLAY.md` P21; parked 5379d). Item 5379
-took the script editor's 40 and the three cut screens' keys out of M, each held by a test seen red, and the lister
-reads 91 unanswered. The default arm's six (31, 51, 53, 80, 459, 460) are acts, the feedback sound and the armed
-option cleared; the console's two stay unanswered, Ramon's. First act: the six, red first on ours. Then the four
-groups with an option. Its count is P21's K of M.
-
-5399. **The minimap's plane patrol, and which of our windows are modal to the scroll** (an input item, scoped; the
-client's second seat; CLIENT_INPUT §77; `docs/CLIENT_FIDELITY.md` F15; parked 5373a, 5384a to 5384d). Item 5384 ran
-the original's scroll check on run1164's packet over 816 rows and ours' gate answers each as it does (76 parted, none
-now), so F15 reads Verified for the check's own fields on one packet. Not built: a right press on the minimap with
-planes selected, which the original issues as a patrol and ours mints as a move; and no window of ours is counted
-modal, where the check reads a modal count. First act: the patrol, red first on the minted bytes against the
-original's measured on a packet. Its count is the divergent rows of `Client fidelity:`, 7 as found.
+5400. **The original's keys, P21 from 275 of 360: the four groups with an option** (an input item, scoped; the client's
+first seat and `main.rs`; CLIENT_INPUT, its section at its seating; `docs/PLAY.md` P21; parked 5397a, 5397b). Item
+5397 took the default arm's six (31, 51, 53, 80, 459, 460) out of M, each held by a test seen red, and the lister reads
+85 unanswered, the console's two Ramon's. Not begun: the four groups whose keys reach an option (126 at 4, 24 at 2, 34
+at 2, 36 at 2). First act: the first group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K
+of M.
 
 ## Direct branch handoff
 

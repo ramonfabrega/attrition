@@ -81,6 +81,39 @@ fn the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge() {
         d.app.camera, at,
         "the left edge did not scroll under the line"
     );
+    d.app.input.line = None;
+    d.move_to(960, 540);
+
+    // The diplomacy screen is modal (item 5399, §77.8): an arrow held
+    // under it pans nothing, the left edge still scrolls, and shut, the
+    // arrow pans again.
+    d.app.camera = at;
+    d.down(named(NamedKey::F9));
+    d.up(named(NamedKey::F9));
+    assert!(d.app.diplomacy.open, "F9 did not open the screen");
+    d.down(named(NamedKey::ArrowRight));
+    present(&mut d);
+    assert_eq!(d.app.camera, at, "a held arrow panned under the screen");
+    d.up(named(NamedKey::ArrowRight));
+    d.move_to(0, 540);
+    present(&mut d);
+    assert_ne!(
+        d.app.camera, at,
+        "the left edge did not scroll under the screen"
+    );
+    d.move_to(960, 540);
+    d.down(named(NamedKey::F9));
+    d.up(named(NamedKey::F9));
+    assert!(!d.app.diplomacy.open, "F9 did not shut the screen");
+    d.app.camera = at;
+    d.down(named(NamedKey::ArrowRight));
+    present(&mut d);
+    d.up(named(NamedKey::ArrowRight));
+    assert_ne!(
+        d.app.camera, at,
+        "the arrow did not pan with the screen shut"
+    );
+
     // No order of the window's. What a keypad digit feeds beside its pan
     // is the top row's digit still (parked 5384a).
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
