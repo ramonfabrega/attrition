@@ -159,6 +159,13 @@ impl Sim {
     /// `normalize` is what drops it. The slot's bit (vslot `+8`) is asked
     /// after the append (`:80`), and gates the walk to the next figure.
     pub fn group_add_keeping(&self, g: &mut Group, u: usize, keep_captain: bool) {
+        if std::env::var_os("RON_PROBE_5401").is_some()
+            && (14316..=14318).contains(&self.frame)
+            && self.units[u].owner == 4
+            && self.units[u].index == 42
+        {
+            eprintln!("PROBE5401 group_add frame {} keep {}\n{}", self.frame, keep_captain, std::backtrace::Backtrace::force_capture());
+        }
         if self.units[u].owner != g.who && !g.list.is_empty() {
             return;
         }
@@ -1460,6 +1467,13 @@ impl Sim {
     /// this group is dropped by the very recursion that adds the next one.
     /// It writes no back-pointer.
     pub(crate) fn seat_add(&mut self, seat: Seat, o: usize, keep_captain: bool, konst: bool) {
+        if std::env::var_os("RON_PROBE_5401").is_some()
+            && (14316..=14318).contains(&self.frame)
+            && self.units[o].owner == 4
+            && self.units[o].index == 42
+        {
+            eprintln!("PROBE5401 seat_add {seat:?} frame {} keep {}\n{}", self.frame, keep_captain, std::backtrace::Backtrace::force_capture());
+        }
         if !konst {
             self.seat_get_num(seat);
         }
