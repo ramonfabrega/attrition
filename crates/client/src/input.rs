@@ -14396,6 +14396,232 @@ pub(crate) mod tests {
         );
     }
 
+    /// **The minimap's trader arm, the original's bytes** (item 5407,
+    /// `docs/CLIENT_INPUT.md` §77.10, `docs/CLIENT_FIDELITY.md` F10): the
+    /// 40 rows `tools/recomp/minimap_right.py --traders` ran
+    /// `WorldMap::on_right_up@008c7050` for on run1164's packet (frame
+    /// 4528, slot 1's seat, its Caravan 26 alone), `(case, keys, the
+    /// release's point, the package after its size)`. A case is
+    /// `<press>_<release>` (the tool's docstring); the original's own
+    /// `find_building(VILLAGE)` ran at both points. An empty package is
+    /// none issued: `verify_trade` refused.
+    const MINIMAP_TRADER: [(&str, &str, (i32, i32), &str); 40] = [
+        (
+            "own_own",
+            "none",
+            (40800, 16992),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        (
+            "own_own",
+            "shift",
+            (40800, 16992),
+            "0001011a0011d007000001000000ffffffff0100000001000000",
+        ),
+        (
+            "own_own",
+            "alt",
+            (40800, 16992),
+            "0001011a0011d007000001000000ffffffff0100000000000000",
+        ),
+        (
+            "own_own",
+            "ctrl",
+            (40800, 16992),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        (
+            "near_near",
+            "none",
+            (41400, 16992),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        (
+            "near_near",
+            "shift",
+            (41400, 16992),
+            "0001011a0011d007000001000000ffffffff0100000001000000",
+        ),
+        (
+            "near_near",
+            "alt",
+            (41400, 16992),
+            "0001011a0011d007000001000000ffffffff0100000000000000",
+        ),
+        (
+            "near_near",
+            "ctrl",
+            (41400, 16992),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        ("own_own2", "none", (35424, 11616), ""),
+        ("own_own2", "shift", (35424, 11616), ""),
+        ("own_own2", "alt", (35424, 11616), ""),
+        ("own_own2", "ctrl", (35424, 11616), ""),
+        ("own_enemy", "none", (6240, 30048), ""),
+        ("own_enemy", "shift", (6240, 30048), ""),
+        ("own_enemy", "alt", (6240, 30048), ""),
+        ("own_enemy", "ctrl", (6240, 30048), ""),
+        ("enemy_enemy", "none", (6240, 30048), ""),
+        ("enemy_enemy", "shift", (6240, 30048), ""),
+        ("enemy_enemy", "alt", (6240, 30048), ""),
+        ("enemy_enemy", "ctrl", (6240, 30048), ""),
+        (
+            "own_ground",
+            "none",
+            (40800, 10080),
+            "0001011a0011d007000001000000ffffffffffffffff02000000",
+        ),
+        (
+            "own_ground",
+            "shift",
+            (40800, 10080),
+            "0001011a0011d007000001000000ffffffffffffffff01000000",
+        ),
+        (
+            "own_ground",
+            "alt",
+            (40800, 10080),
+            "0001011a0011d007000001000000ffffffffffffffff00000000",
+        ),
+        (
+            "own_ground",
+            "ctrl",
+            (40800, 10080),
+            "0001011a0011d007000001000000ffffffffffffffff02000000",
+        ),
+        (
+            "ground_own",
+            "none",
+            (40800, 16992),
+            "0001011a0007609f00006042000000000000000000000102ffff00",
+        ),
+        (
+            "ground_own",
+            "shift",
+            (40800, 16992),
+            "0001011a0007609f00006042000000000000000000000101ffff00",
+        ),
+        (
+            "ground_own",
+            "alt",
+            (40800, 16992),
+            "0001011a0007609f00006042000000000000000000000100ffff00",
+        ),
+        (
+            "ground_own",
+            "ctrl",
+            (40800, 16992),
+            "0001011a0007609f00006042000000000000000000000202ffff00",
+        ),
+        (
+            "ground_ground",
+            "none",
+            (40800, 10080),
+            "0001011a0007609f00006027000000000000000000000102ffff00",
+        ),
+        (
+            "ground_ground",
+            "shift",
+            (40800, 10080),
+            "0001011a0007609f00006027000000000000000000000101ffff00",
+        ),
+        (
+            "ground_ground",
+            "alt",
+            (40800, 10080),
+            "0001011a0007609f00006027000000000000000000000100ffff00",
+        ),
+        (
+            "ground_ground",
+            "ctrl",
+            (40800, 10080),
+            "0001011a0007609f00006027000000000000000000000202ffff00",
+        ),
+        (
+            "market_market",
+            "none",
+            (38784, 16512),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        (
+            "market_market",
+            "shift",
+            (38784, 16512),
+            "0001011a0011d007000001000000ffffffff0100000001000000",
+        ),
+        (
+            "market_market",
+            "alt",
+            (38784, 16512),
+            "0001011a0011d007000001000000ffffffff0100000000000000",
+        ),
+        (
+            "market_market",
+            "ctrl",
+            (38784, 16512),
+            "0001011a0011d007000001000000ffffffff0100000002000000",
+        ),
+        ("enemy_own", "none", (40800, 16992), ""),
+        ("enemy_own", "shift", (40800, 16992), ""),
+        ("enemy_own", "alt", (40800, 16992), ""),
+        ("enemy_own", "ctrl", (40800, 16992), ""),
+    ];
+
+    /// **`MINIMAP_TRADER_AGREED`**: of [`MINIMAP_TRADER`]'s 40 rows, those
+    /// ours mints byte for byte from [`Event::MapRightPress`] at the
+    /// release's point (ours carries no press). Ours has no trader arm and
+    /// mints the move on every row, which the original issues only where
+    /// the press finds no city: `ground_ground` and `ground_own`, 8 rows.
+    /// The first act's red (item 5407); the arm's build moves it.
+    const MINIMAP_TRADER_AGREED: (usize, usize) = (8, 40);
+
+    /// **The minimap's trader arm, counted** (item 5407, §77.10): ours
+    /// against the original's 40 rows, the count pinned as
+    /// [`MINIMAP_TRADER_AGREED`].
+    #[test]
+    fn a_minimap_press_with_a_caravan_against_the_original() {
+        let terrain = TerrainScene {
+            width: 64,
+            height: 64,
+            ..TerrainScene::default()
+        };
+        let c = crate::pinned_camera();
+        let caravan = unit(1, 26, sim::ids::ty::CARAVAN as i32, 9000, 0, 50);
+        let scene = Scene {
+            units: vec![caravan],
+            leaders: vec![leader_scene(0), leader_scene(1)],
+            ..Scene::default()
+        };
+        let v = view(&c, &scene, &terrain);
+        let mut agreed = Vec::new();
+        for (case, keys, (x, y), want) in MINIMAP_TRADER {
+            let mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: keys.contains("ctrl"),
+                alt: keys.contains("alt"),
+            };
+            let mut input = Input {
+                selection: vec![ObjId { who: 1, o: 26 }],
+                mods,
+                ..Input::new(1)
+            };
+            let got = input
+                .event(1, Event::MapRightPress { x, y }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            if got == want {
+                agreed.push(format!("{case} {keys}"));
+            }
+        }
+        assert_eq!(
+            (agreed.len(), MINIMAP_TRADER.len()),
+            MINIMAP_TRADER_AGREED,
+            "the rows ours mints as the original: {agreed:#?}"
+        );
+    }
+
     /// **`INPUT_TURNS`** (item 4302, `docs/CLIENT_INPUT.md` §36): of the
     /// recorded packages holding two issues or more, those the layer mints
     /// byte for byte from one turn's events through the HUD
@@ -18825,6 +19051,7 @@ pub(crate) mod tests {
                 &scene,
                 sim,
                 0,
+                rondata::help::DEFAULT_VERBOSITY,
             )
             .expect("a cell under the hover has a tooltip");
             tip.help

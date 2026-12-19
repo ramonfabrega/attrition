@@ -227,6 +227,9 @@ def append_tsv(path, cols, row):
     path = Path(path)
     with open(path, 'a') as f:
         fcntl.flock(f, fcntl.LOCK_EX)
+        # The position is the end as it stood at open: another writer may have
+        # put the header there since, so read the end again under the lock.
+        f.seek(0, 2)
         if f.tell() == 0:
             f.write('\t'.join(cols) + '\n')
         f.write('\t'.join(str(row.get(c, '')).replace('\t', ' ').replace('\n', ' ') for c in cols) + '\n')

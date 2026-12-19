@@ -8183,8 +8183,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 ### 77.5 Ours, not the original's
 
 - **Which of ours' windows is a capture.** Ours' chat line is taken for one. ~~No window of ours is taken for a
-  modal one~~: the line and the diplomacy screen are, since item 5399 (§77.8). The page stops the whole advance
-  as before.
+  modal one~~: the line, the diplomacy screen and the menu are, since items 5399 and 5408 (§77.8, §77.9).
+  ~~The page stops the whole advance as before.~~ The page is never over a game (§77.9).
 - **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
   The original's `keystate` holds every key and the check alone decides.
 - The pan's rate and the edges' own conditions are untouched (F11, F12).
@@ -8195,8 +8195,8 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
   swept fields, so one packet answers it.
 - **One reading**: that the check's early returns are no part of ours' question.
 - **Not established**: ~~which windows raise `Window::modal_count` while a game shows~~ (§77.8 reads the
-  chat box's and the diplomacy screen's; whether ours' page, standing for the original's options window, should
-  hold the keys off and not the edges is still open, parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+  chat box's and the diplomacy screen's, §77.9 every caller; ~~whether ours' page, standing for the original's
+  options window, should hold the keys off and not the edges is still open, parked 5384b~~: it stands for none, §77.9). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
   `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
   panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
@@ -8234,8 +8234,8 @@ encodes ours' (`rondata::commands::encode`) against each. **Red first: 12 of 18 
 ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f00008b40000002, ours
 0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
 
-**Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: the trader's
-arm on the minimap (5399a), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
+**Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: ~~the trader's
+arm on the minimap (5399a)~~ (run on the packet, §77.10; not built), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
 that cannot activate): one reading.
 
 ### 77.8 Which of ours' windows is modal (item 5399, F15)
@@ -8249,8 +8249,9 @@ vtable's slot `+0x3c0` (`Window::set_modal` in each one's table, `vtables.txt`):
 - **the diplomacy screen**: `IFaceDiploBase::update_visibility@00801d00` shows it and calls `set_modal(2)`, and
   hides it after `release_modal`;
 - the options window (`OptionsWin::exec@0082a6e0`, flag 2 while playing), the objectives (`ObjectivesDlg::exec
-  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows: ours' page stops
-  the whole advance, edges too (parked 5384b).
+  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows. ~~Ours' page stops
+  the whole advance, edges too (parked 5384b).~~ Ours' page is never over a game, and the menu, which this list
+  missed, is modal too: §77.9.
 
 **Built.** The present's gate counts ours' line and ours' diplomacy screen modal. The line was held off already as
 the capture; **the diplomacy screen was not: an arrow held under it panned**, and does not now. An edge still
@@ -8261,6 +8262,60 @@ the arrow pans again once it is shut.
 
 **Confidence.** The check's answer under a modal count is the packet's (§77.2). That these two windows raise the
 count is one reading, of their openers and of `set_modal`; no packet holds either open.
+
+### 77.9 Every caller of `Window::set_modal`, against ours' windows (item 5408, F15)
+
+**The lister.** All 156 vtables in `vtables.txt` with a slot `+0x3c0` name it `Window::set_modal`, and the
+three overloads (`@0041b680`, `@0043c6f0`, `@0043c750`) each forward to that slot, so its callers are the 51
+call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, less `ConquestRewardWin::init
+@00758e60`, whose `+0x3c0` is a field) and 15 direct calls in 13 functions (`Window::set_modal(`).
+
+| the original's window, opened over a game | its flag | ours | held by |
+|---|---|---|---|
+| the chat box, `ChatBox::exec@0093cf80` | 2 | the line | (1), (2) |
+| the diplomacy screen, `IFaceDiploBase::update_visibility@00801d00` | 2 | the diplomacy screen, F9 | (1), (2) |
+| **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
+| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | no window: a banner | F38, Missing |
+
+**Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
+credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
+(`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
+call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
+(`BasePop::exec`, `Popup::on_modal_end`), the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
+multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
+(`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
+editor and the script debugger (`IFaceEditorTypeEditor`, `TerrainWin`, `ScriptEditor`'s two, `ScriptLogWin`,
+`WatchEditBox`, `TriggerFuncBrowser`, `ParamRegisterWindow`, `SectionProfWin`), GameSpy (8) and the
+workshop's three. **Ours' page is never over a game**: it opens at launch and at `return_to_lobby`, which ends
+the play, so it stands for the frontend and for no window of this list (5399b's premise).
+
+**Built.** The present's gate counts the menu modal. **Red first**: (3) with ours as it stood, `a held arrow
+panned under the menu (F10)`, `loc_x` 3168 to 3684; (1) 2 of 32 states parted, the menu's with ctrl and alt up.
+
+- (1) `driven::scroll::every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge`: none and the three
+  windows, each opened by its own key, × ctrl, alt and shift as the window delivers them. A held arrow pans
+  across a present only with no window and ctrl and alt up; the left edge scrolls under all 32. This drives the
+  present's own edge path, where the sweep's 48 edge rows read `KeyScroll::edges` (`pass-1225-reader-c.md` F2).
+- (2) `driven::scroll::the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge` (§77.4, §77.8).
+- (3) `driven::scroll::the_game_menu_holds_the_keys_and_no_edge`: by F10 and by Escape, an arrow and keypad 6
+  held pan nothing, the edge scrolls, and shut, the arrow pans.
+
+**Confidence.** That the edge scrolls under a modal window: `Game::loop_render@005917e0` calls `check_scroll`
+whenever `render_phase` is over 0, outside its `modal_idle` branch; a reading. Which window shows over a game
+is a reading of each opener's name and caller, traced only for the four in the table. **Not established**:
+whether `render_phase` stays over 0 while the menu pauses a game. The end window's hold on the keys is F38's:
+ours paints a banner with no window and none of its four buttons (its `on_button_clicked`:
+achievements, close, the report, quit), and only its close releases the count.
+
+### 77.10 The minimap's trader arm, run on a packet (item 5407, F10; parked 5399a)
+
+First act only; F10 stays Divergent. For a leader that `is_caravan`, the arm asks `find_building(x, y, 0, −1,
+0xc00, 0, 2, 0x19e, 0)` at the press's and the release's points: any slot, `circle_radius[4]` cells, live and
+built, **a city** (`is(VILLAGE, 0)`). One found: `verify_trade` refuses, or `issue_trade(first, who, second or
+−1, the second's slot, queue)`; none: §77.7's move. `minimap_right.py --traders` ran it on run1164's packet, 40
+rows: a click on its own city, or its Market near it, is `trade(2000, 1, −1, 1, 2)`. **Ours: 8 of 40**
+(`MINIMAP_TRADER_AGREED`), the ground presses. The reading, the table and the build (5407a): the journal,
+`docs/journal/2026-12-19-item-5407.md`.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
@@ -8529,12 +8584,97 @@ a second client. Both mint one `build` on the same frame, and the two recordings
   cells (none on disk); whether a nation's page differs (the 36 packets are the lobbies on disk).
 - **Ours**: the page stays open after a placement, as it did; what the original shows then is not read.
 
-## 80. Reserved for the next item on the client track
+## 80. The help keys, option 126 (item 5400, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+P21 moves **275 of 360 → 279 of 360**. The four bound entries of option 126 `OPTION_TOGGLE_HELP` are answered. They
+are 114 `OPTION_TOGGLE_HELP` (ctrl Z) and 116 to 118 `OPTIONS_HELP_LOW`, `_MEDIUM` and `_HIGH` (ctrl alt 1 to 3). The
+unanswered count falls from 85 to 81. Their groups now lead with the console's two, then 24, 34, 36 and 44 at two
+each. The three other groups with an option (24, 34, 36) are not begun.
+
+### 80.1 The arm, read
+
+- **`Console::exec_keymap@007c2ce0`** sends the four to its switch's default (114 to 118 are past the byte table's
+  `0x6f`). On a key press it plays `S_FEEDBACK`, as for §76.6's six. It then calls `Options::exec@0072c4b0` with
+  `keymap_options[e][0]`, 126, and `LeaderData::get_key_type@006d6ac0(126, keymap_options[e][1])`. That function
+  returns a negative object as it is, so 114's object is −1. 116 to 118 carry 1, 2 and 3: no type the function
+  rewrites, so they pass through unchanged (the lister prints them in its last column).
+- **`Options::exec@007188c0`**. Its first switch has no case for 126. Its common block stores the option as the
+  panel's own and sets `selecting_spot` 0. It also clears the instructions message, calls `Cursors::set(−1)`, sets
+  `drop_type` −1 and sets the camera's `follow` 0. Its second switch takes `case 0x7e` (shared with `0x7f`, which
+  steps down). With a negative object, `prefs.verbosity` becomes `(v + 1) & 3` (the decompiler's sign fix-up does not
+  apply to a level that is never negative), and 0 is then read as 1. So ctrl Z walks low, medium, high, low. With an
+  object, the level is that object, 3 at most. The arm then writes `loc_str_array +0xead8` and the level's name
+  (`+0xd930`, `+0xdb4c`, `+0xdb60`, `+0xdb74`) through `MessageWin::add_message` in `RED`, and plays
+  `S_PREF_CHANGE`. Those strings are `translated_strings.xml`'s `Help Text Detail: ` and `OFF`, `LOW`, `MEDIUM`,
+  `HIGH`, the offset over `0x14` counted from 1, as `Sell:` at `+0xa014` is. The tail of the function issues only the
+  market, treaty and diplomacy orders, so the press mints none.
+- **What the level governs that ours draws.** `Scene::set_help_type@008be140` returns under verbosity 2 before it
+  writes a line, so a typed button shows no help at low. `Scene::load_help_key@008bd7f0`'s third read takes the high
+  suffix (`int_str_array +0x1b97c`, `rondata::help::SLOT_V`) at 3 and the other (`SLOT_NV`) under it. A new profile's
+  level is 2 (`rondata::help::DEFAULT_VERBOSITY`).
+- **The sounds.** `SoundGlobalCat`'s `S_FEEDBACK` is 0x25 and `S_PREF_CHANGE` is 0x60.
+  `dynamic_initializer_for_'sound_global_cat_names'@00410fc0` writes `FEEDBACK` and `PREF_CHANGE` there, which are
+  `Data/soundglobals.xml`'s keys.
+
+### 80.2 What is built
+
+- `wholekey::HELP`, the four `(entry, key, object)`, and `Action::Help { entry, object }`, which `wholekey::action`
+  gives in enum order with the other tables. `wholekey::next_verbosity` is the arm's arithmetic.
+- `App::verbosity`, a new profile's 2. It is a profile's, so `forget_the_last_game` leaves it. `main.rs`'s whole-key
+  arm handles `Action::Help` in four steps: `Input::exec_no_option` (the common block), `App::play_feedback`, the
+  level, then `App::play_pref_change` (`PREF_CHANGE`). It then returns, so no arm below reads ctrl Z or ctrl alt 1 as
+  a letter or a hot key.
+- `hud::Names::help_high`, the typed help at 3 (`hud::help_by_type` now takes the level). `Names::help_at` gives none
+  under 2, `help` at 2 and `help_high` at 3. `playfeel::tooltip_for_hover` takes the level, which the window passes
+  through `LiveOverlay::verbosity`.
+- `play::keys::answered` takes the four. `ORIGINAL_KEYS` is (279, 360). `UNANSWERED` is −1 2, 24 2, 34 2, 36 2 and
+  44 2, 81 in all. `OPTION_TOGGLE_HELP` is 126.
+
+### 80.3 The tests, and their red
+
+- `driven::keys::the_help_keys_set_the_help_s_level_here` runs on a started game. One of slot 0's units is selected,
+  page 0 is open, and a placement (424), a Move pick, a craft and a garrison are armed. Seven presses go through the
+  window's own key path: ctrl Z three times from medium (high, low, medium), ctrl alt 1, 3 and 2, then ctrl Z. Each
+  press must leave the four arms cleared, the page and the selection as they were, no event fed, no order issued
+  and nothing else moved. It must ask once each for `FEEDBACK` and `PREF_CHANGE`, and leave the level the original's.
+  **Red on ours first**, before the arm was built: all seven fed their key to `Input::event` (`changed [fed]`) and
+  left `armed (Some(424), Some(9), Some(0), true)` with `sounds (0, 0)` and the level unmoved; `left: [0, 1, 2, 3,
+  4, 5, 6]`, `right: []`.
+- `play::keys::tests::the_help_keys_by_exec_keymap_s_arm` checks `HELP` against the install's option-126 entries,
+  entry for entry with their keys and objects. Each entry must take `Arm::Default`, be the first mode-0 entry on its
+  key with no entry of another mode a game reaches there, map to `Action::Help` with its object, and be answered
+  once. The test also holds the PDB's `OPTION_TOGGLE_HELP` 126, `S_FEEDBACK` 0x25 and `S_PREF_CHANGE` 0x60.
+- `playfeel::tests::a_hover_s_help_is_read_at_the_help_s_level` hovers every `TypeIndex` of the three tables (578)
+  at each level. Low shows no help. Medium and high equal `help_by_type` at that level. Medium has help on 350
+  types, and high differs from it on 21.
+- The key-count tests (`the_original_s_keys_are_answered_k_of_m`, `the_unanswered_entries_by_the_option_each_reaches`,
+  `the_play_list_s_keys_cell_is_the_pin`) hold the new pins.
+- **Seen red by mutation**: the item's journal quotes each red (`docs/journal/2026-12-19-item-5400.md`).
+
+### 80.4 Ours, not the original's
+
+- **No message window.** Ours draws no `MessageWin` line, so `Help Text Detail: MEDIUM` is not shown. The press is
+  heard (`PREF_CHANGE`) and seen in the next tooltip.
+- **The level is not saved.** The original's lives in the player profile and is written with it. Ours starts each
+  run at a new profile's 2.
+- **Only the typed help reads the level.** Many other readers of `prefs.verbosity` change text ours does not draw or
+  draws its own way. They are `Options::describe` (a button's name and description), `MouseOver::describe` and
+  `Scene::prepare_mouseover_text` (the mouse-over lines, none under 1), `Scene::render_mouseover_text`,
+  `BuildTypeOut::draw_template` and `GoodTypeOut::say_income_bonus`. Ours' tooltip title and cost line do not change
+  with it.
+- `S_FEEDBACK` is played here as for §76.6's six (parked 5397a still names the rest). No camera follow, instructions
+  message or cursor is cleared beyond the pick's, as in §76.6.
+
+### 80.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes** (read on every run): the four entries, their keys, their objects, their arm,
+  and the option and sound enumerators.
+- **One reading**: the arm's arithmetic (`case 0x7e`), that the common block precedes it, and that
+  `set_help_type`'s early return leaves no help line at low. It was not checked whether the scene's help list holds a
+  previous button's lines there: the caller (`Options::describe`) was read only as far as its call. No packet was
+  taken. The level is a preference no dump prints, and the press mints no order.
+- **Not established**: what the 21 types whose high help differs look like in the original's window, and what reaches
+  `Options::exec`'s `0x7f` (a step down): no key entry was checked for it.
 
 ## 81. Reserved for the next item on the client track
 
