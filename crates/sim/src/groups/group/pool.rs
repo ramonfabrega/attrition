@@ -153,13 +153,12 @@ impl Sim {
     /// run31's twelve squads are **36** members and not 12
     /// (`docs/GROUPS.md` §12.2).
     ///
-    /// **The slot's bit, not hit points** (item 5398, `docs/RECGAME.md`
-    /// §195): `00714350` asks the object's vslot `+0x18` alone, so a member
-    /// open past its hits is added.
+    /// **No liveness before the append** (item 5401, `docs/RECGAME.md`
+    /// §195.2): `00714350:25`-`:79` asks the object's vslot `+0x18` alone,
+    /// which a unit answers 1, so a closed member is appended too and
+    /// `normalize` is what drops it. The slot's bit (vslot `+8`) is asked
+    /// after the append (`:80`), and gates the walk to the next figure.
     pub fn group_add_keeping(&self, g: &mut Group, u: usize, keep_captain: bool) {
-        if !self.units[u].open() {
-            return;
-        }
         if self.units[u].owner != g.who && !g.list.is_empty() {
             return;
         }
@@ -179,10 +178,12 @@ impl Sim {
         }
         g.who = self.units[u].owner;
         g.list.push(u);
-        // `+0x90 >= 0` and active: the next figure joins behind its captain,
-        // and with `keep_captain = 1` so that it is not swapped back for one.
-        if let Some(sub) = self.units[u].o_down
-            && self.units[sub].alive()
+        // `:80`-`:95`: the member's slot's bit, then `+0x90 >= 0` and its
+        // `+8 & 1`: the next figure joins behind its captain, and with
+        // `keep_captain = 1` so that it is not swapped back for one.
+        if self.units[u].open()
+            && let Some(sub) = self.units[u].o_down
+            && self.units[sub].open()
         {
             self.group_add_keeping(g, sub, true);
         }
@@ -1422,7 +1423,9 @@ impl Sim {
         self.seat_get_num(seat);
         self.seat_list(seat)
             .iter()
-            .filter(|&&u| self.units[u].alive() && self.is_captain(u))
+            // `007145c0:34`-`:57`: `+8 & 1`, then vslot `+0xe8` (item 5401,
+            // `docs/RECGAME.md` §195.2).
+            .filter(|&&u| self.units[u].open() && self.is_captain(u))
             .count()
     } // twin of Group::get_num_cap
 
@@ -1474,7 +1477,8 @@ impl Sim {
         // follower `Group::sort` re-adds on 6013, and the squad comes back
         // at the end of army 2/2's list (item 5046, `docs/RECGAME.md`
         // §24.2.3).
-        let active = self.units[o].alive();
+        // `:80`, vslot `+8`, the slot's bit (item 5401, §195.2).
+        let active = self.units[o].open();
         if !keep_captain && !self.units[o].captain {
             // The tail call: `add(unit +0x8e, who, 0, const)`.
             if let Some(up) = self.units[o].o_up {
@@ -1517,7 +1521,7 @@ impl Sim {
         st.stamp = frame;
         if active
             && let Some(d) = self.units[o].o_down
-            && self.units[d].alive()
+            && self.units[d].open()
         {
             self.seat_add(seat, d, true, konst);
         }

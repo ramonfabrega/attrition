@@ -16556,6 +16556,12 @@ attack is on the unit near it; ours re-took the building.
 siege loops' two** are held by the row's pin alone. **A reading alone**: the other 63 `groups/` sites of the mask,
 which move nothing here (parked 5393d stands for them).
 
+### 195.2 Sixteen more readers of the slot's bit, at their addresses (item 5401)
+
+*Item 5401, 2026-12-19. Row 29 (run2583 the score's take, run2591 its ranges), from 14,318.*
+
+Written at the landing.
+
 ## 196. Parity held out, thirty-fourth: the sweep of the setting values no declared game holds (item 5383, the first act)
 
 **The rule** (DECISIONS 198 §4): the thirty-fourth opens on every setting value no declared game holds, one lobby a
