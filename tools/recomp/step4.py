@@ -180,7 +180,10 @@ class Stubs:
         elif name == "OutputDebugStringA":
             self.ret(4, 0)
         elif name == "GetKeyState":  # stdcall (vk) -> 0: no modifier held (item 4343)
-            self.ret(4, 0)
+            # `STEP4_KEYS` (item 5399): the virtual keys, in hex and comma-separated,
+            # that answer held (`0xff80`, the high byte nonzero as the callers test it).
+            held = {int(k, 16) for k in os.environ.get("STEP4_KEYS", "").split(",") if k}
+            self.ret(4, 0xFF80 if self.arg(0) & 0xFF in held else 0)
         elif name in ("wcschr", "strchr"):  # cdecl: (s, c) -> the first c or NULL
             wide = name == "wcschr"
             s, c, w = self.arg(0), self.arg(1) & (0xFFFF if wide else 0xFF), 2 if wide else 1
