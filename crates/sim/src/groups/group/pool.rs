@@ -1298,7 +1298,7 @@ impl Sim {
         self.seat_prune_builds(seat);
         for i in (0..list.len()).rev() {
             let u = list[i];
-            if !self.units[u].alive() || self.units[u].group_ptr != pool {
+            if !self.units[u].open() || self.units[u].group_ptr != pool {
                 let (l, st) = self.seat_parts(seat);
                 Self::seat_remove_at(l, st, i);
             }
@@ -1395,7 +1395,7 @@ impl Sim {
             self.seat_prune_builds(seat);
             let list = self.seat_list(seat).clone();
             for i in (0..list.len()).rev() {
-                if !self.units[list[i]].alive() {
+                if !self.units[list[i]].open() {
                     let (l, st) = self.seat_parts(seat);
                     Self::seat_remove_at(l, st, i);
                 }
