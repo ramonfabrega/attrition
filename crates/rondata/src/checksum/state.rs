@@ -36,6 +36,10 @@ pub(crate) fn build_pieces_vec(
     let mut slots: [Vec<i32>; 10] = Default::default();
     let mut fallback: Option<std::collections::HashMap<(u8, i16), i32>> = None;
     let mut untyped_alive = false;
+    // `BuildLook::piece` by its own four inputs: a pure function of them,
+    // asked once a key a state where it was asked once a building (the
+    // buildings of one type, nation and age share it).
+    let mut pieces: std::collections::BTreeMap<(i32, i32, i32, i32), i32> = Default::default();
     for (i, b) in sim.buildings.iter().enumerate() {
         if !b.alive {
             continue;
@@ -44,12 +48,22 @@ pub(crate) fn build_pieces_vec(
             untyped_alive = true;
             continue;
         };
-        let compute = || {
+        let mut compute = || {
             let (tribe, age) = sim.building_look(i);
             let (style, backup) = tribes
                 .get(tribe)
                 .map_or((0, 0), |t| (t.build_continent, t.backup_build_continent));
-            look.piece(base + ty as i32, style, backup, age)
+            let key = (base + ty as i32, style, backup, age);
+            let piece = *pieces
+                .entry(key)
+                .or_insert_with(|| look.piece(key.0, key.1, key.2, key.3));
+            #[cfg(test)]
+            assert_eq!(
+                piece,
+                look.piece(key.0, key.1, key.2, key.3),
+                "build_pieces_vec: {key:?}"
+            );
+            piece
         };
         let piece = if (b.owner as usize) < slots.len() && b.index >= 0 && b.index < 8192 {
             let row = &mut slots[b.owner as usize];
