@@ -8177,8 +8177,7 @@ still pixel for pixel: every difference left was a plain box (item 4197)
 over the capital's five cells (§6.13; below; item 4844's journal).
 
 **The cells take the press (item 4845).** `frame::laid_cells` places each
-slot `bar_slots` lays (its build page while one is open, item 5392; the
-skull after them; `bar_cells`, the tests' twin, went in item 5409) at its screen rectangle (the frame's `bar_origin`
+slot `bar_slots` lays at its screen rectangle (the frame's `bar_origin`
 plus the left window's span for the cell), and the window hands them to
 the layer on `View::cells`. `hud::event` asks them before any box: a
 press inside one is `hud::Cell::event`, by the option
