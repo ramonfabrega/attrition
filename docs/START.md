@@ -715,15 +715,21 @@ run2128 agrees on all twelve lines.
   assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring
   States team game, and either style's restart arms (§37 there);
-  East Meets West in a team game and Colonial Powers' outsiders (both
-  refused); the default tileset
+  ~~East Meets West in a team game~~ (built, item 5378, §2.1: whole
+  on two takes) and Colonial Powers' outsiders (read, refused); the
+  default tileset
   draw's unavailable-name arm (a second
   draw, parked 3819b); ~~a team game's consecutive teammates~~ (built and
   diff-backed on one lobby, item 4336, §2 step 5); team style 7's
   alternation in `build_game`'s empire loop (not walked); the Large
-  Town list for the Lakota (bonus 0x13) or past one lobby; `build_units` on a Nomad or City-only start (`place_unit`'s
-  rings 8 and 24, its `Build::train` arm), or with `starting_resources`
-  8; the Spaniards' `reveal_map > 1` scout, the Greek scholars past 0 and
+  Town list for the Lakota (bonus 0x13) or past one lobby;
+  ~~`build_units` on a Nomad or City-only start~~ (built, item 5388,
+  §2.1: a Nomad start is whole on state 0 of two of the survey's takes,
+  s021 and s239, its `pop_cap` named by s011's ranges window; the units
+  of four more Nomad takes part under team styles that deal teams, with
+  no record to name a field; `Build::train` at the tries' end is a
+  reading, and its one clean take, s078, parts units alone on state 0);
+  `build_units` with `starting_resources` 8; the Spaniards' `reveal_map > 1` scout, the Greek scholars past 0 and
   the Americans' citizens past 3 farms (read only, item 4186); a
   `place_unit` cell refused by the object test alone (the crate threads
   no building, so a building's own cell stands in for its chain);
