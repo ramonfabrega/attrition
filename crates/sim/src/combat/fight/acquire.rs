@@ -1279,29 +1279,6 @@ impl Sim {
                         "find_nearby_target: the cell's list against the chain's copy"
                     );
                     for &o in &here {
-                        let probe = std::env::var("RON_PROBE_5412").is_ok()
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 42);
-                        if probe {
-                            let (ow, oi) = match o {
-                                Obj::Unit(i) => (self.units[i].owner, self.units[i].index),
-                                Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index),
-                            };
-                            let reaches = match attacker {
-                                Obj::Unit(i) => self.check_target_reaches(i, o, duty),
-                                _ => true,
-                            };
-                            eprintln!(
-                                "PROBE5412 f{} r{} cand {}/{} valid {} admits {} reaches {} poor {} dist {} near {:?} duty {} flags {:#x}",
-                                self.frame, r, ow, oi,
-                                self.valid_target_const(attacker, o),
-                                self.search_admits(o, flags),
-                                reaches,
-                                self.poor_target(attacker, o),
-                                self.attack_dist(attacker, o),
-                                near.map(|(d, _)| d),
-                                duty, flags
-                            );
-                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }

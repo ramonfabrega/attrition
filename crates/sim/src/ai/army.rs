@@ -1130,17 +1130,6 @@ impl Sim {
         if self.is_merchant(u) || self.tables.unit_types[t].cols.flag2(uflags2::FLAG2_CARAVAN) {
             return None;
         }
-        if std::env::var("RON_PROBE_5412").is_ok() && self.units[u].owner == 4 && self.units[u].index == 42 {
-            eprintln!(
-                "PROBE5412 join f{} home {} health {} max {} masks {:#x} healing {}",
-                self.frame,
-                home,
-                self.units[u].health,
-                self.units[u].max_health,
-                self.tables.unit_types[t].combat.obj_masks,
-                self.units[u].healing
-            );
-        }
         self.add_to_army(u)
     }
 
