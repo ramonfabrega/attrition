@@ -53021,3 +53021,1177 @@ Row 29 parts on 14,237 (the pass of 2026-12-18, second, run2583, sums alone), so
 - In place, `~/ron-golden/run2591/map-7/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `226aefd93a4d6b88f5bb48a0edba7e7976543c6aebfa5a62cc93d064b92942b3`; `rontrace.ranges`, 944,329,980 bytes in 1 piece(s); `rontrace.log`, 258,254,080 bytes.
 
 **What it holds**: the ranges `print_ranges` reads on 14,233 to 14,487. Row 29 (Great Sahara at the Huge size, difficulty 3, a start in age 7) parts on 14,237 on seven ranges of one groups record, 259 (`~/Library/Caches/attrition/pass-1223/print-row029.txt`): `num` 87 in ours and 88 in the original, whose list holds one member more, 0x2a. Item 5382's.
+
+## run2603 — the value sweep's value 000, MAP_STYLE 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v000-start254.rcx`, 59,270 bytes, SHA-256 `23758a9021ffb90231601e56ca6170aff1b3ec38dd6fcd2c2608536e58a2eff4`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:34:05 −05:00, exited 13:34:23 (19 s launch to exit, 13.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 0. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2603/map-0/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `5ef5476bda15a2db2c300e1a5bfffbbd016eb4d4d8c4741d844234e282d7ef83`; `rontrace.log`, 19,774,560 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v000-start254.rcx`. As found: whole.
+
+## run2604 — the value sweep's value 001, MAP_STYLE 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v001-start254.rcx`, 59,271 bytes, SHA-256 `cca60e7b62b7301ead4d5e650840778367566ea9c62f693153e3ceed8a0fbca1`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:34:24 −05:00, exited 13:34:39 (15 s launch to exit, 16.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 1. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2604/map-1/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `7dd1d44075d658e2cb2c64b22fb25a5d437737f3c68da01889cb3375ec7fbe58`; `rontrace.log`, 24,797,984 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v001-start254.rcx`. As found: whole.
+
+## run2605 — the value sweep's value 002, MAP_STYLE 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v002-start254.rcx`, 59,272 bytes, SHA-256 `882fcc457f4e6451bcf48fae4f12e31348dd0c0561ddd35ceccccf889c3f2586`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:34:50 −05:00, exited 13:35:11 (21 s launch to exit, 12.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.021240666043013, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0118), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 2. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2605/map-2/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `a40ec523eaf5f80761ece6c896f441bfbc63e0f852965fb303f2c1c73f7acabe`; `rontrace.log`, 20,111,840 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v002-start254.rcx`. As found: whole.
+
+## run2606 — the value sweep's value 003, MAP_STYLE 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v003-start254.rcx`, 59,272 bytes, SHA-256 `51e9a1b854a91bc0457a0b8efd82155d1ff739e7174cf714f02b6d9589f06d12`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:40:05 −05:00, exited 13:40:28 (23 s launch to exit, 11.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3687001671642, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 3. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2606/map-3/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `74b5ebe9e6cb213ea023f24cce0381c6a702fc38c5ce7696f443f3854928d073`; `rontrace.log`, 19,782,176 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v003-start254.rcx`. As found: whole.
+
+## run2607 — the value sweep's value 004, MAP_STYLE 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v004-start254.rcx`, 59,271 bytes, SHA-256 `2e77e5c741fb34d262705ef4013a7ac54a04a91ac812d5882174a570627d74f6`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:35:30 −05:00, exited 13:35:51 (21 s launch to exit, 12.3 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 4.948429834097624, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 40, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 4. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2607/map-4/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `0af6993d454dc4d9f1470dc7da57119c45c8d5654cad00bac41da13f4646a175`; `rontrace.log`, 24,799,328 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v004-start254.rcx`. As found: whole.
+
+## run2608 — the value sweep's value 005, MAP_STYLE 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v005-start254.rcx`, 59,272 bytes, SHA-256 `077cdbc8ba8e2e9b4137738f8618f997fd121f0c60caf125692edd7b3c71633f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:40:47 −05:00, exited 13:41:07 (20 s launch to exit, 12.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 5. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2608/map-5/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `104ca224d623c0c2bd310e217248a9bd1be4748a269c58055ac2d01c0bf16fe1`; `rontrace.log`, 20,104,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v005-start254.rcx`. As found: whole.
+
+## run2609 — the value sweep's value 006, MAP_STYLE 19, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v006-start254.rcx`, 59,272 bytes, SHA-256 `b30dec7a27c414507c6fbc8b781f40768979ab494b362ff32da49ef3de14f0a9`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:36:06 −05:00, exited 13:36:25 (19 s launch to exit, 13.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 19. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2609/map-19/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `85f5432f8b4282731c8e7b22f1930acfeb8d2eed84e3e33005d2e9a34074ce67`; `rontrace.log`, 18,943,296 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `MAP_STYLE 19` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v006-start254.rcx`. As found: whole.
+
+## run2610 — the value sweep's value 007, STARTING_TECHNOLOGY 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v007-start254.rcx`, 58,854 bytes, SHA-256 `904afb42877dd331cdca249f3af5e282795fc1bed5c7a7eab649725943efffe7`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:41:33 −05:00, exited 13:41:57 (25 s launch to exit, 10.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.0151353750843555, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0118), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2610/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `2b786b71d9ee6454ba9df44876159a9a5249c2dc385de111256ca0a1a13733af`; `rontrace.log`, 19,564,224 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TECHNOLOGY 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v007-start254.rcx`. As found: whole.
+
+## run2612 — the value sweep's value 009, GAME_SPEED 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v009-start254.rcx`, 59,271 bytes, SHA-256 `3ae0d73c1042b2ef0eadbe39edfeaf5e4fa18df0986a5b8afab760a6df6c879f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:42:09 −05:00, exited 13:42:28 (19 s launch to exit, 13.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2612/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `130bd97f36d961ff527d2d81f7aa1c0869014337ca977b522554fe0fbb1c496c`; `rontrace.log`, 19,561,664 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_SPEED 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v009-start254.rcx`. As found: whole.
+
+## run2613 — the value sweep's value 010, GAME_SPEED 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v010-start254.rcx`, 59,271 bytes, SHA-256 `33edc3bd9e7a6c0fa00c1a646e46d9d43acdf8f6fc402fd8a9f95304511b24a7`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:36:46 −05:00, exited 13:37:09 (22 s launch to exit, 11.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2613/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `a71c2102edc4d2db349ef13a452d118dcc64071d191e8063bad12a8d7831ec7f`; `rontrace.log`, 19,565,248 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_SPEED 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v010-start254.rcx`. As found: whole.
+
+## run2614 — the value sweep's value 011, GAME_SPEED 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v011-start254.rcx`, 59,272 bytes, SHA-256 `053932f75dceb28197291a715eb26835c87af5f8babc79831a72931929f1578a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:42:52 −05:00, exited 13:43:07 (15 s launch to exit, 17.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 3.209083874942735, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0130), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2614/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `f4c26f54478a02b76bbca65d22301a1a50c60538ca0ae02507a96585c9455d5d`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_SPEED 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v011-start254.rcx`. As found: whole.
+
+## run2615 — the value sweep's value 012, GAME_SPEED 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v012-start254.rcx`, 59,271 bytes, SHA-256 `3a5d252edfcb2ff7d74671de7501f376133db63eeb97cfa41a8caa7198c41007`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:37:33 −05:00, exited 13:37:53 (20 s launch to exit, 12.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.011601750040427, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2615/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `f14fa4378bbac0fc8a967931cd54f6c112ced86edadbdd177b6b3afbbb9b54dc`; `rontrace.log`, 19,562,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_SPEED 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v012-start254.rcx`. As found: whole.
+
+## run2616 — the value sweep's value 013, GAME_RULES 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v013-start254.rcx`, 59,272 bytes, SHA-256 `6b62943f3402e73c661f5d27223967c45a828a68ba6fbe0dcb476acecd0a2981`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:48:49 −05:00, exited 13:51:07 (138 s launch to exit, 1.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.345135249896, "log": "wine-stalled.log", "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 15.22649325011298, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2616/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `3ef7f999555b1ab68e0f4c481a4923cf3bd82573d2ef0606d8e21189d9f876ff`; `rontrace.log`, 19,565,248 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v013-start254.rcx`. As found: whole.
+
+## run2617 — the value sweep's value 014, GAME_RULES 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v014-start254.rcx`, 59,272 bytes, SHA-256 `27d01a9762457db018d6b5e3324410914b0d1b1b705a658b337640680e5220a4`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:38:08 −05:00, exited 13:38:24 (15 s launch to exit, 16.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2617/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `b59db469440ca69358431c533e3ab9cecd3d5e3da0644da0435ed0057dd78c2a`; `rontrace.log`, 19,559,424 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v014-start254.rcx`. As found: whole.
+
+## run2618 — the value sweep's value 015, GAME_RULES 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v015-start254.rcx`, 59,272 bytes, SHA-256 `83bcc2b2b8d5b4bb0519f43c788624961d3da9085dd288edf56af642807a6ae3`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:51:35 −05:00, exited 13:52:16 (42 s launch to exit, 6.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2618/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `7deb27e18f5d59c64355100fa010458d0bebd6b1f9bc7947ab5aaead80bd63cf`; `rontrace.log`, 19,595,712 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v015-start254.rcx`. As found: whole.
+
+## run2619 — the value sweep's value 016, GAME_RULES 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v016-start254.rcx`, 59,272 bytes, SHA-256 `074cc4eac8c5b3c0628e9173b186c6a20bf6cc46ccc9c14e13a2e1cefe1cf78d`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:38:49 −05:00, exited 13:39:03 (15 s launch to exit, 17.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2619/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `e913553d7af532ad3018ff62f06f261a10c84bae0ecb68b2b43870184961b67a`; `rontrace.log`, 19,560,768 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v016-start254.rcx`. As found: whole.
+
+## run2620 — the value sweep's value 017, GAME_RULES 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v017-start254.rcx`, 59,272 bytes, SHA-256 `ea5c64cb3324aba01293725adb476e26a557fa30794c7b739845b7ea2d44e60b`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:57:44 −05:00, exited 13:57:59 (15 s launch to exit, 17.5 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 7.854010875103995, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 300.50834662490524, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2620/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `e1b30dbc75fa8327702c0c9d2da2a8aa076ff931c44f97062385fa502d7049dd`; `rontrace.log`, 19,559,424 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v017-start254.rcx`. As found: whole.
+
+## run2621 — the value sweep's value 018, GAME_RULES 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v018-start254.rcx`, 59,272 bytes, SHA-256 `3317139b90a8d48666218242a6917384813f0b060a18f09600d67d5d8b9f8909`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:39:29 −05:00, exited 13:39:44 (15 s launch to exit, 17.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2621/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `d3efd740202963ce72a15117f39581a7a02523863bf48b8c16d8cd24e371adc3`; `rontrace.log`, 19,559,872 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v018-start254.rcx`. As found: whole.
+
+## run2622 — the value sweep's value 019, GAME_RULES 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v019-start254.rcx`, 59,271 bytes, SHA-256 `1d6e4ec4f45febe3c9791127df103c6d891198cef0ffd68282f6c44e5da9836d`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:58:17 −05:00, exited 13:58:31 (14 s launch to exit, 18.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2622/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `1e91d688b56b49badf2451e97254cdc4d5fb48cc0c9befdb2233fb37c885eeed`; `rontrace.log`, 19,564,160 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v019-start254.rcx`. As found: units 0, builds 0, groups 1, guys 1, leaders 0, cities 2, goods 188, world 0.
+
+## run2623 — the value sweep's value 020, GAME_RULES 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v020-start254.rcx`, 59,272 bytes, SHA-256 `b7f5138b4ff71178ed58bd777c61e08a7ef965bb519c9ac58ff62d322eb1e9bf`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:40:10 −05:00, exited 13:40:33 (23 s launch to exit, 11.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2623/map-14/`: `gamelog_p.txt`, 5,072 bytes, SHA-256 `1317eb37e26bbcca7670ed2ec03dedfa454d4598bf55439418bc8cddee2e0303`; `rontrace.log`, 19,570,176 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v020-start254.rcx`. As found: whole.
+
+## run2624 — the value sweep's value 021, GAME_RULES 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v021-start254.rcx`, 59,272 bytes, SHA-256 `4a44b05648626c26f81581ad88370e2be2c85b57a50ca66e16aa3069d205daa1`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:58:57 −05:00, exited 13:59:12 (14 s launch to exit, 18.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2624/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `2de27f5b984010866690acab1405c7eadea0330189f46ed6d3cd6d38d86e9286`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `GAME_RULES 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v021-start254.rcx`. As found: whole.
+
+## run2625 — the value sweep's value 022, STARTING_TOWN 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v022-start254.rcx`, 59,271 bytes, SHA-256 `a4acc0e44a9956c25ef174bae0c23311db0dac4798e771359c090ef453bbf5b9`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:40:51 −05:00, exited 13:41:10 (19 s launch to exit, 13.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2625/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `3525f6d9166c493594aac5f2d7dd51100bb2b6afc4d9cb2c1e872ab7cd81c2da`; `rontrace.log`, 19,031,776 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TOWN 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v022-start254.rcx`. As found: units 102, groups 52.
+
+## run2626 — the value sweep's value 023, STARTING_TOWN 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v023-start254.rcx`, 59,271 bytes, SHA-256 `5073d3ccda4d50fcf8b37f0181dcb00206d4d0eb7c9be44e2b79341a6cd041b3`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 13:59:38 −05:00, exited 13:59:52 (14 s launch to exit, 18.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2626/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `ef3148309d3b5bfd39de6b99564d09ffa54ed8b0d7edb045f80ec9a6a3f838d9`; `rontrace.log`, 19,324,960 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TOWN 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v023-start254.rcx`. As found: whole.
+
+## run2627 — the value sweep's value 024, STARTING_TOWN 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v024-start254.rcx`, 59,272 bytes, SHA-256 `21c2161e88ec404a067de9431d3de98d74267687400726775f0841c91e2d80af`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:46:47 −05:00, exited 13:47:23 (37 s launch to exit, 7.0 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 4.798096708022058, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 300.2943395827897, "log": "wine-stalled.log", "wineserver_k": 0}, {"reason": "exit_before_frame_zero", "after_seconds": 9.727472458034754, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2627/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `7e9d8ef534db0ec7609a64509e89ac448652292548b0421eb1edaead9a47bc62`; `rontrace.log`, 20,501,536 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TOWN 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v024-start254.rcx`. As found: whole.
+
+## run2628 — the value sweep's value 025, STARTING_RESOURCES 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v025-start254.rcx`, 59,271 bytes, SHA-256 `4785b1f523d01198288d0a4506721d5257b4bd74515074a024669fa88abd85a2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:00:18 −05:00, exited 14:00:31 (13 s launch to exit, 19.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2628/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `3e4dfc27f48a48c018216b4d91af7be24bd41397d2b151822e5fd80c8abee099`; `rontrace.log`, 19,511,392 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v025-start254.rcx`. As found: whole.
+
+## run2629 — the value sweep's value 026, STARTING_RESOURCES 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v026-start254.rcx`, 59,272 bytes, SHA-256 `2b5b1a4cfc9ccbda64c333a74042b88521e8b22133017513b23e9f450b3ded8a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:52:43 −05:00, exited 13:53:50 (67 s launch to exit, 3.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.33322629216127, "log": "wine-stalled.log", "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 8.086433333111927, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0118), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2629/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `f78bfeff2fecbd93b73c759faf7e58d7bab26eea91ad589da3f9488227ee60c5`; `rontrace.log`, 19,589,536 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v026-start254.rcx`. As found: whole.
+
+## run2630 — the value sweep's value 027, STARTING_RESOURCES 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v027-start254.rcx`, 59,272 bytes, SHA-256 `880613bfdbfd5ac21a36cb9b1dca054322ad8d2356bde9417d0aeafb30da0eef`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:00:58 −05:00, exited 14:01:11 (13 s launch to exit, 20.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2630/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4862dfafadd687985537ba0a53bc40eedfaa9c5922575bba9155373174d57a39`; `rontrace.log`, 19,559,072 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v027-start254.rcx`. As found: whole.
+
+## run2631 — the value sweep's value 028, STARTING_RESOURCES 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v028-start254.rcx`, 59,272 bytes, SHA-256 `6b518462b14ecdc08d737a5ce2a2454687d1a9dbe3c4b63d3bc46b969930f4fd`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:54:23 −05:00, exited 13:54:36 (14 s launch to exit, 18.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.013255333062261, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2631/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `d3bb64f45b0164413bfcd1e53c09e6583a5045dc3e3f2916c9a13fe930e1510a`; `rontrace.log`, 19,559,072 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v028-start254.rcx`. As found: whole.
+
+## run2632 — the value sweep's value 029, STARTING_RESOURCES 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v029-start254.rcx`, 59,272 bytes, SHA-256 `905fa00b7af0b8437de3c3f5ab3499b3f49ff65abf993446cb1840a8496091dc`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:06:47 −05:00, exited 14:07:03 (16 s launch to exit, 15.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.36626020795666, "log": "wine-stalled.log", "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 3.131410874892026, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": 5, "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 3.8033612079452723, "log": "wine-fault-2.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": 5, "wineserver_k": 0}], page faults 2. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2632/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `0c170e29e2f3642f62cff3fa24998412c5bf2e24c35bcff24dabc646d10f4528`; `rontrace.log`, 19,666,176 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v029-start254.rcx`. As found: whole.
+
+## run2633 — the value sweep's value 030, STARTING_RESOURCES 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v030-start254.rcx`, 59,272 bytes, SHA-256 `195371af2ac79d5c0282f3c7a6a7589eeb7188e82c5454be38ab3a0a5f8a9d6f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 13:59:59 −05:00, exited 14:00:12 (13 s launch to exit, 19.6 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.32880545803346, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2633/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `447a4b61164551ef9dd34923170975ff87e32724ddc119bd226b9833a2d1f9ae`; `rontrace.log`, 19,664,384 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v030-start254.rcx`. As found: whole.
+
+## run2634 — the value sweep's value 031, STARTING_RESOURCES 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v031-start254.rcx`, 59,271 bytes, SHA-256 `e3187e69618e6b0fe47ac685c157cf8d4fe508bfae67ae558ac8c40d7e200574`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:12:23 −05:00, exited 14:12:35 (12 s launch to exit, 20.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3485472497996, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2634/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `787e455d0078d87d0702c2b589f5b711f97394e4a33b3b4dd06fc4b87f35967c`; `rontrace.log`, 19,521,920 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v031-start254.rcx`. As found: whole.
+
+## run2635 — the value sweep's value 032, STARTING_RESOURCES 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v032-start254.rcx`, 59,272 bytes, SHA-256 `08a8d4ce5034dabf271ca07f5c4850cb8e7a88f23161effadaf9205fdb289ca6`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:00:39 −05:00, exited 14:00:52 (13 s launch to exit, 20.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2635/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `16e90f48a70a6ece1b5aa963ded7f0dbc77cb64d0c190dfae6c13581aec8b0a9`; `rontrace.log`, 19,602,144 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v032-start254.rcx`. As found: whole.
+
+## run2636 — the value sweep's value 033, STARTING_RESOURCES 10, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v033-start254.rcx`, 59,272 bytes, SHA-256 `200be19cea5da710b90916b9c661374ac90071dc1daa82cea5ee936d79694092`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:12:44 −05:00, exited 14:12:56 (13 s launch to exit, 20.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2636/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `2a89e5f2edf7520256a1689893d5c920e25366f552452b81e02f3dcef9d22f9e`; `rontrace.log`, 19,665,248 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 10` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v033-start254.rcx`. As found: whole.
+
+## run2637 — the value sweep's value 034, STARTING_RESOURCES 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v034-start254.rcx`, 59,272 bytes, SHA-256 `8ceb8942e7c7128818cf41bfe702e606c1296a8495d04515e78a3d882c13e098`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:01:20 −05:00, exited 14:01:33 (13 s launch to exit, 20.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2637/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `803417d8468e265a2822ee5d8692b6070c5e1b3f00dd095e6d7f051b44dbddfc`; `rontrace.log`, 19,664,128 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v034-start254.rcx`. As found: whole.
+
+## run2638 — the value sweep's value 035, STARTING_RESOURCES 12, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v035-start254.rcx`, 59,272 bytes, SHA-256 `c2a2bb1ca57ed30841620982087c51e0b5964c40a600d9fdbd67638f47c06b11`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:13:24 −05:00, exited 14:13:37 (12 s launch to exit, 20.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2638/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `0a7eb391e893eb46fb4a010998c96d67ee82b11aa1918ed7e030f0e7d47cb637`; `rontrace.log`, 19,664,608 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES 12` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v035-start254.rcx`. As found: whole.
+
+## run2639 — the value sweep's value 036, STARTING_RESOURCES2 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v036-start254.rcx`, 59,271 bytes, SHA-256 `46d6cb75d92d8fff11759c086a47fbeabc296f42bef4561c15845000a190bae2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:02:02 −05:00, exited 14:05:37 (215 s launch to exit, 1.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2639/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `99506deb847b87108854f09226a20e2a123182a0295f185ddfb389fd8ac3e74c`; `rontrace.log`, 19,612,288 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES2 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v036-start254.rcx`. As found: whole.
+
+## run2640 — the value sweep's value 037, STARTING_RESOURCES2 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v037-start254.rcx`, 59,272 bytes, SHA-256 `5fde3e74e353715a908f50db876adcb11645c2c3691a57665f5fed2574c08f87`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:13:45 −05:00, exited 14:13:56 (12 s launch to exit, 22.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2640/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `83e3697e6218ee60de0f2482b1a23aac57a9198e5513226d640afbccb849f4f8`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES2 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v037-start254.rcx`. As found: whole.
+
+## run2641 — the value sweep's value 038, STARTING_RESOURCES2 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v038-start254.rcx`, 59,272 bytes, SHA-256 `67718d816af0b8703f322f0989af9f63bb3437120d6ad57f0ce29122d143fbf9`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:06:06 −05:00, exited 14:06:29 (24 s launch to exit, 10.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2641/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `03ffd332cca2b260b8143711bc0b9a683f559d20ff04d07ea811b8130868db19`; `rontrace.log`, 19,559,872 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES2 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v038-start254.rcx`. As found: whole.
+
+## run2642 — the value sweep's value 039, STARTING_RESOURCES2 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v039-start254.rcx`, 59,291 bytes, SHA-256 `f210e9e1bfa3c0357e8bdc3d938b3c991666a9b1d7fdab15c3112b26667d3643`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:14:05 −05:00, exited 14:14:18 (13 s launch to exit, 19.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2642/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `203fef0a8d5399c30ea1d31a8fe5870a7dca68ab01fc96d9a595893bc73728d5`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_RESOURCES2 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v039-start254.rcx`. As found: whole.
+
+## run2643 — the value sweep's value 040, TECH_COST 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v040-start254.rcx`, 59,270 bytes, SHA-256 `c453f68761509e97ee59c3001c961ef1d12d12392f579b7f8a6c6cc97854a063`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:06:44 −05:00, exited 14:07:05 (20 s launch to exit, 12.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2643/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `e75e16f5ee423a4a8b44e9a60fa75cf270149846761453464edc543030181e17`; `rontrace.log`, 19,559,680 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v040-start254.rcx`. As found: units 137, builds 135, groups 156, guys 157, leaders 136, world 142.
+
+## run2644 — the value sweep's value 041, TECH_COST 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v041-start254.rcx`, 59,270 bytes, SHA-256 `d5f2cfde4b3b5a23cf00ad3f94398bd524d46482f60fce2408323e367dd1d4be`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:14:45 −05:00, exited 14:14:58 (13 s launch to exit, 19.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2644/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `545bba4984d75bb95b76df142f044f13fb5f6258ecc40719519730e5ce40cdfc`; `rontrace.log`, 19,559,072 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v041-start254.rcx`. As found: whole.
+
+## run2645 — the value sweep's value 042, TECH_COST 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v042-start254.rcx`, 59,271 bytes, SHA-256 `fc63faab189b8ff1620ef6e38aa7ac8c1ac2365749a9939db81225ac672cbac5`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:07:25 −05:00, exited 14:07:51 (26 s launch to exit, 9.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2645/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `ec8cd1c8842a14037238eb9d2654fd0969c8f194ce0e0e15ecfa571b99fe1ff9`; `rontrace.log`, 19,574,048 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v042-start254.rcx`. As found: units 137, builds 135, groups 156, guys 157, leaders 136, world 142.
+
+## run2646 — the value sweep's value 043, TECH_COST 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v043-start254.rcx`, 59,271 bytes, SHA-256 `f76258115bd4288659e83f5f356df1a60198aab8ddc74a84cab130d33ad4f93a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:15:26 −05:00, exited 14:15:39 (13 s launch to exit, 20.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2646/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `a82f63bf2e8e15c1e9bde92a5be95ce49db0acc562acc5bcd3ba441f2c706d74`; `rontrace.log`, 19,558,496 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v043-start254.rcx`. As found: units 203, builds 202, guys 225, leaders 202, world 203.
+
+## run2647 — the value sweep's value 044, TECH_COST 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v044-start254.rcx`, 59,271 bytes, SHA-256 `7157b5f6f1bac87f181c2dc086e66f1a40538fe6b627a79a98f2da44065aab75`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:08:07 −05:00, exited 14:08:27 (19 s launch to exit, 13.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2647/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `1e25efc9e647e2695febe2a6cb502839931721ad8c497971b594a1a3ef1bfd16`; `rontrace.log`, 19,527,968 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v044-start254.rcx`. As found: whole.
+
+## run2648 — the value sweep's value 045, TECH_COST 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v045-start254.rcx`, 59,272 bytes, SHA-256 `a19306be6032504a5e4c87ef05844bccda575972d51b99bacd6f4f74dbf57c82`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:16:06 −05:00, exited 14:16:19 (13 s launch to exit, 20.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2648/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `8eef94b90c1b250a22e47319aa00b4f1a82c986128209d2b3201385811a46029`; `rontrace.log`, 19,524,256 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v045-start254.rcx`. As found: units 203, builds 202, groups 225, guys 210, leaders 202, items 218, world 203.
+
+## run2649 — the value sweep's value 046, TECH_COST 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v046-start254.rcx`, 59,272 bytes, SHA-256 `e3c2dee832a1ce998804d0565a8b00742e7e3e3d859e58b8dbb990c0f26290c2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:08:47 −05:00, exited 14:09:03 (16 s launch to exit, 15.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2649/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `9fcebf746634ef3dd18536db14b9ac2694e866e5a3533b94adea8add2d360fb5`; `rontrace.log`, 19,511,200 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v046-start254.rcx`. As found: whole.
+
+## run2650 — the value sweep's value 047, TECH_COST 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v047-start254.rcx`, 59,272 bytes, SHA-256 `69a6cfdb28e19334ff05003d52a99cd0e4f79a33651c707d3b26d7b03a28235f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:16:47 −05:00, exited 14:16:59 (12 s launch to exit, 20.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2650/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `76129939112774936dcabb4d9919039a2933a1b032387c0b84781834c78cf0a8`; `rontrace.log`, 19,510,624 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TECH_COST 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v047-start254.rcx`. As found: units 203, builds 202, guys 253, leaders 202, world 203.
+
+## run2651 — the value sweep's value 048, REVEAL_MAP 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v048-start254.rcx`, 59,270 bytes, SHA-256 `b883169ab19935b44be763f6f20386ee0e9b6383dce09287e81ba9f484b331ea`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:09:28 −05:00, exited 14:09:48 (20 s launch to exit, 12.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2651/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4458daf7b9f0b3727387869d521471578acafe5cbcfe67dfb8a8c5f435b10637`; `rontrace.log`, 19,562,688 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `REVEAL_MAP 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v048-start254.rcx`. As found: whole.
+
+## run2652 — the value sweep's value 049, REVEAL_MAP 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v049-start254.rcx`, 59,271 bytes, SHA-256 `6cf12f73c4bb0cf84b2b867225ba5a4f8672c522b2eb4bf7c05f65222c506f5c`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:17:07 −05:00, exited 14:17:19 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2652/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `bba26d06b27e52c0801c7d9bc5bafe48483121fa2e020482e600eb5de5583fbd`; `rontrace.log`, 19,558,496 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `REVEAL_MAP 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v049-start254.rcx`. As found: whole.
+
+## run2653 — the value sweep's value 050, POP_LIMIT 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v050-start254.rcx`, 59,270 bytes, SHA-256 `fe8b6680a7e502793b079eb979b382563d12d9d18a0234e93fe866f8d51b775d`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:10:09 −05:00, exited 14:10:29 (20 s launch to exit, 12.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2653/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `76e09008cdc8db036c11cfd13be08574b78d5c85576a96d41104dd4b632df83d`; `rontrace.log`, 19,563,008 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POP_LIMIT 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v050-start254.rcx`. As found: whole.
+
+## run2654 — the value sweep's value 051, POP_LIMIT 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v051-start254.rcx`, 59,269 bytes, SHA-256 `6ff826409e503b246d0a53ea1a942ac3818a8a974c896dbf9641760a4caa5d6d`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:17:27 −05:00, exited 14:17:40 (13 s launch to exit, 20.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2654/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `a5dc759f06f9702e9495687c0e99349c690d32eb460e9f38e5fb27315abea1ae`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POP_LIMIT 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v051-start254.rcx`. As found: whole.
+
+## run2655 — the value sweep's value 052, POP_LIMIT 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v052-start254.rcx`, 59,270 bytes, SHA-256 `c9e0b42cca16dd0a135d4d3c87ea1b03394bfb3b05c6a673a6bbc997a9cde82e`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:10:49 −05:00, exited 14:11:02 (13 s launch to exit, 19.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2655/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `c4218aa8aac8d82d8c440dbc79d03718aca1f64bb34b82ac234f507c78483dcd`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POP_LIMIT 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v052-start254.rcx`. As found: whole.
+
+## run2656 — the value sweep's value 053, POP_LIMIT 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v053-start254.rcx`, 59,270 bytes, SHA-256 `d24bc130a6559805743f707453f096fa885cb1bef11316953efb833221cabe39`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:17:48 −05:00, exited 14:18:00 (12 s launch to exit, 20.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2656/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `c8526d78501f60d7ffde23b017fba6ebc08d1c9691c4b4fef27eed13f1e85d7b`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POP_LIMIT 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v053-start254.rcx`. As found: whole.
+
+## run2657 — the value sweep's value 054, POP_LIMIT 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v054-start254.rcx`, 59,270 bytes, SHA-256 `56aa7d8d21d2598cda63bc6352dcc5f1d0a0122276e6d455bbf4cbc3158c3e50`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:11:29 −05:00, exited 14:11:42 (13 s launch to exit, 19.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2657/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `3e3c5895bd3a7330a2df1971f0df9be113954c7a803fdb081c113533fb0fcbac`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POP_LIMIT 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v054-start254.rcx`. As found: whole.
+
+## run2658 — the value sweep's value 055, RUSH_RULES 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v055-start254.rcx`, 59,272 bytes, SHA-256 `1d5223d719ce2633c590140c8c9d3b43ab9a0a083d2dbf0b92b1f4a9fe150a79`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:18:09 −05:00, exited 14:18:23 (14 s launch to exit, 18.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2658/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `a00d0abcb149dc0904a2d99caf251dadd1173cd8d3fe2830c63d8dbe95400957`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v055-start254.rcx`. As found: whole.
+
+## run2659 — the value sweep's value 056, RUSH_RULES 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v056-start254.rcx`, 59,272 bytes, SHA-256 `a98bf139866e6ca47b107420b89876ff09bc91a68cf4fa7e99fc7addd75fdd2f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:12:10 −05:00, exited 14:12:23 (13 s launch to exit, 19.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2659/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `41e80457b42445e0e3b47c3dd6e52c4f9e3624a3159531a66c98b5248032e070`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v056-start254.rcx`. As found: whole.
+
+## run2660 — the value sweep's value 057, RUSH_RULES 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v057-start254.rcx`, 59,272 bytes, SHA-256 `38872edcc17d83ad569405b44b1c89f24efea31fd1aeb957a34e536d0059f341`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:18:49 −05:00, exited 14:19:03 (13 s launch to exit, 19.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2660/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `147b3c8d970fd8ef8f4cc2fa64c666f9d097a4363003313013a6430dff20192b`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v057-start254.rcx`. As found: whole.
+
+## run2661 — the value sweep's value 058, RUSH_RULES 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v058-start254.rcx`, 59,273 bytes, SHA-256 `60a58b8d661043a8f891900adcc47f3a228e900b6dab82e6fb9bba64ad35fa2a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:12:50 −05:00, exited 14:13:02 (12 s launch to exit, 21.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2661/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `7d1262e0382393b50772d164b96244b948d5c26a1a3006a0e7e72a5c0d62fee3`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v058-start254.rcx`. As found: whole.
+
+## run2662 — the value sweep's value 059, RUSH_RULES 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v059-start254.rcx`, 59,273 bytes, SHA-256 `3a18bbe303f2e41326b8448c44cee6a96f8314515fa4884ca66d1d0fe84ae1d6`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:19:36 −05:00, exited 14:19:49 (14 s launch to exit, 18.6 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 5.007164833834395, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2662/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `610205643a17b9b2d4474c923882a9f3687b6402e1ea96d47102ac009c3d0c61`; `rontrace.log`, 19,561,408 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v059-start254.rcx`. As found: whole.
+
+## run2663 — the value sweep's value 060, RUSH_RULES 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v060-start254.rcx`, 59,273 bytes, SHA-256 `c336ef7696344f7e4db301f6da20ce51c4fd3da7cfc4e169a53154b4b39aee58`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:13:10 −05:00, exited 14:13:23 (13 s launch to exit, 20.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2663/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `914eb5d57ce11cb7c8ca7ad161bc71dee334ebd0d9c3560eff56c07da3e73e96`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v060-start254.rcx`. As found: whole.
+
+## run2664 — the value sweep's value 061, RUSH_RULES 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v061-start254.rcx`, 59,271 bytes, SHA-256 `ae4aac08ee8a5c125d14c0b2c29ac9cb11891cfef8cb5760ee81c55012a7fb4f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:25:19 −05:00, exited 14:26:33 (74 s launch to exit, 3.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 2.822567999828607, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 5.008053874829784, "log": "wine-fault-2.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 300.3065400000196, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 2. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2664/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `4e146c7c632133b93b5b49166047376b3026f41307c46d5b8718d7c56272682c`; `rontrace.log`, 19,610,784 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v061-start254.rcx`. As found: whole.
+
+## run2665 — the value sweep's value 062, RUSH_RULES 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v062-start254.rcx`, 59,273 bytes, SHA-256 `396b6ffc050c0cc41e5ea13c50cab20d6fe3b0a0050306dd74a2014b1ec37989`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:13:31 −05:00, exited 14:13:45 (14 s launch to exit, 18.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2665/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `75138df92905b037db244ebf23b384b1a7a339315d5a2e0c736acac9d3da0b73`; `rontrace.log`, 19,558,816 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v062-start254.rcx`. As found: whole.
+
+## run2666 — the value sweep's value 063, RUSH_RULES 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v063-start254.rcx`, 59,273 bytes, SHA-256 `5c065db36f1b5cd83d86e79eabea430f0291c0b642055059f654b12f918df522`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:31:54 −05:00, exited 14:32:09 (15 s launch to exit, 17.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3337811669335, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2666/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `33e7f28076d263fc7a981fe43426e13c3215cbf1a6d3075d6f795188741a412e`; `rontrace.log`, 19,559,744 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v063-start254.rcx`. As found: whole.
+
+## run2667 — the value sweep's value 064, RUSH_RULES 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v064-start254.rcx`, 59,273 bytes, SHA-256 `964183f390849e257a8b52df69f77c89a24d5176813c8b92b81bb34bbe915dbf`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:14:11 −05:00, exited 14:14:24 (13 s launch to exit, 20.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2667/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `0910f32016d2e0537e21940fcf22f859240ba034cf3f1328a7c3a134a2e5381e`; `rontrace.log`, 19,558,848 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v064-start254.rcx`. As found: whole.
+
+## run2668 — the value sweep's value 065, RUSH_RULES 12, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v065-start254.rcx`, 59,273 bytes, SHA-256 `e3bf0015e560b4066f9d6e382c4e5c2a039aba00c62eba1a0abfd2b6cbb3ec38`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:32:35 −05:00, exited 14:32:49 (14 s launch to exit, 18.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2668/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `75cafecac8d4b00392d58774fc7462813cbac6eed7bf8ab48c0c6bdb6aa57ca7`; `rontrace.log`, 19,561,440 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 12` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v065-start254.rcx`. As found: whole.
+
+## run2669 — the value sweep's value 066, RUSH_RULES 13, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v066-start254.rcx`, 59,273 bytes, SHA-256 `3cea698a9a807ac0a1778baecab42be63d4a1599467dc666b907e562220cfc02`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:14:52 −05:00, exited 14:15:04 (13 s launch to exit, 20.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2669/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `458c032a815a3ebd8c6977dd4cce5d59de9e87b030a73f8c067de51d669f332c`; `rontrace.log`, 19,558,848 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 13` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v066-start254.rcx`. As found: whole.
+
+## run2670 — the value sweep's value 067, RUSH_RULES 14, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v067-start254.rcx`, 59,273 bytes, SHA-256 `f9514e2e43ab9d05df55868144f86cd0cf0572e2715b432215d56d7cdcdc9a7c`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:33:16 −05:00, exited 14:33:32 (16 s launch to exit, 15.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2670/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `9fbb1e95a491292a07abe9612a64141fbaa8a844a0e107e6377498df14f9450a`; `rontrace.log`, 19,559,744 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `RUSH_RULES 14` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v067-start254.rcx`. As found: whole.
+
+## run2671 — the value sweep's value 068, CANNON_TIMES 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v068-start254.rcx`, 59,272 bytes, SHA-256 `e5fce26202fb06be27001953cd49f95f7f38188b25420978e6b44a59c6063b48`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:15:32 −05:00, exited 14:15:44 (12 s launch to exit, 21.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2671/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `8e15167ad0e1de6bafad3e822ac20928b05fb679dcc99d65dc55d618652c0e4e`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CANNON_TIMES 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v068-start254.rcx`. As found: whole.
+
+## run2672 — the value sweep's value 069, CANNON_TIMES 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v069-start254.rcx`, 59,272 bytes, SHA-256 `2beb3b773ba6810733303de9898a729e7f81034960ba7d31681ea03d05d69b36`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:39:00 −05:00, exited 14:39:15 (15 s launch to exit, 17.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 3.3373580840416253, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}, {"reason": "stall", "after_seconds": 300.4274117909372, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2672/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `74166d1c181b1d8da49931591353a9330df404a86cbab2cb20c4a10ce529ccd4`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CANNON_TIMES 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v069-start254.rcx`. As found: whole.
+
+## run2673 — the value sweep's value 070, CANNON_TIMES 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v070-start254.rcx`, 59,273 bytes, SHA-256 `27448fe7433aad21bcc347ba30afabc39b9a954c0fd6e01336b4473addfc3607`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:15:52 −05:00, exited 14:16:09 (17 s launch to exit, 15.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2673/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `ec53503c1f7f794364afc0bfeea3854c686eda95bdd5ba7fc21216933c09baa4`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CANNON_TIMES 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v070-start254.rcx`. As found: whole.
+
+## run2674 — the value sweep's value 071, CANNON_TIMES 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v071-start254.rcx`, 59,272 bytes, SHA-256 `f577d4ba9026310849202e87c081c9f6de30af1ad35d26ee19999d78b88569d2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:39:37 −05:00, exited 14:39:49 (12 s launch to exit, 22.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2674/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `698d2a7fd5da116ac32f8f2ea77e9c9d05a89c41cfb6775c126397114940e302`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CANNON_TIMES 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v071-start254.rcx`. As found: whole.
+
+## run2675 — the value sweep's value 072, STARTING_TECHNOLOGY2 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v072-start254.rcx`, 59,271 bytes, SHA-256 `288bfce670065d493929cbb5d616474b3d68d8354dfa449a8758d6853aba1b64`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:16:33 −05:00, exited 14:16:45 (13 s launch to exit, 20.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2675/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `848a17b4c4b00be6cb2fd0f98498f3b2213a0da8232f3b7817e1360a77432ee6`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TECHNOLOGY2 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v072-start254.rcx`. As found: whole.
+
+## run2676 — the value sweep's value 073, STARTING_TECHNOLOGY2 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v073-start254.rcx`, 59,272 bytes, SHA-256 `e240232c7b821116ab09a729187d060d845a83f5c4c854b9042c37fbb5e57e87`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:39:58 −05:00, exited 14:40:09 (12 s launch to exit, 22.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2676/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `04b232c0851ae697c18ee8bdef9f7b419fd02cfe61a2b1721532c2d354f0c150`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TECHNOLOGY2 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v073-start254.rcx`. As found: whole.
+
+## run2677 — the value sweep's value 074, STARTING_TECHNOLOGY2 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v074-start254.rcx`, 59,272 bytes, SHA-256 `310e62659537b8427c86134e03743e2981957a9de4ae0d59b4ee8f54e5015785`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:16:53 −05:00, exited 14:17:06 (13 s launch to exit, 20.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2677/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `ec9b2e20773dd1c2dc2526904ccb589a7225f0049a97f92e614eb6818c3cd15c`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TECHNOLOGY2 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v074-start254.rcx`. As found: whole.
+
+## run2678 — the value sweep's value 075, STARTING_TECHNOLOGY2 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v075-start254.rcx`, 59,272 bytes, SHA-256 `0a133ac71da1a5a1f4fd14ac312a90454d5750f72c3a7d108be671037171871e`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:40:18 −05:00, exited 14:40:30 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2678/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `ba74a19aad0d62a3e4d9b87581112654ca9171fbf89dc68bbd0e865cf49d4f1c`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `STARTING_TECHNOLOGY2 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v075-start254.rcx`. As found: whole.
+
+## run2679 — the value sweep's value 076, ELIMINATION 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v076-start254.rcx`, 59,271 bytes, SHA-256 `25ae9e90d6a01b99efb1454eb7b6ab93aad38f5d19e2b16b26d9cc5d31f00bbc`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:17:34 −05:00, exited 14:17:46 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2679/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `de426cf3fb9da0f6c3d8746410e37c6abaca6d74e066406bc7fdef94f7e6248a`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ELIMINATION 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v076-start254.rcx`. As found: whole.
+
+## run2680 — the value sweep's value 077, ELIMINATION 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v077-start254.rcx`, 59,272 bytes, SHA-256 `3014573f721167f4f4dd01e08e01d91c0a54c1ceb116fd39fcddac88d5b0411f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:40:38 −05:00, exited 14:40:50 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2680/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `395458a62405514d9329d8f6a85771aa20f390fd8f24ec23f27d6da3653c25d5`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ELIMINATION 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v077-start254.rcx`. As found: whole.
+
+## run2681 — the value sweep's value 078, ELIMINATION 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v078-start254.rcx`, 59,270 bytes, SHA-256 `a39931f5864d778196121ad89bcd58ea90c963d988cc7cb3785d39d81b90dbe3`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:22:55 −05:00, exited 14:23:09 (14 s launch to exit, 18.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.33155495882966, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2681/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `7af6784545c36ae1d17c199f7e3ad2725bd9330a32704166aa1ad77cd9a6d17d`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ELIMINATION 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v078-start254.rcx`. As found: whole.
+
+## run2682 — the value sweep's value 079, VICTORY 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v079-start254.rcx`, 59,272 bytes, SHA-256 `c08791ff58e05bc5183e1c655991e0512bc9e5dbb71807012b01c9af0fef090c`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:40:59 −05:00, exited 14:41:11 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2682/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `11003c348bb4c51971de00b9e225b3b68b43e276033e8570dbdd401d40df886c`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v079-start254.rcx`. As found: whole.
+
+## run2683 — the value sweep's value 080, VICTORY 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v080-start254.rcx`, 59,272 bytes, SHA-256 `b91fc01d5a6f15848c094c20ebdc6b3064b7dbadc3a5443b8618022d4a9eb0f4`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:23:36 −05:00, exited 14:23:50 (14 s launch to exit, 18.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2683/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `0888e9914baee99b92a1132ea999d06677cb75e1cfbe3f04e2d701931865736c`; `rontrace.log`, 19,558,848 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v080-start254.rcx`. As found: whole.
+
+## run2684 — the value sweep's value 081, VICTORY 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v081-start254.rcx`, 59,272 bytes, SHA-256 `56a481a9f8671a95ce99b2d2c7c346210046a5fc8c451aaf1c24ba568c7e5cae`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:41:19 −05:00, exited 14:41:31 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2684/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `75450d325c348f876686cb98ff27592b7eafb408ef7626acaa68b318afb265ff`; `rontrace.log`, 19,558,400 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v081-start254.rcx`. As found: whole.
+
+## run2685 — the value sweep's value 082, VICTORY 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v082-start254.rcx`, 59,272 bytes, SHA-256 `e72bbf817130d146644ba47cd7e8d1e7810f83963b25bdf85377f6c6636be28e`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:24:18 −05:00, exited 14:24:55 (37 s launch to exit, 6.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2685/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `dba618be659356a96c8cc886e6e87ffd5db07df95302af02a758bf8a21b15301`; `rontrace.log`, 19,576,384 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v082-start254.rcx`. As found: whole.
+
+## run2686 — the value sweep's value 083, VICTORY 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v083-start254.rcx`, 59,272 bytes, SHA-256 `f07cbb6d6bc54db3d7ac900ede8d431a47786906d0e2a78edb8ed6aed6e40bc6`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:46:40 −05:00, exited 14:46:55 (16 s launch to exit, 16.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3955972089898, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2686/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `cc0eabec47a4df095012f2880ec5a059ecdbe764feb979123c0758ab858e83c3`; `rontrace.log`, 19,558,304 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v083-start254.rcx`. As found: whole.
+
+## run2687 — the value sweep's value 084, VICTORY 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v084-start254.rcx`, 59,272 bytes, SHA-256 `0607ace3a3c2d6a3e77ea315f042868cb417b3b27e83a3a2e53d06bb5ab48b91`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:25:20 −05:00, exited 14:26:31 (72 s launch to exit, 3.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2687/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `61835dde03c67c20b35e816dbeded6a911cba9b9025a27a3193350ae1f06e082`; `rontrace.log`, 19,600,608 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v084-start254.rcx`. As found: whole.
+
+## run2688 — the value sweep's value 085, VICTORY 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v085-start254.rcx`, 59,272 bytes, SHA-256 `c484e012126587f6cb483546bde60ddc8fa9061349b5e0a5638cf935e39deef2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:47:22 −05:00, exited 14:47:33 (12 s launch to exit, 22.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2688/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `a9d9af5fdce852cd23f9ab48725d78115f4a1e786b226bddf1086bbb5f995933`; `rontrace.log`, 19,557,888 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v085-start254.rcx`. As found: whole.
+
+## run2689 — the value sweep's value 086, VICTORY 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v086-start254.rcx`, 59,272 bytes, SHA-256 `4303c3ec15265978c5095d0337437987beeb5cbf66afd46fae586a3af2e0c8b1`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:27:01 −05:00, exited 14:27:20 (19 s launch to exit, 13.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2689/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `644825053a2a7261ab885de0014f7fe7b391f528f3b68fd9f1cd21f30f8f224b`; `rontrace.log`, 19,560,992 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v086-start254.rcx`. As found: whole.
+
+## run2690 — the value sweep's value 087, VICTORY 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v087-start254.rcx`, 59,272 bytes, SHA-256 `5b6d97300d0074c6506c22ed41f5a38a73d1d546942d0a2088be0149bde3fc96`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:47:42 −05:00, exited 14:47:54 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2690/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4016520c3627081de6e1b82d6becf9c95b7524619a639c37cf90ba3a554104f1`; `rontrace.log`, 19,557,856 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `VICTORY 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v087-start254.rcx`. As found: whole.
+
+## run2692 — the value sweep's value 089, WONDERWIN 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v089-start254.rcx`, 59,271 bytes, SHA-256 `947729d747ebb85603f769d2504618c9e46d0aec5c029aa332a142a77fc3dd0b`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:48:03 −05:00, exited 14:48:14 (12 s launch to exit, 21.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2692/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `281297f5ac43a9f071f95a1ba7d1f2d28bdf97a5e8caf05fac4847348fdd2b1b`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v089-start254.rcx`. As found: whole.
+
+## run2693 — the value sweep's value 090, WONDERWIN 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v090-start254.rcx`, 59,271 bytes, SHA-256 `f713e6c8a0acb693d5dd196e00157b92cfccb0d9db73be42cf086e3a0633b025`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:38:26 −05:00, exited 14:38:38 (13 s launch to exit, 20.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2693/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `815cbabb88e5522de723ad657247e423f486d8b32def9a25d70f681f0bd75d94`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v090-start254.rcx`. As found: whole.
+
+## run2694 — the value sweep's value 091, WONDERWIN 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v091-start254.rcx`, 59,271 bytes, SHA-256 `20953821b3ace9e48976a9d73ff1bcd8c02e7584fbc323b9be0c5e611188b4cd`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:48:23 −05:00, exited 14:48:35 (12 s launch to exit, 22.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2694/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4a4696f784e29659ac4473f523558f9d0e408354f932616948701fc6cf32331a`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v091-start254.rcx`. As found: whole.
+
+## run2695 — the value sweep's value 092, WONDERWIN 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v092-start254.rcx`, 59,271 bytes, SHA-256 `38e63a3b50a80ec684c1f7cde44f659c15c382ebc22c48d50137fc264ccf5865`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:38:46 −05:00, exited 14:38:58 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2695/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `379159309769fb4fb04638e5d9c29131bd8736d7b15f90c8c1b412e2e72898d0`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v092-start254.rcx`. As found: whole.
+
+## run2696 — the value sweep's value 093, WONDERWIN 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v093-start254.rcx`, 59,271 bytes, SHA-256 `2567931d17fd3e03021e01ff427abe3cee59d86321c06ad87304cd9eeee67015`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:48:43 −05:00, exited 14:48:55 (12 s launch to exit, 21.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2696/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `524163802db83d5e525bd548e6d765b487b72023e9c6c946419ac97b8589bc09`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v093-start254.rcx`. As found: whole.
+
+## run2697 — the value sweep's value 094, WONDERWIN 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v094-start254.rcx`, 59,271 bytes, SHA-256 `e9976bac54553bc0a45af92e78ce0892145fa5dcc4af33afb9ab2ce4b2c017f3`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:39:07 −05:00, exited 14:39:18 (12 s launch to exit, 21.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2697/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `9cd3919004995ba4d664c3248c075fc4d40633291ff2dcc8daee5d2b63a4426f`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v094-start254.rcx`. As found: whole.
+
+## run2698 — the value sweep's value 095, WONDERWIN 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v095-start254.rcx`, 59,271 bytes, SHA-256 `b02995232e937a43545a9e05acc7bc0b45ad05d4d2c81819313dad3bd455e561`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:49:04 −05:00, exited 14:49:15 (12 s launch to exit, 21.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2698/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `95f3f93aee083c6fed5b73efca79b8e384346b94e8c728a672ac30ce0c93daf2`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v095-start254.rcx`. As found: whole.
+
+## run2699 — the value sweep's value 096, WONDERWIN 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v096-start254.rcx`, 59,271 bytes, SHA-256 `6c85060c87e0afde39ffd21ae303d790d942ba822741172596301ce88e39179e`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:39:27 −05:00, exited 14:39:39 (12 s launch to exit, 20.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2699/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4250b8a1ca86ad944315abee4e74f1af3a4dc35597081b5a44f9b872e011cc05`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v096-start254.rcx`. As found: whole.
+
+## run2700 — the value sweep's value 097, WONDERWIN 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v097-start254.rcx`, 59,271 bytes, SHA-256 `91b8e52fab8f42fe94ff4f7a77087b41bd061ed85a171f4a6f5517cf01bad571`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:49:25 −05:00, exited 14:49:36 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2700/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `ca402b3e311e3a0de2631117f3a992886c7848a500c2fd3ce648ce1377f88a80`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v097-start254.rcx`. As found: whole.
+
+## run2701 — the value sweep's value 098, WONDERWIN 10, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v098-start254.rcx`, 59,271 bytes, SHA-256 `04308d32529ee4ae3de9a171bb936ef596d2f130b72741ed0dbbfc066027d7a4`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:39:48 −05:00, exited 14:39:59 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2701/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `4e1c349b94a5029f16526dacc8ba2c4eac92d087edbe36e265f41323fb872e5f`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 10` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v098-start254.rcx`. As found: whole.
+
+## run2702 — the value sweep's value 099, WONDERWIN 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v099-start254.rcx`, 59,271 bytes, SHA-256 `4a484d0f33074c45eff63b9fc3ae95e3788256fbb7614951d4502ba5dc6ac4ef`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:49:44 −05:00, exited 14:49:56 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2702/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `dcbf91f458bb164f308905d073125963c85e47a11087d6a41177d32482642ab7`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v099-start254.rcx`. As found: whole.
+
+## run2703 — the value sweep's value 100, WONDERWIN 12, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v100-start254.rcx`, 59,271 bytes, SHA-256 `79466b33f2df4635dc7c126f1607d4edcc02b95e2f572ec9b194a373144040aa`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:40:08 −05:00, exited 14:40:20 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2703/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `91627d19f9b15aab6b588c2c7223db2433f80cb1991bcd49eefc146fea652230`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `WONDERWIN 12` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v100-start254.rcx`. As found: whole.
+
+## run2704 — the value sweep's value 101, SCORE_GOAL 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v101-start254.rcx`, 59,271 bytes, SHA-256 `e681c55a2031e3db73b53a2b2355ddca1605dbc70a35b1e89ab42996d342eb32`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:50:05 −05:00, exited 14:50:17 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2704/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `42fe3f1441b4669ce7dda2cd34c267ce375443b03b1909dfb359a45cbc237b7d`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v101-start254.rcx`. As found: whole.
+
+## run2705 — the value sweep's value 102, SCORE_GOAL 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v102-start254.rcx`, 59,271 bytes, SHA-256 `2154a9c32d30be01056e492f1a4b76cdb08c4473bca7023277bb612f7befb14a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:40:28 −05:00, exited 14:40:40 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2705/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `6bcd79a869a7d8a9f3038e053bbde99684481576078fb12d4f17d0c9e5b7fcac`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v102-start254.rcx`. As found: whole.
+
+## run2706 — the value sweep's value 103, SCORE_GOAL 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v103-start254.rcx`, 59,271 bytes, SHA-256 `429374f4d24a60bab6d972478d6dfab0ecfd18187f0052533eadd173f763c6db`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:50:25 −05:00, exited 14:50:37 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2706/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `18df4d28bf8cddc5e82050c04263b28608dc8b33231630535119221198308880`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v103-start254.rcx`. As found: whole.
+
+## run2707 — the value sweep's value 104, SCORE_GOAL 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v104-start254.rcx`, 59,271 bytes, SHA-256 `e638db8a5b1e6c887a0df09b821547f5a92742214e5a57d4b9c8f774e4803f30`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:40:49 −05:00, exited 14:41:01 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2707/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `5affb26293219aea1f1a620ecdf2894c5054f8390d54a033b3ec49fa16c0d775`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v104-start254.rcx`. As found: whole.
+
+## run2708 — the value sweep's value 105, SCORE_GOAL 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v105-start254.rcx`, 59,271 bytes, SHA-256 `85864e3f774bdf8dffa6f0837fb4033e33e4ecf6ad444284da885d11f3d517ed`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 14:55:51 −05:00, exited 14:56:03 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3405879999045, "log": "wine-stalled.log", "wineserver_k": 0}, {"reason": "page_fault", "after_seconds": 5.013117540860549, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0114), starting debugger...", "exit_code": null, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2708/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `228ad2ac4c1ceed46cfeb8e5448227e3ea7fedc8ed75a09b9fe1c8b0830d33a1`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v105-start254.rcx`. As found: whole.
+
+## run2709 — the value sweep's value 106, SCORE_GOAL 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v106-start254.rcx`, 59,272 bytes, SHA-256 `ba51bcb06f23c01f5abe95186b63f31e6e1c54f3cc4d7cfc4fbdc47a773df0fb`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:41:09 −05:00, exited 14:41:21 (12 s launch to exit, 21.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2709/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `c9938b7199574ba720dfa5d755cd684e74bb4749ce4914032bc2f8b35678de9f`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v106-start254.rcx`. As found: whole.
+
+## run2710 — the value sweep's value 107, SCORE_GOAL 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v107-start254.rcx`, 59,272 bytes, SHA-256 `46066066b35a018ee43fc95f9ae2973bbea136c7b3ec8bec3eb863e049ad3919`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 15:01:28 −05:00, exited 15:01:42 (14 s launch to exit, 18.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.30855783401057, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2710/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `6cef91aedcaca4f51ff1503328acc048d5bbc9d23d22257fc767d7e703d710c3`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v107-start254.rcx`. As found: whole.
+
+## run2711 — the value sweep's value 108, SCORE_GOAL 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v108-start254.rcx`, 59,272 bytes, SHA-256 `b74c81a46d38fc978d6e589f6137b0ec027eef25b12e4d7cc195305a7b303ecf`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:46:30 −05:00, exited 14:46:42 (12 s launch to exit, 20.9 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.3711783750914, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2711/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `5cfb352ebdd4652f09b7d2f0e099520d1866221b32f055edbb65719edb577a57`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v108-start254.rcx`. As found: whole.
+
+## run2712 — the value sweep's value 109, SCORE_GOAL 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v109-start254.rcx`, 59,272 bytes, SHA-256 `97fbeac87693c2c69475779281df3f77d9c0de8f9856b5003691dfc87d08c944`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:02:09 −05:00, exited 15:02:21 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2712/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `7c523036a92f10b306ef8e25b9fd2de56124a7c7c19c20ea8f0e5437b4923f18`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v109-start254.rcx`. As found: whole.
+
+## run2713 — the value sweep's value 110, SCORE_GOAL 10, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v110-start254.rcx`, 59,272 bytes, SHA-256 `3938da8950af6d89921682ddcd2ce1171cc2298fe92ca9870036717c13ae953e`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:46:51 −05:00, exited 14:47:02 (11 s launch to exit, 23.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2713/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `0d90a0e9f4abe4dd04abfc386acfb7c29d54efa2a52547aaf70d13e7bbd87cf0`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 10` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v110-start254.rcx`. As found: whole.
+
+## run2714 — the value sweep's value 111, SCORE_GOAL 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v111-start254.rcx`, 59,272 bytes, SHA-256 `015acd306304866165eff08c82f51e38b743e96466fe1b58aff3e268bb846238`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:02:30 −05:00, exited 15:02:45 (16 s launch to exit, 16.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2714/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `79550248104b81e4b6ec5d7b224784f8640533a67d911c1c97e14e2df647356b`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `SCORE_GOAL 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v111-start254.rcx`. As found: whole.
+
+## run2715 — the value sweep's value 112, POPWIN 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v112-start254.rcx`, 59,271 bytes, SHA-256 `7546d34f488216ed773a6fc018e053fe42e8e41b3eb17da3443bf58c1a7b71b1`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:47:11 −05:00, exited 14:47:24 (12 s launch to exit, 21.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2715/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `daa2eb4c1e8355afbc37a89d361f77609266a79e35c62c64102cb6d3cb821316`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v112-start254.rcx`. As found: whole.
+
+## run2716 — the value sweep's value 113, POPWIN 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v113-start254.rcx`, 59,270 bytes, SHA-256 `ce51df47dd18f7ac55e98bae21846b0d430a3463981152daecf51988f7982e38`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:03:10 −05:00, exited 15:03:22 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2716/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `79c486016375ffe8e46eacd702095e040874fe521c463f9540e840c171f5e701`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v113-start254.rcx`. As found: whole.
+
+## run2717 — the value sweep's value 114, POPWIN 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v114-start254.rcx`, 59,270 bytes, SHA-256 `ad885a773040ebc639da483918eb4fad8d57ea2921ba6210ae8b9f1d26f72ac7`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:47:32 −05:00, exited 14:47:44 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2717/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `78de67b8260ec8fe0784d445af28dde94d983b25c717641f1397a7594b19c2bc`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v114-start254.rcx`. As found: whole.
+
+## run2718 — the value sweep's value 115, POPWIN 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v115-start254.rcx`, 59,271 bytes, SHA-256 `1b2739c6e41112a6eb3e19360ee35585bd391e5f54ca394e80d5d24a636d7a8f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:03:31 −05:00, exited 15:03:43 (12 s launch to exit, 21.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2718/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `092e9572769eaa1d98b4d6f7a8551639aa7325a83da27bae4d0375af112f6a1d`; `rontrace.log`, 19,558,880 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v115-start254.rcx`. As found: whole.
+
+## run2719 — the value sweep's value 116, POPWIN 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v116-start254.rcx`, 59,271 bytes, SHA-256 `b5a6c3882cc85f44bee088c9a59419303f4a0c2204e3f7f10551623bf5496997`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:47:53 −05:00, exited 14:48:04 (12 s launch to exit, 22.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2719/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `01948c408ddab3428249bd499d051655aa065f8187ea7ff4b5de9eb88bfadb86`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v116-start254.rcx`. As found: whole.
+
+## run2720 — the value sweep's value 117, POPWIN 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v117-start254.rcx`, 59,271 bytes, SHA-256 `9dfcb33d584af05f7d7ce7c04d0dda7634d535d990e6212e1f6d496d6de8f3e2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:03:51 −05:00, exited 15:04:03 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2720/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `5d23d7a6db2b36551b166ba678ffac91ca57055eb4cb56d9a27fdcc15243056f`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v117-start254.rcx`. As found: whole.
+
+## run2721 — the value sweep's value 118, POPWIN 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v118-start254.rcx`, 59,271 bytes, SHA-256 `aa5b5919565b20304f014a0e5e1d9577ce1b2ea0eaba2fd115a01a373a441154`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:48:13 −05:00, exited 14:48:25 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2721/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `709c86b65704ac0dc74cc29ddce487af3345b1592ec912689681a78f41927057`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v118-start254.rcx`. As found: whole.
+
+## run2722 — the value sweep's value 119, POPWIN 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v119-start254.rcx`, 59,271 bytes, SHA-256 `d5cf5cfebdfe426664ee1dcb96e03e27a9a46506126bf25910fddf0a8f580c71`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:04:15 −05:00, exited 15:04:27 (12 s launch to exit, 21.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "page_fault", "after_seconds": 2.5537535410840064, "log": "wine-fault-1.log", "fault": "wine: Unhandled page fault on read access to 00004ECD at address 7BF21139 (thread 0138), starting debugger...", "exit_code": 41, "wineserver_k": 0}], page faults 1. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2722/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `a55162da585ecdc0c4e0170997c362200ad77a3812696dd349faa8e72cb6de40`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v119-start254.rcx`. As found: whole.
+
+## run2723 — the value sweep's value 120, POPWIN 9, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v120-start254.rcx`, 59,271 bytes, SHA-256 `c61815bff7fc67dfd0eecb0380f7a5bf24b1e3249be47891263b617c538861d1`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:48:34 −05:00, exited 14:48:45 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2723/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `4425cf2631be755001071e87cfb87eecd81e506e49a61cf15d54a9f4229126d0`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 9` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v120-start254.rcx`. As found: whole.
+
+## run2724 — the value sweep's value 121, POPWIN 10, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v121-start254.rcx`, 59,271 bytes, SHA-256 `b9f0dcc9de713fcf1b345c442b2ae36e198f72650e0f97f3ce8b339dc42ecc23`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:04:52 −05:00, exited 15:05:04 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2724/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `58e02a7b0856089dfce9efcb0a73142acc633e8bedf62cc92e8a3b9173048baa`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 10` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v121-start254.rcx`. As found: whole.
+
+## run2725 — the value sweep's value 122, POPWIN 11, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v122-start254.rcx`, 59,272 bytes, SHA-256 `29f36876b072ba31976337cefdd371184f281b5c8de8768a9ca6162d03b5f0ef`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:48:54 −05:00, exited 14:49:06 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2725/map-14/`: `gamelog_p.txt`, 5,071 bytes, SHA-256 `108ac9e3bcafa0b772f5ec5911912ad5f12f9eb67ca5f863ab88157d42c09fe8`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 11` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v122-start254.rcx`. As found: whole.
+
+## run2726 — the value sweep's value 123, POPWIN 12, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v123-start254.rcx`, 59,271 bytes, SHA-256 `36389218d3dcd52ffd89651d22a34a9cfbcb96d47d72450e851c3bbc1e8c2d34`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:05:12 −05:00, exited 15:05:24 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2726/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `228003571fdcffb0f1a2d4a1e09929a698dde93da40bfa8a6417f5644ff544dd`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `POPWIN 12` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v123-start254.rcx`. As found: whole.
+
+## run2727 — the value sweep's value 124, TIME_LIMIT 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v124-start254.rcx`, 59,271 bytes, SHA-256 `f9271aff944ce0c27af770b8be57813067b8a5586b0a40fa913013bb6cdc0d30`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:49:15 −05:00, exited 14:49:27 (12 s launch to exit, 21.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2727/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `f18b274deddb5d28a7278433516e381a088d18a3bcba3beaa45e64d399396ba9`; `rontrace.log`, 19,561,120 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v124-start254.rcx`. As found: whole.
+
+## run2728 — the value sweep's value 125, TIME_LIMIT 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v125-start254.rcx`, 59,272 bytes, SHA-256 `4b5a38f1c3f6fa5d3a574bd495c1b18fe6f1f2a9b0fb75499a7195b99ff41575`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:05:33 −05:00, exited 15:05:45 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2728/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `12278e452134523f4e148ef1eb9bb4bea0093bb04502e934598383ec14b80a55`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v125-start254.rcx`. As found: whole.
+
+## run2729 — the value sweep's value 126, TIME_LIMIT 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v126-start254.rcx`, 59,272 bytes, SHA-256 `80ba39fab27213d1bd525836c233e142bad346ce057588fdf8d07007571cfab2`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:54:35 −05:00, exited 14:54:48 (12 s launch to exit, 20.4 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 300.39668170781806, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2729/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `316f5113570575fed8b22fc7bcea8385f4743aac6849fb6d5cb8c01fd11b1d2f`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v126-start254.rcx`. As found: whole.
+
+## run2730 — the value sweep's value 127, TIME_LIMIT 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v127-start254.rcx`, 59,272 bytes, SHA-256 `99d890df07b221f3a63c834872e44a2c29e3b148ec9e1a06b4ce9ad749aa8e06`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:05:53 −05:00, exited 15:06:05 (12 s launch to exit, 21.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2730/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `d23ffd41ce7a22c2e03a98226902c0303b30c176e314e19f6a9b55eac6016fb3`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v127-start254.rcx`. As found: whole.
+
+## run2731 — the value sweep's value 128, TIME_LIMIT 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v128-start254.rcx`, 59,272 bytes, SHA-256 `e639e54aacbf63b6795e024f15633dfa9aad79f97cc67118293ad5c1eb49531c`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:54:57 −05:00, exited 14:55:11 (14 s launch to exit, 17.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2731/map-14/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `1267f6674242c9b31aae664409ca935bbeeed591ceefece3bc338ba2cec5b451`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v128-start254.rcx`. As found: whole.
+
+## run2732 — the value sweep's value 129, TIME_LIMIT 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v129-start254.rcx`, 59,272 bytes, SHA-256 `5d811d802febab07536bdbb47cf2a5b34692f858dca649c1aaf85d1c5ff29eb0`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:06:14 −05:00, exited 15:06:26 (12 s launch to exit, 21.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2732/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `013f2f5be8bde9618c24a191950e8ab4f7b31dca12cf8df2b461fd7c3e172760`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v129-start254.rcx`. As found: whole.
+
+## run2733 — the value sweep's value 130, TIME_LIMIT 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v130-start254.rcx`, 59,272 bytes, SHA-256 `571b67a12917c1ad3a6356935d549a66d0a596ef99995d8ac6b7f8ea1b2e6e63`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:55:37 −05:00, exited 14:55:50 (12 s launch to exit, 20.8 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2733/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `fefa3a862e4c48e0197c3add6f3aa8988c388f3fe408e326f8ab767808090e27`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v130-start254.rcx`. As found: whole.
+
+## run2734 — the value sweep's value 131, TIME_LIMIT 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v131-start254.rcx`, 59,272 bytes, SHA-256 `c678802c3512244eddcb3302227a10e79c614d20a26d5b626448dfb3256dfaab`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:06:34 −05:00, exited 15:06:46 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2734/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `0b174eccd0898f37cbc383f3febacf11e5d7af83c58542cab2368bfa4c4ec674`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `TIME_LIMIT 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v131-start254.rcx`. As found: whole.
+
+## run2735 — the value sweep's value 132, CHAIRS 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v132-start254.rcx`, 59,271 bytes, SHA-256 `d47b86004e6aee9222c8ba0c1d11dd4f576fa9da67c07f3c740a7475cfcc216d`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:55:58 −05:00, exited 14:56:09 (11 s launch to exit, 22.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2735/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `66bd6aa3704b3822c4b89748e33f74341807e98e69f4fedadb6f59802ca29747`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v132-start254.rcx`. As found: whole.
+
+## run2736 — the value sweep's value 133, CHAIRS 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v133-start254.rcx`, 59,271 bytes, SHA-256 `5d43c2c12629aa0ecca97134c13d527d7351efcbcfa9f860ef77950f0400bff9`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:06:55 −05:00, exited 15:07:08 (14 s launch to exit, 18.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2736/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `1dfbd024c3c5c319d75160f3b0960cd0d54f4068cfefbf8380bd6f0aa02f2d44`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v133-start254.rcx`. As found: whole.
+
+## run2737 — the value sweep's value 134, CHAIRS 2, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v134-start254.rcx`, 59,271 bytes, SHA-256 `f4d467a02c18b0a717b4bdf49dbdfb8f5f53dca8f21eee4f4ca7dcef239c9c79`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:56:18 −05:00, exited 14:56:30 (12 s launch to exit, 20.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2737/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `f506de262da432c0adf9a5f5d46fd78c37138bac325f150eda50868f7cc098cb`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 2` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v134-start254.rcx`. As found: whole.
+
+## run2738 — the value sweep's value 135, CHAIRS 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v135-start254.rcx`, 59,270 bytes, SHA-256 `e26838744b1276ad69426303e1c9220e122d2f3eb7ee14ac919eeb4192484246`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:07:35 −05:00, exited 15:07:47 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2738/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `03ba55a37be258aaee80115169797a482a1a391adc767ceb4b92c61f08eca663`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v135-start254.rcx`. As found: whole.
+
+## run2739 — the value sweep's value 136, CHAIRS 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v136-start254.rcx`, 59,271 bytes, SHA-256 `3afb1f24ccf5766d33b53abe8025e7306248a20ccb9ebcafc6399d4c5f18c50b`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:56:40 −05:00, exited 14:56:53 (14 s launch to exit, 18.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2739/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `45ad1a6b8229310c1d1a40f5b4fe158d8af19ca7c77ec3879fcedd9e7c7d6b76`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v136-start254.rcx`. As found: whole.
+
+## run2740 — the value sweep's value 137, CHAIRS 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v137-start254.rcx`, 59,271 bytes, SHA-256 `b5060cb58251ead5875ae79e7819113941e6ce16e0ebe8d3a4faad9b2d0899ab`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:07:55 −05:00, exited 15:08:09 (14 s launch to exit, 18.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2740/map-14/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `148bcbfc109c22c23930e89834c14c31926556ad785bbe55883048b570ae012e`; `rontrace.log`, 19,560,672 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v137-start254.rcx`. As found: whole.
+
+## run2741 — the value sweep's value 138, CHAIRS 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v138-start254.rcx`, 59,272 bytes, SHA-256 `c6c7defb00417bf86060f08238814952696a2a59ea45869d308d9a41e9508e3f`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:57:28 −05:00, exited 14:57:45 (18 s launch to exit, 14.6 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 7.130078874994069, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2741/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `e5814ed02635742d9a3e96e6a18baa614e0f26de7ed8e2b6006a6d08ed2bbd67`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `CHAIRS 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v138-start254.rcx`. As found: whole.
+
+## run2742 — the value sweep's value 139, ECONWIN 0, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v139-start254.rcx`, 59,271 bytes, SHA-256 `52064df2471215fa6bdda83a2321e8fae0d5fa590d2b14cd7326ab6aca3b112c`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:08:36 −05:00, exited 15:08:50 (14 s launch to exit, 18.7 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2742/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `cd8e3738157a5faf43f9167f829577daa5f64580e4ec4785d5eba1d9b50d9d88`; `rontrace.log`, 19,558,976 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 0` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v139-start254.rcx`. As found: whole.
+
+## run2743 — the value sweep's value 140, ECONWIN 1, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v140-start254.rcx`, 59,271 bytes, SHA-256 `361157a562fdec5b18e29db4fede595712f523dc670123207eacaec599da5e4a`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:58:03 −05:00, exited 14:58:17 (14 s launch to exit, 18.1 frames a second), exit 0, `success` true, relaunched: [{"reason": "exit_before_frame_zero", "after_seconds": 1.9763562080916017, "log": "wine-died.log", "exit_code": 5, "wineserver_k": 0}], page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2743/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `224f535750c11db47dac3c6c5ac72a5608c0bbfed38ecf74b27e73412b8d75e0`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 1` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v140-start254.rcx`. As found: whole.
+
+## run2744 — the value sweep's value 141, ECONWIN 3, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v141-start254.rcx`, 59,271 bytes, SHA-256 `e0db0562a744540804a2ff482683aec2e05fb0b4e8c4b89804c579c9dafec2b0`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:09:16 −05:00, exited 15:09:29 (12 s launch to exit, 21.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2744/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `fddcd6e927bf868af60985b09065b5cfb1c3dda011f01e1ad8d65a955b6e5231`; `rontrace.log`, 19,558,528 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 3` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v141-start254.rcx`. As found: whole.
+
+## run2745 — the value sweep's value 142, ECONWIN 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v142-start254.rcx`, 59,271 bytes, SHA-256 `bf960f3c24e12eabc9f87fd774aca3e5e1c44f870705949b593deb93eec9d280`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:58:41 −05:00, exited 14:58:55 (14 s launch to exit, 18.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2745/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `17e52f4770ed4dae82bbb4abe869fb3d138d92a29908b36006cbb14900ec84c2`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v142-start254.rcx`. As found: whole.
+
+## run2746 — the value sweep's value 143, ECONWIN 5, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v143-start254.rcx`, 59,270 bytes, SHA-256 `1f4d77712b95a303bc4df14ec79115ca0b6f732903f3ad59f77e09f4bf42aa52`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:09:37 −05:00, exited 15:09:49 (12 s launch to exit, 21.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2746/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `7ad112ef323e42f6b1005d71f32464c239b9fbc58e4cd116de0cf35f03e18997`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 5` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v143-start254.rcx`. As found: whole.
+
+## run2747 — the value sweep's value 144, ECONWIN 6, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v144-start254.rcx`, 59,272 bytes, SHA-256 `fa35ff2c172c1ba7144b332efd7a2c9c3a46e99ec241e25411dd48cebd5515d7`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 14:59:21 −05:00, exited 14:59:35 (14 s launch to exit, 18.6 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2747/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `b0cef2b57778556c4c13027e201c7860d2be9d9a8f6c9b7ca7c22429fe16b742`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 6` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v144-start254.rcx`. As found: whole.
+
+## run2748 — the value sweep's value 145, ECONWIN 7, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v145-start254.rcx`, 59,271 bytes, SHA-256 `5489d57f8ee4c2d246d8febcf0c3b9f392cf2659f100fea4f5f1b1d91a2476c6`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:09:57 −05:00, exited 15:10:09 (12 s launch to exit, 21.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2748/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `0cb79e0d01c75fe92d64528e809fd14f583e028888f9d1b7da97a148146015b9`; `rontrace.log`, 19,558,080 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 7` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v145-start254.rcx`. As found: whole.
+
+## run2749 — the value sweep's value 146, ECONWIN 8, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v146-start254.rcx`, 59,271 bytes, SHA-256 `c33250e2b1f18cbce8d5d31fa0c1a439369b775433a9fb3d2cf51d5a098a8452`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:00:02 −05:00, exited 15:00:16 (14 s launch to exit, 18.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2749/map-14/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `3482c7f47b184d48517acd2d7cf3fa2cc42fa81c01c37dbc148f81c8712d7cd0`; `rontrace.log`, 19,561,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `ECONWIN 8` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v146-start254.rcx`. As found: whole.
+
+## run2750 — the value sweep's value 147, computer 4, to state 254 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v147-start254.rcx`, 59,268 bytes, SHA-256 `887ac59a840fe9c63aa164b2036c70706d2b7690622b138358a94229e3e242dd`. The take: `~/Library/Caches/attrition/gates/item-5383/take.sh` (item 5362's, re-pointed: `--end-frame 254`, `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, `away.sh` before each launch), two chains side by side, even values on one and odd on the other, `--end-frame 254`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 15:10:18 −05:00, exited 15:10:30 (12 s launch to exit, 21.4 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 255 frames, last frame 254, `ended_early` false. Map 14. The seats' tribes: 4, 22, 4, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2750/map-14/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `05e558a98b702ace6c3a502f6ac6ba15d2ca377380dc18dc8dafd93293a6de9b`; `rontrace.log`, 19,501,568 bytes.
+
+**What it holds**: Item 5383's value sweep (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `computer 4` set, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v147-start254.rcx`. As found: whole.
+
+## run2691 — the value sweep's value 088, VICTORY 10, stalled before frame 0 (2026-12-19, item 5383, Opus 5.5)
+
+The file: `~/ron-golden/recordings/item5383-v088-start254.rcx`, the start sweep's row 9 page at the Huge size with eight seats and `VICTORY 10` (Scenario Victory) set. The take: item 5383's `take.sh`, chain a, launched about 14:27 −05:00. **The original stalled before frame 0 twice, 300 s each** (`golden_capture.sh`: `stalled before frame 0 twice … see wine-stalled-2.log`), while the other chain's takes ran through on the other lane, so the stall is the value's and not the machine's. `waitrun.sh` exit 2; no receipt and no trace; `~/ron-golden/run2691/map-14/` holds the staged install alone. `GAME_RULES` 10 (Scenario) stalls the same way (the night survey's s029 and s114). `VALUE_FOUND[88]` pins it refused by the original.
+
+**Reserved and not taken, item 5383**: run2611 (value 008, `ENDING_TECHNOLOGY` 8, Early Info Age: our page refuses it, so no file was minted) and runs 2751 to 2790 (the driver's block for the sweep, past its 147 values). Runs 2592 to 2601 stay reserved for the thirty-fourth's eight, untaken by this landing.
