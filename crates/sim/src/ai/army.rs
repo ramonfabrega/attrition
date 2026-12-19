@@ -533,8 +533,6 @@ impl Sim {
     /// counts move as the original's do, `num_units` by the list's change
     /// and `num_captains` by one.
     pub fn army_add_unit(&mut self, who: Player, slot: usize, u: usize) {
-        // `006f9f40:25`-`:30`: vslot `+8`, the slot's bit (item 5401,
-        // `docs/RECGAME.md` §195.2).
         if !self.units[u].open() {
             return;
         }
@@ -1603,8 +1601,6 @@ impl Sim {
         let mut n = 0;
         let mut sx = 0;
         let mut sy = 0;
-        // `Army::center_of_gravity@006f8a20:25`-`:30`: `+8 & 1`, vslot `+8`
-        // and `+0xbc`, never hit points (item 5401, §195.2).
         for &u in &self.army_counted(who, slot, a.units.clone()) {
             if self.units[u].open() && self.units[u].on_map {
                 let c = self.units[u].pos.cell();
@@ -1647,7 +1643,6 @@ impl Sim {
         let mut count = 0;
         for u in units {
             let unit = &self.units[u];
-            // `006f56d0:30`-`:31`: vslot `+8` and `+0xbc` (item 5401).
             if !unit.open() || !unit.on_map {
                 continue;
             }
