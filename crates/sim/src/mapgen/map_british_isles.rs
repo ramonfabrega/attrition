@@ -116,12 +116,6 @@ pub fn british_isles_make_continents(
     draws: &mut Draws,
 ) -> Result<BritishIsles, Unported> {
     let allow = style.overage_allowance;
-    // Past the allowance the island sizes read `get_player_overage`
-    // itself, which this port has not walked: refused here, by name, since
-    // `scale_land_area` no longer refuses (item 5387).
-    if players > allow {
-        return Err(Unported::Overage);
-    }
     let avoid_continent = scale_land_area(style.avoid_continent, players, allow)
         .ok_or(Unported::Overage)?
         .max(4);

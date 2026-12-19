@@ -4641,9 +4641,10 @@ the stream shows it: two New World takes parted on draws 146 and 208
 port scaled them.
 
 **British Isles and Warring States** read `get_player_overage` directly
-as well (the island sizes, §37). Neither is built past the allowance;
+as well (the island sizes, §37). ~~Neither is built past the allowance;
 both still refuse by name (`Unported::Overage`), British Isles now by its
-own gate, since the function no longer refuses for it.
+own gate, since the function no longer refuses for it.~~ Both are built
+past it since item 5388: §37.1 step 5 and §37.2 steps 3 and 5.
 
 **What a diff backs.** `crates/rondata/examples/mask_draws.rs` composes a
 recording's map from its header and walks the chain's draw log, site and
@@ -4681,5 +4682,6 @@ World's margins left unscaled (7,244 edge draws for 0).
   restarts, the 1,000-miss shrink, a short island) are held only as far
   as the 29 streams happen to enter them; which arms each entered was not
   counted.
-- British Isles and Warring States past the allowance, as above.
+- ~~British Isles and Warring States past the allowance, as above.~~
+  Built, item 5388 (§37.3 says what the takes back).
 - The 13 takes whose stream reaches the map on another word.
