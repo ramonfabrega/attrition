@@ -1312,3 +1312,23 @@ fn garrison_arrows() {
     // An attack under a whole hit fires nothing at all.
     assert_eq!(super::garrison_arrows(3, 1, 4, 100), 0);
 }
+
+/// **The ring table is the square's walk** ([`ring_cells`]): for every ring
+/// a search asks, the table's offsets are the ones the walk of `-r..=r`
+/// squared keeps, in its order, `dx` ascending then `dy`. Seen red with the
+/// table's inner loop run `dy` descending.
+#[test]
+fn the_ring_table_is_the_squares_walk_in_its_order() {
+    for r in 0..=MAX_RING {
+        let mut walked = Vec::new();
+        for dx in -r..=r {
+            for dy in -r..=r {
+                if ring_of(dx, dy) == r {
+                    walked.push((dx, dy));
+                }
+            }
+        }
+        assert_eq!(ring_cells(r), walked.as_slice(), "ring {r}");
+    }
+    assert_eq!(ring_cells(0), &[(0, 0)]);
+}

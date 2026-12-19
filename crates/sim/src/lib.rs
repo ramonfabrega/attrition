@@ -257,6 +257,7 @@ impl Sim {
                 hero_index: crate::units::slots::UnitIndex::default(),
                 object_slots: crate::units::slots::ObjectSlots::default(),
                 piece_cache: crate::units::slots::PieceCache::default(),
+                type_rows: crate::units::slots::TypeRows::default(),
             },
             ai: crate::ai::AiState {
                 transport: vec![crate::ai::transport::LeaderTransport::default(); players],
@@ -281,7 +282,7 @@ impl Sim {
                 mesh,
                 plan_roads: true,
                 coll: crate::movement::collide::CollGrid::new(world.width(), world.height()),
-                path_memo: std::collections::BTreeMap::new(),
+                path_memo: Default::default(),
                 coll_copies: std::cell::RefCell::default(),
                 repaths: vec![0; players.max(10)],
                 pf_start: Pos::default(),

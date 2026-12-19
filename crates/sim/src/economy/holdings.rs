@@ -397,10 +397,7 @@ impl Sim {
     pub(crate) fn ceo_city(&self, who: Player) -> Option<usize> {
         const CEO: i32 = 0x165;
         let counted = self
-            .tables
-            .unit_types
-            .iter()
-            .position(|t| t.type_index == CEO)
+            .unit_rec_of_index(CEO)
             .and_then(|r| {
                 self.roster
                     .muster

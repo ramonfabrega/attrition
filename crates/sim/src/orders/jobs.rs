@@ -785,16 +785,52 @@ impl Sim {
             let circle = crate::ai::ai_place::circle();
             let ring = Self::ring_index(range);
             let c0 = here.cell();
-            for i in 0..circle.radius[ring] {
-                let c = crate::world::Cell::new(c0.x + circle.x[i], c0.y + circle.y[i]);
+            // The circle's cells in order and, on each, its buildings from
+            // the newest down. Every building is asked once for its place
+            // in the circle (`at`, the circle's index of each offset in the
+            // square the ring reaches, `ring <= 9`), where each cell of the
+            // circle walked every building: 0.6 % of a held-out walk.
+            let reach = i32::try_from(ring).expect("a ring");
+            let side = usize::try_from(2 * reach + 1).expect("a side");
+            let slot = |dx: i32, dy: i32| {
+                (dx.abs() <= reach && dy.abs() <= reach)
+                    .then(|| (dx + reach) as usize * side + (dy + reach) as usize)
+            };
+            let mut at = vec![usize::MAX; side * side];
+            for i in (0..circle.radius[ring]).rev() {
+                if let Some(s) = slot(circle.x[i], circle.y[i]) {
+                    at[s] = i;
+                }
+            }
+            let mut placed: Vec<(usize, std::cmp::Reverse<usize>)> = Vec::new();
+            for (b, bd) in self.buildings.iter().enumerate() {
+                let c = bd.pos.cell();
                 if !self.world.contains(c) {
                     continue;
                 }
-                order.extend(
-                    (0..self.buildings.len())
-                        .rev()
-                        .filter(|&b| self.buildings[b].pos.cell() == c),
-                );
+                if let Some(s) = slot(c.x - c0.x, c.y - c0.y)
+                    && at[s] != usize::MAX
+                {
+                    placed.push((at[s], std::cmp::Reverse(b)));
+                }
+            }
+            placed.sort_unstable();
+            order.extend(placed.iter().map(|&(_, std::cmp::Reverse(b))| b));
+            #[cfg(test)]
+            {
+                let mut walked: Vec<usize> = Vec::new();
+                for i in 0..circle.radius[ring] {
+                    let c = crate::world::Cell::new(c0.x + circle.x[i], c0.y + circle.y[i]);
+                    if !self.world.contains(c) {
+                        continue;
+                    }
+                    walked.extend(
+                        (0..self.buildings.len())
+                            .rev()
+                            .filter(|&b| self.buildings[b].pos.cell() == c),
+                    );
+                }
+                assert_eq!(order, walked, "find_repair_spot: the circle's buildings");
             }
         }
         let mut best: Option<(i32, usize)> = None;

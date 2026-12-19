@@ -416,12 +416,38 @@ impl Sim {
             return Some((above, chain.get(k + 1).map(|&x| unit(x))));
         }
         let b = un.inside?;
+        // Each captain's squad as [`Sim::squad_members`] lists it — the
+        // captain, then its `o_down` chain, at most seventeen followers —
+        // walked without collecting it.
+        let squad = |captain: usize| {
+            std::iter::successors(Some(captain), |&x| self.units[x].o_down).take(18)
+        };
+        let links = self.occupant_links(u, b, squad);
+        #[cfg(test)]
+        assert_eq!(
+            links,
+            self.occupant_links(u, b, |c| self.squad_members(c)),
+            "garrison_links_with: unit {u} in building {b}"
+        );
+        links
+    }
+
+    /// Unit `u`'s neighbours among building `b`'s occupants: each
+    /// garrisoned captain's `squad`, in admission order, its live members
+    /// still inside `b`.
+    fn occupant_links<I: IntoIterator<Item = usize>>(
+        &self,
+        u: usize,
+        b: usize,
+        squad: impl Fn(usize) -> I,
+    ) -> Option<(ObjRef, Option<ObjRef>)> {
+        let unit = |x: usize| (self.units[x].index, self.units[x].owner);
         let bd = &self.buildings[b];
         let mut above = (bd.index, bd.owner);
         let mut occupants = bd
             .garrison
             .iter()
-            .flat_map(|&captain| self.squad_members(captain))
+            .flat_map(|&captain| squad(captain))
             .filter(|&member| self.units[member].alive() && self.units[member].inside == Some(b))
             .peekable();
         while let Some(member) = occupants.next() {

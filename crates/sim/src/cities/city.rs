@@ -1713,7 +1713,7 @@ impl Sim {
         };
         let reach =
             (self.tables.build_types[ty].x_size + self.tables.build_types[ty].y_size) * 0x60;
-        self.any_hero_unit(|h| {
+        self.any_hero_unit_of(bd.owner, |h| {
             let x = &self.units[h];
             x.owner == bd.owner
                 && x.type_index == hero

@@ -344,6 +344,26 @@ impl Sim {
     /// The unit record whose `TypeIndex` is `ti`, the first when a nation's
     /// twin shares it.
     pub(crate) fn unit_rec_of_index(&self, ti: i32) -> Option<usize> {
+        let rows = &self.roster.type_rows;
+        let rec = if rows.ready && rows.types_len == self.tables.unit_types.len() && ti >= 0 {
+            rows.by_index
+                .get(ti as usize)
+                .and_then(|&r| (r != 0).then(|| r as usize - 1))
+        } else {
+            self.unit_rec_of_index_scan(ti)
+        };
+        #[cfg(test)]
+        assert_eq!(
+            rec,
+            self.unit_rec_of_index_scan(ti),
+            "unit_rec_of_index({ti}): the tick's table against the walk of the unit types"
+        );
+        rec
+    }
+
+    /// [`Sim::unit_rec_of_index`] as the walk it was: the reference the
+    /// tick's table is held to in every test of this crate.
+    pub(crate) fn unit_rec_of_index_scan(&self, ti: i32) -> Option<usize> {
         self.tables
             .unit_types
             .iter()
@@ -1766,7 +1786,7 @@ impl Sim {
     /// qualifies as [`Sim::near_marching_hero`] lists, `-1` for none.
     fn find_marching_hero(&self, u: usize) -> i32 {
         let (who, at) = (self.units[u].owner, self.units[u].pos);
-        self.find_hero_unit(|h| {
+        self.find_hero_unit_of(who, |h| {
             let x = &self.units[h];
             x.owner == who
                 && x.alive()
@@ -1823,7 +1843,7 @@ impl Sim {
             return true;
         }
         let (who, at) = (unit.owner, unit.pos);
-        self.any_hero_unit(|h| {
+        self.any_hero_unit_of(who, |h| {
             let x = &self.units[h];
             x.owner == who
                 && x.type_index == ty

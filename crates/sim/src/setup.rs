@@ -40,6 +40,7 @@ impl Sim {
         self.roster.object_slots.ready = false;
         self.roster.hero_index.ready = false;
         self.roster.piece_cache.ready = false;
+        self.roster.type_rows.ready = false;
         self.cities.wonder_index.ready = false;
         Setup { sim: self }
     }

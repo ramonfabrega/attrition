@@ -147,7 +147,7 @@ pub struct Search {
     nodes: Vec<Node>,
     open: SearchHeap,
     table: MetricTable,
-    valid_memo: BTreeMap<i64, bool>,
+    valid_memo: PathMemo,
     /// `+0x114` — the `blocklist` the suspend handed over
     /// ([`Sim::coll_copies`]).
     block_copies: BTreeMap<(i32, i32), [u16; 16]>,
@@ -177,7 +177,7 @@ impl Search {
             nodes: Vec::new(),
             open: SearchHeap::default(),
             table: MetricTable::default(),
-            valid_memo: BTreeMap::new(),
+            valid_memo: PathMemo::default(),
             block_copies: BTreeMap::new(),
             seq: 0,
             tol: 0,
@@ -190,6 +190,177 @@ impl Search {
         }
     }
 }
+
+/// **The validity memo's container** — [`Sim::path_memo`] and a suspended
+/// search's `validlist` ([`Search`]): a map from a 48-cell's metric to
+/// `valid_ucoord`'s verdict, open-addressed so the probe that asks it on
+/// every expansion is one load rather than a tree walk.
+///
+/// Nothing iterates it but its `Debug`, which prints the entries in key
+/// order exactly as the `BTreeMap<i64, bool>` it replaces did, and its
+/// `PartialEq`, which is map equality; so two sims holding the same
+/// verdicts print and compare alike whatever order they were found in.
+/// Every test build keeps that `BTreeMap` beside it and checks each
+/// answer against it.
+#[derive(Clone, Default)]
+pub struct PathMemo {
+    /// `(metric, state)`: state `0` empty, `1` invalid, `2` valid.
+    slots: Vec<(i64, u8)>,
+    mask: usize,
+    /// The slots filled, in fill order: what `clear` empties and `grow`
+    /// rehashes, so neither walks the whole table.
+    used: Vec<u32>,
+    /// The map it replaces, the differential check of every call.
+    #[cfg(test)]
+    reference: BTreeMap<i64, bool>,
+}
+
+impl PathMemo {
+    #[inline]
+    fn home(metric: i64, mask: usize) -> usize {
+        let h = (metric as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        ((h ^ (h >> 32)) as usize) & mask
+    }
+
+    /// The verdict memoised for `metric`, if one is.
+    #[inline]
+    pub fn get(&self, metric: i64) -> Option<bool> {
+        let fast = self.lookup(metric);
+        #[cfg(test)]
+        assert_eq!(
+            fast,
+            self.reference.get(&metric).copied(),
+            "path memo at {metric}"
+        );
+        fast
+    }
+
+    #[inline]
+    fn lookup(&self, metric: i64) -> Option<bool> {
+        if self.slots.is_empty() {
+            return None;
+        }
+        let mut i = Self::home(metric, self.mask);
+        loop {
+            let (k, s) = self.slots[i];
+            if s == 0 {
+                return None;
+            }
+            if k == metric {
+                return Some(s == 2);
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    /// Memoise `v` for `metric`, replacing any verdict already there.
+    pub fn insert(&mut self, metric: i64, v: bool) {
+        #[cfg(test)]
+        self.reference.insert(metric, v);
+        if (self.used.len() + 1) * 2 > self.slots.len() {
+            self.grow();
+        }
+        let state = if v { 2 } else { 1 };
+        let mut i = Self::home(metric, self.mask);
+        loop {
+            let slot = &mut self.slots[i];
+            if slot.1 == 0 {
+                *slot = (metric, state);
+                self.used.push(i as u32);
+                return;
+            }
+            if slot.0 == metric {
+                slot.1 = state;
+                return;
+            }
+            i = (i + 1) & self.mask;
+        }
+    }
+
+    #[cold]
+    fn grow(&mut self) {
+        let cap = (self.slots.len() * 2).max(256);
+        let mask = cap - 1;
+        let mut slots = vec![(0i64, 0u8); cap];
+        let mut used = Vec::with_capacity(cap / 2);
+        for &u in &self.used {
+            let e = self.slots[u as usize];
+            let mut i = Self::home(e.0, mask);
+            while slots[i].1 != 0 {
+                i = (i + 1) & mask;
+            }
+            slots[i] = e;
+            used.push(i as u32);
+        }
+        self.slots = slots;
+        self.mask = mask;
+        self.used = used;
+    }
+
+    /// Empty it, keeping the table for the next search.
+    pub fn clear(&mut self) {
+        #[cfg(test)]
+        self.reference.clear();
+        for &u in &self.used {
+            self.slots[u as usize].1 = 0;
+        }
+        self.used.clear();
+    }
+
+    /// How many verdicts it holds.
+    pub fn len(&self) -> usize {
+        self.used.len()
+    }
+
+    /// Whether it holds none.
+    pub fn is_empty(&self) -> bool {
+        self.used.is_empty()
+    }
+
+    /// The entries in key order — the order the `BTreeMap` it replaces
+    /// iterated in.
+    fn sorted(&self) -> Vec<(i64, bool)> {
+        let mut out: Vec<(i64, bool)> = self
+            .used
+            .iter()
+            .map(|&u| {
+                let (k, s) = self.slots[u as usize];
+                (k, s == 2)
+            })
+            .collect();
+        out.sort_unstable_by_key(|e| e.0);
+        out
+    }
+}
+
+impl std::fmt::Debug for PathMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let sorted = self.sorted();
+        #[cfg(test)]
+        assert!(
+            sorted
+                .iter()
+                .copied()
+                .eq(self.reference.iter().map(|(&k, &v)| (k, v))),
+            "path memo's entries part from the map's"
+        );
+        f.debug_map()
+            .entries(sorted.iter().map(|(k, v)| (k, v)))
+            .finish()
+    }
+}
+
+impl PartialEq for PathMemo {
+    fn eq(&self, other: &Self) -> bool {
+        self.len() == other.len()
+            && self.used.iter().all(|&u| {
+                let (k, s) = self.slots[u as usize];
+                other.lookup(k) == Some(s == 2)
+            })
+    }
+}
+
+impl Eq for PathMemo {}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct MetricSlot {
@@ -720,7 +891,7 @@ impl Sim {
         {
             return false;
         }
-        if let Some(&v) = self.movement.path_memo.get(&metric) {
+        if let Some(v) = self.movement.path_memo.get(metric) {
             return v;
         }
         let v = self.invalid_loc(u, p.tile(), false, true, false, true, false) == loc::VALID

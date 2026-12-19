@@ -2387,12 +2387,27 @@ impl Sim {
         // `docs/COMBAT.md` §84).
         let trace_phases = self.trace.trace_phases;
         let mut mine: Vec<usize> = Vec::new();
+        // Each leader's units, in the vector's order, sorted out in one
+        // pass where each leader's turn walked every unit ever born (ten
+        // walks a frame, 2.8 % of a held-out walk). A unit's owner never
+        // changes, and one born while the phase runs is filed before the
+        // next leader's turn (`filed`), so a turn reads the units it read
+        // before: its own, as they stand when it begins.
+        let mut of: [Vec<usize>; 10] = Default::default();
+        let mut filed = 0;
         for who in 0..10u8 {
+            for (i, u) in self.units.iter().enumerate().skip(filed) {
+                if let Some(mine) = of.get_mut(u.owner as usize) {
+                    mine.push(i);
+                }
+            }
+            filed = self.units.len();
             mine.clear();
             let mut prev_idx = i16::MIN;
             let mut sorted = true;
-            for (i, u) in self.units.iter().enumerate() {
-                if u.owner == who && (trace_phases || (u.open() && !u.guys.is_empty())) {
+            for &i in &of[who as usize] {
+                let u = &self.units[i];
+                if trace_phases || (u.open() && !u.guys.is_empty()) {
                     if u.index < prev_idx {
                         sorted = false;
                     }
@@ -2400,6 +2415,18 @@ impl Sim {
                     mine.push(i);
                 }
             }
+            #[cfg(test)]
+            assert_eq!(
+                mine,
+                self.units
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, u)| u.owner == who
+                        && (trace_phases || (u.open() && !u.guys.is_empty())))
+                    .map(|(i, _)| i)
+                    .collect::<Vec<_>>(),
+                "guys_inc_time: leader {who}'s units against the walk over every unit"
+            );
             if !mine.is_empty() {
                 // Stable, as the walk was before the filter (the pass of
                 // 2026-12-15): two open units of one leader can hold one

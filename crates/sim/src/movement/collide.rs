@@ -42,65 +42,8 @@ fn boat_dist(dx: i32, dy: i32) -> i32 {
 }
 use crate::{Player, Sim};
 
-/// What `CollCheck::fill_slots@006820e0` leaves a probe able to read
-/// (`docs/COLLISION.md` §4.2): the world cells of the probe's 2×2 slots
-/// whose `WData::region` is the probe centre's own `get_tregion`, or all of
-/// them when that is none. A slot the gate refuses reads as empty.
-struct ProbeSlots {
-    /// The probe centre's `get_tregion`; `None` reads every world cell.
-    region: Option<u16>,
-    /// A `nocoll` probe's slots, each the block it reads: the pathfinder's
-    /// copy when the tree held one, and otherwise the gated live block it
-    /// has just copied ([`Sim::coll_copies`]). Empty for a probe that
-    /// reads the live blocks.
-    copied: Vec<((i32, i32), [u16; 16])>,
-}
-
-impl ProbeSlots {
-    /// The slot holding the unit cell `p` gave the probe a block at all.
-    fn readable(&self, sim: &Sim, p: Pos) -> bool {
-        let c = Cell::new(
-            p.x.div_euclid(UCELLS_PER_CELL),
-            p.y.div_euclid(UCELLS_PER_CELL),
-        );
-        self.region
-            .is_none_or(|r| sim.world.region_of(c) == Some(r))
-    }
-
-    /// The copy the probe reads for the world cell holding `p`, if it
-    /// reads one.
-    fn copy(&self, p: Pos) -> Option<&[u16; 16]> {
-        let c = (
-            p.x.div_euclid(UCELLS_PER_CELL),
-            p.y.div_euclid(UCELLS_PER_CELL),
-        );
-        self.copied.iter().find(|(k, _)| *k == c).map(|(_, b)| b)
-    }
-
-    fn get(&self, sim: &Sim, p: Pos) -> bool {
-        if let Some(b) = self.copy(p) {
-            let (dx, dy) = (
-                p.x.rem_euclid(UCELLS_PER_CELL),
-                p.y.rem_euclid(UCELLS_PER_CELL),
-            );
-            return b[dy as usize] >> dx & 1 != 0;
-        }
-        self.readable(sim, p) && sim.movement.coll.get(p.x, p.y)
-    }
-
-    /// `local_30[slot] == 0`: the slot has a block, the region gate let
-    /// it through, and `BitMask<768>::empty` says it holds a bit.
-    fn live(&self, sim: &Sim, p: Pos) -> bool {
-        if let Some(b) = self.copy(p) {
-            return b.iter().any(|&r| r != 0);
-        }
-        self.readable(sim, p)
-            && sim.movement.coll.any_in_cell(
-                p.x.div_euclid(UCELLS_PER_CELL),
-                p.y.div_euclid(UCELLS_PER_CELL),
-            )
-    }
-}
+mod probe_slots;
+use probe_slots::ProbeSlots;
 
 /// A unit cell, `0x30` position units — the grid the index is keyed on.
 pub use crate::ids::scale::UNITS_PER_UCELL;
@@ -743,6 +686,24 @@ impl CollGrid {
     }
 
     /// Whether a unit cell is occupied.
+    /// The world cell `(cx, cy)`'s sixteen rows of unit-cell bits, one
+    /// row a word with bit `dx` the cell `x0 + dx` — what reading
+    /// [`CollGrid::get`] at each of its 256 cells assembles, in sixteen
+    /// loads: a block's row is sixteen bits at a sixteen-aligned index,
+    /// so it never straddles a `u64`. All zero off the map.
+    pub fn cell_rows(&self, cx: i32, cy: i32) -> [u16; 16] {
+        let mut out = [0u16; 16];
+        if cx < 0 || cy < 0 || cx >= self.cells_wide() || cy >= self.h / UCELLS_PER_CELL {
+            return out;
+        }
+        let (w, x0, y0) = (self.w as usize, (cx as usize) * 16, (cy as usize) * 16);
+        for (dy, row) in out.iter_mut().enumerate() {
+            let idx = (y0 + dy) * w + x0;
+            *row = ((self.bits[idx >> 6] >> (idx & 63)) & 0xffff) as u16;
+        }
+        out
+    }
+
     pub fn get(&self, x: i32, y: i32) -> bool {
         self.index(x, y)
             .is_some_and(|i| self.bits[i / 64] & (1u64 << (i % 64)) != 0)
@@ -2385,7 +2346,8 @@ impl Sim {
         let tile = Pos::new(at.x.div_euclid(4), at.y.div_euclid(4));
         let mut slots = ProbeSlots {
             region: self.world.tregion_alt(tile),
-            copied: Vec::new(),
+            copied: [((0, 0), [0; 16]); 4],
+            n: 0,
         };
         if !nocoll {
             return slots;
@@ -2404,36 +2366,71 @@ impl Sim {
             (at.x + size).div_euclid(UCELLS_PER_CELL),
             (at.y + size).div_euclid(UCELLS_PER_CELL),
         );
-        let mut corners = vec![(x0, y0)];
+        let mut corners = [(x0, y0); 4];
+        let mut k = 1;
         if y1 != y0 {
-            corners.push((x0, y1));
+            corners[k] = (x0, y1);
+            k += 1;
         }
         if x1 != x0 {
-            corners.push((x1, y0));
+            corners[k] = (x1, y0);
+            k += 1;
             if y1 != y0 {
-                corners.push((x1, y1));
+                corners[k] = (x1, y1);
+                k += 1;
             }
         }
+        #[cfg(test)]
+        {
+            // The `Vec` this array replaces, built as it was.
+            let mut reference = vec![(x0, y0)];
+            if y1 != y0 {
+                reference.push((x0, y1));
+            }
+            if x1 != x0 {
+                reference.push((x1, y0));
+                if y1 != y0 {
+                    reference.push((x1, y1));
+                }
+            }
+            assert_eq!(&corners[..k], &reference[..], "probe corners at {at:?}");
+        }
         let mut copies = self.movement.coll_copies.borrow_mut();
-        for (cx, cy) in corners {
+        for &(cx, cy) in &corners[..k] {
             if cx < 0 || cy < 0 || cx >= self.world.width() || cy >= self.world.height() {
                 continue;
             }
             let block = *copies.entry((cx, cy)).or_insert_with(|| {
-                let mut b = [0u16; 16];
                 let base = Pos::new(cx * UCELLS_PER_CELL, cy * UCELLS_PER_CELL);
-                if slots.readable(self, base) {
-                    for (dy, row) in b.iter_mut().enumerate() {
+                if !slots.readable(self, base) {
+                    return [0u16; 16];
+                }
+                let b = self.movement.coll.cell_rows(cx, cy);
+                #[cfg(test)]
+                {
+                    // The cell-by-cell read the row loads replace.
+                    let mut reference = [0u16; 16];
+                    for (dy, row) in reference.iter_mut().enumerate() {
                         for dx in 0..UCELLS_PER_CELL {
                             if self.movement.coll.get(base.x + dx, base.y + dy as i32) {
                                 *row |= 1 << dx;
                             }
                         }
                     }
+                    assert_eq!(b, reference, "block copy of {cx},{cy}");
                 }
                 b
             });
-            slots.copied.push(((cx, cy), block));
+            slots.copied[slots.n] = ((cx, cy), block);
+            slots.n += 1;
+        }
+        #[cfg(test)]
+        for &((cx, cy), block) in &slots.copied[..slots.n] {
+            assert_eq!(
+                copies.get(&(cx, cy)),
+                Some(&block),
+                "probe copy at {cx},{cy}"
+            );
         }
         slots
     }

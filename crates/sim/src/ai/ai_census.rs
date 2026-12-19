@@ -1487,17 +1487,41 @@ impl Sim {
     /// closes when it is no longer an alive, activated wonder of the
     /// leader's; a capture is not read.
     pub fn note_wonders(&mut self) {
+        // The buildings of a wonder type, found once: each leader's turn
+        // walked every building for them (0.4 % of a held-out walk). A
+        // building's type is not written here, and each turn still reads
+        // alive, activated and owner as they stand when it begins.
+        let wonders: Vec<usize> = (0..self.buildings.len())
+            .filter(|&b| {
+                self.buildings[b]
+                    .ty
+                    .is_some_and(|t| self.tables.build_types[t].wonder)
+            })
+            .collect();
         for w in 0..self.ai.ai.len() {
             let who = w as Player;
-            let standing: Vec<usize> = (0..self.buildings.len())
+            let standing: Vec<usize> = wonders
+                .iter()
+                .copied()
                 .filter(|&b| {
                     let bd = &self.buildings[b];
-                    bd.alive
-                        && bd.active
-                        && bd.owner == who
-                        && bd.ty.is_some_and(|t| self.tables.build_types[t].wonder)
+                    bd.alive && bd.active && bd.owner == who
                 })
                 .collect();
+            #[cfg(test)]
+            assert_eq!(
+                standing,
+                (0..self.buildings.len())
+                    .filter(|&b| {
+                        let bd = &self.buildings[b];
+                        bd.alive
+                            && bd.active
+                            && bd.owner == who
+                            && bd.ty.is_some_and(|t| self.tables.build_types[t].wonder)
+                    })
+                    .collect::<Vec<_>>(),
+                "note_wonders: leader {w}'s standing wonders against the walk over every building"
+            );
             let cs = &mut self.ai.ai[w].census;
             // `close_wonder`: clear, then walk the mark down.
             for e in &mut cs.wonder_slots {
