@@ -409,7 +409,7 @@ impl Sim {
             .copied()
             .filter(|&u| {
                 u < self.units.len()
-                    && self.units[u].alive()
+                    && self.units[u].open()
                     && (pool.is_none() || self.units[u].group_ptr == pool)
             })
             .collect();
