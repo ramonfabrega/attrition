@@ -425,7 +425,7 @@ def next_job():
 CONFIRM = int(os.environ.get('RON_SURVEY_CONFIRM', '6'))
 
 
-def take_order(ids, starts=None, cap=CONFIRM):
+def take_order(ids, starts=None, cap=CONFIRM, wide=None):
     """The order games are taken in: every game whose start our client says
     nothing of, then `cap` of each class of its complaints (enough to say
     the class parts), then the rest. Within each, the plan's order. The first
@@ -433,17 +433,21 @@ def take_order(ids, starts=None, cap=CONFIRM):
     start complained did."""
     if starts is None:
         starts = {r['id']: r['start'] for r in read_tsv(SURVEY / 'start.tsv')}
-    clean, sampled, rest, seen = [], [], [], {}
+    if wide is None:
+        wide = {g['id']: g['wide'] for g in read_tsv(SURVEY / 'plan.tsv')}
+    # Quiet starts at the base page's rules first (01:10: 16 of 50 whole),
+    # then quiet starts under the wide rules (0 of 42 whole).
+    clean, clean_wide, sampled, rest, seen = [], [], [], [], {}
     for i in ids:
         c = start_class(starts.get(i, ''))
         if c == 'nothing said':
-            clean.append(i)
+            (clean_wide if str(wide.get(i, '0')) == '1' else clean).append(i)
         elif seen.get(c, 0) < cap:
             seen[c] = seen.get(c, 0) + 1
             sampled.append(i)
         else:
             rest.append(i)
-    return clean + sampled + rest
+    return clean + clean_wide + sampled + rest
 
 
 def probe(example, *args):

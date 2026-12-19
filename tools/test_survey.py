@@ -187,8 +187,9 @@ class Tables(unittest.TestCase):
     def test_the_take_order_puts_quiet_starts_first_and_samples_each_complaint(self):
         starts = {'s001': 'x has no composed chain', 's002': '', 's003': 'y has no composed chain',
                   's004': 'z chain refused, Continents', 's005': ''}
-        self.assertEqual(survey.take_order(['s001', 's002', 's003', 's004', 's005'], starts, cap=1),
-                         ['s002', 's005', 's001', 's004', 's003'])
+        wide = {'s002': '1', 's005': '0'}
+        self.assertEqual(survey.take_order(['s001', 's002', 's003', 's004', 's005'], starts, cap=1, wide=wide),
+                         ['s005', 's002', 's001', 's004', 's003'])
 
     def test_a_claim_is_taken_once(self):
         p = survey.SURVEY / 'x.claim'
