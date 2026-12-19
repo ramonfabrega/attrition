@@ -154,6 +154,8 @@ class Tables(unittest.TestCase):
         self.assertEqual([survey.queue_window(r) for r in rows], [True, False, True, False, True])
         self.assertEqual([w['id'] for w in survey.read_tsv(survey.SURVEY / 'windows.tsv')], ['s001', 's003', 's006'])
         self.assertEqual(survey.signature(rows[4]), 'units@start')
+        self.assertEqual(survey.signature(self.row(7, 'parted', 'leaders', 1)), 'leaders@start')
+        self.assertEqual(survey.signature(self.row(8, 'parted', 'leaders', 2)), 'leaders@play')
         old, survey.WINDOWS_FIRST = survey.WINDOWS_FIRST, 3
         try:
             r = self.row(5, 'parted', 'world', 7)

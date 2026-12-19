@@ -264,8 +264,11 @@ def parse_score(text):
 
 def signature(row):
     """A parted game's cluster key before a print refines it: the lines that
-    part first, and whether on state 0 (the start) or later (play)."""
-    at = 'start' if str(row.get('first_state')) == '0' else 'play'
+    part first, and whether on states 0 and 1 (the start: a ranges record's
+    first set is state 1's, and every state-1 parting printed so far is the
+    start's) or later (play)."""
+    f = str(row.get('first_state'))
+    at = 'start' if f.isdigit() and int(f) <= 1 else 'play'
     return f"{row.get('first_lines') or '-'}@{at}"
 
 
