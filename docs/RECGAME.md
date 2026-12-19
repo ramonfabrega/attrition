@@ -16346,12 +16346,34 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 193. Reserved for the next item on the parity track
+## 193. Row 129 of the thirty-third from 3,744: `come_out`'s enemy-unit arm (item 5381)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 129 is whole**: run2588's twelve state checksums agree on every one of its 7,332 states, the original's close
+on 7,331 among them. They parted on 3,744 (units, guys, world), and ours ended the game on 6,010. That answers
+parked 5377a: the original is not over before row 129's one march on 6,020; ours ended early because it parted here.
+
+**The arm** (`Unit::come_out@00617c10`, `619c10`..`619d6f`, the export's lines 1072 to 1127). Once
+`ObjectsData::find_unit_with_radius` has found a unit at the routing's last point and the third re-seat has run,
+a trainee whose type's `+0x1e8` is nonzero and whose found unit's owner (`objects +0x200`) `LeaderData::is_enemy`
+takes `Unit::add_attack_order(found, QUEUE_LAST, m, m)`, itself and then down its `+0x90` chain, and jumps to
+`LAB_00619fe2`: no move order follows. `m` is 1 where the point's action (`local_9f0`) is nonzero and 0 where it is
+zero; the listing holds the two as separate loops, `(…, 0, 0)` and `(…, 1, 1)`. Ours: `Sim::gather_route_last`
+(`crates/sim/src/cities/rally.rs`), after the third re-seat, over the captain and `squad_of`, then a return. The
+hook `found_enemy_armed` is gone with the seam it marked.
+
+**The value diff, on 3,744** (the original's side from the audit's print of run2590,
+`docs/audit/2026-12-19-fable-night.md`, row 129): who 0's Citizen `o` 16 (unit slot 255, type 50) holds order type
+10, flags 0, on `o` 0x0e of who 3 (uid 0x17), its attack record mandatory 0, defensive 0, def (−1, −1), `new_ord` 1,
+standing at (46056, 10440). Ours held type 1, flags 4, a move to the point (46152, 10488), from (46104, 10536), the
+fourth re-seat's place. With the arm, the units, guys and world checksums agree on 3,744 and on every state after.
+
+**How it was established**: a reading at the address (the night's audit, row 129), confirmed against the export
+here, and the row's diff. **Diff-backed**: the arm's zero-action half, on row 129. **A reading alone**: the
+action-nonzero half (`mandatory` 1 and the action bit), which no capture enters; the unit test
+`an_armed_trainee_whose_point_holds_an_enemy_s_unit_attacks_it_and_takes_no_move` holds both halves as read.
+
+**Not established**: the squad chain's order. Ours walks `squad_of` (sim index order); the original walks `+0x90`
+from the trainee. Row 129's trainee is a lone Citizen, so the diff does not reach it.
 
 ## 194. Reserved for the next item on the parity track
 
