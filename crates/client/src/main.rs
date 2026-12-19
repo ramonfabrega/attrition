@@ -1225,6 +1225,7 @@ impl App {
         self.diplomacy.close();
         self.feel.middle_drag = None;
         self.feel.arrows.clear();
+        self.feel.keypad.clear();
         self.order_pings.clear();
         self.double_click.reset();
         self.events = event_walk::Walk::default();
@@ -2237,6 +2238,23 @@ impl App {
         }
     }
 
+    /// A keypad digit went down or up: 4, 6, 8 and 2 are held as the
+    /// arrows are (`Camera::check_scroll@008440f0` reads `keystate[0x64]`,
+    /// `[0x66]`, `[0x68]` and `[0x62]` beside them; item 5384), and under
+    /// the arrows' own rule of who takes a press.
+    fn on_pad(&mut self, digit: u8, down: bool) {
+        let held = match digit {
+            4 => &mut self.feel.keypad.left,
+            6 => &mut self.feel.keypad.right,
+            8 => &mut self.feel.keypad.up,
+            2 => &mut self.feel.keypad.down,
+            _ => return,
+        };
+        if !down || (self.page.is_none() && self.input.line.is_none()) {
+            *held = down;
+        }
+    }
+
     /// The original's cursor for what the pointer is over (P22): the
     /// right press's dispatch in its preview, [`cursor::chosen`], under
     /// the same view a press is minted with.
@@ -2334,14 +2352,20 @@ impl App {
         if self.page.is_none()
             && let Some(size) = self.size()
         {
-            let allow_edge = !self.minimap_held
+            // What `Camera::check_scroll@008440f0` asks of the keys and
+            // never of the edges (item 5384, §77). Ours' line is the
+            // capture; no window of ours is taken for a modal one.
+            self.feel.gate = playfeel::KeyScroll {
+                ctrl: self.input.mods.ctrl,
+                alt: self.input.mods.alt,
+                modal: false,
+                captured: self.input.line.is_some(),
+            };
+            let allow_edge = self.feel.gate.edges()
+                && !self.minimap_held
                 && self.feel.middle_drag.is_none()
-                && self.left_down.is_none()
-                && self.input.line.is_none();
+                && self.left_down.is_none();
             let ext = self.world.minimap.as_ref().map(|b| b.extent);
-            // `Camera::check_scroll@008440f0` reads the arrows only while
-            // neither ctrl (`keystate[0x11]`) nor alt (`[0x12]`) is down.
-            self.feel.arrows_held_off = self.input.mods.ctrl || self.input.mods.alt;
             self.feel
                 .advance(&mut self.camera, now, self.cursor, size, allow_edge, ext);
         }
@@ -2578,12 +2602,14 @@ impl ApplicationHandler for App {
                     Key::Character(c) => c.chars().next(),
                     _ => None,
                 };
+                let pad = pad_digit(event.physical_key);
                 let KeyEvent {
                     logical_key, state, ..
                 } = event;
                 Delivered::Key {
                     key: logical_key,
                     bare,
+                    pad,
                     down: state == ElementState::Pressed,
                 }
             }
@@ -2617,6 +2643,20 @@ impl ApplicationHandler for App {
 /// `docs/CLIENT_INPUT.md` §78): a winit event with its fields taken off.
 /// `window_event` makes one and a drive's line makes one, and
 /// [`App::deliver`] is all either does with it.
+/// The keypad's digit of a physical key, whatever NumLock makes of it.
+fn pad_digit(key: winit::keyboard::PhysicalKey) -> Option<u8> {
+    use winit::keyboard::{KeyCode::*, PhysicalKey};
+    let PhysicalKey::Code(code) = key else {
+        return None;
+    };
+    [
+        Numpad0, Numpad1, Numpad2, Numpad3, Numpad4, Numpad5, Numpad6, Numpad7, Numpad8, Numpad9,
+    ]
+    .iter()
+    .position(|c| *c == code)
+    .map(|d| d as u8)
+}
+
 #[derive(Clone, Debug, PartialEq)]
 enum Delivered {
     Resized(u32, u32),
@@ -2625,10 +2665,12 @@ enum Delivered {
     CursorLeft,
     Wheel(MouseScrollDelta),
     /// `key` as winit names it under the modifiers held, `bare` its
-    /// character without them (`key_without_modifiers`).
+    /// character without them (`key_without_modifiers`), `pad` its digit
+    /// when the key is one of the keypad's ten.
     Key {
         key: Key,
         bare: Option<char>,
+        pad: Option<u8>,
         down: bool,
     },
     Modifiers(winit::keyboard::ModifiersState),
@@ -2682,8 +2724,16 @@ impl App {
                     }
                 }
             }
-            Delivered::Key { key, bare, down } => {
+            Delivered::Key {
+                key,
+                bare,
+                pad,
+                down,
+            } => {
                 self.bare_key = bare;
+                if let Some(digit) = pad {
+                    self.on_pad(digit, down);
+                }
                 self.on_key(&key, down)
             }
             Delivered::Modifiers(m) => {

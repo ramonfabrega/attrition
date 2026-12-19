@@ -7691,8 +7691,8 @@ Entry 73 answers nothing.
 - **Backed by the executable's bytes**: each entry's arm and key (the arm test reads them).
 - **One reading**: each arm's effect, `next_event`'s walk, `add_event`'s head insertion and cap, and
   `check_scroll`'s ctrl and alt test.
-- **Not established**: whether `MessageWin::tell` is on in every game. Whether the keypad's arrows (`0x62` to `0x68`,
-  which `check_scroll` also reads) pan ours. Whether `draw_text`'s bit 19 is set in a retail game. ~~The six windows
+- **Not established**: whether `MessageWin::tell` is on in every game. ~~Whether the keypad's arrows (`0x62` to `0x68`,
+  which `check_scroll` also reads) pan ours.~~ They do since item 5384, §77. Whether `draw_text`'s bit 19 is set in a retail game. ~~The six windows
   (5, 9, 74, 75, 103, 104) stay unanswered: ours has no stats window, screenshot flag, script editor, script log,
   or save and load screens on a key.~~ Answered at §75: 9, 103 and 104 built, 5, 74 and 75 cut from v1.
 
@@ -8040,12 +8040,97 @@ are, counted in neither K nor M.
 - **Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
   act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.
 
-## 77. Reserved for the next item on the client track
+## 77. The scroll's keys and its gates (item 5384, `docs/CLIENT_FIDELITY.md` F15)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Item 5369 held ours' arrows off under ctrl and alt from a reading of `Camera::check_scroll@008440f0` (§71.1),
+and parked that the check also reads four keys of the keypad. This item runs the check itself, on a packet, over
+every state of what it asks, and holds ours' gate to its answers row for row.
+
+### 77.1 What the check asks, in the listing
+
+`Game::loop_render` calls it each present. After its early returns (no `iface_current`; the camera `panning`;
+`graphsys`'s slot `+0x48` answering 0; bit 0 of `scroll_lock_flags`) it has two halves:
+
+- **The keys** (`844307` to `8443b9`). Entered only where `Window::modal_count` is 0, `Window::key_capture` is
+  null or `MiscAccess::console`, and `gamec->keystate[0x11]` and `[0x12]` are each under `0x80`. Then four tests
+  in this order, each `keystate[a] >= 0x80 || keystate[b] >= 0x80`, each calling `Camera::scroll_dir@00842f60`
+  with a direction: `0x25` or `0x64`, direction 4; `0x27` or `0x66`, 2; `0x26` or `0x68`, 1; `0x28` or `0x62`,
+  3. Left, right, up, down, on an arrow or on the keypad's 4, 6, 8, 2.
+- **The edges** (`8443be` on). The pointer against `scroll_edge` on each side. None of the keys' four
+  conditions is read again here. What the left and right edges do ask (the console `dragging`, the panel's top
+  less 40, `last_scroll`, a frame static) is F12's and is not this section's.
+
+### 77.2 The sweep: the check run on a packet
+
+`tools/recomp/scroll_gate.py <install> <packet> <out.tsv>` enters the check under unicorn on a packet's own
+camera, once a row, and hooks `scroll_dir` at its entry: a row's answer is the directions it was entered with,
+in call order. Each field is poked at the address the listing reads it. What a packet cannot answer is stubbed,
+and a stub answers what it says, not what Windows said: `graphsys`'s vtable is in a library a packet's code
+cannot run, so slot `+0x48` answers 1 and slot `+0x38` (the pointer) the row's point; `timeGetTime` answers the
+camera's `scroll_clock` plus 16. The camera's `panning`, `follow` and lock bit and the console's `dragging` are
+poked to 0, and the camera and the check's two statics are restored before every row.
+
+On run1164's packet (frame 4528, screen 1920 × 1080, `scroll_edge` 2), 816 rows, exit 0:
+
+| rows | pointer | swept | the original's answer |
+|---|---|---|---|
+| 768 | mid screen | ctrl, alt, shift × `modal_count` 0, 1 × `key_capture` null, console, other × 16 key sets | 40 rows pan: `modal_count` 0, capture null or console, ctrl and alt up, a key of the eight held. Shift changes no row |
+| 48 | the left edge, x 0 at mid height | the same states, no key | all 48 scroll, direction 4 |
+
+The 16 key sets are none; each arrow; each of `0x64`, `0x66`, `0x68`, `0x62`; each of the keypad's `0x61`,
+`0x63`, `0x65`, `0x67`, `0x69`, which pan no row; the four arrows together and the keypad's four together, each
+answering `4,2,1,3`. The pin is one hex digit a row, the last line the tool prints.
+
+**The first run of the edge rows was wrong, and answered 0 on all 48**: the pointer's stub was rewritten between
+calls, and unicorn kept the block it had compiled, so every row saw the first row's point. The answer
+contradicted the listing, which is how it was caught; the stub now reads its point from data.
+
+### 77.3 What is built
+
+- `playfeel::KeyScroll`: the check's four conditions as a value, `keys(arrows, keypad)` the keys that pan a
+  present, `edges()` whether an edge may scroll. `CameraFeel::advance` asks `keys`; the window's present asks
+  `edges`. `CameraFeel::arrows_held_off` (item 5369) is gone, its two conditions inside the gate.
+- `CameraFeel::keypad`: the keypad's 4, 6, 8 and 2 held as left, right, up and down. The window's key event now
+  carries `pad`, the keypad's digit of the physical key (`pad_digit`, off winit's `PhysicalKey`, so NumLock
+  does not change it), and `App::on_pad` holds it under the arrows' own rule of who takes a press (§P5).
+- The present sets the gate: ctrl, alt, and `captured` where the chat line is open. **An arrow held when the
+  line opens pans no more** (it did), and **the pointer on an edge scrolls under the line** (it did not: the
+  edges were held off there, a condition the check never asks of an edge).
+- A drive names the keypad: `down Numpad4` (§78.1).
+
+### 77.4 The tests, and their red
+
+- `playfeel::tests::the_scroll_gate_is_the_original_s_on_every_swept_row`: the 816 rows enumerated in the
+  tool's order, ours' `keys` and `edges` against the pin. **Red first, ours as it stood: 76 of 816 rows part**,
+  the keypad's 20, the arrows under a capture or a modal count 40, the edges under a capture 16. The first:
+  `keys 64, ctrl false alt false shift false modal false capture null: the original 8, ours 0`.
+- `driven::scroll::the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge`: through the window's door on a
+  started game. Each keypad key moves the camera exactly as its arrow, and stops when let go; the other five
+  digits and ctrl with keypad 6 move nothing; a line opened over a held arrow stops it; the left edge scrolls
+  under the line.
+- `drive::tests::a_line_is_the_window_s_events` holds `down Numpad4`.
+
+### 77.5 Ours, not the original's
+
+- **Which of ours' windows is a capture.** Ours' chat line is taken for one. No window of ours is taken for a
+  modal one: `modal` is always false in the present, and the page stops the whole advance as before.
+- **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
+  The original's `keystate` holds every key and the check alone decides.
+- The pan's rate and the edges' own conditions are untouched (F11, F12).
+
+### 77.6 Confidence, and what is not established
+
+- **Backed by the original's own run**: the gate's 816 rows, on one packet. The key half reads no state but the
+  swept fields, so one packet answers it.
+- **One reading**: that the check's early returns are no part of ours' question.
+- **Not established**: which windows raise `Window::modal_count` while a game shows, and so whether ours' menu
+  should hold the keys off (parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+  because none is traced (parked 5384d). Who writes
+  `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
+  panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
+  `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
+  conditions under a drag (the console `dragging` passes an edge at once, ours holds every edge off while the
+  left button is down; parked 5384c). The minimap's plane patrol (5373a) is not built.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
@@ -8064,7 +8149,7 @@ refuses the file with its number (`drive::parse`, `drive::line`).
 
 | line | what is delivered |
 |---|---|
-| `key K [C]` | K down, then K up. K is a name (`Enter`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Up`, `Down`, `Left`, `Right`, `F1` to `F12`, `Shift`, `Control`, `Alt`) or one character, as winit names the key under the modifiers held. C is its character without them (winit's `key_without_modifiers`, which the unit cycles key on, §55): `key > .`. Left out, it is K's own character in lower case, and none for a named key |
+| `key K [C]` | K down, then K up. K is a name (`Enter`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Up`, `Down`, `Left`, `Right`, `F1` to `F12`, `Shift`, `Control`, `Alt`; `Numpad0` to `Numpad9`, the keypad's digit, delivered as its character with the digit beside it, §77) or one character, as winit names the key under the modifiers held. C is its character without them (winit's `key_without_modifiers`, which the unit cycles key on, §55): `key > .`. Left out, it is K's own character in lower case, and none for a named key |
 | `down K [C]`, `up K [C]` | one half of it |
 | `mods [shift] [ctrl] [alt]` | the modifiers held from here on, the window's `ModifiersChanged`; `mods` alone lets them go. It presses no key: a drive that wants the Shift key's own event writes `down Shift` |
 | `move X Y` | the pointer at a pixel of the window |
