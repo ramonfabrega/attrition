@@ -392,18 +392,15 @@ pub fn composed_map(
             .map(|_| ())
         }
         Style::EastMeetsWest => {
-            // `num_sides` is the nations when no seat has a team (run1524,
-            // the default lobby, §24); a team game's sides are unread.
-            let none = sim::mapgen::map_east_west::NO_TEAM;
-            if lobby.teams.iter().flatten().any(|&t| t != none) {
-                return Err(Refusal::Unported(
-                    "East Meets West's sides in a team game".into(),
-                ));
-            }
+            // `num_sides` is `Game::init_teams`' count (§24.1): written
+            // before `Map::make`, so the mask reads it.
+            let sides = sim::mapgen::map_east_west::num_sides(&lobby.teams).ok_or_else(|| {
+                Refusal::Unported("East Meets West's sides: a random team".into())
+            })?;
             sim::mapgen::map_east_west::east_west_make_continents(
                 &mut grid,
                 lobby.nations,
-                lobby.nations,
+                sides,
                 &lobby.teams,
                 style()?,
                 &mut d,

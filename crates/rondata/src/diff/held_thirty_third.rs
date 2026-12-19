@@ -64,7 +64,7 @@ pub(crate) const SWEEP_FOUND: [Option<&str>; 41] = [
     Some("whole"), // row 4, run2540
     Some("whole"), // row 7, run2541
     Some("whole"), // row 9, run2542
-    Some("units 0, builds 0, groups 1, guys 0, leaders 0, cities 0, items 0, goods 0, world 0"), // row 22, run2543
+    Some("whole"), // row 22, run2543 (item 5378: East Meets West's sides under teams)
     Some("whole"), // row 29, run2544
     Some("whole"), // row 34, run2545
     Some("whole"), // row 39, run2546
