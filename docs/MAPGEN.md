@@ -4659,15 +4659,29 @@ s181 and s220 under `GAME_RULES 0`.
 
 Of the 43 takes whose only complaint was the phrase, 26 are whole at
 state 0 and 17 are not: 11 on the made map's refusal, s225 on its nomad
-start, and five with no note. **The seven partings with no note**, by
-line: s081 (Warring States, seven seats, the largest size) and s088
-(Amazon Basin, eight seats, the second size) on `units`, `builds`,
-`guys`, `leaders`, `cities`, `goods` and `world` at least; s005, s044 and
-s206 (New World, six, four and eight seats) on `units`, `builds`, `guys`,
-`leaders` and `world` at least; s168 and s174 on `leaders` alone (ours 2340953194
-against 1565072190, and 1419019626 against 3122299891). Their records
-and fields are not read: a take holds sums, and a ranges window is the
-capture lane's.
+start, and five with no note.
+
+**The seven partings with no note are not the style's.** Each take's
+trace holds every draw of the setup by caller, and the walk's own words
+(the map's checkpoints, 955, each empire's steps, 1169) are draw counts
+on the same stream, so the two bisect each other. On all seven the first
+walk and the map made are the original's, and the 7805 word agrees.
+
+| take | made, seats, size | where it parts | ours | the original |
+|---|---|---|---|---|
+| s081 | Warring States, 7, the largest | the mask, `make_continents` | ends at draw 26,898 | its last mask draw is 28,352 |
+| s088 | Amazon Basin, 8, the second | the seventh `build_empire` (seat 2) | a woodcutter, a library and no farm; ends at 27,042 | its `build_units` draw at 27,222 |
+| s005 | New World, 6 | the second `build_empire` (seat 0) | ends at 48,010 | its `build_units` draw at 47,820 |
+| s206 | New World, 8, a Large Town | the second `build_empire` (seat 0) | ends at 60,330 | its `build_units` draw at 60,440 |
+| s044 | New World, 4 | the empires' `build_units` | the herds begin at 35,079 | the herds begin at 35,097 |
+| s168 | Warring States, 2 | no draw: `leaders` alone | 2340953194 | 1565072190 |
+| s174 | Amazon Basin, 5 | no draw: `leaders` alone | 1419019626 | 3122299891 |
+
+s168 and s174 agree with their traces at every word through 1169, so
+what parts is a leader's field under their rules (`GAME_RULES` 7 and 6),
+and a take's sums do not name it. The other five are the made map's
+mask at a size and seat count §37.4 lists as not established, and
+`build_empire` (`docs/START.md` §2 step 7).
 
 **What the whole ones hold.** The eight New World takes are five sizes
 (0, and 3 to 6) with two to seven seats, every line of state 0, the `world` line's cells
@@ -4691,8 +4705,8 @@ no take reaches.
   1 under an age of 2 or 3, which the clamp leaves.
 - **Past state 0.** The takes were scored at state 0 alone here; the
   survey's scorer has the games' length.
-- **The seven partings with no note** above, and whether the five that
-  part on `world` do so in the made map's chain or after it.
+- **The seven partings with no note** are placed, not explained: the
+  phase is the trace's, the field is not read.
 - **A recording the original wrote.**
   `RecordGame::write_random_game_info@009534e0` reads `World+0x30`; what
   a playback of such a file does with it is unread. The takes play files
