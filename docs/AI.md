@@ -15434,8 +15434,8 @@ trace identical to run652's first 41 frames: `rngcmp.py` 0 differing), and moved
    base grant by the row's `lo` (`DATA` 0) and adds a spread of `hi − lo` only for rows 9..11; row 7 ("Deathmatch") is `100`/`100`
    and pays `STARTING_GOODS[0]` for every good but knowledge, which keeps its own — **20000/20000/20000/10000/20000/20000**,
    the Persians' food half as much again (30000), exactly run651's block 1 (`docs/ORDERS.md` §9.4; the table was "unread" in
-   `docs/COSTS.md`). `Lobby::starting_resources_row` carries it; `Sim::starting_good` applies it. **Not established**: the spread rows
-   (9..11) draw before the first dumped frame and no record holds what they chose, so they pay `lo × base`. Test:
+   `docs/COSTS.md`). `Lobby::starting_resources_row` carries it; `Sim::starting_good` applies it. ~~**Not established**: the spread rows
+   (9..11)~~ walked, `docs/START.md` §8 (item 5385). Test:
    `the_lobbys_resource_row_prices_the_opening_stockpile`, `coverage_pair_start_pays_its_lobby`.
 2. **A citizen of an all-technology start is born with 85 hit points, not 40** (the Militia line's, `Unit::update_hits`): the harness
    seeded units from the type's `hits` and not `Sim::unit_hits`. Twenty-six units × four keys of block 1.

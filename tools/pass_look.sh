@@ -2,7 +2,7 @@
 # pass_look.sh — the stills a pass draws of the client, the same cameras and
 # the same file names each pass.
 #
-#   zsh tools/pass_look.sh <pass dir> [--upload attrition/pass-<date>/]
+#   zsh tools/pass_look.sh <pass dir> [--drive FILE] [--upload attrition/pass-<date>/]
 #
 # `docs/LOOP.md`, "A pass that designs a render step looks first": the
 # binary's own still with a selection, which carries the HUD the window's
@@ -23,20 +23,41 @@
 # The passes of 2026-12-14 and 2026-12-16 each typed these seven lines by
 # hand; the third time it is kept here.
 #
+# `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §78) adds a driven
+# game's stills: `client --lobby --frame 1 --drive FILE`, the harness lobby
+# from its opening page under the file's events (`tools/drives/first.drive`
+# walks the page to Start, an order, a placement, the menu, a save). Its
+# stills are `<pass dir>/look/drive/<name>.bmp`, its PNGs
+# `look/png/drive-<name>.png`, the client's lines `look/drive.txt` (each
+# line of the file echoed before what it caused, each still captioned),
+# and its saves and shots stay under `look/drive/`, never the person's.
+#
 # Writes `<pass dir>/look/<name>.bmp`, `<name>.txt` (the client's own
 # lines) and `look/png/<name>.png`, and one line a still in
 # `<pass dir>/look/look.log`: its exit, its seconds, its size. With
 # `--upload`, `share`s `look/png` there (the standing word of 2026-12-16;
 # no lane uploads, and nothing of it enters the repo).
 #
-# Exit 0: every still drawn and non-empty. 1: one was not, named in the log.
+# Exit 0: every still drawn and non-empty, and the drive ran whole. 1: one
+# was not, named in the log.
 set -u
 cd "$(dirname "$0")/.."
 export PATH=$HOME/.cargo/bin:$HOME/.bun/bin:/opt/homebrew/bin:$HOME/.local/bin:$PATH
 
-dir="${1:?usage: pass_look.sh <pass dir> [--upload attrition/pass-<date>/]}"
+usage='usage: pass_look.sh <pass dir> [--drive FILE] [--upload attrition/pass-<date>/]'
+dir="${1:?$usage}"
+shift
 upload=
-[[ "${2:-}" == --upload ]] && upload="${3:?the folder under the CDN}"
+drive=
+while (( $# )); do
+  case "$1" in
+    --upload) upload="${2:?the folder under the CDN}"; shift 2 ;;
+    --drive) drive="${2:?a drive file}"; shift 2 ;;
+    *) print -u2 "$usage"; exit 2 ;;
+  esac
+done
+[[ -z "$drive" || -f "$drive" ]] || { print -u2 "pass_look: no drive file at $drive"; exit 2; }
+[[ -n "$drive" ]] && drive="${drive:A}"
 dir="${dir:A}"
 look="$dir/look"
 mkdir -p "$look/png" "$look/logs"
@@ -76,6 +97,32 @@ still select-2001 3294 2001
 still frame-12000 12000 2000
 still frame-20000 20000 2000
 still twin-run1814b 3294 2000 2639.94,30287.94
+
+# The driven game (item 5389): the file's stills, each a line of the log.
+if [[ -n "$drive" ]]; then
+  rm -rf "$look/drive"
+  mkdir -p "$look/drive"
+  began=$SECONDS
+  "$client" --install "$install" --lobby --frame 1 --no-audio --logs "$look/logs" \
+    --saves "$look/drive/saves" --screenshots "$look/drive/shots" \
+    --trace "$look/drive/trace.json" \
+    --drive "$drive" --drive-out "$look/drive" > "$look/drive.txt" 2>&1
+  code=$?
+  asked=$(grep -c '^still ' "$drive")
+  drawn=0
+  for bmp in "$look"/drive/*.bmp(N); do
+    name="${bmp:t:r}"
+    if [[ -s "$bmp" ]] && sips -s format png "$bmp" --out "$look/png/drive-$name.png" > /dev/null 2>&1; then
+      drawn=$(( drawn + 1 ))
+      print "drive-$name exit 0 $(stat -f %z "$bmp") bytes" >> "$log"
+    else
+      print "drive-$name exit 90 0 bytes" >> "$log"
+      verdict=1
+    fi
+  done
+  print "drive ${drive:t} exit $code $(( SECONDS - began )) s $drawn of $asked stills (look/drive.txt)" >> "$log"
+  (( code == 0 && drawn == asked )) || verdict=1
+fi
 
 left=$(ls -A "$look/logs" | wc -l | tr -d ' ')
 print "logs directory holds $left file(s) after (0: the stills read no dump)" >> "$log"

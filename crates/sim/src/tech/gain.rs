@@ -190,10 +190,12 @@ impl Sim {
     /// row with a spread, `rand % ((hi - lo) x base)` from the sync stream.
     /// **Row 1 and Deathmatch (row 7, `100`/`100`) are measured**, run40's
     /// forty frames and run651's block 1 (`docs/AI.md` §129): neither has a
-    /// spread, so neither draws. **A spread row (9..11) is not modelled**:
-    /// its draws are spent before the first dumped frame and the amount
-    /// they chose is in no record, so it pays `lo x base`. Row 8, the
-    /// unlimited lobby, is the one other arm that is read, and both
+    /// spread, so neither draws. **A spread row (9..11, and 12 rolled to
+    /// one)** pays what its draws chose, which the start's walk leaves in
+    /// [`crate::ai::Lobby::starting_spread`]
+    /// ([`crate::cities::starting_resources`], item 5385: the survey's
+    /// takes); a lobby nobody walked holds zeros and pays `lo x base`. Row
+    /// 8, the unlimited lobby, is the one other arm that is read, and both
     /// callers *assign* 99,999 after the add.
     ///
     /// Conquer the World's `ctw_nomad_starting_res_x` is the third arm and
@@ -207,7 +209,11 @@ impl Sim {
             base = self.tables.tuning.starting_goods[0];
         }
         let (lo, _hi) = self.ai.lobby.starting_resources_row;
-        let amount = if lo == 0 { base / 2 } else { lo * base };
+        let amount = if lo == 0 {
+            base / 2
+        } else {
+            lo * base + self.ai.lobby.starting_spread[g]
+        };
         // Barbarians at the Gates pays the defending team the *other* row's
         // index as a multiplier, which is what both callers write.
         if self.ai.lobby.game_rules == 8 && self.tech[who as usize].team == 0 {
