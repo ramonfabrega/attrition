@@ -4967,9 +4967,9 @@ Indies 5, Sea Power 5, Nile Delta 5). The alignment is on site and word:
 a resources row with a spread draws on the lobby's seed before
 `build_game` seeds the stream with it again, so the map's first word
 stands twice in such a trace, and a probe that took the first read 13 of
-the 42 as opening on another word. State 0 agrees on the twelve
-checksums on 21 of the 42, and 10 are whole games; the 21 left part past
-the map, and item 5387's journal names each.
+the 42 as opening on another word. On the night's final tree state 0
+agrees on the twelve checksums on 27 of the 42, and 10 are whole games;
+the 15 left part past the map, and item 5387's journal names each.
 
 This is an instrument's reading, on takes that live outside both
 archives (`~/ron-survey/1223`), and no test of the suite reads them. What
