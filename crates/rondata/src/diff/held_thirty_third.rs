@@ -1605,7 +1605,19 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: Some(6010),
         },
-        moved: None,
+        // Item 5381 (`docs/RECGAME.md` §193): `come_out`'s enemy-unit arm.
+        // who 0's Citizen `o` 16, out onto a point `3/14` holds, takes
+        // `add_attack_order(3/14, QUEUE_LAST, 0, 0)` and no move: on 3,744
+        // its order is type 10, flags 0 in both (ours held type 1, flags 4,
+        // a move to (46152, 10488)). Units, guys and world 3,744 -> 7,332,
+        // every other line with them, and ours' end 6,010 -> none: the row
+        // whole to the original's close on 7,331.
+        moved: Some(super::held_out::Score {
+            states: 7332,
+            agreed: [7332; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2589: row 149
     Some(super::held_out::FirstScore {

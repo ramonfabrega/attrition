@@ -632,8 +632,10 @@ impl Sim {
     /// An enemy's building at the last point takes
     /// [`Sim::gather_enemy_building`] (item 4557).
     ///
-    /// SEAM: an enemy **unit** found at the point (`619c10`..`619d6f`) and
-    /// a caravan's trade arm; no capture sets one.
+    /// An enemy's unit found at the last point, the trainee armed, takes
+    /// attack orders on it down the squad and no move (item 5381).
+    ///
+    /// SEAM: a caravan's trade arm; no capture sets one.
     pub(crate) fn gather_route(
         &mut self,
         captain: usize,
@@ -1006,21 +1008,33 @@ impl Sim {
         // and then this one (`619be7`, `0/1` on the Farm's point), and the
         // lone arm's sweep counts it where it then stands.
         if let Some(found) = self.unit_at_point(last.pos, who) {
-            crate::seam!(
-                "found_enemy_armed",
-                self.profile(crate::combat::Obj::Unit(captain)).attack != 0
-                    && self.is_enemy(who, self.units[found].owner)
-            );
             // **The third re-seat** (`619ad3`..`619c08`): round the
             // trainer's land ring from `find_angle(found − trainer)`, the
-            // register pair at `619b6b`/`619b92`. SEAM: an armed captain
-            // and an enemy found take attack orders down the squad here
-            // (`619c10`..`619d6f`); no capture sets one.
+            // register pair at `619b6b`/`619b92`.
             let (host, there) = (self.buildings[b].pos, self.units[found].pos);
             if let Some(s) =
                 self.gather_reseat(captain, b, find_angle(there.x - host.x, there.y - host.y))
             {
                 prev = s;
+            }
+            // **The enemy-unit arm** (`619c10`..`619d6f`, item 5381,
+            // `docs/RECGAME.md` §193): an armed trainee (`+0x1e8`) whose
+            // found unit's owner (`objects +0x200`) `is_enemy` takes
+            // `add_attack_order(found, QUEUE_LAST, m, m)`, itself and then
+            // down its `+0x90` chain, and the routing ends there
+            // (`LAB_00619fe2`): no move order. `m` is the point's action
+            // (`local_9f0`) nonzero. Row 129's Citizen `0/16` on 3,744
+            // (run2590): order type 10, flags 0, on `3/14`.
+            let armed = self.profile(crate::combat::Obj::Unit(captain)).attack != 0;
+            if armed && self.is_enemy(who, self.units[found].owner) {
+                let m = last.action != 0;
+                let target = crate::combat::Obj::Unit(found);
+                for f in std::iter::once(captain)
+                    .chain(self.squad_of(captain).into_iter().filter(|&f| f != captain))
+                {
+                    self.add_attack_order(f, target, QueuePos::Last, m, m);
+                }
+                return;
             }
         }
         let armed = self.profile(crate::combat::Obj::Unit(captain)).attack != 0;

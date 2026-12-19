@@ -11423,6 +11423,56 @@ fn a_point_on_a_building_with_a_unit_on_it_re_seats_on_the_bearing_to_the_unit()
     assert_eq!(sim.units[cap].pos, ring_first(&sim, b, to_unit));
 }
 
+/// **An armed trainee whose point holds an enemy's unit attacks it and
+/// takes no move** (item 5381, `docs/RECGAME.md` §193; `Unit::come_out@
+/// 00617c10`, `619c10`..`619d6f`): after the third re-seat, an armed
+/// trainee (`+0x1e8`) whose found unit `is_enemy` takes
+/// `add_attack_order(found, QUEUE_LAST, m, m)` down the squad, `m` the
+/// point's action nonzero, and the routing ends. Row 129's Citizen `0/16`
+/// on 3,744 (run2590): type 10, flags 0, on `3/14`, mandatory 0.
+#[test]
+fn an_armed_trainee_whose_point_holds_an_enemy_s_unit_attacks_it_and_takes_no_move() {
+    for action in [0, 1] {
+        let mut sim = world_sim();
+        let (t, b, squad) = rally_barracks(&mut sim);
+        let mut standing = hoplite_type(t.barracks);
+        standing.combat.block_radius = 48;
+        standing.combat.big_radius = 480;
+        let standing = sim.add_unit_type(standing);
+        let home = sim.buildings[b].pos;
+        let at = Pos::new(home.x + 1200, home.y - 1200);
+        let enemy = spawn(&mut sim, 1, standing, at);
+        sim.declare_war(0, 1);
+        assert!(sim.is_enemy(0, 1));
+        sim.action_gather_point(0, &[b], at, action, false);
+        let cap = sim.build_train(b, squad).unit;
+        let members = sim.squad_members(cap);
+        assert!(members.len() > 1, "a squad");
+        for m in members {
+            let orders = &sim.units[m].orders;
+            assert_eq!(orders.len(), 1, "action {action}, member {m}: {orders:?}");
+            let crate::orders::Order {
+                flags,
+                body: crate::orders::Body::Attack(a),
+            } = &orders[0]
+            else {
+                panic!("action {action}, member {m}: no attack: {orders:?}");
+            };
+            assert_eq!(
+                a.target.map(|(o, who, _)| (o, who)),
+                Some((sim.units[enemy].index, 1)),
+                "action {action}, member {m}: on the enemy's unit"
+            );
+            assert_eq!(a.mandatory, action != 0, "action {action}, member {m}");
+            assert_eq!(
+                flags & crate::orders::flag::ACTION != 0,
+                action != 0,
+                "action {action}, member {m}: the action bit"
+            );
+        }
+    }
+}
+
 /// **A Citizen trained under its own gather building's point, action 1,
 /// is sent to gather there; under its own unfinished building's point, to
 /// build it** (item 955, run338's `0/12` on 824 and `0/16` on 938): the

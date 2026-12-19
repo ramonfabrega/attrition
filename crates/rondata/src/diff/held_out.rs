@@ -24092,7 +24092,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// all eight pinned as found by item 5355.
 /// Item 5359 then made row 114 whole (a raider's peasant weight reads the
 /// unit's own `0x40000`, so who 5's Hoplites `5/61`, the bit clear,
-/// re-search onto the Citizen `1/195` beside them on 23,831).
+/// re-search onto the Citizen `1/195` beside them on 23,831). The
+/// thirty-third joined when item 5381 made row 129 whole (an armed trainee
+/// whose rally point holds an enemy's unit attacks it and takes no move:
+/// who 0's Citizen `0/16` on `3/14`, order type 10, on 3,744), all eight
+/// pinned as found by the pass of 2026-12-18, second.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24126,6 +24130,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirtieth::THIRTIETH,
     &super::held_thirty_first::THIRTY_FIRST,
     &super::held_thirty_second::THIRTY_SECOND,
+    &super::held_thirty_third::THIRTY_THIRD,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176
