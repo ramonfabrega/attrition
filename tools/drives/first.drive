@@ -1,0 +1,119 @@
+# first.drive (item 5389, docs/CLIENT_INPUT.md §78): the walk the night row
+# of 2026-12-18 could not make. The harness lobby from its opening page to
+# Start by the mouse; a selection, a move order, a building placed; a box;
+# the menu and a save; the diplomacy screen; the wheel, an arrow, a pause,
+# the screen's edge; a load; another window size. A still at each.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/first.drive --drive-out <dir>
+#   zsh tools/pass_look.sh <pass dir> --drive tools/drives/first.drive
+#
+# The pixels are the harness lobby's at 1920 x 1080 from frame 1 (seed
+# 12345): a `where` line prints what stands where when they move.
+
+# The opening page. Enter on its first row starts nothing, and the wheel
+# does not scroll it: 01 and 02 are one picture.
+still 01-page
+key Enter
+wheel -3
+still 02-enter
+
+# Start is below the last row drawn. A click on a row low in the list
+# moves the cursor there, scrolls the list and steps the row's value:
+# seat 2's handicap. A right click on it steps it back; then Start.
+click left 400 921
+still 03-page-after-a-click
+click right 400 885
+click left 400 939
+focus on
+enter
+tick 1000
+still 04-game
+
+# A hover on the Scout, then a press: the selection and its panel.
+move 839 544
+tick 400
+still 05-hover-scout
+click left 839 544
+still 06-scout
+
+# A right press on the ground: the move order and its mark, then the walk.
+move 1000 700
+click right 1000 700
+tick 100
+still 07-sent
+tick 2000
+still 08-moving
+
+# A Citizen; a hover on the Build cell; the cell pressed; the Farm
+# picked; the placement under the pointer; the press that places it.
+click left 681 507
+still 09-citizen
+move 33 976
+tick 400
+still 10-hover-build
+click left 33 976
+still 11-build-page
+click left 128 1054
+move 1100 620
+tick 100
+still 12-ghost
+click left 1100 620
+tick 100
+still 13-placed
+tick 4000
+still 14-site
+
+# A box dragged over the two woodcutters, drawn while the button is down.
+move 1400 260
+press left
+move 1450 300
+move 1560 430
+still 15-marquee
+release left
+still 16-boxed
+
+# Escape drops the selection, Escape again opens the menu. A second of
+# the clock under it; a hover on SAVE GAME; the press.
+key Escape
+key Escape
+still 17-menu
+tick 1000
+move 960 515
+still 18-menu-hover
+click left 960 515
+still 19-saved
+
+# The diplomacy screen, opened and shut by its key.
+key F9
+still 20-diplomacy
+key F9
+
+# The wheel out and back; Right held a second; a pause and its clock;
+# the pointer at the screen's right edge for a second.
+wheel -4
+still 21-wheel-out
+wheel 4
+down Right
+tick 1000
+up Right
+still 22-arrow-right
+key F3
+tick 500
+still 23-paused
+key F3
+move 1919 500
+tick 1000
+still 24-edge
+move 960 500
+
+# The menu's LOAD GAME: the save of a moment ago.
+key Escape
+click left 960 565
+tick 100
+still 25-loaded
+
+# Another window: 1280 x 720.
+resize 1280 720
+tick 100
+still 26-1280x720

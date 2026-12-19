@@ -1,4 +1,4 @@
-//! **`client --drive FILE`** (item 5389, `docs/CLIENT_INPUT.md` §76): a
+//! **`client --drive FILE`** (item 5389, `docs/CLIENT_INPUT.md` §78): a
 //! window's session with no window. FILE is a list of the events a window
 //! delivers, steps of its clock, and stills' names; each event enters
 //! [`App::deliver`], the function `window_event` hands every event of
@@ -10,7 +10,7 @@
 //! driver draws nothing, and a real window wants a pointer. This is the
 //! hand it lacked.
 //!
-//! The grammar is §76.1's, one act a line:
+//! The grammar is §78.1's, one act a line:
 //!
 //! ```text
 //! # a comment: a line whose first character is `#`
@@ -145,7 +145,7 @@ fn moved(x: i32, y: i32) -> Act {
     Act::Event(Delivered::Moved(f64::from(x), f64::from(y)))
 }
 
-/// **One line as its acts** (§76.1): empty for a blank line or a comment.
+/// **One line as its acts** (§78.1): empty for a blank line or a comment.
 pub fn line(text: &str) -> Result<Vec<Act>, String> {
     let text = text.trim();
     if text.is_empty() || text.starts_with('#') {
@@ -502,7 +502,7 @@ mod tests {
         })
     }
 
-    /// **The grammar** (§76.1): each line is the events it names, a line
+    /// **The grammar** (§78.1): each line is the events it names, a line
     /// that names none is refused with its number, and nothing of a file
     /// runs before the whole of it parses.
     #[test]
@@ -615,7 +615,7 @@ mod tests {
     }
 
     /// **A drive of three events, held to its stills' bytes** (item 5389,
-    /// §76.3). The page's still is the pinned one; every still is a whole
+    /// §78.3). The page's still is the pinned one; every still is a whole
     /// 1920 × 1080 picture; each event changed the picture; and a second
     /// run of the same file writes the same bytes, still for still, so a
     /// drive's picture is the file's and not the run's.
@@ -705,7 +705,7 @@ mod tests {
     }
 
     /// **A drive mints the tests' driver's orders, byte for byte** (item
-    /// 5389, §76.3). One walk, twice: the tests' driver by its own methods
+    /// 5389, §78.3). One walk, twice: the tests' driver by its own methods
     /// (`key`, `click`, `tick`: the handlers `Hud:`'s rows hold), and the
     /// same events as a drive's text through [`run`]. The Scout is
     /// selected by a press and sent by a right press, the city is

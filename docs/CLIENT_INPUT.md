@@ -7991,12 +7991,119 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 78. Reserved for the next item on the client track
+## 78. A drive: the window's events read off a file (item 5389)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*2026-12-19, the night row `night-drive`. An instrument, ours: the original has no such flag and nothing here is
+read from it. No score line moves; `Play:` and `Client fidelity:` hold rows a drive can now put under an eye.*
+
+The night row of 2026-12-18 looked at the client for a person and gave no order: the binary's still is an idle
+game's, the tests' driver (`driven::Driver`, item 5292) draws nothing, and a real window wants a hand and a
+display. `client --drive FILE` is that hand: FILE's lines are the events a window delivers, steps of its clock and
+stills' names, run with no window, no grant and no display.
+
+### 78.1 The grammar
+
+One act a line, its fields split on blanks. A line whose first character is `#` is a comment; there are no
+trailing comments (`#` is a key). The whole file is parsed before any of it runs, and a line that does not parse
+refuses the file with its number (`drive::parse`, `drive::line`).
+
+| line | what is delivered |
+|---|---|
+| `key K [C]` | K down, then K up. K is a name (`Enter`, `Escape`, `Space`, `Tab`, `Backspace`, `Delete`, `Insert`, `Home`, `End`, `PageUp`, `PageDown`, `Up`, `Down`, `Left`, `Right`, `F1` to `F12`, `Shift`, `Control`, `Alt`) or one character, as winit names the key under the modifiers held. C is its character without them (winit's `key_without_modifiers`, which the unit cycles key on, §55): `key > .`. Left out, it is K's own character in lower case, and none for a named key |
+| `down K [C]`, `up K [C]` | one half of it |
+| `mods [shift] [ctrl] [alt]` | the modifiers held from here on, the window's `ModifiersChanged`; `mods` alone lets them go. It presses no key: a drive that wants the Shift key's own event writes `down Shift` |
+| `move X Y` | the pointer at a pixel of the window |
+| `press B`, `release B` | a button down or up where the pointer stands: `left`, `right`, `middle` |
+| `click B X Y` | `move X Y`, `press B`, `release B` |
+| `drag B X0 Y0 X1 Y1` | `move X0 Y0`, `press B`, eight moves in equal steps along the line (`drive::DRAG_MOVES`), `release B`. No time passes; a drive that wants the box drawn writes the press, the moves, a `still` and the release itself |
+| `wheel N` | N lines of the wheel, signed |
+| `resize W H` | the window's inner size |
+| `focus on`, `focus off`, `enter`, `leave` | the window's focus, and the pointer entering or leaving it (the edge scroll reads both) |
+| `tick MS` | the clock on by MS milliseconds, a present every 16 ms (`drive::PRESENT_MS`) and one on the last |
+| `still NAME` | a present at the clock as it stands, and the frame it would draw written to `NAME.bmp`. NAME is letters, digits, `-`, `_` and `.` |
+| `where` | prints what stands where and delivers nothing: on the page each line's row at its middle; in a game the menu's buttons, the bar's cells, the plain boxes, and every unit and building on the screen with its pixel. The pixels a drive's author needs |
+
+`client --drive FILE [--drive-out DIR]` opens as a window does: with `--lobby` on the page, without it on the
+pair's game at `--frame`. `--size` is the window's size. The stills go under `--drive-out`, else beside FILE.
+`--drive` refuses `--still`, `--headless`, `--silhouette` and `--page-still`. The run prints each line as
+`DRIVE <number> <text>` before what it caused, so the client's own `ORDER`, `LOBBY`, `SAVED` and `LOADED` lines
+follow the line that made them; each still prints `STILL <path>: <state>`, the state being the page or the frame,
+the window's size and clock, the pointer's pixel and its cursor's number (`cursor::chosen`, P22: the number,
+since no pointer is drawn into a still), the camera and the selection. A drive stops where the window would
+close. A drive that saves should name `--saves`, or the menu's SAVE GAME writes among the person's own.
+
+### 78.2 Where a line enters, and what a still is
+
+**One door.** `window_event` now takes winit's fields off its event and does nothing else with it: it makes a
+`Delivered` (the resize's size, the key with its bare character and its state, the modifiers' state, the
+pointer's position, the button and its state, the wheel's delta, the focus, the redraw) and hands it to
+`App::deliver`, which holds every arm `window_event` held. A drive's line makes the same `Delivered` and calls
+the same function. Three things stay in `window_event` because they need the event loop: the close, the
+pointer's image (`show_pointer`; its number is `App::pointer_number`), and the present's surface.
+
+So a drive enters above what the tests' driver calls. `Driver` calls `on_key`, `on_mouse`, `on_moved` and
+`tick`, and sets the modifiers and the bare key on the fields; the arms for the modifiers, the wheel, the
+resize, the focus and the pointer's entering had no caller but winit. A drive walks them.
+
+**One frame.** `App::compose` is the frame the window shows: the page's lines while the page is up, else the
+game under its HUD and its live overlay (the marquee, the order's mark, the tooltip, the menu, the end's banner,
+the diplomacy screen). The present draws it onto the surface, ctrl alt S's shot (§75) reads it back, and a
+drive's `still` reads it back: one call, three callers. A `still` first delivers a redraw at the clock as it
+stands, as every frame a window draws follows its tick (the pause's clock and the panel's tick are set there).
+
+**The seat** (`drive::seat`). With no window the client holds a device on no surface (`App::off`), the minimap
+is laid on it as `resumed` lays it, `--size` answers for the window's size and the clock starts at 0 ms and moves
+only on a `tick` line (`Bare`, item 5292's). `adopt_world` lays a new game's minimap on that device, as it does
+on a window's. Nothing is delivered that the file does not say: a drive that wants the edge scroll says
+`focus on` and `enter`.
+
+### 78.3 The tests, and their red
+
+`drive::tests`, with an install (they print `skipping:` and pass without one):
+
+- **`a_line_is_the_window_s_events`**: each line of §78.1 is the `Delivered`s it names; ten malformed lines are
+  refused; a bad line refuses the file by its number; a line keeps its number past blanks and comments.
+- **`a_drive_of_three_events_is_held_to_its_stills`**: `key Up`, `key Enter`, `click left 960 437` on the
+  harness lobby's page, a still after each. The page's still (the list's last rows, the cursor on Start) is
+  pinned by FNV-1a of its file, `0xc3d4d3646a8473f4`; each still is a whole 1920 × 1080 picture (6,220,854
+  bytes); each event changed the picture; a second run of the same text writes the same bytes, still for still.
+  **Seen red**: with `key Down` for `key Up` the page's still read `0x93b4fc7adcf48c18` against the pin. The
+  pin moves when the page's text or the overlay's font does, and on nothing the renderer's rows count: the two
+  game stills are held to each other and to the second run, never to a number.
+- **`a_drive_mints_the_tests_driver_s_orders`**: one walk, twice. The tests' driver by its own methods (Up,
+  Enter, a second of ticks, a press on the Scout, a right press on the ground, a press on the city, a press on
+  the first cell of its bar that trains) and the same events as a drive's text through `drive::run`. Both mint
+  2 orders on the same frames, the orders print the same, and the recording each would save
+  (`Recording::save_to`) is the same file, 59,256 bytes, byte for byte. **Seen red**: the drive's right press
+  one pixel lower gave "the drive's recording (59256 bytes) is not the tests' driver's (59256 bytes)". The test
+  keeps a second arm that moves the press forty pixels and demands the files part: the comparison can fail on
+  every run.
+
+### 78.4 The first drive, and the pass's
+
+`tools/drives/first.drive` walks what the night row could not: the page to Start by the mouse, a selection, a
+move order, a Farm placed, a box, the menu, a save, the diplomacy screen, the wheel, an arrow, a pause, the
+edge, a load, another size; 26 stills. `zsh tools/pass_look.sh <pass dir> --drive FILE` runs a drive beside the
+pass's eight stills: `look/drive/<name>.bmp`, `look/png/drive-<name>.png`, the client's lines in
+`look/drive.txt`. What the first drive's stills showed a person is the item's report and its journal
+(`docs/journal/2026-12-19-item-5389.md`), not this section: this document says what an event becomes.
+
+### 78.5 Confidence, and what is not established
+
+- **Backed by a test**: the grammar; that a drive's events mint what the tests' driver mints for them; that a
+  drive is repeatable to the byte on one machine.
+- **By construction, no test**: that `window_event`'s translation is field extraction alone. winit's `KeyEvent`
+  cannot be built outside winit, so no test hands `window_event` a key; the door is `App::deliver` and the
+  function above it is thirty lines with no branch on the client's state.
+- **Not established**: that a real window delivers what a drive's author writes. A real pointer sends a move
+  for every pixel and a drive sends the ones it is told; a real key repeats while held and a drive's does not;
+  a real window opens with a resize, a focus and the modifiers' state, and a drive opens with nothing. The
+  stills are one GPU's (this machine's): the pinned page still is text on an empty frame, and the byte equality
+  of two runs was seen here only.
+- **Not drawn**: the pointer. A still carries its cursor's number in its caption and no picture of it, so P22
+  is under a reader's eye as a number alone. The sound: a drive opens no audio engine.
+- **Not reached by the first drive**: the end of a game said on screen (P17), a fight, a double click, a
+  rally point, the chat line and the console, the 269 keys. Each is a drive someone writes.
 
 ## 79. Reserved for the next item on the client track
 

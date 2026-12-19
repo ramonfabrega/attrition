@@ -62,7 +62,7 @@ mod dead;
 // The diplomacy screen: its state and handlers (item 5329,
 // `docs/CLIENT_INPUT.md` §52), wired into the window (item 5333, §54).
 mod diplomacy;
-// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §76): the window's
+// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §78): the window's
 // events read off a file, a still at each name.
 mod drive;
 mod edge;
@@ -249,7 +249,7 @@ struct Args {
     paused: Option<i64>,
     /// Draw slot 0's fog (item 4624, [`world::World::fog`]): `--fog`.
     fog: bool,
-    /// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §76): the window's
+    /// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §78): the window's
     /// events read off FILE and delivered with no window, a still at each
     /// name it gives, under `--drive-out DIR` (else beside FILE).
     drive: Option<PathBuf>,
@@ -2567,7 +2567,7 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
         // winit's fields come off its event here, and nothing else is done
         // here: what the client does with an event is [`App::deliver`]'s,
-        // the one door a window and a drive share (item 5389, §76).
+        // the one door a window and a drive share (item 5389, §78).
         let ev = match event {
             WindowEvent::CloseRequested => {
                 el.exit();
@@ -2620,7 +2620,7 @@ impl ApplicationHandler for App {
 }
 
 /// **What the window delivers, as the client reads it** (item 5389,
-/// `docs/CLIENT_INPUT.md` §76): a winit event with its fields taken off.
+/// `docs/CLIENT_INPUT.md` §78): a winit event with its fields taken off.
 /// `window_event` makes one and a drive's line makes one, and
 /// [`App::deliver`] is all either does with it.
 #[derive(Clone, Debug, PartialEq)]
@@ -2702,7 +2702,7 @@ impl App {
     /// page's lines while it is up, else the game under its live overlay
     /// (the marquee, the pings, the tooltip, the menu, the end's banner,
     /// the diplomacy screen). The present's, ctrl alt S's shot's (§75) and
-    /// a drive's still's (item 5389, §76): one composition.
+    /// a drive's still's (item 5389, §78): one composition.
     fn compose(
         &mut self,
         gpu: &gpu::Gpu,
