@@ -18825,6 +18825,7 @@ pub(crate) mod tests {
                 &scene,
                 sim,
                 0,
+                rondata::help::DEFAULT_VERBOSITY,
             )
             .expect("a cell under the hover has a tooltip");
             tip.help

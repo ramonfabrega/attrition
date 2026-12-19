@@ -26,6 +26,10 @@ fn press_of(whole: i32) -> (Key, Option<char>, input::Mods) {
         0x2d => n(NamedKey::Insert),
         0x2e => n(NamedKey::Delete),
         0x70..=0x7b => n(wholekey::F_KEYS[(vk - 0x70) as usize]),
+        0x30..=0x39 => {
+            let c = vk as u8 as char;
+            (ch(&c.to_string()), Some(c), mods)
+        }
         0xbb => (ch("="), Some('='), mods),
         0xbd => (ch("-"), Some('-'), mods),
         0xdb => (ch("["), Some('['), mods),
@@ -222,4 +226,86 @@ fn the_default_arm_s_keys_clear_the_armed_option_here() {
         d.app.camera = before.camera;
     }
     assert_eq!(wrong, Vec::<usize>::new(), "the default arm's entries");
+}
+
+/// **The help keys, option 126** (item 5400, `docs/CLIENT_INPUT.md` §80):
+/// ctrl Z and ctrl alt 1 to 3 pressed through the window's own key path,
+/// in an order that walks every step of [`wholekey::next_verbosity`], on
+/// a started game with one of slot 0's units selected, a build page open,
+/// a placement and a pick armed. `exec_keymap`'s default arm plays
+/// `S_FEEDBACK`; `Options::exec`'s common block clears `selecting_spot`
+/// and `drop_type`; its arm for 126 sets `prefs.verbosity` and plays
+/// `S_PREF_CHANGE`. Here every arm goes, the page and the selection stay,
+/// no order is issued, nothing else moves, both sounds are owed once a
+/// press, and the level is the original's.
+#[test]
+fn the_help_keys_set_the_help_s_level_here() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let own = d
+        .app
+        .world
+        .runner
+        .scene(Some(0))
+        .units
+        .iter()
+        .find(|u| u.owner == 0)
+        .expect("slot 0 has a unit")
+        .id;
+    assert_eq!(d.app.verbosity, rondata::help::DEFAULT_VERBOSITY);
+    // `(HELP's row, the level after)`: ctrl Z from medium walks high,
+    // low, medium; each of ctrl alt 1 to 3 sets its own; ctrl Z again.
+    let presses = [(0, 3), (0, 1), (0, 2), (1, 1), (3, 3), (2, 2), (0, 3)];
+    let mut wrong = Vec::new();
+    for (i, &(row, level)) in presses.iter().enumerate() {
+        let (entry, key, _) = wholekey::HELP[row];
+        d.app.input.selection = vec![own];
+        d.app.input.building = false;
+        d.app.input.page = Some(0);
+        d.app.input.placing = Some(424);
+        d.app.input.picking = Some(input::OPTION_MOVE_TO);
+        d.app.input.casting = Some(0);
+        d.app.input.garrisoning = true;
+        let before = seen(&d);
+        let sounds = (d.app.feedback, d.app.pref_changes);
+        let (k, bare, mods) = press_of(key);
+        d.app.input.mods = mods;
+        d.app.ctrl = mods.ctrl;
+        d.app.bare_key = bare;
+        d.key(k);
+        d.app.bare_key = None;
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        let after = seen(&d);
+        let i_ = &d.app.input;
+        let armed = (i_.placing, i_.picking, i_.casting, i_.garrisoning);
+        let played = (d.app.feedback - sounds.0, d.app.pref_changes - sounds.1);
+        let ok = after == before
+            && armed == (None, None, None, false)
+            && i_.page == Some(0)
+            && played == (1, 1)
+            && d.app.verbosity == level;
+        if !ok {
+            println!(
+                "press {i}: entry {entry} {key:#x}: changed [{}], armed {armed:?}, page {:?}, \
+                 sounds {played:?}, level {} for {level}",
+                changed(&before, &after),
+                i_.page,
+                d.app.verbosity
+            );
+            wrong.push(i);
+        }
+        d.app.verbosity = level;
+        d.app.input.paused = before.paused;
+        d.app.input.menu = false;
+        d.app.input.line = None;
+        d.app.input.console = false;
+        d.app.input.selection = before.selection.clone();
+        d.app.playing = before.playing;
+        d.app.camera = before.camera;
+    }
+    assert_eq!(wrong, Vec::<usize>::new(), "the help keys' presses");
 }

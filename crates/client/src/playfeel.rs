@@ -542,8 +542,8 @@ pub struct Tooltip {
     pub affordable: bool,
     pub anchor: hud::Rect,
     /// **The original's help for the button** (`docs/PLAY.md` P23): the
-    /// lines `Scene::load_help_key` reads for its type
-    /// ([`hud::help_by_type`]), empty for a button with none.
+    /// lines `Scene::load_help_key` reads for its type at the help's level
+    /// ([`hud::Names::help_at`]), empty for a button with none.
     pub help: Vec<String>,
 }
 
@@ -603,6 +603,7 @@ pub fn tooltip_for_hover(
     scene: &Scene,
     sim: &sim::Sim,
     player: sim::Player,
+    verbosity: i32,
 ) -> Option<Tooltip> {
     let (hx, hy) = hover?;
     let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
@@ -632,7 +633,7 @@ pub fn tooltip_for_hover(
         }
     }
     let help = if cell.slot.ty >= 0 {
-        names.help.get(&cell.slot.ty).cloned().unwrap_or_default()
+        names.help_at(cell.slot.ty, verbosity)
     } else {
         Vec::new()
     };
@@ -2737,6 +2738,80 @@ mod tests {
     /// button ended the client and a unit's showed another unit's price.
     /// Every `TypeIndex` of the three tables is hovered on the harness's
     /// lobby; a unit's line is its own record's price.
+    /// **A hover's help is read at the help's level** (item 5400,
+    /// `docs/CLIENT_INPUT.md` §80): every `TypeIndex` of the three tables
+    /// hovered at each level the help keys set. Low shows no help, as
+    /// `Scene::set_help_type@008be140` returns under verbosity 2 before it
+    /// reads a line; medium and high show `load_help_key`'s three reads at
+    /// that level; and high differs from medium on the types whose third
+    /// entry has a high suffix of its own.
+    #[test]
+    fn a_hover_s_help_is_read_at_the_help_s_level() {
+        use rondata::load::{BASE_TECHTYPES, BASE_UNITTYPES};
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
+            Ok(w) => w,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let sim = world.runner.sim();
+        let scene = world.runner.scene(Some(0));
+        let help = |ti: i32, verbosity: i32| {
+            let cell = Cell {
+                slot: crate::frame::slots::Slot {
+                    option: 0,
+                    ty: ti,
+                    disable: 0,
+                    grid: (0, 0),
+                },
+                rect: hud::Rect {
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 8,
+                },
+            };
+            tooltip_for_hover(
+                Some((1, 1)),
+                &[cell],
+                &world.names,
+                &scene,
+                sim,
+                0,
+                verbosity,
+            )
+            .expect("a cell under the hover has a tooltip")
+            .help
+        };
+        let medium = hud::help_by_type(&root, 2);
+        let high = hud::help_by_type(&root, 3);
+        let (mut hovered, mut with_help, mut differ) = (0, 0, 0);
+        for ti in BASE_UNITTYPES..BASE_TECHTYPES + 512 {
+            if world.names.tree_id_of_type_index(ti).is_none() {
+                continue;
+            }
+            hovered += 1;
+            assert_eq!(
+                help(ti, 1),
+                Vec::<String>::new(),
+                "type index {ti:#x} at low"
+            );
+            let want = medium.get(&ti).cloned().unwrap_or_default();
+            assert_eq!(help(ti, 2), want, "type index {ti:#x} at medium");
+            let want_high = high.get(&ti).cloned().unwrap_or_default();
+            assert_eq!(help(ti, 3), want_high, "type index {ti:#x} at high");
+            with_help += usize::from(!want.is_empty());
+            differ += usize::from(want != want_high);
+        }
+        println!("hovered {hovered}: help at medium on {with_help}, high differs on {differ}");
+        assert!(with_help > 0, "no type has help at medium");
+        assert!(differ > 0, "high reads as medium on every type");
+    }
+
     #[test]
     fn a_hover_prices_every_type_by_its_tree_id() {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
@@ -2767,7 +2842,15 @@ mod tests {
                     h: 8,
                 },
             };
-            tooltip_for_hover(Some((1, 1)), &[cell], &world.names, &scene, sim, 0)
+            tooltip_for_hover(
+                Some((1, 1)),
+                &[cell],
+                &world.names,
+                &scene,
+                sim,
+                0,
+                rondata::help::DEFAULT_VERBOSITY,
+            )
         };
         let (mut units, mut builds, mut techs) = (0, 0, 0);
         for ti in BASE_UNITTYPES..BASE_TECHTYPES + 512 {
