@@ -71,6 +71,8 @@ fn run() -> Result<bool, String> {
         seed: game_seed,
         teams,
         team_style: int("TEAM_STYLE").unwrap_or(0),
+        // The style's own: a random style's lobby is not this probe's.
+        info_style: None,
     };
     let range = loaded
         .unit_of_type_index(349)
