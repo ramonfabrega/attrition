@@ -235,161 +235,163 @@ pub(crate) fn value_run(k: usize) -> usize {
 
 /// **Each value's score as found**, row for row with [`VALUE_SWEEP`]: the
 /// lines that part, each with its first parting state, `whole` through
-/// state 254, or `draft refused: <words>` where our client refused the
-/// lobby; `None` where the value has no take.
+/// state 254, `draft refused: <words>` where our client refused the
+/// lobby, or `refused by the original: <words>` where its take never
+/// reached frame 0; `None` where the value has no take.
 #[cfg(test)]
 pub(crate) const VALUE_FOUND: [Option<&str>; 148] = [
-    None, // 000: MAP_STYLE 0
-    None, // 001: MAP_STYLE 1
-    None, // 002: MAP_STYLE 2
-    None, // 003: MAP_STYLE 3
-    None, // 004: MAP_STYLE 4
-    None, // 005: MAP_STYLE 5
-    None, // 006: MAP_STYLE 19
-    None, // 007: STARTING_TECHNOLOGY 9
+    Some("whole"), // 000: MAP_STYLE 0, run2603
+    Some("whole"), // 001: MAP_STYLE 1, run2604
+    Some("whole"), // 002: MAP_STYLE 2, run2605
+    Some("whole"), // 003: MAP_STYLE 3, run2606
+    Some("whole"), // 004: MAP_STYLE 4, run2607
+    Some("whole"), // 005: MAP_STYLE 5, run2608
+    Some("whole"), // 006: MAP_STYLE 19, run2609
+    Some("whole"), // 007: STARTING_TECHNOLOGY 9, run2610
     // 008: ENDING_TECHNOLOGY 8, Early Info Age
     Some(
         "draft refused: ENDING_TECHNOLOGY's Early Info Age is flags bit 31, which the page does not hold",
     ),
-    None, // 009: GAME_SPEED 0
-    None, // 010: GAME_SPEED 1
-    None, // 011: GAME_SPEED 3
-    None, // 012: GAME_SPEED 4
-    None, // 013: GAME_RULES 2
-    None, // 014: GAME_RULES 3
-    None, // 015: GAME_RULES 4
-    None, // 016: GAME_RULES 5
-    None, // 017: GAME_RULES 6
-    None, // 018: GAME_RULES 7
-    None, // 019: GAME_RULES 8
-    None, // 020: GAME_RULES 9
-    None, // 021: GAME_RULES 11
-    None, // 022: STARTING_TOWN 0
-    None, // 023: STARTING_TOWN 1
-    None, // 024: STARTING_TOWN 3
-    None, // 025: STARTING_RESOURCES 0
-    None, // 026: STARTING_RESOURCES 2
-    None, // 027: STARTING_RESOURCES 3
-    None, // 028: STARTING_RESOURCES 4
-    None, // 029: STARTING_RESOURCES 5
-    None, // 030: STARTING_RESOURCES 6
-    None, // 031: STARTING_RESOURCES 8
-    None, // 032: STARTING_RESOURCES 9
-    None, // 033: STARTING_RESOURCES 10
-    None, // 034: STARTING_RESOURCES 11
-    None, // 035: STARTING_RESOURCES 12
-    None, // 036: STARTING_RESOURCES2 0
-    None, // 037: STARTING_RESOURCES2 2
-    None, // 038: STARTING_RESOURCES2 3
-    None, // 039: STARTING_RESOURCES2 4
-    None, // 040: TECH_COST 0
-    None, // 041: TECH_COST 1
-    None, // 042: TECH_COST 2
-    None, // 043: TECH_COST 4
-    None, // 044: TECH_COST 5
-    None, // 045: TECH_COST 6
-    None, // 046: TECH_COST 7
-    None, // 047: TECH_COST 8
-    None, // 048: REVEAL_MAP 0
-    None, // 049: REVEAL_MAP 2
-    None, // 050: POP_LIMIT 0
-    None, // 051: POP_LIMIT 1
-    None, // 052: POP_LIMIT 2
-    None, // 053: POP_LIMIT 3
-    None, // 054: POP_LIMIT 4
-    None, // 055: RUSH_RULES 1
-    None, // 056: RUSH_RULES 2
-    None, // 057: RUSH_RULES 3
-    None, // 058: RUSH_RULES 4
-    None, // 059: RUSH_RULES 5
-    None, // 060: RUSH_RULES 6
-    None, // 061: RUSH_RULES 7
-    None, // 062: RUSH_RULES 8
-    None, // 063: RUSH_RULES 9
-    None, // 064: RUSH_RULES 11
-    None, // 065: RUSH_RULES 12
-    None, // 066: RUSH_RULES 13
-    None, // 067: RUSH_RULES 14
-    None, // 068: CANNON_TIMES 1
-    None, // 069: CANNON_TIMES 2
-    None, // 070: CANNON_TIMES 3
-    None, // 071: CANNON_TIMES 4
-    None, // 072: STARTING_TECHNOLOGY2 0
-    None, // 073: STARTING_TECHNOLOGY2 2
-    None, // 074: STARTING_TECHNOLOGY2 3
-    None, // 075: STARTING_TECHNOLOGY2 4
-    None, // 076: ELIMINATION 0
-    None, // 077: ELIMINATION 2
-    None, // 078: ELIMINATION 3
-    None, // 079: VICTORY 1
-    None, // 080: VICTORY 2
-    None, // 081: VICTORY 3
-    None, // 082: VICTORY 4
-    None, // 083: VICTORY 5
-    None, // 084: VICTORY 6
-    None, // 085: VICTORY 7
-    None, // 086: VICTORY 8
-    None, // 087: VICTORY 9
-    None, // 088: VICTORY 10
-    None, // 089: WONDERWIN 0
-    None, // 090: WONDERWIN 1
-    None, // 091: WONDERWIN 2
-    None, // 092: WONDERWIN 3
-    None, // 093: WONDERWIN 4
-    None, // 094: WONDERWIN 6
-    None, // 095: WONDERWIN 7
-    None, // 096: WONDERWIN 8
-    None, // 097: WONDERWIN 9
-    None, // 098: WONDERWIN 10
-    None, // 099: WONDERWIN 11
-    None, // 100: WONDERWIN 12
-    None, // 101: SCORE_GOAL 0
-    None, // 102: SCORE_GOAL 1
-    None, // 103: SCORE_GOAL 2
-    None, // 104: SCORE_GOAL 3
-    None, // 105: SCORE_GOAL 5
-    None, // 106: SCORE_GOAL 6
-    None, // 107: SCORE_GOAL 7
-    None, // 108: SCORE_GOAL 8
-    None, // 109: SCORE_GOAL 9
-    None, // 110: SCORE_GOAL 10
-    None, // 111: SCORE_GOAL 11
-    None, // 112: POPWIN 0
-    None, // 113: POPWIN 1
-    None, // 114: POPWIN 2
-    None, // 115: POPWIN 3
-    None, // 116: POPWIN 4
-    None, // 117: POPWIN 5
-    None, // 118: POPWIN 6
-    None, // 119: POPWIN 7
-    None, // 120: POPWIN 9
-    None, // 121: POPWIN 10
-    None, // 122: POPWIN 11
-    None, // 123: POPWIN 12
-    None, // 124: TIME_LIMIT 0
-    None, // 125: TIME_LIMIT 2
-    None, // 126: TIME_LIMIT 3
-    None, // 127: TIME_LIMIT 4
-    None, // 128: TIME_LIMIT 5
-    None, // 129: TIME_LIMIT 6
-    None, // 130: TIME_LIMIT 7
-    None, // 131: TIME_LIMIT 8
-    None, // 132: CHAIRS 0
-    None, // 133: CHAIRS 1
-    None, // 134: CHAIRS 2
-    None, // 135: CHAIRS 4
-    None, // 136: CHAIRS 5
-    None, // 137: CHAIRS 6
-    None, // 138: CHAIRS 7
-    None, // 139: ECONWIN 0
-    None, // 140: ECONWIN 1
-    None, // 141: ECONWIN 3
-    None, // 142: ECONWIN 4
-    None, // 143: ECONWIN 5
-    None, // 144: ECONWIN 6
-    None, // 145: ECONWIN 7
-    None, // 146: ECONWIN 8
-    None, // 147: computer 4
+    Some("whole"), // 009: GAME_SPEED 0, run2612
+    Some("whole"), // 010: GAME_SPEED 1, run2613
+    Some("whole"), // 011: GAME_SPEED 3, run2614
+    Some("whole"), // 012: GAME_SPEED 4, run2615
+    Some("whole"), // 013: GAME_RULES 2, run2616
+    Some("whole"), // 014: GAME_RULES 3, run2617
+    Some("whole"), // 015: GAME_RULES 4, run2618
+    Some("whole"), // 016: GAME_RULES 5, run2619
+    Some("whole"), // 017: GAME_RULES 6, run2620
+    Some("whole"), // 018: GAME_RULES 7, run2621
+    Some("units 0, builds 0, groups 1, guys 1, leaders 0, cities 2, goods 188, world 0"), // 019: GAME_RULES 8, run2622
+    Some("whole"),                // 020: GAME_RULES 9, run2623
+    Some("whole"),                // 021: GAME_RULES 11, run2624
+    Some("units 102, groups 52"), // 022: STARTING_TOWN 0, run2625
+    Some("whole"),                // 023: STARTING_TOWN 1, run2626
+    Some("whole"),                // 024: STARTING_TOWN 3, run2627
+    Some("whole"),                // 025: STARTING_RESOURCES 0, run2628
+    Some("whole"),                // 026: STARTING_RESOURCES 2, run2629
+    Some("whole"),                // 027: STARTING_RESOURCES 3, run2630
+    Some("whole"),                // 028: STARTING_RESOURCES 4, run2631
+    Some("whole"),                // 029: STARTING_RESOURCES 5, run2632
+    Some("whole"),                // 030: STARTING_RESOURCES 6, run2633
+    Some("whole"),                // 031: STARTING_RESOURCES 8, run2634
+    Some("whole"),                // 032: STARTING_RESOURCES 9, run2635
+    Some("whole"),                // 033: STARTING_RESOURCES 10, run2636
+    Some("whole"),                // 034: STARTING_RESOURCES 11, run2637
+    Some("whole"),                // 035: STARTING_RESOURCES 12, run2638
+    Some("whole"),                // 036: STARTING_RESOURCES2 0, run2639
+    Some("whole"),                // 037: STARTING_RESOURCES2 2, run2640
+    Some("whole"),                // 038: STARTING_RESOURCES2 3, run2641
+    Some("whole"),                // 039: STARTING_RESOURCES2 4, run2642
+    Some("units 137, builds 135, groups 156, guys 157, leaders 136, world 142"), // 040: TECH_COST 0, run2643
+    Some("whole"), // 041: TECH_COST 1, run2644
+    Some("units 137, builds 135, groups 156, guys 157, leaders 136, world 142"), // 042: TECH_COST 2, run2645
+    Some("units 203, builds 202, guys 225, leaders 202, world 203"), // 043: TECH_COST 4, run2646
+    Some("whole"),                                                   // 044: TECH_COST 5, run2647
+    Some("units 203, builds 202, groups 225, guys 210, leaders 202, items 218, world 203"), // 045: TECH_COST 6, run2648
+    Some("whole"), // 046: TECH_COST 7, run2649
+    Some("units 203, builds 202, guys 253, leaders 202, world 203"), // 047: TECH_COST 8, run2650
+    Some("whole"), // 048: REVEAL_MAP 0, run2651
+    Some("whole"), // 049: REVEAL_MAP 2, run2652
+    Some("whole"), // 050: POP_LIMIT 0, run2653
+    Some("whole"), // 051: POP_LIMIT 1, run2654
+    Some("whole"), // 052: POP_LIMIT 2, run2655
+    Some("whole"), // 053: POP_LIMIT 3, run2656
+    Some("whole"), // 054: POP_LIMIT 4, run2657
+    Some("whole"), // 055: RUSH_RULES 1, run2658
+    Some("whole"), // 056: RUSH_RULES 2, run2659
+    Some("whole"), // 057: RUSH_RULES 3, run2660
+    Some("whole"), // 058: RUSH_RULES 4, run2661
+    Some("whole"), // 059: RUSH_RULES 5, run2662
+    Some("whole"), // 060: RUSH_RULES 6, run2663
+    Some("whole"), // 061: RUSH_RULES 7, run2664
+    Some("whole"), // 062: RUSH_RULES 8, run2665
+    Some("whole"), // 063: RUSH_RULES 9, run2666
+    Some("whole"), // 064: RUSH_RULES 11, run2667
+    Some("whole"), // 065: RUSH_RULES 12, run2668
+    Some("whole"), // 066: RUSH_RULES 13, run2669
+    Some("whole"), // 067: RUSH_RULES 14, run2670
+    Some("whole"), // 068: CANNON_TIMES 1, run2671
+    Some("whole"), // 069: CANNON_TIMES 2, run2672
+    Some("whole"), // 070: CANNON_TIMES 3, run2673
+    Some("whole"), // 071: CANNON_TIMES 4, run2674
+    Some("whole"), // 072: STARTING_TECHNOLOGY2 0, run2675
+    Some("whole"), // 073: STARTING_TECHNOLOGY2 2, run2676
+    Some("whole"), // 074: STARTING_TECHNOLOGY2 3, run2677
+    Some("whole"), // 075: STARTING_TECHNOLOGY2 4, run2678
+    Some("whole"), // 076: ELIMINATION 0, run2679
+    Some("whole"), // 077: ELIMINATION 2, run2680
+    Some("whole"), // 078: ELIMINATION 3, run2681
+    Some("whole"), // 079: VICTORY 1, run2682
+    Some("whole"), // 080: VICTORY 2, run2683
+    Some("whole"), // 081: VICTORY 3, run2684
+    Some("whole"), // 082: VICTORY 4, run2685
+    Some("whole"), // 083: VICTORY 5, run2686
+    Some("whole"), // 084: VICTORY 6, run2687
+    Some("whole"), // 085: VICTORY 7, run2688
+    Some("whole"), // 086: VICTORY 8, run2689
+    Some("whole"), // 087: VICTORY 9, run2690
+    // 088: VICTORY 10, run2691
+    Some("refused by the original: stalled before frame 0 twice, 300 s each (Scenario Victory)"),
+    Some("whole"), // 089: WONDERWIN 0, run2692
+    Some("whole"), // 090: WONDERWIN 1, run2693
+    Some("whole"), // 091: WONDERWIN 2, run2694
+    Some("whole"), // 092: WONDERWIN 3, run2695
+    Some("whole"), // 093: WONDERWIN 4, run2696
+    Some("whole"), // 094: WONDERWIN 6, run2697
+    Some("whole"), // 095: WONDERWIN 7, run2698
+    Some("whole"), // 096: WONDERWIN 8, run2699
+    Some("whole"), // 097: WONDERWIN 9, run2700
+    Some("whole"), // 098: WONDERWIN 10, run2701
+    Some("whole"), // 099: WONDERWIN 11, run2702
+    Some("whole"), // 100: WONDERWIN 12, run2703
+    Some("whole"), // 101: SCORE_GOAL 0, run2704
+    Some("whole"), // 102: SCORE_GOAL 1, run2705
+    Some("whole"), // 103: SCORE_GOAL 2, run2706
+    Some("whole"), // 104: SCORE_GOAL 3, run2707
+    Some("whole"), // 105: SCORE_GOAL 5, run2708
+    Some("whole"), // 106: SCORE_GOAL 6, run2709
+    Some("whole"), // 107: SCORE_GOAL 7, run2710
+    Some("whole"), // 108: SCORE_GOAL 8, run2711
+    Some("whole"), // 109: SCORE_GOAL 9, run2712
+    Some("whole"), // 110: SCORE_GOAL 10, run2713
+    Some("whole"), // 111: SCORE_GOAL 11, run2714
+    Some("whole"), // 112: POPWIN 0, run2715
+    Some("whole"), // 113: POPWIN 1, run2716
+    Some("whole"), // 114: POPWIN 2, run2717
+    Some("whole"), // 115: POPWIN 3, run2718
+    Some("whole"), // 116: POPWIN 4, run2719
+    Some("whole"), // 117: POPWIN 5, run2720
+    Some("whole"), // 118: POPWIN 6, run2721
+    Some("whole"), // 119: POPWIN 7, run2722
+    Some("whole"), // 120: POPWIN 9, run2723
+    Some("whole"), // 121: POPWIN 10, run2724
+    Some("whole"), // 122: POPWIN 11, run2725
+    Some("whole"), // 123: POPWIN 12, run2726
+    Some("whole"), // 124: TIME_LIMIT 0, run2727
+    Some("whole"), // 125: TIME_LIMIT 2, run2728
+    Some("whole"), // 126: TIME_LIMIT 3, run2729
+    Some("whole"), // 127: TIME_LIMIT 4, run2730
+    Some("whole"), // 128: TIME_LIMIT 5, run2731
+    Some("whole"), // 129: TIME_LIMIT 6, run2732
+    Some("whole"), // 130: TIME_LIMIT 7, run2733
+    Some("whole"), // 131: TIME_LIMIT 8, run2734
+    Some("whole"), // 132: CHAIRS 0, run2735
+    Some("whole"), // 133: CHAIRS 1, run2736
+    Some("whole"), // 134: CHAIRS 2, run2737
+    Some("whole"), // 135: CHAIRS 4, run2738
+    Some("whole"), // 136: CHAIRS 5, run2739
+    Some("whole"), // 137: CHAIRS 6, run2740
+    Some("whole"), // 138: CHAIRS 7, run2741
+    Some("whole"), // 139: ECONWIN 0, run2742
+    Some("whole"), // 140: ECONWIN 1, run2743
+    Some("whole"), // 141: ECONWIN 3, run2744
+    Some("whole"), // 142: ECONWIN 4, run2745
+    Some("whole"), // 143: ECONWIN 5, run2746
+    Some("whole"), // 144: ECONWIN 6, run2747
+    Some("whole"), // 145: ECONWIN 7, run2748
+    Some("whole"), // 146: ECONWIN 8, run2749
+    Some("whole"), // 147: computer 4, run2750
 ];
 
 #[cfg(test)]
@@ -755,7 +757,7 @@ pub(crate) mod tests {
             if only.as_ref().is_some_and(|o| !o.contains(&k)) {
                 continue;
             }
-            if VALUE_FOUND[k].is_some_and(|f| f.starts_with("draft refused")) {
+            if VALUE_FOUND[k].is_some_and(|f| f.contains("refused")) {
                 continue;
             }
             let (Some(rcx), Some(take)) = value_paths(k) else {
@@ -803,7 +805,7 @@ pub(crate) mod tests {
         let taken = VALUE_FOUND
             .iter()
             .flatten()
-            .filter(|f| !f.starts_with("draft refused"))
+            .filter(|f| !f.contains("refused"))
             .count();
         let whole = VALUE_FOUND
             .iter()
@@ -813,11 +815,11 @@ pub(crate) mod tests {
         let refused = VALUE_FOUND
             .iter()
             .flatten()
-            .filter(|f| f.starts_with("draft refused"))
+            .filter(|f| f.contains("refused"))
             .count();
         eprintln!(
             "Value sweep: {whole} of {taken} lobbies whole to state {VALUE_LAST} · {taken} of {} \
-             taken, {refused} refused by our draft, {} left out",
+             taken, {refused} refused, {} left out",
             VALUE_SWEEP.len(),
             VALUE_LEFT_OUT.len()
         );
