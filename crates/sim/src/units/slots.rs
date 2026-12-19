@@ -103,6 +103,17 @@ pub struct TypeRows {
     pub(crate) ready: bool,
 }
 
+impl TypeRows {
+    /// The largest `TypeIndex` the table holds (the shipped data's are
+    /// under `0x300`). One past it is asked of the walk.
+    pub(crate) const CAP: i32 = u16::MAX as i32;
+
+    /// `ti`'s place in the table, if the table holds such an index.
+    pub(crate) fn slot(ti: i32) -> Option<usize> {
+        (0..=Self::CAP).contains(&ti).then_some(ti as usize)
+    }
+}
+
 impl std::fmt::Debug for TypeRows {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("TypeRows(..)")
@@ -500,7 +511,10 @@ impl Sim {
         let rows = &mut self.roster.type_rows;
         rows.by_index.clear();
         for (r, t) in self.tables.unit_types.iter().enumerate() {
-            let Ok(ti) = usize::try_from(t.type_index) else {
+            // An index past the cap is left to the walk
+            // ([`Sim::unit_rec_of_index`]): the table is as long as the
+            // largest index it holds, and a record may carry any `i32`.
+            let Some(ti) = TypeRows::slot(t.type_index) else {
                 continue;
             };
             if rows.by_index.len() <= ti {

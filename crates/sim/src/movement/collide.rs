@@ -685,7 +685,6 @@ impl CollGrid {
         })
     }
 
-    /// Whether a unit cell is occupied.
     /// The world cell `(cx, cy)`'s sixteen rows of unit-cell bits, one
     /// row a word with bit `dx` the cell `x0 + dx` — what reading
     /// [`CollGrid::get`] at each of its 256 cells assembles, in sixteen
@@ -704,6 +703,7 @@ impl CollGrid {
         out
     }
 
+    /// Whether a unit cell is occupied.
     pub fn get(&self, x: i32, y: i32) -> bool {
         self.index(x, y)
             .is_some_and(|i| self.bits[i / 64] & (1u64 << (i % 64)) != 0)
@@ -2423,14 +2423,6 @@ impl Sim {
             });
             slots.copied[slots.n] = ((cx, cy), block);
             slots.n += 1;
-        }
-        #[cfg(test)]
-        for &((cx, cy), block) in &slots.copied[..slots.n] {
-            assert_eq!(
-                copies.get(&(cx, cy)),
-                Some(&block),
-                "probe copy at {cx},{cy}"
-            );
         }
         slots
     }

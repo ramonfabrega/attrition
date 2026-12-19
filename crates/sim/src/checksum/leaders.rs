@@ -2230,12 +2230,10 @@ impl Sim {
         pre: &LeadersPrecomp,
         sink: &mut impl LeaderSink,
     ) {
-        // `k` is the leaf's index in `LEADER_FIELDS`, which the arms match.
-        #[cfg(test)]
-        assert_eq!(
-            LEADER_FIELDS[k].0, name,
-            "walk_leader_long: leaf {k}'s index"
-        );
+        // `k` is the leaf's index in `LEADER_FIELDS`, which the arms match:
+        // the one caller hands both from the table's own walk, and
+        // `leader_arms_answer_the_fields_they_name` holds each arm to the
+        // field it names.
         let g = GUARDS[k];
         #[cfg(test)]
         assert_eq!(
