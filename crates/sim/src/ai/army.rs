@@ -408,6 +408,8 @@ impl Sim {
             .iter()
             .copied()
             .filter(|&u| {
+                // `Group::normalize@00711540:50`: `(+8 & 1) == 0`, the
+                // slot's bit, never hit points (item 5398, §195).
                 u < self.units.len()
                     && self.units[u].open()
                     && (pool.is_none() || self.units[u].group_ptr == pool)

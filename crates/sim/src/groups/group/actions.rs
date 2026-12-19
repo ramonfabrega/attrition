@@ -1247,8 +1247,10 @@ impl Sim {
             pushed: g.pushed,
             list: Vec::new(),
         };
+        // `0070d830`'s loops ask vslot `+8` (the slot's bit) and `+0xbc`,
+        // never hit points (item 5398, `docs/RECGAME.md` §195).
         for &u in &g.list {
-            if self.units[u].alive() && self.units[u].on_map && self.is_siege_unit(u) {
+            if self.units[u].open() && self.units[u].on_map && self.is_siege_unit(u) {
                 self.group_add(&mut sub, u);
             }
         }
@@ -1348,7 +1350,7 @@ impl Sim {
         // §128: 1/141's `off` (23, 0) at index 62).
         if let Some(mine) = mine {
             for (k, &m) in g.list.iter().enumerate() {
-                if !(self.units[m].alive() && self.units[m].on_map) {
+                if !(self.units[m].open() && self.units[m].on_map) {
                     continue;
                 }
                 let Some(j) = walked.list.iter().position(|&x| x == m) else {
