@@ -8309,59 +8309,13 @@ achievements, close, the report, quit), and only its close releases the count.
 
 ### 77.10 The minimap's trader arm, run on a packet (item 5407, F10; parked 5399a)
 
-*The first act only: measured, and red on ours. Nothing is built. F10 stays Divergent. `crates/sim` is not touched.*
-
-**The arm, in the listing.** Past §77.7's gates, for a unit selection whose leader (`GroupData::find_leader
-@0070ccb0`) answers its vslot `+0xd0`, which is `UnitData::is_caravan@0046ce90` and calls the type's
-`UnitTypeData::is_caravan@00470420`, `unit_flags2 & 8` (`8c74ab`–`8c7703`), the minimap takes its press's pixel
-(`down_x`/`down_y`, `+0x1328`) and its release's (`down_x2`/`down_y2`, `+0x1330`) through its own camera to two
-world points (`8c7724`–`8c7765`), and asks `ObjectsData::find_building@0065d260(x, y, 0, −1, 0xc00, 0, 2, 0x19e, 0)`
-at each (`8c7775`–`8c77c9`). That is any slot (`valid_search` with 0 admits all), the circle arm over
-`circle_radius[4]` cells (`(0xc00 + 0x2ff) / 0x300`), live and built (vslots `+0xc`, `+0x4c`), and filter 2: the
-index is the filter less 1 (`65d441`), and arm 1 of `valid_filter`'s table at `0067e57c` (`0067dbf5`) asks the
-object's `is(0x19e, 0)`, the `VILLAGE` lineage, **a city**. The nearest is kept by `vector_dist` of the two
-points' tiles, `<=`, and its slot is `ObjectsData +0x200` (`find_who`, −1 when none). With both ends the same
-object, the second becomes −1 and keeps its slot (`8c77e0`–`8c77f9`). A first found goes to
-`Console::verify_trade@007c4fa0(first, who, second, whose)`: refused (1), the release issues nothing at all;
-passed, `issue_trade(first, who, second, whose, the minimap's queue)`. A first not found falls through to
-§77.7's move at the release's point.
-
-**The oracle.** `tools/recomp/minimap_right.py --traders` (§77.7's tool) pokes the four `down` fields with the
-world points the row names and patches two functions of the minimap's camera, which is renderer state (F23):
-`RenderWindow::mouse_to_xy_plane@007f16a0` as the identity (`ret 0x14`, at `7f1909`), and
-`BaseCamera::select@00537c90` answering at once. `find_building`, `verify_trade` and `issue_trade` run on the
-packet's own state. Run1164's packet (frame 4528), slot 1's Caravan 26 alone, 10 cases × 4 key sets, 40 rows,
-exit 0, each "the frame returned". The points: its METROPOLIS 2000 (40800, 16992); its second, 2011 (35424,
-11616); slot 0's VILLAGE 2000 (6240, 30048); its Market 2018 (38784, 16512); the city's point plus 600 on x;
-the ground (40800, 10080), five cells and more from every building.
-
-| press → release | the original's package (no key; shift, alt set the queue 1, 0; ctrl changes nothing) |
-|---|---|
-| own city → own city | `group(1: 26)`, `trade(2000, 1, −1, 1, 2)` |
-| 600 off the city, both | the same: the search finds the city |
-| own Market, both | the same: the Market is no city, and the METROPOLIS is the nearest city |
-| own city → the ground | `trade(2000, 1, −1, −1, 2)` |
-| own city → its second city | nothing (`verify_trade` refuses) |
-| own city → slot 0's city; slot 0's → its own; slot 0's, both | nothing |
-| the ground → own city | `move_to(40800, 16992, 0, 0, orders, queue, −1, −1, 0)`, orders 2 under ctrl |
-| the ground, both | the same move at (40800, 10080) |
-
-**Red on ours: 8 of 40** (`input::tests::a_minimap_press_with_a_caravan_against_the_original`, pinned
-`MINIMAP_TRADER_AGREED`). Ours has no trader arm and mints §77.7's move at the release's point on every row. It
-agrees only where the press finds no city, the eight ground-press rows. The first parting: `own_own none`, the
-original `0001011a0011d007000001000000ffffffff0100000002000000`, ours
-`0001011a0007609f00006042000000000000000000000102ffff00`.
-
-**What the build wants** (parked 5407a): the search on ours' walk, a port of `find_building`'s circle arm with
-the city filter, which `crates/sim` holds the pieces of (`Sim::buildings_on_chain`, `ai_place::circle`,
-`building_is_city`); the leader's `FLAG2_CARAVAN` through `Sim::group_find_leader`; and the arm before
-`has_plane`, its `whose` the second search's slot even when the second is −1, where §74's drag mints −1. Ours'
-`MapRightPress` carries one point: a press and release on the minimap at two points (a route between two cities)
-wants the event to carry both.
-
-**Not established**: a route the original issues with two ends. Its second city refused here (a route already
-joins the two, or `get_empty_trade_routes` answered 0; which, is not read). The ally arm, and a `verify_trade` on
-a city that cannot trade: one reading.
+First act only; F10 stays Divergent. For a leader that `is_caravan`, the arm asks `find_building(x, y, 0, −1,
+0xc00, 0, 2, 0x19e, 0)` at the press's and the release's points: any slot, `circle_radius[4]` cells, live and
+built, **a city** (`is(VILLAGE, 0)`). One found: `verify_trade` refuses, or `issue_trade(first, who, second or
+−1, the second's slot, queue)`; none: §77.7's move. `minimap_right.py --traders` ran it on run1164's packet, 40
+rows: a click on its own city, or its Market near it, is `trade(2000, 1, −1, 1, 2)`. **Ours: 8 of 40**
+(`MINIMAP_TRADER_AGREED`), the ground presses. The reading, the table and the build (5407a): the journal,
+`docs/journal/2026-12-19-item-5407.md`.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
