@@ -199,7 +199,7 @@ impl Page {
         let e = match row {
             Row::Setting(i) if arrow => Event::Set {
                 setting: i,
-                value: step(self.roster.entries(i), usize::from(c.settings[i])) as u8,
+                value: step(self.roster.entries(i), usize::from(c.entry(i))) as u8,
             },
             Row::Flag(b) if arrow => Event::Flag {
                 bit: b,
@@ -337,7 +337,7 @@ impl Page {
                     .map(|c| c.title.trim_end_matches(':').to_string())
                     .filter(|t| !t.is_empty())
                     .unwrap_or_else(|| SETTINGS[i].replace('_', " "));
-                format!("{title}: {}", entry(id, usize::from(c.settings[i])))
+                format!("{title}: {}", entry(id, usize::from(c.entry(i))))
             }
             Row::Seed => format!("Seed: {}", self.draft_or(row, c.seed.to_string())),
             Row::Flag(b) => format!(
@@ -439,8 +439,34 @@ impl Page {
         let (row, mut keys) = match e {
             Event::Set { setting, value } => {
                 let n = self.roster.entries(*setting);
-                let d = (usize::from(*value) + n - usize::from(c.settings[*setting])) % n.max(1);
-                (Row::Setting(*setting), vec![Key::Right; d])
+                let (from, to) = (usize::from(c.entry(*setting)), usize::from(*value));
+                // The two age rows are tied (`Choices::apply`), and every
+                // press on the way is an event of its own: the keys take
+                // the way on which the presses leave what the one event
+                // leaves. Straight there, never round the list's end; but a
+                // Random start is reached from the first entry backwards and
+                // left for an age forwards, so that neither passes All
+                // Technologies, which sets the end age.
+                let random = usize::from(rondata::lobby::RANDOM_AGE);
+                let straight = |from: usize, to: usize| {
+                    if to >= from {
+                        vec![Key::Right; to - from]
+                    } else {
+                        vec![Key::Left; from - to]
+                    }
+                };
+                let keys = match *setting {
+                    rondata::lobby::ENDING_TECHNOLOGY => straight(from, to),
+                    rondata::lobby::STARTING_TECHNOLOGY if to == random && from != random => {
+                        vec![Key::Left; from + 1]
+                    }
+                    rondata::lobby::STARTING_TECHNOLOGY if from == random && to + 1 < random => {
+                        vec![Key::Right; to + 1]
+                    }
+                    rondata::lobby::STARTING_TECHNOLOGY => straight(from, to),
+                    _ => vec![Key::Right; (to + n - from) % n.max(1)],
+                };
+                (Row::Setting(*setting), keys)
             }
             Event::Seed(v) => {
                 let now = c.seed.to_string();
@@ -549,6 +575,63 @@ mod tests {
         let before = page.choices.clone();
         assert!(page.press(&Event::Team { seat: 1, team: 9 }).is_err());
         assert_eq!(page.choices, before);
+    }
+
+    /// **The age rows' keys make what the one event makes** (item 5388,
+    /// arm a; `docs/LOBBY.md` §2.1): from every state the two tied rows
+    /// reach, each entry of each row pressed through `press`, which refuses
+    /// when the keys' presses leave another lobby than `Choices::apply` of
+    /// the event alone. Early Info Age is refused and leaves the page.
+    #[test]
+    fn the_age_rows_keys_make_what_the_event_makes() {
+        use rondata::lobby::{EARLY_INFO_AGE, ENDING_TECHNOLOGY, STARTING_TECHNOLOGY};
+        let Some(root) = install() else {
+            eprintln!("skipping: no install (set RON_INSTALL)");
+            return;
+        };
+        let roster = Roster::read(&root).unwrap();
+        let ages = |c: &Choices| {
+            (
+                c.settings[STARTING_TECHNOLOGY],
+                c.settings[ENDING_TECHNOLOGY],
+            )
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        let mut open = vec![Page::new(roster.clone()).unwrap().choices];
+        let mut pressed = 0;
+        while let Some(c) = open.pop() {
+            if !seen.insert(ages(&c)) {
+                continue;
+            }
+            let sets = (0..roster.entries(STARTING_TECHNOLOGY) as u8)
+                .map(|v| (STARTING_TECHNOLOGY, v))
+                .chain((0..EARLY_INFO_AGE).map(|v| (ENDING_TECHNOLOGY, v)));
+            for (setting, value) in sets {
+                let mut page = Page::on(c.clone(), roster.clone());
+                page.press(&Event::Set { setting, value })
+                    .unwrap_or_else(|e| panic!("{:?} then {setting}={value}: {e}", ages(&c)));
+                pressed += 1;
+                open.push(page.choices);
+            }
+            let mut page = Page::on(c.clone(), roster.clone());
+            assert!(
+                page.press(&Event::Set {
+                    setting: ENDING_TECHNOLOGY,
+                    value: EARLY_INFO_AGE,
+                })
+                .is_err()
+            );
+            assert_eq!(page.choices, c);
+        }
+        assert_eq!(seen.len(), 43, "{seen:?}");
+        assert_eq!(pressed, 43 * 17);
+        // The survey's s038, as `--set` presses it: the end age's third
+        // entry, then the start age's fourth.
+        let mut page = Page::new(roster).unwrap();
+        for (setting, value) in [(ENDING_TECHNOLOGY, 2), (STARTING_TECHNOLOGY, 3)] {
+            page.press(&Event::Set { setting, value }).unwrap();
+        }
+        assert_eq!(ages(&page.choices), (3, 3));
     }
 
     /// **P18, the page's rows answer the mouse** (`docs/PLAY.md`): a
