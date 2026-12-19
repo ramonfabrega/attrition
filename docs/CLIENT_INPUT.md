@@ -7747,7 +7747,7 @@ neither side issues anything.
 - The hit test: which object a press names (F05). Here it is patched, not run.
 - `verify_trade`'s other arms: an ally's building, a second target at the release (`FILTER_NOT_ME`),
   `CityData::get_empty_trade_routes`, and `has_preq`. Only one own city and one own Market were run.
-- The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.
+- ~~The minimap's plane patrol (§35.1, `WorldMap::on_right_up`) was not run.~~ Run, §77.7 (item 5399).
 - ~~The build is open: patrol for a selection with a plane (`Sim::is_plane`), the fall-through, and the trade arm.
   It is parked 5370a, with the comparison above as its test.~~ Built, §74 (item 5373).
 
@@ -7887,7 +7887,8 @@ a unit now falls through.
 - **One reading**: the second end and its arms (`FILTER_NOT_ME`, both-foreign refusal, the route test, which ours
   asks both ways where `get_empty_trade_routes` reads the first city's `vans`), the ally arm, and the search's flags (bit 0 clear) taking
   buildings only. No packet ran a second end.
-- **Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.
+- ~~**Not built**: the minimap's plane patrol (5370b; `WorldMap::on_right_up`, §35.1). Ours still mints `move_to`.~~
+  Built and run on a packet, §77.7 (item 5399).
 
 ## 75. The six windows, and the Market's keys (item 5376, `docs/PLAY.md` P21)
 
@@ -8112,8 +8113,9 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 
 ### 77.5 Ours, not the original's
 
-- **Which of ours' windows is a capture.** Ours' chat line is taken for one. No window of ours is taken for a
-  modal one: `modal` is always false in the present, and the page stops the whole advance as before.
+- **Which of ours' windows is a capture.** Ours' chat line is taken for one. ~~No window of ours is taken for a
+  modal one~~: the line and the diplomacy screen are, since item 5399 (§77.8). The page stops the whole advance
+  as before.
 - **Who takes a press.** A keypad key pressed under the line or the page is not held, as an arrow is not (P5).
   The original's `keystate` holds every key and the check alone decides.
 - The pan's rate and the edges' own conditions are untouched (F11, F12).
@@ -8123,14 +8125,73 @@ contradicted the listing, which is how it was caught; the stub now reads its poi
 - **Backed by the original's own run**: the gate's 816 rows, on one packet. The key half reads no state but the
   swept fields, so one packet answers it.
 - **One reading**: that the check's early returns are no part of ours' question.
-- **Not established**: which windows raise `Window::modal_count` while a game shows, and so whether ours' menu
-  should hold the keys off (parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
+- **Not established**: ~~which windows raise `Window::modal_count` while a game shows~~ (§77.8 reads the
+  chat box's and the diplomacy screen's; whether ours' page, standing for the original's options window, should
+  hold the keys off and not the edges is still open, parked 5384b). Which of the original's windows take `key_capture`, its chat entry among them: no writer of it is cited here,
   because none is traced (parked 5384d). Who writes
   `keystate[0x11]` and `[0x12]`, so whether either ctrl key and AltGr set them. What a keypad digit does besides
   panning: ours feeds it as the top row's digit (ctrl and keypad 6 set hot key 6), where the original's key is
   `0x60` and the digit (parked 5384a). The right, top and bottom edges were not swept, and the listing's edge
   conditions under a drag (the console `dragging` passes an edge at once, ours holds every edge off while the
-  left button is down; parked 5384c). The minimap's plane patrol (5373a) is not built.
+  left button is down; parked 5384c). ~~The minimap's plane patrol (5373a) is not built.~~ Built, §77.7.
+
+### 77.7 The minimap's plane patrol, run on a packet (item 5399, F10)
+
+`WorldMap::on_right_up@008c7050` is the minimap's right release. Past its gates (the selection's
+`Group::can_activate`, the point inside the map, no spot being picked) it reads shift, ctrl and alt, sets the
+minimap's queue (§33.1), and for a unit selection takes three arms in order: a trader's search (a leader that is a
+caravan; ours does not take it, parked 5399a), then `GroupData::count(COUNT_DOMAIN, 4)`: **with a plane in the
+selection `issue_patrol(x, y, queue)`, whatever the keys**; without one the attack-move under ctrl and the move
+without (§35.1).
+
+**The oracle.** `tools/recomp/minimap_right.py <install> <packet> <out.tsv>` runs it under `step4.py` on a packet
+from slot 1's seat, the seat and the group poked as `right_drag.py` pokes them (§72.1). One function is patched:
+`WorldMap::get_mouse_loc@008d26a0` writes the row's world point and answers 1, because which point a minimap pixel
+names goes through the minimap's own camera, which is renderer state (F23's question). `step4.py`'s `GetKeyState`
+answers held for the virtual keys `STEP4_KEYS` lists, so six key sets run: none, shift, ctrl, alt, ctrl and alt,
+shift and ctrl.
+
+On run1164's packet (frame 4528), at the point (36842, 16523), 18 rows, exit 0:
+
+| selection | the original's package, every key set |
+|---|---|
+| a Bomber (45, `0x130`) | `group(1: 45)`, `patrol(36842, 16523, queued)`; queued 2, 1 under shift, 0 under alt; ctrl changes nothing |
+| a land unit (0, `0x4b`) | `group(1: 0)`, `move_to(36842, 16523, 0, 0, orders, queued, −1, −1, 0)`; orders 1, 2 (`ATTACK_TO`) under ctrl |
+| the Bomber ahead of the land unit | `group(1: 45, 0)`, the Bomber's `patrol` on every row |
+
+**Built.** `Event::MapRightPress` asks `View::has_plane` before ctrl and mints `Patrol { x, y, the minimap's queue
+}`. `input::tests::minted_a_minimap_press_as_the_original_on_every_row` pins the 18 packages as `MINIMAP_RIGHT` and
+encodes ours' (`rondata::commands::encode`) against each. **Red first: 12 of 18 parted**, every plane and mixed row,
+ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f00008b40000002, ours
+0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
+
+**Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: the trader's
+arm on the minimap (5399a), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
+that cannot activate): one reading.
+
+### 77.8 Which of ours' windows is modal (item 5399, F15)
+
+`Window::modal_count` has one incrementing writer, `Window::set_modal@00a55460`: a window that is not already the
+modal one is pushed and counted before its flags are read, so flag 2 (no blocking loop) counts it as surely as a
+blocking call. `Window::release_modal@00a552c0` uncounts it. The windows a game shows that reach it through their
+vtable's slot `+0x3c0` (`Window::set_modal` in each one's table, `vtables.txt`):
+
+- **the chat box**: `ChatBox::exec@0093cf80` ends `set_modal(2)`; `ChatBox::on_key_click@0093d760` releases it;
+- **the diplomacy screen**: `IFaceDiploBase::update_visibility@00801d00` shows it and calls `set_modal(2)`, and
+  hides it after `release_modal`;
+- the options window (`OptionsWin::exec@0082a6e0`, flag 2 while playing), the objectives (`ObjectivesDlg::exec
+  @007bec20`) and a pulldown (`PullDown::show@005289b0`), which ours does not have as windows: ours' page stops
+  the whole advance, edges too (parked 5384b).
+
+**Built.** The present's gate counts ours' line and ours' diplomacy screen modal. The line was held off already as
+the capture; **the diplomacy screen was not: an arrow held under it panned**, and does not now. An edge still
+scrolls under it, as the check asks no modal count of an edge (§77.2's 48 rows).
+`driven::scroll::the_keypad_pans_and_a_capture_holds_the_keys_and_no_edge` opens the screen with F9 and holds the
+arrow: red on ours as it stood (`a held arrow panned under the screen`), green now; the edge scrolls under it, and
+the arrow pans again once it is shut.
+
+**Confidence.** The check's answer under a modal count is the packet's (§77.2). That these two windows raise the
+count is one reading, of their openers and of `set_modal`; no packet holds either open.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
