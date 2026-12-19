@@ -1797,7 +1797,16 @@ pub(crate) const THIRTY_FOURTH_HUMANS: [Builds; 8] = [
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
 /// mint's walk (`RON_THIRTY_FOURTH_OUT`, item 5402's drafts of 2026-12-19)
 /// and held against each file. Every row carries one.
-pub(crate) const THIRTY_FOURTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+pub(crate) const THIRTY_FOURTH_WARS: [Option<(usize, u64)>; 8] = [
+    Some((137, 0xb2915de71c7d2f4c)), // row 22
+    Some((119, 0xcea55b3a8b53364e)), // row 42
+    Some((36, 0x0982a247330151a3)),  // row 64
+    Some((61, 0xa53795b275f138d2)),  // row 79
+    Some((151, 0x93b2da7f5642e908)), // row 84
+    Some((58, 0xa107a5ae83c89829)),  // row 102
+    Some((130, 0x568820e402a80917)), // row 134
+    Some((137, 0xd48454a2d0de3751)), // row 139
+];
 
 /// **The thirty-fourth's pins**, row for row with [`THIRTY_FOURTH_ROWS`]:
 /// `None` while a row is untaken (item 5402's declaration).
