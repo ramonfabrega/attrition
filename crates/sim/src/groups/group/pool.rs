@@ -1288,9 +1288,11 @@ impl Sim {
     }
 
     /// `Group::normalize@00711540` on a seated group (§4.3): last to first,
-    /// drop a member that is dead or whose `+0x80` does not name this slot
-    /// (`priority` is 0 and `id >= 0` for every seat here), then
-    /// `find_role` and the speed tail.
+    /// drop a member whose slot is closed or whose `+0x80` does not name this
+    /// slot (`priority` is 0 and `id >= 0` for every seat here), then
+    /// `find_role` and the speed tail. **The slot's bit, not hit points**
+    /// (item 5382, `docs/RECGAME.md` §194): the test is `+8 & 1`, so a
+    /// member open past its hits ([`crate::Unit::open`]) stays.
     pub(crate) fn seat_normalize(&mut self, seat: Seat) {
         let (list, st) = self.seat_parts(seat);
         let pool = st.pool;
@@ -1376,7 +1378,9 @@ impl Sim {
 
     /// `Group::get_num` (vslot `+0x4`): with **fewer than four** members
     /// and an `id`, it is `normalize` whole; otherwise only the inactive
-    /// are dropped. It is the first thing `Group::add` does, which is why
+    /// are dropped: `+8 & 1` clear, [`crate::Unit::open`] false, never hit
+    /// points (item 5382, `docs/RECGAME.md` §194; row 29's who 4 `o` 42,
+    /// open at `health` -10 after its rescale on 14,237, stays in group 259). It is the first thing `Group::add` does, which is why
     /// a squad joining a small group can lose its own head (§23).
     ///
     /// **An empty group is tested first** (`Group::get_num@00714700`:
