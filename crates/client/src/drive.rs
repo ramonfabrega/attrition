@@ -335,10 +335,10 @@ pub fn whereabouts(app: &App) -> Vec<String> {
     };
     if let Some(page) = &app.page {
         let scale = 2;
-        let room = (size.1.max(0) as usize / (9 * scale)).saturating_sub(10);
-        let lh = overlay::line_height(scale as i32);
+        let room = lobby::room(size.1);
+        let lh = overlay::line_height(scale);
         for (i, text) in page.lines(room).iter().enumerate() {
-            let y = 8 + 2 * scale as i32 + i as i32 * lh + lh / 2;
+            let y = 8 + 2 * scale + i as i32 * lh + lh / 2;
             out.push(format!("page line {i} at y {y}: {text}"));
         }
         out.push(format!(
@@ -596,9 +596,11 @@ mod tests {
         "key Up\nstill page\nkey Enter\nstill game\nclick left 960 437\nstill picked\n";
 
     /// The page's still after `key Up`, as FNV-1a of its file: the lobby's
-    /// last rows with the cursor on Start, in the overlay's font on an
-    /// empty frame. It moves when the page's text or font does.
-    const PAGE_ON_START: u64 = 0xc3d4_d364_6a84_73f4;
+    /// rows with the cursor on Start, in the overlay's font on an empty
+    /// frame. It moves when the page's text or font does: it was
+    /// `0xc3d4d3646a8473f4` until the page's mend (§78.6) drew every row
+    /// and reworded its last two lines.
+    const PAGE_ON_START: u64 = 0xeadd_1b2c_dcc8_b228;
 
     /// One run of [`THREE`]: each still's file bytes.
     fn three(tag: &str, text: &str) -> Option<Vec<Vec<u8>>> {
@@ -799,6 +801,263 @@ mod tests {
             );
         }
         Some((recorded(&a, "walk-a"), recorded(&b, "walk-b"), orders))
+    }
+
+    /// **A window opened on the lobby starts its game at the game's
+    /// start** (item 5389, §78.6; the first drive's D10). `client --lobby`
+    /// with no `--frame`, Start pressed: the game stands on frame 1, the
+    /// frame a recorded game's opening order is stepped into, never the
+    /// still's default 3294 with the computer having played them. A
+    /// `--frame N` the command line does give is still where Start opens.
+    #[test]
+    fn a_window_with_no_frame_named_starts_at_the_start() {
+        let Some(mut d) = Driver::page_of(&[]) else {
+            return;
+        };
+        seat(&mut d.app).expect("a device");
+        let out = scratch("frame");
+        run(&mut d.app, "key Up\nkey Enter\n", &out).expect("the drive runs");
+        assert!(d.app.page.is_none(), "Up and Enter left the page up");
+        assert_eq!(
+            d.app.world.runner.frame(),
+            1,
+            "Start with no --frame opened the game on another frame"
+        );
+        let mut d = Driver::page_of(&["--frame", "40"]).expect("the install is there");
+        seat(&mut d.app).expect("a device");
+        run(&mut d.app, "key Up\nkey Enter\n", &out).expect("the drive runs");
+        assert_eq!(
+            d.app.world.runner.frame(),
+            40,
+            "--frame 40 is where Start opens"
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// The page's lines as `where` prints them: each line's middle and
+    /// its text.
+    fn page_lines(app: &App) -> Vec<(i32, String)> {
+        whereabouts(app)
+            .iter()
+            .filter_map(|l| {
+                let (_, rest) = l.strip_prefix("page line ")?.split_once(" at y ")?;
+                let (y, text) = rest.split_once(':')?;
+                Some((y.parse().ok()?, text.trim_start().to_string()))
+            })
+            .collect()
+    }
+
+    /// Where the row reading `row` is drawn, if it is.
+    fn drawn_at(app: &App, row: &str) -> Option<i32> {
+        page_lines(app)
+            .into_iter()
+            .find(|(_, t)| t.trim_start_matches('>').trim() == row)
+            .map(|(y, _)| y)
+    }
+
+    /// The harness page seated, at `size`.
+    fn page_at(size: (u32, u32), out: &Path) -> Option<Driver> {
+        let mut d = Driver::page()?;
+        seat(&mut d.app).expect("a device");
+        run(&mut d.app, &format!("resize {} {}\n", size.0, size.1), out).expect("the resize");
+        Some(d)
+    }
+
+    /// **The opening page does what its last two lines say** (item 5389,
+    /// §78.6; the first drive's D1), at 1920 x 1080 and at 1280 x 720, by
+    /// a drive. Start is drawn on the page as it opens, and a press on it
+    /// starts the game the page opened on, no setting stepped on the way.
+    /// Enter on the opening row starts it too. The wheel scrolls the list
+    /// to its last row and back and changes neither a setting nor the
+    /// cursor's row. Down walks the cursor through every row, and every
+    /// row it stands on is drawn.
+    #[test]
+    fn the_opening_page_does_what_its_last_lines_say() {
+        let out = scratch("page");
+        for size in [(1920, 1080), (1280, 720)] {
+            let at = format!("at {} x {}", size.0, size.1);
+            // A press on Start, where the opening page draws it.
+            let Some(mut d) = page_at(size, &out) else {
+                return;
+            };
+            let opened = d.app.page.as_ref().expect("the page").choices.clone();
+            let y = drawn_at(&d.app, "Start")
+                .unwrap_or_else(|| panic!("{at}: the opening page draws no Start"));
+            run(&mut d.app, &format!("click left 400 {y}\n"), &out).expect("the click");
+            assert!(
+                d.app.page.is_none(),
+                "{at}: a press on Start started nothing"
+            );
+            assert_eq!(
+                d.app.opened.as_ref(),
+                Some(&opened),
+                "{at}: the game started is not the page's as it opened"
+            );
+            // Enter, on the row the page opens on.
+            let mut d = page_at(size, &out).expect("the install is there");
+            run(&mut d.app, "key Enter\n", &out).expect("the key");
+            assert!(
+                d.app.page.is_none(),
+                "{at}: Enter on the opening row started nothing"
+            );
+            assert_eq!(d.app.opened.as_ref(), Some(&opened));
+            // The wheel, to the list's end and back.
+            let mut d = page_at(size, &out).expect("the install is there");
+            run(&mut d.app, "wheel -100\n", &out).expect("the wheel");
+            assert!(
+                drawn_at(&d.app, "Remove the last seat").is_some(),
+                "{at}: the wheel does not reach the list's last row: {:#?}",
+                page_lines(&d.app)
+            );
+            assert!(
+                drawn_at(&d.app, "Start").is_some(),
+                "{at}: Start is not drawn on the scrolled page"
+            );
+            let page = d.app.page.as_ref().expect("the page");
+            assert_eq!(
+                (page.row, &page.choices),
+                (0, &opened),
+                "{at}: the wheel moved the cursor or a setting"
+            );
+            run(&mut d.app, "wheel 100\n", &out).expect("the wheel");
+            assert!(
+                drawn_at(&d.app, "Teams & Allies: Survival of the Fittest").is_some(),
+                "{at}: the wheel does not come back to the first row"
+            );
+            // Down, through every row.
+            let rows = d.app.page.as_ref().expect("the page").rows().len();
+            for k in 0..rows {
+                run(&mut d.app, "key Down\n", &out).expect("the key");
+                let page = d.app.page.as_ref().expect("Down left the page");
+                assert_eq!(page.row, (k + 1) % rows);
+                let marked = page_lines(&d.app)
+                    .iter()
+                    .filter(|(_, t)| t.starts_with('>'))
+                    .count();
+                assert_eq!(
+                    marked, 1,
+                    "{at}: the cursor's row {} of {rows} is not drawn",
+                    page.row
+                );
+            }
+        }
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// The pixels of `rgba` within 150 of `(x, y)` that are the pure
+    /// `colour`, a ghost's ink: no figure, ground or roof is drawn in it.
+    fn inked(rgba: &[u8], size: (u32, u32), (x, y): (i32, i32), colour: [u8; 3]) -> usize {
+        let (w, h) = (size.0 as i32, size.1 as i32);
+        let mut n = 0;
+        for py in (y - 150).max(0)..(y + 150).min(h) {
+            for px in (x - 150).max(0)..(x + 150).min(w) {
+                let i = ((py * w + px) * 4) as usize;
+                n += usize::from(rgba[i..i + 3] == colour);
+            }
+        }
+        n
+    }
+
+    /// **The placement tells allowed ground from refused, and a press on
+    /// refused ground places nothing** (item 5389, §78.6; the first
+    /// drive's D3), by a drive. A Citizen selected and the Farm armed by
+    /// its key: over open grass the footprint is drawn in the clear
+    /// site's green and never in the refusal's red; over the capital's
+    /// own buildings it is drawn in red and never in green. A press over
+    /// the capital mints no order and leaves the Farm armed, as
+    /// `Options::picked_spot@00721c40` returns where
+    /// `GroupData::validate_build@00708620` answers 0; the next press, on
+    /// the grass, mints the build.
+    #[test]
+    fn the_placement_tells_refused_ground_and_a_press_there_places_nothing() {
+        let Some(mut d) = Driver::page() else {
+            return;
+        };
+        seat(&mut d.app).expect("a device");
+        let out = scratch("ghost");
+        let go = |d: &mut Driver, text: String| run(&mut d.app, &text, &out).expect("the drive");
+        go(
+            &mut d,
+            "key Up\nkey Enter\nmove 960 700\ntick 1000\n".into(),
+        );
+        let (citizen, (x, y)) = on_screen(&d, "Citizen");
+        go(&mut d, format!("click left {x} {y}\nkey f\n"));
+        assert_eq!(
+            d.app.input.selection,
+            [citizen],
+            "the press selects the Citizen"
+        );
+        assert!(d.app.input.armed(), "F on a Citizen arms the Farm");
+        let size = d.app.size().unwrap();
+        let city = d
+            .app
+            .world
+            .runner
+            .scene(Some(0))
+            .buildings
+            .iter()
+            .find(|c| c.owner == 0 && c.id.o == 2000)
+            .map(|c| (c.pos.x, c.pos.y, c.z))
+            .expect("slot 0's capital");
+        let m = d.app.camera.to_screen_matrix();
+        let on_city = render::camera::world_to_screen(
+            &m,
+            &pinned_screen(),
+            city.0,
+            city.1,
+            city.2,
+            Some(size),
+        );
+        let (on_city, on_grass) = ((on_city.x, on_city.y), (1100, 620));
+        let (green, red) = ([0, 255, 0], [255, 0, 0]);
+        // The outline, on each ground.
+        go(&mut d, format!("move {} {}\n", on_grass.0, on_grass.1));
+        let (rgba, dims) = frame(&mut d.app).expect("a still");
+        let (g, r) = (
+            inked(&rgba, dims, on_grass, green),
+            inked(&rgba, dims, on_grass, red),
+        );
+        assert!(
+            g > 50 && r == 0,
+            "over open grass the footprint is {g} green pixels and {r} red"
+        );
+        go(&mut d, format!("move {} {}\n", on_city.0, on_city.1));
+        let (rgba, dims) = frame(&mut d.app).expect("a still");
+        let (g, r) = (
+            inked(&rgba, dims, on_city, green),
+            inked(&rgba, dims, on_city, red),
+        );
+        assert!(
+            r > 50 && g == 0,
+            "over the capital the footprint is {r} red pixels and {g} green"
+        );
+        // The press, on each ground.
+        let minted = d.app.minted.len();
+        go(&mut d, format!("click left {} {}\n", on_city.0, on_city.1));
+        assert_eq!(
+            &d.app.minted[minted..],
+            &[],
+            "a press over the capital minted an order"
+        );
+        assert!(d.app.input.armed(), "the refused press let the Farm go");
+        go(
+            &mut d,
+            format!("click left {} {}\n", on_grass.0, on_grass.1),
+        );
+        assert_eq!(
+            d.app.minted.len(),
+            minted + 1,
+            "a press on the grass places"
+        );
+        assert!(
+            matches!(
+                d.app.minted[minted].2.last(),
+                Some(rondata::commands::Command::Build { build: 417, .. })
+            ),
+            "{:?}",
+            d.app.minted[minted]
+        );
+        let _ = std::fs::remove_dir_all(&out);
     }
 
     #[test]

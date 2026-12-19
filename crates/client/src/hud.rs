@@ -1428,20 +1428,17 @@ pub fn rings(input: &Input, scene: &Scene, names: &Names) -> Vec<Ring> {
 }
 
 /// **The placement's ghost drawn** (item 4695, `docs/CLIENT_INPUT.md`
-/// §39): its footprint's outline, two pixels wide, in the owner's unit
-/// colour where the site is clear and in [`REFUSED`] where it is not.
-/// Ours: the original draws the type's model at the point.
+/// §39): its footprint's outline, two pixels wide, in
+/// [`ghost_colour`]'s ink for the site's verdict (item 5389: it was the
+/// owner's unit colour on a clear site, which is the refusal's red for
+/// slot 0). Ours: the original draws the type's model at the point over
+/// its tiles.
 pub fn paint_ghost(
     p: &mut Painter,
     ghost: &crate::input::Ghost,
-    owner: sim::Player,
     project: &dyn Fn(i32, i32, i32) -> Option<(i32, i32)>,
 ) {
-    let c = if ghost.clear {
-        render::silhouette::team_unit(owner).map(|v| f32::from(v) / 255.0)
-    } else {
-        REFUSED
-    };
+    let c = ghost_colour(ghost.blocked);
     let px: Vec<Option<(i32, i32)>> = ghost
         .corners
         .iter()
@@ -1454,7 +1451,31 @@ pub fn paint_ghost(
     }
 }
 
-/// A refused placement's outline: red (ours).
+/// **The footprint's colour for `blocked_site`'s verdict** (item 5389,
+/// `docs/CLIENT_INPUT.md` §78.6). `BuildTypeOut::draw_template@00634250`
+/// colours each tile of the footprint off a table of eleven it fills from
+/// the named constants: a tile of a clear site takes entry 5 or 6, both
+/// `GREEN`; with a verdict, entry 7, `ORANGE`, for the eight verdicts
+/// that are a rule of place (`CITY_RADIUS`, `ONE`, `ONE_OTHER`, `FARM`,
+/// `CITY_DISTANCE`, `FORT_DISTANCE`, `FORT_CITY_DISTANCE`, `WONDER`), and
+/// entry 4, `RED`, for every other. Ours draws the outline in them, not
+/// the tiles, and the three inks are ours: the constants' own bytes are
+/// not read.
+pub fn ghost_colour(blocked: sim::cities::place::Blocked) -> [f32; 3] {
+    use sim::cities::place::Blocked::*;
+    match blocked {
+        Clear => CLEAR_SITE,
+        CityRadius | One | OneOther | Farm | CityDistance | FortDistance | FortCityDistance
+        | Wonder => RULED_OUT,
+        _ => REFUSED,
+    }
+}
+
+/// A clear site's outline: green.
+pub const CLEAR_SITE: [f32; 3] = [0.0, 1.0, 0.0];
+/// A site a rule of place refuses: orange.
+pub const RULED_OUT: [f32; 3] = [1.0, 0.5, 0.0];
+/// A site the ground refuses: red.
 pub const REFUSED: [f32; 3] = [1.0, 0.0, 0.0];
 
 /// The console's line as drawn (item 4283): `>`, the prompt the original's
