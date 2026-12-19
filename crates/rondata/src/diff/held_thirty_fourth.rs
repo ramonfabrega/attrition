@@ -35,7 +35,7 @@ pub(crate) const VALUE_SWEEP: [(&str, u8); 148] = [
     ("MAP_STYLE", 5),
     ("MAP_STYLE", 19),
     ("STARTING_TECHNOLOGY", 9),
-    ("ENDING_TECHNOLOGY", 0),
+    ("ENDING_TECHNOLOGY", 8),
     ("GAME_SPEED", 0),
     ("GAME_SPEED", 1),
     ("GAME_SPEED", 3),
@@ -247,7 +247,10 @@ pub(crate) const VALUE_FOUND: [Option<&str>; 148] = [
     None, // 005: MAP_STYLE 5
     None, // 006: MAP_STYLE 19
     None, // 007: STARTING_TECHNOLOGY 9
-    None, // 008: ENDING_TECHNOLOGY 0
+    // 008: ENDING_TECHNOLOGY 8, Early Info Age
+    Some(
+        "draft refused: ENDING_TECHNOLOGY's Early Info Age is flags bit 31, which the page does not hold",
+    ),
     None, // 009: GAME_SPEED 0
     None, // 010: GAME_SPEED 1
     None, // 011: GAME_SPEED 3
@@ -477,8 +480,12 @@ pub(crate) mod tests {
             VALUE_BASE_ROW
         )];
         let mut drafts = Vec::new();
+        // A block's byte is the entry's index on every row but the end
+        // age's, whose byte is the index plus one (`Choices::entry`): its
+        // bytes are 1 to the entries' count, and its `--set` the byte less one.
         let unheld = |dim: &str, n: usize| -> Vec<u8> {
-            (0..n)
+            let lo = usize::from(dim == "end age");
+            (lo..n + lo)
                 .filter(|v| {
                     all.get(&(dim.to_string(), v.to_string()))
                         .copied()
@@ -508,7 +515,11 @@ pub(crate) mod tests {
                 }
                 // The value first: a `GAME_RULES` preset rewrites the
                 // page's later rows, and the Huge size must stand after it.
-                let mut args = vec![format!("--set {key}={v}"), "--set MAP_SIZE=5".to_string()];
+                let entry = if key == "ENDING_TECHNOLOGY" { v - 1 } else { v };
+                let mut args = vec![
+                    format!("--set {key}={entry}"),
+                    "--set MAP_SIZE=5".to_string(),
+                ];
                 args.extend(seat_args(&d, VALUE_BASE_ROW, None));
                 drafts.push(format!(
                     "VALUE {:03} {base} {}",
@@ -615,6 +626,83 @@ pub(crate) mod tests {
             std::io::Write::write_all(&mut f, &crate::recgame::write_gz(&rec)).unwrap();
             eprintln!("wrote {}", path.display());
         }
+    }
+
+    /// **Each value's file carries its value**: the Huge size and eight
+    /// seats, the swept row at its value (a computer's nation on an active
+    /// seat), and every other row of the page at the base file's value
+    /// (value 0's), but under a `GAME_RULES` preset, which rewrites the
+    /// rows after it. A page that dropped a `--set` would sweep the base
+    /// again under the value's name.
+    #[test]
+    fn the_value_sweep_s_files_carry_their_value() {
+        let at = |name: &str| {
+            crate::lobby::SETTINGS
+                .iter()
+                .position(|s| *s == name)
+                .unwrap()
+        };
+        let read = |k: usize| {
+            let (rcx, _) = value_paths(k);
+            rcx.map(|p| crate::recgame::read(&p.to_string_lossy()).expect("the file"))
+        };
+        let Some(base) = read(0) else {
+            eprintln!("skipping: no {}", file_name(0));
+            return;
+        };
+        let (style, size) = (at("MAP_STYLE"), at("MAP_SIZE"));
+        let mut wrong = Vec::new();
+        for (k, (key, v)) in VALUE_SWEEP.iter().enumerate() {
+            let Some(rec) = read(k) else {
+                eprintln!("skipping: no {}", file_name(k));
+                continue;
+            };
+            if (
+                rec.options[size],
+                rec.options[crate::recgame::PLAYERS_OPTION],
+            ) != (5, 7)
+            {
+                wrong.push(format!("value {k}: not the Huge map with eight seats"));
+            }
+            let swept = match *key {
+                "computer" | "human" => {
+                    if !rec
+                        .slots
+                        .iter()
+                        .any(|s| s.active() && i32::from(s.tribe) == i32::from(*v))
+                    {
+                        wrong.push(format!("value {k}: no seat of nation {v}"));
+                    }
+                    None
+                }
+                _ => {
+                    let s = at(key);
+                    if i32::from(rec.options[s]) != i32::from(*v) {
+                        wrong.push(format!(
+                            "value {k}: {key} reads {}, not {v}",
+                            rec.options[s]
+                        ));
+                    }
+                    Some(s)
+                }
+            };
+            if *key == "GAME_RULES" {
+                continue;
+            }
+            for s in 0..crate::lobby::SETTINGS.len().min(rec.options.len()) {
+                // Value 0 is map 0: the base's map is not the base page's,
+                // and each map value is held by its own check above.
+                let want = base.options[s];
+                if Some(s) != swept && s != style && rec.options[s] != want {
+                    wrong.push(format!(
+                        "value {k} ({key} {v}): {} reads {}, the base {want}",
+                        crate::lobby::SETTINGS[s],
+                        rec.options[s]
+                    ));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// Where value `k`'s file and take sit.
