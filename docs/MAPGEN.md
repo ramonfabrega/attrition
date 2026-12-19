@@ -2118,6 +2118,19 @@ click-free pool, archived and not in `blind::TRACES`).
 - The loop breaks on `local_34 ≠ 0` or `+0x4c == highest_player (+0x48)`,
   as the decompile has it; that compare has not been listing-read. Then
   `fairness[team] += dists`.
+- **The teams** (item 5388). After both `MapFairness::clear` calls the
+  list is the identity `0..8` and `num_players` the nations `p`. A switch
+  on `game->info`'s map size gives the nominal count `a` (2, 2, 3, 4, 6,
+  else 8, the same table as `get_player_overage`), and when `a < p`
+  strictly, seat `i < p` becomes team `i / g`, `g = max((p+1)/a, p/a)`:
+  3 nations on 2 are teams 0, 0, 1, and 8 on 3 are 0, 0, 0, 1, 1, 1, 2, 2.
+  `calc_distances` measures from `world.start[team]`, so a grouped team is
+  scored from the start whose index is the team's, not its seats'. Every
+  loop (the scorer, the tally's add and take-back, the argmin and argmax)
+  runs over the list's `p` entries, so a team listed twice has its
+  distance added twice. A reading, pinned by
+  `map_warring_states::tests::past_the_allowance_the_fairness_groups_seats`;
+  no diff holds it yet.
 
 So §11's "float, single" row is **integer-exact on its one call site**.
 What would kill the claim: a Warring States checksum trace whose seed and
@@ -4390,13 +4403,23 @@ Its four draw sites are 0x695425 (the island count), 0x6954f5 and 0x69550d
    `(players + i % islands) / islands` players, and at least 1.
 3. The ring's radius is `R = ((m/2)·6)/8`, `m` the shorter side. The angle
    is `(r % 0xffff) << 16 + r2 % 0xffff`. A player's share is `S =
-   max(0x78, scale_land_area((cells/players)·5/9))`.
+   max(0x78, scale_land_area((cells/players)·5/9))`, and the count
+   `scale_land_area` is given is the **islands**, not the nations (the
+   listing pushes `esi`, the island count after its `min`, at 0x69551f;
+   item 5388).
 4. Island `i` opens region `i + 1` at the point `R` along the angle from the
    map's middle. It grows to a quarter of `counts[i]·S` within `R/6`, and
    the growth's return is dropped. The angle then steps by half of
    `counts[i]` steps plus half of `counts[next]` steps.
-5. Each island then grows to `counts[i]·S` within `R/3`. An island short of
-   half that, or short of 0x78 cells, takes the island count down by one.
+5. Each island then grows to `counts[i]·S` within `R/3`, or to `S` alone
+   when the nations pass the allowance and `S` is its floor 0x78: at
+   0x695722 the listing pushes the nations, zeroes `edx` and calls
+   `get_player_overage`, which touches only `eax` and `ecx`; a non-zero
+   overage then sets the flag only when `S == 0x78` (`cmove` at 0x69573e),
+   and the flag picks the target at 0x69575c (item 5388). The quarter
+   growth of step 4 is `counts[i]·S` whatever the overage. An island short
+   of half its target, or short of 0x78 cells, takes the island count down
+   by one.
    If the short island is the new last one, the island before it is
    credited the player (the listing's `incl`) and the loop runs on. If not,
    the generation starts again.
@@ -4434,9 +4457,12 @@ spacing) and 0x699a2c (its first candidate).
    The walk stops past `D + avoid_continent` from the middle, or past
    `m − avoid_continent`.
 3. **The seats.** An odd seat `j` takes the walk's index `n − (j−1 >> s) −
-   1` and an even seat takes `j >> s` from the far end. `fill_cont` gives
-   each team its continent, and each live seat calls
-   `add_starting_location`.
+   1` and an even seat takes `j >> s` from the far end. `s` is 1 when the
+   nations pass the allowance or the walk has fewer than two regions a
+   nation, else 0: at 0x69907c `edx` is the nations, pushed for
+   `get_player_overage` and left by it, and the listing tests the overage
+   first and `n < 2·edx` second (item 5388). `fill_cont` gives each team
+   its continent, and each live seat calls `add_starting_location`.
 4. **The continent.** Each walk region grows by 0x30 cells a pass. Growth
    stops when the regions sum to `cells/7` and region 1 touches all of
    them, or when a pass is short on every region. Then the regions merge
@@ -4453,7 +4479,11 @@ spacing) and 0x699a2c (its first candidate).
    A short island, or a search with no candidate, fails the attempt and
    takes its distances back off the tally. That happens four times; after
    the fourth, each failure gives the island up. `MapFairness` is ported
-   as integers.
+   as integers. **Past the allowance its teams are the seats grouped**
+   (§18.2): the island count's "at least the players" and this grouping
+   are the step's two reads of the map size, and with the seats' `s` and
+   the two `scale_land_area` calls they are every read of the allowance
+   in the function (item 5388).
 6. `check_player_land` at ring 5, unguarded. That is the listing's `ecx`
    0 arm, now `map_east_west::check_player_land_guarded` with no guard.
 
@@ -4483,6 +4513,13 @@ lobby.
   word (`docs/START.md` §6). The census is **161 of 161**, and no other
   lobby moved.
 - run316's 7805 sync word, checked by the start harness.
+- **Past the allowance (item 5388), a reading only.** The four reads of
+  §37.1 step 5 and §37.2 steps 3 and 5 (and §18.2's grouping) are each
+  pinned by a unit test written from the listing
+  (`map_british_isles::tests`, `map_warring_states::tests`, each seen
+  red), and the masks run to their end on lobbies past the allowance. The
+  survey's takes score state 0 on the twelve sums only: what they say is
+  in `docs/journal/2026-12-19-item-5388-ef.md`.
 
 **Made to fail**, each change applied alone and then reverted:
 
@@ -4503,14 +4540,21 @@ lobby.
   refuses (`Unported::LoneIslandShort`; the original increments the word
   before its count array). The guard of `check_player_land` and its
   adoption arm rest on East Meets West's port.
-- Warring States: the overage path, where `scale_land_area` goes float and
-  `MapFairness` groups seats into teams; ~~team games~~ (one team game
+- ~~Warring States: the overage path, where `scale_land_area` goes float and
+  `MapFairness` groups seats into teams~~ (read at the listing and ported,
+  item 5388: §37.2 steps 3 and 5, §18.2; held by the reading and by
+  `map_warring_states::tests`, not yet by a diff, §37.3). Warring States:
+  ~~team games~~ (one team game
   held: row 19 of the thirty-second, Huge, eight seats on teams 0, 1, 0,
   1, 2, 3, 2, 3 — every cell's `land` agrees and the mask's seating is
   the original's, the parting was `build_game`'s slot, `docs/START.md`
   §2 step 7, item 5360; its stream is not traced); a walk step off the
   grid; and a search whose first candidate is 1 and that accepts nothing,
   which never ends in the original (`Unported::EndlessSearch`).
+- British Isles past the allowance: the `S`-alone target of step 5 and the
+  island count given to `scale_land_area` rest on the listing alone
+  (item 5388); no take past the allowance has a ranges record or a mask
+  trace, so no diff holds them (§37.3).
 - That 0 is the stale word in every game. It is the value on run1122's
   frame. A different call path could leave a different word, and a
   different lobby could then part.
