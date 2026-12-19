@@ -63,8 +63,8 @@ pub struct IslandMap {
 /// as Great Lakes' lakes are placed (`crate::mapgen::map_lakes`), numbered on from
 /// the players' and grown to `xs`.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §38).
 pub fn east_indies_make_continents(
     grid: &mut MapGrid,
     players: i32,

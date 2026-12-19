@@ -555,8 +555,8 @@ pub(crate) fn check_player_land_guarded(
 /// starts a fresh generation. Last, [`check_player_land`].
 ///
 /// `teams[seat]` is `get_team` for each live seat; `sides` is the game's
-/// `num_sides`. `None` when the lobby's nations pass the map size's
-/// allowance, where `scale_land_area` takes its float path.
+/// `num_sides`. Never `None` since item 5387: past the map size's
+/// allowance `scale_land_area` divides (`docs/MAPGEN.md` §38).
 pub fn east_west_make_continents(
     grid: &mut MapGrid,
     players: i32,

@@ -98,7 +98,9 @@ pub struct LakesMap {
 pub enum Refusal {
     /// A table the chain reads is missing from the install.
     Data(&'static str),
-    /// `make_continents` found the lobby past its allowance.
+    /// A style's `make_continents` port answered nothing. Until item 5387
+    /// this was a lobby past its allowance; `scale_land_area` now divides
+    /// there (`docs/MAPGEN.md` §38), and no port answers nothing.
     Continents,
     /// A later phase refused an arm it does not port.
     Unported(String),
