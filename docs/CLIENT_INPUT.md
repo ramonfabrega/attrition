@@ -8167,12 +8167,22 @@ the next press, on the grass, mints the `build`. **Red before the mend**: "over 
 green pixels and 1016 red".
 
 *One reading, no second reader, and no capture has played a refused press.* Not built, each the original's:
-the tiles and the type's model over them; the gather types' entries; `validate_build`'s other 0, a clear site
-the leader cannot afford, which ours still mints and the sim refuses; the sound and the feedback line. The
+the tiles and the type's model over them; the gather types' entries; the sound and the feedback line. The
 three inks are ours: the constants' bytes were not read.
 
 **The build page (D2), built the same night as item 5392: §79.** The second landing left it with its cause
 (a build page laid no cells, `docs/RENDERER.md` §6.28's own words; the text roster stood in).
+
+### 78.7 A site the leader cannot pay for (item 5395)
+
+`GroupData::validate_build@00708620` has a second 0. On a site `blocked_site` clears it calls the type's
+vtable `+0x84`, `TypeData::can_pay_cost@00667570`, and answers 1 only where that pays; else it calls
+`LeaderOut::warn_resources` and answers 0, and `Options::picked_spot@00721c40` returns as it does for a
+refused site: nothing issued, the pick standing. Ours minted the `build` and the sim dropped it
+(`PlaceFail::Cost`). Now `Input`'s build arm asks `Sim::place_building`'s own test (`building_price`,
+`cost::can_pay`) after the site's, mints nothing where it fails and leaves the build armed. Held by
+`a_site_the_leader_cannot_pay_for_places_nothing`, by a drive on an emptied stockpile; **red before**: the
+press minted `Build { build: 417 }`. *One reading. Not built: `warn_resources`' line and sound.*
 
 ## 79. A citizen's build page as the bar's cells (item 5392)
 
