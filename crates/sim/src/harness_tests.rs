@@ -913,6 +913,107 @@ fn the_lobbys_resource_row_prices_the_opening_stockpile() {
     );
 }
 
+/// **A row with a spread pays what its draws chose, the same to every
+/// leader** (`Game::init_starting_resources@0058a500`, `docs/START.md` §8;
+/// item 5385). The survey's s009 — row 9 (`1`/`2`), seed 12345, seven
+/// seats — reads 235, 242, 117, 132 and 195 in each of the original's
+/// seven leader records at state 0: the stream's first five draws over
+/// each good's span. "Random" (12) rolls its row first and the lobby keeps
+/// the rolled one; the tribes' roll takes the stream where this left it.
+#[test]
+fn a_spread_row_pays_its_draws_to_every_leader() {
+    let rows = [
+        (0, 0),
+        (1, 1),
+        (2, 2),
+        (3, 3),
+        (5, 5),
+        (10, 10),
+        (20, 20),
+        (100, 100),
+        (100, 100),
+        (1, 2),
+        (3, 5),
+        (5, 20),
+        (1, 20),
+    ];
+    let mut world = World::new(8, 8);
+    world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(7, 7));
+    let mut sim = Sim::new(Tuning::RON, world, 2);
+    let paid = |sim: &mut Sim, who: Player| {
+        sim.lay_starting_goods(who);
+        sim.economy.ledgers[who as usize].bucket
+    };
+
+    sim.ai.lobby.starting_resources = 9;
+    let mut rng = crate::combat::Rng::new(12345);
+    let w = sim.setup().init_starting_resources(&mut rng, &rows);
+    assert_eq!(w.draws, 6);
+    assert_eq!(sim.ai.lobby.starting_resources_row, (1, 2));
+    for who in 0..2 {
+        assert_eq!(paid(&mut sim, who), [235, 242, 117, 132, 195, 170], "{who}");
+    }
+    // Six draws in, the stream is where the tribes' roll takes it up.
+    assert_eq!(rng.roll(), 39849);
+
+    // "Random": 7235 % 12 = 11, row (5, 20), then six draws over its spans.
+    sim.ai.lobby.starting_resources = 12;
+    let mut rng = crate::combat::Rng::new(12345);
+    let w = sim.setup().init_starting_resources(&mut rng, &rows);
+    assert_eq!((w.draws, sim.ai.lobby.starting_resources), (7, 11));
+    assert_eq!(sim.ai.lobby.starting_resources_row, (5, 20));
+    assert_eq!(
+        paid(&mut sim, 1),
+        [
+            1000 + 31442 % 3000,
+            1000 + 16917 % 3000,
+            500 + 4732 % 1500,
+            500 + 45495 % 1500,
+            500 + 18870 % 1500,
+            500 + 39849 % 1500
+        ]
+    );
+
+    // A flat row walked after a spread one leaves nothing behind.
+    sim.ai.lobby.starting_resources = 1;
+    let mut rng = crate::combat::Rng::new(12345);
+    assert_eq!(
+        sim.setup().init_starting_resources(&mut rng, &rows).draws,
+        0
+    );
+    assert_eq!(paid(&mut sim, 0), Tuning::RON.starting_goods);
+    assert_eq!(rng, crate::combat::Rng::new(12345));
+}
+
+/// **A random starting age is the stream's first draw**
+/// (`Game::init_rules_and_teams@00589bb0:108`, `docs/START.md` §8; item
+/// 5385): written back to the lobby with the defenders' ages held under
+/// it, and the resources' draws follow it.
+#[test]
+fn a_random_age_draws_ahead_of_the_resources() {
+    let mut world = World::new(8, 8);
+    world.fill_region(Terrain::Land, Cell::new(0, 0), Cell::new(7, 7));
+    let mut sim = Sim::new(Tuning::RON, world, 2);
+    sim.ai.lobby.starting_technology = 9;
+    sim.ai.lobby.starting_technology2 = 5;
+    sim.ai.lobby.ending_technology = 4;
+    sim.ai.lobby.starting_resources = 9;
+    let mut rng = crate::combat::Rng::new(12345);
+    assert_eq!(sim.setup().roll_starting_age(&mut rng), 1);
+    // 7235 % 5 = 0: Ancient, and the defenders' ages fall to 0 with it.
+    assert_eq!(
+        (
+            sim.ai.lobby.starting_technology,
+            sim.ai.lobby.starting_technology2
+        ),
+        (0, 0)
+    );
+    let mut rows = [(1, 1); 10];
+    rows[9] = (1, 2);
+    let w = sim.setup().init_starting_resources(&mut rng, &rows);
+    assert_eq!(w.spread[0], 31442 % 200, "the second draw, not the first");
+}
+
 /// **The Greeks' opening knowledge is taken back only in the Ancient age**
 /// (`Leader::init@006e3930`'s goods loop, `006e4fe0`: `has_tribe_bonus(5)`,
 /// the leader's `ages` at `+0xdc` (key `0x62766`) equal to 0, and
