@@ -62,6 +62,9 @@ mod dead;
 // The diplomacy screen: its state and handlers (item 5329,
 // `docs/CLIENT_INPUT.md` §52), wired into the window (item 5333, §54).
 mod diplomacy;
+// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §76): the window's
+// events read off a file, a still at each name.
+mod drive;
 mod edge;
 mod event_walk;
 mod expose;
@@ -246,6 +249,11 @@ struct Args {
     paused: Option<i64>,
     /// Draw slot 0's fog (item 4624, [`world::World::fog`]): `--fog`.
     fog: bool,
+    /// `--drive FILE` (item 5389, `docs/CLIENT_INPUT.md` §76): the window's
+    /// events read off FILE and delivered with no window, a still at each
+    /// name it gives, under `--drive-out DIR` (else beside FILE).
+    drive: Option<PathBuf>,
+    drive_out: Option<PathBuf>,
 }
 
 fn parse() -> Result<Args, String> {
@@ -289,6 +297,8 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         seats: Vec::new(),
         teams: Vec::new(),
         fog: false,
+        drive: None,
+        drive_out: None,
         select: Vec::new(),
         paused: None,
         audio: true,
@@ -331,6 +341,8 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--screenshots" => a.screenshots = v()?.into(),
             "--lobby" => a.lobby = true,
             "--fog" => a.fog = true,
+            "--drive" => a.drive = Some(v()?.into()),
+            "--drive-out" => a.drive_out = Some(v()?.into()),
             "--headless" => a.headless = true,
             "--page-still" => a.page_still = Some(v()?.into()),
             "--page-of" => a.page_of = Some(v()?),
@@ -397,6 +409,17 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
     }
     if a.page_of.is_none() && !(a.seats.is_empty() && a.teams.is_empty() && a.sets.is_empty()) {
         return Err("--set, --seat and --team add to a --page-of lobby".into());
+    }
+    if a.drive.is_some()
+        && (a.still.is_some() || a.headless || a.silhouette.is_some() || a.page_still.is_some())
+    {
+        return Err(
+            "--drive is a window's session: no --still, --headless, --silhouette or --page-still"
+                .into(),
+        );
+    }
+    if a.drive_out.is_some() && a.drive.is_none() {
+        return Err("--drive-out names where a --drive writes".into());
     }
     a.frame = initial_frame.unwrap_or(if a.record.is_some() { 1 } else { 3294 });
     if let Some(path) = &a.record {
@@ -1084,6 +1107,9 @@ struct App {
     /// No window: the headless driver's size and clock (item 5292,
     /// `driven`); `None` under a window, which answers both itself.
     bare: Option<Bare>,
+    /// No window, and a drive's stills to draw (item 5389): the device
+    /// the window would hold, on no surface.
+    off: Option<gpu::Gpu>,
     /// The left button went down on the menu: its release is the menu's
     /// (`docs/PLAY.md` P4); and on the diplomacy screen's panel.
     menu_press: bool,
@@ -1171,6 +1197,7 @@ impl App {
             audio,
             quit: false,
             bare: None,
+            off: None,
             menu_press: false,
             diplomacy: diplomacy::Diplomacy::default(),
             #[cfg(test)]
@@ -1252,6 +1279,14 @@ impl App {
     /// so that a test reads what `tick` hands the engine.
     fn listener(&self) -> audio::AudioListener {
         audio::AudioListener::from_camera(&self.camera, self.world.sprite_zoom.0, self.size())
+    }
+
+    /// The window's device, or a drive's (item 5389).
+    fn device(&self) -> Option<&gpu::Gpu> {
+        self.window
+            .as_ref()
+            .map(|(_, _, g)| g)
+            .or(self.off.as_ref())
     }
 
     fn size(&self) -> Option<(i32, i32)> {
@@ -1369,7 +1404,7 @@ impl App {
         w.debug_lines = self.world.debug_lines;
         w.fog = fog_default(true, self.args.fog);
         // Item 4844: the new game's own minimap.
-        if let Some((_, _, gpu)) = &self.window {
+        if let Some(gpu) = self.device() {
             lay_minimap(&mut w, gpu);
         }
         w.set_land_light(self.args.land_light);
@@ -2212,7 +2247,16 @@ impl App {
     /// right press's dispatch in its preview, [`cursor::chosen`], under
     /// the same view a press is minted with.
     fn show_pointer(&mut self, el: &ActiveEventLoop) {
-        let n = if self.input.selection.is_empty() || self.page.is_some() {
+        let n = self.pointer_number();
+        if let Some((window, _, _)) = &self.window {
+            self.pointer.show(el, window, &self.args.install, n);
+        }
+    }
+
+    /// The cursor's number for what the pointer is over ([`cursor::chosen`]
+    /// under the view a press is minted with; `Cursors::set`'s number).
+    fn pointer_number(&self) -> i32 {
+        if self.input.selection.is_empty() || self.page.is_some() {
             cursor::MAIN
         } else {
             let size = self.size();
@@ -2229,9 +2273,6 @@ impl App {
                 bar: false,
             };
             cursor::chosen(&self.input, &view, self.cursor.0, self.cursor.1)
-        };
-        if let Some((window, _, _)) = &self.window {
-            self.pointer.show(el, window, &self.args.install, n);
         }
     }
 
@@ -2524,37 +2565,121 @@ impl ApplicationHandler for App {
     }
 
     fn window_event(&mut self, el: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
-        match event {
-            WindowEvent::CloseRequested => el.exit(),
-            WindowEvent::Resized(s) => {
-                if let Some((_, surface, gpu)) = &self.window {
-                    self.configure(surface, gpu, (s.width, s.height));
-                }
+        // winit's fields come off its event here, and nothing else is done
+        // here: what the client does with an event is [`App::deliver`]'s,
+        // the one door a window and a drive share (item 5389, §76).
+        let ev = match event {
+            WindowEvent::CloseRequested => {
+                el.exit();
+                return;
             }
-            WindowEvent::Focused(focused) => self.feel.set_focused(focused),
-            WindowEvent::CursorEntered { .. } => self.feel.cursor_inside = true,
-            WindowEvent::CursorLeft { .. } => self.feel.cursor_inside = false,
-            WindowEvent::MouseWheel { delta, .. } if self.page.is_none() => match delta {
-                MouseScrollDelta::LineDelta(_, y) => {
-                    playfeel::CameraFeel::zoom_lines(&mut self.camera, y);
-                }
-                MouseScrollDelta::PixelDelta(pos) => {
-                    playfeel::CameraFeel::zoom_pixels(&mut self.camera, pos.y as f32);
-                }
-            },
+            WindowEvent::Resized(s) => Delivered::Resized(s.width, s.height),
+            WindowEvent::Focused(focused) => Delivered::Focused(focused),
+            WindowEvent::CursorEntered { .. } => Delivered::CursorEntered,
+            WindowEvent::CursorLeft { .. } => Delivered::CursorLeft,
+            WindowEvent::MouseWheel { delta, .. } => Delivered::Wheel(delta),
             WindowEvent::KeyboardInput { event, .. } => {
                 use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
-                self.bare_key = match event.key_without_modifiers() {
+                let bare = match event.key_without_modifiers() {
                     Key::Character(c) => c.chars().next(),
                     _ => None,
                 };
                 let KeyEvent {
                     logical_key, state, ..
                 } = event;
-                self.on_key(&logical_key, state == ElementState::Pressed)
+                Delivered::Key {
+                    key: logical_key,
+                    bare,
+                    down: state == ElementState::Pressed,
+                }
             }
-            WindowEvent::ModifiersChanged(m) => {
-                let m = m.state();
+            WindowEvent::ModifiersChanged(m) => Delivered::Modifiers(m.state()),
+            WindowEvent::CursorMoved { position, .. } => Delivered::Moved(position.x, position.y),
+            WindowEvent::MouseInput { state, button, .. } => {
+                Delivered::Mouse(button, state == ElementState::Pressed)
+            }
+            WindowEvent::RedrawRequested => Delivered::Redraw,
+            _ => return,
+        };
+        let (moved, redraw) = (
+            matches!(ev, Delivered::Moved(..)),
+            matches!(ev, Delivered::Redraw),
+        );
+        let t = Instant::now();
+        self.deliver(ev);
+        if moved {
+            self.show_pointer(el);
+        }
+        if redraw {
+            self.present(el, t);
+        }
+        if self.quit {
+            el.exit();
+        }
+    }
+}
+
+/// **What the window delivers, as the client reads it** (item 5389,
+/// `docs/CLIENT_INPUT.md` §76): a winit event with its fields taken off.
+/// `window_event` makes one and a drive's line makes one, and
+/// [`App::deliver`] is all either does with it.
+#[derive(Clone, Debug, PartialEq)]
+enum Delivered {
+    Resized(u32, u32),
+    Focused(bool),
+    CursorEntered,
+    CursorLeft,
+    Wheel(MouseScrollDelta),
+    /// `key` as winit names it under the modifiers held, `bare` its
+    /// character without them (`key_without_modifiers`).
+    Key {
+        key: Key,
+        bare: Option<char>,
+        down: bool,
+    },
+    Modifiers(winit::keyboard::ModifiersState),
+    /// The cursor's position in the window's pixels.
+    Moved(f64, f64),
+    Mouse(MouseButton, bool),
+    /// A present is due: the clock's half of it ([`App::tick`]); the
+    /// window draws after, a drive at its next still.
+    Redraw,
+}
+
+impl App {
+    /// **The window's event, taken** (item 5389): every arm `window_event`
+    /// had but the three that need the event loop (the close, the
+    /// pointer's image, the present's surface).
+    fn deliver(&mut self, ev: Delivered) {
+        match ev {
+            Delivered::Resized(w, h) => match &self.window {
+                Some((_, surface, gpu)) => self.configure(surface, gpu, (w, h)),
+                None => {
+                    if let Some(b) = &mut self.bare {
+                        b.size = (w as i32, h as i32);
+                    }
+                }
+            },
+            Delivered::Focused(focused) => self.feel.set_focused(focused),
+            Delivered::CursorEntered => self.feel.cursor_inside = true,
+            Delivered::CursorLeft => self.feel.cursor_inside = false,
+            Delivered::Wheel(delta) => {
+                if self.page.is_none() {
+                    match delta {
+                        MouseScrollDelta::LineDelta(_, y) => {
+                            playfeel::CameraFeel::zoom_lines(&mut self.camera, y);
+                        }
+                        MouseScrollDelta::PixelDelta(pos) => {
+                            playfeel::CameraFeel::zoom_pixels(&mut self.camera, pos.y as f32);
+                        }
+                    }
+                }
+            }
+            Delivered::Key { key, bare, down } => {
+                self.bare_key = bare;
+                self.on_key(&key, down)
+            }
+            Delivered::Modifiers(m) => {
                 self.ctrl = m.control_key();
                 // The modifiers each issuer reads at the press (item 4293,
                 // `docs/CLIENT_INPUT.md` §33).
@@ -2564,102 +2689,96 @@ impl ApplicationHandler for App {
                     alt: m.alt_key(),
                 };
             }
-            WindowEvent::CursorMoved { position, .. } => {
-                self.on_moved((position.x as i32, position.y as i32));
-                self.show_pointer(el);
-            }
-            WindowEvent::MouseInput { state, button, .. } => {
-                self.on_mouse(button, state == ElementState::Pressed)
-            }
-            WindowEvent::RedrawRequested => {
-                let t = Instant::now();
+            Delivered::Moved(x, y) => self.on_moved((x as i32, y as i32)),
+            Delivered::Mouse(button, down) => self.on_mouse(button, down),
+            Delivered::Redraw => {
                 let now = self.now_ms();
                 self.tick(now);
-                let Some((window, surface, gpu)) = self.window.take() else {
-                    return;
-                };
-                let s = window.inner_size();
-                let texture = match surface.get_current_texture() {
-                    wgpu::CurrentSurfaceTexture::Success(t)
-                    | wgpu::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
-                    _ => None,
-                };
-                if let Some(texture) = texture {
-                    let view = texture.texture.create_view(&Default::default());
-                    if let Some(page) = &self.page {
-                        draw_page(&gpu, Some(&view), page, (s.width, s.height));
-                    } else {
-                        let marquee = (!self.minimap_held)
-                            .then(|| playfeel::Marquee::active(self.left_down, self.cursor))
-                            .flatten();
-                        let diplomacy = self.diplomacy_lines();
-                        let live = LiveOverlay {
-                            marquee,
-                            pings: &mut self.order_pings,
-                            now_ms: now,
-                            diplomacy,
-                        };
-                        draw(
-                            &self.session,
-                            &gpu,
-                            &mut self.world,
-                            Some(&view),
-                            &self.camera,
-                            (s.width, s.height),
-                            self.last_ms,
-                            Some(&self.input),
-                            Some(live),
-                        );
-                        // Ctrl alt S's shot (item 5376, §75): the frame
-                        // drawn again off-screen and written, the flag
-                        // toggled back.
-                        if self.shot_owed {
-                            self.shot_owed = false;
-                            let diplomacy = self.diplomacy_lines();
-                            let live = LiveOverlay {
-                                marquee,
-                                pings: &mut self.order_pings,
-                                now_ms: now,
-                                diplomacy,
-                            };
-                            let size = (s.width, s.height);
-                            let rgba = draw(
-                                &self.session,
-                                &gpu,
-                                &mut self.world,
-                                None,
-                                &self.camera,
-                                size,
-                                self.last_ms,
-                                Some(&self.input),
-                                Some(live),
-                            );
-                            match rgba.map(|p| write_screenshot(&self.args.screenshots, &p, size)) {
-                                Some(Ok(path)) => println!("SCREENSHOT {}", path.display()),
-                                Some(Err(e)) => eprintln!("screenshot: {e}"),
-                                None => {}
-                            }
-                        }
-                    }
-                    gpu.queue.present(texture);
-                    self.presented += 1;
-                    if self.presented == 1 {
-                        self.session.mark("first pixels");
-                    }
-                }
-                self.session.span("frame", t);
-                self.last_ms = t.elapsed().as_secs_f64() * 1000.0;
-                if self.args.frames.is_some_and(|n| self.presented >= n) {
-                    el.exit();
-                }
-                window.request_redraw();
-                self.window = Some((window, surface, gpu));
             }
-            _ => {}
         }
-        if self.quit {
+    }
+
+    /// **The frame the window shows**, into `target` or read back: the
+    /// page's lines while it is up, else the game under its live overlay
+    /// (the marquee, the pings, the tooltip, the menu, the end's banner,
+    /// the diplomacy screen). The present's, ctrl alt S's shot's (§75) and
+    /// a drive's still's (item 5389, §76): one composition.
+    fn compose(
+        &mut self,
+        gpu: &gpu::Gpu,
+        target: Option<&wgpu::TextureView>,
+        size: (u32, u32),
+        now: u64,
+    ) -> Option<Vec<u8>> {
+        if let Some(page) = &self.page {
+            return draw_page(gpu, target, page, size);
+        }
+        let marquee = (!self.minimap_held)
+            .then(|| playfeel::Marquee::active(self.left_down, self.cursor))
+            .flatten();
+        let diplomacy = self.diplomacy_lines();
+        let live = LiveOverlay {
+            marquee,
+            pings: &mut self.order_pings,
+            now_ms: now,
+            diplomacy,
+        };
+        draw(
+            &self.session,
+            gpu,
+            &mut self.world,
+            target,
+            &self.camera,
+            size,
+            self.last_ms,
+            Some(&self.input),
+            Some(live),
+        )
+    }
+
+    /// The present's drawn half, on the window's surface; `t` is when its
+    /// event arrived, the frame span's start.
+    fn present(&mut self, el: &ActiveEventLoop, t: Instant) {
+        let now = self.now_ms();
+        let Some((window, surface, gpu)) = self.window.take() else {
+            return;
+        };
+        let s = window.inner_size();
+        let texture = match surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
+            _ => None,
+        };
+        if let Some(texture) = texture {
+            let view = texture.texture.create_view(&Default::default());
+            let size = (s.width, s.height);
+            self.compose(&gpu, Some(&view), size, now);
+            // Ctrl alt S's shot (item 5376, §75): the frame drawn again
+            // off-screen and written, the flag toggled back.
+            if self.shot_owed && self.page.is_none() {
+                self.shot_owed = false;
+                match self
+                    .compose(&gpu, None, size, now)
+                    .map(|p| write_screenshot(&self.args.screenshots, &p, size))
+                {
+                    Some(Ok(path)) => println!("SCREENSHOT {}", path.display()),
+                    Some(Err(e)) => eprintln!("screenshot: {e}"),
+                    None => {}
+                }
+            }
+            gpu.queue.present(texture);
+            self.presented += 1;
+            if self.presented == 1 {
+                self.session.mark("first pixels");
+            }
+        }
+        self.session.span("frame", t);
+        self.last_ms = t.elapsed().as_secs_f64() * 1000.0;
+        if self.args.frames.is_some_and(|n| self.presented >= n) {
             el.exit();
         }
+        window.request_redraw();
+        self.window = Some((window, surface, gpu));
     }
 }
 
@@ -2673,6 +2792,8 @@ fn main() {
         }
     };
     // The lobby page (item 4184): a window under `--lobby` opens on it.
+    // A drive (item 5389) is a window's session with no window: the page
+    // is shown, and the game starts from it.
     let windowed = args.still.is_none() && !args.headless && args.silhouette.is_none();
     // `--page-of` (item 4215): the page set to a capture's lobby by its keys.
     let shown = windowed || args.page_still.is_some();
@@ -2909,6 +3030,30 @@ fn main() {
         println!("still: {} (frame {})", out.display(), world.runner.frame());
     } else if args.headless {
         headless(&session, &instance, &mut world, &camera, &args);
+    } else if let Some(file) = args.drive.clone() {
+        let trace = args.trace.clone();
+        let app = App::new(
+            session.clone(),
+            world,
+            args,
+            camera,
+            instance,
+            page,
+            from_page,
+            None,
+        );
+        let code = match drive::run_file(app, &file) {
+            Ok(n) => {
+                println!("drive: {n} stills");
+                0
+            }
+            Err(e) => {
+                eprintln!("client: --drive {}: {e}", file.display());
+                1
+            }
+        };
+        finish(&session, &trace);
+        std::process::exit(code);
     } else {
         let el = EventLoop::new().unwrap_or_else(|e| {
             eprintln!("client: no event loop: {e}");
