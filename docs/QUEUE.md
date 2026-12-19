@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the first parity seat landed 5398 (row 29 14,317 → 14,318) and stands empty with 5401 its successor; the second takes 5383 (the thirty-fourth, whose sweep the night's survey took wide); the client's first seat landed 5397 (P21 269 → 275 of 360) and stands empty with 5400 its successor; its second seat landed 5399 (the minimap's plane patrol, divergent 7 → 7, 5399a and 5399b parked in its journal) and stands empty, the tranche at the backstop's twenty with 5383 out alone; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the first parity seat landed 5398 (row 29 14,317 → 14,318) and stands empty with 5401 its successor; the second landed 5383's first act (the value sweep, 139 of 146 whole to 254) and stands empty with 5402 its successor; the client's first seat landed 5397 (P21 269 → 275 of 360) and stands empty with 5400 its successor; its second seat landed 5399 (the minimap's plane patrol, divergent 7 → 7, 5399a and 5399b parked in its journal) and stands empty, the tranche at the backstop's twenty, no lane out, the whole gate and the pass next; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5401. **Parity held out, thirty-third: row 29 from 14,318** (a rules item, scoped; a parity seat; RECGAME §196 at its
 seating; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5398 took the slot's bit to the
@@ -62,13 +62,13 @@ army's normalize, the formation and order member tests, `Group::add` and the sie
 group 257's `num` is 1 against 0. First act: why ours' target stands on who 7's building where the original's is the
 near unit, at the address, red first on the row. Its count is row 29's first parting.
 
-5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
-rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
-its seating; DECISIONS 198 §4). As found the lister's eight parted 3 of 8, residue 9 parted 2 of 8 and the lobby
-sweep 1 of 41, at 40 s a take. First act: the setting values the lister reads on no game, one lobby a value, each
-taken to state 254, its line the lobbies whole there and each parting an item. Then the lister's eight to 24,000,
-declared with their mint in one landing; a pass that finds them owed takes them (198 §3). Its count is its line as
-found.
+5402. **Parity held out, thirty-fourth: the lister's eight to 24,000, declared with their mint** (a rules item, whole;
+a parity seat; RECGAME §196; runs 2592 to 2601 reserved, untaken; DECISIONS 198 §3, §4). Item 5383 took the first act:
+171 setting values no declared game holds, 148 swept one lobby a value to state 254, `Value sweep: 139 of 146 lobbies
+whole to state 254` as found, 2 refused (VICTORY 10 stalls the original before frame 0, run2691; Early Info Age our
+page refuses, run2611 reserved), 23 left out (GAME_RULES 10; 22 human nations, parked 5383a). Seven part, each in its
+journal's words: GAME_RULES 8 on 0, STARTING_TOWN 0 on 52, TECH_COST 0, 2 on 135 and 4, 6, 8 on 202. First act: the
+eight, taken to 24,000 and declared with their mint in one landing. Its count is its line as found.
 
 5400. **The original's keys, P21 from 275 of 360: the four groups with an option** (an input item, scoped; the client's
 first seat and `main.rs`; CLIENT_INPUT, its section at its seating; `docs/PLAY.md` P21; parked 5397a, 5397b). Item
