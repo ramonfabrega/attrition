@@ -178,6 +178,19 @@ impl Sim {
         }
         g.who = self.units[u].owner;
         g.list.push(u);
+        if !self.units[u].open() && std::env::var_os("RON_PROBE_5401").is_some() && self.frame <= 4202 {
+            eprintln!(
+                "PROBE5401 frame {} who {} o {} health {} list {:?} army {:?} pushed {:?}\n{}",
+                self.frame,
+                self.units[u].owner,
+                self.units[u].index,
+                self.units[u].health,
+                g.list.iter().map(|&m| self.units[m].index).collect::<Vec<_>>(),
+                g.army,
+                g.pushed,
+                std::backtrace::Backtrace::force_capture()
+            );
+        }
         // `:80`-`:95`: the member's slot's bit, then `+0x90 >= 0` and its
         // `+8 & 1`: the next figure joins behind its captain, and with
         // `keep_captain = 1` so that it is not swapped back for one.
