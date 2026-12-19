@@ -24373,3 +24373,35 @@ there.
 - **The instrument the look lacked** is a flag on the binary that reads a
   list of events and writes a still at each. Recommended to Ramon as the
   fifth seat's item (entry 198 §6); not minted.
+
+**§5. A speed branch is settled on instructions, and ten times is a
+ruling.** `night-perf` landed thirty commits and a second tip of one
+(merged at `1c24575a2` and `b6e151e49`): the reference game 1,043.3 G →
+758.9 G instructions (1.37×), the corpus of 159 score tests 51,795 G →
+39,750 G (1.30×), every game as pinned. Settled as §1 says: the guard on
+each merged tree, one Opus 5.5 reader on the range ("merge as is", six
+notes, four mended in the second tip), `gate-night-2.log` whole with
+`--require-fixtures` on the first merge. The record has the table and the
+reader's notes.
+
+- **A speed claim is quoted in instructions, and a gate's minutes with the
+  load beside them.** No two gates of the night stood beside the same
+  load: the release step read 35.8 minutes beside three Wine games and
+  four building rows, 25.1 beside the games alone, and 25.9 the evening
+  before with no game. The clock's test went red beside the first and
+  green alone. Minutes read beside a capture lane are not the suite's.
+- **The suite is re-timed whole after a speed branch**:
+  `docs/audit/2026-10-15-suite-timings.txt`, 3,272 tests, 14,042 s →
+  6,580 s of wall alone (the old file was a `--stale-only` merge on an
+  older tree, so the pair is not like for like past its order of size).
+  The timing tool's three tables went to one path under `--out` and the
+  last overwrote the others; `sibling()` names each, held by a test seen
+  red.
+- **The profile is flat and the row said so**: nothing holds a tenth of a
+  replay, and another night inside one is perhaps another tenth. What it
+  left standing, one walk a game for the tests that replay the same game
+  (about a sixth of the timed seconds), names no score and is a pass's when
+  a seat is idle.
+- **Ten times is fewer games a gate or fewer gates a landing, and that is
+  Ramon's.** Entry 198 §2 stands: no test is skipped, tiered or dropped by
+  a lane to save time.
