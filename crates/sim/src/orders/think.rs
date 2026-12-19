@@ -733,7 +733,9 @@ impl Sim {
         let (mut near, mut attacking) = (0, 0);
         for m in self.seat_list(seat).clone() {
             let unit = &self.units[m];
-            if !unit.alive() || !unit.on_map || !unit.captain {
+            // "Active" is vslot `+8`, the slot's bit (`710e40:30`; item
+            // 5393, `docs/RECGAME.md` §195), never hit points.
+            if !unit.open() || !unit.on_map || !unit.captain {
                 continue;
             }
             if self.profile(Obj::Unit(m)).attack == 0 {

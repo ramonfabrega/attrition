@@ -947,12 +947,21 @@ impl<'a> SimDetect<'a> {
     /// `detect_unit_collision@00617060` asks the object's vslots of it too;
     /// the walk met none before the whole chain was taken (item 3233's
     /// wrecks came from the death list after each cell's units).
+    ///
+    /// **Live is the slot's bit, never hit points** (item 5393,
+    /// `docs/RECGAME.md` §195): the original's walk asks its candidate
+    /// not-self, vslot `+0x18`, not air, `is_on_map` and `is_here`
+    /// (`:150`–`:170`), so whatever `Object::add_to_world@0064d8c0` linked
+    /// is a candidate, and a unit open at or past its hits
+    /// ([`crate::Unit::open_past_hits`]) is still linked. Row 29's who 4
+    /// `o` 122 stops on `o` 42, open at `myhits` 200 under `damage` 210, on
+    /// 14,241.
     fn chain_from(&self, mut next: Option<Obj>) -> DetectNode {
         let s = &*self.sim;
         while let Some(o) = next {
             next = s.chain_words(o).below;
             let Obj::Unit(w) = o else { continue };
-            if s.units[w].alive() {
+            if s.units[w].open() {
                 return DetectNode::Live(w);
             }
             let wreck = s.units[w].on_map
@@ -1074,7 +1083,9 @@ impl DetectCollisionView for SimDetect<'_> {
     }
     fn node_alive(&mut self, n: Self::Node) -> bool {
         match n {
-            DetectNode::Live(i) => self.sim.units[i].alive(),
+            // Vslot `+0x18` is a folded `return 1` on a unit: the slot's
+            // bit, as [`Self::chain_from`] made the node (item 5393).
+            DetectNode::Live(i) => self.sim.units[i].open(),
             _ => true,
         }
     }
@@ -2655,7 +2666,9 @@ impl Sim {
             let mut next = self.terrain.chain_heads[s];
             while let Some(o) = next {
                 next = self.units[o].down;
-                if o == u || self.is_air(o) || !self.units[o].alive() || !self.units[o].on_map {
+                // The slot's bit, as `chain_from` reads it (item 5393): the
+                // old walk is held to the steps by `detect_unit_collision`.
+                if o == u || self.is_air(o) || !self.units[o].open() || !self.units[o].on_map {
                     continue;
                 }
                 let here = self.unit_is_here(o, cell);
@@ -2694,7 +2707,7 @@ impl Sim {
                 let Some(w) = self.unit_holding(d.who, d.o) else {
                     continue;
                 };
-                if self.units[w].alive()
+                if self.units[w].open()
                     || !self.units[w].on_map
                     || self.units[w].coll_at.is_some()
                     || self.units[w].pos.cell() != p.cell()

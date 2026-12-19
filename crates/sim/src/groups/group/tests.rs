@@ -4402,6 +4402,75 @@ fn an_unarmed_attack_mover_waits_on_its_phase_for_a_captain_at_its_heels() {
     assert_eq!(case(&[0x700]), 0, "out of reach: 0x700 > 0x600");
 }
 
+/// **The pause counts a captain whose slot is open past its hits** (item
+/// 5393, `docs/RECGAME.md` §195): `Group::is_attacking_near@00710e40:30`
+/// asks a member vslot `+8` (`SubObjectData::is_active`, the slot's bit)
+/// and `is_on_map`, and never hit points. Row 29's who 4 `o` 10 (type 63)
+/// takes `pause` 15 on 14,286 in run2591 beside `o` 42, open at `myhits`
+/// 200 under `damage` 210; this crate skipped the captain on `alive()`.
+#[test]
+fn an_attack_mover_waits_for_a_captain_whose_slot_is_open_past_its_hits() {
+    let mut s = sim();
+    let foot = fighter(&mut s);
+    let wagon = wagon_type(&mut s);
+    let at = Pos::new(0x2000, 0x2000);
+    let w = spawn(&mut s, 1, wagon, at);
+    let a = spawn(&mut s, 1, foot, Pos::new(at.x + 0x300, at.y));
+    s.add_move_order(
+        a,
+        Pos::new(0x6000, 0x2000),
+        MoveKind::AttackTo,
+        QueuePos::New,
+        true,
+    );
+    let mut g = group_of(1, &[w, a]);
+    assert!(s.push_group(&mut g, true));
+    s.add_move_order(
+        w,
+        Pos::new(0x6000, 0x2000),
+        MoveKind::AttackTo,
+        QueuePos::New,
+        true,
+    );
+    s.units[a].health = -10;
+    s.units[a].open_past_hits = true;
+    let dest = s.current_move(w).expect("the wagon's attack-move").dest;
+    let o = i64::from(s.units[w].index);
+    s.do_attack_to_tail(w, 15 - o, dest);
+    assert_eq!(
+        s.current_move(w).unwrap().pause,
+        15,
+        "the open captain is near: 0 >= 1 / 2"
+    );
+}
+
+/// **`Groups::process` keeps an army's member whose slot is open past its
+/// hits** (item 5393, `docs/RECGAME.md` §195): the slot's turn runs
+/// `Group::normalize@00711540`, whose prune at `:50` drops on
+/// `(+8 & 1) == 0` and reads no hit points. Row 29's group 259 (who 4,
+/// army 2) holds `num` 88 on 14,276 in run2591, frame 14,275 being
+/// `3 mod 64` as 259 is; this crate dropped `o` 42 on `alive()`.
+#[test]
+fn groups_process_keeps_an_army_s_member_whose_slot_is_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    let slot = s.init_army(1, None);
+    for u in [a, b, c] {
+        s.army_add_unit(1, slot, u);
+    }
+    s.army_normalize(1, slot);
+    let pool = s.ai.armies[1].list[slot].group.pool.expect("seated");
+    // Open past its hits: it stays. Closed: it leaves.
+    s.units[b].health = -10;
+    s.units[b].open_past_hits = true;
+    s.units[c].health = 0;
+    s.groups_process(i64::from(pool));
+    assert_eq!(s.ai.armies[1].list[slot].units, vec![a, b]);
+}
+
 /// **`pUVar1 == param_1`** (`Unit::do_attack_to@005f2320`, `docs/AI.md`
 /// §135): the look runs only while the order it was dispatched for
 /// still heads the list. A guard's leg whose `timer` runs out on the

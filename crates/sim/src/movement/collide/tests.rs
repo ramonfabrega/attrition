@@ -832,6 +832,36 @@ fn a_walker_detects_the_unit_in_front_and_names_it() {
     );
 }
 
+/// **A walker detects a unit whose slot is open past its hits** (item
+/// 5393, `docs/RECGAME.md` §195): `Unit::detect_unit_collision@00617060`
+/// asks its candidate not-self, vslot `+0x18` (a folded `return 1` on a
+/// unit), not air, `is_on_map` and `is_here`, and never hit points. Row
+/// 29's who 4 `o` 122 holds `collide_o` 42 on 14,241 in run2591, `o` 42
+/// open at `myhits` 200 under `damage` 210; this crate's chain walk passed
+/// it over on `alive()`, in `chain_from` and again in `node_alive`.
+#[test]
+fn a_walker_detects_a_unit_whose_slot_is_open_past_its_hits() {
+    let a = Pos::new(30 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let b = Pos::new(27 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let (mut sim, x, y) = pair(a, b);
+    sim.units[y].health = -10;
+    sim.units[y].open_past_hits = true;
+    sim.order_move(x, Pos::new(20 * 0x30 + 0x18, 30 * 0x30 + 0x18));
+    let mut hit = None;
+    for _ in 0..40 {
+        sim.tick();
+        if sim.units[x].collide_o >= 0 {
+            hit = Some(sim.units[x].collide_o);
+            break;
+        }
+    }
+    assert_eq!(
+        hit,
+        Some(sim.units[y].index),
+        "it names the unit in front, open past its hits"
+    );
+}
+
 /// §6 step 6: the recovery snaps the walker onto its own cell centre
 /// and re-plans on the 48-grid, and the plan goes **round** the unit in
 /// the way rather than through it — which is `valid_ucoord`'s half of
