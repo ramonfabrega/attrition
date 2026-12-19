@@ -709,8 +709,14 @@ impl Sim {
         // unit's `size` grows to the road stack's own, not a block of 10.
         let road_size = self.economy.caravans[who].slots[v].road_size;
         self.units[u].path.assign(path, road_size);
-        self.units[u].path.pop();
-        let goal = self.units[u].path[0].to;
+        // `Stack<PathData>::pop@0046d870` returns the slot it left, which
+        // stays as written, and the goal is `list[0]` whatever the length:
+        // on a road of one point, the popped node itself (item 5394,
+        // `docs/CARAVAN.md` §7.1; the road is not empty here).
+        let Some(popped) = self.units[u].path.pop() else {
+            return;
+        };
+        let goal = self.units[u].path.first().map_or(popped.to, |p| p.to);
         // `add_move_order`'s facing is the bearing to the goal (§4.1's
         // listing), and its fourth argument, 1 here, is the pathed flag.
         let facing = crate::movement::find_angle(goal.x - here.x, goal.y - here.y);
@@ -731,15 +737,17 @@ impl Sim {
         // (`do_trade@005ed270:546`–`547`), whose coastal arm answers a
         // `0x100` cell's `region2` on an ocean tile (item 4967: row 26's
         // `2/24` on 3000, the next node a shore cell's water).
-        if let Some(top) = self.units[u].path.last().copied() {
-            let mine = self.world.tregion_alt(here.tile());
-            if self.world.tregion_alt(top.to.tile()) != mine {
-                self.units[u].path.pop();
-                self.units[u].path.push(PathData {
-                    flags: top.flags | path_flag::BOARDS_TRANSPORT,
-                    ..top
-                });
-            }
+        // `Stack<PathData>::peek@0046d890` answers `list[0]` on an empty
+        // stack: the popped node again, and the pop before the push then
+        // changes nothing.
+        let top = self.units[u].path.last().copied().unwrap_or(popped);
+        let mine = self.world.tregion_alt(here.tile());
+        if self.world.tregion_alt(top.to.tile()) != mine {
+            self.units[u].path.pop();
+            self.units[u].path.push(PathData {
+                flags: top.flags | path_flag::BOARDS_TRANSPORT,
+                ..top
+            });
         }
         self.economy.caravans[who].slots[v].road.reverse();
     }

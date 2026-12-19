@@ -61,15 +61,6 @@ row's first parting 14,241 → 14,276 (groups) and parts goods on 14,563, whole 
 slot's bit in the original (parked 5390a). First act: the grid's insert and remove guards (`collide.rs` 1563 to 1697)
 first, each read at its original, red first on the row, goods held whole. Its count is row 29's first parting.
 
-5378. **East Meets West under teams: the harness refuses the lobby** (a start item, scoped; unseated; RECGAME,
-its section at its seating; parked from 5362's sweep). Row 22 (map 19 with eight seats) parts on state 0 in nine
-lines, and ours holds no object (run2543 the whole take, run2581 its ranges). **Read off its draft's log, 2026-12-18**
-(`docs/audit/2026-12-19-fable-night.md`, row 22): `rondata::mapgen::lakes` returns `Unported("East Meets West's sides
-in a team game")` for any seat on a team, and every lobby of the sweep carries teams; the Huge size is not the
-cause. The side count under teams is the one `Sim::get_armageddon` already computes. First act: lift the refusal,
-pass that count, and score run2543; the style's team arm has never run (DECISIONS 199 §3). Its count is the start
-sweep's line, 40 of 41 lobbies whole to state 254.
-
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
 its seating; DECISIONS 198 §4). As found the lister's eight parted 3 of 8, residue 9 parted 2 of 8 and the lobby

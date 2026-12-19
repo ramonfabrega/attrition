@@ -503,7 +503,7 @@ impl Page {
                 // Random start is reached from the first entry backwards and
                 // left for an age forwards, so that neither passes All
                 // Technologies, which sets the end age.
-                let random = usize::from(rondata::lobby::RANDOM_AGE);
+                let random = usize::from(rondata::lobby::RANDOM_AGE_ENTRY);
                 let straight = |from: usize, to: usize| {
                     if to >= from {
                         vec![Key::Right; to - from]
