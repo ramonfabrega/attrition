@@ -1582,7 +1582,7 @@ income[t] = rate                # what the interface shows
 
 rate = rate * (100 + gather_handicap) / 100
 if t == KNOWLEDGE and tech_cost > 4:  rate = rate * 3/4 if tech_cost < 7 else rate / 2
-if <fast-economy game option>:        rate = rate * 3/2
+if info.flags & 2 or game_rules == 9: rate = rate * 3/2
 if ai_speed > 1:                      rate = rate * ai_speed
 
 denom      = GATHER_RATE * 16
@@ -1682,6 +1682,43 @@ run963b's block 5577 had the Dutch AI's `bucket` and `income` apart on four
 goods (wealth `income` 880 ours against 976), and all agree through 5834 with
 it; the Dutch word moved 5583 → 5782 on it (`docs/AI.md` §267). The CtW arm
 is cut with CtW.
+
+### The lobby's arms of `do_gather`
+
+Three clauses of the block above read the lobby, and until 2026-12-19 no
+capture reached one and `economy::pay` held none (item 5385's successor;
+`Leader::do_gather@006ce450`). The survey's takes (`tools/survey.py`,
+`~/ron-survey/1223/`) reach all three:
+
+- **`starting_resources == 8`** (`:52`): `bucket = 99999`, `escrow = 0`,
+  and the good's turn ends — `income`, `over_cap`, `leftover` and the
+  collected count are **not written**, so they keep `Leader::init`'s
+  zeros. Value diff, s033, state 1, each leader record: `income` ours 160
+  and `leftover` ours 160 (104 on the computers), original 0 on both;
+  `score` and `score_economy` follow.
+- **`game_rules == 9`, or `info.flags & 2`** (`:169`): `rate * 3 / 2`,
+  after the handicap. Value diff, s015, state 1: `leftover` ours 160,
+  original 240 on the human; ours 148, original 222 on the computer at
+  difficulty 2 (`160 * 93 / 100 = 148`, `148 * 3 / 2 = 222`).
+- **Knowledge under `tech_cost >= 5`** (`:157`): `rate * 3 / 4` for 5 and
+  6, `rate / 2` from 7, after the handicap and before the half again.
+
+**Built**: `Holdings::unlimited`, `tech_cost`, `game_rules`, read by `pay`.
+**Scored** on the 38 taken games of the three classes whose start says
+nothing else: every Infinite game that parted on state 1 passes it (s033
+→ 2437, s117 → 204, s161 → 137, s176 → 7242, s257 whole, s286 → 1947,
+s328 → 5948, s436 → 6882, s479 → 6683), every `game_rules == 9` one too
+(s015 → 777, s113 → 558, s140 → 142, s186 → 7419, s342 → 577), and under
+a tech cost of 5 s082 moves 445 → 22741, s120 644 → 1321, s394 320 →
+2267, and s146 and s304 are whole.
+
+**Diff-backed**: the three arms as above; that row 8 leaves `income` and
+`leftover` unwritten; the half again sitting after the handicap (s015's
+222). **A reading alone**: the tech cost's step at 7 apart from the one at
+5 (the games that moved play 5; none at 7 or 8 moved alone), the tech
+cost sitting before the half again, and the escrow cleared under row 8
+(ours holds none there). **Not built**: `info.flags & 2`, which no lobby
+setting writes here, and `*ai_speed`.
 
 ### Escrow
 
@@ -1894,10 +1931,10 @@ two predicates agree on **every** value the pipeline can produce, because
 redirect is a dead path.
 
 The remaining eighteen are **stated, unimplemented and unreached**, and
-most are whole clauses rather than constants: Dutch interest; the knowledge
-tech-cost penalty; the fast-economy option and `ai_speed` in the income
-multiplier chain, where `pay` scales by the handicap and nothing else; the
-infinite-resources short-circuit; `base_rate`, which has no representation
+most are whole clauses rather than constants: Dutch interest; ~~the knowledge
+tech-cost penalty; the fast-economy option~~ and `ai_speed` in the income
+multiplier chain; ~~the infinite-resources short-circuit~~ (the three built
+and reached, "The lobby's arms of `do_gather`"); `base_rate`, which has no representation
 at all and is blind (`ScenarioFuncSet::set_base_rate@009fbb80`); the
 territory tax's three modifiers; the slot bound on the rate path; ~~the flat
 branch's per-gatherer rate, a constant where this document has a footprint
