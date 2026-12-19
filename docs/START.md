@@ -220,8 +220,14 @@ it (**not built**).
    scholars' arm is inert while `GREEK_START_SCHOLARS` is 0, as shipped;
    its `go_inside` is refused by name past 0.
    **Not built**: `place_unit`'s Nomad ring and its `Build::train` after
-   sixty refusals (each refused by name); the
-   Iroquois' Senate (parked 4047b). **The Large Town list built** (item
+   sixty refusals (each refused by name). **The Iroquois' Senate built**
+   (item 5388, arm b): `Setup::build_civ_specific@005ab760`'s last arm is
+   `has_tribe_bonus(0x12)` and `IROQUOIS_SENATE` not 0, then a Senate
+   (0x1b6) through `produce_building`. The constant ships 0 (now in
+   `Tuning` and its drift check), so the arm is inert, and the refusal it
+   replaces ran after every other arm and skipped nothing: four Iroquois
+   takes of the survey were whole on state 0 with it standing (s106,
+   s124, s217, s241). **The Large Town list built** (item
    4211): `large_city_buildings@005aac80` — the Woodcutter's Camp, five
    Farms unless bonus 0x13, four `TOWER` (0x1b7), the Library — then
    `build_civ_specific`, as `build_cities` calls them; `build_units`

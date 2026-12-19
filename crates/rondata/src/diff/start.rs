@@ -473,9 +473,9 @@ pub struct FromLobby {
 /// `EGYPTIAN_GRANARY_EARLY > 1`, a Lumber Mill for 10 when
 /// `FRENCH_LUMBERMILL_EARLY > 1`. A Large Town (`starting_town` 3) takes
 /// `Setup::large_city_buildings@005aac80`'s list first instead (item 4211).
-/// Refused, with the reason: the Iroquois' Senate (its constant is not
-/// loaded), and a refused placement. The Americans' farm
-/// count is `AMERICANS_STARTING_FARMS` (item 4186).
+/// A Senate (0x1b6) for 0x12 when `IROQUOIS_SENATE` is not 0, which it is
+/// as shipped (item 5388). Refused, with the reason: a refused placement.
+/// The Americans' farm count is `AMERICANS_STARTING_FARMS` (item 4186).
 pub fn pre_placed_buildings(
     sim: &mut Sim,
     loaded: &Loaded,
@@ -568,8 +568,8 @@ pub fn pre_placed_buildings(
     if bonus(sim, 10) && french > 1 {
         produce(sim, 0x1a8)?;
     }
-    if bonus(sim, 0x12) {
-        return Err("the Iroquois' Senate constant is not loaded".into());
+    if bonus(sim, 0x12) && sim.tables.tuning.iroquois_senate != 0 {
+        produce(sim, 0x1b6)?;
     }
     Ok(())
 }
