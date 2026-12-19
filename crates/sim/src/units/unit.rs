@@ -1211,19 +1211,6 @@ impl Unit {
         self.health > 0
     }
 
-    /// PROBE (item 5393, one commit, reverted whole): the groups code's site
-    /// `n` read as the slot's bit when bit `n` of `RON_GROUPS_OPEN` (hex).
-    pub fn probe_g(&self, n: u32) -> bool {
-        static MASK: std::sync::OnceLock<u128> = std::sync::OnceLock::new();
-        let m = *MASK.get_or_init(|| {
-            std::env::var("RON_GROUPS_OPEN")
-                .ok()
-                .and_then(|v| u128::from_str_radix(v.trim_start_matches("0x"), 16).ok())
-                .unwrap_or(0)
-        });
-        if m >> n & 1 != 0 { self.open() } else { self.alive() }
-    }
-
     /// `SubObjectData::is_active@0046cda0`, `flags & 1`: [`Unit::alive`], or
     /// a swap's copy born open at or past its hits
     /// ([`Unit::open_past_hits`]). The readers that ask the slot's bit and

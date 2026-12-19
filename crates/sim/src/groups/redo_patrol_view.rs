@@ -169,7 +169,7 @@ impl RedoPatrolView for SimRedoPatrol<'_> {
         self.g.list[i as usize] as i32
     }
     fn obj_alive(&mut self, m: i32) -> bool {
-        self.sim.units[m as usize].probe_g(67)
+        self.sim.units[m as usize].alive()
     }
     fn obj_on_map(&mut self, m: i32) -> bool {
         self.sim.units[m as usize].on_map

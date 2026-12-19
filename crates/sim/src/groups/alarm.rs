@@ -202,7 +202,7 @@ impl Sim {
         let range = self.radius_of(c) * 0xc0;
         let hit = |o: Obj| {
             let (owner, alive) = match o {
-                Obj::Unit(u) => (self.units[u].owner, self.units[u].probe_g(1)),
+                Obj::Unit(u) => (self.units[u].owner, self.units[u].alive()),
                 Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].alive),
             };
             if owner >= 8 || !alive || owner == who || !self.target_seen_by(who, o) {
@@ -393,7 +393,7 @@ impl Sim {
         let mut i = members.len();
         'members: while i > 0 {
             let u = members[i - 1];
-            if !self.units[u].probe_g(2) || !self.units[u].on_map {
+            if !self.units[u].alive() || !self.units[u].on_map {
                 i -= 1;
                 continue;
             }
@@ -432,7 +432,7 @@ impl Sim {
                         let busy = self
                             .action_of(m)
                             .is_some_and(|a| self.units[m].orders[a].index() == index::GATHER);
-                        if self.units[m].probe_g(3) && self.units[m].on_map && (idle == 0 || !busy) {
+                        if self.units[m].alive() && self.units[m].on_map && (idle == 0 || !busy) {
                             movers.push(m);
                         }
                     }
