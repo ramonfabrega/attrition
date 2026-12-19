@@ -1,7 +1,7 @@
 use super::*;
 
 /// A Warring States style on a Small map: the allowance is the map size's
-/// nominal count (2 for Tiny and Small, `docs/MAPGEN.md` §5.1).
+/// nominal count (2 for Tiny and Small, `docs/MAPGEN.md` §18.2).
 fn style(allow: i32) -> LakeStyle {
     LakeStyle {
         avoid_center: 0,
