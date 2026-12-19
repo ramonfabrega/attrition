@@ -57,7 +57,7 @@ it (**not built**).
    (`world_extent`), the half-size arm not.
 2. **`Game::init_rules_and_teams@00589bb0`** — in order: the starting age
    (`starting_technology == 9` is random), `Map::set_map@006a1340` (a
-   random style draws `r % 17 + 6` until its table admits it; a fixed
+   random style draws, `docs/MAPGEN.md` §38; a fixed
    style draws nothing), `Game::init_starting_resources@0058a500` (ORDERS
    §9.4: a draw per good only when the lobby row has a spread),
    `Leaders::init`, the team assignment (`Game::init_teams@0058ae70`), the
@@ -65,8 +65,8 @@ it (**not built**).
    the lobby, the nations off the `PLAYER` rows, the human bit (`flags &
    4`), the opening techs and the goods (`Sim::new`'s `starting_goods`). The
    nation draw is not walked: `build_game` re-seeds right after, so nothing
-   at frame 0 observes it. **Not built**: a random
-   style; the age's and the resources' draws are §8, the team assignment §9. (The war matrix is not this step's: it is
+   at frame 0 observes it. The age's and the resources' draws are §8, the
+   style's `docs/MAPGEN.md` §38, the team assignment §10. (The war matrix is not this step's: it is
    `Leader::init`'s, step 6.)
 3. **`Setup::build_game@005ac190`'s head**: re-seed from `info.seed`,
    `frame = tick = 0`, the market tables, `Objects::clear@0065d740` (per
@@ -104,8 +104,8 @@ it (**not built**).
    names is written by `Map::init_map_data@0069f250` over the rules'
    `TERRITORY_LIMIT_*` (`rondata::mapgen::territory_limits`; Nile
    Delta and Sea Power 48/8/8, New World 44/4/4 and 32/4/4). East Meets
-   West refuses a team game, and Colonial Powers refuses team style 7
-   (both arms unread). Warring States and British Isles are composed by
+   West takes a team game's sides (§2.1), and Colonial Powers refuses
+   team style 7 (read, not built). Warring States and British Isles are composed by
    their own mask ports (item 4211, `docs/MAPGEN.md` §37) on the same
    shared tail; Warring States' mask writes `randomize_starts` 0 too, so
    step 5 draws nothing there. Both refuse a lobby past the map size's
@@ -218,9 +218,8 @@ it (**not built**).
    citizens on a Small Town only past 3 (inert as shipped). The Greek
    scholars' arm is inert while `GREEK_START_SCHOLARS` is 0, as shipped;
    its `go_inside` is refused by name past 0.
-   **Not built**: `place_unit`'s Nomad ring and its `Build::train` after
-   sixty refusals (each refused by name); the
-   Iroquois' Senate (parked 4047b). **The Large Town list built** (item
+   **The Nomad start, `Build::train` after sixty refusals and the
+   Iroquois' Senate are built** (item 5388, §2.1). **The Large Town list built** (item
    4211): `large_city_buildings@005aac80` — the Woodcutter's Camp, five
    Farms unless bonus 0x13, four `TOWER` (0x1b7), the Library — then
    `build_civ_specific`, as `build_cities` calls them; `build_units`
@@ -276,6 +275,44 @@ whole start leaves; units read their tile and carry no field.
    checksum's world line before frame 0's tick does (`docs/CHECKSUM.md`
    §24.4: section 8 was the zeros' sum ours, the record's now).
    `update_all_seen` is not run here; the world line agrees without it.
+
+## 2.1 Step 7's arms built for item 5388, and East Meets West's sides
+
+Read at the address and built on the night of 2026-12-19, off the survey's
+drafts (`tools/survey.py`); §6 says what a take backs.
+
+**The Nomad start and the tries' end** (arm d).
+`Setup::build_cities@005ab910` builds no city on `starting_town` 0: it
+writes the leader's `home_reg` from the start cell's region and
+returns −1, and `build_units` then places every citizen (three, and
+the lobby's and the Koreans' additions; no scout) through `place_unit`
+with no city. There `Setup::place_unit@005abca0` takes the start
+cell's centre for its anchor and up to 500 tries, each `rand %
+circle_radius[8]` while the leader's `active` (+0x93c, its count of
+live units, which `Unit::set_type` raises for a type with population)
+is 0 and `rand % circle_radius[0x18]` after, so the first citizen is
+drawn near and the rest wide; the cell test is the same. With every
+try refused and no city the unit is born on the anchor and steps off
+by `Unit::come_out(u, 0)`; beside a city (sixty tries on ring 2, which
+a City-only start with the larger citizen counts runs out of) it is
+`Build::train(city, type)`, `Sim::build_train`. The start builder
+founded a village on every start before this and refused in
+`place_unit`.
+
+**The Iroquois' Senate** (arm b). `Setup::build_civ_specific@005ab760`'s
+last arm is
+`has_tribe_bonus(0x12)` and `IROQUOIS_SENATE` not 0, then a Senate
+(0x1b6) through `produce_building`. The constant ships 0 (now in
+`Tuning` and its drift check), so the arm is inert, and the refusal it
+replaces ran after every other arm and skipped nothing: four Iroquois
+takes of the survey were whole on state 0 with it standing (s106,
+s124, s217, s241).
+
+**East Meets West under teams** (item 5378). The mask takes its sides
+from `Game::init_teams`' `num_sides`, which `init_rules_and_teams` writes
+ahead of `Map::make` (`docs/MAPGEN.md` §24.1); a seat on the random team
+is refused by name. Colonial Powers' outsiders under team style 7 are
+read and not built (§32.5).
 
 ## 3. The start block, as compared
 
@@ -592,7 +629,8 @@ run2128 agrees on all twelve lines.
   633 logs, 1,334 ordered pairs, every one predicted — 1,322 at war under
   `TEAM_STYLE 1`, 12 at peace under `RUSH_RULES 10`.
 - **Read once, from the decompile**: the extent's style-16 and half-size
-  arms; that `GAMEINFO`'s `PLAYER tribe` is the nation *after* the random
+  arms (a random style's New World keeps the unwidened grid, held by six
+  takes: `docs/MAPGEN.md` §38.4); that `GAMEINFO`'s `PLAYER tribe` is the nation *after* the random
   roll — which is what the builder takes; the roll's one draw is spent
   on a stream the re-seed discards, so whether a nation was chosen or
   rolled changes nothing at frame 0.
@@ -677,15 +715,21 @@ run2128 agrees on all twelve lines.
   assignment and the handicaps; Warring
   States and British Isles past two nations or past 60×60, a Warring
   States team game, and either style's restart arms (§37 there);
-  East Meets West in a team game and Colonial Powers' outsiders (both
-  refused); the default tileset
+  ~~East Meets West in a team game~~ (built, item 5378, §2.1: whole
+  on two takes) and Colonial Powers' outsiders (read, refused); the
+  default tileset
   draw's unavailable-name arm (a second
   draw, parked 3819b); ~~a team game's consecutive teammates~~ (built and
   diff-backed on one lobby, item 4336, §2 step 5); team style 7's
   alternation in `build_game`'s empire loop (not walked); the Large
-  Town list for the Lakota (bonus 0x13) or past one lobby; `build_units` on a Nomad or City-only start (`place_unit`'s
-  rings 8 and 24, its `Build::train` arm), or with `starting_resources`
-  8; the Spaniards' `reveal_map > 1` scout, the Greek scholars past 0 and
+  Town list for the Lakota (bonus 0x13) or past one lobby;
+  ~~`build_units` on a Nomad or City-only start~~ (built, item 5388,
+  §2.1: a Nomad start is whole on state 0 of two of the survey's takes,
+  s021 and s239, its `pop_cap` named by s011's ranges window; the units
+  of four more Nomad takes part under team styles that deal teams, with
+  no record to name a field; `Build::train` at the tries' end is a
+  reading, and its one clean take, s078, parts units alone on state 0);
+  `build_units` with `starting_resources` 8; the Spaniards' `reveal_map > 1` scout, the Greek scholars past 0 and
   the Americans' citizens past 3 farms (read only, item 4186); a
   `place_unit` cell refused by the object test alone (the crate threads
   no building, so a building's own cell stands in for its chain);
@@ -705,6 +749,8 @@ run2128 agrees on all twelve lines.
   the roll's twenty draws and on run1541b's nothing does.
   Past the block — every take the installer makes, and the lobby's game
   walked from the built start — is §7 (item 4057).
+- ~~**Not walked, and silent**: step 2's head under `GAME_RULES 0`.~~
+  Found on the survey's takes of 2026-12-18 and built by item 5386: §9.
 
 ## 7. Frame zero wider than the block, and the game run from it
 
@@ -983,9 +1029,11 @@ for the game**: at most seven draws whatever the seat count, and
 `sim::cities::starting_resources::walk`, `Lobby::starting_spread` (the
 draw's term per good, which `Sim::starting_good` adds), and
 `from_lobby`'s arm, which walks the age, then the resources, on one
-`Rng::new(info.seed)` and hands the stream to `init_tribes`. **Refused**,
+`Rng::new(info.seed)` and hands the stream to `init_tribes`. ~~**Refused**,
 with a note: a row that draws on `MAP_STYLE` 0 to 5, because `set_map`'s
-draws come first and are not walked; it pays `lo × base`, as before.
+draws come first and are not walked.~~ Walked since item 5386: the style's
+draws stand between the age's and the resources' on that stream
+(`docs/MAPGEN.md` §38).
 
 **How it was established.** Read at the addresses above, then scored on
 the survey's takes (`tools/survey.py`, `~/ron-survey/1223/`; the night of
@@ -1021,9 +1069,9 @@ clamp; the no-draw arm at `ending_technology == 0`; row 7's base under a
 spread and the `span > 1` gate (no shipped row reaches either); row 8's
 99,999 over a rolled row.
 
-**Not established**: ~~`init_teams`' three draws~~ (§9: they deal a seat
-its team); `set_map`'s draws ahead of the resources (item
-5386's); what parts the twelve and the five on state 0: none has a ranges
+**Not established**: ~~`init_teams`' three draws~~ (§10: they deal a seat
+its team); ~~`set_map`'s draws ahead of the resources~~
+(item 5386, `docs/MAPGEN.md` §38); what parts the twelve and the five on state 0: none has a ranges
 window, and each sits in a class that parts there without a spread too
 (an all-technologies start, the wide rules, a start that parts on many
 lines). A start built from a **dump's** `GAMEINFO` reads the settings
@@ -1035,7 +1083,55 @@ another (the array is not the game's); one whose `leaders` agree on state
 0 and whose goods part when a later age pays a good (the sixth draw); a
 rolled seat on a spread row whose nation parts (the tribes' place).
 
-## 9. The team assignment: a seat on team 5 is dealt one
+## 9. The standard rules' reset: `init_rules_and_teams`' head
+
+Item 5386, 2026-12-19. Before its first draw
+`Game::init_rules_and_teams@00589bb0` tests `game_rules == 0`, the lobby's
+standard preset. Under it the function rewrites settings 9 to 29, all but
+15 (`CANNON_TIMES`), to `GameInfo::default_setting@005d7200`'s answers,
+and then sets `wonderwin` from the team style: 6 under styles 4, 7 and
+10, 7 under 5, 8 under 6, else 5. So the game does not hold what the page
+asked: the age, the resources, the technology cost, the reveal, the
+population limit, the rush rules, the ending age and every victory
+setting are the standard page's. A page that asks a random age, a
+"Random" row or a spread under these rules draws nothing for them (§8),
+and the style's draw moves up to the walk's first.
+
+A game whose `semaphore[1] & 2` is set keeps settings 5 and 12 as well.
+That bit is not a lobby field (§2 step 1's half-size arm reads it too),
+and the builder takes the other arm.
+
+**Built**: `rondata::lobby::standard` (`after_rules` over the thirty
+settings, `reset_info` over a `GAMEINFO` block), which `from_lobby` runs
+before any step reads a setting. A dump's `GAMEINFO` is printed after the
+reset and is a fixed point of it.
+
+**How it was established.** The survey's takes print `GAMEINFO` after the
+start. Ten are of a `GAME_RULES 0` page (s023, s053, s089, s118, s139,
+s167, s181, s220, s256, s403), each with its other settings spread over
+the page's lists. The rule reproduces all thirty printed settings of all
+ten, and the table is the module's test. It holds a page whose cannon
+times are kept (s053: 2, s118: 4), the reveal put back to 1 from 0, 2 and
+3, and each wonder arm (team styles 6, 5, 10 and 4 among them). **Seen
+red** with setting 15 reset with the rest: s053's `CANNON_TIMES`, ours 0
+against the print's 2. Before the reset was built all ten parted at state
+0 with no note.
+
+**Diff-backed**: the reset set, the kept `CANNON_TIMES`, the four wonder
+arms, by the ten prints. **A reading alone**: the semaphore arm; that the
+reset stands before the age's draw (the listing's order; s181 and s220
+print age 0 from a page's 5, and no take holds a random age under these
+rules).
+
+**The ten takes' state 0, with the reset** (all ten parted there before
+it): five are whole (s023, s053, s139, s181, s220). Four stop on a
+refusal the builder names, none of them the reset's: East Meets West in
+a team game (s089, s167), Nile Delta's `make_continents` (s256), a nomad
+start (s118). s403 (Australian Outback, quiet) still parts on `units`,
+`builds`, `guys`, `leaders`, `cities` and `goods`, unexplained. None
+parts on more lines than before.
+
+## 10. The team assignment: a seat on team 5 is dealt one
 
 Item 5391, 2026-12-19. `Game::init_teams@0058ae70`, called by
 `init_rules_and_teams` (`:361`) on §8's stream, after the resources'
@@ -1069,11 +1165,11 @@ handicap, whose keys take one draw a seat first):
    `Random::get(0, 0xffff)`.
 
 **Built**: `sim::cities::random_team::deal`, and `from_lobby`'s block
-ahead of the map, which walks §8's draws on a scratch stream, deals, and
-hands every later reader of a `PLAYER` row the dealt team; the tribes'
-roll takes the stream behind the deal's draws. **Refused**, with a note:
-a deal on `MAP_STYLE` 0 to 5 (`set_map`'s draws come first), and one
-under team style 3.
+ahead of the map, which takes the first walk where the age's and the
+style's draws left it (`set_map::first_walk`, `docs/MAPGEN.md` §38),
+walks the resources' draws, deals, and hands every later reader of a
+`PLAYER` row the dealt team; the tribes' roll takes the stream behind
+the deal's draws. **Refused**, with a note: a deal under team style 3.
 
 **How it was established.** The survey (`tools/survey.py`,
 `~/ron-survey/1223/`) writes its free-for-alls as seat `s` on team `s`,
@@ -1092,8 +1188,9 @@ lines in 16 of 17; every other shape in 7 of 89.
   whole to the end; s019 4306, s041 1076, s074 3683, s110 19971, s121
   1676, s128 1076, s159 2913, s169 1476, s182 9676, s187 17137, s198
   551, s205 209, s255 161, s360 102, s432 2683. Of the seventeen, 16
-  whole on state 0, from 1. The five-seat ones are unmoved: s093 377,
-  s286 1947, and s023 still parts on state 0 (another cause).
+  whole on state 0, from 1, by the deal alone; the five-seat ones are
+  not its: s093 377, s286 1947, and s023, which §9's reset takes off
+  state 0 (4305), so on the merged tree the seventeen read 17.
 
 **Diff-backed**: team 5 as the dealt seat and 4, 6, 7 as none; the deal
 once four teams are seated (`r & 3`, one draw); its place on the stream

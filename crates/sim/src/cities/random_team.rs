@@ -1,5 +1,5 @@
 //! `Game::init_teams@0058ae70` — **a seat on team 5 is dealt a team** (item
-//! 5391, `docs/START.md` §9).
+//! 5391, `docs/START.md` §10).
 //!
 //! `info.player[].team` holds 0..=3 for the four teams, 5 for a seat that
 //! asks to be dealt one, and anything else for a seat on none.

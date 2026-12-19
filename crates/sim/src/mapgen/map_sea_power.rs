@@ -75,8 +75,8 @@ fn shrunk(land: i32, cells: i32, players: i32) -> i32 {
 /// still the islands, unlike Mediterranean's —, `eliminate_pools` over the
 /// map's outer ring (`EDGES_ONLY`), and [`eliminate_edge_canals`].
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn sea_power_make_continents(
     grid: &mut MapGrid,
     players: i32,

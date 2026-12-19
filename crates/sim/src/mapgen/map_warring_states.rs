@@ -67,8 +67,8 @@ pub struct WarringStates {
 /// Why the port stops where the original would go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unported {
-    /// The nations pass the map size's allowance, where `scale_land_area`
-    /// takes its float path (and the teams of `MapFairness` group seats).
+    /// `scale_land_area` refused: never, once it is total (item 5387).
+    /// Past the allowance is otherwise ported (§37.2).
     Overage,
     /// A walk step off the grid, which the original's `make_region` writes
     /// through unchecked.
@@ -131,6 +131,32 @@ impl Fairness {
     }
 }
 
+/// `get_player_overage@0068b280`'s test: the nations past the map size's
+/// allowance (no nations at all reads as past it).
+fn past_allowance(players: i32, allow: i32) -> bool {
+    players == 0 || players > allow
+}
+
+/// The seats' shift `s` (step 3, 0x69907c): 1 past the allowance or with
+/// fewer than two walk regions a nation. `edx` is the nations across
+/// `get_player_overage`, which touches only `eax` and `ecx`.
+pub fn seat_shift(regions: i32, players: i32, allow: i32) -> i32 {
+    i32::from(past_allowance(players, allow) || regions < players * 2)
+}
+
+/// `MapFairness`'s team list as Warring States sets it (§18.2): the
+/// identity, but strictly past the allowance seat `i` is team `i / g`,
+/// `g = max((p + 1) / allowance, p / allowance)`. A team listed twice is
+/// scored and tallied twice, as the original's loops over the list do.
+pub fn fairness_teams(players: i32, allow: i32) -> Vec<i32> {
+    let group = if allow > 0 && allow < players {
+        ((players + 1) / allow).max(players / allow)
+    } else {
+        1
+    };
+    (0..players).map(|i| i / group).collect()
+}
+
 /// **`MapWarringStates::make_continents@00698b60`** (`docs/MAPGEN.md` §37).
 ///
 /// 1. `avoid_continent` becomes `max(4, scale_land_area(avoid_continent))`
@@ -147,7 +173,7 @@ impl Fairness {
 /// 3. **The seats.** The walk's indices, by seat number `j`: an odd `j`
 ///    takes `n − (j − 1 >> s) − 1` in order, an even one `j >> s` from the
 ///    far end back (`s` 1 past the allowance or with fewer than two regions
-///    a player, else 0). [`fill_cont`] gives each team its continent; the
+///    a player, else 0: `get_player_overage` leaves `edx`, the nations). [`fill_cont`] gives each team its continent; the
 ///    k-th index goes to the first live, unseated seat whose continent is
 ///    the k-th's, and the continent moves on unless a later teamed seat
 ///    shares it. Each live seat in seat order takes `add_starting_location`.
@@ -162,7 +188,9 @@ impl Fairness {
 ///    (avoid_continent + isqrt(r % 55 + 193)) / 2)` and a first candidate;
 ///    a candidate whose `land_dist` is at least `d` is scored, and taken
 ///    when an attempt has failed or the start nearest it is the team the
-///    tally favours most. It opens region `2, 3, …` and grows to 0xdc cells
+///    tally favours most (past the allowance the tally's teams are the
+///    seats grouped, seat `i` team `i / max((p + 1) / a, p / a)`, each
+///    listed seat counted). It opens region `2, 3, …` and grows to 0xdc cells
 ///    within `d + 1`; whole, it adds to the tally; short, or with no
 ///    candidate, the attempt fails and its distances come off the tally,
 ///    four times, after which each failure gives the island up.
@@ -175,9 +203,6 @@ pub fn warring_states_make_continents(
     draws: &mut Draws,
 ) -> Result<WarringStates, Unported> {
     let allow = style.overage_allowance;
-    if players > allow {
-        return Err(Unported::Overage);
-    }
     let avoid_continent = scale_land_area(style.avoid_continent, players, allow)
         .ok_or(Unported::Overage)?
         .max(4);
@@ -228,7 +253,7 @@ pub fn warring_states_make_continents(
     }
     let n = walk.len() as i32;
     // 3. The seats.
-    let shift = i32::from(n < players * 2);
+    let shift = seat_shift(n, players, allow);
     let (mut ends, mut evens) = (Vec::new(), Vec::new());
     for j in 0..players {
         if j & 1 != 0 {
@@ -334,7 +359,7 @@ pub fn warring_states_make_continents(
         g.grid.cell_mut(px, py).region = 0;
     }
     let mut tally = Fairness {
-        teams: (0..players).collect(),
+        teams: fairness_teams(players, allow),
         dists: [0; 8],
         fairness: [0; 8],
         lowest_dist: -1,
@@ -416,3 +441,6 @@ pub fn warring_states_make_continents(
         attempts,
     })
 }
+
+#[cfg(test)]
+mod tests;

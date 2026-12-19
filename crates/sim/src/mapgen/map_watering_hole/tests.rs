@@ -62,16 +62,19 @@ fn the_starts_are_on_the_ring() {
     assert!((46 * 46..=50 * 50).contains(&d2), "{d2}");
 }
 
-/// A lobby past the map size's allowance refuses before any draw,
-/// where `scale_land_area` would take its float path.
+/// A lobby past the map size's allowance makes its mask on the scaled
+/// `avoid_continent` (item 5387): 8 at three nations of two is
+/// `trunc(8 / 1.5)`, 5.
 #[test]
-fn a_lobby_past_its_allowance_refuses_before_a_draw() {
+fn a_lobby_past_its_allowance_scales_avoid_continent() {
     let mut grid = MapGrid::new(60, 60);
     let mut draws = Draws::new(1);
     let s = LakeStyle {
+        avoid_continent: 8,
         overage_allowance: 2,
         ..style()
     };
-    assert!(african_watering_hole_make_continents(&mut grid, 3, s, &mut draws).is_none());
-    assert!(draws.log.is_empty());
+    let m = african_watering_hole_make_continents(&mut grid, 3, s, &mut draws).expect("a mask");
+    assert_eq!(m.map.avoid_continent, 5);
+    assert!(!draws.log.is_empty());
 }

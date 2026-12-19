@@ -150,8 +150,59 @@ fn a_join_reaches_every_record_whose_mask_meets_it() {
     assert_eq!(g.lakes.adjacent[9], all, "nor writes 9's");
 }
 
+/// **`Map::scale_land_area@0068b1e0` past the allowance** (item 5387,
+/// `docs/MAPGEN.md` §39): the original's own answers, the function called
+/// under `tools/emu/callfn.py`'s machine with `game->info`'s size byte
+/// synthesized, as `(v, players, allowance, answer)`. The last rows of
+/// each group are where two single divisions and `v · allowance /
+/// players` in integers part, so an integer port fails here.
 #[test]
-fn a_lobby_past_its_allowance_is_refused() {
+fn a_lobby_past_its_allowance_divides_twice_in_singles() {
     assert_eq!(scale_land_area(8, 4, 4), Some(8));
-    assert_eq!(scale_land_area(8, 5, 4), None);
+    assert_eq!(scale_land_area(8, 1, 2), Some(8));
+    const ROWS: [(i32, i32, i32, i32); 34] = [
+        (4, 3, 2, 2),
+        (8, 3, 2, 5),
+        (150, 3, 2, 100),
+        (250, 3, 2, 166),
+        (1225, 3, 2, 816),
+        (99_999_999, 3, 2, 66_666_668),
+        (4, 8, 2, 1),
+        (8, 8, 2, 2),
+        (150, 8, 2, 37),
+        (250, 8, 2, 62),
+        (1225, 8, 2, 306),
+        (99_999_999, 8, 2, 25_000_000),
+        (4, 4, 3, 3),
+        (8, 4, 3, 6),
+        (150, 4, 3, 112),
+        (250, 4, 3, 187),
+        (1225, 4, 3, 918),
+        (99_999_999, 4, 3, 75_000_000),
+        (4, 7, 3, 1),
+        (8, 7, 3, 3),
+        (150, 7, 3, 64),
+        (250, 7, 3, 107),
+        (1225, 7, 3, 525),
+        (99_999_999, 7, 3, 42_857_144),
+        (8, 5, 4, 6),
+        (250, 5, 4, 200),
+        (1225, 5, 4, 980),
+        (16_777_219, 5, 4, 13_421_776),
+        (8, 8, 4, 4),
+        (1225, 8, 4, 612),
+        (16_777_219, 8, 4, 8_388_610),
+        (150, 7, 6, 128),
+        (99_999_999, 7, 6, 85_714_288),
+        (1225, 8, 6, 918),
+    ];
+    for (v, players, allowance, want) in ROWS {
+        assert_eq!(
+            scale_land_area(v, players, allowance),
+            Some(want),
+            "{v} at {players} nations of {allowance}"
+        );
+    }
+    // No nations reads as past the allowance, and the ratio is zero.
+    assert_eq!(scale_land_area(250, 0, 4), Some(0));
 }

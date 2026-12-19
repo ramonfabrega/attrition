@@ -61,8 +61,8 @@ pub struct NileDelta {
 /// [`check_player_land`] at ring 5 guarded by `avoid_continent`, on the
 /// region lists the canals' `find_all` rebuilt.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn nile_delta_make_continents(
     grid: &mut MapGrid,
     players: i32,

@@ -54,22 +54,20 @@ parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`doc
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-18, second, seats four of five: 5381 (row 129) and 5382 (row 29) the two parity seats, 5378 (row 22's start) the first a landing frees; 5379 (P21) the client's first seat and `main.rs`; 5384 (F15) the client's second; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5390. **Parity held out, thirty-third: row 29 from 14,241** (a rules item, scoped; the night's parity seat; RECGAME
-§194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5382 took the groups' count and
-normalize to the slot's bit and the row from 14,237 to 14,241 (group 259's `num` 87 → 88, the original's). On 14,241
-who 4's `o` 122 (type 283) holds `collide_o` 42 and is stopped with 12 orders in the original, and `collide_o` −1
-walking with 2 in ours; unit 42 is the unit whose slot is open past its hits. `node_alive` on `open()` moved nothing
-(parked 5382b). First act: which record of the state the original writes first, then that reader, red first on the
-row. Its count is row 29's first parting.
+5393. **Parity held out, thirty-third: row 29 from 14,241, the collision's `alive()` reads** (a rules item, scoped; the
+night's parity seat; RECGAME §194; run2583 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5390's
+probe (`tools/mutate.py`): every `alive()` of the sim's `movement/collide.rs`, 19 sites, read as `open()` moves the
+row's first parting 14,241 → 14,276 (groups) and parts goods on 14,563, whole before, so one of the 19 is not the
+slot's bit in the original (parked 5390a). First act: the grid's insert and remove guards (`collide.rs` 1563 to 1697)
+first, each read at its original, red first on the row, goods held whole. Its count is row 29's first parting.
 
-5378. **East Meets West under teams: the harness refuses the lobby** (a start item, scoped; unseated; RECGAME,
-its section at its seating; parked from 5362's sweep). Row 22 (map 19 with eight seats) parts on state 0 in nine
-lines, and ours holds no object (run2543 the whole take, run2581 its ranges). **Read off its draft's log, 2026-12-18**
-(`docs/audit/2026-12-19-fable-night.md`, row 22): `rondata::mapgen::lakes` returns `Unported("East Meets West's sides
-in a team game")` for any seat on a team, and every lobby of the sweep carries teams; the Huge size is not the
-cause. The side count under teams is the one `Sim::get_armageddon` already computes. First act: lift the refusal,
-pass that count, and score run2543; the style's team arm has never run (DECISIONS 199 §3). Its count is the start
-sweep's line, 40 of 41 lobbies whole to state 254.
+5394. **A caravan on a road of one point panics the sim** (a rules item, scoped; no seat yet; `docs/CARAVAN.md`, its
+section at its seating; found on the survey's s002, `docs/journal/2026-12-19-item-5388.md`). `economy/caravan.rs:713`, `trade_walk`: the path is
+popped and then read at 0. Read at the address, not built: `Unit::do_trade` pops the copied road and reads its first
+entry whatever the length, so on a one-entry road the goal is the popped point, and it then peeks an empty stack.
+s002 (East Meets West under teams) composes since item 5378 with one seat's Library refused, so the game that reaches
+the panic is already not the original's. First act: what the original's peek answers on length 0, at the listing;
+then the arm, red first on s002's recording. Its count is the survey's games that end in a panic of ours, 1 as found.
 
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at

@@ -257,7 +257,9 @@ as land.
   `max(6, scale_land_area(avoid_continent))`; `scale_land_area` returns
   its argument unless the nations pass `Map::get_player_overage`'s
   allowance for the map size (2, 2, 3, 4, 6, 8), where it divides in
-  floats. No corpus lobby passes it; the port refuses one that would.
+  floats. ~~No corpus lobby passes it; the port refuses one that would.~~
+  **Built by item 5387 (§38)**: the survey's lobbies pass it, and the
+  port divides as the listing does.
 - Each lake centre is two draws, `(r % xs, r % ys)`, retried until
   `Map::land_dist@0069d970` (the first ring round a water cell holding a
   non-water or off-grid cell) reaches
@@ -1380,7 +1382,7 @@ reachable set.
 |---|---|---|---|---|
 | `Fractal::get_height@006aa870` | double bilinear, truncated | correctly rounded | the base mask (§5; no corpus style) and the heights (§10) | 19 |
 | `Fractal::init@006aa2d0` | double increments | correctly rounded | the same | 19 |
-| `Map::scale_land_area@0068b1e0` | single, area·nominal/players | correctly rounded | EI island area, GL spacing (only above the nominal player count) | 19 |
+| `Map::scale_land_area@0068b1e0` | single, two divisions: `v / (players / nominal)`, truncated (§38) | correctly rounded | every `make_continents` that calls it (§38's table), only above the nominal player count | 19: `sim::single`, in the port (item 5387) |
 | `Map::scale_number@006a0320` | single, `SCALEWATER`/`SCALELAND` | correctly rounded | no stock map | 19 |
 | `TerrainGroups::init_tileset_data@006a61f0` | `(int)(freq/100f·255f)` | correctly rounded | fertility partitions (§6) | 19 |
 | `place_all`'s pattern-2/3 weights (only when `clumps > 6 && regions < 6`) | single: `cvtdq2ps`, an `addss` sum in list order, `divss` then `mulss`, `cvttss2si` (0x6a7e24..0x6a7f29) | correctly rounded | a draw's modulus and the order | 19: `sim::single`, in the port; on Great Sahara one region, so the weight is `n` exactly |
@@ -1420,9 +1422,10 @@ Of the territory's 198 open or layout-only functions under the nine stems
   on 105 files (item 3776);
 - §5's Great Lakes `make_continents`: draw for draw on 222 traces, the
   5,568, and its seed, part 2 and part 5 at 7807 on 185 files, one
-  generator run (item 3815); `eliminate_pools`' merge, the 1,000-miss
-  shrink and `scale_land_area`'s float path are reading-only or
-  unit-tested (3815b);
+  generator run (item 3815); `eliminate_pools`' merge and the 1,000-miss
+  shrink are reading-only or unit-tested (3815b); ~~`scale_land_area`'s
+  float path~~ is §38's, held by the emulator's values and measured on
+  29 takes (item 5387);
 - §5's East Indies `MapEastIndies::make_continents@00697540`: draw for
   draw on 418 traces, the
   49,611 and 55,533, and its seed, part 2 and part 5 at 7807 on 202 files,
@@ -1631,9 +1634,9 @@ a take enters `008595f0`.
 
 **Item 3908's** (§22): the eleven styles' `make_continents`,
 `Map::eliminate_edge_canals` and `Map::find_region_centroid` are entered on
-eleven joined traces (measured, `blind::TRACES`); the lobby ids, the callers,
-the `set_map` table and the `!eval` route to `check_starting_loc` are
-reading-only, the route's falsifier a `cover=1` take §22.3 writes.
+eleven joined traces (measured, `blind::TRACES`); the lobby ids, the callers
+and the `!eval` route to `check_starting_loc` are reading-only (the
+`set_map` table is held since: §38), the route's falsifier a `cover=1` take §22.3 writes.
 
 ## 14. What is not established
 
@@ -2118,6 +2121,20 @@ click-free pool, archived and not in `blind::TRACES`).
 - The loop breaks on `local_34 ≠ 0` or `+0x4c == highest_player (+0x48)`,
   as the decompile has it; that compare has not been listing-read. Then
   `fairness[team] += dists`.
+- **The teams** (item 5388). After both `MapFairness::clear` calls the
+  list is the identity `0..8` and `num_players` the nations `p`. A switch
+  on `game->info`'s map size gives the nominal count `a` (2, 2, 3, 4, 6,
+  else 8, the same table as `get_player_overage`), and when `a < p`
+  strictly, seat `i < p` becomes team `i / g`, `g = max((p+1)/a, p/a)`:
+  3 nations on 2 are teams 0, 0, 1, and 8 on 3 are 0, 0, 0, 1, 1, 1, 2, 2.
+  `calc_distances` measures from `world.start[team]`, so a grouped team is
+  scored from the start whose index is the team's, not its seats'. Every
+  loop (the scorer, the tally's add and take-back, the argmin and argmax)
+  runs over the list's `p` entries, so a team listed twice has its
+  distance added twice. Pinned by
+  `map_warring_states::tests::past_the_allowance_the_fairness_groups_seats`.
+  State 0 is whole on s232 (3 on 2, grouped 0, 0, 1) by the checksum sums,
+  which hold the mask's land but no record of the tally (§37.3).
 
 So §11's "float, single" row is **integer-exact on its one call site**.
 What would kill the claim: a Warring States checksum trace whose seed and
@@ -2826,9 +2843,11 @@ first goes through `Map::set_map@006a1340`, which turns it into a concrete
 style before the switch. `set_map` draws `r % 17 + 6` until a 19-byte stack
 table accepts it: styles 0 and 3 accept any non-zero byte, 1 and 4 accept the
 land byte 2, and 2 and 5 accept the water byte 1. Some arms also turn down
-16, 17 and, under team style 2, 15. The table and arms are reading-only.
+16, 17 and, under team style 2, 15. ~~The table and arms are reading-only.
 They come from the decompiler's stack layout, and no traced lobby has used a
-random style. The click-free lane's `--map N` writes the profile's
+random style.~~ The call is `init_rules_and_teams`', not `new_map`'s, and
+the table, the arms and the draw's place are settled at the listing and
+held by 63 takes: §38. The click-free lane's `--map N` writes the profile's
 `<MAP_STYLE>` (`tools/explore/unattended_capture.py`, `set_map`), and
 `verify_game` refuses a game whose dumped style is not `N`. So a capture's
 `--map N` is `new_map`'s case `N`:
@@ -3070,7 +3089,77 @@ happens to agree, since the 7854 agreement backs the tileset in either
 case. `place_start_in_region`'s second-pass band ran, but this take does
 not show which pass placed each seat. Only run1524 is scored. The rule
 for a held-out style is that a parting on a later take parks by frame
-and books nothing.
+and books nothing. (The team arm's first take is §24.1.)
+
+### 24.1 Under teams: `num_sides` is `init_teams`', and row 22 is whole (item 5378)
+
+Until item 5378 the harness refused every East Meets West lobby with a
+seat on a team (`Unported("East Meets West's sides in a team game")`),
+because the mask's continent count, `GameAccess::game->num_sides`, was
+unread under teams. Every lobby of the start sweep carries teams, so the
+sweep's row 22 (map 19, eight seats on teams 0, 1, 0, 1, 2, 3, 2, 3) held
+no object at state 0, and 36 of the survey's 841 planned lobbies printed
+the refusal.
+
+**The count.** `Game::init_teams@0058ae70` walks the live leaders. A
+seat whose `PLAYER team` is under 4 counts one on `on_team[team]`; a seat
+on team 5 marks the random-team arm, which deals it a team later in the
+function; every other seat (8, and 4, 6, 7) counts one teamless.
+`num_teams` is the `on_team[0..4]` entries that are non-zero, and the
+function's last write is `num_sides = num_teams + teamless` (line 695 of
+the export). `Game::init_rules_and_teams@00589bb0` calls it (line 361)
+inside step 2 of `docs/START.md` §1, ahead of `Setup::build_game` and
+`Map::make`, so the mask reads the count the lobby's teams make. No other
+writer of `num_sides` lies between (the editor's `TerrainWin` and
+`Game::clear` are the others). The port is `map_east_west::num_sides`.
+With no seat on a team it is the live seats, the nations, which is what
+run1524 held. A seat on team 5 is refused
+(`Unported("East Meets West's sides: a random team")`): the dealing is
+not ported. `Sim::get_armageddon` counts the same sides, but it has no
+team-5 arm, because by the time it runs `init_teams` has dealt team 5 away.
+
+**The takes.** With the count passed, **run2543 (row 22) scores whole
+through state 254**. Before, it parted on state 0 in units, builds,
+guys, leaders, cities, items, goods and world, and groups on 1. It is
+eight seats on four continents of two, so the team arm, `fill_cont`'s team
+slots, and the two-player spacing all ran for the first time, with no
+change to the mask. The survey's eleven East Meets West team takes
+(`~/ron-survey/1223`), re-scored on this tree:
+
+| take | lobby | state 0 before | state 0 after | what parts |
+|---|---|---|---|---|
+| s127 | 2 seats, each own team | 8 lines | **whole**; first parting leaders@2981 | later, not the start |
+| s049 | 3 seats, halves | 8 lines | builds, leaders | age 8: s104 (Colonial Powers, age 8) parts the same two at 0 |
+| s207 | 4 seats, halves | 8 lines | builds, leaders | age 8, and a spread resources row |
+| s089, s157, s211 | Nomad | 6 lines (builds, cities agree) | 8 lines | Nomad: see below |
+| s002, s043, s095, s167, s243 | past the allowance | 7–8 lines | the same lines, ours 1 | `Refusal::Continents` |
+
+On s049, s207 and s127 the map lines (units, guys, cities, world) agree
+at state 0. s049 seats two players on one continent (teams 0, 1, 0), so
+`fill_cont`'s count 2 and the `0x2aaaaaaa` spacing are diff-backed
+there. **The Nomad three got worse on two lines.** Before, builds and
+cities agreed at state 0 because ours built no city: the refusal left no
+start cell, and the original builds none under a Nomad start. With the
+map made, ours builds what every Nomad lobby builds. Each survey Nomad
+lobby of another style whose map is made parts builds and cities on
+state 0 (s021, s118, s164, s173, s195, s209, s228, s239). This is the
+standing Nomad parting, not this style's. **The five past the allowance**
+now stop at `make_continents`' allowance (`scale_land_area`'s float path,
+§15). That is the second refusal behind the first, and it is not this
+style's either.
+
+**Drafts.** Of the 36 lobbies, none prints the team-game refusal. Three
+(s393, s613, s684: `each` with a sixth seat on team 5) print the
+random-team refusal, and thirteen stop at `Continents`.
+
+**What is not established.** The random-team arm, which is refused.
+`walk_out` under teams: on every take that scored, `place_start_in_region`
+placed every seat, or the map parted before it mattered. A team on a
+continent whose centroid's region is another continent's, the case the
+`region_at` search exists for, which no take reached. The order claim
+(`init_teams` before `Map::make`) rests on the reading of
+`init_rules_and_teams` plus run2543 coming out whole; no trace checkpoint
+sits between the two.
 
 ## 25. Old World's chain, 8 of 8 (item 3944)
 
@@ -3568,8 +3657,9 @@ every `EDGES_ONLY` half now fails a test. Of the rest:
   neighbour is another sea, the original merges into that sea. Here
   `eliminate_pools_in` takes the first land neighbour, as before (parked
   3948b). No corpus file has two seas whose cells touch.
-- There is one lobby: 2 nations, 60×60, `jungle`. The float path of
-  `scale_land_area` is refused.
+- There is one lobby: 2 nations, 60×60, `jungle`. ~~The float path of
+  `scale_land_area` is refused.~~ Built by item 5387 (§38): five
+  Mediterranean takes past the allowance are the port's stream.
 
 ## 30. Australian Outback's chain, 8 of 8 (item 3949)
 
@@ -3737,7 +3827,8 @@ is `(xs/2, ys/2)` in `ecx`/`edx`; `make_region`'s and
 `avoid_continent` and ring `-1`, East Meets West's call, §24):
 
 1. `avoid_continent` (+0x30) becomes `max(4, scale_land_area(it))`, once;
-   the four `avoid_edge` are scaled (inside the allowance, unchanged).
+   the four `avoid_edge` are scaled (inside the allowance, unchanged;
+   the port carries them since item 5387, §38).
 2. Each generation: `World::wipe`, `Regions::clear_all`; the island size
    `I = max(0x3c, scale_land_area(0xfa))`, 250; the centre's size
    `scale_land_area((cells − I·players)·4/10)`; the ring's radius
@@ -3968,6 +4059,47 @@ mask's return.
   maps (§32.3), never by a take (parked 3951a).
 - `make_region`'s fourth argument (`area`) is passed and, as read, only
   logged. The port drops it.
+
+### 32.5 The outsiders under team style 7: read, probed, not built (item 5378)
+
+The harness refuses Colonial Powers under `TEAM_STYLE 7`
+(`Unported("Colonial Powers' outsiders under team style 7")`). One
+survey lobby prints the refusal: s231, eight seats on teams 0, 1, 0, 1,
+2, 3, 2, 3, with the human on seat 0.
+
+**The reading** (`MapColonialPowers::make_continents@00697dd0`, export
+lines 97–143). The arm runs when `team_style` is 7 and
+`semaphore.ptr[1] & 8` is clear (the game's bit 11; its only plain
+writer in the export is `Game::Game`'s clear). It walks the eight
+leaders twice. First, it lists the `get_team` of every leader with
+`flags & 5 == 5` (live and human) whose team is not negative. Team 8,
+none, is listed too. Second, it counts every leader with `flags & 5 ==
+1` (live, not human) whose `get_team` is not on that list. The count is
+`outsiders`, the old world's seats. On s231 it would be 6: every
+computer but seat 2. `Setup::build_game` reads `team_style` 7 again
+around `build_empire` (export lines 769–826), so the start past the map
+has a style-7 arm of its own.
+
+**Why it is not built.** `LakesLobby` carries no human bit, and the one
+place that fills it is `rondata::diff::start`'s constructor. That needs
+one field in `start.rs`, filled from `PLAYER flags & 4` beside `teams`,
+and the item's lane was not to touch that file. The probe built it
+anyway, uncommitted: `outsiders(teams, humans)` in `map_colonial`, the
+field, and the line. With that build, **s231 stops one step later, at
+`Refusal::Continents`**: eight seats on `MAP_SIZE` 4 pass the allowance
+(`scale_land_area`'s float path). Its state 0 is unchanged (units,
+builds, guys, leaders, cities, goods and world on 0, ours 1). So no take
+on disk reaches the arm, and a test of it could only be the reading's own
+arithmetic.
+
+**First act**: a `TEAM_STYLE 7` Colonial Powers lobby inside the
+allowance (two to four seats on a Small or Standard map, the human on
+team 0 and a computer on each of teams 0 and 1). Take it to state 0
+first. Then build the field, `outsiders`, and the arm's gate. **Kill
+condition**: state 0's map lines (units, cities, world) part with the
+count passed and agree with outsiders 0. That would mean the arm reads 0
+in a lobby game: the semaphore bit is set there, or `get_team` is not
+`PLAYER team`.
 
 
 ## 33. Sea Power's chain, 8 of 8 (item 3952)
@@ -4390,13 +4522,23 @@ Its four draw sites are 0x695425 (the island count), 0x6954f5 and 0x69550d
    `(players + i % islands) / islands` players, and at least 1.
 3. The ring's radius is `R = ((m/2)·6)/8`, `m` the shorter side. The angle
    is `(r % 0xffff) << 16 + r2 % 0xffff`. A player's share is `S =
-   max(0x78, scale_land_area((cells/players)·5/9))`.
+   max(0x78, scale_land_area((cells/players)·5/9))`, and the count
+   `scale_land_area` is given is the **islands**, not the nations (the
+   listing pushes `esi`, the island count after its `min`, at 0x69551f;
+   item 5388).
 4. Island `i` opens region `i + 1` at the point `R` along the angle from the
    map's middle. It grows to a quarter of `counts[i]·S` within `R/6`, and
    the growth's return is dropped. The angle then steps by half of
    `counts[i]` steps plus half of `counts[next]` steps.
-5. Each island then grows to `counts[i]·S` within `R/3`. An island short of
-   half that, or short of 0x78 cells, takes the island count down by one.
+5. Each island then grows to `counts[i]·S` within `R/3`, or to `S` alone
+   when the nations pass the allowance and `S` is its floor 0x78: at
+   0x695722 the listing pushes the nations, zeroes `edx` and calls
+   `get_player_overage`, which touches only `eax` and `ecx`; a non-zero
+   overage then sets the flag only when `S == 0x78` (`cmove` at 0x69573e),
+   and the flag picks the target at 0x69575c (item 5388). The quarter
+   growth of step 4 is `counts[i]·S` whatever the overage. An island short
+   of half its target, or short of 0x78 cells, takes the island count down
+   by one.
    If the short island is the new last one, the island before it is
    credited the player (the listing's `incl`) and the loop runs on. If not,
    the generation starts again.
@@ -4434,9 +4576,12 @@ spacing) and 0x699a2c (its first candidate).
    The walk stops past `D + avoid_continent` from the middle, or past
    `m − avoid_continent`.
 3. **The seats.** An odd seat `j` takes the walk's index `n − (j−1 >> s) −
-   1` and an even seat takes `j >> s` from the far end. `fill_cont` gives
-   each team its continent, and each live seat calls
-   `add_starting_location`.
+   1` and an even seat takes `j >> s` from the far end. `s` is 1 when the
+   nations pass the allowance or the walk has fewer than two regions a
+   nation, else 0: at 0x69907c `edx` is the nations, pushed for
+   `get_player_overage` and left by it, and the listing tests the overage
+   first and `n < 2·edx` second (item 5388). `fill_cont` gives each team
+   its continent, and each live seat calls `add_starting_location`.
 4. **The continent.** Each walk region grows by 0x30 cells a pass. Growth
    stops when the regions sum to `cells/7` and region 1 touches all of
    them, or when a pass is short on every region. Then the regions merge
@@ -4453,7 +4598,11 @@ spacing) and 0x699a2c (its first candidate).
    A short island, or a search with no candidate, fails the attempt and
    takes its distances back off the tally. That happens four times; after
    the fourth, each failure gives the island up. `MapFairness` is ported
-   as integers.
+   as integers. **Past the allowance its teams are the seats grouped**
+   (§18.2): the island count's "at least the players" and this grouping
+   are the step's two reads of the map size, and with the seats' `s` and
+   the two `scale_land_area` calls they are every read of the allowance
+   in the function (item 5388).
 6. `check_player_land` at ring 5, unguarded. That is the listing's `ecx`
    0 arm, now `map_east_west::check_player_land_guarded` with no guard.
 
@@ -4483,6 +4632,20 @@ lobby.
   word (`docs/START.md` §6). The census is **161 of 161**, and no other
   lobby moved.
 - run316's 7805 sync word, checked by the start harness.
+- **Past the allowance (item 5388).** Each read is pinned by a unit test
+  written from the listing (`map_british_isles::tests`,
+  `map_warring_states::tests`, each seen red). The survey's takes hold
+  state 0 on the twelve checksum sums. There is no ranges record and no
+  mask trace, so no record is diffed. Whole at state 0, on all twelve
+  lines: Warring States s232 (3 nations on Small, first parting at state
+  887) and s028 (7 on Large, at 1177). Both read the seats' shift, and
+  both read the teams grouped (3 on 2 is 0, 0, 1; 7 on 4 is 0, 0,
+  1, 1, 2, 2, 3). British Isles s133 (8 on Small, 2 islands, `S` 173, not
+  alone, first parting at 22063). British Isles s143 (7 on Tiny,
+  4 islands, `S` 120 **alone**, one start held: `(26, 7)` twice, first
+  parting at state 1). So the `S`-alone target and the held start are
+  each backed by one whole state 0. The sums cannot say which record a
+  read moved. The partings are in the journal.
 
 **Made to fail**, each change applied alone and then reverted:
 
@@ -4503,15 +4666,332 @@ lobby.
   refuses (`Unported::LoneIslandShort`; the original increments the word
   before its count array). The guard of `check_player_land` and its
   adoption arm rest on East Meets West's port.
-- Warring States: the overage path, where `scale_land_area` goes float and
-  `MapFairness` groups seats into teams; ~~team games~~ (one team game
+- ~~Warring States: the overage path, where `scale_land_area` goes float and
+  `MapFairness` groups seats into teams~~ (read at the listing and ported,
+  item 5388: §37.2 steps 3 and 5, §18.2; state 0 whole on two takes past
+  it, s232 and s028, by the sums alone, §37.3; s185, 4 on Tiny, parts at
+  state 0 beside two other rows' phrases, Senate constant and Train). Warring States:
+  ~~team games~~ (one team game
   held: row 19 of the thirty-second, Huge, eight seats on teams 0, 1, 0,
   1, 2, 3, 2, 3 — every cell's `land` agrees and the mask's seating is
   the original's, the parting was `build_game`'s slot, `docs/START.md`
   §2 step 7, item 5360; its stream is not traced); a walk step off the
   grid; and a search whose first candidate is 1 and that accepts nothing,
   which never ends in the original (`Unported::EndlessSearch`).
+- British Isles past the allowance (item 5388): three takes part at state
+  0. s050 and s224 share one mask (6 on Tiny, a held start), and s192 has
+  8 on Tiny with three of each island's four starts held. Each parts on
+  `builds`, `leaders` and `world`, and s192 and s224 on `units` and `guys`
+  too. s050's `units` stay whole to state 477. Each draft prints
+  `build_cities: produce_building refused` for a seat on a held start.
+  The open question is what the original's city builder does on a start
+  two seats share. s143 holds one such start whole, so it is not the mask
+  alone. **First act:** a ranges take of s050 at state 0, `builds` and
+  `world`. **Kill:** if a held start's seat's records differ in place,
+  not in kind, the mask's held start is wrong for that lobby. A first
+  search that finds nothing still refuses (`Unported::NoStart`: the
+  original appends the last island's number and a stack address).
 - That 0 is the stale word in every game. It is the value on run1122's
   frame. A different call path could leave a different word, and a
   different lobby could then part.
 - The +0x4c/+0x48 compare is held by one stream, not read off the listing.
+
+## 38. A random style made a map: `Map::set_map` (item 5386)
+
+The lobby's first six map styles are random ones, and the start builder
+stopped on every one of them (`the map: style Some(N) has no composed
+chain`): 211 of the 841 lobbies the survey of 2026-12-18 planned
+(`tools/survey.py`). This section is how
+the original turns such a style into a map. **The choice is ported** (`sim::mapgen::set_map`) and held by every
+random-style take then on disk, and **the builder walks it**
+(`rondata::diff::start::from_lobby`, §38.4): the phrase prints on none of
+the 201 random-style drafts on disk, and state 0 is whole against the
+original on 35 of the 61 takes, where it was whole on none.
+
+### 38.1 Where, on which stream, over which list
+
+- **Where.** `Game::init_rules_and_teams@00589bb0` calls
+  `Map::set_map@006a1340` at 0x589ce5 with `ecx = info.map_style`
+  (`game+0x25`) and writes the answer to `World+0x30`.
+  `Setup::build_game@005ac190` hands `World+0x30` to
+  `Map::new_map@006a0950` (0x5ac62b), so `new_map`'s own `style < 6` call
+  of `set_map` (§22.1) is not reached from `build_game`: the style it is
+  handed is already 6 or more.
+- **Which stream.** `game_random` on the *first* walk of `info.seed`, the
+  walk `build_game`'s re-seed discards (`docs/START.md` §1). One step
+  stands before it on that walk: the random age (0x589c91),
+  `starting_technology == 9`, which draws `r % (ending_technology + 1)`
+  when `ending_technology` is not 0 and then holds the defenders'
+  `starting_technology2` to `age - 1`, and to 0 from below. So the map a
+  random style makes is a function of the seed, the lobby's style, the
+  team style and whether the age was random. Nothing of the map's own
+  stream enters it.
+- **`GAME_RULES == 0` stands before both.** The head of
+  `init_rules_and_teams` puts the page back to the standard one
+  (`docs/START.md` §9), so a random age is 0 again by the time it is
+  read, and draws nothing.
+- **The list.** `set_map` leaves a style of 6 or more, and one below 0,
+  as it is. Otherwise it draws `r % 17 + 6` until its arm takes the
+  candidate. The arm reads a byte a style from a table built on the stack
+  (`[esp + style + 8]` after its one push; the stores at 0x6a1349 to
+  0x6a138c), for styles 6 to 22: **2 2 2 2 2 2 1 2 2 1 1 1 1 1 1 1 1**,
+  2 a land map and 1 a water map. The jump table at 0x6a150c sends lobby
+  styles 0 and 3 to one arm, 1 and 4 to a second, 2 and 5 to a third:
+
+  | lobby style | takes | turns down | so it makes |
+  |---|---|---|---|
+  | 0, 3 | any byte but 0 | 16, 17 | 6 to 15, 18 to 22 |
+  | 1, 4 | byte 2 | none | 6 to 11, 13, 14 |
+  | 2, 5 | byte 1 | 17 | 12, 15, 16, 18 to 22 |
+
+  Under `team_style == 2` (`game+0x24`) every arm turns 15 down as well.
+  Warring States is a water map by this table, and Mediterranean (12) the
+  one water map below 15.
+- **What it then runs.** One of the seventeen classes 6 to 22, each of
+  which §15's chain composes. No random style resolves to a map with no
+  chain.
+
+### 38.2 The takes: 63 of 63
+
+The survey's takes are function-coverage traces with every draw recorded.
+A scratch reader (the item's journal) took, for each of the 63 takes of a
+random style then on disk, the `game` stream's draws before the re-seed by
+caller, and the `make_continents` the trace enters. Every take's seed is
+12345, whose first walk is 7235, 31442, 16917: candidates 16, 15 and 8.
+
+| lobby | random age first | draws under `set_map` | map entered | takes |
+|---|---|---|---|---|
+| 2, 5 | no | 1 (16) | `MapNewWorld` | 18 |
+| 2, 5 | yes | 1 (15) | `MapWarringStates` | 3 (s001, s134, s175) |
+| 0, 3 | no | 2 (16 down, 15) | `MapWarringStates` | 20 |
+| 0 | yes | 1 (15) | `MapWarringStates` | 1 (s245) |
+| 3, `TEAM_STYLE 2` | no | 3 (16 and 15 down, 8) | `MapAmazonBasin` | 1 (s264) |
+| 1, 4 | no | 3 (16 and 15 down, 8) | `MapAmazonBasin` | 18 |
+| 1, 4 | yes | 2 (15 down, 8) | `MapAmazonBasin` | 2 (s039, s057) |
+
+`sim::mapgen::set_map`'s test holds the map, the age the original's
+`GAMEINFO` prints afterwards and the count of draws on all 63. **Seen
+red**: with the table's byte for 15 set to 2, s001 makes 12 against the
+take's 15. The age agrees on the six random-age takes (7235 % 3 = 2 on
+s001, 7235 % 8 = 3 on the other five). s181 and s220 are `GAME_RULES 0`
+lobbies whose page asks age 5: the original prints 0 and draws nothing
+for it, as it prints the default on all ten `GAME_RULES 0` takes.
+
+### 38.3 Two fields, and who reads which
+
+`info.map_style` keeps the lobby's 0 to 5 and `World+0x30` holds the map
+made (`GAMEINFO` prints `MAP_STYLE 5` on s001 after the start). Their
+readers are different functions, so no style arm that reads the lobby's
+field is taken on a random map:
+
+| reads `info.map_style` | its test | on a random map |
+|---|---|---|
+| `Game::init@0058c480`, the extent | `== 16` widens | a random New World is **not** widened |
+| `TerrainGroups::place_all@006a70d0` | `!= 9` treeifies | a random Himalayas **does** treeify its mountains |
+| `LeaderData::can_see_borders@006d5f60` | 16, 17 | neither arm |
+| `Leader::found_cities@006c7a60`, `Leader::compute_site_stats@006cd040` | 20 | neither arm |
+
+`World+0x30` is read by `new_map`, `Map::make`, `build_game`'s `0x16`
+test (`docs/START.md` §2 step 5), `compute_site_stats`' `0xc` and `0x11`
+tests and `ScenarioFuncSet::get_mapstyle@009e4cc0`, which names the map
+made to the scripts.
+
+### 38.4 The builder's arm, and what the takes say of it
+
+`from_lobby` takes the style twice from one function. Ahead of the map it
+runs `sim::mapgen::set_map::first_walk` on the seed: the age
+(`sim::cities::random_age`, item 5385), then the style. It composes the
+map made and writes it to the world's record. After the map, on the
+stream item 5385 walks (`docs/START.md` §8), the style's draws stand
+between the age's and the resources', so a row that draws behind a random
+style is walked and no longer refused, and the tribes' roll takes the
+stream after all three. `sim::ai::Lobby::map_made` is `World+0x30`, which
+`compute_site_stats`' two map-edge tests read and `get_mapstyle()` names;
+the lobby's own style stays for the extent and for `place_all`'s inputs
+(`LakesLobby::info_style`). A note names a lobby whose two walks part;
+none does.
+
+**The drafts** (the survey's 201 random-style lobbies with a page on
+disk, each through this tree's `from_lobby`): `has no composed chain`
+prints on 0, where it printed on every one. 141 compose their map (68
+Amazon Basin, 39 New World, 34 Warring States), 112 of them with no note
+at all. 60 stop at the map on the made style's own refusal, which is
+another item's kind: Warring States' mask refuses an overage on 38, and
+New World's `make_continents` refuses on 22, as it refuses 17 lobbies
+that choose New World outright (many seats on a small grid).
+
+**The takes** (61 random-style games taken and done, state 0 by
+`checksum::playback::compare_until` against each take's sums):
+
+| map made | state 0 whole | parted | the parted |
+|---|---|---|---|
+| Amazon Basin | 18 | 3 | s069 a nomad start, s088, s174 on `leaders` alone |
+| Warring States | 9 | 2 + 12 refused | s081, s168 on `leaders` alone |
+| New World | 8 | 4 + 5 refused | s225 a nomad start, s005, s044, s206 |
+
+25 were whole on the style's arm alone. Ten more came with the merge of
+item 5385 and the standard rules' reset: the eight that parted on
+`leaders` under a row that draws (s035, s039, s112, s126, s141, s180,
+s190, s236: the resources' draws behind the style's, in that order), and
+s181 and s220 under `GAME_RULES 0`.
+
+Of the 43 takes whose only complaint was the phrase, 26 are whole at
+state 0 and 17 are not: 11 on the made map's refusal, s225 on its nomad
+start, and five with no note.
+
+**The seven partings with no note are not the style's.** Each take's
+trace holds every draw of the setup by caller, and the walk's own words
+(the map's checkpoints, 955, each empire's steps, 1169) are draw counts
+on the same stream, so the two bisect each other. On all seven the first
+walk and the map made are the original's, and the 7805 word agrees.
+
+| take | made, seats, size | where it parts | ours | the original |
+|---|---|---|---|---|
+| s081 | Warring States, 7, the largest | the mask, `make_continents` | ends at draw 26,898 | its last mask draw is 28,352 |
+| s088 | Amazon Basin, 8, the second | the seventh `build_empire` (seat 2) | a woodcutter, a library and no farm; ends at 27,042 | its `build_units` draw at 27,222 |
+| s005 | New World, 6 | the second `build_empire` (seat 0) | ends at 48,010 | its `build_units` draw at 47,820 |
+| s206 | New World, 8, a Large Town | the second `build_empire` (seat 0) | ends at 60,330 | its `build_units` draw at 60,440 |
+| s044 | New World, 4 | the empires' `build_units` | the herds begin at 35,079 | the herds begin at 35,097 |
+| s168 | Warring States, 2 | no draw: `leaders` alone | 2340953194 | 1565072190 |
+| s174 | Amazon Basin, 5 | no draw: `leaders` alone | 1419019626 | 3122299891 |
+
+s168 and s174 agree with their traces at every word through 1169, so
+what parts is a leader's field under their rules (`GAME_RULES` 7 and 6),
+and a take's sums do not name it. The other five are the made map's
+mask at a size and seat count §37.4 lists as not established, and
+`build_empire` (`docs/START.md` §2 step 7).
+
+**What the whole ones hold.** The eight New World takes are five sizes
+(0, and 3 to 6) with two to seven seats, every line of state 0, the `world` line's cells
+among them: **the grid is not widened** (§38.3's first row). s039, s057,
+s134 and s245 drew a random age and are whole: the age and its draw
+ahead of the style. `rondata::diff::start::random_style`'s four tests
+hold the builder's side: a random style's start is the start of the map
+it made, row for row (lobby 4 against style 8 chosen); the extent (60
+against 66); the age's draw moving the style (Warring States with it,
+New World without); and `place_all`'s read of the lobby's style, which
+no take reaches.
+
+### 38.5 What is not established
+
+- **The table's other fourteen bytes.** One seed reaches styles 8, 15
+  and 16; the rest rest on the listing.
+- **§38.3's `place_all` row and its two leader rows are readings.** No
+  take makes Himalayas or Sea Power from a random style. The extent row
+  is the takes'.
+- **The defenders' clamp.** Every random-age take holds the base page's
+  1 under an age of 2 or 3, which the clamp leaves.
+- **Past state 0.** The count is state 0's. Of the 35 whole there, 29
+  are still whole at state 300 and six part by then (s006 and s245 on
+  `leaders` at state 1, s264 on `builds` at 1, s190 at 135, s236 at 209,
+  s156 at 277), on no pattern of style or map. The survey's scorer has
+  the games' length.
+- **The seven partings with no note** are placed, not explained: the
+  phase is the trace's, the field is not read.
+- **A recording the original wrote.**
+  `RecordGame::write_random_game_info@009534e0` reads `World+0x30`; what
+  a playback of such a file does with it is unread. The takes play files
+  this crate minted, whose header holds the lobby's style.
+
+## 39. Past the allowance: `scale_land_area`'s two divisions (item 5387)
+
+**Why.** The survey of 2026-12-18 (`docs/audit/2026-12-19-survey.md`)
+planned 841 lobbies over the whole page. 139 of them drafted `the map:
+the chain refused, Continents` on maps 11, 12, 14, 16, 17, 18, 20 and
+21: every one of those, and no other, seats more nations than
+`Map::get_player_overage@0068b280` allows the map size, which is where
+the ports' `scale_land_area` refused. The predicate holds no draw and is
+not the size alone: Standard at five seats refused, Small at three did
+not.
+
+**The function, at the listing** (0x68b1e0 to 0x68b2cf; the decompiler
+prints the second division's numerator as `extraout_EDX`, and the listing
+settles it: `edx` is loaded with the players before the call and
+`get_player_overage` touches only `eax` and `ecx`).
+
+- `get_player_overage(players)`: the nominal count `N` is read off
+  `game->info`'s size byte (+0x26): sizes 0 and 1 give 2, 2 gives 3, 3
+  gives 4, 4 gives 6, anything else 8. `players == 0` returns `N`;
+  `players <= N` returns 0; else `players − N`.
+- `scale_land_area(v, players)`: overage 0 returns `v`. Otherwise
+  `ratio = cvtdq2ps(players) / cvtdq2ps(N)` (`divss`), and when the ratio
+  is not 0.0 the answer is `cvttss2si(cvtdq2ps(v) / ratio)` (`divss`,
+  truncated); a zero ratio (no players) answers 0.
+
+Two correctly rounded single divisions, so DECISIONS 19 covers it and the
+port is `sim::num::single` (`sim::mapgen::map_lakes::scale_land_area`).
+It is not `v · N / players` in integers: the function called under the
+emulator (`tools/emu/callfn.py`'s machine, the size byte synthesized;
+3,024 calls over 8 sizes, 9 player counts and 42 values) parts from that
+formula on 38 rows, all at `v` of 16,777,219 or 99,999,999, and answers 0
+on all 336 rows of no players. Inside the game's range the integer
+formula would agree; the port keeps the divisions anyway, and the unit
+test pins rows of both kinds.
+
+**Who calls it, with the players in every call** (the port's calls were
+already in place, each refusing; nothing but the function changed, New
+World aside):
+
+| style | scaled, past the allowance |
+|---|---|
+| African Watering Hole (11) | `avoid_continent` |
+| Mediterranean (12) | `avoid_continent`; the island's 150 |
+| Great Lakes (14) | `avoid_continent` |
+| New World (16) | `avoid_continent`; **the four `avoid_edge` margins, no floor**; the island's 250; the centre; `avoid_center`; the growth's 4 |
+| Colonial Powers (17) | `avoid_continent` |
+| East Indies (18) | `avoid_continent`; the island's 250 |
+| East Meets West (19) | `avoid_continent`; a side's size; the minimum distance |
+| Sea Power (20) | `avoid_continent`; the island |
+| Nile Delta (21) | a continent's size; `avoid_continent`; the passes' 4 |
+
+New World's margins (§31.1 step 1) were read and never ported, being the
+identity inside the allowance. A margin scaled to 0 takes no edge draw, so
+the stream shows it: two New World takes parted on draws 146 and 208
+(ours `Map::point`'s 0x69ca04, theirs the edge draw 0x69d2b0) until the
+port scaled them.
+
+**British Isles and Warring States** read `get_player_overage` directly
+as well (the island sizes, §37). ~~Neither is built past the allowance;
+both still refuse by name (`Unported::Overage`), British Isles now by its
+own gate, since the function no longer refuses for it.~~ Both are built
+past it since item 5388: §37.1 step 5 and §37.2 steps 3 and 5.
+
+**What a diff backs.** `crates/rondata/examples/mask_draws.rs` composes a
+recording's map from its header and walks the chain's draw log, site and
+word, against the draw-site trace of the original playing that recording
+(`rondata::mapgen::setup_draws`). On the survey's 42 taken games that
+drafted the phrase: 29 reach the map on the trace's word, and **all 29
+are the trace's stream for the map's whole chain**, 3,335 to 31,279
+draws each (African Watering Hole 6, Mediterranean 5, Great Lakes 2, New
+World 2, Colonial Powers 3, East Indies 3, Sea Power 5, Nile Delta 3);
+the other 13 reach 716 on another word, their lobby's resources row
+having a spread whose draws the start walk does not take
+(`docs/START.md` §2 step 2), and say nothing either way. Of the 28 whose
+only complaint was the phrase, state 0 agrees on the twelve checksums on
+15, and 7 are whole games; the 13 left part past the map, and item
+5387's journal names each.
+
+This is an instrument's reading, on takes that live outside both
+archives (`~/ron-survey/1223`), and no test of the suite reads them. What
+the suite holds: the function's values against the emulator's
+(`a_lobby_past_its_allowance_divides_twice_in_singles`), New World's
+margins (`a_lobby_past_its_allowance_scales_its_margins`), and one scaled
+number on each of four more styles. Three mutants turned them red: the
+old refusal (six tests), the integer formula (the value test, on
+99,999,999 at three nations of two: 66,666,666 for 66,666,668), and New
+World's margins left unscaled (7,244 edge draws for 0).
+
+**What is not established.**
+- No take past the allowance is in the archive, so no gate test holds a
+  mask against the original there. Pinning one take a style would make
+  §39's diff a standing one; that is a battery's declaration, the
+  driver's to make.
+- East Meets West past the allowance: no survey take reaches it (a team
+  game still refuses there, §24).
+- The crowded arms a mask enters more often past the allowance (the
+  restarts, the 1,000-miss shrink, a short island) are held only as far
+  as the 29 streams happen to enter them; which arms each entered was not
+  counted.
+- ~~British Isles and Warring States past the allowance, as above.~~
+  Built, item 5388 (§37.3 says what the takes back).
+- The 13 takes whose stream reaches the map on another word.

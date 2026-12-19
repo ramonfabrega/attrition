@@ -134,8 +134,8 @@ fn walk_in(grid: &MapGrid, sea: (i32, i32), angle: &mut i32, reach: i32) -> (i32
 /// ends short starts a fresh generation from the sea's wipe; one that grows
 /// ends with `eliminate_pools` over the map's outer ring.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn mediterranean_make_continents(
     grid: &mut MapGrid,
     players: i32,

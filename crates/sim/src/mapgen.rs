@@ -1018,5 +1018,6 @@ pub mod map_troughs;
 pub mod map_values;
 pub mod map_warring_states;
 pub mod map_watering_hole;
+pub mod set_map;
 pub mod terrain_groups;
 pub mod terrain_init;
