@@ -8304,7 +8304,7 @@ panned under the menu (F10)`, `loc_x` 3168 to 3684; (1) 2 of 32 states parted, t
 whenever `render_phase` is over 0, outside its `modal_idle` branch; a reading. Which window shows over a game
 is a reading of each opener's name and caller, traced only for the four in the table. **Not established**:
 whether `render_phase` stays over 0 while the menu pauses a game. The end window's hold on the keys is F38's:
-ours paints a banner with no window and none of its four buttons (`EndGameWin::on_button_clicked@0083ac70`:
+ours paints a banner with no window and none of its four buttons (its `on_button_clicked`:
 achievements, close, the report, quit), and only its close releases the count.
 
 ## 78. A drive: the window's events read off a file (item 5389)
