@@ -23,7 +23,7 @@ Late ages: every word whole · 82
 Battery word: every word whole · 28
 Melee: every word whole · 6, 0 off
 Mapgen: checksum 496 of 496 · GreatSahara 8 of 8 phases · GreatLakes 8 of 8 phases · EastIndies 8 of 8 phases · SouthwestMesa 8 of 8 phases · OldWorld 8 of 8 phases · EastMeetsWest 8 of 8 phases · AmazonBasin 8 of 8 phases · Himalayas 8 of 8 phases · AfricanWateringHole 8 of 8 phases · AustralianOutback 8 of 8 phases · Mediterranean 8 of 8 phases · NewWorld 8 of 8 phases · SeaPower 8 of 8 phases · NileDelta 8 of 8 phases · ColonialPowers 8 of 8 phases
-Census: simulation backed 1457 of 3611 · port 751 · layout 706
+Census: simulation backed 1458 of 3611 · port 752 · layout 706
 Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
@@ -61,15 +61,6 @@ row's first parting 14,241 → 14,276 (groups) and parts goods on 14,563, whole 
 slot's bit in the original (parked 5390a). First act: the grid's insert and remove guards (`collide.rs` 1563 to 1697)
 first, each read at its original, red first on the row, goods held whole. Its count is row 29's first parting.
 
-5378. **East Meets West under teams: the harness refuses the lobby** (a start item, scoped; unseated; RECGAME,
-its section at its seating; parked from 5362's sweep). Row 22 (map 19 with eight seats) parts on state 0 in nine
-lines, and ours holds no object (run2543 the whole take, run2581 its ranges). **Read off its draft's log, 2026-12-18**
-(`docs/audit/2026-12-19-fable-night.md`, row 22): `rondata::mapgen::lakes` returns `Unported("East Meets West's sides
-in a team game")` for any seat on a team, and every lobby of the sweep carries teams; the Huge size is not the
-cause. The side count under teams is the one `Sim::get_armageddon` already computes. First act: lift the refusal,
-pass that count, and score run2543; the style's team arm has never run (DECISIONS 199 §3). Its count is the start
-sweep's line, 40 of 41 lobbies whole to state 254.
-
 5383. **Parity held out, thirty-fourth: a sweep of the setting values no game holds, then the lister's eight** (a
 rules item, whole; the free parity seat's, its shape the pass's, Ramon's until its declaration; RECGAME, its section at
 its seating; DECISIONS 198 §4). As found the lister's eight parted 3 of 8, residue 9 parted 2 of 8 and the lobby
@@ -78,13 +69,12 @@ taken to state 254, its line the lobbies whole there and each parting an item. T
 declared with their mint in one landing; a pass that finds them owed takes them (198 §3). Its count is its line as
 found.
 
-5379. **The original's keys, P21 from 269 of 403: the count's two exclusions, then the default arm's six** (an input
-item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §76; `docs/PLAY.md` P21; DECISIONS 198 §5; parked
-5376a). The lister reads 134 unanswered: option −1 51; 126 4, 24 2, 34 2, 36 2. Ruled: the script editor's 40
-(bound in a mode no call sets) and the three that open a screen v1 cuts (the `CUT` table) leave M, 403 → 360, once a
-test seen red holds each exclusion; the default arm's six are acts, the feedback sound and the armed option cleared;
-the console's two stay unanswered, Ramon's. First act: the two exclusions, the pin, the cell and the unanswered
-count moved together. Then the six, red first on ours, then the four groups with an option. Its count is P21's K of M.
+5397. **The original's keys, P21 from 269 of 360: the default arm's six, then the four groups with an option** (an input
+item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §76; `docs/PLAY.md` P21; parked 5379d). Item 5379
+took the script editor's 40 and the three cut screens' keys out of M, each held by a test seen red, and the lister
+reads 91 unanswered. The default arm's six (31, 51, 53, 80, 459, 460) are acts, the feedback sound and the armed
+option cleared; the console's two stay unanswered, Ramon's. First act: the six, red first on ours. Then the four
+groups with an option. Its count is P21's K of M.
 
 5384. **Scrolling's modifier and modal gates, F15** (an input item, scoped; the client's second seat; CLIENT_INPUT
 §77; `docs/CLIENT_FIDELITY.md` F15; parked 5369b, 5373a). Item 5369 built the scroll's ctrl and alt gate from a

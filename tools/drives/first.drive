@@ -42,16 +42,18 @@ still 07-sent
 tick 2000
 still 08-moving
 
-# A Citizen; a hover on the Build cell; the cell pressed; the Farm
-# picked; the placement under the pointer; the press that places it.
+# A Citizen; a hover on the Build cell; the cell pressed, and its page's
+# cells; the Farm's cell, which stands where the Build cell stood; the
+# placement under the pointer; the press that places it.
 click left 681 507
 still 09-citizen
 move 33 976
 tick 400
 still 10-hover-build
 click left 33 976
+move 600 700
 still 11-build-page
-click left 128 1054
+click left 33 976
 move 1100 620
 tick 100
 still 12-ghost

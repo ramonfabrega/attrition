@@ -17,7 +17,9 @@
 //! entries, and the client answers `K` of those with the original's key:
 //! [`ORIGINAL_KEYS`]. Thirteen dependents of unbound entries resolve to a
 //! bare modifier bit and answer no key and no button (`docs/CLIENT_INPUT.md`
-//! §47.5), so they are not in `M`. A `dependent` entry (the fourth
+//! §47.5), so they are not in `M`; nor are the script editor's 40, bound in
+//! a mode no call sets, and the three that open a screen v1 cuts
+//! ([`left_out`], item 5379, §76). A `dependent` entry (the fourth
 //! table, `default_dependent`, a byte flag) takes the key of the last entry
 //! before it that is not one or'd into its own: `KeyMap::close` sets its
 //! `dependent` to that entry, and `KeyMap::lookup@007d4780` matches the two
@@ -43,8 +45,45 @@ pub const SHIFT: i32 = 0x1_0000;
 
 /// **`(answered, bound)`**: the bound entries of the original's default key
 /// map whose key the client answers as the original does, of every bound
-/// entry. The row's cell in `docs/PLAY.md` is this, K of M.
-pub const ORIGINAL_KEYS: (usize, usize) = (269, 403);
+/// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
+/// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
+pub const ORIGINAL_KEYS: (usize, usize) = (269, 360);
+
+/// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
+/// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
+/// [`script_ide`]'s that hold a key, and [`crate::wholekey::CUT`]. A key no
+/// press of a game reaches is not a key (the rule of §47.5), and a screen
+/// v1 cuts is not a key the client owes.
+pub const LEFT_OUT: (usize, usize) = (40, 3);
+
+/// **The sites of the executable that reach `Options::set_mode@0072bca0`**
+/// ([`rondata::pe::Pe::references`]): the 29 calls the export shows, in
+/// `Options::exec`, `Options::exec_editor`, `IFaceDiplo::on_button_clicked`
+/// and `IFaceDiploBase::on_key_click`, each naming its mode, none of them
+/// `SCRIPT_IDE_OPTIONS`. A site the reading did not see moves the count.
+pub const SET_MODE_SITES: usize = 29;
+
+/// The entries of [`SCRIPT_IDE_OPTIONS`]' mode, bound or not:
+/// `KeyMap::lookup@007d4780` walks the panel's mode and then mode 0, and
+/// no call sets the panel to this one ([`SET_MODE_SITES`]).
+pub fn script_ide(modes: &[i32]) -> Vec<usize> {
+    (0..modes.len())
+        .filter(|&e| modes[e] == SCRIPT_IDE_OPTIONS)
+        .collect()
+}
+
+/// The entries of [`crate::wholekey::CUT`].
+pub fn cut_screens() -> Vec<usize> {
+    crate::wholekey::CUT.iter().map(|c| c.0).collect()
+}
+
+/// **The entries that are in neither K nor M** ([`LEFT_OUT`]):
+/// [`script_ide`]'s and [`cut_screens`]'. `modes` is [`default_modes`].
+pub fn left_out(modes: &[i32]) -> Vec<usize> {
+    let mut out = script_ide(modes);
+    out.extend(cut_screens());
+    out
+}
 
 /// The entries [`KEYMAP_DEFAULTS`] answers, in its order:
 /// `KEYMAP_OPTION_DISBAND`, `_STANCE`, `_INFINITE` and
@@ -139,8 +178,11 @@ pub const CTRL: i32 = 0x2_0000;
 /// (option 4): 145. Since item 5376 (§75) three of the six windows: 51;
 /// the other three ([`crate::wholekey::CUT`]) open screens v1 cuts and
 /// stay unanswered, 142; then the Market's eight (options 57 and 60): 134.
+/// Since item 5379 (§76) the script editor's 40 and the three cut are in
+/// neither count ([`LEFT_OUT`]): option −1 holds 8, the default arm's six
+/// and the console's two, and 91 in all.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 51), (126, 4), (24, 2), (34, 2), (36, 2)], 134);
+    ([(-1, 8), (126, 4), (24, 2), (34, 2), (36, 2)], 91);
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -288,17 +330,19 @@ pub fn default_modes(install: &std::path::Path) -> Result<Vec<i32>, String> {
 }
 
 /// **The unanswered bound entries, grouped by option**: each bound entry
-/// (`pressable`) that `answered` does not name with the map's key, under
-/// its `keymap_options` option; the groups largest first, a tie by the
-/// lower option, each group's entries in enum order.
+/// (`pressable`, and not of `out`, [`left_out`]) that `answered` does not
+/// name with the map's key, under its `keymap_options` option; the groups
+/// largest first, a tie by the lower option, each group's entries in enum
+/// order.
 pub fn unanswered_by_option(
     map: &[(i32, i32)],
     options: &[(i16, i16)],
     answered: &[(usize, i32)],
+    out: &[usize],
 ) -> Vec<(i16, Vec<usize>)> {
     let mut groups: std::collections::BTreeMap<i16, Vec<usize>> = Default::default();
     for (e, &(k, _)) in map.iter().enumerate() {
-        if pressable(k) && !answered.contains(&(e, k)) {
+        if pressable(k) && !out.contains(&e) && !answered.contains(&(e, k)) {
             groups.entry(options[e].0).or_default().push(e);
         }
     }
@@ -503,13 +547,15 @@ pub fn pressable(key: i32) -> bool {
     key > 0 && key & 0xffff != 0
 }
 
-/// `(answered, bound)` of a default map: the bound entries, and those of
-/// them `answered` names with the map's own key.
-pub fn count(map: &[(i32, i32)], answered: &[(usize, i32)]) -> (usize, usize) {
-    let bound = map.iter().filter(|(k, _)| pressable(*k)).count();
+/// `(answered, bound)` of a default map: the bound entries that are not
+/// of `out` ([`left_out`]), and those of them `answered` names with the
+/// map's own key.
+pub fn count(map: &[(i32, i32)], answered: &[(usize, i32)], out: &[usize]) -> (usize, usize) {
+    let counted = |e: usize, k: i32| pressable(k) && !out.contains(&e);
+    let bound = (0..map.len()).filter(|&e| counted(e, map[e].0)).count();
     let held = answered
         .iter()
-        .filter(|&&(e, vk)| map.get(e).is_some_and(|&(k, _)| pressable(k) && k == vk))
+        .filter(|&&(e, vk)| map.get(e).is_some_and(|&(k, _)| counted(e, k) && k == vk))
         .count();
     (held, bound)
 }
@@ -896,13 +942,41 @@ mod tests {
             .iter()
             .map(|&vk| map.iter().filter(|(k, _)| *k == vk).count())
             .sum::<usize>();
+        // The two exclusions (item 5379, §76; DECISIONS 198 §5): the
+        // script editor's mode holds 40 bound entries and the cut screens
+        // are three, none of either answered; each alone takes its own
+        // number out of the 403 the map binds, and both leave the pin.
+        let (ide, cut, out) = (script_ide(&modes), cut_screens(), left_out(&modes));
+        let bound = |es: &[usize]| es.iter().filter(|&&e| pressable(map[e].0)).count();
+        assert_eq!(
+            (bound(&ide), bound(&cut)),
+            LEFT_OUT,
+            "the entries that leave M"
+        );
+        for e in &out {
+            assert!(
+                answered().iter().all(|a| a.0 != *e),
+                "entry {e} leaves M and the client claims it"
+            );
+        }
+        assert!(
+            cut.iter().all(|e| !ide.contains(e)),
+            "a cut entry of the editor's mode"
+        );
+        let (k, m) = ORIGINAL_KEYS;
+        assert_eq!(
+            count(&map, &answered(), &[]),
+            (k, m + LEFT_OUT.0 + LEFT_OUT.1)
+        );
+        assert_eq!(count(&map, &answered(), &ide), (k, m + LEFT_OUT.1));
+        assert_eq!(count(&map, &answered(), &cut), (k, m + LEFT_OUT.0));
         println!(
             "keys: {} of {} bound entries answered; the {} keys that are ours carry {ours_bound} of the original's bindings",
-            count(&map, &answered()).0,
-            count(&map, &answered()).1,
+            count(&map, &answered(), &out).0,
+            count(&map, &answered(), &out).1,
             OURS.len()
         );
-        assert_eq!(count(&map, &answered()), ORIGINAL_KEYS);
+        assert_eq!(count(&map, &answered(), &out), ORIGINAL_KEYS);
     }
 
     /// **The unanswered entries, by the option each reaches** (item 5341,
@@ -932,11 +1006,12 @@ mod tests {
         // by name in its own tables.
         assert_eq!(names[252].as_deref(), Some("OPTION_CYCLE_MILITARY"));
         assert_eq!(names[273].as_deref(), Some("OPTION_VILLAGE_PEASANT"));
-        let groups = unanswered_by_option(&map, &options, &answered());
+        let out = left_out(&default_modes(&install()).expect("default_modes reads"));
+        let groups = unanswered_by_option(&map, &options, &answered(), &out);
         let total: usize = groups.iter().map(|g| g.1.len()).sum();
         println!(
             "unanswered: {total} of {} bound entries",
-            count(&map, &answered()).1
+            count(&map, &answered(), &out).1
         );
         for (option, entries) in &groups {
             let named = option_names
@@ -956,8 +1031,8 @@ mod tests {
             );
         }
         assert_eq!(
-            total + count(&map, &answered()).0,
-            count(&map, &answered()).1
+            total + count(&map, &answered(), &out).0,
+            count(&map, &answered(), &out).1
         );
         assert!(
             groups
@@ -1009,18 +1084,31 @@ mod tests {
             .enumerators("OptionMode")
             .and_then(|e| e.into_iter().find(|(n, _)| n == "SCRIPT_IDE_OPTIONS"));
         assert_eq!(ide.map(|i| i.1), Some(SCRIPT_IDE_OPTIONS as i64));
-        let left: Vec<usize> = unanswered_by_option(&map, &options, &answered())
+        let out = left_out(&modes);
+        let left: Vec<usize> = unanswered_by_option(&map, &options, &answered(), &out)
             .into_iter()
             .find(|g| g.0 == -1)
             .map(|g| g.1)
             .unwrap_or_default();
         assert_eq!(left.len(), UNANSWERED.0[0].1);
+        // The entries out of M that hold a key (item 5379, §76): each a
+        // no-option entry, so the 114 item 5358 found are these, the
+        // answered and what is left.
+        let gone: Vec<usize> = out
+            .iter()
+            .copied()
+            .filter(|&e| pressable(map[e].0))
+            .collect();
+        for &e in &gone {
+            assert_eq!(options[e].0, -1, "entry {e} leaves M with an option");
+        }
         let whole: Vec<(usize, i32)> = crate::wholekey::DOES_NOTHING
             .iter()
             .chain(&crate::wholekey::CHEAT_OFF)
             .copied()
             .collect();
-        let mut none = left;
+        let mut none = left.clone();
+        none.extend(&gone);
         none.extend(whole.iter().map(|w| w.0));
         none.extend(crate::wholekey::ACTS.iter().map(|a| a.0));
         none.sort_unstable();
@@ -1070,6 +1158,33 @@ mod tests {
         let counts: Vec<(Arm, usize)> = by.iter().map(|(a, es)| (*a, es.len())).collect();
         assert_eq!(counts, NO_OPTION_ARMS.to_vec());
         assert_eq!(none.len(), NO_OPTION_ENTRIES);
+        // Item 5379 (§76): the exclusion by mode is the script editor's arm,
+        // entry for entry; what stays unanswered with no option is the
+        // default arm's six and the two on ours' console key; and the
+        // executable reaches `Options::set_mode` from the sites the reading
+        // of the mode's callers covered, no more.
+        let ide_gone: Vec<usize> = script_ide(&modes)
+            .into_iter()
+            .filter(|&e| pressable(map[e].0))
+            .collect();
+        assert_eq!(by[&Arm::ScriptIde], ide_gone, "the script editor's entries");
+        let mut stay = by[&Arm::Default].clone();
+        stay.extend([2, 3]);
+        stay.sort_unstable();
+        assert_eq!(left, stay, "the default arm's six and the console's two");
+        let pe = rondata::pe::Pe::open(&install().join("riseofnations.exe").to_string_lossy())
+            .expect("riseofnations.exe");
+        let map_text = std::fs::read(install().join("sbl/rise_z.map")).expect("rise_z.map");
+        let set_mode = map_address(
+            &String::from_utf8_lossy(&map_text),
+            "?set_mode@Options@@QAEXW4OptionMode@@HH@Z",
+        )
+        .expect("Options::set_mode in the map");
+        assert_eq!(
+            pe.references(set_mode).len(),
+            SET_MODE_SITES,
+            "the sites that reach Options::set_mode"
+        );
         // Item 5366 (§70): the window's whole key answers the Nothing arm's
         // entries and the Cheat arm's but the two on ours' console key,
         // each on the install's key; and each key's first entry in
@@ -1165,14 +1280,23 @@ mod tests {
         resolve_dependents(&mut twins, &[0, 1, 1, 0]);
         assert_eq!(twins.map(|t| t.0), [0x43, 0x2_0043, 0x1_0043, 0xdb]);
         let table = [(0x51, -4), (0, -1), (0x10054, -3)];
-        assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)]), (2, 2));
-        assert_eq!(count(&table, &[(0, 0x45), (1, 0)]), (0, 2));
+        assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)], &[]), (2, 2));
+        assert_eq!(count(&table, &[(0, 0x45), (1, 0)], &[]), (0, 2));
+        // An entry left out is neither bound nor answerable, and one left
+        // out that binds nothing moves no count.
+        assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)], &[2]), (1, 1));
+        assert_eq!(count(&table, &[(0, 0x51), (2, 0x10054)], &[1]), (2, 2));
+        assert_eq!(
+            script_ide(&[0, SCRIPT_IDE_OPTIONS, 1, SCRIPT_IDE_OPTIONS]),
+            [1, 3]
+        );
+        assert_eq!(left_out(&[SCRIPT_IDE_OPTIONS, 0]), [0, 5, 74, 75]);
         // The twins of an unbound entry are a bare modifier each: no key
         // reaches them, so they are neither bound nor answerable.
         let mut bare = [(0, -1), (CTRL, -1), (SHIFT, -1), (0x51, -1)];
         resolve_dependents(&mut bare, &[0, 1, 1, 0]);
         assert_eq!(bare.map(|t| t.0), [0, CTRL, SHIFT, 0x51]);
-        assert_eq!(count(&bare, &[(1, CTRL), (3, 0x51)]), (1, 1));
+        assert_eq!(count(&bare, &[(1, CTRL), (3, 0x51)], &[]), (1, 1));
         // The unanswered, by option: an answered entry and an unbound one
         // are in no group; a wrong key answers nothing; the larger group
         // first, a tie by the lower option.
@@ -1186,8 +1310,12 @@ mod tests {
         ];
         let options = [(47, 50), (48, 1), (47, 2), (-1, -1), (47, 3), (-1, -1)];
         assert_eq!(
-            unanswered_by_option(&table, &options, &[(0, 0x41), (1, 0x99)]),
+            unanswered_by_option(&table, &options, &[(0, 0x41), (1, 0x99)], &[]),
             vec![(-1, vec![3, 5]), (47, vec![4]), (48, vec![1])]
+        );
+        assert_eq!(
+            unanswered_by_option(&table, &options, &[(0, 0x41), (1, 0x99)], &[3, 4]),
+            vec![(-1, vec![5]), (48, vec![1])]
         );
     }
 

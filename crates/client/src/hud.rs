@@ -284,6 +284,18 @@ impl Cell {
         {
             return Some(ev);
         }
+        // Item 5392: a build page's cells. A building's is the press of
+        // its roster button, the arm its key makes ([`Event::Place`]); a
+        // turn's is the page's ([`Event::Page`]).
+        use crate::input::{
+            OPTION_BACK, OPTION_BUILD, OPTION_BUILD_WONDER, OPTION_CANCEL, OPTION_NEXT,
+        };
+        if (OPTION_BUILD..=OPTION_BUILD_WONDER).contains(&s.option) && s.ty >= 0 {
+            return Some(Event::Place(s.ty));
+        }
+        if s.ty < 0 && [OPTION_BACK, OPTION_NEXT, OPTION_CANCEL].contains(&s.option) {
+            return Some(Event::Page(s.option));
+        }
         Some(match s.option {
             OPTION_RENAME_CITY => Event::Rename,
             OPTION_ALARM_PEASANT | OPTION_ALARM | OPTION_ALL_CLEAR => Event::Alarm,
@@ -464,11 +476,21 @@ pub fn roster_beside(
 /// at (0, 1) comes before the Citizens' `OPTION_BUILD` there (run1579's
 /// group `0,1` on frame 1, entries 0 and 6), so the original draws no
 /// `BUILD` button, and the roster's row has no box.
+///
+/// Item 5392: **a citizen's build page is its cells.** The page's adds the
+/// grid did not place have no button either, and the standard panel's
+/// adds are not on the page at all.
 fn page_laid(input: &Input, sim: Option<&sim::Sim>, cells: &[Cell]) -> bool {
     let laid = sim.is_some() && !cells.is_empty();
     let page = input.building && !input.roster.trains.is_empty();
     let group = !input.building && input.selection.len() > 1;
-    laid && (page || group)
+    laid && (page || group || build_page_laid(cells))
+}
+
+/// Whether `cells` are a citizen's build page (item 5392): the page's
+/// `CANCEL` among them, which no other panel lays.
+fn build_page_laid(cells: &[Cell]) -> bool {
+    cell_lays(cells, crate::input::OPTION_CANCEL)
 }
 
 /// **The rename box beside the bar's cells** (item 4845): [`rename_button`]
@@ -1093,7 +1115,11 @@ pub fn event(
             })
             .or_else(|| {
                 garrison_button(input, view.scene, size)
-                    .filter(|r| !cell_lays(cells, OPTION_GARRISON) && r.contains(x, y))
+                    .filter(|r| {
+                        !cell_lays(cells, OPTION_GARRISON)
+                            && !build_page_laid(cells)
+                            && r.contains(x, y)
+                    })
                     .map(|_| Event::Garrison)
             })
             .or_else(|| {
@@ -1113,7 +1139,11 @@ pub fn event(
             })
             .or_else(|| {
                 auto_explore_button(input, view.scene, size)
-                    .filter(|r| !cell_lays(cells, OPTION_AUTO_EXPLORE) && r.contains(x, y))
+                    .filter(|r| {
+                        !cell_lays(cells, OPTION_AUTO_EXPLORE)
+                            && !build_page_laid(cells)
+                            && r.contains(x, y)
+                    })
                     .map(|_| Event::AutoExplore)
             })
             .or_else(|| {
@@ -1700,8 +1730,8 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "RENAME", SCALE, overlay::INK);
     }
-    if let Some(r) =
-        garrison_button(input, scene, size).filter(|_| !cell_lays(cells, OPTION_GARRISON))
+    if let Some(r) = garrison_button(input, scene, size)
+        .filter(|_| !cell_lays(cells, OPTION_GARRISON) && !build_page_laid(cells))
     {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);
@@ -1726,8 +1756,8 @@ pub fn paint(
         let ty = r.y + (r.h - 7 * SCALE) / 2;
         p.text(r.x + 3 * SCALE, ty, "DISBAND", SCALE, overlay::INK);
     }
-    if let Some(r) =
-        auto_explore_button(input, scene, size).filter(|_| !cell_lays(cells, OPTION_AUTO_EXPLORE))
+    if let Some(r) = auto_explore_button(input, scene, size)
+        .filter(|_| !cell_lays(cells, OPTION_AUTO_EXPLORE) && !build_page_laid(cells))
     {
         p.rect(r.x, r.y, r.w, r.h, [0.12, 0.14, 0.18]);
         p.rect(r.x, r.y, r.w, SCALE, overlay::INK);

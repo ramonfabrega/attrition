@@ -72,8 +72,8 @@ pub struct NewWorld {
 /// within the radius, [`check_player_land`] at ring 5 guarded by
 /// `avoid_continent`, and `eliminate_pools` over the world.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn new_world_make_continents(
     grid: &mut MapGrid,
     players: i32,
@@ -82,6 +82,13 @@ pub fn new_world_make_continents(
 ) -> Option<NewWorld> {
     let allow = style.overage_allowance;
     let avoid_continent = scale_land_area(style.avoid_continent, players, allow)?.max(4);
+    // The four `avoid_edge` margins (+0x34 to +0x40) are scaled too, once
+    // and with no floor: as given inside the allowance, smaller past it
+    // (item 5387; `docs/MAPGEN.md` §39).
+    let mut style = style;
+    for edge in &mut style.avoid_edge {
+        *edge = scale_land_area(*edge, players, allow)?;
+    }
     let step = (u32::MAX / players.max(1) as u32) as i32;
     let mut g = Grower {
         grid,

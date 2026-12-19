@@ -8,6 +8,8 @@
     python3 tools/survey.py scorer           # score each finished take, append to survey.tsv
     python3 tools/survey.py window <id>      # a ranges window at a parted game's first parting
     python3 tools/survey.py report           # the tables, from survey.tsv
+    python3 tools/survey.py rescore --out <dir> [--jobs 6] [--audit-n 292] [--report]
+                                             # every scored game again, with this tree's build
 
 The night survey of 2026-12-18 (`docs/audit/2026-12-19-survey.md`). **An
 instrument, never a battery**: nothing here is declared, pinned or read by a
@@ -452,6 +454,11 @@ def take_order(ids, starts=None, cap=CONFIRM, wide=None):
 
 def probe(example, *args):
     env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL))
+    # `RON_SURVEY_BIN=<dir>`: a copy of the examples built from one commit,
+    # run as they are, so a tree whose sources move keeps one sim's scores.
+    pinned = os.environ.get('RON_SURVEY_BIN')
+    if pinned:
+        return subprocess.run([str(Path(pinned) / example), *map(str, args)], env=env, capture_output=True, text=True)
     return subprocess.run(['zsh', 'tools/check.sh', 'probe', example, *map(str, args)], cwd=INTEGRATION,
                           env=env, capture_output=True, text=True)
 
@@ -580,6 +587,189 @@ def window(gid, name='window'):
     if mp is not None and shutil.which('afsctool', path=PATH):
         subprocess.run(['afsctool', '-c', '-T', 'LZFSE', str(rd / gid)], capture_output=True)
     return 0
+
+
+# ---- the rescore -----------------------------------------------------------------
+#
+# Every game the survey scored, scored again with the build of the tree the
+# verb runs in (`RON_SURVEY_BUILD`), from the same minted recording the
+# original played: a re-drafted lobby is another lobby, one no take played
+# (night-small, 2026-12-19 01:48). The lobby is drafted again only to a
+# scratch file, for the client's words: a refusal at the page, and the
+# `the start:` lines. **Nothing is written under the survey's directory**
+# and no trace is deleted: the survey row may still be taking games there.
+
+RESCORE_COLS = ROW_COLS + ('old_verdict', 'old_first_state', 'old_first_lines', 'draft_exit', 'draft_words',
+                           'start', 'build')
+WHOLE_DELETED = 'whole (as found, trace deleted)'
+REFUSED = 'refused at the page'
+
+
+def budgeted(args, mib=4096):
+    """`args` under the host budget, as `check.sh probe` runs an example."""
+    return ['python3', str(ROOT / 'tools/resource_budget.py'), '--cpu', '1', '--memory-mib', str(mib), '--', *args]
+
+
+def run_draft(g, scratch, build):
+    """The lobby drafted again with `build`'s client to a scratch file: its exit,
+    the client's own `client:` words and its `the start:` lines."""
+    out = Path(scratch) / f"{g['id']}.rcx"
+    args = draft_args(g, out)
+    args[0] = str(Path(build) / 'target/release/client')
+    env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL))
+    r = subprocess.run(budgeted(args), cwd=ROOT, env=env, capture_output=True, text=True)
+    text = r.stdout + r.stderr
+    said = [l for l in text.splitlines() if l.startswith('client:')]
+    if r.returncode == 101:
+        said += [l for l in text.splitlines() if 'panicked at' in l][:1]
+    start = [l[len('the start: '):] for l in text.splitlines()
+             if l.startswith('the start: ') and not l.startswith(('the start: anim:', 'the start: crafts:'))]
+    out.unlink(missing_ok=True)
+    return r.returncode, ' '.join(said)[:300], ' | '.join(start)
+
+
+def run_score(rcx, mp, build):
+    """`score_recording` from `build`'s examples, through `check.sh probe`; never a pinned bin."""
+    env = dict(os.environ, PATH=PATH, RON_INSTALL=str(INSTALL))
+    env.pop('RON_SURVEY_BIN', None)
+    r = subprocess.run(['zsh', 'tools/check.sh', 'probe', 'score_recording', str(INSTALL), str(rcx), str(mp)],
+                       cwd=build, env=env, capture_output=True, text=True)
+    return r.returncode, r.stdout, r.stderr
+
+
+def rescore_one(old, g, out, build, survey=None, draft=run_draft, score=run_score, rev=''):
+    """One game's row: the survey's columns scored again, the old verdict beside."""
+    survey = Path(survey or SURVEY)
+    gid = old['id']
+    row = {c: old.get(c, '') for c in ROW_COLS}
+    row.update(old_verdict=old.get('verdict', ''), old_first_state=old.get('first_state', ''),
+               old_first_lines=old.get('first_lines', ''), build=rev)
+    if g is not None:
+        scratch = Path(tempfile.mkdtemp(prefix=f'rescore-{gid}-', dir=out))
+        try:
+            dx, words, start = draft(g, scratch, build)
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+        row.update(draft_exit=dx, draft_words=words, start=start)
+    mp, _ = receipt_of(survey / f'takes/{gid}')
+    if old.get('verdict') == 'whole' and (mp is None or not any(mp.iterdir())):
+        row.update(verdict=WHOLE_DELETED)
+        return row
+    if mp is None:
+        row.update(verdict='unscored: no trace on disk', first_state='', first_lines='', parted='')
+        return row
+    rc, stdout, stderr = score(survey / f'recordings/{gid}-{END}.rcx', mp, build)
+    (Path(out) / 'logs').mkdir(parents=True, exist_ok=True)
+    (Path(out) / f'logs/score-{gid}.txt').write_text(stdout + stderr)
+    s = parse_score(stdout)
+    verdict = 'whole' if rc == 0 else 'parted' if rc == 1 else 'unscored: ' + stderr.strip()[-150:]
+    if str(row.get('draft_exit', '0')) not in ('0', ''):
+        verdict = f'{REFUSED} ({verdict.split(":")[0]})'
+    row.update(verdict=verdict, last=s['last'] if s['last'] is not None else '',
+               early=int(bool(s['early'])) if s['early'] is not None else '',
+               first_state='' if s['first_state'] is None else s['first_state'],
+               first_lines='+'.join(s['first_lines']),
+               parted=' '.join(f'{k}@{v[0]}' for k, v in sorted(s['parted'].items(), key=lambda kv: kv[1][0])))
+    return row
+
+
+def rescore(out, build, jobs=6, survey=None, draft=run_draft, score=run_score, rev=''):
+    """Every row of the survey's table not yet in `<out>/rescore.tsv`, `jobs` at once."""
+    from concurrent.futures import ThreadPoolExecutor
+    survey = Path(survey or SURVEY)
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    games = {g['id']: g for g in read_tsv(survey / 'plan.tsv')}
+    done = {r['id'] for r in read_tsv(out / 'rescore.tsv')}
+    todo = [r for r in read_tsv(survey / 'survey.tsv') if r['id'] not in done]
+
+    def one(old):
+        row = rescore_one(old, games.get(old['id']), out, build, survey, draft, score, rev)
+        append_tsv(out / 'rescore.tsv', RESCORE_COLS, row)
+        print(f"{row['id']} {row['old_verdict']} {row['old_first_state']} -> {row['verdict']} "
+              f"{row['first_state']} {row['first_lines']}", flush=True)
+        return row
+
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        return list(ex.map(one, todo))
+
+
+def band(verdict, state):
+    """The first parting's band: whole, 0-1, 2-300, 301-6,000, past 6,000."""
+    if verdict.startswith('whole'):
+        return 'whole'
+    if not str(state).isdigit():
+        return 'unscored'
+    f = int(state)
+    return '0 or 1' if f <= 1 else '2 to 300' if f <= 300 else '301 to 6,000' if f <= 6000 else 'past 6,000'
+
+
+BANDS = ('0 or 1', '2 to 300', '301 to 6,000', 'past 6,000', 'whole', 'unscored')
+
+
+def earlier(r):
+    """A regression: the game parts on an earlier state now than as found (a
+    game whole as found and parted now included), or no longer scores."""
+    old, new = r['old_first_state'], r['first_state']
+    if r['verdict'] == WHOLE_DELETED:
+        return False
+    if r['verdict'].startswith(('unscored', f'{REFUSED} (unscored')):
+        return r['old_verdict'] in ('whole', 'parted')
+    if r['old_verdict'] == 'whole':
+        return str(new).isdigit()
+    return str(old).isdigit() and str(new).isdigit() and int(new) < int(old)
+
+
+def rescore_report(rows, audit_n=292, order=None):
+    """The morning's numbers, from rescore.tsv. The audit's games are the first
+    `audit_n` of the survey's own table (`order`, its ids in turn): rescore.tsv
+    is in the order the games finished, `jobs` at once."""
+    lines = []
+    if order is not None:
+        at = {gid: i for i, gid in enumerate(order)}
+        rows = sorted(rows, key=lambda r: at.get(r['id'], len(at)))
+    audit = [r for r in rows if r['old_verdict'] in ('whole', 'parted')]
+    audit_ids = {r['id'] for r in audit[:audit_n]}
+
+    def counts(rs):
+        old = sum(r['old_verdict'] == 'whole' for r in rs)
+        now = sum(r['verdict'] in ('whole', WHOLE_DELETED) or r['verdict'] == f'{REFUSED} (whole)' for r in rs)
+        carried = sum(r['verdict'] == WHOLE_DELETED for r in rs)
+        refused = [r for r in rs if r['verdict'].startswith(REFUSED)]
+        return old, now, carried, refused
+
+    for label, rs in (('the audit\'s', [r for r in rows if r['id'] in audit_ids]),
+                      ('taken since', [r for r in rows if r['id'] not in audit_ids])):
+        old, now, carried, refused = counts(rs)
+        lines.append(f"- {label} {len(rs)}: **{now} whole now** against {old} as found "
+                     f"({carried} of them carried whole as found, trace deleted; "
+                     f"{now - carried} scored whole tonight); {len(refused)} refused at the page "
+                     f"({sum(r['verdict'] == REFUSED + ' (whole)' for r in refused)} of them whole by the score)")
+    lines.append('')
+    lines.append('| band | as found | now |')
+    lines.append('|---|---:|---:|')
+    for b in BANDS:
+        o = sum(band(r['old_verdict'], r['old_first_state']) == b for r in rows)
+        n = sum(band(r['verdict'].replace(REFUSED + ' (', '').rstrip(')'), r['first_state']) == b for r in rows)
+        if o or n:
+            lines.append(f'| {b} | {o} | {n} |')
+    lines.append('')
+    reg = [r for r in rows if earlier(r)]
+    lines.append(f'Earlier now than as found: {len(reg)}')
+    for r in reg:
+        lines.append(f"- {r['id']}: as found {r['old_verdict']} {r['old_first_state']} {r['old_first_lines']}; "
+                     f"now {r['verdict']} {r['first_state']} {r['first_lines']}")
+    lines.append('')
+    groups = {}
+    for r in rows:
+        if band(r['verdict'].replace(REFUSED + ' (', '').rstrip(')'), r['first_state']) != '0 or 1':
+            continue
+        key = ('the start: ' + r['start'][:120]) if r.get('start') else ('first lines: ' + r['first_lines'])
+        groups.setdefault(key, []).append(r['id'])
+    lines.append('What still parts on state 0 or 1, the ten largest groups:')
+    for k, ids in sorted(groups.items(), key=lambda kv: -len(kv[1]))[:10]:
+        lines.append(f"- {len(ids)}: {k} ({' '.join(ids[:12])}{' …' if len(ids) > 12 else ''})")
+    return '\n'.join(lines)
 
 
 # ---- the table ----------------------------------------------------------------
@@ -728,7 +918,19 @@ def main(argv=None):
     sub.add_parser('mint'); sub.add_parser('starts'); sub.add_parser('windows'); sub.add_parser('tables'); sub.add_parser('scorer'); sub.add_parser('report')
     p = sub.add_parser('worker'); p.add_argument('name')
     p = sub.add_parser('window'); p.add_argument('id')
+    p = sub.add_parser('rescore'); p.add_argument('--out', required=True); p.add_argument('--jobs', type=int, default=6)
+    p.add_argument('--audit-n', type=int, default=292); p.add_argument('--report', action='store_true')
     a = ap.parse_args(argv)
+    if a.cmd == 'rescore':
+        # Writes under `--out` alone: the survey's directory is read, never touched.
+        if a.report:
+            print(rescore_report(read_tsv(Path(a.out) / 'rescore.tsv'), a.audit_n,
+                                 [r['id'] for r in read_tsv(SURVEY / 'survey.tsv')]))
+            return 0
+        rev = subprocess.run(['git', 'rev-parse', '--short=9', 'HEAD'], cwd=INTEGRATION,
+                             capture_output=True, text=True).stdout.strip()
+        rescore(a.out, INTEGRATION, a.jobs, rev=rev)
+        return 0
     for d in ('drafts', 'recordings', 'takes', 'logs', 'ranges'):
         (SURVEY / d).mkdir(parents=True, exist_ok=True)
     if a.cmd == 'plan':

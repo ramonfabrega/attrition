@@ -131,6 +131,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the night survey's mint (tools/survey.py, 2026-12-18): drafts minted idle or with a fighting human for a sample taken outside the gate; it reads no dumped record's fields",
     ),
     (
+        "diff/start/random_style.rs",
+        "a random lobby style, built (item 5386): from_lobby on four hand-set pages, a random style's start against the same page's with the made style chosen; it reads no dumped record's fields",
+    ),
+    (
         "diff/start/by_size.rs",
         "the start by size (item 5095): a census of from_lobby's steps at the six sizes and state 0's twelve checksums of the Standard takes; it reads no dumped record's fields",
     ),

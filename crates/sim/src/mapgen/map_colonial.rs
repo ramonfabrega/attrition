@@ -62,8 +62,8 @@ pub struct Colonial {
 /// `avoid_center` restored, `check_player_land` at ring 5 with the guard
 /// on `avoid_continent`, and `eliminate_pools(EDGES_ONLY)`.
 ///
-/// `None` when the lobby's nations pass the map size's allowance, where
-/// `scale_land_area` takes its float path.
+/// Never `None` since item 5387: past the map size's allowance
+/// `scale_land_area` divides (`docs/MAPGEN.md` §39).
 pub fn colonial_powers_make_continents(
     grid: &mut MapGrid,
     players: i32,

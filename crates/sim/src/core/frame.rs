@@ -217,6 +217,7 @@ impl Sim {
                     // cap is 55 where the lobby's Military table gives 50, and
                     // the Mercenaries offer's `cap × 5 / 6 < effective_pop` read
                     // 41 < 44 here against 45 there (item 1147).
+                    self.roster.muster[who].cap_unset = false;
                     self.recompute_pop_caps();
                 }
                 // `Leader::process` also answers the wall-stats dirty flag here,

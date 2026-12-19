@@ -359,13 +359,7 @@ pub fn whereabouts(app: &App) -> Vec<String> {
         }
     }
     let who = app.input.player;
-    let mut cells = frame::bar_cells(&app.world, who, app.input.bar_selection(), size);
-    cells.extend(frame::disband_cell(
-        &app.world,
-        who,
-        &app.input.selection,
-        size,
-    ));
+    let cells = frame::laid_cells(&app.world, &app.input, size);
     for c in &cells {
         out.push(format!(
             "bar cell at ({}, {}): option {} type {} disable {} grid {:?}",
@@ -600,7 +594,11 @@ mod tests {
     /// frame. It moves when the page's text or font does: it was
     /// `0xc3d4d3646a8473f4` until the page's mend (§78.6) drew every row
     /// and reworded its last two lines.
-    const PAGE_ON_START: u64 = 0xeadd_1b2c_dcc8_b228;
+    // Re-pinned at the merge of 2026-12-19: item 5388 ties the page's two age
+    // rows as the original's does, and the same lobby's end age reads
+    // "Information Age" where it read "Early Info Age" (0xeadd_1b2c_dcc8_b228
+    // on the branch that first pinned it). The still was read before the pin.
+    const PAGE_ON_START: u64 = 0x89c4_e788_3b04_25c4;
 
     /// One run of [`THREE`]: each still's file bytes.
     fn three(tag: &str, text: &str) -> Option<Vec<Vec<u8>>> {
@@ -1056,6 +1054,160 @@ mod tests {
             ),
             "{:?}",
             d.app.minted[minted]
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// The harness game with the first Citizen on the screen selected,
+    /// seated, a second in.
+    fn citizen_selected(out: &Path) -> Option<Driver> {
+        let mut d = Driver::page()?;
+        seat(&mut d.app).expect("a device");
+        run(
+            &mut d.app,
+            "key Up\nkey Enter\nmove 960 700\ntick 1000\n",
+            out,
+        )
+        .expect("the start");
+        let (citizen, (x, y)) = on_screen(&d, "Citizen");
+        run(&mut d.app, &format!("click left {x} {y}\n"), out).expect("the press");
+        assert_eq!(
+            d.app.input.selection,
+            [citizen],
+            "the press selects the Citizen"
+        );
+        Some(d)
+    }
+
+    /// The middle of the bar's cell at grid `(col, row)`, as the art lays
+    /// the bar on the driver's window: the cell `option`'s own, read off
+    /// a Citizen's standard cells, moved by whole cells.
+    fn cell_at(d: &Driver, grid: (i32, i32)) -> (i32, i32) {
+        let size = d.app.size().unwrap();
+        let who = d.app.input.player;
+        let frame = frame::console_frame(&d.app.world, who).expect("the console's art");
+        let art = frame.slot_art.as_ref().expect("the slots' art");
+        let (bx, by) = frame.bar_origin(size);
+        let i = usize::try_from(grid.1 * art.cells.0 + grid.0).expect("a cell of the grid");
+        let (x0, y0, x1, y1) = frame.slot_spans[i];
+        (bx + (x0 + x1) / 2, by + (y0 + y1) / 2)
+    }
+
+    /// **A build page is the bar's cells, and a cell arms as its key does**
+    /// (item 5392, `docs/RENDERER.md` §6.28), by a drive. A Citizen
+    /// selected, the Build cell pressed: the page's cells are laid on the
+    /// bar's grid, the Farm's at its rules' cell (0, 1) and BACK, NEXT and
+    /// CANCEL at (2, 3), (3, 3) and (4, 3), as every page on disk has
+    /// them; no box of the text roster stands. A press on the Farm's cell
+    /// and a press on the ground mints what F and the same press mint: the
+    /// two recordings are one file, byte for byte.
+    #[test]
+    fn a_build_page_is_the_bar_s_cells_and_a_cell_arms_as_its_key_does() {
+        let out = scratch("cells");
+        let Some(mut by_key) = citizen_selected(&out) else {
+            return;
+        };
+        run(
+            &mut by_key.app,
+            "key f\nclick left 1100 620\ntick 500\n",
+            &out,
+        )
+        .expect("the key");
+        assert_eq!(by_key.app.minted.len(), 1, "F and a press place the Farm");
+
+        let mut by_cell = citizen_selected(&out).expect("the install is there");
+        let build = cell_at(&by_cell, (0, 1));
+        run(
+            &mut by_cell.app,
+            &format!("click left {} {}\n", build.0, build.1),
+            &out,
+        )
+        .expect("the Build cell");
+        assert_eq!(
+            by_cell.app.input.page,
+            Some(0),
+            "the Build cell opens its page"
+        );
+        // The page, as the bar's cells.
+        let size = by_cell.app.size().unwrap();
+        let who = by_cell.app.input.player;
+        let cells = frame::laid_cells(&by_cell.app.world, &by_cell.app.input, size);
+        let at = |option: i32, ty: i32| {
+            cells
+                .iter()
+                .find(|c| c.slot.option == option && c.slot.ty == ty)
+                .map(|c| c.slot.grid)
+        };
+        assert_eq!(at(0, 417), Some((0, 1)), "the Farm's cell: {cells:?}");
+        assert_eq!(at(input::OPTION_BACK, -1), Some((2, 3)));
+        assert_eq!(at(input::OPTION_NEXT, -1), Some((3, 3)));
+        assert_eq!(at(input::OPTION_CANCEL, -1), Some((4, 3)));
+        let scene = by_cell.app.world.runner.scene(Some(who));
+        let sim = Some(by_cell.app.world.runner.sim());
+        let boxes = hud::roster_beside(&by_cell.app.input, &scene, sim, size, &cells);
+        assert!(
+            boxes.is_empty(),
+            "{} boxes of the text roster stand beside the page's cells",
+            boxes.len()
+        );
+        // The Farm's cell, then the ground.
+        let farm = cell_at(&by_cell, (0, 1));
+        run(
+            &mut by_cell.app,
+            &format!(
+                "click left {} {}\nclick left 1100 620\ntick 500\n",
+                farm.0, farm.1
+            ),
+            &out,
+        )
+        .expect("the Farm's cell");
+        assert_eq!(
+            format!("{:?}", by_cell.app.minted),
+            format!("{:?}", by_key.app.minted),
+            "the cell minted other orders than the key"
+        );
+        assert!(
+            recorded(&by_cell, "cells-a") == recorded(&by_key, "cells-b"),
+            "the cell's recording is not the key's"
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// **A clear site the leader cannot pay for places nothing, and the
+    /// build stays armed** (item 5395, `docs/CLIENT_INPUT.md` §78.7), by a
+    /// drive. A Citizen selected, the stockpile emptied (a state no drive
+    /// of a second reaches, set on the walk as item 5335's tests set
+    /// theirs), the Farm armed by F: a press on open grass mints no order
+    /// and the Farm stays armed, as `Options::picked_spot@00721c40`
+    /// returns where `GroupData::validate_build@00708620` answers 0, which
+    /// it does on a clear site where `TypeData::can_pay_cost@00667570`
+    /// does not pay. The stockpile given back, the same press mints the
+    /// build.
+    #[test]
+    fn a_site_the_leader_cannot_pay_for_places_nothing() {
+        let out = scratch("afford");
+        let Some(mut d) = citizen_selected(&out) else {
+            return;
+        };
+        let who = usize::from(d.app.input.player);
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let held = std::mem::take(&mut sim.economy.ledgers[who].bucket);
+        run(&mut d.app, "key f\nclick left 1100 620\n", &out).expect("the drive");
+        assert_eq!(
+            &d.app.minted[..],
+            &[],
+            "a press on a site the leader cannot pay for minted an order"
+        );
+        assert!(d.app.input.armed(), "the refused press let the Farm go");
+        d.app.world.runner.sim_mut_for_a_test().economy.ledgers[who].bucket = held;
+        run(&mut d.app, "click left 1100 620\n", &out).expect("the drive");
+        assert!(
+            matches!(
+                d.app.minted.first().and_then(|o| o.2.last()),
+                Some(rondata::commands::Command::Build { build: 417, .. })
+            ),
+            "with the stockpile back the press places: {:?}",
+            d.app.minted
         );
         let _ = std::fs::remove_dir_all(&out);
     }

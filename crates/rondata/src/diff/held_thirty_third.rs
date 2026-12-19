@@ -64,7 +64,7 @@ pub(crate) const SWEEP_FOUND: [Option<&str>; 41] = [
     Some("whole"), // row 4, run2540
     Some("whole"), // row 7, run2541
     Some("whole"), // row 9, run2542
-    Some("units 0, builds 0, groups 1, guys 0, leaders 0, cities 0, items 0, goods 0, world 0"), // row 22, run2543
+    Some("whole"), // row 22, run2543 (item 5378: East Meets West's sides under teams)
     Some("whole"), // row 29, run2544
     Some("whole"), // row 34, run2545
     Some("whole"), // row 39, run2546
@@ -1904,10 +1904,10 @@ pub(crate) mod tests {
 
     /// **The lobbies the recipe refuses at the Huge size** (the lister's
     /// print): residue 9's declaration passes over any of its rows here.
-    const SWEEP_REFUSED: [(usize, &str); 2] = [
-        (22, "slot 0 has no unit 0"),
-        (119, "no clear Farm site near the capital"),
-    ];
+    /// Row 22 (East Meets West under teams) stood here on `slot 0 has no
+    /// unit 0` while its map was refused; item 5378 composes it, and the
+    /// recipe takes it.
+    const SWEEP_REFUSED: [(usize, &str); 1] = [(119, "no clear Farm site near the capital")];
 
     /// Row `row`'s sweep file's name under `~/ron-golden/recordings`.
     fn file_name(row: usize) -> String {
@@ -2181,7 +2181,8 @@ pub(crate) mod tests {
     /// size. Residue 9 has no ninth: row 169 is past `Start:`'s lobbies.
     ///
     /// **It passes over the lobbies the recipe refuses at the Huge size**
-    /// ([`SWEEP_REFUSED`], rows 22 and 119; DECISIONS 197 §3): none is
+    /// ([`SWEEP_REFUSED`], row 119, and row 22 until item 5378; DECISIONS
+    /// 197 §3): none is
     /// residue 9's, so the rule's eight stand whole, and every one of them
     /// was swept whole to state 254 ([`SWEEP_FOUND`]).
     #[test]

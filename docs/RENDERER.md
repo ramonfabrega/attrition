@@ -8251,8 +8251,8 @@ standard adds at the cells the export passes `Options::add`: `MOVE_TO`
 `TRANSPORT` (1, 2), `HALT` (0, 3), `GARRISON` (1, 3). Each cell sends
 its roster button's (`input::standard_event`); `roster_beside`
 takes the rows the cells lay, and the plain `GARRISON` and `EXPLORE`
-boxes stand down. A build page open,
-the window lays no cells and the page's rows stand. Diffed against the
+boxes stand down. A build page lays its own
+cells (item 5392, CLIENT_INPUT §79). Diffed against the
 original's adds with their grid on every held citizen
 (`HUD_STANDARD_CELLS`: 36 of 36 citizens whole, 396 of 396 cells,
 as found none; 398 of 398 routed, 4911).

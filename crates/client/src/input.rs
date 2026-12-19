@@ -3489,6 +3489,14 @@ impl Input {
         }
     }
 
+    /// **The build page the bar lays as cells** (item 5392): the open
+    /// page, for a unit selection holding one of the slot's own citizens,
+    /// the selection [`Input::panel`] offers the pages to.
+    pub fn bar_page(&self, sim: &sim::Sim) -> Option<i32> {
+        self.page
+            .filter(|_| !self.building && self.line.is_none() && self.citizen(sim).is_some())
+    }
+
     /// The first of the slot's own live citizens in the selection, by its
     /// index in the walk's units: the selection a citizen's panel is made
     /// for (item 4337).
@@ -4115,6 +4123,20 @@ impl Input {
             if sim.blocked_site(Some(self.player), rec, site, None)
                 != sim::cities::place::Blocked::Clear
             {
+                return Some(None);
+            }
+            // `validate_build`'s other 0 (item 5395, §78.7): on a clear
+            // site it asks the type's `can_pay_cost` (its vtable `+0x84`,
+            // `TypeData::can_pay_cost@00667570`) and answers 1 only where
+            // that pays; else `LeaderOut::warn_resources`, and 0. The
+            // price and the test are `Sim::place_building`'s own.
+            let w = usize::from(self.player);
+            if !sim::economy::cost::can_pay(
+                &sim.building_price(self.player, rec),
+                &sim.economy.ledgers[w],
+                &sim.economy.holdings[w].available,
+                1,
+            ) {
                 return Some(None);
             }
         }
@@ -16233,6 +16255,76 @@ pub(crate) mod tests {
         assert_eq!(count, HUD_BUILDING_CELLS);
         assert_eq!(library, HUD_LIBRARY_CELLS);
         assert_eq!(market, HUD_MARKET_CELLS);
+    }
+
+    /// **The build pages' cells on disk** (item 5392): rows of `K` whose
+    /// cell is ours, of `M`, over the 18 files (36 citizens, 108 pages).
+    /// Seen red on (0, 0) before the count was read.
+    const HUD_BUILD_PAGE_CELLS: (usize, usize) = (1797, 1797);
+
+    /// **A build page's cells are the original's, K of M** (item 5392,
+    /// `docs/RENDERER.md` §6.28). Every add of every citizen's three
+    /// pages on disk (`~/ron-data/pages/*.tsv`, `panels.py --citizens`:
+    /// the cell `Options::add` was passed, columns 7 and 8): a building's
+    /// against its rules' cell ([`SlotArt::build_grid`]), and a turn's
+    /// (`BACK`, `NEXT`, `CANCEL`) against [`TURN_CELLS`]. A row with a cell
+    /// of ours other than theirs is printed.
+    ///
+    /// [`SlotArt::build_grid`]: crate::frame::slots::SlotArt::build_grid
+    /// [`TURN_CELLS`]: crate::frame::slots::TURN_CELLS
+    #[test]
+    fn a_build_page_s_cells_are_the_original_s_k_of_m() {
+        let dir = std::env::var_os("RON_PAGES_DIR")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| {
+                std::path::Path::new(&std::env::var_os("HOME").unwrap_or_default())
+                    .join("ron-data/pages")
+            });
+        let files = tsvs_in_tree(&dir).unwrap_or_default();
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        if files.is_empty() || !root.join("data").is_dir() {
+            println!("skipping: no pages on disk (RON_PAGES_DIR, ~/ron-data/pages) or no install");
+            return;
+        }
+        let art = crate::frame::slots::SlotArt::load(&root).expect("the slots' art");
+        let (mut k, mut m) = (0, 0);
+        for f in &files {
+            for line in std::fs::read_to_string(f).unwrap().lines() {
+                if line.starts_with('#') || line.is_empty() {
+                    continue;
+                }
+                let c: Vec<i32> = line
+                    .split('\t')
+                    .take(11)
+                    .map(|v| v.parse().expect("a panels.py --citizens row"))
+                    .collect();
+                let (page, option, theirs, ty) = (c[4], c[5], (c[6], c[7]), c[8]);
+                if !(0..=2).contains(&page) {
+                    continue;
+                }
+                let ours = if ty >= 0 && (0..=2).contains(&option) {
+                    art.build_grid(ty)
+                } else {
+                    crate::frame::slots::TURN_CELLS
+                        .iter()
+                        .find(|(o, _)| *o == option)
+                        .map(|(_, g)| *g)
+                };
+                m += 1;
+                if ours == Some(theirs) {
+                    k += 1;
+                } else {
+                    println!(
+                        "CELL {}: page {page} option {option} type {ty}: theirs {theirs:?}, ours {ours:?}",
+                        f.display()
+                    );
+                }
+            }
+        }
+        println!("HUD_BUILD_PAGE_CELLS ({k}, {m}) over {} files", files.len());
+        assert_eq!((k, m), HUD_BUILD_PAGE_CELLS);
     }
 
     /// The citizens' pages (item 4337), `~/ron-data/pages/*.tsv` (or

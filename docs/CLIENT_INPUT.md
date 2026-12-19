@@ -5772,6 +5772,7 @@ Item 5320 parked that thirteen of the 416 entries the lister called bound resolv
 111, 268 and 269, 440 and 441, 443 and 444, 448 and 449, 451 and 452, 454 and 455, each a dependent whose plain
 entry (110, 267, 439, 442, 447, 450, 453) has key 0. The pass read it at the address and against the executable's
 tables, and rules **M is 403: an entry is bound when its resolved key holds a virtual key** (`play::keys::pressable`).
+**M is 360 since item 5379** (§76): the script editor's 40 and the three cut screens' keys left it, by the same rule.
 
 - **No key press reaches them.** `KeyMap::lookup@007d4780` compares the pressed key with the entry's key or'd with
   its plain entry's, and the mouse argument with the plain entry's `mouse`. `Console::on_key_down` passes the
@@ -7957,7 +7958,7 @@ through the train and queue masks, are unit kinds (−3, −5, −6, each asking
   entry on the install's keys, and holds each cut entry first on its key and not answered.
   `the_original_s_keys_are_answered_k_of_m` holds the Market rows' keys, kind, mode and options, and the kinds ahead.
   `ORIGINAL_KEYS` (269, 403). `UNANSWERED`: option −1 51 (the console's two, the three cut, the default arm's six,
-  the script editor's 40), then 126 4, 24 2, 34 2, 36 2; 134 in all.
+  the script editor's 40), then 126 4, 24 2, 34 2, 36 2; 134 in all. Since item 5379 (§76): (269, 360), and 91.
 
 ### 75.5 Ours, not the original's
 
@@ -7977,12 +7978,67 @@ through the train and queue masks, are unit kinds (−3, −5, −6, each asking
   so two selected Markets issue the order unchecked); whether a nation grafts the Market; a mixed selection where
   a typed row ours does not build would come first; whether alt S's `info.flags & 0x800` is set in any solo game.
 
-## 76. Reserved for the next item on the client track
+## 76. The count's two exclusions: M is 360 (item 5379, `docs/PLAY.md` P21)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`docs/DECISIONS.md` entry 198 §5 ruled that two groups of bound entries leave P21's M once a test seen red holds
+each. This section is that act: M was 403 (§47.5) and is 360, K stays 269, and the unanswered count falls from 134 to
+91 with them. Nothing the window does changed.
+
+### 76.1 The script editor's 40
+
+Forty bound entries have `default_modes` 4, the PDB's `SCRIPT_IDE_OPTIONS` (§67.1's fifth row). `KeyMap::lookup@007d4780`
+walks the panel's mode and then mode 0, so an entry of mode 4 is found only while `Options::mode` is 4. The mode is
+written by `Options::set_mode@0072bca0` (`this->mode = param_1`). The export shows 29 calls of it: 14 in
+`Options::exec@007188c0`, 13 in `Options::exec_editor` (the scenario editor's, cut from v1, named here without its
+address: no game's trace enters it), and one each in `IFaceDiplo::on_button_clicked@00800160` and
+`IFaceDiploBase::on_key_click@008017f0`. Each passes an enumerator, and none is `SCRIPT_IDE_OPTIONS`. So a game's
+press never reaches one of the forty: it goes to a mode-0 entry on the same key (18 of the 40 share a key with one),
+to the hot-key fallback, or nowhere. §47.5's rule covers them: a key no press reaches is not a key.
+
+### 76.2 The three that open a screen v1 cuts
+
+Entries 5, 74 and 75 (`wholekey::CUT`, §75.1): the multiplayer stats window, the script editor and the script log.
+The window takes each key and does nothing (§75.4's test). They are named in the row's cell as the wheel's three
+are, counted in neither K nor M.
+
+### 76.3 What is built
+
+- `play::keys::script_ide` lists the entries of mode 4, `cut_screens` the entries of `CUT`, and `left_out` both.
+  `count` and `unanswered_by_option` take the list and count no entry of it as bound, answered or unanswered.
+- `ORIGINAL_KEYS` (269, 360). `LEFT_OUT` (40, 3), the bound entries of each group. `UNANSWERED`: option −1 8 (the
+  default arm's six and the console's two), then 126 4, 24 2, 34 2, 36 2; 91 in all. `SET_MODE_SITES` 29.
+- `docs/PLAY.md`'s cell reads 269 of 360 and names the two groups.
+
+### 76.4 The tests, and their red
+
+- `the_original_s_keys_are_answered_k_of_m` holds that the install binds 40 entries of mode 4 and the three of `CUT`,
+  that the client claims none of them, that no cut entry is of mode 4, and the count four ways: with nothing left
+  out (269, 403), with the editor's alone (269, 363), with the cut alone (269, 400), and with both the pin.
+- `the_no_option_entries_by_exec_keymap_s_arm` holds that every bound entry left out has no option, so item 5358's
+  114 still stand as the left-out, the answered and what is left; that the exclusion by mode is the `ScriptIde` arm
+  entry for entry; that what stays unanswered with no option is the default arm's six and entries 2 and 3; and that
+  the executable reaches `Options::set_mode` from 29 sites (`rondata::pe::Pe::references`, the address from the
+  linker map), the number of calls the reading above covered.
+- `the_key_lister_reads_a_map_and_counts`, with no install: an entry left out is neither bound nor answerable, and
+  is in no unanswered group.
+- **Seen red three ways.** With the editor's entries dropped from `left_out`: `left: (269, 400)`, `right: (269,
+  360)`; the no-option group 48 against 8; the unanswered `([(-1, 48), …], 131)` against `([(-1, 8), …], 91)`; and,
+  with the cell put back to 403, `the_play_list_s_keys_cell_is_the_pin` gave `Some((269, 403))` against
+  `Some((269, 360))`. With the cut entries dropped: `(269, 363)` against the pin, the group 11 against 8, 94 against
+  91. With `SET_MODE_SITES` at 28: `left: 29`, `right: 28`.
+
+### 76.5 Confidence, and what is not established
+
+- **Backed by the executable's bytes**: the forty's mode and keys, the three's arm and keys, and the number of sites
+  that reach `Options::set_mode` (the lister reads them on every run).
+- **One reading**: that none of the 29 calls passes mode 4. The test holds how many sites there are, not what each
+  pushes: the calls take their mode on several instruction shapes, and one site is reached by a jump from two pushes.
+  `Pe::references` sees no call through a register and no rel8 jump.
+- **Not established**: that nothing writes `Options::mode` but `set_mode` (the field's other writers were not
+  grepped); what the original does in a game on the 22 of the forty's keys no mode-0 entry binds (the hot-key
+  fallback, or nothing), and whether ours does the same there.
+- **Still unanswered, 91**: the default arm's six (the feedback sound and the armed option cleared, this item's next
+  act), the console's two (Ramon's, DECISIONS 198 §5), and 83 with an option.
 
 ## 77. Reserved for the next item on the client track
 
@@ -8105,8 +8161,7 @@ pass's eight stills: `look/drive/<name>.bmp`, `look/png/drive-<name>.png`, the c
 ### 78.6 What the first drive found, mended or left (the item's second landing)
 
 Of the ten things the first drive's stills showed (the journal's D1 to D10), four were taken up the same
-night: three mended, each held by a drive in `drive::tests` seen red before its mend, and one left with its
-cause.
+night, each held by a drive in `drive::tests` seen red before its mend.
 
 **The opening page (D1), mended. The page is ours: the rule was its own last two lines.** It drew 50 of the
 harness lobby's 52 rows at 1920 × 1080, not "Remove the last seat" and not "Start"; Enter on a setting row
@@ -8168,27 +8223,96 @@ the next press, on the grass, mints the `build`. **Red before the mend**: "over 
 green pixels and 1016 red".
 
 *One reading, no second reader, and no capture has played a refused press.* Not built, each the original's:
-the tiles and the type's model over them; the gather types' entries; `validate_build`'s other 0, a clear site
-the leader cannot afford, which ours still mints and the sim refuses; the sound and the feedback line. The
+the tiles and the type's model over them; the gather types' entries; the sound and the feedback line. The
 three inks are ours: the constants' bytes were not read.
 
-**The build page (D2), left, with its cause.** Pressing a Citizen's Build cell replaces the bar's icons with
-eighteen boxes of text across the bar, the minimap and the unit's panel. That is the state
-`docs/RENDERER.md` §6.28 records ("A build page open, the window lays no cells and the page's rows stand"), not
-a live press parting from a test: `Input::bar_selection` hands the bar no selection while a page is open, so
-`hud::paint` draws `roster_beside`'s rows. The `Hud:` line's 2,711 buttons are counted off the original's
-panels and pages on disk and say nothing of how a page is drawn. The client has the pages' entries (§32.6)
-and each building's picture; it has no cell for a building on the page and no event for a build cell. A
-layout is missing, so nothing was built. **First act for an item**: read `UnitOut::make_options@00615fc0`'s
-build-mode adds with their cells on the held citizens' packets, as `HUD_STANDARD_CELLS` read the standard
-adds; the kill is a page whose cells the export does not give. The journal has the longer account.
+**The build page (D2), built the same night as item 5392: §79.** The second landing left it with its cause
+(a build page laid no cells, `docs/RENDERER.md` §6.28's own words; the text roster stood in).
 
-## 79. Reserved for the next item on the client track
+### 78.7 A site the leader cannot pay for (item 5395)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`GroupData::validate_build@00708620` has a second 0. On a site `blocked_site` clears it calls the type's
+vtable `+0x84`, `TypeData::can_pay_cost@00667570`, and answers 1 only where that pays; else it calls
+`LeaderOut::warn_resources` and answers 0, and `Options::picked_spot@00721c40` returns as it does for a
+refused site: nothing issued, the pick standing. Ours minted the `build` and the sim dropped it
+(`PlaceFail::Cost`). Now `Input`'s build arm asks `Sim::place_building`'s own test (`building_price`,
+`cost::can_pay`) after the site's, mints nothing where it fails and leaves the build armed. Held by
+`a_site_the_leader_cannot_pay_for_places_nothing`, by a drive on an emptied stockpile; **red before**: the
+press minted `Build { build: 417 }`. *One reading. Not built: `warn_resources`' line and sound.*
+
+## 79. A citizen's build page as the bar's cells (item 5392)
+
+*2026-12-19, the night row `night-drive`, on `steer`'s word. The page's content was §32.6's; this section is
+where each button stands and what a press on it sends. `docs/RENDERER.md` §6.28 points here: that section has
+no room under its ceiling.*
+
+Until this item a build page open laid no cells: `Input::bar_selection` handed the bar no selection, and the
+page's buttons were the text roster's boxes, six a row across the bar, the minimap and the unit's panel
+(§78.6, D2). Now the page is the bar's cells, each building's picture in its cell, and no box stands.
+
+### 79.1 The layout, and what on disk gives it
+
+**The pages on disk give every cell.** `~/ron-data/pages/*.tsv` is `panels.py --citizens` over 18 packets
+(run1579 on), two citizens each: for each citizen and each of its three pages, every add with the cell
+`Options::add` was passed (columns 7 and 8). Over the 18 files, 36 citizens and 108 pages:
+
+- **A building's cell is its type's, one cell a type.** 41 building types appear, each at one cell on every
+  page that holds it, and that cell is the record's `GRID_X`/`GRID_Y` in `buildingrules.xml` (the Farm (0, 1),
+  the Library (0, 0), the University (4, 0), the Barracks (0, 0) on its own page). The rules' own comment
+  says what the field is: "Column in which building's button appears on build menu".
+  `frame::slots::SlotArt::build_grid` reads the rules.
+- **The three turns stand at three cells on every page**: `BACK` (2, 3), `NEXT` (3, 3), `CANCEL` (4, 3), added
+  after the buildings in that order (`frame::slots::TURN_CELLS`).
+- **The adds come in the roster's order** (`Roster::build_pages`, §32.6), buildings by type, and two may name
+  one cell: the Oil Well and the Oil Platform are both (3, 1) on the first page.
+
+`input::tests::a_build_page_s_cells_are_the_original_s_k_of_m` holds it: every add of every page on disk
+against ours, **`HUD_BUILD_PAGE_CELLS` 1,797 of 1,797** (seen red on its unset pin).
+
+**No photograph with a build page open was found** (`docs/RUNS.md` names none). The cells are the bar's own
+grid (`num_x_slots` × `num_y_slots`, 5 × 4), the one a citizen's standard cells stand in and three photographs
+hold, so nothing here is laid by guess; what no photograph holds is the pictures as drawn (§79.4).
+
+### 79.2 What is built
+
+- **The page's slots** (`frame::slots::page_arm`): page `k`'s buttons, each `(option k, type, disable)` at its
+  type's cell, then the three turns, placed by `frame::slots::place`, `IFaceOptions::setup_selected@008165b0`'s
+  three loops as every other panel is placed: the first add of a cell stands, so the Oil Platform is not drawn
+  where the Oil Well is offered. A building whose record writes no cell is added at (−1, −1) and takes the
+  first free cell (no type on disk is one).
+- **Which page** (`Input::bar_page`): the open page, for a unit selection holding one of the slot's own
+  citizens, the selection `Input::panel` offers the pages to.
+- **One door for the window** (`frame::laid_slots`, `frame::laid_cells`): the slots and cells the window
+  draws, presses and hovers. The draw, the press and a drive's `where` call it; the three had each asked
+  `bar_cells` with `bar_selection` and added the skull.
+- **A cell's press** (`hud::Cell::event`): a building's cell sends `Event::Place(type)`, what its roster box
+  sent and what its key sends where it has one; a turn's sends `Event::Page`. A greyed cell (`disable`)
+  sends nothing, as every greyed cell.
+- **No box stands** (`hud::page_laid`): with the page's cells laid the roster's rows, the menu's F and B
+  boxes and the plain EXPLORE and GARRISON boxes stand down, drawn and pressed alike. The keys stay.
+
+### 79.3 The test, and its red
+
+`drive::tests::a_build_page_is_the_bar_s_cells_and_a_cell_arms_as_its_key_does`, by a drive. A Citizen
+selected, the Build cell pressed: the Farm's cell is laid at (0, 1) and the turns at their three cells; no
+roster box stands; then a press on the Farm's cell and a press on the grass, against F and the same press on
+a second client. Both mint one `build` on the same frame, and the two recordings are one file, byte for byte.
+**Red before the build**: "the Farm's cell: []", no cell laid.
+
+### 79.4 Confidence, and what is not established
+
+- **Backed by the disk**: each building's cell and the turns' cells (the K of M above). The files hold the
+  adds, the cells `Options::add` was passed.
+- **One reading**: that `setup_selected` places a build page as it places any panel. The files do not hold
+  the placed panel, so the Oil Platform's absence is the loops' word, not a packet's.
+- **Not established**: the pictures as drawn. A building's picture is cut from its page as an upgrade's cell
+  is (`SlotArt::picture`); no photograph holds a build page, so no pixel is compared. A greyed cell's picture
+  is the bar's, moved (−1, −1); **ours**: where that move leaves the page (a picture in its page's first row or
+  column, six of the first page's fourteen) a build page's cell is drawn unmoved on that axis, where the bar
+  elsewhere draws nothing. What the original samples at −1 is not read.
+- **Not established**: `options_disabled`, which `place` does not build; a page with more buildings than
+  cells (none on disk); whether a nation's page differs (the 36 packets are the lobbies on disk).
+- **Ours**: the page stays open after a placement, as it did; what the original shows then is not read.
 
 ## 80. Reserved for the next item on the client track
 
