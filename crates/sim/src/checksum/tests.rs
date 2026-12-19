@@ -1545,7 +1545,11 @@ fn the_streamed_world_sum_is_the_ranges_sum_on_cells_that_all_differ() {
                     flags: 0x0100 + u16::from(k) * 3,
                     land: -(k as i8) - 1,
                     land_sub: 40 + k,
-                    region2: (k % 3 != 0).then_some(if k % 2 == 0 { land } else { other }),
+                    region2: (!k.is_multiple_of(3)).then_some(if k.is_multiple_of(2) {
+                        land
+                    } else {
+                        other
+                    }),
                     val: 80 + k,
                     goods: 120 + k,
                     blocked: 160 + k,
@@ -1557,7 +1561,7 @@ fn the_streamed_world_sum_is_the_ranges_sum_on_cells_that_all_differ() {
             );
             if k % 4 != 1 {
                 sim.world
-                    .set_region(c, if k % 2 == 0 { other } else { land });
+                    .set_region(c, if k.is_multiple_of(2) { other } else { land });
             }
             let claim = |n: u8| match n % 4 {
                 0 => Owner::None,

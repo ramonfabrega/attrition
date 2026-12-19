@@ -959,7 +959,9 @@ pub(crate) const MAX_RING: i32 = 32;
 /// for each ring and kept the offsets on it (`(2r + 1)²` tests a ring,
 /// 0.6 % of a held-out walk); the table is that walk made once.
 pub(crate) fn ring_cells(r: i32) -> &'static [(i32, i32)] {
-    static RINGS: std::sync::OnceLock<(Vec<(i32, i32)>, Vec<usize>)> = std::sync::OnceLock::new();
+    /// Every ring's offsets end to end, and where each ring ends.
+    type Rings = (Vec<(i32, i32)>, Vec<usize>);
+    static RINGS: std::sync::OnceLock<Rings> = std::sync::OnceLock::new();
     let (cells, ends) = RINGS.get_or_init(|| {
         let mut cells = Vec::new();
         let mut ends = vec![0];
