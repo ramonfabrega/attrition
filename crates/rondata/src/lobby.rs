@@ -107,7 +107,9 @@ pub const ENDING_TECHNOLOGY: usize = 18;
 /// `startingtechs`' ninth and tenth entries, which the original's page
 /// names by number: All Technologies and Random Age.
 pub const ALL_TECHNOLOGIES: u8 = 8;
-pub const RANDOM_AGE: u8 = 9;
+/// (`_ENTRY`: the sim's roll holds `RANDOM_AGE`, the same 9 as the value the
+/// game reads, and a public name is defined once: the structure pin.)
+pub const RANDOM_AGE_ENTRY: u8 = 9;
 
 /// `endingtechs`' eighth entry, Early Info Age: `SetupWin::setup_game`
 /// stores it as the Information age with `flags` bit 31, which this page
@@ -471,7 +473,7 @@ impl Choices {
                         let start = self.settings[STARTING_TECHNOLOGY];
                         self.settings[ENDING_TECHNOLOGY] = end;
                         if start > end
-                            && start != RANDOM_AGE
+                            && start != RANDOM_AGE_ENTRY
                             && (start, end) != (ALL_TECHNOLOGIES, 7)
                         {
                             self.settings[STARTING_TECHNOLOGY] = end;
@@ -482,7 +484,9 @@ impl Choices {
                         self.settings[STARTING_TECHNOLOGY] = start;
                         if start == ALL_TECHNOLOGIES {
                             self.settings[ENDING_TECHNOLOGY] = 7;
-                        } else if start != RANDOM_AGE && start > self.settings[ENDING_TECHNOLOGY] {
+                        } else if start != RANDOM_AGE_ENTRY
+                            && start > self.settings[ENDING_TECHNOLOGY]
+                        {
                             self.settings[ENDING_TECHNOLOGY] = start;
                         }
                     }
@@ -1759,7 +1763,7 @@ mod tests {
             let (s, e) = ages(&c);
             assert!((1..=7).contains(&e), "the end age {e}");
             assert!(
-                s <= e || (s, e) == (ALL_TECHNOLOGIES, 7) || s == RANDOM_AGE,
+                s <= e || (s, e) == (ALL_TECHNOLOGIES, 7) || s == RANDOM_AGE_ENTRY,
                 "the page holds start {s} over end {e}"
             );
             assert_eq!(c.entry(ENDING_TECHNOLOGY), e - 1);
