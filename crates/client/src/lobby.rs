@@ -62,6 +62,17 @@ pub struct Page {
     draft: Option<String>,
     /// The last refusal, or the start's notes, shown under the rows.
     pub note: Option<String>,
+    /// The first row drawn, once the wheel or a press has said it
+    /// ([`Page::scroll`], [`Page::hold`]); `None` keeps the cursor's row
+    /// in the middle, and a key that moves the cursor lets go of it.
+    top: Option<usize>,
+}
+
+/// The rows a window `height` pixels high has room for: its text lines at
+/// the page's scale less the seven the title, the count, the keys and a
+/// note take. The harness lobby's 52 rows fit a 1080-line window whole.
+pub fn room(height: i32) -> usize {
+    (height.max(0) as usize / 18).saturating_sub(7)
 }
 
 impl Page {
@@ -136,6 +147,7 @@ impl Page {
             row: 0,
             draft: None,
             note: None,
+            top: None,
         }
     }
 
@@ -173,14 +185,16 @@ impl Page {
                     (self.row + 1) % n
                 };
                 self.draft = None;
+                self.top = None;
                 return Outcome::Nothing;
             }
+            // Enter plays, from any row (the page's last line says so);
+            // on the two rows that are an act, it is the act.
             Key::Enter => {
                 return match row {
                     Row::AddSeat => self.event(Event::AddSeat),
                     Row::RemoveSeat => self.event(Event::RemoveSeat),
-                    Row::Start => Outcome::Start,
-                    _ => Outcome::Nothing,
+                    _ => Outcome::Start,
                 };
             }
             _ => {}
@@ -384,20 +398,60 @@ impl Page {
         }
     }
 
-    /// The page's lines: a title, at most `room` rows around the cursor,
+    /// **The rows drawn in `room` lines**: the first row of the scrolled
+    /// window and its length. Start, the last row, is not scrolled: it
+    /// stands in the room's last line whatever the window shows, so the
+    /// page a window opens on draws it (item 5389, `docs/CLIENT_INPUT.md`
+    /// §78.6). The window follows the cursor unless the wheel or a press
+    /// holds it.
+    fn window(&self, room: usize) -> (usize, usize) {
+        let scrolled = self.rows().len() - 1;
+        let span = room.max(1).min(scrolled + 1) - 1;
+        let centred = self
+            .row
+            .min(scrolled.saturating_sub(1))
+            .saturating_sub(span / 2);
+        (self.top.unwrap_or(centred).min(scrolled - span), span)
+    }
+
+    /// The wheel: the window `by` rows down the list (up when negative),
+    /// held there; the cursor and the settings stay.
+    pub fn scroll(&mut self, room: usize, by: i32) {
+        let (first, span) = self.window(room);
+        let last = (self.rows().len() - 1 - span) as i32;
+        self.top = Some((first as i32 + by).clamp(0, last) as usize);
+    }
+
+    /// The window held where it stands: a press moves the cursor to the
+    /// row under it, and the rows do not move under the pointer.
+    pub fn hold(&mut self, room: usize) {
+        self.top = Some(self.window(room).0);
+    }
+
+    /// The page's lines: a title, the count of rows above and below the
+    /// window when any is, at most `room` rows (the window's and Start),
     /// the keys, and the note.
     pub fn lines(&self, room: usize) -> Vec<String> {
         let rows = self.rows();
-        let room = room.max(1).min(rows.len());
-        let first = self.row.saturating_sub(room / 2).min(rows.len() - room);
-        let mut out = vec!["ATTRITION - THE LOBBY".to_string(), String::new()];
-        for (i, r) in rows.iter().enumerate().skip(first).take(room) {
+        let (first, span) = self.window(room);
+        let below = rows.len() - 1 - first - span;
+        let more = if first + below == 0 {
+            String::new()
+        } else {
+            format!("  {first} ROWS ABOVE AND {below} BELOW: WHEEL OR UP/DOWN")
+        };
+        let mut out = vec!["ATTRITION - THE LOBBY".to_string(), more];
+        let shown = (first..first + span).chain([rows.len() - 1]);
+        for i in shown {
             let mark = if i == self.row { "> " } else { "  " };
-            out.push(format!("{mark}{}", self.text(*r)));
+            out.push(format!("{mark}{}", self.text(rows[i])));
         }
         out.push(String::new());
-        out.push("UP/DOWN OR CLICK: A ROW. LEFT/RIGHT OR CLICK: VALUE. TYPE: SEED/NAME.".into());
-        out.push("ENTER OR CLICK START TO PLAY.".into());
+        out.push(
+            "UP/DOWN OR CLICK: A ROW. WHEEL: SCROLL. LEFT/RIGHT OR CLICK: VALUE. TYPE: SEED/NAME."
+                .into(),
+        );
+        out.push("ENTER OR CLICK START TO PLAY. ENTER ON ADD OR REMOVE A SEAT DOES THAT.".into());
         if let Some(n) = &self.note {
             out.push(n.clone());
         }
@@ -407,11 +461,13 @@ impl Page {
     /// Map a visible line index in [`Self::lines`] (0-based, where rows begin
     /// at line 2) back to the index into [`Self::rows`].
     pub fn row_at_line(&self, room: usize, line_idx: usize) -> Option<usize> {
-        let rows = self.rows();
-        let room = room.max(1).min(rows.len());
-        let first = self.row.saturating_sub(room / 2).min(rows.len() - room);
+        let (first, span) = self.window(room);
         let offset = line_idx.checked_sub(2)?;
-        (offset < room).then_some(first + offset)
+        match offset.cmp(&span) {
+            std::cmp::Ordering::Less => Some(first + offset),
+            std::cmp::Ordering::Equal => Some(self.rows().len() - 1),
+            std::cmp::Ordering::Greater => None,
+        }
     }
 
     /// Click row `idx`: moves the cursor there and activates/cycles it
