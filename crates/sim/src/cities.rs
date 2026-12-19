@@ -20,6 +20,7 @@ pub mod queue;
 pub mod queue_disband;
 pub mod rally;
 pub mod random_age;
+pub mod random_team;
 pub mod random_tribe;
 pub mod rename;
 pub mod site_recruit;
