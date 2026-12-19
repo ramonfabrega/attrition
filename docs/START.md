@@ -57,7 +57,7 @@ it (**not built**).
    (`world_extent`), the half-size arm not.
 2. **`Game::init_rules_and_teams@00589bb0`** — in order: the starting age
    (`starting_technology == 9` is random), `Map::set_map@006a1340` (a
-   random style draws `r % 17 + 6` until its table admits it; a fixed
+   random style draws, `docs/MAPGEN.md` §38; a fixed
    style draws nothing), `Game::init_starting_resources@0058a500` (ORDERS
    §9.4: a draw per good only when the lobby row has a spread),
    `Leaders::init`, the team assignment (`Game::init_teams@0058ae70`), the
@@ -706,6 +706,16 @@ run2128 agrees on all twelve lines.
   the roll's twenty draws and on run1541b's nothing does.
   Past the block — every take the installer makes, and the lobby's game
   walked from the built start — is §7 (item 4057).
+- **Not walked, and silent** (item 5386, found on the survey's takes of
+  2026-12-18; `docs/MAPGEN.md` §38): step 2's head. Under `GAME_RULES 0`
+  `init_rules_and_teams` rewrites settings 9 to 29, all but 15, to
+  `GameInfo::default_setting@005d7200`'s answers, and the builder keeps
+  the page's: all ten such takes print the defaults (`STARTING_TECHNOLOGY
+  0`, `STARTING_RESOURCES 1`, `ENDING_TECHNOLOGY 7`, `POP_LIMIT 5`) and
+  all ten part at state 0. A random age (`STARTING_TECHNOLOGY 9`) is read
+  as age 7: 30 scored takes, none whole. And `init_tribes`' roll is
+  seeded fresh, where the age, the style, a spread row and `init_teams`
+  draw ahead of it on the same walk. None prints a note.
 
 ## 7. Frame zero wider than the block, and the game run from it
 
