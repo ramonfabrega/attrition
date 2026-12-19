@@ -280,6 +280,10 @@ class Rescore(unittest.TestCase):
         self.assertIn("the audit's 3: **2 whole now** against 1 as found", text)
         self.assertIn('| 0 or 1 | 2 | 0 |', text)
         self.assertIn('Earlier now than as found: 0', text)
+        # The audit's games are the survey's first, whatever order they finished in.
+        shuffled = survey.rescore_report(rows[::-1], audit_n=3, order=['s001', 's002', 's003', 's004'])
+        self.assertIn("the audit's 3: **2 whole now** against 1 as found", shuffled)
+        self.assertIn("taken since 1: **0 whole now**", shuffled)
         r = dict(rows[2], first_state='12')
         self.assertTrue(survey.earlier(r))
         self.assertFalse(survey.earlier(rows[1]))

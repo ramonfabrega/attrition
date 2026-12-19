@@ -720,12 +720,14 @@ def earlier(r):
     return str(old).isdigit() and str(new).isdigit() and int(new) < int(old)
 
 
-def rescore_report(rows, audit_n=292):
-    """The morning's numbers, from rescore.tsv: rows in the survey's own order."""
-    order = {}
+def rescore_report(rows, audit_n=292, order=None):
+    """The morning's numbers, from rescore.tsv. The audit's games are the first
+    `audit_n` of the survey's own table (`order`, its ids in turn): rescore.tsv
+    is in the order the games finished, `jobs` at once."""
     lines = []
-    for i, r in enumerate(rows):
-        order[r['id']] = i
+    if order is not None:
+        at = {gid: i for i, gid in enumerate(order)}
+        rows = sorted(rows, key=lambda r: at.get(r['id'], len(at)))
     audit = [r for r in rows if r['old_verdict'] in ('whole', 'parted')]
     audit_ids = {r['id'] for r in audit[:audit_n]}
 
@@ -922,7 +924,8 @@ def main(argv=None):
     if a.cmd == 'rescore':
         # Writes under `--out` alone: the survey's directory is read, never touched.
         if a.report:
-            print(rescore_report(read_tsv(Path(a.out) / 'rescore.tsv'), a.audit_n))
+            print(rescore_report(read_tsv(Path(a.out) / 'rescore.tsv'), a.audit_n,
+                                 [r['id'] for r in read_tsv(SURVEY / 'survey.tsv')]))
             return 0
         rev = subprocess.run(['git', 'rev-parse', '--short=9', 'HEAD'], cwd=INTEGRATION,
                              capture_output=True, text=True).stdout.strip()
