@@ -7053,3 +7053,41 @@ fn of_two_armies_listing_a_unit_on_one_slot_the_unit_s_army_is_the_linked_one() 
     );
     assert_eq!(s.units[a].group_ptr, Some(p), "and keeps its record");
 }
+
+/// **A group keeps a member whose slot is open, whatever its hits** (item
+/// 5382, `docs/RECGAME.md` §194): `Group::get_num@00714700`'s arm for four
+/// or more and `Group::normalize@00711540` drop a member whose object's
+/// `+8 & 1` is clear, and neither reads hit points. A rescale under the
+/// damage leaves the slot open at `health <= 0` ([`crate::Unit::open_past_hits`]).
+/// Row 29's who 4 `o` 42 (type 272) falls `myhits` 240 → 200 under `damage`
+/// 210 on 14,237 and group 259 holds it at `num` 88 in run2591; this crate
+/// dropped it on `alive()`.
+#[test]
+fn a_group_keeps_a_member_whose_slot_is_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let us: Vec<usize> = (0..5)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x1000 + 0x100 * k, 0x1000)))
+        .collect();
+    let mut g = group_of(1, &us);
+    assert!(s.push_group(&mut g, true));
+    let i = g.pushed.expect("a pushed seat");
+    let seat = Seat::Pushed(i);
+    // Open past its hits: the count's arm for four or more keeps it.
+    s.units[us[1]].health = -10;
+    s.units[us[1]].open_past_hits = true;
+    // Closed: it leaves.
+    s.units[us[2]].health = 0;
+    assert_eq!(s.seat_get_num(seat), 4, "the open member stays, the closed one leaves");
+    assert!(s.orders.pushed[i].list.contains(&us[1]));
+    assert!(!s.orders.pushed[i].list.contains(&us[2]));
+    // `normalize` whole, the arm for fewer than four, keeps it too.
+    let a = spawn(&mut s, 1, t, Pos::new(0x2000, 0x2000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x2100, 0x2000));
+    let mut h = group_of(1, &[a, b]);
+    assert!(s.push_group(&mut h, true));
+    let j = h.pushed.expect("a pushed seat");
+    s.units[b].health = -10;
+    s.units[b].open_past_hits = true;
+    assert_eq!(s.seat_get_num(Seat::Pushed(j)), 2, "normalize keeps the open member");
+}
