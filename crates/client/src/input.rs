@@ -4572,6 +4572,20 @@ impl Input {
         Some((!before).then_some(t))
     }
 
+    /// **`Options::exec@007188c0` with option −1** (item 5397, §76.6), what
+    /// `exec_keymap`'s default arm runs for an entry with no option: past
+    /// `rebuild` and the feedback line, no arm of its switches takes −1, and
+    /// what every option runs first is all it does: `selecting_spot` 0 and
+    /// `drop_type` −1, so a pick, a craft, a garrison and a placement armed
+    /// all go. The mode is not set, so a build page stays, and the
+    /// selection stays. No order is minted.
+    pub fn exec_no_option(&mut self) {
+        self.placing = None;
+        self.casting = None;
+        self.garrisoning = false;
+        self.picking = None;
+    }
+
     /// An armed spot consumes both endpoints before selection is considered.
     pub fn armed(&self) -> bool {
         self.placing.is_some()

@@ -468,6 +468,9 @@ struct Built {
 /// The diplomacy screen's text scale: the lobby page's (item 5333).
 const DIPLOMACY_SCALE: i32 = 2;
 
+/// `S_FEEDBACK`'s key in `Data/soundglobals.xml` ([`App::play_feedback`]).
+const FEEDBACK_SOUND: &str = "FEEDBACK";
+
 /// Transient interactive overlays drawn only in live window sessions (never
 /// on `--still`, `--headless`, or `--silhouette`).
 struct LiveOverlay<'a> {
@@ -1130,6 +1133,12 @@ struct App {
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
     /// as `Game::loop_render@005917e0` does after `action_screen_shot`.
     shot_owed: bool,
+    /// **The `S_FEEDBACK` plays the window has asked for** (item 5397,
+    /// §76.6): `exec_keymap`'s default arm plays it on a press of one of
+    /// [`wholekey::DEFAULT`]'s keys. Counted with audio off, so a test
+    /// reads it.
+    #[cfg(test)]
+    feedback: usize,
 }
 
 /// The headless driver's window: its inner size and its wall clock in
@@ -1204,6 +1213,8 @@ impl App {
             #[cfg(test)]
             minted: Vec::new(),
             shot_owed: false,
+            #[cfg(test)]
+            feedback: 0,
         }
     }
 
@@ -1610,6 +1621,14 @@ impl App {
                     return;
                 }
                 wholekey::Action::Cut(_) => return,
+                // The default arm (item 5397, §76.6): the feedback sound,
+                // then `Options::exec` with option −1, which clears the
+                // armed spot and placement and mints nothing.
+                wholekey::Action::Default(_) => {
+                    self.input.exec_no_option();
+                    self.play_feedback();
+                    return;
+                }
                 wholekey::Action::Window => {}
             }
         }
@@ -1903,6 +1922,20 @@ impl App {
         );
         self.take_cycled(cycled);
         true
+    }
+
+    /// **`SoundGlobal::play(S_FEEDBACK)`** (item 5397, §76.6): the
+    /// global sound 0x25, which `soundglobals.xml` keys by the name the
+    /// executable gives that slot, `FEEDBACK`
+    /// (`dynamic_initializer_for_'sound_global_cat_names'@00410fc0`).
+    fn play_feedback(&mut self) {
+        #[cfg(test)]
+        {
+            self.feedback += 1;
+        }
+        if let Some(a) = &mut self.audio {
+            a.play_key(FEEDBACK_SOUND);
+        }
     }
 
     /// **`MessageWin::next_event@007e9190`** (entries 108 and 109, item
