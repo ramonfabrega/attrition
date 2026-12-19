@@ -48,6 +48,29 @@ pub mod site {
 /// `LeaderData::get_team`'s "no team".
 pub const NO_TEAM: i32 = 8;
 
+/// `PLAYER team` 5: `Game::init_teams` deals the seat a team of its own
+/// choosing (its ranked/handicap arm), an arm not ported.
+pub const RANDOM_TEAM: i32 = 5;
+
+/// **`Game::num_sides` as `Game::init_teams@0058ae70` writes it**, before
+/// `Map::make` (`docs/MAPGEN.md` §24.1): the teams 0 to 3 that hold a live
+/// seat, plus every live seat on no such team. `teams[seat]` is the lobby's
+/// `PLAYER team` for a live seat. `None` when a seat asks for a random team
+/// ([`RANDOM_TEAM`]), whose dealing is not ported. With no seat on a team it
+/// is the live seats, the nations.
+pub fn num_sides(teams: &[Option<i32>; 8]) -> Option<i32> {
+    let mut on_team = [false; 4];
+    let mut lone = 0;
+    for &t in teams.iter().flatten() {
+        match t {
+            0..=3 => on_team[t as usize] = true,
+            RANDOM_TEAM => return None,
+            _ => lone += 1,
+        }
+    }
+    Some(on_team.iter().filter(|&&b| b).count() as i32 + lone)
+}
+
 /// What the mask leaves besides the grid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EastWestMap {

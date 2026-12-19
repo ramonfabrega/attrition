@@ -210,3 +210,40 @@ fn two_lone_players_start_on_their_own_continents() {
         assert!(g.cells == g2.cells);
     }
 }
+
+/// `num_sides` counts the teams 0 to 3 that hold a seat and every seat on
+/// no such team (`Game::init_teams`, §24.1); a random team is refused.
+#[test]
+fn num_sides_is_the_teams_held_plus_the_teamless() {
+    assert_eq!(num_sides(&lone(2)), Some(2), "no team: the nations");
+    let sweep = [0, 1, 0, 1, 2, 3, 2, 3].map(Some);
+    assert_eq!(num_sides(&sweep), Some(4), "four teams of two");
+    let halves = [Some(0), Some(1), Some(0), None, None, None, None, None];
+    assert_eq!(num_sides(&halves), Some(2));
+    let mixed = [
+        Some(2),
+        Some(NO_TEAM),
+        Some(2),
+        Some(6),
+        None,
+        None,
+        None,
+        None,
+    ];
+    assert_eq!(
+        num_sides(&mixed),
+        Some(3),
+        "team 2, and two seats on none of 0-3"
+    );
+    let random = [
+        Some(0),
+        Some(RANDOM_TEAM),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    ];
+    assert_eq!(num_sides(&random), None);
+}

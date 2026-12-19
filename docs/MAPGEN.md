@@ -3070,7 +3070,77 @@ happens to agree, since the 7854 agreement backs the tileset in either
 case. `place_start_in_region`'s second-pass band ran, but this take does
 not show which pass placed each seat. Only run1524 is scored. The rule
 for a held-out style is that a parting on a later take parks by frame
-and books nothing.
+and books nothing. (The team arm's first take is §24.1.)
+
+### 24.1 Under teams: `num_sides` is `init_teams`', and row 22 is whole (item 5378)
+
+Until item 5378 the harness refused every East Meets West lobby with a
+seat on a team (`Unported("East Meets West's sides in a team game")`),
+because the mask's continent count, `GameAccess::game->num_sides`, was
+unread under teams. Every lobby of the start sweep carries teams, so the
+sweep's row 22 (map 19, eight seats on teams 0, 1, 0, 1, 2, 3, 2, 3) held
+no object at state 0, and 36 of the survey's 841 planned lobbies printed
+the refusal.
+
+**The count.** `Game::init_teams@0058ae70` walks the live leaders. A
+seat whose `PLAYER team` is under 4 counts one on `on_team[team]`; a seat
+on team 5 marks the random-team arm, which deals it a team later in the
+function; every other seat (8, and 4, 6, 7) counts one teamless.
+`num_teams` is the `on_team[0..4]` entries that are non-zero, and the
+function's last write is `num_sides = num_teams + teamless` (line 695 of
+the export). `Game::init_rules_and_teams@00589bb0` calls it (line 361)
+inside step 2 of `docs/START.md` §1, ahead of `Setup::build_game` and
+`Map::make`, so the mask reads the count the lobby's teams make. No other
+writer of `num_sides` lies between (the editor's `TerrainWin` and
+`Game::clear` are the others). The port is `map_east_west::num_sides`.
+With no seat on a team it is the live seats, the nations, which is what
+run1524 held. A seat on team 5 is refused
+(`Unported("East Meets West's sides: a random team")`): the dealing is
+not ported. `Sim::get_armageddon` counts the same sides, but it has no
+team-5 arm, because by the time it runs `init_teams` has dealt team 5 away.
+
+**The takes.** With the count passed, **run2543 (row 22) scores whole
+through state 254**. Before, it parted on state 0 in units, builds,
+guys, leaders, cities, items, goods and world, and groups on 1. It is
+eight seats on four continents of two, so the team arm, `fill_cont`'s team
+slots, and the two-player spacing all ran for the first time, with no
+change to the mask. The survey's eleven East Meets West team takes
+(`~/ron-survey/1223`), re-scored on this tree:
+
+| take | lobby | state 0 before | state 0 after | what parts |
+|---|---|---|---|---|
+| s127 | 2 seats, each own team | 8 lines | **whole**; first parting leaders@2981 | later, not the start |
+| s049 | 3 seats, halves | 8 lines | builds, leaders | age 8: s104 (Colonial Powers, age 8) parts the same two at 0 |
+| s207 | 4 seats, halves | 8 lines | builds, leaders | age 8, and a spread resources row |
+| s089, s157, s211 | Nomad | 6 lines (builds, cities agree) | 8 lines | Nomad: see below |
+| s002, s043, s095, s167, s243 | past the allowance | 7–8 lines | the same lines, ours 1 | `Refusal::Continents` |
+
+On s049, s207 and s127 the map lines (units, guys, cities, world) agree
+at state 0. s049 seats two players on one continent (teams 0, 1, 0), so
+`fill_cont`'s count 2 and the `0x2aaaaaaa` spacing are diff-backed
+there. **The Nomad three got worse on two lines.** Before, builds and
+cities agreed at state 0 because ours built no city: the refusal left no
+start cell, and the original builds none under a Nomad start. With the
+map made, ours builds what every Nomad lobby builds. Each survey Nomad
+lobby of another style whose map is made parts builds and cities on
+state 0 (s021, s118, s164, s173, s195, s209, s228, s239). This is the
+standing Nomad parting, not this style's. **The five past the allowance**
+now stop at `make_continents`' allowance (`scale_land_area`'s float path,
+§15). That is the second refusal behind the first, and it is not this
+style's either.
+
+**Drafts.** Of the 36 lobbies, none prints the team-game refusal. Three
+(s393, s613, s684: `each` with a sixth seat on team 5) print the
+random-team refusal, and thirteen stop at `Continents`.
+
+**What is not established.** The random-team arm, which is refused.
+`walk_out` under teams: on every take that scored, `place_start_in_region`
+placed every seat, or the map parted before it mattered. A team on a
+continent whose centroid's region is another continent's, the case the
+`region_at` search exists for, which no take reached. The order claim
+(`init_teams` before `Map::make`) rests on the reading of
+`init_rules_and_teams` plus run2543 coming out whole; no trace checkpoint
+sits between the two.
 
 ## 25. Old World's chain, 8 of 8 (item 3944)
 
@@ -3968,6 +4038,47 @@ mask's return.
   maps (§32.3), never by a take (parked 3951a).
 - `make_region`'s fourth argument (`area`) is passed and, as read, only
   logged. The port drops it.
+
+### 32.5 The outsiders under team style 7: read, probed, not built (item 5378)
+
+The harness refuses Colonial Powers under `TEAM_STYLE 7`
+(`Unported("Colonial Powers' outsiders under team style 7")`). One
+survey lobby prints the refusal: s231, eight seats on teams 0, 1, 0, 1,
+2, 3, 2, 3, with the human on seat 0.
+
+**The reading** (`MapColonialPowers::make_continents@00697dd0`, export
+lines 97–143). The arm runs when `team_style` is 7 and
+`semaphore.ptr[1] & 8` is clear (the game's bit 11; its only plain
+writer in the export is `Game::Game`'s clear). It walks the eight
+leaders twice. First, it lists the `get_team` of every leader with
+`flags & 5 == 5` (live and human) whose team is not negative. Team 8,
+none, is listed too. Second, it counts every leader with `flags & 5 ==
+1` (live, not human) whose `get_team` is not on that list. The count is
+`outsiders`, the old world's seats. On s231 it would be 6: every
+computer but seat 2. `Setup::build_game` reads `team_style` 7 again
+around `build_empire` (export lines 769–826), so the start past the map
+has a style-7 arm of its own.
+
+**Why it is not built.** `LakesLobby` carries no human bit, and the one
+place that fills it is `rondata::diff::start`'s constructor. That needs
+one field in `start.rs`, filled from `PLAYER flags & 4` beside `teams`,
+and the item's lane was not to touch that file. The probe built it
+anyway, uncommitted: `outsiders(teams, humans)` in `map_colonial`, the
+field, and the line. With that build, **s231 stops one step later, at
+`Refusal::Continents`**: eight seats on `MAP_SIZE` 4 pass the allowance
+(`scale_land_area`'s float path). Its state 0 is unchanged (units,
+builds, guys, leaders, cities, goods and world on 0, ours 1). So no take
+on disk reaches the arm, and a test of it could only be the reading's own
+arithmetic.
+
+**First act**: a `TEAM_STYLE 7` Colonial Powers lobby inside the
+allowance (two to four seats on a Small or Standard map, the human on
+team 0 and a computer on each of teams 0 and 1). Take it to state 0
+first. Then build the field, `outsiders`, and the arm's gate. **Kill
+condition**: state 0's map lines (units, cities, world) part with the
+count passed and agree with outsiders 0. That would mean the arm reads 0
+in a lobby game: the semaphore bit is set there, or `get_team` is not
+`PLAYER team`.
 
 
 ## 33. Sea Power's chain, 8 of 8 (item 3952)
