@@ -7989,8 +7989,9 @@ each. This section is that act: M was 403 (§47.5) and is 360, K stays 269, and 
 Forty bound entries have `default_modes` 4, the PDB's `SCRIPT_IDE_OPTIONS` (§67.1's fifth row). `KeyMap::lookup@007d4780`
 walks the panel's mode and then mode 0, so an entry of mode 4 is found only while `Options::mode` is 4. The mode is
 written by `Options::set_mode@0072bca0` (`this->mode = param_1`). The export shows 29 calls of it: 14 in
-`Options::exec@007188c0`, 13 in `Options::exec_editor@007174a0`, and one each in `IFaceDiplo::on_button_clicked@00800160`
-and `IFaceDiploBase::on_key_click@008017f0`. Each passes an enumerator, and none is `SCRIPT_IDE_OPTIONS`. So a game's
+`Options::exec@007188c0`, 13 in `Options::exec_editor` (the scenario editor's, cut from v1, named here without its
+address: no game's trace enters it), and one each in `IFaceDiplo::on_button_clicked@00800160` and
+`IFaceDiploBase::on_key_click@008017f0`. Each passes an enumerator, and none is `SCRIPT_IDE_OPTIONS`. So a game's
 press never reaches one of the forty: it goes to a mode-0 entry on the same key (18 of the 40 share a key with one),
 to the hot-key fallback, or nowhere. §47.5's rule covers them: a key no press reaches is not a key.
 
