@@ -994,7 +994,7 @@ const GUARDS: [u16; LEADER_FIELDS.len()] = {
         if listed(n, &crate::leaders::tallies::LEAVES) {
             b |= guard::TALLY;
         }
-        if listed(n, &crate::leaders::tallies::OFF_THE_LINE) {
+        if listed(n, crate::leaders::tallies::OFF_THE_LINE) {
             b |= guard::TALLY_OFF;
         }
         if listed(n, &crate::leaders::endgame::ENDGAME_LEAVES) {
@@ -1009,7 +1009,7 @@ const GUARDS: [u16; LEADER_FIELDS.len()] = {
         if listed(n, &crate::leaders::taunt::TAUNT_LEAVES) {
             b |= guard::TAUNT;
         }
-        if listed(n, &STEP_VI_OFF_THE_LINE) {
+        if listed(n, STEP_VI_OFF_THE_LINE) {
             b |= guard::STEP_VI;
         }
         if listed(n, &crate::leaders::score::SCORE_LEAVES) {
