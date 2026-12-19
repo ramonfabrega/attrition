@@ -16,16 +16,13 @@ use crate::{Cell, Player, Pos, Sim};
 pub const PLACE_TRIES: i32 = 0x3c;
 /// The ring a start with a city draws from: `circle_radius[2]`.
 pub const PLACE_RING: usize = 2;
-
-/// Why [`Sim::place_unit`] did not place: an arm this port does not build.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PlaceRefused {
-    /// A Nomad start (`starting_town == 0`): 500 tries, ring 8 for the
-    /// first unit and 24 once `LeaderData::active` is set — not built.
-    Nomad,
-    /// Sixty refusals with a city: `Build::train(city, type)` — not built.
-    Train,
-}
+/// `place_unit`'s tries on a Nomad start (`starting_town == 0`).
+pub const NOMAD_TRIES: i32 = 500;
+/// The ring a Nomad start's first unit draws from, `circle_radius[8]`,
+/// and the ring every unit after it does, `circle_radius[0x18]`: the
+/// test is `LeaderData.active` (+0x93c), the leader's count of live units.
+pub const NOMAD_RING_FIRST: usize = 8;
+pub const NOMAD_RING: usize = 0x18;
 
 impl Sim {
     /// **`Setup::place_unit@005abca0(who, city, type, x, y)`** on a start
@@ -37,20 +34,30 @@ impl Sim {
     /// the unit stands where `Unit::init` snapped it. `ty` is already the
     /// leader's `current_upgrade` (the original takes it again, which is
     /// idempotent).
-    pub fn place_unit(
-        &mut self,
-        who: Player,
-        city: Option<usize>,
-        ty: usize,
-        at: Pos,
-    ) -> Result<usize, PlaceRefused> {
-        if self.ai.lobby.starting_town == 0 {
-            return Err(PlaceRefused::Nomad);
-        }
+    ///
+    /// **A Nomad start** (`starting_town == 0`, item 5388 arm d;
+    /// `docs/START.md` §2 step 7): no city, so the anchor is `at`, the
+    /// start cell's centre; up to 500 tries, each from `circle_radius[8]`
+    /// while the leader has no live unit and from `circle_radius[0x18]`
+    /// once it has one; and when every try is refused, the unit is born on
+    /// the anchor itself and steps off it by `Unit::come_out(u, 0)`.
+    ///
+    /// **Every try refused beside a city**: `Build::train(city, type)`
+    /// ([`Sim::build_train`]), the unit born inside the city and let out
+    /// as a trained one is.
+    pub fn place_unit(&mut self, who: Player, city: Option<usize>, ty: usize, at: Pos) -> usize {
+        let nomad = self.ai.lobby.starting_town == 0;
         let anchor = city.map_or(at, |b| self.buildings[b].pos).cell();
         let table = circle::table();
-        let n = table.radius[PLACE_RING];
-        for _ in 0..PLACE_TRIES {
+        let (tries, ring) = if !nomad {
+            (PLACE_TRIES, PLACE_RING)
+        } else if self.ai.ai[who as usize].census.active != 0 {
+            (NOMAD_TRIES, NOMAD_RING)
+        } else {
+            (NOMAD_TRIES, NOMAD_RING_FIRST)
+        };
+        let n = table.radius[ring];
+        for _ in 0..tries {
             let idx = if n == 1 || n - 1 < 0 {
                 0
             } else {
@@ -62,10 +69,15 @@ impl Sim {
             );
             if self.place_unit_admits(anchor, c) {
                 let centre = Pos::new(c.x * 0x300 + 0x180, c.y * 0x300 + 0x180);
-                return Ok(self.init_unit(who, ty, centre));
+                return self.init_unit(who, ty, centre);
             }
         }
-        Err(PlaceRefused::Train)
+        if let Some(b) = city {
+            return self.build_train(b, ty).unit;
+        }
+        let u = self.init_unit(who, ty, at);
+        self.come_out_own_point(u);
+        u
     }
 
     /// `place_unit`'s cell test: on the map, the anchor's `region`,

@@ -105,8 +105,10 @@ it (**not built**).
    names is written by `Map::init_map_data@0069f250` over the rules'
    `TERRITORY_LIMIT_*` (`rondata::mapgen::territory_limits`; Nile
    Delta and Sea Power 48/8/8, New World 44/4/4 and 32/4/4). East Meets
-   West refuses a team game, and Colonial Powers refuses team style 7
-   (both arms unread). Warring States and British Isles are composed by
+   West takes a team game's sides from `Game::init_teams`' `num_sides`
+   (item 5378, `docs/MAPGEN.md` §24.1; a seat on the random team is
+   refused by name), and Colonial Powers refuses team style 7 (read,
+   not built: §32.5). Warring States and British Isles are composed by
    their own mask ports (item 4211, `docs/MAPGEN.md` §37) on the same
    shared tail; Warring States' mask writes `randomize_starts` 0 too, so
    step 5 draws nothing there. Both refuse a lobby past the map size's
@@ -219,8 +221,23 @@ it (**not built**).
    citizens on a Small Town only past 3 (inert as shipped). The Greek
    scholars' arm is inert while `GREEK_START_SCHOLARS` is 0, as shipped;
    its `go_inside` is refused by name past 0.
-   **Not built**: `place_unit`'s Nomad ring and its `Build::train` after
-   sixty refusals (each refused by name). **The Iroquois' Senate built**
+   **The Nomad start and the tries' end built** (item 5388, arm d).
+   `Setup::build_cities@005ab910` builds no city on `starting_town` 0: it
+   writes the leader's `home_reg` from the start cell's region and
+   returns −1, and `build_units` then places every citizen (three, and
+   the lobby's and the Koreans' additions; no scout) through `place_unit`
+   with no city. There `Setup::place_unit@005abca0` takes the start
+   cell's centre for its anchor and up to 500 tries, each `rand %
+   circle_radius[8]` while the leader's `active` (+0x93c, its count of
+   live units, which `Unit::set_type` raises for a type with population)
+   is 0 and `rand % circle_radius[0x18]` after, so the first citizen is
+   drawn near and the rest wide; the cell test is the same. With every
+   try refused and no city the unit is born on the anchor and steps off
+   by `Unit::come_out(u, 0)`; beside a city (sixty tries on ring 2, which
+   a City-only start with the larger citizen counts runs out of) it is
+   `Build::train(city, type)`, `Sim::build_train`. The start builder
+   founded a village on every start before this and refused in
+   `place_unit`. **The Iroquois' Senate built**
    (item 5388, arm b): `Setup::build_civ_specific@005ab760`'s last arm is
    `has_tribe_bonus(0x12)` and `IROQUOIS_SENATE` not 0, then a Senate
    (0x1b6) through `produce_building`. The constant ships 0 (now in

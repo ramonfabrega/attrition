@@ -612,13 +612,14 @@ const MERCHANT_DUTCH: i32 = 0x3e;
 /// through `place_unit` beside the first scout; the Koreans add
 /// `KOREAN_CITIZENS[0]` citizens. Refused, with the reason: the Greek
 /// scholars' `go_inside` (inert while `GREEK_START_SCHOLARS` is 0, as
-/// shipped), and `place_unit`'s two unbuilt arms (a Nomad start,
-/// `Build::train` after sixty refusals).
+/// shipped). A Nomad start has no city (`city` is `None`, the original's
+/// −1) and places every citizen from the start cell; sixty refusals
+/// beside a city end in `Build::train` (item 5388, arm d).
 pub fn build_units(
     sim: &mut Sim,
     who: usize,
     start: (i32, i32),
-    city: usize,
+    city: Option<usize>,
     starting_town: i64,
 ) -> Result<(), String> {
     let bonus = |sim: &Sim, n: usize| {
@@ -651,9 +652,7 @@ pub fn build_units(
     }
     let at = Pos::new(start.0 * 0x300 + 0x180, start.1 * 0x300 + 0x180);
     let place = |sim: &mut Sim, ty: usize| -> Result<usize, String> {
-        sim.setup()
-            .place_unit(who as sim::Player, Some(city), ty, at)
-            .map_err(|e| format!("place_unit: {e:?} is not built"))
+        Ok(sim.setup().place_unit(who as sim::Player, city, ty, at))
     };
     if starting_town != 0 {
         let scout = leader_unit_type(sim, who, SCOUT).ok_or("no SCOUT unit type")?;
@@ -1422,6 +1421,23 @@ pub fn from_lobby(
                 ));
                 break;
             };
+            // A Nomad start (`starting_town == 0`, item 5388 arm d):
+            // `Setup::build_cities@005ab910` writes the leader's `home_reg`
+            // from the start cell's region, builds no city and returns −1,
+            // and `build_units` places every citizen from the start cell.
+            if town == 0 {
+                if let Some(reg) = sim.world.region_of(sim::Cell::new(sx, sy)) {
+                    sim.ai.ai[who].census.home_reg = i32::from(reg);
+                }
+                match build_units(&mut sim, who, (sx, sy), None, town) {
+                    Ok(()) => empire_words.push((who, "units", sim.rng.seed)),
+                    Err(e) => {
+                        notes.push(format!("build_units, seat {who}: {e}"));
+                        units_built = false;
+                    }
+                }
+                continue;
+            }
             let pos = sim.snap_center(ty, Pos::new(sx * 0x300, sy * 0x300));
             let b = sim.setup().init_build(who as sim::Player, ty, pos, false);
             // The Chinese village becomes a Large City before its start
@@ -1446,7 +1462,7 @@ pub fn from_lobby(
                     }
                     // `build_units(who, slot, city, starting_town)`, the
                     // rest of this empire, before the next is begun.
-                    match build_units(&mut sim, who, (sx, sy), b, town) {
+                    match build_units(&mut sim, who, (sx, sy), Some(b), town) {
                         Ok(()) => empire_words.push((who, "units", sim.rng.seed)),
                         Err(e) => {
                             notes.push(format!("build_units, seat {who}: {e}"));
