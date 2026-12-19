@@ -25,6 +25,25 @@ pub const NOMAD_RING_FIRST: usize = 8;
 pub const NOMAD_RING: usize = 0x18;
 
 impl Sim {
+    /// **`Setup::build_cities@005ab910` on a Nomad start** (item 5388, arm
+    /// d; `docs/START.md` §2.1): the leader's `home_reg` is the start
+    /// cell's region, and no city is built. So `Leader::calc_pop_cap` does
+    /// not run for it, and its `pop_cap` stays the 0 `Leader::init` left
+    /// ([`crate::units::unit::Muster::cap_unset`]) unless a starting
+    /// Military tech has computed it already: the survey's Nomad lobby
+    /// s011 prints `pop_cap` 0 for each of its eight leaders on state 1,
+    /// where this crate held 25.
+    pub fn nomad_start(&mut self, who: Player, start: Cell) {
+        if let Some(reg) = self.world.region_of(start) {
+            self.ai.ai[who as usize].census.home_reg = i32::from(reg);
+        }
+        let m = &mut self.roster.muster[who as usize];
+        if m.military_level == 0 {
+            m.cap = 0;
+            m.cap_unset = true;
+        }
+    }
+
     /// **`Setup::place_unit@005abca0(who, city, type, x, y)`** on a start
     /// with a city: the anchor is the city's own point; up to sixty tries,
     /// each `Random::get(0, 0xffff) % circle_radius[2]` (no draw when the

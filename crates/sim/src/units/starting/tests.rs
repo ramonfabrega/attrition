@@ -102,6 +102,31 @@ fn a_nomad_start_places_from_the_start_cell_on_two_rings() {
     );
 }
 
+/// **A Nomad leader's cap is 0 until `calc_pop_cap` runs for it** (item
+/// 5388, arm d): `nomad_start` leaves the cap unset, a recompute for
+/// another leader's cause leaves it alone, and the leader's own cause
+/// computes it. A leader whose Military level a starting tech raised
+/// keeps the cap that tech computed.
+#[test]
+fn a_nomad_leader_s_cap_is_zero_until_its_own_cause() {
+    let mut s = Sim::new(Tuning::RON, World::new(8, 8), 2);
+    let born = s.roster.muster[0].cap;
+    assert!(born > 0, "a leader's cap as this crate builds it");
+    s.nomad_start(0, Cell::new(3, 3));
+    assert_eq!(s.roster.muster[0].cap, 0);
+    s.recompute_pop_caps();
+    assert_eq!(s.roster.muster[0].cap, 0, "another leader's recompute");
+    assert_eq!(s.roster.muster[1].cap, born, "the other leader's own cap");
+    s.roster.muster[0].cap_unset = false;
+    s.recompute_pop_caps();
+    assert_eq!(s.roster.muster[0].cap, born, "its own cause computes it");
+    s.roster.muster[1].military_level = 1;
+    s.recompute_pop_caps();
+    let raised = s.roster.muster[1].cap;
+    s.nomad_start(1, Cell::new(4, 4));
+    assert_eq!(s.roster.muster[1].cap, raised, "a Military start keeps it");
+}
+
 /// **A Nomad start with no cell to take is born on the start cell**: 500
 /// tries, each a draw, every one refused (a world whose cells all hold an
 /// object), and the unit stands where `init_unit` put it and

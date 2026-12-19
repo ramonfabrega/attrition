@@ -1423,12 +1423,12 @@ pub fn from_lobby(
             };
             // A Nomad start (`starting_town == 0`, item 5388 arm d):
             // `Setup::build_cities@005ab910` writes the leader's `home_reg`
-            // from the start cell's region, builds no city and returns −1,
-            // and `build_units` places every citizen from the start cell.
+            // from the start cell's region, builds no city and returns −1
+            // (so its `pop_cap` stays 0), and `build_units` places every
+            // citizen from the start cell.
             if town == 0 {
-                if let Some(reg) = sim.world.region_of(sim::Cell::new(sx, sy)) {
-                    sim.ai.ai[who].census.home_reg = i32::from(reg);
-                }
+                sim.setup()
+                    .nomad_start(who as sim::Player, sim::Cell::new(sx, sy));
                 match build_units(&mut sim, who, (sx, sy), None, town) {
                     Ok(()) => empire_words.push((who, "units", sim.rng.seed)),
                     Err(e) => {

@@ -153,6 +153,12 @@ impl Setup<'_> {
         self.sim.produce_building(who, rec, near, city, escrow)
     }
 
+    /// [`Sim::nomad_start`] (`units/starting.rs`): `Setup::build_cities`
+    /// on a Nomad start, which builds no city.
+    pub fn nomad_start(&mut self, who: Player, start: crate::Cell) {
+        self.sim.nomad_start(who, start)
+    }
+
     /// [`Sim::place_unit`] (`units/starting.rs`): `Setup::place_unit`,
     /// beside a city or on a Nomad start (`docs/START.md` §2 step 7).
     pub fn place_unit(&mut self, who: Player, city: Option<usize>, ty: usize, at: Pos) -> usize {
