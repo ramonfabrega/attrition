@@ -33,9 +33,11 @@ corpus oracle read 624 s on the base tree and 758 s on a faster one. **Every fig
 
 ## What landed
 
-Each change keeps the code it replaces as a reference and asserts the fast answer against it under `cfg(test)`
-at the call, so every test of the crate checks it on every call it makes; each assert was seen red on a named
-mutation of the fast path before its commit.
+Each change but one keeps the code it replaces as a reference and asserts the fast answer against it under
+`cfg(test)` at the call, so every test of the crate checks it on every call it makes; each assert was seen red on
+a named mutation of the fast path before its commit. The one is the world line's cell records, held by a test of
+their own against the named ranges' walk. None of the asserts is compiled into the corpus (the sim is a plain
+dependency there): the corpus compares sums with the original's.
 
 Mine, in the tick (the reference game, cumulative): 1,043.3 G → 925.9 G, −11.3 %.
 
@@ -126,3 +128,13 @@ Not established by this row, argued from its measurements:
 - The whole gate was not run here; the settling row's is the first.
 - `World` is `!Sync` since the height memos (two `Cell` tables behind `&self`). `Sim` already was, and the
   workspace type-checks; whether a memo behind `&self` belongs in the world is the reader's to rule.
+
+## After the reader
+
+The settling row's reader (Opus 5.5) found no blocker and six notes; four took a follow-up. Two reference
+asserts could not fail and are deleted: the probe copies compared with the entries they were just read from
+(the corner list and the block's cell-by-cell read above them are the checks that can fail), and the leaders
+walk's index against a name its one caller takes from the same table (`leader_arms_answer_the_fields_they_name`
+is the check). `TypeRows` was as long as the largest `TypeIndex` a record carries, 8 GB for an `i32::MAX`: it
+holds indices to `u16::MAX` and leaves the rest to the walk, seen red with the cap five wider. A doc line left
+above `cell_rows` went back to `CollGrid::get`.

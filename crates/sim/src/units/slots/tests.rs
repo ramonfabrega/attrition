@@ -343,8 +343,9 @@ fn hero_and_wonder_indices_catch_same_length_mutations() {
 /// ([`TypeRows`], [`Sim::unit_rec_of_index`]): the first record of a
 /// `TypeIndex` two records share (a nation's twin), none for an index no
 /// record carries, and the walk again once a type is added behind the
-/// table's back. Seen red with the table keeping the last record of an
-/// index, and with its rows one off.
+/// table's back; and an index past the table's cap is the walk's, the
+/// table no longer for it. Seen red with the table keeping the last record
+/// of an index, with its rows one off, and with the cap five wider.
 #[test]
 fn the_type_table_is_the_first_record_of_each_type_index() {
     use crate::{Tuning, UnitType, World};
@@ -376,6 +377,16 @@ fn the_type_table_is_the_first_record_of_each_type_index() {
     // A type added since the table was built: the table is not read.
     let late = sim.add_unit_type(typed(0x41));
     assert_eq!(sim.unit_rec_of_index(0x41), Some(late));
+
+    // An index past the table's cap is found by the walk, and the table
+    // is no longer than the cap for it (a record may carry any `i32`).
+    let past = sim.add_unit_type(typed(TypeRows::CAP + 5));
+    let far = sim.add_unit_type(typed(i32::MAX));
+    sim.sync_type_rows();
+    assert!(sim.roster.type_rows.by_index.len() <= TypeRows::CAP as usize + 1);
+    assert_eq!(sim.unit_rec_of_index(TypeRows::CAP + 5), Some(past));
+    assert_eq!(sim.unit_rec_of_index(i32::MAX), Some(far));
+    assert_eq!(sim.unit_rec_of_index(0x165), Some(first));
 
     // A tick drops the table at its end.
     sim.tick();

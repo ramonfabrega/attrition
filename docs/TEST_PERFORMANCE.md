@@ -1760,8 +1760,12 @@ corpus-wide one is `sample` on the oracle's own process across its threads.
   the reference game on its own); the terrain height under a figure is memoised (by the sloped triangle's five
   inputs, and by point with the corner grid's three writers invalidating); the cell records are built in step.
 
-Every change keeps the code it replaces as a reference and asserts against it under `cfg(test)` at the call, so
-the sim's tests check it on each call they make, and each assert was seen red on a named mutation.
+Every change but one keeps the code it replaces as a reference and asserts against it under `cfg(test)` at the
+call, so the sim's tests check it on each call they make, and each assert was seen red on a named mutation. The
+one is the world line's cell records, which have no reference at the call: a test of their own holds the streamed
+record to the named ranges' walk, every field apart. None of these asserts is compiled into the corpus, where the
+sim is a plain dependency: there the sums are compared with the original's on every state, and the tick's changes
+are shown equal only on the states the games reach.
 
 **Tried, measured, not kept.**
 

@@ -345,9 +345,13 @@ impl Sim {
     /// twin shares it.
     pub(crate) fn unit_rec_of_index(&self, ti: i32) -> Option<usize> {
         let rows = &self.roster.type_rows;
-        let rec = if rows.ready && rows.types_len == self.tables.unit_types.len() && ti >= 0 {
+        let slot = crate::units::slots::TypeRows::slot(ti);
+        let rec = if rows.ready
+            && rows.types_len == self.tables.unit_types.len()
+            && let Some(slot) = slot
+        {
             rows.by_index
-                .get(ti as usize)
+                .get(slot)
                 .and_then(|&r| (r != 0).then(|| r as usize - 1))
         } else {
             self.unit_rec_of_index_scan(ti)
