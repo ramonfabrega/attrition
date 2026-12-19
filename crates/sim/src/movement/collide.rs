@@ -42,70 +42,8 @@ fn boat_dist(dx: i32, dy: i32) -> i32 {
 }
 use crate::{Player, Sim};
 
-/// What `CollCheck::fill_slots@006820e0` leaves a probe able to read
-/// (`docs/COLLISION.md` §4.2): the world cells of the probe's 2×2 slots
-/// whose `WData::region` is the probe centre's own `get_tregion`, or all of
-/// them when that is none. A slot the gate refuses reads as empty.
-struct ProbeSlots {
-    /// The probe centre's `get_tregion`; `None` reads every world cell.
-    region: Option<u16>,
-    /// A `nocoll` probe's slots, each the block it reads: the pathfinder's
-    /// copy when the tree held one, and otherwise the gated live block it
-    /// has just copied ([`Sim::coll_copies`]), the first `n` of the four.
-    /// None for a probe that reads the live blocks. A fixed array rather
-    /// than a `Vec`: `valid_ucoord` builds one per 48-cell it asks.
-    copied: [((i32, i32), [u16; 16]); 4],
-    n: usize,
-}
-
-impl ProbeSlots {
-    /// The slot holding the unit cell `p` gave the probe a block at all.
-    fn readable(&self, sim: &Sim, p: Pos) -> bool {
-        let c = Cell::new(
-            p.x.div_euclid(UCELLS_PER_CELL),
-            p.y.div_euclid(UCELLS_PER_CELL),
-        );
-        self.region
-            .is_none_or(|r| sim.world.region_of(c) == Some(r))
-    }
-
-    /// The copy the probe reads for the world cell holding `p`, if it
-    /// reads one.
-    fn copy(&self, p: Pos) -> Option<&[u16; 16]> {
-        let c = (
-            p.x.div_euclid(UCELLS_PER_CELL),
-            p.y.div_euclid(UCELLS_PER_CELL),
-        );
-        self.copied[..self.n]
-            .iter()
-            .find(|(k, _)| *k == c)
-            .map(|(_, b)| b)
-    }
-
-    fn get(&self, sim: &Sim, p: Pos) -> bool {
-        if let Some(b) = self.copy(p) {
-            let (dx, dy) = (
-                p.x.rem_euclid(UCELLS_PER_CELL),
-                p.y.rem_euclid(UCELLS_PER_CELL),
-            );
-            return b[dy as usize] >> dx & 1 != 0;
-        }
-        self.readable(sim, p) && sim.movement.coll.get(p.x, p.y)
-    }
-
-    /// `local_30[slot] == 0`: the slot has a block, the region gate let
-    /// it through, and `BitMask<768>::empty` says it holds a bit.
-    fn live(&self, sim: &Sim, p: Pos) -> bool {
-        if let Some(b) = self.copy(p) {
-            return b.iter().any(|&r| r != 0);
-        }
-        self.readable(sim, p)
-            && sim.movement.coll.any_in_cell(
-                p.x.div_euclid(UCELLS_PER_CELL),
-                p.y.div_euclid(UCELLS_PER_CELL),
-            )
-    }
-}
+mod probe_slots;
+use probe_slots::ProbeSlots;
 
 /// A unit cell, `0x30` position units — the grid the index is keyed on.
 pub use crate::ids::scale::UNITS_PER_UCELL;
