@@ -128,6 +128,16 @@ pub(crate) fn unit_numbered(built: &Built, who: i32, o: i16) -> Option<usize> {
         .or(link)
 }
 
+/// A listed object `CommandPackage::process_group@0094a0c0` hands to
+/// `Group::add`: only one whose slot's bit is set (`:144` on the replayed
+/// list, `:195` on a new one, `+8 & 1`). `Group::add@00714350` itself tests
+/// no liveness before its append, so the test is the command's (item 5401,
+/// `docs/RECGAME.md` §195.2): row 29's who 0 lists its `o` 0, closed at
+/// `health` −129, on 4,200.
+pub(crate) fn listed_unit(built: &Built, who: i32, o: i16) -> Option<usize> {
+    unit_numbered(built, who, o).filter(|&u| built.sim.units[u].open())
+}
+
 /// A `group` command (0x00) and the `move_to` (0x07) behind it, into the
 /// simulation the way the turn pump walks them (`docs/COMMANDS.md` §1 and
 /// §3; `docs/ORDERS.md` §8.1) — the command's entry, as the original has
@@ -193,7 +203,7 @@ pub fn group_move_to(
         if !buildings.is_empty() {
             continue;
         }
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -245,7 +255,7 @@ pub fn group_patrol(built: &mut Built, who: i32, objects: &[i16], to: Pos, queue
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -277,7 +287,7 @@ pub fn group_air_attack_ground(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -304,7 +314,7 @@ pub fn group_recall_units(built: &mut Built, who: i32, objects: &[i16]) -> usize
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -324,7 +334,7 @@ pub fn group_alarm_peasant(built: &mut Built, who: i32, objects: &[i16]) -> usiz
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -364,7 +374,7 @@ pub fn group_guard(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -409,7 +419,7 @@ pub fn group_follow(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -453,7 +463,7 @@ pub fn group_garrison(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -493,7 +503,7 @@ pub fn group_form(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -538,7 +548,7 @@ pub fn group_attack(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -592,7 +602,7 @@ pub fn group_flight(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -648,7 +658,7 @@ pub fn group_build(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -689,7 +699,7 @@ pub fn group_spell(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -730,7 +740,7 @@ pub fn group_set_transport(built: &mut Built, who: i32, objects: &[i16], flag: i
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -757,7 +767,7 @@ pub fn group_stance(built: &mut Built, who: i32, objects: &[i16], stance: i32) -
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -814,7 +824,7 @@ pub fn group_swarm_around(
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -869,7 +879,7 @@ pub fn group_gather(built: &mut Built, who: i32, objects: &[i16], ox: i32, queue
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -1147,7 +1157,7 @@ pub fn group_stop_spell(built: &mut Built, who: i32, objects: &[i16]) -> usize {
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -1197,7 +1207,7 @@ pub fn group_disband(built: &mut Built, who: i32, objects: &[i16], all: bool) ->
     }
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -1219,7 +1229,7 @@ pub fn group_unitmask(built: &mut Built, who: i32, objects: &[i16], mask: i32) -
     let player = who as sim::Player;
     let mut g = sim::groups::group::Group::stack(player);
     for &o in objects {
-        let unit = unit_numbered(built, who, o);
+        let unit = listed_unit(built, who, o);
         if let Some(u) = unit {
             built.sim.group_add(&mut g, u);
         }
@@ -1374,6 +1384,8 @@ fn push_hotkey_group(built: &mut Built, player: sim::Player, received: &[(i16, u
         } else if buildings.is_empty()
             && let Some(u) = built.sim.unit_by_o(player, o)
             && built.sim.units[u].uid == uid
+            // `process_group@0094a0c0:144`: the slot's bit beside the uid.
+            && built.sim.units[u].open()
         {
             built.sim.group_add(&mut units, u);
         }
