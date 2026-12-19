@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the two parity seats take 5398 (row 29) and 5383 (the thirty-fourth, whose sweep the night's survey took wide); the client's first seat and `main.rs` take 5397 (P21), its second 5399 (F15's patrol); the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the night of 2026-12-18 to 19 left no row out and every tree reaped: at the commander's start the two parity seats take 5398 (row 29) and 5383 (the thirty-fourth, whose sweep the night's survey took wide); the client's first seat and `main.rs` take 5397 (P21); its second seat landed 5399 (the minimap's plane patrol, divergent 7 → 7, 5399a and 5399b parked in its journal) and stands empty, the tranche at the backstop's twenty with the three lanes out; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6); a freed parity seat takes its row's next word while the column moves, then the thirty-third's open rows, nearest whole first, and the thirty-fourth (5383) when fewer rows stand open than parity seats; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5398. **Parity held out, thirty-third: row 29 from 14,317** (a rules item, scoped; a parity seat; RECGAME §195; run2583
 the score's take, run2591 its ranges from 14,233 to 14,487). Item 5393 took three readers to the slot's bit, each read
@@ -77,14 +77,6 @@ took the script editor's 40 and the three cut screens' keys out of M, each held 
 reads 91 unanswered. The default arm's six (31, 51, 53, 80, 459, 460) are acts, the feedback sound and the armed
 option cleared; the console's two stay unanswered, Ramon's. First act: the six, red first on ours. Then the four
 groups with an option. Its count is P21's K of M.
-
-5399. **The minimap's plane patrol, and which of our windows are modal to the scroll** (an input item, scoped; the
-client's second seat; CLIENT_INPUT §77; `docs/CLIENT_FIDELITY.md` F15; parked 5373a, 5384a to 5384d). Item 5384 ran
-the original's scroll check on run1164's packet over 816 rows and ours' gate answers each as it does (76 parted, none
-now), so F15 reads Verified for the check's own fields on one packet. Not built: a right press on the minimap with
-planes selected, which the original issues as a patrol and ours mints as a move; and no window of ours is counted
-modal, where the check reads a modal count. First act: the patrol, red first on the minted bytes against the
-original's measured on a packet. Its count is the divergent rows of `Client fidelity:`, 7 as found.
 
 ## Direct branch handoff
 
