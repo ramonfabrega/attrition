@@ -2432,11 +2432,12 @@ impl App {
             // capture. The line and the diplomacy screen are each modal:
             // `ChatBox::exec` and `IFaceDiploBase::update_visibility` open
             // theirs with `set_modal(2)`, which counts it (item 5399,
-            // §77.8).
+            // §77.8); and the menu, which `MainMenuBase::exec` ends with
+            // `set_modal(3)` (item 5408, §77.9).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: self.input.line.is_some() || self.diplomacy.open,
+                modal: self.input.line.is_some() || self.diplomacy.open || self.input.menu,
                 captured: self.input.line.is_some(),
             };
             let allow_edge = self.feel.gate.edges()
