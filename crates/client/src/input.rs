@@ -4125,6 +4125,20 @@ impl Input {
             {
                 return Some(None);
             }
+            // `validate_build`'s other 0 (item 5395, §78.7): on a clear
+            // site it asks the type's `can_pay_cost` (its vtable `+0x84`,
+            // `TypeData::can_pay_cost@00667570`) and answers 1 only where
+            // that pays; else `LeaderOut::warn_resources`, and 0. The
+            // price and the test are `Sim::place_building`'s own.
+            let w = usize::from(self.player);
+            if !sim::economy::cost::can_pay(
+                &sim.building_price(self.player, rec),
+                &sim.economy.ledgers[w],
+                &sim.economy.holdings[w].available,
+                1,
+            ) {
+                return Some(None);
+            }
         }
         let (queued, armed) = self.placed_queue(ty);
         if !armed {
