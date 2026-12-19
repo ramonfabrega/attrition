@@ -15,7 +15,8 @@ fn style() -> LakeStyle {
 }
 
 /// The island is five eighths of a player's share, floored at 80; a
-/// lobby past its allowance takes the float path and is refused.
+/// lobby past its allowance takes the float path: 750 at three nations
+/// of two is `trunc(750 / 1.5)`, 500 (item 5387).
 #[test]
 fn the_island_is_five_eighths_of_a_share_at_least_80() {
     assert_eq!(island(3600, 2, 2), Some(1125));
@@ -23,7 +24,7 @@ fn the_island_is_five_eighths_of_a_share_at_least_80() {
     assert_eq!(island(256, 2, 2), Some(80));
     assert_eq!(island(259, 2, 2), Some(80));
     assert_eq!(island(260, 2, 2), Some(81));
-    assert_eq!(island(3600, 3, 2), None);
+    assert_eq!(island(3600, 3, 2), Some(500));
 }
 
 /// A second-pass stall keeps nine tenths, truncated, and never less

@@ -257,7 +257,9 @@ as land.
   `max(6, scale_land_area(avoid_continent))`; `scale_land_area` returns
   its argument unless the nations pass `Map::get_player_overage`'s
   allowance for the map size (2, 2, 3, 4, 6, 8), where it divides in
-  floats. No corpus lobby passes it; the port refuses one that would.
+  floats. ~~No corpus lobby passes it; the port refuses one that would.~~
+  **Built by item 5387 (§38)**: the survey's lobbies pass it, and the
+  port divides as the listing does.
 - Each lake centre is two draws, `(r % xs, r % ys)`, retried until
   `Map::land_dist@0069d970` (the first ring round a water cell holding a
   non-water or off-grid cell) reaches
@@ -1380,7 +1382,7 @@ reachable set.
 |---|---|---|---|---|
 | `Fractal::get_height@006aa870` | double bilinear, truncated | correctly rounded | the base mask (§5; no corpus style) and the heights (§10) | 19 |
 | `Fractal::init@006aa2d0` | double increments | correctly rounded | the same | 19 |
-| `Map::scale_land_area@0068b1e0` | single, area·nominal/players | correctly rounded | EI island area, GL spacing (only above the nominal player count) | 19 |
+| `Map::scale_land_area@0068b1e0` | single, two divisions: `v / (players / nominal)`, truncated (§38) | correctly rounded | every `make_continents` that calls it (§38's table), only above the nominal player count | 19: `sim::single`, in the port (item 5387) |
 | `Map::scale_number@006a0320` | single, `SCALEWATER`/`SCALELAND` | correctly rounded | no stock map | 19 |
 | `TerrainGroups::init_tileset_data@006a61f0` | `(int)(freq/100f·255f)` | correctly rounded | fertility partitions (§6) | 19 |
 | `place_all`'s pattern-2/3 weights (only when `clumps > 6 && regions < 6`) | single: `cvtdq2ps`, an `addss` sum in list order, `divss` then `mulss`, `cvttss2si` (0x6a7e24..0x6a7f29) | correctly rounded | a draw's modulus and the order | 19: `sim::single`, in the port; on Great Sahara one region, so the weight is `n` exactly |
@@ -1420,9 +1422,10 @@ Of the territory's 198 open or layout-only functions under the nine stems
   on 105 files (item 3776);
 - §5's Great Lakes `make_continents`: draw for draw on 222 traces, the
   5,568, and its seed, part 2 and part 5 at 7807 on 185 files, one
-  generator run (item 3815); `eliminate_pools`' merge, the 1,000-miss
-  shrink and `scale_land_area`'s float path are reading-only or
-  unit-tested (3815b);
+  generator run (item 3815); `eliminate_pools`' merge and the 1,000-miss
+  shrink are reading-only or unit-tested (3815b); ~~`scale_land_area`'s
+  float path~~ is §38's, held by the emulator's values and measured on
+  29 takes (item 5387);
 - §5's East Indies `MapEastIndies::make_continents@00697540`: draw for
   draw on 418 traces, the
   49,611 and 55,533, and its seed, part 2 and part 5 at 7807 on 202 files,
@@ -3582,8 +3585,9 @@ every `EDGES_ONLY` half now fails a test. Of the rest:
   neighbour is another sea, the original merges into that sea. Here
   `eliminate_pools_in` takes the first land neighbour, as before (parked
   3948b). No corpus file has two seas whose cells touch.
-- There is one lobby: 2 nations, 60×60, `jungle`. The float path of
-  `scale_land_area` is refused.
+- There is one lobby: 2 nations, 60×60, `jungle`. ~~The float path of
+  `scale_land_area` is refused.~~ Built by item 5387 (§38): five
+  Mediterranean takes past the allowance are the port's stream.
 
 ## 30. Australian Outback's chain, 8 of 8 (item 3949)
 
@@ -3751,7 +3755,8 @@ is `(xs/2, ys/2)` in `ecx`/`edx`; `make_region`'s and
 `avoid_continent` and ring `-1`, East Meets West's call, §24):
 
 1. `avoid_continent` (+0x30) becomes `max(4, scale_land_area(it))`, once;
-   the four `avoid_edge` are scaled (inside the allowance, unchanged).
+   the four `avoid_edge` are scaled (inside the allowance, unchanged;
+   the port carries them since item 5387, §38).
 2. Each generation: `World::wipe`, `Regions::clear_all`; the island size
    `I = max(0x3c, scale_land_area(0xfa))`, 250; the centre's size
    `scale_land_area((cells − I·players)·4/10)`; the ring's radius
@@ -4577,3 +4582,104 @@ lobby.
   frame. A different call path could leave a different word, and a
   different lobby could then part.
 - The +0x4c/+0x48 compare is held by one stream, not read off the listing.
+
+## 38. Past the allowance: `scale_land_area`'s two divisions (item 5387)
+
+**Why.** The survey of 2026-12-18 (`docs/audit/2026-12-19-survey.md`)
+planned 841 lobbies over the whole page. 139 of them drafted `the map:
+the chain refused, Continents` on maps 11, 12, 14, 16, 17, 18, 20 and
+21: every one of those, and no other, seats more nations than
+`Map::get_player_overage@0068b280` allows the map size, which is where
+the ports' `scale_land_area` refused. The predicate holds no draw and is
+not the size alone: Standard at five seats refused, Small at three did
+not.
+
+**The function, at the listing** (0x68b1e0 to 0x68b2cf; the decompiler
+prints the second division's numerator as `extraout_EDX`, and the listing
+settles it: `edx` is loaded with the players before the call and
+`get_player_overage` touches only `eax` and `ecx`).
+
+- `get_player_overage(players)`: the nominal count `N` is read off
+  `game->info`'s size byte (+0x26): sizes 0 and 1 give 2, 2 gives 3, 3
+  gives 4, 4 gives 6, anything else 8. `players == 0` returns `N`;
+  `players <= N` returns 0; else `players − N`.
+- `scale_land_area(v, players)`: overage 0 returns `v`. Otherwise
+  `ratio = cvtdq2ps(players) / cvtdq2ps(N)` (`divss`), and when the ratio
+  is not 0.0 the answer is `cvttss2si(cvtdq2ps(v) / ratio)` (`divss`,
+  truncated); a zero ratio (no players) answers 0.
+
+Two correctly rounded single divisions, so DECISIONS 19 covers it and the
+port is `sim::num::single` (`sim::mapgen::map_lakes::scale_land_area`).
+It is not `v · N / players` in integers: the function called under the
+emulator (`tools/emu/callfn.py`'s machine, the size byte synthesized;
+3,024 calls over 8 sizes, 9 player counts and 42 values) parts from that
+formula on 38 rows, all at `v` of 16,777,219 or 99,999,999, and answers 0
+on all 336 rows of no players. Inside the game's range the integer
+formula would agree; the port keeps the divisions anyway, and the unit
+test pins rows of both kinds.
+
+**Who calls it, with the players in every call** (the port's calls were
+already in place, each refusing; nothing but the function changed, New
+World aside):
+
+| style | scaled, past the allowance |
+|---|---|
+| African Watering Hole (11) | `avoid_continent` |
+| Mediterranean (12) | `avoid_continent`; the island's 150 |
+| Great Lakes (14) | `avoid_continent` |
+| New World (16) | `avoid_continent`; **the four `avoid_edge` margins, no floor**; the island's 250; the centre; `avoid_center`; the growth's 4 |
+| Colonial Powers (17) | `avoid_continent` |
+| East Indies (18) | `avoid_continent`; the island's 250 |
+| East Meets West (19) | `avoid_continent`; a side's size; the minimum distance |
+| Sea Power (20) | `avoid_continent`; the island |
+| Nile Delta (21) | a continent's size; `avoid_continent`; the passes' 4 |
+
+New World's margins (§31.1 step 1) were read and never ported, being the
+identity inside the allowance. A margin scaled to 0 takes no edge draw, so
+the stream shows it: two New World takes parted on draws 146 and 208
+(ours `Map::point`'s 0x69ca04, theirs the edge draw 0x69d2b0) until the
+port scaled them.
+
+**British Isles and Warring States** read `get_player_overage` directly
+as well (the island sizes, §37). Neither is built past the allowance;
+both still refuse by name (`Unported::Overage`), British Isles now by its
+own gate, since the function no longer refuses for it.
+
+**What a diff backs.** `crates/rondata/examples/mask_draws.rs` composes a
+recording's map from its header and walks the chain's draw log, site and
+word, against the draw-site trace of the original playing that recording
+(`rondata::mapgen::setup_draws`). On the survey's 42 taken games that
+drafted the phrase: 29 reach the map on the trace's word, and **all 29
+are the trace's stream for the map's whole chain**, 3,335 to 31,279
+draws each (African Watering Hole 6, Mediterranean 5, Great Lakes 2, New
+World 2, Colonial Powers 3, East Indies 3, Sea Power 5, Nile Delta 3);
+the other 13 reach 716 on another word, their lobby's resources row
+having a spread whose draws the start walk does not take
+(`docs/START.md` §2 step 2), and say nothing either way. Of the 28 whose
+only complaint was the phrase, state 0 agrees on the twelve checksums on
+15, and 7 are whole games; the 13 left part past the map, and item
+5387's journal names each.
+
+This is an instrument's reading, on takes that live outside both
+archives (`~/ron-survey/1223`), and no test of the suite reads them. What
+the suite holds: the function's values against the emulator's
+(`a_lobby_past_its_allowance_divides_twice_in_singles`), New World's
+margins (`a_lobby_past_its_allowance_scales_its_margins`), and one scaled
+number on each of four more styles. Three mutants turned them red: the
+old refusal (six tests), the integer formula (the value test, on
+99,999,999 at three nations of two: 66,666,666 for 66,666,668), and New
+World's margins left unscaled (7,244 edge draws for 0).
+
+**What is not established.**
+- No take past the allowance is in the archive, so no gate test holds a
+  mask against the original there. Pinning one take a style would make
+  §38's diff a standing one; that is a battery's declaration, the
+  driver's to make.
+- East Meets West past the allowance: no survey take reaches it (a team
+  game still refuses there, §24).
+- The crowded arms a mask enters more often past the allowance (the
+  restarts, the 1,000-miss shrink, a short island) are held only as far
+  as the 29 streams happen to enter them; which arms each entered was not
+  counted.
+- British Isles and Warring States past the allowance, as above.
+- The 13 takes whose stream reaches the map on another word.
