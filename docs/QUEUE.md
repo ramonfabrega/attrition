@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and takes 5409, holding `main.rs`; its second took 5408 (landed) and takes 5407; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat takes 5401; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and takes 5409, holding `main.rs`; its second took 5408 and 5407 (landed) and takes 5410; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5401. **Parity held out, thirty-third: row 29 from 14,318, the slot's bit at the address** (a rules item, scoped; a
 parity seat; RECGAME §195; run2583 the score's take, run2591 its ranges; the ledger's A-11 row; `pass-1225-reader-a.md`
@@ -104,11 +104,13 @@ help keys (option 126, four entries), each held by a test seen red. Not begun: t
 `frame/tests.rs:1789` asserting the opposite; `pass-1225-reader-c.md`), whose nine call sites 5400's journal lists.
 First act: F6, then the next group, red first on ours against `exec_keymap`'s arm for it. Its count is P21's K of M.
 
-5407. **F10, the minimap's trader arm** (an input item, scoped; the client's second seat; CLIENT_INPUT §77.7; parked
-5399a). For a caravan `WorldMap::on_right_up` asks `find_building` at the press's and the release's points, then
-`verify_trade` and `issue_trade`; ours mints the move. First act: `tools/recomp/minimap_right.py` with a `find_building`
-patch, as `right_drag.py` patches `find_first_target`, the original's bytes on run1164's packet for a caravan, red first
-on ours. Its count is `Client fidelity:` divergent, 8 to 7.
+5410. **F10, the minimap's trader arm built: 8 of 40 rows** (an input item, scoped; the client's second seat; CLIENT_INPUT
+§77.10; parked 5407a; `MINIMAP_TRADER_AGREED`). Item 5407 ran the original's own `find_building`, `verify_trade` and
+`issue_trade` on run1164's packet (`minimap_right.py --traders`): the search finds the nearest city within
+`circle_radius[4]` cells, and a click on its own city or its Market gives `trade(2000, 1, −1, 1, 2)`, the second slot the
+first's. Ours agrees on 8 of 40, the ground presses. First act: the search on ours' walk, the leader's caravan flag, the
+arm before `has_plane`, and `MapRightPress` carrying the press's and the release's points, red first on the 32 rows. Its
+count is `Client fidelity:` divergent, 8 to 7, and `MINIMAP_TRADER_AGREED` 8 to 40.
 
 ## Direct branch handoff
 
