@@ -1213,9 +1213,6 @@ impl Unit {
 
     /// PROBE (item 5393, one commit, reverted whole): the groups code's site
     /// `n` read as the slot's bit when bit `n` of `RON_GROUPS_OPEN` (hex).
-    pub fn probe_t(&self) -> bool {
-        if std::env::var("RON_THINK_OPEN").is_ok() { self.open() } else { self.alive() }
-    }
     pub fn probe_g(&self, n: u32) -> bool {
         static MASK: std::sync::OnceLock<u128> = std::sync::OnceLock::new();
         let m = *MASK.get_or_init(|| {
