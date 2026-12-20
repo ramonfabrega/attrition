@@ -208,6 +208,9 @@ impl Sim {
     /// installed group **takes its members out of the group they were
     /// in** (§3.3). Returns whether the group took a slot.
     pub fn push_group(&mut self, g: &mut Group, force: bool) -> bool {
+        if std::env::var_os("RON_PROBE_5404").is_some() && g.who == 6 && (45..=53).contains(&self.frame) {
+            eprintln!("PROBE5404 push frame {} who {} list {:?} force {} last {:?}\n{}", self.frame, g.who, g.list, force, self.orders.last_group[6], std::backtrace::Backtrace::force_capture());
+        }
         // The original's own steps, [`push_group_steps`] (swept under the
         // emulator, `sweep::groups_push_group`): the gate's arm writes
         // `+0x80 = −1` on every active member and touches no list — the unit
