@@ -8805,6 +8805,48 @@ fn a_prune_inside_the_member_walk_skips_the_member_that_slides_under_it() {
     }
 }
 
+/// **The member walk admits a member on the slot's bit** (item 5434,
+/// `docs/RECGAME.md` §199): `Group::target_opportunity@007107d0:51` asks
+/// each member's vslot `+8`, `SubObjectData::is_active@0046cda0`
+/// (`flags & 1`), never its hit points, so a member open past its hits
+/// is retargeted with the rest. Row 29 on 14,317 (run2821's packet):
+/// `4/43`'s `think_attack` hands group 259 `5/112`, and the walk reaches
+/// `4/42` (health −10, flags 0x01), whose order on `7/2030` is killed for
+/// the attack on `5/112`. A member closed at no hits is still passed.
+#[test]
+fn the_member_walk_asks_a_member_open_past_its_hits() {
+    for open in [true, false] {
+        let (mut sim, ty) = at_war();
+        sim.tables.unit_types[ty].combat.combat_role = true;
+        sim.frame = 100;
+        let at = Pos::new(0x1200, 0x1200);
+        let foe = put(&mut sim, 1, ty, Pos::new(at.x + 300, at.y));
+        let asker = put(&mut sim, 0, ty, at);
+        let m = put(&mut sim, 0, ty, Pos::new(at.x, at.y + 48));
+        sim.units[asker].captain = true;
+        sim.units[m].captain = true;
+        let mut g = crate::groups::group::Group {
+            who: 0,
+            army: None,
+            pushed: None,
+            list: vec![asker, m],
+        };
+        assert!(sim.push_group(&mut g, true));
+        let seat = crate::groups::group::Seat::Pushed(sim.orders.pushed.len() - 1);
+        sim.units[m].health = -10;
+        sim.units[m].open_past_hits = open;
+        assert_eq!(sim.units[m].open(), open);
+        sim.group_target_opportunity(seat, Obj::Unit(foe), asker, true);
+        assert_eq!(
+            sim.order_type(m) == crate::orders::index::ATTACK
+                && sim.units[m].combat.target == Some(Obj::Unit(foe)),
+            open,
+            "open {open}: {:?}",
+            sim.units[m].orders
+        );
+    }
+}
+
 /// **`Group::action_attack`'s member search takes the shortcut too**
 /// (item 3690, `docs/AI.md` §348.2): its `find_melee_target(maxd,
 /// &ww, 0, 0, word)` reaches `find_nearby_target`'s head, whose add
