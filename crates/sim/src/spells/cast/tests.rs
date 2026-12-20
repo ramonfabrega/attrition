@@ -1207,6 +1207,23 @@ fn a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies() {
         (Some(Obj::Unit(target)), 0, 570),
         "and the pair is its"
     );
+    // **Open past its hits, the slot's bit stands** (the pass's reader A,
+    // F2): both gates ask `flags & 1`, the captain arm (`open()`) and the
+    // kill (`slot_live`), so a target at −10 with its slot open keeps the
+    // cast and is not handed to its captain. Without this case `alive()`
+    // at the captain arm, or `obj_alive` at the kill, stays green.
+    s.units[target].health = -10;
+    s.units[target].open_past_hits = true;
+    s.units[target].o_up = Some(stale);
+    cast_on(&mut s, spell::BRIBE);
+    assert!(held(&s), "a target open past its hits: the cast goes on");
+    assert_eq!(
+        pair(&s),
+        (Some(Obj::Unit(target)), 0, 570),
+        "and the pair is the target's, not its captain's"
+    );
+    s.units[target].open_past_hits = false;
+    s.units[target].o_up = None;
     s.units[target].health = 0;
     cast_on(&mut s, spell::BRIBE);
     assert_eq!(
