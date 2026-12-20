@@ -33,7 +33,7 @@ Held-out: 9 of 9 whole · shortest 6147
 Parity: 271 of 272 whole · held out 263 of 264 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second · 256 of 256 whole · lines 1970 of 3072 as found, 3072 now · reach 70 % of states as found, 100 % now
 Parity held out, thirty-third: 7 of 8 whole · 8 taken · lines 76 of 96 as found, 86 now · first partings whole 14237 whole whole whole whole 3744 whole as found, whole 14318 whole whole whole whole whole whole now · reach 97 % of states as found, 99 % now · reach in the first 6,001 states 95 % as found, 100 % now
-Value sweep: 139 of 146 lobbies whole to state 254 as found, 139 now · 146 of 148 taken, 2 refused, 23 left out
+Value sweep: 161 of 168 lobbies whole to state 254 as found, 161 now · 168 of 170 taken, 2 refused, 1 left out
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3754
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat took 5401 and 5412 (landed; row 29 unmoved on 14,318 twice, its line ended by entry 145 §4, the next word in 5412's journal) and 5414 (landed; the ledger 3 to 0) and takes 5406, which mends no sim, ahead of the leaves; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and 5409, 5411, 5415, 5417, 5419 and 5421 (landed), P21 at 285 of 360, and stands empty at the backstop, holding `main.rs`; its second took 5408, 5407, 5410 and 5413, 5416, 5418, 5420 and 5422 (landed) and stands empty at the backstop; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat took 5401 and 5412 (landed; row 29 unmoved on 14,318 twice, its line ended by entry 145 §4, the next word in 5412's journal) and 5414 and 5406 (landed; the ledger 3 to 0, the 22 human nations whole as found) and stands empty at the backstop; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and 5409, 5411, 5415, 5417, 5419 and 5421 (landed), P21 at 285 of 360, and stands empty at the backstop, holding `main.rs`; its second took 5408, 5407, 5410 and 5413, 5416, 5418, 5420 and 5422 (landed) and stands empty at the backstop; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5402. **Parity held out, thirty-fourth: the lister's eight to 24,000, declared with their mint** (a rules item, whole; a
 parity seat; RECGAME §196; runs 2592 to 2601 reserved, untaken; DECISIONS 198 §3, §4, 200 §2). Item 5383 took the first
@@ -82,12 +82,6 @@ units record 0 reads `mylos` 4 in ours and 6 in the original, records 1 and 2 `m
 against 4, and the original holds 3,648 unit ranges to ours' 3,645. The preset rewrites the page's later rows. First
 act: the two sides' start blocks diffed, and what the original makes of the preset at the address against
 `lobby/standard.rs`. Its count is the `Value sweep:` line's now.
-
-5406. **Value sweep: the human's 22 nations** (a rules item, scoped; a parity seat, and one flag in
-`crates/client/src/main.rs`'s `--page-of` arm; RECGAME §196; parked 5383a). No client flag presses `Event::Nation` on
-seat 0, so the sweep left 22 values out. First act: `--nation SEAT=TRIBE`, the 22 drafts minted and each file held to
-its value before any take, the takes from the next free run, each pinned as found. Its count is the `Value sweep:`
-line's taken and left out, 23 to 1.
 
 ## Direct branch handoff
 
