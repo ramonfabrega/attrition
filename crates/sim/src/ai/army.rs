@@ -1251,6 +1251,9 @@ impl Sim {
     /// [`Sim::think_spellcaster`] draws nothing (its cloak is a seam).
     fn use_spies(&mut self, who: Player, slot: usize) {
         let members = self.army_members(who, slot);
+        if std::env::var("RON_PROBE_5423").is_ok() && who == 1 && (11900..=11930).contains(&self.frame) {
+            eprintln!("P5423 f{} use_spies who {who} slot {slot} members {:?}", self.frame, members.iter().map(|&m| self.units[m].index).collect::<Vec<_>>());
+        }
         generals_walk(
             self,
             members,
