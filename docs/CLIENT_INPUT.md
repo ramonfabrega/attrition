@@ -9885,7 +9885,8 @@ map takes an enemy's units and buildings: slot 1's are seat 0's enemies, and slo
 - the render tree's order (`objects +0x224`), which decides a first hit;
 - why 1/110, 0/10, 1/40 and 1/41 score in the original and not in ours;
 - a good's volume as the original loads it: no packet holds one;
-- the `who` byte a person's click meets in the window: ours keeps no such byte.
+- ~~the `who` byte a person's click meets in the window: ours keeps no such byte~~ ours keeps it since item 5446
+  (§93.1); which byte a person's click meets is still a reading.
 
 ## 92. Reserved for the next item on the client track
 
@@ -9894,12 +9895,85 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 93. Reserved for the next item on the client track
+## 93. The click's owner byte, built; the reveal, measured and not taken (item 5446, `docs/CLIENT_FIDELITY.md` F05)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` stays as it stands: F05 is **Divergent**. `crates/sim` is not touched. §91's maps were not
+re-run in the original: the build is scored against the maps item 5441 took.
+
+### 93.1 What is built
+
+- **The byte** (`Input::group_who`, `SelectGroup +0x4a`). A left press's selection sets it to the picked object's
+  slot, or 0 on none. The box selection sets it to the slot it took, or 0. Escape's clear sets 0. The window's other
+  selection writers (`main.rs`: the cycle, `playfeel::all_current`) do not set it yet.
+- **The owner condition** (§91.2) in `Input::walk_pick`: the first scored candidate is the best. After that, a
+  candidate replaces it only when its slot is the byte and its score is strictly less.
+- **The order** (ours): the buildings by `x + y` (the render tree's key, `ObjectsOut::sort_all@00657320`), a tie to
+  the lower id. Then the units by `y`, then `x`, then the lower id. The original's units come from the drawn list,
+  which follows the screen's tile list (`TerrainOut::render@008558b0`), and that is not read.
+- **The gate** stays the seat's own or a seen object (§69).
+
+### 93.2 How the order was chosen
+
+The order is a fit, not a reading. With the owner condition on, these are the counts of 5,043 for the unit
+orders tried:
+
+| order | count |
+|---|---|
+| id | 4,906 |
+| `x + y` | 4,924 |
+| `y − x` | 4,933 |
+| `y`, then `x` | **4,940** |
+| 32-unit cells by row | 4,943 |
+| 64-unit cells | 4,940 |
+| 128- and 256-unit cells | 4,929, 4,928 |
+| 512- and 1024-unit cells | 4,912, 4,917 |
+
+The plain row order was taken over the 32-unit cell, which scores 3 more, because nothing read names a cell size.
+
+### 93.3 The value diff, each term alone, each map apart
+
+`a_left_click_s_pick_against_the_original_s_walk` now prints each term switched on alone, on the scored walk
+without the anchor fallback. The terms are the reveal (`find_target`'s `semaphore & 0x42` arm: every object
+admitted) and the owner condition. Each map is a separate history (reader B's F3), so each is scored apart.
+
+| map | neither | reveal | owner | both | the press |
+|---|---|---|---|---|---|
+| seat 0, `who` 0 | 1,661 | 1,478 | 1,674 | 1,503 | 1,674 |
+| seat 1, `who` 0 | 1,593 | 1,604 | 1,601 | 1,612 | 1,601 |
+| seat 1, `who` 1 | 1,665 | 1,670 | 1,665 | 1,673 | 1,665 |
+| all | 4,919 | 4,752 | 4,940 | 4,788 | **4,940** |
+
+`LEFT_CLICK_AGREED` goes from 4,919 to **4,940** of 5,043. "Neither" is item 5441's count, red as found. The owner
+condition moves only the `who` 0 maps. At `who` 1 at seat 1, the byte is the seat's own slot, and the condition
+changes no pixel.
+
+**The reveal is not taken.** At seat 0 it costs 183 pixels: the original keeps nothing, and ours, with every object
+admitted, names an enemy. At seat 1 it gains 11 and 5. So the original's walk admits by seat, and on this packet
+`semaphore & 0x42` (2, §88.4) does not admit everything at seat 0. The press keeps the seen gate. What the walk's
+gate reads is parked (5446a).
+
+What still parts, with the press (103 pixels):
+
+- own against own: 65 at seat 1 with `who` 0, and 4 at `who` 1;
+- the original names another slot's object and ours names none: 9 in each seat-1 map (§91.3's reveal pixels), and
+  3 at seat 0;
+- the original names its own object and ours names none: 1, 3 and 3;
+- other's against other's: 3 at seat 0, and 3 at seat 1 with `who` 0.
+
+### 93.4 The three questions (`docs/LOOP.md`, "The stop rule")
+
+1. **What is a reading:** the byte's writers (`Group::add`, `Group::clear`), and the render tree's key. The
+   units' order is a fit (93.2).
+2. **What the comparison does not run:** the window's other selection writers and the byte they leave, a press apart
+   from its release, the modifiers, the `prefs & 0x400` arm, the anchor fallback, and another view.
+3. **What it cut out:** nothing. The goods, herds and items stay inside F05's question (§91.4).
+
+### 93.5 What is not established
+
+- the drawn unit list's order (the screen's tile list) and the render tree's order on equal keys;
+- the walk's gate on this packet: seat-dependent, and not the reveal (5446a);
+- the drawn-objects term and the observer arm (reader D's D10). Neither is switched off in the original's run here;
+- the 69 own-against-own pixels at seat 1.
 
 ## 94. Reserved for the next item on the client track
 
