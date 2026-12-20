@@ -16806,19 +16806,12 @@ handicap sit between Relics and the term, and neither is carried, so the order i
 | 0 | 136 | head is type 565 | type 551 at 13,500 | whole |
 | 4 | 202 | head is type 551 at 20,100 (of 30,000) | head is type 565 at 0, 551 closed at 20,000 | whole |
 
-**The score.** Values 40, 42, 43, 45 and 47 are whole through state 254 (`VALUE_MOVED`). Values 41, 44 and 46 stay
-whole. `the_value_sweep_scores_as_found` scored all eight against runs 2643 to 2650.
-`cities_tests::the_lobby_s_tech_cost_moves_a_research_s_time` was red on the base: `tech_cost 0` read `[27090, 30100]`
-where `[18060, 20066]` is the term. A mutation through `tools/mutate.py` dropped 8 from the 3/2 arm. Value 47 then
-scored its found line exactly (`units 203, builds 202, guys 253, leaders 202, world 203`), and value 43 stayed whole.
+**The score.** Values 40, 42, 43, 45 and 47 are whole through state 254 (`VALUE_MOVED`), and 41, 44 and 46 stay whole,
+on runs 2643 to 2650. `cities_tests::the_lobby_s_tech_cost_moves_a_research_s_time` was red on the base. With 8
+mutated out of the 3/2 arm, value 47 scores its found line again. The test and the mutation are in item 5403's journal.
 
-**Confidence.** The diff backs the term on values 0, 2, 4, 6 and 8 (the arm and its factor) and on 1, 5 and 7 (no arm).
-The order after Relics rests on the reading alone. No take holds Relics under a Tech Cost value, and the two truncate
-differently only by one hundredth.
-
-**Not established.** The term on a unit's or a building's research job. No take on disk researches one under a
-non-base value, so that rests on the reading alone. The handicap step (`semaphore & 4`) that stands just before it
-is not built.
+**Not established.** The order after Relics, and the term on a unit's or a building's research job. Both rest on the
+reading alone, since no take holds either under a non-base value. The handicap step before the term is not built.
 
 ## 197. A Bribe on a target killed earlier in its frame writes the pair before it dies (items 5423, 5432)
 
