@@ -16,6 +16,26 @@ pub struct Seat {
 }
 
 impl Sim {
+    /// **`LeaderData::get_team@006ec040`**, written where the tree reads it
+    /// ([`crate::tech::PlayerTech::team`]): the seat's `PLAYER` row's
+    /// `team`, 8 for a row with no `flags & 1`, and for a team of 8 (none)
+    /// the lowest leader `is_team` pairs it with, which with no team is
+    /// its own `who`. Item 5405 (`docs/RECGAME.md` §196): unwritten, every
+    /// player read team 0, so under Barbarians at the Gates every seat
+    /// opened as a defender.
+    pub fn set_team(&mut self, who: Player, flags: u32, team: i32) {
+        let t = if flags & 1 == 0 {
+            8
+        } else if team == 8 {
+            i32::from(who)
+        } else {
+            team
+        };
+        if let Some(p) = self.tech.get_mut(who as usize) {
+            p.team = t;
+        }
+    }
+
     /// Whether `who` is at war with `p` — false for an owner outside the
     /// player table (gaia's units path through territory too).
     pub fn at_war_with(&self, who: Player, p: Player) -> bool {
