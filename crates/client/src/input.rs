@@ -2229,6 +2229,13 @@ pub enum GatherHit {
     Unit { captain: i16, who: u8, o: i16 },
 }
 
+/// **The trader's search flags** (item 5429, §86.1): the `push $0x802` at
+/// `7c5904` that `find_first_target` and `find_second_target` hand
+/// `Console::find_target_daemon@007c5930`. Bit 0 clear starts its object
+/// classes at the buildings, and `0x800` admits only a building whose
+/// `is_trade` answers, a city ([`Input::trade_pick`]).
+const TRADE_SEARCH_FLAGS: u32 = 0x802;
+
 impl View<'_> {
     /// The object a right press at `(px, py)` names for `who`, as
     /// `Console::execute_at_cursor` looks: another slot's unit first
@@ -4158,7 +4165,7 @@ impl Input {
         let candidates = || {
             view.scene.buildings.iter().filter(move |b| {
                 b.seen
-                    && b.village
+                    && (b.village || TRADE_SEARCH_FLAGS & 0x800 == 0)
                     && Some(b.id) != except
                     && (b.owner == who || !enemies.contains(&b.owner))
             })
