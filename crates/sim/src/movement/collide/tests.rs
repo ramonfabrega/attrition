@@ -3752,3 +3752,39 @@ fn the_radius_searches_find_a_unit_open_past_its_hits() {
     sim.units[lead].open_past_hits = false;
     assert!(!sim.find_unit_with_radius(0x180, at, None));
 }
+
+/// **A unit open past its hits that crosses a world cell is relinked**
+/// (item 5451, `docs/RECGAME.md` §199): `Unit::set_new_location@005f8d20`
+/// gates its `remove_from_world`/`add_to_world` pair on `is_on_map`
+/// alone, so row 29's who 4 `o` 42 (type 272, open at −10) heads cell
+/// 7238 on 14,616 when it crosses into it. A closed slot is refused here
+/// (the build's SEAM). Made to fail with `alive()` back on the gate.
+#[test]
+fn a_unit_open_past_its_hits_is_relinked_on_a_world_cell_crossing() {
+    let a = Pos::new(5 * 768 + 384, 5 * 768 + 384);
+    let b = Pos::new(5 * 768 + 384, 6 * 768 + 384);
+    for open in [true, false] {
+        let (mut sim, x, y) = pair(a, b);
+        sim.units[x].on_map = true;
+        sim.units[y].on_map = true;
+        assert_ne!(a.cell(), b.cell(), "two world cells");
+        assert_eq!(
+            sim.object_head_words(b.cell()).0,
+            sim.units[y].index,
+            "the mover's new cell is headed by the other unit first"
+        );
+        sim.units[x].health = -10;
+        sim.units[x].open_past_hits = open;
+        sim.set_new_location(x, Pos::new(b.x, b.y - 300), false);
+        let head = sim.object_head_words(b.cell()).0;
+        let want = if open {
+            sim.units[x].index
+        } else {
+            sim.units[y].index
+        };
+        assert_eq!(
+            head, want,
+            "the crossing relinks an open slot (open {open})"
+        );
+    }
+}

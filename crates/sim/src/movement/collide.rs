@@ -2157,7 +2157,18 @@ impl Sim {
         // figure on its offset instead of leaving it to walk four more
         // frames and pay an arrival stand the original never pays.
         if from != to {
-            let on_map = self.units[u].on_map && self.units[u].alive();
+            // **The gate is `is_on_map` and the slot's bit, never hit
+            // points** (item 5451, `docs/RECGAME.md` §199):
+            // `005f8d20` asks vslot `+0xbc` (`UnitData::is_on_map`,
+            // `+0x82 >> 15`) alone before both cell tests, so a unit open
+            // past its hits ([`crate::Unit::open_past_hits`]) that crosses
+            // a world cell is unlinked and linked again. Row 29's who 4
+            // `o` 42 (type 272, open at −10) crosses (38, 79) to (38, 80)
+            // on 14,616 and heads cell 7238 in the original. SEAM: a
+            // closed slot still on the map is refused here; the original
+            // asks nothing of the slot at this gate, and no capture has
+            // moved a closed unit.
+            let on_map = self.units[u].on_map && self.units[u].open();
             let cell_change = on_map && from.cell() != to.cell();
             // **The forest cloak on a tile step** (`005f8d20:61-82`, item
             // 3958, `docs/AI.md` §402): a tile crossing inside one world
