@@ -16780,7 +16780,7 @@ the driver's to mint; no leaf was read.
 claimed. Whether a battery chosen by coverage parts less often than the row rule's: the thirty-second's eight parted 3
 of 8, this one 2 of 8.
 
-## 197. A Bribe on a target killed earlier in its frame writes the pair before it dies (item 5423, first act)
+## 197. A Bribe on a target killed earlier in its frame writes the pair before it dies (items 5423, 5432)
 
 **The leaf.** Row 79 (`item5402-row079-24000.rcx`, run2595's sums, run2818's
 ranges) parts on 11,925 in one range: who 1's units record 261 (slot 3989,
@@ -16819,21 +16819,37 @@ Ours' `Sim::do_cast_targeted` (`crates/sim/src/spells/cast.rs`) kills on
 `target.filter(obj_alive)` **before** `spell_valid_target` and the pair
 write. The pair is never written and stays `(51, 6, 592)`.
 
-**The build owed** (not landed here): move the liveness kill to after the
-pair write, under `d.flags & craft::AREA == 0`, as the original orders it.
-Keep the `None` target's kill where it stands. With it comes a killer test:
-a Spy whose Bribe target dies earlier in the frame writes the pair and loses
-the cast.
+**The build** (item 5432): the liveness kill moved to after the pair
+write, under `d.flags & craft::AREA == 0`, and it asks the slot's bit
+(`Sim::slot_live`, `flags & 1`) as `:478` does; an area craft asks no
+liveness at all. The `None` target's kill stands where it was. The captain
+arm (`:395`) asks the slot's bit too (`Unit::open`, where it read hit
+points). The killer, `a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies`
+(`crates/sim/src/spells/cast/tests.rs`), was red on the base, and red again
+with the `AREA` gate dropped (`tools/mutate.py`).
+
+**Diff-backed.** Row 79 is whole: units agreeing 14,274 → 14,402, the first
+parting on 11,925 gone, all twelve lines to the close on 14,401. On 11,925
+who 1's units record 261 reads `cavarch_o` 57, `cavarch_uid` 570,
+`cavarch_who` 6 on both sides (`print_ranges … run2818/map-14 11924 11925
+--rec units:261`, exit 0). The area craft's arm and the captain arm's slot
+bit rest on the reading alone: no capture on disk is known to reach them.
 
 **Not established.**
 - Whether the original's `is_valid_target` passes `6/57` for Bribe's last
   arms (`has_general(0, 0x165)`, vslot `+200`, past `:140` of the export).
   The dump says it did, because the pair was written.
-- Whether ours' `spell_valid_target` answers yes for a dead target. Its
-  body asks no health, but this is unprobed.
-- Whether the captain arm's `!alive()` should be `!open()` (`flags & 1`).
-  It agrees here, since `6/57` captains itself.
-- What row 79 reads once the build lands. Reserved for the next item on the parity track
+- ~~Whether ours' `spell_valid_target` answers yes for a dead target.~~
+  It does on row 79: the pair the original writes is ours' on 11,925
+  (item 5432).
+- ~~Whether the captain arm's `!alive()` should be `!open()` (`flags &
+  1`).~~ Built as `!open()`, the address's predicate (item 5432); no
+  capture tells the two apart.
+- ~~What row 79 reads once the build lands.~~ Whole (item 5432, above).
+- Bribe's territory refusal (`:427`–`:461`) is still a `SEAM` of
+  `do_cast_targeted`; it sits between `is_valid_target` and the pair.
+
+## 198. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

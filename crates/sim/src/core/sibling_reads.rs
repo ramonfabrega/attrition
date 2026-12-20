@@ -434,6 +434,17 @@ pub(crate) const SITES: &[Site] = &[
         "Object::take_damage@00652020:56; Object::do_damage@0064a480:133",
         Built("5087 A-live#A19"),
     ),
+    // SlotLive, built by item 5432 (`docs/RECGAME.md` §197): the cast's
+    // liveness kill after the pair, on the target's `flags & 1`, where it
+    // read hit points ahead of the pair.
+    site(
+        SlotLive,
+        "spells/cast.rs",
+        "do_cast_targeted",
+        1,
+        "Unit::do_cast@005ebfe0:478",
+        Built("5432"),
+    ),
     // SlotLive, built by item 5082: the six `Sim::active` callers where the
     // original asks the slot's `+8 & 1` alone.
     site(
@@ -1217,7 +1228,7 @@ pub(crate) const SITES: &[Site] = &[
 
 /// The item's count: the sites read at their address, of the lister's
 /// total (rows; a row is one function's lines of one family).
-const READ_AT_ADDRESS: (usize, usize) = (130, 135);
+const READ_AT_ADDRESS: (usize, usize) = (131, 136);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1228,8 +1239,9 @@ const READ_AT_ADDRESS: (usize, usize) = (130, 135);
 /// two (A34, A19; A18's build parted two whole games); 114 with item
 /// 5200's `group_action_attack_slot`, A18 built for `finish_insert`'s
 /// case 10 alone; 115 with item 5203's `do_move` captain retarget, `near`
-/// read by its number.
-const AGREE: (usize, usize) = (115, 135);
+/// read by its number; 116 with item 5432's `do_cast_targeted`, the
+/// liveness kill on the slot's bit after the pair.
+const AGREE: (usize, usize) = (116, 136);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

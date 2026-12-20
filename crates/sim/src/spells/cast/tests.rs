@@ -1124,6 +1124,103 @@ fn a_dead_target_hands_the_sniper_to_its_squad_s_captain() {
     );
 }
 
+/// **A Bribe on a target killed earlier in its frame writes the pair, then
+/// dies** (item 5432, `docs/RECGAME.md` §197; `Unit::do_cast@005ebfe0`
+/// `:465`–`:479`): the targeted half writes `cavarch_o`/`who`/`uid` from
+/// the order's target before it asks the target's `flags & 1`, and asks
+/// that only for a craft without `AREA` (`+0x1c8 & 8`). So a Spy whose
+/// Bribe target died earlier in the tick holds the dead target's pair and
+/// loses the cast (its craft handed back), and an area craft on a dead
+/// object keeps its order. Row 79's Spy `1/261` and `6/57` (uid 570),
+/// which `1/66` kills on the tick that writes 11,925. Made to fail on the
+/// base (the pair stays stale and the area craft's order goes).
+#[test]
+fn a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies() {
+    use super::craft;
+    use crate::combat::Obj;
+    use crate::orders::{Body, CastOrder, Order, SpellType, spell};
+    let (mut s, [_, spy, _, other]) = casters(Tuning::RON);
+    s.orders.spells =
+        vec![SpellType::default(); usize::try_from(spell::LAST - spell::FIRST + 1).unwrap()];
+    let bribe = usize::try_from(spell::BRIBE - spell::FIRST).unwrap();
+    s.orders.spells[bribe].flags = craft::UNIT | craft::ENEMY;
+    s.orders.spells[bribe].range = 192;
+    s.orders.spells[bribe].mana = 1000;
+    s.orders.spells[bribe].job_time = 150;
+    let area = usize::try_from(0x280 - spell::FIRST).unwrap();
+    s.orders.spells[area].flags = craft::AREA;
+    s.orders.spells[area].range = 192;
+    s.orders.spells[area].mana = 1000;
+    s.orders.spells[area].job_time = 150;
+    s.declare_war(0, 1);
+    let ty = s.units[other].ty;
+    s.tables.unit_types[ty.unwrap()].combat.attack = 5;
+    let here = s.units[spy].pos;
+    let stale = s.add_unit({
+        let mut u = Unit::new(0, 0, Pos::new(here.x + 900, here.y), 20);
+        u.ty = ty;
+        u
+    });
+    let target = s.add_unit({
+        let mut u = Unit::new(0, 0, Pos::new(here.x + 100, here.y), 20);
+        u.ty = ty;
+        u
+    });
+    s.units[stale].uid = 592;
+    s.units[target].uid = 570;
+    let cast_on = |s: &mut Sim, sp: i32| {
+        let order = CastOrder {
+            spell: sp,
+            paid: true,
+            target: Some(Obj::Unit(target)),
+            at: s.units[target].pos,
+        };
+        s.units[spy].orders.clear();
+        s.units[spy].orders.push_back(Order {
+            flags: 0,
+            body: Body::Cast(order),
+        });
+        s.units[spy].mana_burn = 1000;
+        s.units[spy].spell_time = 0;
+        s.units[spy].cast_target = Some(Obj::Unit(stale));
+        s.units[spy].cavarch_who = 0;
+        s.units[spy].cavarch_uid = 592;
+        s.do_cast_targeted(spy, order);
+    };
+    let held = |s: &Sim| {
+        s.units[spy]
+            .orders
+            .iter()
+            .any(|o| matches!(o.body, Body::Cast(_)))
+    };
+    let pair = |s: &Sim| {
+        (
+            s.units[spy].cast_target,
+            s.units[spy].cavarch_who,
+            s.units[spy].cavarch_uid,
+        )
+    };
+    cast_on(&mut s, spell::BRIBE);
+    assert!(held(&s), "a live target: the cast goes on");
+    assert_eq!(
+        pair(&s),
+        (Some(Obj::Unit(target)), 0, 570),
+        "and the pair is its"
+    );
+    s.units[target].health = 0;
+    cast_on(&mut s, spell::BRIBE);
+    assert_eq!(
+        pair(&s),
+        (Some(Obj::Unit(target)), 0, 570),
+        "a dead target: the pair is written before the kill"
+    );
+    assert!(!held(&s), "and the cast goes");
+    assert_eq!(s.units[spy].mana_burn, 0, "its craft handed back");
+    cast_on(&mut s, 0x280);
+    assert!(held(&s), "an area craft asks no liveness: the order stays");
+    assert_eq!(pair(&s), (Some(Obj::Unit(target)), 0, 570), "with the pair");
+}
+
 /// **A target inside a container hands the cast to the container**
 /// (item 5068, `docs/RECGAME.md` §25.7; `Unit::do_cast@005ebfe0` at
 /// `5ec1a0`..`5ec21b`): after the captain arm, a target off the map
