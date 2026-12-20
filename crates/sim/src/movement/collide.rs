@@ -1188,6 +1188,15 @@ impl DetectCollisionView for SimDetect<'_> {
     }
     fn record_hit(&mut self, n: Self::Node) {
         let other = self.unit_of(n);
+        if std::env::var_os("RON_PROBE_5436").is_some() {
+            let (me, ot) = (&self.sim.units[self.u], &self.sim.units[other]);
+            eprintln!(
+                "PROBE5436 f{} {}/{} pos {:?} size {} hit {:?} -> {}/{} pos {:?} size {} open {} past {} onmap {} ucell {:?} grp {:?}/{:?}",
+                self.sim.frame, me.owner, me.index, me.pos, self.sim.coll_size(self.u), self.hit,
+                ot.owner, ot.index, ot.pos, self.sim.coll_size(other), ot.open(), ot.open_past_hits, ot.on_map,
+                ucell(ot.pos), me.group_ptr, ot.group_ptr
+            );
+        }
         let (index, owner) = (self.sim.units[other].index, self.sim.units[other].owner);
         let me = &mut self.sim.units[self.u];
         me.collide_o = index;
