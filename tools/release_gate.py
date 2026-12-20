@@ -570,6 +570,36 @@ def held_out_score_tests_in_source(root=ROOT):
     return names
 
 
+def closed_prefixes_in(text):
+    """`TIER1_CLOSED_HELD_OUT_PREFIXES` as a copy of this file's text lists
+    it; `None` when the tuple is not found."""
+    found = re.search(r"^TIER1_CLOSED_HELD_OUT_PREFIXES = \((.*?)^\)", text, re.S | re.M)
+    if found is None:
+        return None
+    return tuple(re.findall(r"^\s*'(diff::\w+::tests::)'", found.group(1), re.M))
+
+
+def pushed_closed_prefixes(root=ROOT, ref='origin/main'):
+    """The closed list of the tree last pushed, which a whole gate proved;
+    `None` when `ref` holds no readable copy of this file."""
+    shown = subprocess.run(['git', 'show', f'{ref}:tools/release_gate.py'], cwd=root,
+                           capture_output=True, text=True)
+    return closed_prefixes_in(shown.stdout) if shown.returncode == 0 else None
+
+
+def settled_closed_prefixes(closed=TIER1_CLOSED_HELD_OUT_PREFIXES, *, pushed):
+    """The closed prefixes a tier-1 gate may leave to tier 2: those the tree
+    under the gate lists **and the pushed tree lists too**. The booking that
+    closes a battery adds its prefix and drops its row's merge pin in one
+    commit, so its own gate ran neither (`gate-book-5452.log`, row 29; the
+    pass of 2026-12-20, third, DECISIONS 203 §4): the prefix a gated tree
+    adds is kept in tier 1 until a whole gate has pushed it. A pushed tree
+    that cannot be read leaves nothing to tier 2."""
+    if pushed is None:
+        return ()
+    return tuple(p for p in closed if p in set(pushed))
+
+
 def tier1_skips(timings, *, root=ROOT, closed_prefixes=TIER1_CLOSED_HELD_OUT_PREFIXES,
                 core=TIER1_CORE_HELD_OUT):
     """Closed historical `score_as_pinned` tests deferred from a Tier-1 scoped
@@ -1825,7 +1855,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
             paperwork = lane_paperwork(timings, budget, kept)
         elif scope is not None and tier == 1 and widened:
             timings = TIMINGS.read_text()
-            skips = tier1_skips(timings)
+            skips = tier1_skips(timings, closed_prefixes=settled_closed_prefixes(
+                pushed=pushed_closed_prefixes()))
     sim_left = sim_crate_left(touched, lane=lane, whole=whole)
     sim_clause = ("; the sim crate's test binaries left to the booking gate — no path under "
                   f"{SIM_CRATE} touched (Loop 3653) — and its debug library in the guard step "

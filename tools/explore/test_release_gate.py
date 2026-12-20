@@ -4105,6 +4105,33 @@ class Tier1Gate(unittest.TestCase):
         self.assertIn('diff::held_twenty_seventh::tests::the_twenty_seventh_held_out_games_score_as_pinned_row_66',
                       skipped)
 
+    def test_a_battery_the_gated_tree_closes_is_still_run_by_its_own_gate(self):
+        # The pass of 2026-12-20, third (DECISIONS 203 §4; reader B's F1):
+        # Book 5452 (`499a04286`) moved the thirty-third onto the closed
+        # list and took row 29's pin out of `MERGE_PINS` in the commit that
+        # closed it, so `gate-book-5452.log` ran neither: the row was green
+        # on the lane's gates and on the drain alone. A prefix is skipped
+        # only once the pushed tree lists it.
+        timings = ('23.9\tdiff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_29\n'
+                   '412.8\tdiff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35\n')
+        row = 'diff::held_thirty_third::tests::the_thirty_third_held_out_games_score_as_pinned_row_29'
+        old = 'diff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35'
+        pushed = tuple(p for p in gate.TIER1_CLOSED_HELD_OUT_PREFIXES if 'held_thirty_third' not in p)
+        settled = gate.settled_closed_prefixes(pushed=pushed)
+        self.assertNotIn('diff::held_thirty_third::tests::', settled)
+        skipped = gate.tier1_skips(timings, closed_prefixes=settled)
+        self.assertNotIn(row, skipped)
+        self.assertIn(old, skipped)
+        # Once the pushed tree lists it, it is left to tier 2 as the rest.
+        self.assertIn(row, gate.tier1_skips(
+            timings, closed_prefixes=gate.settled_closed_prefixes(pushed=gate.TIER1_CLOSED_HELD_OUT_PREFIXES)))
+        # A pushed tree that cannot be read skips nothing: the safe side.
+        self.assertEqual(gate.settled_closed_prefixes(pushed=None), ())
+        # The parser reads this file's own tuple, so the two cannot drift.
+        self.assertEqual(gate.closed_prefixes_in(Path(gate.__file__).read_text()),
+                         gate.TIER1_CLOSED_HELD_OUT_PREFIXES)
+        self.assertIsNone(gate.closed_prefixes_in('no tuple here'))
+
     def test_tier1_skips_closed_historical_batteries_but_keeps_core_open_and_non_held(self):
         timings = (
             '412.8\tdiff::held_twenty_second::tests::the_twenty_second_held_out_games_score_as_pinned_rows_15_and_35\n'
