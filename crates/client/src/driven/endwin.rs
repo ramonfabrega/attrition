@@ -115,7 +115,9 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
 /// its console flag set, so after Examine Map the first Escape only
 /// cleared the flag and opened no menu, and the next line ran as a console
 /// word. Ours drops the open line; what the original sends of it is
-/// §85.3's.
+/// §85.3's. For the `~` console's line this is ours, not the original's
+/// (item 5445, reader D's D3): `ConsoleWin` is a key capture, never
+/// modal, and by the reading survives the end window (F38's cell).
 #[test]
 fn the_end_window_shuts_the_console_s_line_whole() {
     let Some(mut d) = Driver::game() else {

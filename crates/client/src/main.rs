@@ -2599,11 +2599,13 @@ impl App {
             // which `EndGameWin::exec` ends with `set_modal(2)` (item 5416,
             // §81); and ctrl Q's question, the original's `Popup` 4, which
             // `BasePop::exec` counts with its flags clear of `0x4100`
-            // (item 5428, §85).
+            // (item 5428, §85). Ours' `~` console line is `ConsoleWin`,
+            // which takes the key capture and is never modal
+            // (`ConsoleWin::show`; item 5445, reader D's D1).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: self.input.line.is_some()
+                modal: (self.input.line.is_some() && !self.input.console)
                     || self.diplomacy.open
                     || self.input.menu
                     || self.end.open

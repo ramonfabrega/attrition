@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """airstrike_keys.py — the original's A and ctrl A on a packet: the reach and the pick.
 
-    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier|target|war|repair|recall]
+    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier|target|war|repair|recall|stance]
 
 Item 5419's oracle (`docs/CLIENT_INPUT.md` §80.9). A reaches option 36,
 `OPTION_AIRSTRIKE`, by entry 160 (kind -5: a unit selection whose air units
@@ -138,6 +138,45 @@ def targets(s, install, out, options, objects=TARGETS, picks=TARGET_PICK, modifi
     return 1 if bad else 0
 
 
+# `stance` (item 5445, §92): the reach of `` ` `` and shift `` ` `` (entries 2
+# and 3, `SYSTEM_TOGGLE_DEBUG_CONSOLE`, option -1) and of shift E (180,
+# `STANCE_DEFENSIVE`), and `Options::exec@0072c4b0` of 180's option and param,
+# `OPTION_STANCE` (0x11) and 1, which runs `Options::do_stance@00721480(1)`, on
+# `RECALL`'s selections, the plane with the Artillery and an empty selection.
+KEY_GRAVE, OPTION_STANCE, STANCE_DEFENSIVE = 0xC0, 0x11, 1
+CHEAT_KEYS = 0x1CF0
+
+
+def stance(s, out, options, key_map):
+    cases = {name: (who, members, b) for name, who, members, b in REACH}
+    cases["u88_plane"] = (1, [88, 45], 0)
+    cases["empty"] = (1, [], 0)
+    names = RECALL + ["plane_u88", "u88_plane", "empty"]
+    cheat = s.mem.u32(s.console + CHEAT_KEYS)
+    rows, bad = [f"# Console::cheat_keys (+{CHEAT_KEYS:#x}) {cheat}"], 0
+    print(rows[0], flush=True)
+    for name in names:
+        who, members, b = cases[name]
+        mem = ','.join(str(m) for m in members)
+        for key, label in ((KEY_GRAVE, "grave"), (KEY_GRAVE | SHIFT, "shiftgrave"), (KEY_E | SHIFT, "shiftE")):
+            answer, _, _, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
+            if not answer or stop != RETURNED:
+                bad += 1
+            rows.append(f"{s.snap.frame}\t{who}\t{name}\tlookup\t{label}\tnone\t{mem}\t{answer}\t\t\t# {stop}")
+            print(rows[-1], flush=True)
+        _, size, data, stop = run(s, EXEC, options, [OPTION_STANCE, STANCE_DEFENSIVE, 0], who, members, b, "none")
+        if size is None or stop != RETURNED:
+            bad += 1
+        rows.append(f"{s.snap.frame}\t{who}\t{name}\texec\t{OPTION_STANCE}:{STANCE_DEFENSIVE}\tnone\t{mem}"
+                    f"\t\t{size}\t{data}\t# {stop}")
+        print(rows[-1], flush=True)
+    with open(out, "w") as f:
+        f.write("# frame\twho\tcase\tprobe\tpoint\tkeys\tmembers\tanswer\tsize\tdata\tstop\n")
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows) - 1} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
@@ -179,6 +218,8 @@ def main(argv):
             f.write("\n".join(rows) + "\n")
         print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
         return 1 if bad else 0
+    if "stance" in only:
+        return stance(s, out, options, key_map)
     if "repair" in only:
         cases = {name: (who, members, b) for name, who, members, b in REACH}
         cases["citizen_u88"] = (1, [1, 88], 0)
