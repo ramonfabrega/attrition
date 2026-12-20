@@ -15407,6 +15407,43 @@ fn the_lobby_s_tech_cost_moves_a_research_s_time() {
         vec![Adjust::Ratio(3, 2)],
         "who 1 holds no Relics"
     );
+    // **Ahead of the science speedup** (the pass of 2026-12-20, reader A's
+    // F16): with a Science epoch the speedup fires (a government's raw
+    // `AGE` is −1, a level behind), and the term truncates before it. The
+    // base is the type's own time, 30,100; `plain` above already carries
+    // the epoch-0 speedup. 30,100 → 20,167 → 30,250 → 24,200, where the
+    // term past the speedup reads 24,201. Red with the term moved past the
+    // speedup in either tail.
+    sim.ai.lobby.tech_cost = 8;
+    sim.tech[0].epoch[tech::Line::Science.index()] = 1;
+    let base = crate::cities::production::research_tick(
+        301 * crate::cities::production::TIME_SCALE,
+        sim.tables.tuning.research_tick_premium,
+    );
+    let speedup = |level| {
+        crate::cities::production::science_speedup(&sim.tables.tuning, 1, level)
+            .expect("the speedup fires below the epoch")
+    };
+    let (gov, plain_tech) = (
+        speedup(sim.tables.tech_tree.types[monarchy].age),
+        speedup(0),
+    );
+    assert_eq!(
+        sim.research_tail(0, None),
+        vec![Adjust::Scale(67), Adjust::Ratio(3, 2), plain_tech]
+    );
+    let at = |tail: &[Adjust]| crate::cities::production::adjusted(base, tail);
+    let ours = at(&[Adjust::Scale(67), Adjust::Ratio(3, 2), gov]);
+    assert_ne!(
+        ours,
+        at(&[Adjust::Scale(67), gov, Adjust::Ratio(3, 2)]),
+        "the two orders part on this time"
+    );
+    assert_eq!(
+        sim.tech_time(0, monarchy),
+        ours,
+        "the term, then the speedup"
+    );
 }
 
 /// **The Greeks research an age or a library epoch in half the time**
