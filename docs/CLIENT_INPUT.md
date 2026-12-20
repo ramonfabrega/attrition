@@ -9627,7 +9627,7 @@ map takes an enemy's units and buildings: slot 1's are seat 0's enemies, and slo
   0, so after any clear, a first hit is replaced only by slot 0's objects. The `who` 0 and `who` 1 maps of seat 1
   part on many pixels.
 - **The goods cannot run on any packet on disk.** The good walk's first good runs
-  `GraphicPieces::verify_load@00906550` on piece `first_good_piece + type` (`0xea53` on this packet). Its `loaded`
+  `GraphicPieces::verify_load@00906550` on piece `first_good_piece + type`. Its `loaded`
   flag (`+0x744`'s array) is 0, so `init_good_data@008efa60` reads the piece's XML node, at `0x7887af14`, past the
   packet's ranges. Across 216 packets under `~/ron-golden`, no packet has more than 3 of the 50 good pieces loaded.
   A good's volume is loaded the first time a click scores it, so only a packet taken after a click on each
@@ -9689,3 +9689,10 @@ map takes an enemy's units and buildings: slot 1's are seat 0's enemies, and slo
 - why 1/110, 0/10, 1/40 and 1/41 score in the original and not in ours;
 - a good's volume as the original loads it: no packet holds one;
 - the `who` byte a person's click meets in the window: ours keeps no such byte.
+
+## 92. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
