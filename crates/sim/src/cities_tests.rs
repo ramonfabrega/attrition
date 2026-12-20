@@ -15407,6 +15407,18 @@ fn the_lobby_s_tech_cost_moves_a_research_s_time() {
         vec![Adjust::Ratio(3, 2)],
         "who 1 holds no Relics"
     );
+    // **And ahead of the science speedup** (the pass's reader A, F16): with
+    // a Science epoch past the type's level the speedup closes the block,
+    // so the term's place against it is seen; moving the term after the
+    // speedup turns this red.
+    sim.ai.lobby.tech_cost = 0;
+    sim.tech[0].epoch[tech::Line::Science.index()] = 1;
+    let off = sim.tables.tuning.tech_science_speedup;
+    assert!(off > 0, "a speedup to order against");
+    assert_eq!(
+        sim.research_tail(0, None),
+        vec![Adjust::Scale(67), Adjust::Ratio(2, 3), Adjust::Off(off)]
+    );
 }
 
 /// **The Greeks research an age or a library epoch in half the time**
