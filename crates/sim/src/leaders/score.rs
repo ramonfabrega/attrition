@@ -429,7 +429,8 @@ impl Sim {
     }
 
     /// `Leader::compute_economy_score@006bc270`: each available good adds
-    /// `clamp((bucket − starting) / 20, 0, 100) + min(income / 80, 200)`
+    /// `clamp((bucket − starting) / 20, 0, 100) + min(income / 80, 200)`,
+    /// `starting` unscaled by Barbarians at the Gates' defenders' multiplier
     /// (no floor on the income term), then `25 ×` the rares held.
     fn score_economy_of(&self, who: Player) -> i32 {
         let w = usize::from(who);
@@ -440,7 +441,8 @@ impl Sim {
             if !h.available[g] {
                 continue;
             }
-            let stock = (l.bucket[g].wrapping_sub(self.starting_good(who, g)) / 20).clamp(0, 100);
+            let stock =
+                (l.bucket[g].wrapping_sub(self.starting_good_unscaled(g)) / 20).clamp(0, 100);
             let rate = (l.income[g] / 80).min(200);
             e = e.wrapping_add(stock).wrapping_add(rate);
         }

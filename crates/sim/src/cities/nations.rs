@@ -210,6 +210,11 @@ impl Sim {
         self.tables.setup.starting_age = self.ai.lobby.starting_technology;
         self.tables.setup.starting_age2 = self.ai.lobby.starting_technology2;
         self.tables.setup.ending = self.ai.lobby.ending_technology;
+        // The rule set every `Rules` arm of the tree reads (item 5405,
+        // `docs/RECGAME.md` §196): unwritten, Barbarians at the Gates'
+        // defenders opened in `starting_technology` where the original's
+        // `LeaderData::starting_age@006d7320` opens them in the sum.
+        self.tables.setup.rules = crate::tech::Rules::from_game_rules(self.ai.lobby.game_rules);
         for who in 0..self.tech.len() {
             self.sync_has_city(who as Player);
         }

@@ -847,8 +847,10 @@ pasture).
   reached leaders' bits in `seen2` alone, and the building's `ever_seen`
   takes them too. Reached: the owner, every leader allied with it both
   ways, and every human when the owner is human (the `semaphore[0] & 4`
-  gate is no lobby field; the `game_rules == 8` arm is read and not
-  carried). Ported as `Sim::update_seen_ally_build`
+  gate is no lobby field), ~~the `game_rules == 8` arm is read and not
+  carried~~ and under `game_rules == 8` every leader when the owner's
+  `get_team` is 0 (carried by item 5405, `docs/RECGAME.md` §196: run2791's
+  state 1 reads who 0's city `ever_seen` 255 and its cells `0xff`). Ported as `Sim::update_seen_ally_build`
   (`crates/sim/src/vision/seen_ally.rs`); the per-cell `WData.was_seen`
   byte it also sets is not kept. After it every fog cell agrees.
 - **A starting citizen's step lights its disc** (item 4210). The five
@@ -971,8 +973,8 @@ walk's word is 0, first parting `Unit::think_scout+0x64c` against
 - **Read once, from the decompile**: `update_seen_ally`'s reach (the
   allied and human arms; no capture has an ally or two humans), its
   non-city radius (the building's line of sight unscaled; only villages
-  call it in a start), and the `semaphore[0] & 4` and `game_rules == 8`
-  arms; that a style XML's territory-limit override is read by
+  call it in a start), and the `semaphore[0] & 4` arm (the
+  `game_rules == 8` arm is diff-backed since item 5405, value 19); that a style XML's territory-limit override is read by
   `Map::init_map_data` (Great Lakes names none, and the built start does
   not read one).
 - **Not established**: §7.3's three; which of `squad_size`'s two values

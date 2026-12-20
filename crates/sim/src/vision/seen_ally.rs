@@ -14,18 +14,22 @@ impl Sim {
     /// itself; every leader allied with it both ways (`diplos` 2 each
     /// way); and when `who` is human, every other human (the original
     /// gates that arm on `semaphore[0] & 4` clear, which no lobby field
-    /// sets). SEAM: the `game_rules == 8` arm (a team-0 leader under
-    /// that rule set) is read and not carried (`docs/START.md` §7.5).
+    /// sets). **And under Barbarians at the Gates (`game_rules == 8`) a
+    /// defender's object, `get_team` 0, reaches every leader** (`:68`,
+    /// `:107`; item 5405, `docs/RECGAME.md` §196): run2791's state 1
+    /// reads `ever_seen` 255 on who 0's city and its cells' `+0x14` `0xff`.
     pub(crate) fn seen_ally_reach(&self, who: crate::Player) -> u8 {
         let n = self.territory.players.len().min(8);
         let human = |p: usize| self.cities.nation.get(p).is_some_and(|x| x.human);
+        let defender = self.ai.lobby.game_rules == 8
+            && self.tech.get(who as usize).is_some_and(|p| p.team == 0);
         let mut m = 0u8;
         for u in 0..n {
             let w = who as usize;
             let allied = w < n
                 && self.leaders.allied.get(w).and_then(|r| r.get(u)) == Some(&true)
                 && self.leaders.allied.get(u).and_then(|r| r.get(w)) == Some(&true);
-            if u == w || allied || (human(w) && human(u)) {
+            if u == w || allied || (human(w) && human(u)) || defender {
                 m |= 1 << u;
             }
         }

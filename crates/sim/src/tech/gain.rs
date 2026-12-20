@@ -204,22 +204,36 @@ impl Sim {
         if self.ai.lobby.resources_unlimited() {
             return economy::UNLIMITED_GOODS;
         }
-        let mut base = self.tables.tuning.starting_goods[g];
-        if self.ai.lobby.starting_resources == 7 && g != 3 {
-            base = self.tables.tuning.starting_goods[0];
-        }
-        let (lo, _hi) = self.ai.lobby.starting_resources_row;
-        let amount = if lo == 0 {
-            base / 2
-        } else {
-            lo * base + self.ai.lobby.starting_spread[g]
-        };
+        let amount = self.starting_good_unscaled(g);
         // Barbarians at the Gates pays the defending team the *other* row's
         // index as a multiplier, which is what both callers write.
         if self.ai.lobby.game_rules == 8 && self.tech[who as usize].team == 0 {
             return (self.ai.lobby.starting_resources2 + 1) * amount;
         }
         amount
+    }
+
+    /// The lobby's starting amount of good `g` before Barbarians at the
+    /// Gates' defenders' multiplier: `GameInfo`'s per-good cell
+    /// (`info.player[..] − 0x44` in `gain_tech@006dcb60`), which
+    /// `Leader::compute_economy_score@006bc270` subtracts unscaled (item
+    /// 5405, `docs/RECGAME.md` §196: run2791's defenders read
+    /// `score_economy` 35 above ours while ours subtracted the scaled
+    /// amount).
+    pub(crate) fn starting_good_unscaled(&self, g: usize) -> i32 {
+        if self.ai.lobby.resources_unlimited() {
+            return economy::UNLIMITED_GOODS;
+        }
+        let mut base = self.tables.tuning.starting_goods[g];
+        if self.ai.lobby.starting_resources == 7 && g != 3 {
+            base = self.tables.tuning.starting_goods[0];
+        }
+        let (lo, _hi) = self.ai.lobby.starting_resources_row;
+        if lo == 0 {
+            base / 2
+        } else {
+            lo * base + self.ai.lobby.starting_spread[g]
+        }
     }
 
     /// The tree entry of basic good `g`, if the tree has one: the goods come
