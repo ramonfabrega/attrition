@@ -972,6 +972,22 @@ pub struct Trace {
 }
 
 impl Trace {
+    /// A trace of these draws alone, in order: a test's hand-built setup.
+    #[cfg(test)]
+    pub(crate) fn of_draws(draws: Vec<Draw>) -> Trace {
+        Trace {
+            base: IMAGE_BASE,
+            path: None,
+            draws,
+            draw_frames_ordered: true,
+            frames: Vec::new(),
+            calls: Vec::new(),
+            hits: Vec::new(),
+            proxied: Vec::new(),
+            unit_ids: Vec::new(),
+        }
+    }
+
     /// The `(who, o)` behind a `this` pointer, from the collide probe's
     /// own identity records. `None` for a log no such build wrote, and
     /// for a `this` that is not a unit — `CollCheck::collide_here`'s is a

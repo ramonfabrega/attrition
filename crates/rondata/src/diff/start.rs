@@ -320,7 +320,8 @@ pub const INIT_TRIBES: (u32, u32) = (0x0058_a600, 0x0058_abf0);
 /// prints each seat's tribe *after* the roll (`init_tribes:229`–`:252`
 /// writes it back), so a built start from it would neither roll nor mark a
 /// random seat. The trace keeps the roll: its setup draws at
-/// [`INIT_TRIBES`]'s sites, on the stream `info.seed` seeds. Every subset of
+/// [`INIT_TRIBES`]'s sites, on the stream `info.seed` seeds, from the word
+/// its first draw there stepped (behind §8's and §10's draws). Every subset of
 /// the seated slots is tried with 24 on its seats; the one whose roll
 /// ([`sim::cities::random_tribe::roll`]) spends exactly the trace's draws
 /// and lands each seat on its printed tribe is the lobby's, and its seats
@@ -328,7 +329,6 @@ pub const INIT_TRIBES: (u32, u32) = (0x0058_a600, 0x0058_abf0);
 /// the rows as printed; a trace whose roll no subset — or more than one —
 /// explains is an `Err`.
 pub fn unrolled_rows<'a>(
-    game_info: &[(&str, &str)],
     player_rows: &[Vec<(&'a str, &'a str)>],
     trace: &crate::trace::Trace,
 ) -> Result<Vec<Vec<(&'a str, &'a str)>>, String> {
@@ -341,17 +341,11 @@ pub fn unrolled_rows<'a>(
     if rolls.is_empty() {
         return Ok(player_rows.to_vec());
     }
-    let seed = game_info
-        .iter()
-        .find(|(k, _)| *k == "(int)seed")
-        .and_then(|(_, v)| v.trim().parse::<i64>().ok())
-        .ok_or("no (int)seed")? as u32;
-    if rolls[0].seed != seed {
-        return Err(format!(
-            "init_tribes' first draw is on seed {:#010x}, not info.seed {seed:#010x}",
-            rolls[0].seed
-        ));
-    }
+    // The roll starts on the word the trace's first `init_tribes` draw
+    // stepped: the age's, the style's, the resources' and the deal's draws
+    // stand ahead of it on `info.seed`'s stream (§8, §10; item 5414), and
+    // the trace has already walked them.
+    let seed = rolls[0].seed;
     let field = |p: &Vec<(&str, &str)>, key: &str| -> Option<i64> {
         p.iter()
             .find(|(k, _)| *k == key)
@@ -423,7 +417,7 @@ pub fn from_lobby_traced(
     trace: &crate::trace::Trace,
     tuning: Tuning,
 ) -> FromLobby {
-    let rows = unrolled_rows(game_info, player_rows, trace)
+    let rows = unrolled_rows(player_rows, trace)
         .unwrap_or_else(|e| panic!("the lobby's random seats: {e}"));
     from_lobby(loaded, game_info, &rows, tuning)
 }
@@ -1140,53 +1134,57 @@ pub fn from_lobby(
     // `World+0x30`, which every reader of the map made takes from here on.
     let map_made = int("MAP_STYLE").map(|_| i64::from(made.map));
     let random_style = sim::mapgen::set_map::is_random(made.lobby);
-    // `Game::init_teams`' deal (item 5391, `docs/START.md` §10), ahead of
-    // the map, which reads the teams: a seat on team 5 is dealt one of the
-    // four on the same first walk, behind the age's, the style's and the
-    // resources' draws (§8), and every later reader of a `PLAYER` row's
-    // team takes the dealt one. Refused: a deal under team style 3, which
-    // rewrites every row's team first.
+    // `Game::init_teams` (items 5391 and 5414, `docs/START.md` §10), ahead
+    // of the map, which reads the teams. Each leader's row is the first
+    // naming it with `flags & 0x50` clear; under team style 3 that row is
+    // the console's side (0) or the other (1), ahead of the count; a seat
+    // on team 5 is dealt one of the four on the same first walk, behind the
+    // age's, the style's and the resources' draws (§8). The size and the
+    // teams wanted read `PLAYERS + 1`. Every later reader of a `PLAYER`
+    // row's team takes the one the function leaves.
     let (team_draws, dealt_teams) = {
-        let team_style = int("TEAM_STYLE").unwrap_or(0) as i32;
-        let slots: Vec<Option<(usize, i32)>> = player_rows
+        use sim::cities::random_team::{Lobby, Row, init_teams};
+        let slots: Vec<Option<Row>> = player_rows
             .iter()
             .map(|p| {
-                let w = row_int(p, "who").filter(|w| (0..8).contains(w))?;
-                Some((w as usize, row_int(p, "team").unwrap_or(8) as i32))
+                let who = row_int(p, "who").filter(|w| (0..8).contains(w))?;
+                let flags = row_int(p, "flags").unwrap_or(1);
+                (flags & 1 != 0).then_some(Row {
+                    who: who as usize,
+                    team: row_int(p, "team").unwrap_or(8) as i32,
+                    flags: flags as u32,
+                })
             })
             .collect();
-        let asked = slots
+        // `console->play`: the setup window's local seat, the human's row
+        // on every lobby a person starts (`flags & 4`).
+        let console = slots
             .iter()
-            .flatten()
-            .any(|&(_, t)| t == sim::cities::random_team::DEALT);
-        if !asked {
-            (0, Vec::new())
-        } else if team_style == 3 {
-            notes.push(
-                "init_teams: a seat on team 5 is not dealt one (team style 3's teams are not built)"
-                    .to_string(),
-            );
-            (0, Vec::new())
-        } else {
-            let mut r = made.rng;
-            sim::cities::starting_resources::walk(
-                &mut r,
-                int("STARTING_RESOURCES").unwrap_or(1) as i32,
-                &loaded.starting_resources,
-                tuning.starting_goods,
-            );
-            let d = sim::cities::random_team::deal(&mut r, &slots, team_style);
-            let teams: Vec<Option<String>> = d
-                .teams
-                .iter()
-                .zip(&slots)
-                .map(|(t, s)| match (t, s) {
-                    (Some(t), Some((_, was))) if t != was => Some(t.to_string()),
-                    _ => None,
-                })
-                .collect();
-            (d.draws, teams)
-        }
+            .position(|r| r.is_some_and(|r| r.flags & 4 != 0))
+            .unwrap_or(0);
+        let lobby = Lobby {
+            team_style: int("TEAM_STYLE").unwrap_or(0) as i32,
+            nations: int("PLAYERS").map_or(slots.len() as i32, |n| n as i32 + 1),
+            console,
+        };
+        let mut r = made.rng;
+        sim::cities::starting_resources::walk(
+            &mut r,
+            int("STARTING_RESOURCES").unwrap_or(1) as i32,
+            &loaded.starting_resources,
+            tuning.starting_goods,
+        );
+        let d = init_teams(&mut r, &slots, lobby);
+        let teams: Vec<Option<String>> = d
+            .teams
+            .iter()
+            .zip(&slots)
+            .map(|(t, s)| match (t, s) {
+                (Some(t), Some(was)) if *t != was.team => Some(t.to_string()),
+                _ => None,
+            })
+            .collect();
+        (d.draws, teams)
     };
     let dealt_rows: Vec<Vec<(&str, &str)>> = player_rows
         .iter()
@@ -1774,6 +1772,49 @@ mod tests {
     /// next start cells; team 8 is nobody's teammate; style 22 pulls none
     /// early. The 2017 sample's lobby: the person alone on team 0 at who
     /// 3, the four computers on team 1.
+    /// **The tribes' roll starts where the trace's first `init_tribes`
+    /// draw stands** (the pass's reader B, F9; item 5414): ahead of it sit
+    /// the age's, the style's, the resources' and the deal's draws (§8,
+    /// §10), so on a lobby with any of them the roll is not on `info.seed`.
+    /// Here three draws stand ahead (a spread row's, say) and seat 1 is
+    /// random: its printed tribe is put back to 24, as on a lobby with none.
+    #[test]
+    fn the_unroll_reads_the_tribes_stream_where_the_trace_has_it() {
+        use sim::cities::random_tribe::{ROLLED, roll};
+        let info_seed = 12345u32;
+        let mut rng = sim::combat::Rng::new(info_seed);
+        for _ in 0..3 {
+            rng.roll();
+        }
+        let at = rng.seed;
+        let (out, n) = roll(at, &[Some(0), Some(24), Some(0)], ROLLED as usize).unwrap();
+        let t = out[1].unwrap().tribe;
+        // The others hold tribes the roll did not land on, so one subset
+        // alone explains the draws.
+        let [tribe, left, right] = [t, (t + 1) % 24, (t + 2) % 24].map(|t| t.to_string());
+        let mut draws = Vec::new();
+        for _ in 0..n {
+            draws.push(crate::trace::Draw {
+                site: INIT_TRIBES.0 + 0x40,
+                rng: crate::trace::IMAGE_BASE + crate::trace::RVA_GAME_RANDOM,
+                seed: rng.seed,
+                up: [0; 2],
+                frame: -1,
+                kind: 3,
+            });
+            rng.roll();
+        }
+        let trace = crate::trace::Trace::of_draws(draws);
+        let rows = [("0", &left), ("1", &tribe), ("2", &right)]
+            .map(|(who, t)| vec![("who", who), ("tribe", t.as_str())]);
+        let back = unrolled_rows(&rows, &trace).expect("the roll is placed");
+        let tribes: Vec<&str> = back
+            .iter()
+            .map(|p| p.iter().find(|(k, _)| *k == "tribe").unwrap().1)
+            .collect();
+        assert_eq!(tribes, [left.as_str(), "24", right.as_str()]);
+    }
+
     #[test]
     fn a_seat_s_teammates_are_built_at_once_after_it() {
         let list = [2, 3, 0, 4, 1, 5, 6, 7];

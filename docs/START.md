@@ -1148,11 +1148,19 @@ the row: the diplomacy, the map's sides, `build_game`'s order of empires.
 **The deal** (the unranked path, `:362`–`:567`, without the multiplayer
 handicap, whose keys take one draw a seat first):
 
-1. `on_team[t]` counts each leader whose team is under 4; `max_on` is the
-   largest count.
+0. **A leader's row** (`:123`–`:129`, item 5414) is the first active slot
+   naming it whose `flags & 0x50` is clear, else the last slot naming it.
+   **Under team style 3** (`:130`–`:135`, the single-player path) that
+   row's team becomes `slot != console->play` ahead of the count: the
+   human's 0, every other 1, so no seat is dealt. `console->play` is the
+   setup window's local seat (`SetupWin::setup_game`), the `flags & 4` row.
+1. `on_team[t]` counts each leader whose row's team is under 4; `max_on`
+   is the largest count.
 2. The team size: team styles 4, 5 and 6 name 2, 3 and 4, any other
    style `(nations + 1) / 2`; a named size comes down until twice it fits
    in `nations + 1`; and it is never under the largest team seated.
+   `nations` is `Game::num_nations`, `info.players + 1` on this path
+   (`init_rules_and_teams` `:172`–`:174`), not the rows counted.
 3. The teams wanted: `nations` over the size, rounded up.
 4. Each team-5 seat, in slot order (`sort@0092d680`, a stable bubble
    over keys that are all 0). While fewer teams are seated than wanted
@@ -1164,12 +1172,14 @@ handicap, whose keys take one draw a seat first):
    back to 1 once it reached the teams wanted. Every draw is
    `Random::get(0, 0xffff)`.
 
-**Built**: `sim::cities::random_team::deal`, and `from_lobby`'s block
-ahead of the map, which takes the first walk where the age's and the
-style's draws left it (`set_map::first_walk`, `docs/MAPGEN.md` §38),
-walks the resources' draws, deals, and hands every later reader of a
-`PLAYER` row the dealt team; the tribes' roll takes the stream behind
-the deal's draws. **Refused**, with a note: a deal under team style 3.
+**Built**: `sim::cities::random_team::init_teams`, and `from_lobby`'s
+block ahead of the map, which takes the first walk where the age's and
+the style's draws left it (`set_map::first_walk`, `docs/MAPGEN.md` §38),
+walks the resources' draws, rewrites and deals under every team style,
+and hands every later reader of a `PLAYER` row the team the function
+leaves; the tribes' roll takes the stream behind the deal's draws, and
+`unrolled_rows` reads it where the trace's first `init_tribes` draw
+stands (item 5414).
 
 **How it was established.** The survey (`tools/survey.py`,
 `~/ron-survey/1223/`) writes its free-for-alls as seat `s` on team `s`,
@@ -1199,16 +1209,32 @@ their draw is the stream's seventh, 39849, and `39849 & 3 = 1` where the first n
 (s110 s198 s255 s432: the second draw, `31442 & 3 = 2`); the dealt team reaching the diplomacy and the
 order of empires (state 0 whole on every line).
 
+**Team style 3, against the original's print** (item 5414): the survey's
+ten style-3 lobbies, each draft's `PLAYER` teams (`drafts/<id>.rcx`)
+against the `GAMEINFO` the original printed at its take's start
+(`takes/<id>/map-*/gamelog_p.txt`), the human in slot 0: six asked
+otherwise than the original kept. s037 asked 0 1 2 3 4 5 6 7, the
+original 0 1 1 1 1 1 1 1, ours (rewrite) the same; s095 asked 0 1 0 1 2
+3 2 3, s403 0 1 0 1 2 3 2, s243 0 1 0 1 0 1, s062 and s209 0 1 0; each
+printed 0 then 1s. s024 s157 s173 s659 asked 0 1 and kept it. The ten
+are `random_team::tests::team_style_three_is_the_console_against_the_rest`.
+No game moved: no capture in the Logs archive prints team style 3 (its
+649 start dumps are all style 1; the rest 0, 1 or 12), and every start
+dump's rows are `PLAYERS + 1`, one a leader, flags 7 or 1, the human in
+slot 0, so neither the row's choice nor `nations` moves one.
+
 **A reading alone**: every arm the survey's one shape does not enter —
 `r % wanted` while teams are missing, the redraw on an empty team, both
 refusals, the count of largest teams and its fall back to 1, the team
-size under styles 4, 5 and 6, two rows of one leader, more than one
-dealt seat (and so the sort's order), and that the tribes' roll follows
-the deal.
+size under styles 4, 5 and 6, two rows of one leader and the flags
+that choose between them, `nations` as `PLAYERS + 1` where the rows
+disagree, more than one dealt seat (and so the sort's order), and that
+the tribes' roll follows the deal.
 
-**Not established**: team style 3's rewrite (`:131`: a row's team
-becomes whether it is not the console's own, ahead of the count); the
-ranked path; the multiplayer handicap's keys; `num_sides` and the team
+**Not established**: ~~team style 3's rewrite~~ (built and checked
+against the original's print, item 5414, above); the multiplayer path's
+skip of it (`semaphore[0] & 4`, no lobby field); a leader active with no
+active slot naming it (the scan's index stays 0); the ranked path; the multiplayer handicap's keys; `num_sides` and the team
 bit as fields (nothing here writes them: ours derives sides from the
 teams).
 
