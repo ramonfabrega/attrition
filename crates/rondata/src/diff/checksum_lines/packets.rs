@@ -1811,6 +1811,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          (item 5426): step4.py on Objects::process_all names 4/43's Group::target_opportunity \
          asking 4/42 on the slot's bit, its search agreeing with ours; no word walks it",
     ),
+    (
+        "run2822",
+        50,
+        "the value sweep's value 22 (STARTING_TOWN 0) with a packet at 50, who 6's pool \
+         (item 5443): ticks 50 and 51 under step4.py name the script's citizen_repair_order \
+         pushing each Citizen into a record of its own; a sweep leaf's, no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1900,7 +1907,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5422: run2817's packet at 2 named, not held, (191, …, 81).
 // Item 5426: run2821's packet at 14317 named, not held, (192, …, 82).
 // Item 5430: run2820's packet at 2 named, not held, (193, …, 83).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (193, 87, 7, 12, 1, 3, 83);
+// Item 5443: run2822's packet at 50 named, not held, (194, …, 84).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (194, 87, 7, 12, 1, 3, 84);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

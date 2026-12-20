@@ -627,6 +627,16 @@ class ReleaseEvidence(unittest.TestCase):
 
 
 class GateTests(MockGateCase):
+    def setUp(self):
+        super().setUp()
+        # A mock gate reads a quiet host. Since the pass of 2026-12-20, second,
+        # a red offline step beside a host over its cores runs once more
+        # (`_run_offline`), and `host_load()` is the real host's: the booking
+        # gate of 5446 and 5443 (`gate-5446-5443.log`) ran this suite at a
+        # load of 51 on 16 cores, and the mock offline red was called twice.
+        # A test that wants a load patches `host_load` itself, inside this one.
+        self.enterContext(patch.object(gate, 'host_load', return_value=0.0))
+
     def test_missing_install_never_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValueError):
@@ -852,12 +862,15 @@ garbage
                     raise subprocess.CalledProcessError(1, command)
                 if '--release' in command:
                     release_ran(kwargs)
-            # The host's own load is not this test's (item 5447): over the
-            # cores, `_run_offline` waits for quiet and runs the step again,
-            # which `ClockBesideLoad`'s and the offline retry's tests hold.
-            with self.assertRaises(subprocess.CalledProcessError), \
-                    patch.object(gate, 'host_load', return_value=None):
-                gate.gate(path, report_dir=path/'report', run=run)
+            # The host's own load would send a red beside it to the second
+            # run (`_run_offline`); this test is the quiet host's path
+            # (item 5445: red at load 147 and 37, green at 11).
+            quiet, gate.host_load = gate.host_load, lambda: 0.0
+            try:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.gate(path, report_dir=path/'report', run=run)
+            finally:
+                gate.host_load = quiet
             self.assertEqual(calls, [['sh', 'tools/source_pins.sh'],
                                      [sys.executable, 'tools/offline_tests.py', '--jobs', '6']])
 
