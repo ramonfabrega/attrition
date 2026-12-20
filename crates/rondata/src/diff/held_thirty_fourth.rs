@@ -3001,7 +3001,4 @@ pub(crate) mod tests {
     fn the_thirty_fourth_held_out_line_reads_as_pinned() {
         super::super::held_out::tests::line_reads_as_pinned(&THIRTY_FOURTH);
     }
-
-    /// A battery's war pins, one entry a game: `(count, war_digest)`.
-    type Wars = [Option<(usize, u64)>; 8];
 }
