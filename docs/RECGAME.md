@@ -16997,8 +16997,36 @@ builds 14,622 → 14,661, ammo 14,618 → 14,650, deaths 14,634 → 14,656, grou
 leaders 14,621 → 14,651, cities 14,630 → 14,669 and world 14,614 → 14,635. **The next parting is 14,616, units and
 world.** The original unlinks `4/42` from `4/43` (`up` 43 → −1) and puts `4/186` (type 140) under it (`down` 186,
 `down_who` 4; `4/186`'s `up` 42). Ours keeps `4/42` on `4/43`. On the same state, the world line parts at record 7238's
-`cell` byte 8 (ours `0xba`, the original `0x2a`) and its `block.body`. Which side made the link, and which writer, is
-not read.
+`cell` byte 8 (ours `0xba`, the original `0x2a`) and its `block.body`. ~~Which side made the link, and which writer, is
+not read.~~ The original made it, with two writers: item 5451, below.
+
+**A world-cell crossing relinks, and the disc follows, on the slot's bit (item 5451).** `4/42` walks y 61,435 → 61,465
+on 14,616 on both sides, so its world cell (`div_3_table[v >> 8]`) goes from (38, 79) to (38, 80). That is cell 7148 to
+cell 7238 on a map 90 cells wide. `Unit::set_new_location@005f8d20` sets its `local_10` (the world-cell change) on vslot
+`+0xbc` (`UnitData::is_on_map`, `+0x82 >> 15`) alone. That flag brackets the coordinate write with
+`Object::remove_from_world@00647970` and `Object::add_to_world@0064d8c0`. Their chain halves ask only the owner
+(`< 9`), so `4/42` leaves `4/43`'s chain and heads cell 7238 above `4/186`. Ours' `Sim::set_location_with`
+(`movement/collide.rs`) asked `on_map && alive()`, so `4/42` (open at −10) stayed on `4/43`. It now asks `on_map &&
+open()`. Those two functions' disc halves ask vslot `+8` (`is_active`) and `+0xbc`, then each figure's point. They
+clear and set the same cells, so the pair sets the disc where it stands. The disc itself moves in
+`Guy::set_new_location@005d86f0`'s `CollCheck::move_unit`. Item 5393's reading found no liveness test there, and ours'
+`Sim::coll_follow` asked `alive()`. So `4/42`'s disc stayed at an older point, and the crossing's set painted it there:
+cell 7148's `block.body` byte 13 read `0xb8` in ours and `0x00` in the original. `coll_follow` now asks `open()`.
+**One writer alone does not move the row**: the relink alone takes units to 14,618 and leaves world on 14,616, at the
+disc's bits on cells 7148 and 7238. Both together take the first parting to 14,618. The killers are
+`a_unit_open_past_its_hits_is_relinked_on_a_world_cell_crossing` and
+`a_unit_open_past_its_hits_carries_its_disc_with_its_figure` (`movement/collide/tests.rs`). Each fails (exit 101) with
+`alive()` put back on its gate by `tools/mutate.py`. **Not established**: a closed slot still on the map is refused at
+both gates. The original asks nothing of the slot at either. No capture moves a closed unit, so both rest on the reading
+of the open case.
+
+**Diff-backed.** `print_ranges` on run2823 over 14,614–14,618, on the built tree: no range differs on 14,614 through
+14,617. On 14,616, `4/42` reads `up` −1 and `down` 186, `4/43` reads `down` −1, `4/186` reads `up` 42, and cell 7238
+reads `cell` byte 8 `0x2a`, all on both sides. Row 29's first parting goes from 14,616 (units, world) to 14,618 (units).
+Every later line falls: builds 14,661 → 14,621, ammo 14,650 → 14,619, deaths 14,656 → 14,619, groups 14,657 → 14,623,
+guys 14,648 → 14,619, leaders 14,651 → 14,626, cities 14,669 → 14,631 and world 14,635 → 14,620. **The next parting is
+14,618, units, on `4/187`** (type 140, at (29496, 61560)). Its `unit_masks` reads 262,157 in ours and 262,221 in the
+original (`0x40`), and its `order.move.dest` reads 0 in ours and 1 in the original. Which side acted is not read.
 
 ## 200. Reserved for the next item on the parity track
 

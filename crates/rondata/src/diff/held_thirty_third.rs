@@ -1572,21 +1572,32 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // -> 14657, guys 14612 -> 14648, leaders 14621 -> 14651, cities 14630
         // -> 14669 (first 14665), world 14614 -> 14635 (first 14616)
         // agreeing.
+        // Item 5451 (`docs/RECGAME.md` §199): `Unit::set_new_location@005f8d20`
+        // relinks on `is_on_map` alone and `move_unit`'s caller asks no
+        // liveness, so `o` 42 (open at −10) crosses world cell (38, 79) to
+        // (38, 80) on 14,616 and heads cell 7238 (`cell` byte 8 0xba ->
+        // 0x2a; `4/43`'s `down` 42 -> −1, `4/186`'s `up` −1 -> 42) with its
+        // disc. The first parting 14616 (units, world) -> 14618 (units:
+        // `4/187`'s `unit_masks` and `order.move.dest`). Every later line
+        // falls: builds 14661 -> 14621, ammo 14650 -> 14619, deaths 14656
+        // -> 14619, groups 14657 -> 14623, guys 14648 -> 14619, leaders
+        // 14651 -> 14626, cities 14669 -> 14631, world 14635 -> 14620
+        // agreeing.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14616, 14661, 14872, 14650, 14656, 14657, 14648, 14651, 14669, 14872, 14872, 14635,
+                14618, 14621, 14872, 14619, 14619, 14623, 14619, 14626, 14631, 14872, 14872, 14620,
             ],
             first: &[
-                ("units", (14616, Some(350400386), 64729105)),
-                ("builds", (14661, Some(2085158243), 3917086520)),
-                ("ammo", (14650, Some(415743111), 662945359)),
-                ("deaths", (14656, Some(213453825), 3105356647)),
-                ("groups", (14657, Some(3649230867), 609016179)),
-                ("guys", (14648, Some(2277333388), 1022056762)),
-                ("leaders", (14651, Some(3638681298), 1226825310)),
-                ("cities", (14665, Some(3394679185), 4176392597)),
-                ("world", (14616, Some(539859514), 1129749139)),
+                ("units", (14618, Some(1298391273), 2596921642)),
+                ("builds", (14621, Some(2505350635), 829398508)),
+                ("ammo", (14619, Some(3409594281), 1778992753)),
+                ("deaths", (14619, Some(2831608914), 2835999827)),
+                ("groups", (14620, Some(1769555613), 291325571)),
+                ("guys", (14619, Some(1848927065), 830366254)),
+                ("leaders", (14626, Some(1860098105), 3324959066)),
+                ("cities", (14628, Some(2374545253), 2294394724)),
+                ("world", (14620, Some(3244730611), 3239225587)),
             ],
             over: None,
         }),
