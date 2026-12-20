@@ -1000,7 +1000,10 @@ impl Sim {
     /// 1608.
     pub(crate) fn cast_unpack(&mut self, u: usize) {
         let tree = self.unit_tree(u);
-        let usable = self.units[u].alive() && self.units[u].on_map;
+        // Vslot `+8` (`SubObjectData::is_active`, the slot's bit) and
+        // `+0xbc`, `006709c0:23`–`:24`: an open unit past its hits unpacks
+        // (item 5450, `docs/RECGAME.md` §199).
+        let usable = self.units[u].open() && self.units[u].on_map;
         cast_unpack_steps(&mut SimUnpack { sim: self, u }, usable, tree);
     }
 
@@ -1021,8 +1024,14 @@ impl Sim {
     /// SEAMS: `MiscAccess::options->rebuild = 1` and `UnitData::
     /// announce_frame = −1` (`+0x14c`), which feed the interface and no
     /// record here.
+    ///
+    /// **The gate is the slot's bit, not hit points** (item 5450,
+    /// `docs/RECGAME.md` §199): vslot `+8` (`SubObjectData::is_active`,
+    /// `flags & 1`) then `+0xbc`. Row 29's `4/42` (`TypeIndex` 272), open
+    /// at −10, finishes its pack on 14,612 and the original prints
+    /// `unit_masks` 856,074 (`+0x80000`) and `mylos` 4.
     pub(crate) fn cast_pack(&mut self, u: usize) {
-        if !self.units[u].alive() || !self.units[u].on_map {
+        if !self.units[u].open() || !self.units[u].on_map {
             return;
         }
         if self.is_merchant(u) {
