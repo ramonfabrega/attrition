@@ -1659,6 +1659,13 @@ impl App {
                     self.play_pref_change();
                     return;
                 }
+                // `OPTION_FORWARD2` and `OPTION_DOWN` (item 5411, §80.6):
+                // the default arm's feedback, then the selection's step.
+                wholekey::Action::Advance { back } => {
+                    self.play_feedback();
+                    self.input(input::Event::Advance { back });
+                    return;
+                }
                 wholekey::Action::Window => {}
             }
         }

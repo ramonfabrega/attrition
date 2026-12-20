@@ -156,9 +156,9 @@ fn a_citizen_builds_in_one_live_session() {
         .expect("a clear site");
     let frame = r.frame() as i32;
     let order = with_view(&r, site, |v| {
-        // The Scout: nothing arms, by key or by button.
+        // The Scout: nothing arms by the button (F is `OPTION_FORWARD`,
+        // item 5411).
         input.selection = vec![ObjId { who: 0, o: 0 }];
-        assert_eq!(input.event(frame, Event::Key('f'), v), None);
         assert_eq!(input.event(frame, Event::Place(417), v), None);
         assert_eq!(input.placing, None, "a Scout arms no build");
         // The citizen, by its press; the Barracks is greyed in the first age.
@@ -167,8 +167,8 @@ fn a_citizen_builds_in_one_live_session() {
         assert_eq!(input.selection, [citizen], "the press selects the citizen");
         assert_eq!(input.event(frame, Event::Key('b'), v), None);
         assert_eq!(input.placing, None, "the greyed Barracks arms nothing");
-        assert_eq!(input.event(frame, Event::Key('f'), v), None);
-        assert_eq!(input.placing, Some(417), "F arms the Farm");
+        assert_eq!(input.event(frame, Event::Place(417), v), None);
+        assert_eq!(input.placing, Some(417), "the button arms the Farm");
         // The ghost under the cursor, then the press.
         let (px, py) = v.pixel(site.x, site.y, terrain_z(v.terrain, site));
         input.hover = Some((px, py));

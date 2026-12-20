@@ -1240,21 +1240,29 @@ impl Sim {
     /// keeps the `whom` it was laid with; a camp captured under a gather
     /// order would part here.
     pub(crate) fn gathering_non_flat(&self, u: usize) -> bool {
+        self.worker_is_gathering(u) && {
+            let unit = &self.units[u];
+            matches!(
+                self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| o.body),
+                Some(Body::Gather(g)) if self.gather_is_non_flat(g.building)
+            )
+        }
+    }
+
+    /// **`ObjectData::is_worker` and `UnitData::is_gathering@006089b0`**:
+    /// a worker whose action is a GATHER at its own player's building, the
+    /// test `Options::exec@007188c0`'s arm of `OPTION_ADVANCE` drops a
+    /// member by (`docs/CLIENT_INPUT.md` §80.6), and
+    /// [`Self::gathering_non_flat`]'s first half.
+    pub fn worker_is_gathering(&self, u: usize) -> bool {
         if !self.is_worker(u) {
             return false;
         }
         let unit = &self.units[u];
-        match self
-            .action_of(u)
-            .and_then(|i| unit.orders.get(i))
-            .map(|o| o.body)
-        {
-            Some(Body::Gather(g)) => {
-                self.buildings[g.building].owner == unit.owner
-                    && self.gather_is_non_flat(g.building)
-            }
-            _ => false,
-        }
+        matches!(
+            self.action_of(u).and_then(|i| unit.orders.get(i)).map(|o| o.body),
+            Some(Body::Gather(g)) if self.buildings[g.building].owner == unit.owner
+        )
     }
 
     /// `BuildData::num_gatherers(arrived, skip_decoys)`: the garrisoned
