@@ -128,7 +128,9 @@ the original played in lockstep. The stage 0 projections are the original's own 
   volume;
 - the box's anchor test and its drag threshold (§7.1), ~~and one unit's (−1, −1)~~ the main view's formation for
   one unit (§9);
-- the minimap's event carrying a world point (§9).
+- the minimap's event carrying a world point (§9);
+- the mouse thresholds' file: `--prefs` names it, nothing is written back, and its lexing is the host's documented
+  rule (§83.3).
 
 **Not established:**
 
@@ -8961,14 +8963,90 @@ Every run returned. The package is `group(1: 0)` and the `move_to`, the form byt
 - **Not played**: no capture holds both buttons. `form` is a field of the `move_to` the sim already reads. The
   recorded drags hold only forms 0 and 9 (§34.2), so no recording holds a cycled form 1 to 4 played back.
 
-## 83. Reserved for the next item on the client track
+## 83. The mouse thresholds a profile loads (item 5420, `docs/CLIENT_FIDELITY.md` F04)
+
+*Item 5420, 2026-12-19. The loader was read at the address. Its value conversion and the move decision it feeds were
+run on run1164's packet with one field varied at a time, and ours was built to answer every row. Each part was red on
+the base first. F04 moves from Missing to Provisional (`COUNTS`). No capture is taken, and `crates/sim` is not
+touched.*
+
+### 83.1 The loader, read
+
+- **The file is `rise2.ini`, not the player's profile.** `System::init@00599700` (listing 599807–5998ab) calls
+  `prefs2_get@00a2b2a0` four times, each with the key in `ecx`, the fallback in `edx` and a write-back flag of 1.
+  It stores the answers in the console's `click_drag_timing`, `click_drag_low_sensitive`,
+  `click_drag_high_sensitive` and `click_drag_right_sensitive` (`+0x1cf4` to `+0x1d00`, by the type record). The
+  fallbacks are 5, `0x14`, `0x40` and 6. `prefs2_get` opens `Prefs` on `prefs2_file`/`prefs2_key`, the
+  `[RISE OF NATIONS]` section of `rise2.ini`, where `LogStartFrame` also lives (`docs/ORACLE.md`).
+- **The keys are `ClickDragTiming`, `ClickDragLowSensitive`, `ClickDragHighSensitive` and
+  `ClickDragRightSensitive`** (`int_str_array` `+0x1f004`, `+0x1f018`, `+0x1f02c`, `+0x1f040`). Item 5416's warning
+  applies, so the names are not settled by index. They are settled by the oracle prefix's `rise2.ini`: the game
+  wrote back the four lines in the loader's order, and each carries one of the four distinct fallbacks.
+- **The value** (`Prefs::get@00a2ab50`): the fallback is printed with `_itow_s`, then
+  `String::read_profile_string` reads the key with the printed fallback as its default, the string is written back
+  with `WritePrivateProfileStringW`, and the result is `String::convert_int@00a15fc0`. `convert_int` takes
+  `0b`/`0B` to `String::binary` and `0x`/`0X` to `String::hex@00a16060`, the game's own code, each reading
+  digits to the first other character and wrapping at 32 bits. `0d`/`0D` is skipped. Everything else goes to the
+  host's `_wtoi` (`api-ms-win-crt-convert-l1-1-0.dll`, the IAT slot at `0xac54ac`). Nothing clamps a value: a
+  negative or zero threshold is kept.
+- **Nothing else writes the four fields.** `Console::Console@007cbf60` sets placeholders that `init` overwrites,
+  and `Console::on_mouse_move@007cef20` is their only reader (grep over the export). The thresholds are fixed from
+  start-up to exit; no options window changes them.
+
+### 83.2 The oracle, run
+
+`tools/recomp/click_drag.py <install> <packet> <out.tsv>` runs on run1164's packet (frame 4528, whose console holds
+5, 20, 64, 6):
+
+- **31 strings** through `convert_int`. The host's `_wtoi`, `isxdigit`, `isdigit` and `towupper` are stubbed (the
+  UCRT's documented rule, and ASCII in the C locale), so the decimal rows are the stub's. The prefix branches and
+  `hex`/`binary`'s arithmetic are the game's: `0xffffffff` is −1, `0x100000005` wraps to 5, `0b1012` stops at 5,
+  `0x1F2G` is 498, `0d-5` is −5, and `0d0x10` is 0 (the hex prefix is not seen after `0d`).
+- **12,012 moves** through the slice `7cf111`–`7cf1a1` on the packet's own console. The fallback profile is run,
+  then each field alone at five values: timing −1, 0, 2, 9, 100; low −1, 0, 10, 35, 200; high −1, 0, 30, 100, 300;
+  right −1, 0, 2, 15, 40. Per profile the left button runs at ten elapsed ticks (0 to 101) and the right at one,
+  over 26 distances, along x and the diagonal. Of these moves 6,416 crossed. The compares are signed (`jle` at
+  `7cf141`, `7cf18a`): a threshold of −1 crosses on a move of 0, and a timing of −1 holds every move to the low
+  threshold.
+
+### 83.3 Ours, built
+
+- **`input::ClickDrag`** holds the four fields, with `FALLBACKS` and `KEYS`. `ClickDrag::from_prefs` reads a
+  `rise2.ini`'s text through `profile_string` and `convert_int`, and `ClickDrag::load` reads a file, giving the
+  fallbacks when it cannot. **`Stroke::under`** carries a profile, and `Stroke::new` is the fallbacks' stroke.
+- **The window loads it once**, as `init` does: `--prefs FILE` (or `RON_PREFS`) names the file, and `App::new`
+  keeps the result for every left and right stroke.
+- **Held by three tests, each seen red.** `a_profile_s_thresholds_decide_a_stroke_as_the_original_s` checks all
+  12,012 rows against `ORIGINAL_CLICK_DRAG`. With `Stroke::under` ignoring its profile, 1,233 rows part: timing 306,
+  low 380, high 500, right 47, and every varied value parts at least once.
+  `a_profile_value_converts_as_the_original_s` checks the 31 answers and the prefix's own lines. The driven test
+  `a_profile_s_thresholds_reach_the_window_s_strokes` sends a 30-pixel left move and a 5-pixel right move through
+  the window, under the fallbacks and under a file with high 10 and right 2. With the window's two strokes built on
+  the fallbacks, it parts at the loaded left drag.
+- **Ours, not the original's:** where the file is (`--prefs`; with none, the fallbacks, as a missing `rise2.ini`
+  gives); ours writes nothing back; `profile_string`'s lexing (the first key in the first matching section, names
+  without case, the value trimmed and unquoted) and `wtoi` follow the host's documentation, not a sweep.
+
+### 83.4 What is not established
+
+- **The host's half.** `GetPrivateProfileStringW`'s lexing and `_wtoi`'s decimal rule are Wine's or Windows', and
+  neither was swept, so the cell is held at Provisional (DECISIONS 200 §5). The next comparison is one launch with a
+  `rise2.ini` that varies each key in a form ours parses (spaces, quotes, hex, a sign), read off its packet's
+  console `+0x1cf4`.
+- **An empty value is 0, not the fallback, by reading.** A key with no value (`ClickDragTiming=`) is present, so
+  the host gives an empty string and `_wtoi` answers 0; ours does the same, and no run has shown it.
+- **`ESCKeyGoesToMenu` and `cheat_keys`**, loaded beside these, are not mouse thresholds and are outside F04.
+  `half_double_click_time`, which `on_left_up` tests, is the host's `GetDoubleClickTime() >> 1` (F08's suppression),
+  not a profile field.
+
+## 84. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 84. Reserved for the next item on the client track
+## 85. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
