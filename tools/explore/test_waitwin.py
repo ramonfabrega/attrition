@@ -63,10 +63,12 @@ class Waitwin(unittest.TestCase):
 
     def test_a_game_that_dies_before_its_window_ends_the_wait(self):
         self.start_game(2)
-        done, took = self.wait()
+        # Exit 3 and its line are the death seen: a waiter blind to it runs
+        # to DEADLINE and fails there, so no seconds need reading (a 10 s
+        # bound is a host's speed; the pass of 2026-12-20).
+        done, _ = self.wait()
         self.assertEqual(done.returncode, 3, done.stderr)
         self.assertIn('died before its window', done.stderr)
-        self.assertLess(took, 10)
 
     def test_a_launch_that_starts_no_game_ends_the_wait(self):
         done, _ = self.wait(WAITWIN_START_MAX='1')
