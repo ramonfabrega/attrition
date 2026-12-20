@@ -16780,14 +16780,60 @@ the driver's to mint; no leaf was read.
 claimed. Whether a battery chosen by coverage parts less often than the row rule's: the thirty-second's eight parted 3
 of 8, this one 2 of 8.
 
-## 197. Reserved for the next item on the parity track
+## 197. A Bribe on a target killed earlier in its frame writes the pair before it dies (item 5423, first act)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The leaf.** Row 79 (`item5402-row079-24000.rcx`, run2595's sums, run2818's
+ranges) parts on 11,925 in one range: who 1's units record 261 (slot 3989,
+TypeIndex 58, the Spy, land) reads `cavarch_o` 51|57 and `cavarch_uid`
+592|570, ours|theirs, with `cavarch_who` 6|6. Both sides hold `(51, 6)`, uid
+592, from 11,922 to 11,924. Slot `6/51` now holds uid 675 (TI 268, at (4695,
+50666)), so the pair is stale on both sides. `6/57` is uid 570 (TI 116, at
+(25176, 43656)). The order list `[MOVE, GUARD 1/175]` agrees on every state.
+The direction: **theirs wrote the pair, ours did not.**
 
-## 198. Reserved for the next item on the parity track
+**The mechanism**, from ours' probes (two commits reverted whole) and the
+listing. On the tick that produces 11,925:
+
+1. `Army::use_spies` for who 1 runs the Spy's `Unit::think_spellcaster
+   @005f27a0` (its `is(0x3a)` arm). The Spy is cloaked with 1,000 mana and
+   no Counterintelligence target, so it lays a Bribe (`0x275`) on `6/57`
+   `QUEUE_FIRST` (ours' order list reads `[CAST, MOVE, GUARD]`).
+2. In the unit walk, `1/66` kills `6/57`: storage 3602's health is 142 at
+   `1/66`'s turn and 0 at `1/67`'s. Neither side dumps `6/57` on 11,925.
+3. The Spy's own turn reaches `Unit::do_cast@005ebfe0`'s targeted half on a
+   dead target.
+
+**Where the two sides part is the order of the tests in step 3.** The
+original's `do_cast`:
+
+- `:395`–`:413` asks `flags & 1` (`+0x8`) and hands a closed target to its
+  captain (vslot `+0xe4`). `6/57` has no `o_up`, so the order keeps it.
+- `:422` asks `SpellTypeData::is_valid_target@006763c0`, which asks no
+  liveness on any arm before Bribe's own.
+- `:427`–`:461` is Bribe's territory refusal.
+- `:465`–`:475` writes `+0xa2` and `+0xa8` (the pair) and `+0xa6` (the uid).
+- Only then, for a craft without `AREA` (`+0x1c8 & 8`), `:478`–`:479` kills
+  on `flags & 1` clear.
+
+Ours' `Sim::do_cast_targeted` (`crates/sim/src/spells/cast.rs`) kills on
+`target.filter(obj_alive)` **before** `spell_valid_target` and the pair
+write. The pair is never written and stays `(51, 6, 592)`.
+
+**The build owed** (not landed here): move the liveness kill to after the
+pair write, under `d.flags & craft::AREA == 0`, as the original orders it.
+Keep the `None` target's kill where it stands. With it comes a killer test:
+a Spy whose Bribe target dies earlier in the frame writes the pair and loses
+the cast.
+
+**Not established.**
+- Whether the original's `is_valid_target` passes `6/57` for Bribe's last
+  arms (`has_general(0, 0x165)`, vslot `+200`, past `:140` of the export).
+  The dump says it did, because the pair was written.
+- Whether ours' `spell_valid_target` answers yes for a dead target. Its
+  body asks no health, but this is unprobed.
+- Whether the captain arm's `!alive()` should be `!open()` (`flags & 1`).
+  It agrees here, since `6/57` captains itself.
+- What row 79 reads once the build lands. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
 (DECISIONS 184 §5): the booking assigns it by number in the queue's own

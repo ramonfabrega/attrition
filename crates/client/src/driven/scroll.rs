@@ -189,7 +189,9 @@ fn the_game_menu_holds_the_keys_and_no_edge() {
 
 /// **F15's gate on every window of ours, through the door** (item 5408,
 /// §77.9; `pass-1225-reader-c.md` F2). Each of ours' windows over a game
-/// (none, the line, the diplomacy screen, the menu) under each of ctrl,
+/// (none, the line, the diplomacy screen, the menu, and the two popups,
+/// ctrl Q's question and the rename box, the original's `Popup` 4 and 6,
+/// item 5428, §85) under each of ctrl,
 /// alt and shift: a held arrow pans across a present only with no window
 /// and ctrl and alt up, as `Camera::check_scroll` answers its swept rows
 /// (§77.2); the left edge scrolls under every one, as its 48 edge rows do.
@@ -209,21 +211,48 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
         d.tick(now);
     };
     let mut parted = Vec::new();
-    for window in ["none", "line", "diplomacy", "menu"] {
+    for window in ["none", "line", "diplomacy", "menu", "quit", "rename"] {
         match window {
             "line" => d.key(named(NamedKey::Enter)),
             "diplomacy" => d.key(named(NamedKey::F9)),
             "menu" => d.key(named(NamedKey::F10)),
+            "quit" => {
+                d.app.ctrl = true;
+                d.key(ch("q"));
+                d.app.ctrl = false;
+            }
+            "rename" => {
+                // Option `0x117` on a city's own building, as the bar's
+                // cell or its key sends it.
+                let scene = d.app.world.runner.scene(Some(d.app.input.player));
+                let city = scene
+                    .buildings
+                    .iter()
+                    .find(|b| b.owner == d.app.input.player && b.active && b.in_city)
+                    .expect("the harness game has a city")
+                    .id;
+                d.app.input.selection = vec![city];
+                d.app.input.building = true;
+                d.app.input(crate::input::Event::Rename);
+            }
             _ => {}
         }
         let open = (
             d.app.input.line.is_some(),
             d.app.diplomacy.open,
             d.app.input.menu,
+            d.app.input.quitting,
+            d.app.input.renaming.is_some(),
         );
         assert_eq!(
             open,
-            (window == "line", window == "diplomacy", window == "menu"),
+            (
+                window == "line" || window == "rename",
+                window == "diplomacy",
+                window == "menu",
+                window == "quit",
+                window == "rename"
+            ),
             "{window} did not open alone"
         );
         for ctrl in [false, true] {
@@ -253,18 +282,26 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
             }
         }
         match window {
-            "line" | "menu" => d.key(named(NamedKey::Escape)),
+            "line" | "menu" | "quit" | "rename" => d.key(named(NamedKey::Escape)),
             "diplomacy" => d.key(named(NamedKey::F9)),
             _ => {}
         }
         assert!(
-            d.app.input.line.is_none() && !d.app.diplomacy.open && !d.app.input.menu,
+            d.app.input.line.is_none()
+                && !d.app.diplomacy.open
+                && !d.app.input.menu
+                && !d.app.input.quitting
+                && d.app.input.renaming.is_none(),
             "{window} did not shut"
+        );
+        assert!(
+            d.app.page.is_none() && d.app.playing,
+            "{window} left the game"
         );
     }
     assert!(
         parted.is_empty(),
-        "{} of 32 states part: {parted:#?}",
+        "{} of 48 states part: {parted:#?}",
         parted.len()
     );
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
