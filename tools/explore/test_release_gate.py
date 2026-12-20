@@ -852,7 +852,11 @@ garbage
                     raise subprocess.CalledProcessError(1, command)
                 if '--release' in command:
                     release_ran(kwargs)
-            with self.assertRaises(subprocess.CalledProcessError):
+            # The host's own load is not this test's (item 5447): over the
+            # cores, `_run_offline` waits for quiet and runs the step again,
+            # which `ClockBesideLoad`'s and the offline retry's tests hold.
+            with self.assertRaises(subprocess.CalledProcessError), \
+                    patch.object(gate, 'host_load', return_value=None):
                 gate.gate(path, report_dir=path/'report', run=run)
             self.assertEqual(calls, [['sh', 'tools/source_pins.sh'],
                                      [sys.executable, 'tools/offline_tests.py', '--jobs', '6']])
