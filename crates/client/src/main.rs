@@ -1251,6 +1251,7 @@ impl App {
         let roster = world.names.roster.clone();
         let volumes = world.volumes.clone();
         let build_volumes = world.build_volumes.clone();
+        let reveal = world.fog.is_none();
         let click_drag = args
             .prefs
             .as_deref()
@@ -1278,6 +1279,7 @@ impl App {
                 roster,
                 volumes,
                 build_volumes,
+                reveal,
                 ..input::Input::new(0)
             },
             cursor: (0, 0),
@@ -1321,6 +1323,9 @@ impl App {
             roster: self.world.names.roster.clone(),
             volumes: self.world.volumes.clone(),
             build_volumes: self.world.build_volumes.clone(),
+            // The display reveal (item 5437, §88.4): no fog drawn is
+            // `semaphore & 0x42`, under which A's search sees all.
+            reveal: self.world.fog.is_none(),
             mods: self.input.mods,
             ..input::Input::new(self.input.player)
         };
