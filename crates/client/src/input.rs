@@ -721,6 +721,8 @@ pub const MINTS: &[&str] = &[
     // A plane's and a trader's right drag (item 5373, §74).
     "patrol",
     "trade",
+    // B's pick (item 5417, §80.8).
+    "attack_ground",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
