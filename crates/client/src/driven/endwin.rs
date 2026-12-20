@@ -109,6 +109,52 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
+/// **The console's line, open at the game's end, is shut whole** (item
+/// 5428, §85; `pass-1226-reader-d.md` D3). `EndGameWin::exec` releases
+/// the chat box before its own window opens. Ours shut the line and left
+/// its console flag set, so after Examine Map the first Escape only
+/// cleared the flag and opened no menu, and the next line ran as a console
+/// word. Ours drops the open line; what the original sends of it is
+/// §85.3's.
+#[test]
+fn the_end_window_shuts_the_console_s_line_whole() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    d.key(ch("~"));
+    assert!(
+        d.app.input.line.is_some() && d.app.input.console,
+        "~ opened no console line"
+    );
+    d.app.world.runner.sim_mut_for_a_test().resign(0);
+    d.tick(200);
+    assert!(d.app.end.open, "the game's end opened no window");
+    assert!(d.app.input.line.is_none(), "the line stayed open");
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.end.open, "Escape did not examine the map");
+    assert!(
+        !d.app.input.console && d.app.input.renaming.is_none(),
+        "the end window left the console's line set"
+    );
+    // The first Escape after Examine Map is the menu's.
+    d.app.input.selection.clear();
+    d.app.input.building = false;
+    d.key(named(NamedKey::Escape));
+    assert!(
+        d.app.input.menu,
+        "the first Escape after Examine Map opened no menu"
+    );
+    d.key(named(NamedKey::Escape));
+    // And the next line is a line, not a console word.
+    d.key(named(NamedKey::Enter));
+    assert!(
+        d.app.input.line.is_some() && !d.app.input.console,
+        "the next line opened as the console's"
+    );
+}
+
 /// **The four buttons, pressed** (`EndGameWin::on_button_clicked`): Game
 /// Stats and View Playback are drawn and act on nothing of ours'; Examine
 /// Map shuts the window and the held arrow pans again; on a second game,
