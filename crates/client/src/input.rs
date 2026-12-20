@@ -929,6 +929,8 @@ pub const MINTS: &[&str] = &[
     "launch_patrol",
     // A's pick on an object with a plane (item 5437, §88.4).
     "flight",
+    // Y on the air (item 5442, §90.6).
+    "recall",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
