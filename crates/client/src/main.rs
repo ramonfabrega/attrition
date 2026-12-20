@@ -877,7 +877,12 @@ pub(crate) fn still_named(
 }
 
 /// [`still_named`], with the HUD's minimap drawn over it when `minimap`
-/// (item 4581): its background drawn first on the same GPU.
+/// (item 4581): its background drawn first on the same GPU. The bar is
+/// the window's own [`frame::laid_slots`], for an [`input::Input`] of the
+/// console's seat holding `selection` (item 5427, the pass reader C's
+/// F-7): **the limit** is that this `Input` has no page open, so a still
+/// never shows a citizen's build page; a photograph of one needs an
+/// `Input` passed in.
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn still_minimap(
@@ -912,7 +917,9 @@ pub(crate) fn still_minimap(
         // Item 4694: the minimap's window over it.
         if let Some(f) = frame::console_frame(world, world::CONSOLE) {
             let line = frame::clock_line(world);
-            let slots = frame::bar_slots(world, world::CONSOLE, selection);
+            let mut input = input::Input::new(world::CONSOLE as u8);
+            input.selection = selection.to_vec();
+            let slots = frame::laid_slots(world, &input);
             let sales = frame::bar_sales(world, world::CONSOLE, &slots);
             let figures = frame::cap_figures(world, world::CONSOLE);
             let panel = frame::selected_panel(world, selection);
