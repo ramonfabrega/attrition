@@ -121,7 +121,7 @@ class LaneLock(LockFixture):
         self.assertEqual(rc, 0)
         self.assertNotEqual(self.holder_pid(), str(pid))
 
-    def test_the_wait_outlives_the_holder(self, wait='60'):
+    def test_the_wait_outlives_the_holder(self, wait='3600'):
         # The holder dies when the launch is seen waiting, never on a clock:
         # a two-second holder was gone before a loaded host had sourced the
         # script (the booking gate of item 4890, load 50 on 16 cores: rc 0
@@ -146,9 +146,11 @@ class LaneLock(LockFixture):
             finally:
                 proc.kill()
         err = err_path.read_text()
-        # It was waiting when the holder died and it launched (rc 0): a
-        # wait that ran out instead refuses with 75, so no seconds need
-        # reading (the pass of 2026-12-20).
+        # It was waiting when the holder died and it launched (rc 0) inside
+        # the 60 s `proc.wait` bounds, which an hour's wait cannot run out
+        # in: so the death ended it, not the clock, and no seconds need
+        # reading (the pass of 2026-12-20; it was `< 30` s from the kill,
+        # beside a 60 s wait).
         self.assertTrue(saw_waiting, err)
         self.assertEqual(rc, 0, err)
         self.assertNotEqual(self.holder_pid(), str(pid))
