@@ -9602,7 +9602,7 @@ Every entry bound on 0x45 (E) and 0x59 (Y), read from the install's
 | 210 | `OPTION_BUILD_TEMPLE` | E | −1 | 1 | 0 |
 | 274 | `OPTION_VILLAGE_ALL_CLEAR` | Y | 414 (the city) | 0 | 29 |
 | 276 | `OPTION_VILLAGE_RENAME` | E | 414 | 0 | 279 |
-| 292, 313 | the Siege Factory's and the Dock's trains | E | 427, 432 | 0 | 47 |
+| 292, 313 | the Barracks' and the Dock's trains (§92.3, reader C's F-9) | E | 427, 432 | 0 | 47 |
 | 324 | `OPTION_AIRBASE_RECALL` | Y | 447 (`0x1bf`, the Airport) | 0 | 46 |
 | 325 | `OPTION_AIRBASE_REPEAT` | E | 447 | 0 | 44 |
 | 379, 382 | the Spy's and the General's spell | Y | 58, 54 | 0 | 4 |
@@ -9718,9 +9718,10 @@ The build (§90.6) stands on the same three:
   packet has no walk of ours behind it), so 165's and 166's lineage test
   falls back to the type itself (`Input::counts_type`); no nation's
   Carrier variant is pressed.
-- Shift E (180, `STANCE_DEFENSIVE`) on the Artillery and the citizen
-  mints no `stance` here, where `lookup` answers 180. The original's exec
-  of 180 on them was not run (item 5442's journal, 5442a).
+- ~~Shift E (180, `STANCE_DEFENSIVE`) on the Artillery and the citizen
+  mints no `stance` here, where `lookup` answers 180.~~ Run in §92.2: the
+  original's `do_stance` mints none there either. ~~The original's exec
+  of 180 on them was not run (item 5442's journal, 5442a).~~
 
 ### 90.6 The build (item 5442)
 
@@ -9887,12 +9888,94 @@ map takes an enemy's units and buildings: slot 1's are seat 0's enemies, and slo
 - a good's volume as the original loads it: no packet holds one;
 - the `who` byte a person's click meets in the window: ours keeps no such byte.
 
-## 92. Reserved for the next item on the client track
+## 92. Option −1's two and shift E's stance, run on the packet (item 5445)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**P21 stays 292 of 360**, and `UNANSWERED` stays 68. Both halves of the
+item were run on run1164's packet (frame 4528), and neither answer was the
+one the booking expected. `crates/sim` is not touched.
+
+### 92.1 Option −1's two: entries 2 and 3
+
+The two are `SYSTEM_TOGGLE_DEBUG_CONSOLE` on `` ` `` (0xc0) and shift
+`` ` `` (0x100c0), kind −1, mode 0, option −1 (§70.1; the keys test
+holds them to the install). `tools/recomp/airstrike_keys.py … stance`
+runs `KeyMap::lookup@007d4780(0, key, 0)` on eleven selections, the
+empty one too: it answers 2 and 3 on every one, every run on the
+`stopped: the frame returned` line (22 of 22).
+
+`Console::exec_keymap@007c2ce0`'s case 2, 3 and 4 toggles the console
+window (`console_win`'s show or hide slot) only where `cheat_keys` is set
+and `semaphore[0] & 4` is clear. The packet's `Console::cheat_keys`
+(`+0x1cf0`) reads **0**, the retail default (§70.1). So in the original's
+game the key does nothing; the console comes only from `StartConsole=1`
+at launch (`Game::solo_checks`, `docs/ORACLE.md`), and once open,
+`ConsoleWin::on_key_down` takes 0xc0 itself.
+
+**Not built.** Ours opens its console on the key, and §70.4 lists that
+as ours, not the original's. Answering 2 and 3 means ours' console moves
+behind a switch of ours, as the original's sits behind `cheat_keys` and
+`StartConsole`. That reverses a recorded choice of ours' interface, so it
+is the driver's word, not this item's.
+
+### 92.2 Shift E's stance on the Artillery and the citizens
+
+Item 5442 parked (5442a) that ours mints no `stance` for shift E (180,
+`STANCE_DEFENSIVE`) on the Artillery 88 and the citizen 1, where `lookup`
+answers 180. The same mode runs `Options::exec@0072c4b0(0x11, 1, 0)`,
+which is `Options::do_stance@00721480(1)`, on the same eleven selections.
+**The original mints nothing on them either.** `do_stance` takes a
+non-negative option only where `GroupData::get_stance_type@0070d370` is
+`STANCE_COMBAT`, and the Artillery, the citizens and the plane beside
+the Artillery are not:
+
+| selection | lookup, shift E | the original's package | ours |
+|---|---|---|---|
+| plane 45 | 180 | `0001012d000201000000` | the same |
+| planes 45, 68, 105 | 180 | `0003012d00440069000201000000` | the same |
+| heli 156 | 180 | `0001019c000201000000` | the same |
+| plane 45, heli 156 | 180 | `0002012d009c000201000000` | the same |
+| Artillery 88; citizen 1 (slot 1, slot 0); plane 45 and Artillery 88, both orders | 180 | nothing | nothing |
+| Airport 2022; empty | −1 | nothing | nothing |
+
+**The test, `shift_e_s_stance_against_the_original_s_packet`, agrees on
+11 of 11 (`STANCE_AGREED`).** It presses shift E through `Event::Key` on
+ours' walk of run1164. **Red**: with ours' combat test dropped it read
+6 of 11, and the five rows that parted are the five the original refuses
+(the Artillery `00010158000201000000`, the citizens, the plane with the
+Artillery both ways). So 5442a was ours agreeing. No value moved.
+
+### 92.3 The client's fix-afters (the pass of 2026-12-20, second)
+
+- **Reader C's F-11.** `AIR_KEY_ENTRIES` holds the characters the reach
+  reads (`RECALL_KEY`, `REPEAT_KEY`). The count takes `virtual_key` of
+  them, and the keys test asserts each against the install with the
+  layer's `CARRIER` and `AIRPORT`. Red: with Y drifted to U the keys
+  tests read `UNANSWERED` 71 and the count 89, not 68 and 85.
+- **Reader D's D1.** Ours' `~` console line is filed as the key capture,
+  not modal (`main.rs`'s `KeyScroll`). `ConsoleWin::show@007d6350` sets
+  `key_capture` and never `set_modal`. The scroll sweep
+  (`every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge`)
+  gains the console as a seventh window, 56 states, and asserts each
+  window's modal and capture terms. It was red first, `(true, true)`
+  against `(false, true)`. The keys and the edges answer as before: off
+  and on.
+- **Reader D's D2, D3, D7 and D8** are named in their rows' cells
+  (`docs/CLIENT_FIDELITY.md` F12, F38, F39 and F34). D3's test comment
+  now calls ours' shut of the console line ours.
+- **Reader C's F-9.** §90.1's 292 is the Barracks' (427), not the Siege
+  Factory's.
+- **Reader C's F-4** (the pick's fogged gate, never compared) is not
+  taken. It needs `target`'s rows rerun with `semaphore[0] & 0x42`
+  cleared on the packet, against ours' `find_target` with `reveal`
+  false.
+
+### 92.4 What is not established
+
+- `do_stance` on a Carrier, a Spy, a General or a mixed caster group: no
+  row selects one.
+- That `StartConsole` and `cheat_keys` are the original's only roads to
+  its console in a game (§70.4: `prefs2_get`'s key name is not read).
+- The fogged pick (F-4, above).
 
 ## 93. Reserved for the next item on the client track
 
