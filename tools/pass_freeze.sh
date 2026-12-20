@@ -10,8 +10,11 @@
 # (`tools/trace/sums.py --audit`, `tools/trace/freeze.py --logs`), and the
 # listing a pass can trust is the one a whole gate just wrote: the drain's
 # gate keeps one lister row per log, test and kind under
-# `<its temp dir>/fixture-requests`. The pass of 2026-12-05 built the chain
-# in its own directory; the drain after it built the listing again by hand,
+# `<its temp dir>/fixture-requests`, beside the fixture audit's requests
+# (`*.tsv`), which the listing reads too: a log a test asked the door for
+# and read nothing of is `asked`, never `unread`, and never goes cold (pass
+# 1227, 2026-12-20, froze run2691's take so, and the next gate was red).
+# The pass of 2026-12-05 built the chain in its own directory; the drain after it built the listing again by hand,
 # saw it span 995 logs and left one thawed log raw (run1978's, 1.86 GiB);
 # it is kept here.
 #
@@ -102,7 +105,7 @@ step "sums write" "$dir/listing-write.txt" \
   python3 tools/trace/sums.py --audit "$dir/listing-rows" --write
 step "listing" "$dir/listing.txt" \
   python3 tools/trace/sums.py --audit "$dir/listing-rows" --json "$dir/listing.json"
-grep -E '^(unread|sums|setup|whole|served) ' "$dir/listing.txt" >> "$acts"
+grep -E '^(unread|asked|sums|setup|whole|served) ' "$dir/listing.txt" >> "$acts"
 step "plan" "$dir/freeze-dry.txt" \
   python3 tools/trace/freeze.py --logs "$dir/listing.json" --dry-run "${age[@]}" "${only[@]}"
 tail -3 "$dir/freeze-dry.txt" | cut -c1-300 >> "$acts"
