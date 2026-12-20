@@ -613,54 +613,211 @@ pub const ABOUT: i32 = -0xc0;
 pub const BOX_MARGIN: i32 = 30;
 /// The most members a selection takes: `SelectGroup::add`'s `num < 0x80`.
 pub const SELECT_CAP: usize = 0x80;
-/// **The four mouse thresholds** (`docs/CLIENT_FIDELITY.md` §3, F01 and
-/// F02): the console's `click_drag_timing`, `click_drag_low`,
-/// `click_drag_high` and `click_drag_right`, in that order from `+0x1cf4`,
-/// which `Console::on_mouse_move@007cef20` tests a move against. The values
-/// are what four runs' packets hold; `System::init@00599700`'s fallbacks
-/// for a fresh profile are a reading. Graphic ticks through which a left
-/// move is held to the high threshold:
-pub const CLICK_DRAG_TIMING: i64 = 5;
-/// The left threshold past [`CLICK_DRAG_TIMING`], in the octagonal
-/// `vector_dist` of the move from the press.
-pub const CLICK_DRAG_LOW: i32 = 20;
-/// The left threshold through [`CLICK_DRAG_TIMING`].
-pub const CLICK_DRAG_HIGH: i32 = 64;
-/// The right button's threshold, at any tick.
-pub const CLICK_DRAG_RIGHT: i32 = 6;
+/// **The four mouse thresholds** (`docs/CLIENT_FIDELITY.md` §3, F01, F02
+/// and F04; `docs/CLIENT_INPUT.md` §83): the console's
+/// `click_drag_timing`, `click_drag_low_sensitive`,
+/// `click_drag_high_sensitive` and `click_drag_right_sensitive`, in that
+/// order from `+0x1cf4`, which `Console::on_mouse_move@007cef20` tests a
+/// move against. `System::init@00599700` loads them from `rise2.ini`'s
+/// [`ClickDrag::KEYS`] (listing 599807–5998ab), each through
+/// `prefs2_get@00a2b2a0` with a fallback and a write-back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ClickDrag {
+    /// Graphic ticks through which a left move is held to [`Self::high`]:
+    /// `elapsed <= timing` (a signed compare, `jle` at `7cf141`).
+    pub timing: i32,
+    /// The left threshold past [`Self::timing`], in the octagonal
+    /// `vector_dist` of the move from the press.
+    pub low: i32,
+    /// The left threshold through [`Self::timing`].
+    pub high: i32,
+    /// The right button's threshold, at any tick.
+    pub right: i32,
+}
+
+impl ClickDrag {
+    /// `prefs2_get`'s fallbacks, the `edx` each call is given (`5`, `0x14`,
+    /// `0x40`, `6`): a profile with none of the keys. Four runs' packets
+    /// hold these four (§3), and the oracle prefix's `rise2.ini` holds them
+    /// written back under [`Self::KEYS`].
+    pub const FALLBACKS: ClickDrag = ClickDrag {
+        timing: 5,
+        low: 20,
+        high: 64,
+        right: 6,
+    };
+    /// The keys, in the loader's order and the fields': `int_str_array`
+    /// `+0x1f004`, `+0x1f018`, `+0x1f02c`, `+0x1f040`, settled by the
+    /// oracle prefix's `rise2.ini`, whose four lines carry the four
+    /// distinct fallbacks the game wrote back.
+    pub const KEYS: [&'static str; 4] = [
+        "ClickDragTiming",
+        "ClickDragLowSensitive",
+        "ClickDragHighSensitive",
+        "ClickDragRightSensitive",
+    ];
+    /// `prefs2_file`'s section in `rise2.ini`.
+    pub const SECTION: &'static str = "RISE OF NATIONS";
+
+    /// The thresholds `text`, a `rise2.ini`, loads: each key's value
+    /// through [`convert_int`], its fallback when [`profile_string`] finds
+    /// no such key.
+    pub fn from_prefs(text: &str) -> ClickDrag {
+        let get = |k: usize, fallback: i32| {
+            profile_string(text, Self::SECTION, Self::KEYS[k]).map_or(fallback, convert_int)
+        };
+        let f = Self::FALLBACKS;
+        ClickDrag {
+            timing: get(0, f.timing),
+            low: get(1, f.low),
+            high: get(2, f.high),
+            right: get(3, f.right),
+        }
+    }
+
+    /// The thresholds the file at `path` loads; [`Self::FALLBACKS`] when it
+    /// cannot be read, as a missing `rise2.ini` gives every key its
+    /// fallback. Ours does not write the file back (§83.4).
+    pub fn load(path: &std::path::Path) -> ClickDrag {
+        std::fs::read(path).map_or(Self::FALLBACKS, |b| {
+            Self::from_prefs(&String::from_utf8_lossy(&b))
+        })
+    }
+
+    /// The left move to `at`, `elapsed` graphic ticks after the press at
+    /// `press`, crosses its threshold.
+    pub fn left_crossed(&self, press: (i32, i32), at: (i32, i32), elapsed: i64) -> bool {
+        let threshold = if elapsed <= i64::from(self.timing) {
+            self.high
+        } else {
+            self.low
+        };
+        distance(press, at) > threshold
+    }
+
+    /// The right move from `press` to `at` crosses [`Self::right`].
+    pub fn right_crossed(&self, press: (i32, i32), at: (i32, i32)) -> bool {
+        distance(press, at) > self.right
+    }
+}
+
+impl Default for ClickDrag {
+    fn default() -> Self {
+        Self::FALLBACKS
+    }
+}
+
+/// **A value's integer** (`String::convert_int@00a15fc0`, which
+/// `Prefs::get@00a2ab50` answers with): `0b`/`0B` the binary digits that
+/// follow (`String::binary`), `0x`/`0X` the hex digits
+/// (`String::hex@00a16060`), both to the first other character and
+/// wrapping at 32 bits; `0d`/`0D` skips the two and reads the rest as any
+/// other string, through the host's `_wtoi` ([`wtoi`]).
+pub fn convert_int(s: &str) -> i32 {
+    let c: Vec<char> = s.chars().collect();
+    let digits = |radix: u32| {
+        c[2..]
+            .iter()
+            .map_while(|d| d.to_digit(radix))
+            .fold(0u32, |n, d| n.wrapping_mul(radix).wrapping_add(d)) as i32
+    };
+    match (c.first(), c.get(1)) {
+        (Some('0'), Some('b' | 'B')) => digits(2),
+        (Some('0'), Some('x' | 'X')) => digits(16),
+        (Some('0'), Some('d' | 'D')) => wtoi(&s[2..]),
+        _ => wtoi(s),
+    }
+}
+
+/// **The host's `_wtoi`** (`api-ms-win-crt-convert-l1-1-0.dll`, the import
+/// `convert_int` calls at `a16002`), as the UCRT documents it: leading
+/// white space, one sign, the decimal digits to the first other character,
+/// 0 when there are none, `INT_MAX` or `INT_MIN` past the range. Ours, from
+/// the host's documentation, not a reading of the original (§83.3).
+fn wtoi(s: &str) -> i32 {
+    let s = s.trim_start_matches([' ', '\t', '\n', '\u{b}', '\u{c}', '\r']);
+    let (negative, s) = match s.as_bytes().first() {
+        Some(b'-') => (true, &s[1..]),
+        Some(b'+') => (false, &s[1..]),
+        _ => (false, s),
+    };
+    let n = s
+        .chars()
+        .map_while(|d| d.to_digit(10))
+        .fold(0i64, |n, d| (n * 10 + i64::from(d)).min(1 << 32));
+    let n = if negative { -n } else { n };
+    n.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
+/// **A key's value in an INI file** as the host's
+/// `GetPrivateProfileStringW` gives it to `String::read_profile_string`:
+/// the first `key=value` line under the first `[section]` whose name
+/// matches, both names without case, the value trimmed of white space and
+/// of one pair of enclosing quotes. Ours, from the host's documentation,
+/// not swept (§83.3).
+pub fn profile_string<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a str> {
+    let mut inside = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(name) = line.strip_prefix('[') {
+            inside = name
+                .split_once(']')
+                .is_some_and(|(n, _)| n.trim().eq_ignore_ascii_case(section));
+            continue;
+        }
+        if !inside {
+            continue;
+        }
+        if let Some((k, v)) = line.split_once('=')
+            && k.trim().eq_ignore_ascii_case(key)
+        {
+            let v = v.trim();
+            let unquoted = ['"', '\'']
+                .iter()
+                .find_map(|q| v.strip_prefix(*q).and_then(|v| v.strip_suffix(*q)));
+            return Some(unquoted.unwrap_or(v));
+        }
+    }
+    None
+}
 
 /// An ordinary single-button map gesture. The click flag only clears on
 /// motion. The release and marquee must see the same history, even after
-/// a return to the origin (docs/CLIENT_FIDELITY.md).
+/// a return to the origin (docs/CLIENT_FIDELITY.md). It carries the
+/// profile's [`ClickDrag`] it was pressed under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Stroke {
     pub origin: (i32, i32),
     start_tick: i64,
     pub dragged: bool,
+    drag: ClickDrag,
 }
 
 impl Stroke {
+    /// A stroke under [`ClickDrag::FALLBACKS`].
     pub fn new(origin: (i32, i32), tick: i64) -> Self {
+        Self::under(origin, tick, ClickDrag::FALLBACKS)
+    }
+
+    /// A stroke under the profile's thresholds `drag` (§83).
+    pub fn under(origin: (i32, i32), tick: i64, drag: ClickDrag) -> Self {
         Self {
             origin,
             start_tick: tick,
             dragged: false,
+            drag,
         }
     }
 
     pub fn move_left(&mut self, at: (i32, i32), tick: i64) {
-        // ClickDragTiming, ClickDragHighSensitive and ClickDragLowSensitive
-        // in the profile. Only a move samples the elapsed ticks.
-        let threshold = if tick - self.start_tick <= CLICK_DRAG_TIMING {
-            CLICK_DRAG_HIGH
-        } else {
-            CLICK_DRAG_LOW
-        };
-        self.dragged |= distance(self.origin, at) > threshold;
+        // Only a move samples the elapsed ticks.
+        self.dragged |= self
+            .drag
+            .left_crossed(self.origin, at, tick - self.start_tick);
     }
 
     pub fn move_right(&mut self, at: (i32, i32)) {
-        self.dragged |= right_dragged(self.origin, at);
+        self.dragged |= self.drag.right_crossed(self.origin, at);
     }
 }
 
@@ -668,9 +825,11 @@ fn distance(a: (i32, i32), b: (i32, i32)) -> i32 {
     sim::world::vector_dist(b.0 - a.0, b.1 - a.1)
 }
 
-/// ClickDragRightSensitive in the profile: [`CLICK_DRAG_RIGHT`].
+/// ClickDragRightSensitive at its fallback: [`ClickDrag::right_crossed`]
+/// under [`ClickDrag::FALLBACKS`]; the script's tests' slop.
+#[cfg(test)]
 pub fn right_dragged(press: (i32, i32), at: (i32, i32)) -> bool {
-    distance(press, at) > CLICK_DRAG_RIGHT
+    ClickDrag::FALLBACKS.right_crossed(press, at)
 }
 
 /// **The command kinds this layer mints** (item 4249,
@@ -9941,6 +10100,234 @@ pub(crate) mod tests {
         0x8000_0000,
     ];
 
+    /// `tools/recomp/click_drag.py`'s strings, in its order (item 5420,
+    /// §83.2), and what `String::convert_int@00a15fc0` answered for each
+    /// on run1164's packet (frame 4528), the host's `_wtoi` and ctype
+    /// stubbed as the tool documents.
+    const CONVERT_STRINGS: [&str; 31] = [
+        "20",
+        "0",
+        "-1",
+        "+7",
+        "  12",
+        "12abc",
+        "abc",
+        "",
+        "0x1f",
+        "0X40",
+        "0b101",
+        "0B11",
+        "0d42",
+        "0D9",
+        "007",
+        "2147483647",
+        "99999999999",
+        "-2147483648",
+        "1e3",
+        "0x",
+        "0b",
+        "0d",
+        "0xg",
+        "\t9",
+        "-0x10",
+        "0xffffffff",
+        "0x100000005",
+        "0b1012",
+        "0x1F2G",
+        "0d-5",
+        "0d0x10",
+    ];
+    const ORIGINAL_INT_ANSWERS: [i32; 31] = [
+        20,
+        0,
+        -1,
+        7,
+        12,
+        12,
+        0,
+        0,
+        31,
+        64,
+        5,
+        3,
+        42,
+        9,
+        7,
+        2147483647,
+        2147483647,
+        -2147483648,
+        1,
+        0,
+        0,
+        0,
+        0,
+        9,
+        0,
+        -1,
+        5,
+        5,
+        498,
+        -5,
+        0,
+    ];
+
+    /// The tool's move sweep (§83.2): the fallbacks, then each field alone
+    /// at each of five values; per profile the left button over every
+    /// elapsed tick, then the right at elapsed 0; each over every
+    /// distance, along x and then the diagonal (−d, d).
+    const VARIED: [[i32; 5]; 4] = [
+        [-1, 0, 2, 9, 100],
+        [-1, 0, 10, 35, 200],
+        [-1, 0, 30, 100, 300],
+        [-1, 0, 2, 15, 40],
+    ];
+    const ELAPSED: [i64; 10] = [0, 1, 2, 3, 5, 6, 9, 10, 100, 101];
+    const DISTANCES: [i32; 26] = [
+        0, 1, 2, 3, 6, 7, 10, 11, 15, 16, 20, 21, 30, 31, 35, 36, 40, 41, 64, 65, 100, 101, 200,
+        201, 300, 301,
+    ];
+    /// What the slice of `Console::on_mouse_move@007cef20` from `7cf111`
+    /// to `7cf1a1` left in `clicking` on each row of the sweep, run on
+    /// run1164's packet's own console with the row's four fields poked:
+    /// one bit a row, four rows a hex digit, the first the digit's bit 3;
+    /// 1 still a click, 0 crossed.
+    const ORIGINAL_CLICK_DRAG: &str = concat!(
+        "fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000ffffa80000000ffffa80000000ffffa",
+        "80000000ffffa80000000ffffa80000000ff80000000000ffffa80000000ffffa80000000ffffa80000000ffffa80000",
+        "000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ff80000000000ff",
+        "fffffff8000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80",
+        "000000ffffa80000000ffffa80000000ff80000000000fffffffff8000fffffffff8000fffffffff8000ffffa8000000",
+        "0ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ff80000000000ffff",
+        "fffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000ffffa8000",
+        "0000ffffa80000000ffffa80000000ff80000000000fffffffff8000fffffffff8000fffffffff8000fffffffff8000f",
+        "ffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000ffffa80000000ff80000000000ffffff",
+        "fff8000fffffffff8000fffffffff8000fffffffff8000fffffffff80000000000000000000000000000000000000000",
+        "0000000000000000000000000000ff80000000000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fff",
+        "ffffff8000c000000000000c000000000000c000000000000c000000000000c000000000000ff80000000000ffffffff",
+        "f8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fff8000000000fff8000000000fff8000000000",
+        "fff8000000000fff8000000000ff80000000000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffff",
+        "ffff8000ffffffa800000ffffffa800000ffffffa800000ffffffa800000ffffffa800000ff80000000000fffffffff8",
+        "000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffffff80fffffffffff80fffffffffff80ff",
+        "fffffffff80fffffffffff80ff8000000000000000000000000000000000000000000000000000000000000000000000",
+        "000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ff80000000000c00000000000",
+        "0c000000000000c000000000000c000000000000c000000000000ffffa80000000ffffa80000000ffffa80000000ffff",
+        "a80000000ffffa80000000ff80000000000fffffe8000000fffffe8000000fffffe8000000fffffe8000000fffffe800",
+        "0000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ff80000000000ffffffffff800f",
+        "fffffffff800ffffffffff800ffffffffff800ffffffffff800ffffa80000000ffffa80000000ffffa80000000ffffa8",
+        "0000000ffffa80000000ff80000000000fffffffffffe8fffffffffffe8fffffffffffe8fffffffffffe8fffffffffff",
+        "e8ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000ff80000000000fffffffff8000fff",
+        "ffffff8000fffffffff8000fffffffff8000fffffffff8000ffffa80000000ffffa80000000ffffa80000000ffffa800",
+        "00000ffffa800000000000000000000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000",
+        "ffffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000c000000000000fffffffff8000fffff",
+        "ffff8000fffffffff8000fffffffff8000fffffffff8000ffffa80000000ffffa80000000ffffa80000000ffffa80000",
+        "000ffffa80000000f800000000000fffffffff8000fffffffff8000fffffffff8000fffffffff8000fffffffff8000ff",
+        "ffa80000000ffffa80000000ffffa80000000ffffa80000000ffffa80000000fffe800000000fffffffff8000fffffff",
+        "ff8000fffffffff8000fffffffff8000fffffffff8000ffffa80000000ffffa80000000ffffa80000000ffffa8000000",
+        "0ffffa80000000ffffffaa80000",
+    );
+
+    fn click_drag_rows() -> Vec<(ClickDrag, u8, i64, i32, i32)> {
+        let mut profiles = vec![ClickDrag::FALLBACKS];
+        for (field, values) in VARIED.iter().enumerate() {
+            for &v in values {
+                let mut p = ClickDrag::FALLBACKS;
+                *[&mut p.timing, &mut p.low, &mut p.high, &mut p.right][field] = v;
+                profiles.push(p);
+            }
+        }
+        let mut rows = Vec::new();
+        for p in profiles {
+            let presses = ELAPSED.iter().map(|&e| (1, e)).chain([(2, 0)]);
+            for (button, elapsed) in presses {
+                for d in DISTANCES {
+                    for (dx, dy) in [(d, 0), (-d, d)] {
+                        rows.push((p, button, elapsed, dx, dy));
+                    }
+                }
+            }
+        }
+        rows
+    }
+
+    /// **F04: a profile's thresholds decide a stroke as the original's
+    /// move decision does** (item 5420, `docs/CLIENT_INPUT.md` §83): each
+    /// of the four fields varied alone, 12,012 rows, through
+    /// [`Stroke::under`] as the window builds it.
+    #[test]
+    fn a_profile_s_thresholds_decide_a_stroke_as_the_original_s() {
+        let rows = click_drag_rows();
+        let bits: Vec<bool> = ORIGINAL_CLICK_DRAG
+            .chars()
+            .flat_map(|c| {
+                let d = c.to_digit(16).expect("a hex digit");
+                [8, 4, 2, 1].map(|b| d & b != 0)
+            })
+            .collect();
+        assert_eq!(rows.len(), bits.len(), "the sweep's rows");
+        let parted: Vec<String> = rows
+            .iter()
+            .zip(&bits)
+            .filter_map(|(&(p, button, elapsed, dx, dy), &click)| {
+                let mut stroke = Stroke::under((500, 500), 1000, p);
+                if button == 1 {
+                    stroke.move_left((500 + dx, 500 + dy), 1000 + elapsed);
+                } else {
+                    stroke.move_right((500 + dx, 500 + dy));
+                }
+                (stroke.dragged == click).then(|| {
+                    format!("{p:?} button {button} elapsed {elapsed} ({dx}, {dy}): the original's click {click}")
+                })
+            })
+            .collect();
+        println!(
+            "INPUT_CLICK_DRAG {} of {}",
+            rows.len() - parted.len(),
+            rows.len()
+        );
+        assert!(
+            parted.is_empty(),
+            "{} of {} rows part, the first: {:#?}",
+            parted.len(),
+            rows.len(),
+            &parted[..parted.len().min(6)]
+        );
+    }
+
+    /// **F04: a value's integer is `String::convert_int`'s** (§83.2), on
+    /// every string the tool ran, and the oracle prefix's own
+    /// `rise2.ini` lines load the fallbacks.
+    #[test]
+    fn a_profile_value_converts_as_the_original_s() {
+        let ours = CONVERT_STRINGS.map(convert_int);
+        assert_eq!(ours, ORIGINAL_INT_ANSWERS, "{CONVERT_STRINGS:?}");
+        let prefix = "[RISE OF NATIONS]\r\nLanguage=EN\r\nESCKeyGoesToMenu=1\r\nClickDragTiming=5\r\n\
+                      ClickDragLowSensitive=20\r\nClickDragHighSensitive=64\r\nClickDragRightSensitive=6\r\n";
+        assert_eq!(ClickDrag::from_prefs(prefix), ClickDrag::FALLBACKS);
+        assert_eq!(ClickDrag::from_prefs(""), ClickDrag::FALLBACKS);
+        // One field at a time, the rest at their fallbacks; another
+        // section's key is not the profile's.
+        let one = |line: &str| {
+            ClickDrag::from_prefs(&format!(
+                "[Other]\nClickDragLowSensitive=1\n[rise of nations]\n{line}\n"
+            ))
+        };
+        let f = ClickDrag::FALLBACKS;
+        assert_eq!(one("ClickDragTiming = 0x10"), ClickDrag { timing: 16, ..f });
+        assert_eq!(one("clickdraglowsensitive=35"), ClickDrag { low: 35, ..f });
+        assert_eq!(
+            one("ClickDragHighSensitive=\"100\""),
+            ClickDrag { high: 100, ..f }
+        );
+        assert_eq!(
+            one("ClickDragRightSensitive=-1"),
+            ClickDrag { right: -1, ..f }
+        );
+        assert_eq!(
+            one("ClickDragRightSensitive=abc"),
+            ClickDrag { right: 0, ..f }
+        );
+    }
+
     /// The window's slop (§34.1): `vector_dist` of the screen legs past 6.
     #[test]
     fn a_right_press_drags_past_the_slop() {
@@ -11284,7 +11671,7 @@ pub(crate) mod tests {
     }
 
     /// A drag from `p0` to `p1` through the layer, after the stroke has
-    /// crossed the left threshold ([`Stroke`], `CLICK_DRAG_HIGH` within
+    /// crossed the left threshold ([`Stroke`], [`ClickDrag::high`] within
     /// the first ticks): the selection it leaves.
     fn dragged(input: &mut Input, v: &View, p0: (i32, i32), p1: (i32, i32)) -> Vec<ObjId> {
         let mut stroke = Stroke::new(p0, 0);

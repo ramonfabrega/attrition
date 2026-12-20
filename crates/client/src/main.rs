@@ -259,6 +259,10 @@ struct Args {
     /// name it gives, under `--drive-out DIR` (else beside FILE).
     drive: Option<PathBuf>,
     drive_out: Option<PathBuf>,
+    /// `--prefs FILE` (or `RON_PREFS`; item 5420, `docs/CLIENT_INPUT.md`
+    /// §83): a `rise2.ini` whose mouse thresholds the strokes are tested
+    /// against ([`input::ClickDrag::load`]); none, the loader's fallbacks.
+    prefs: Option<PathBuf>,
 }
 
 fn parse() -> Result<Args, String> {
@@ -305,6 +309,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         fog: false,
         drive: None,
         drive_out: None,
+        prefs: std::env::var_os("RON_PREFS").map(PathBuf::from),
         select: Vec::new(),
         paused: None,
         audio: true,
@@ -316,6 +321,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         let mut v = || it.next().ok_or(format!("{k} wants a value"));
         match k.as_str() {
             "--install" => a.install = v()?.into(),
+            "--prefs" => a.prefs = Some(v()?.into()),
             "--logs" => a.logs = v()?.into(),
             "--frame" => initial_frame = Some(v()?.parse().map_err(|e| format!("--frame: {e}"))?),
             "--size" => {
@@ -1063,6 +1069,9 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 }
 
 struct App {
+    /// The profile's mouse thresholds, loaded once at the start as
+    /// `System::init@00599700` loads them (item 5420, §83): `--prefs`.
+    click_drag: input::ClickDrag,
     /// Whether a control key is held (`ModifiersChanged`), for the hot
     /// keys (item 4270).
     ctrl: bool,
@@ -1199,7 +1208,12 @@ impl App {
         let roster = world.names.roster.clone();
         let volumes = world.volumes.clone();
         let build_volumes = world.build_volumes.clone();
+        let click_drag = args
+            .prefs
+            .as_deref()
+            .map_or(input::ClickDrag::FALLBACKS, input::ClickDrag::load);
         App {
+            click_drag,
             ctrl: false,
             session,
             world,
@@ -2668,9 +2682,10 @@ impl App {
                 self.minimap_held = false;
             }
             (MouseButton::Left, true) => {
-                self.left_down = Some(input::Stroke::new(
+                self.left_down = Some(input::Stroke::under(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
+                    self.click_drag,
                 ));
             }
             (MouseButton::Left, false) => {
@@ -2698,9 +2713,10 @@ impl App {
                 // afresh (item 5418, §82).
                 self.input.form_presses = 0;
                 self.input.right_spoiled = false;
-                self.right_down = Some(input::Stroke::new(
+                self.right_down = Some(input::Stroke::under(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
+                    self.click_drag,
                 ));
             }
             (MouseButton::Right, false) => {
