@@ -24346,3 +24346,44 @@ unit's path holds the same five points in ours and in the original, in
 opposite orders. Two more client rows came down, each on an arm of the
 original's handler that no journal had named.
 Record: `docs/audit/2026-12-20-fable-pass-thirty-seventh.md`; entry 202.
+
+## 2026-12-20, third — the pass: the question the original never asks (Fable 5.2, steering)
+
+The tranche closed the last two games. Parity is 280 of 280, and the pass
+moved nothing on that line. What it did was count.
+
+Row 29 took five landings to close, and four of them were the same fix at
+four sites: ours asked whether a unit had hit points left where the
+original asks whether its slot is in use. The driver said so in its
+handoff and asked whether one sweep would beat an item a site. So five
+readers took every place the simulation asks the question, 237 of them,
+and read the original at each. It asks about the slot at 169. It asks
+nothing at 41, the map alone at 11, something else at 5, and 11 have no
+counterpart. It asks about hit points at none.
+
+That is a strange number to find after two hundred and eighty games
+agree. They agree because the two questions have the same answer for
+almost every unit there is. They differ for a unit that changed sides
+and was born past its new owner's hit points, and for a damaged leader
+whose hit points were rescaled under the damage. The pass changed the
+one line that makes the two questions one, scored every game and put the
+line back. All of them hold. Six unit tests do not, and the item that
+builds the change reads those first.
+
+The client row for a left click during a right drag came down again. It
+fell at the last pass on one case, an item mended that case, and a
+reader found four more beside it, two of which the item's own section
+had listed as not established. The original keeps the whole question in
+two bits of one field. Ours keeps it in three flags, each added for a
+case. The next item builds the field.
+
+Three of the driver's notes became tools. A booking that closes a
+battery no longer excuses its own gate from running it. The freeze no
+longer takes a log a test asked for and happened not to read. The
+booking tool refuses the three slips the driver named before it writes.
+The fourth, the tests that fail on a loaded machine, is mended on an
+argument: the builder could not make the old tests fail with a load of
+its own making.
+
+The readers and builders cost 61.55 USD, against 76.22 for the tranche.
+Record: `docs/audit/2026-12-20-fable-pass-thirty-eighth.md`; entry 203.

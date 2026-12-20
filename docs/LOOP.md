@@ -305,7 +305,13 @@ authority.
    never by a third booking.
 3. **The booking commit, its queue edit made by `python3 tools/book.py
    <item> --with <the next word's file> --line <old> <new>`** (DECISIONS
-   159 §3): a booking that would touch any other item is refused. **No
+   159 §3): a booking that would touch any other item is refused, **and so
+   is one whose queue holds an item over its lines, a score line off the
+   tree's pin or a section over its bytes** (`book.py --check` asks without
+   booking; DECISIONS 203 §5). **A booking that closes a battery moves its
+   prefix to the gate's closed list, and its own gate still runs the
+   battery**: tier 1 leaves a prefix to tier 2 once the pushed tree lists
+   it (203 §4). **No
    spawn and no `ccc update` between the merge and its booking commit**:
    the tree is red in that window.
 4. **The spawn that refills the lane, cut off that commit**: `python3
@@ -501,7 +507,12 @@ taken down by the pass that read them): each part of the cell that is a
 reading; each window, arm or form of ours inside the question that its
 comparison does not run; and what it cut out, with the row that took it. A
 comparison whose expected side is a stub written from the documentation
-ours was written from is a reading.
+ours was written from is a reading. **An arm a row's section lists as not
+established, whose answer is a line of the original's own handler, is a
+counterexample**, and **a row whose question is one field of the
+original's is built as that field, never a latch a counterexample**
+(DECISIONS 203 §3; F09 came down twice in two passes, each time on the
+arms beside the one its item had mended).
 
 ### The seats
 
@@ -611,6 +622,12 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   with a lister of every such read, crate-wide** (DECISIONS 162 §3, 163
   §3), **and a function two landings have each built one term of is booked
   as a lister of the whole function** (DECISIONS 165 §4).
+- **A spelling two landings have each mended at one site is read at every
+  site before a third** (DECISIONS 203 §2): the driver or the pass sends
+  readers over every production site of it, a row a site at the address,
+  their files beside the gate logs, and the family is one item whose first
+  act is the lister's row for each. Four landings moved one `alive()` each
+  on 2026-12-20 before anyone counted the other 233.
 - **A predicate the address settles is built at every site the address
   names, never only at the sites a shrink kept** (DECISIONS 200 §3): a mask
   shrunk against a row's state says where that row's word is. The family's
@@ -801,7 +818,9 @@ reason, 168 §3):
    what is neither it books ahead of a row or puts to Ramon with the
    figure.
 12. **The trace logs' freeze, last and alone**: `zsh tools/pass_freeze.sh
-   <pass dir> <the drain gate's temp dir>` (DECISIONS 175 §6, 176 §5).
+   <pass dir> <the drain gate's temp dir>` (DECISIONS 175 §6, 176 §5). A
+   log a test asked the door for and read nothing of lists as `asked` and
+   is never taken (203 §5).
 13. **The gate lane's branch settled** (DECISIONS 188 §2): merged, gated
    whole, read by one reader (the pass, where no code moves: 191 §3),
    pushed, its next opener written. **A branch that touches `tracer.c` is

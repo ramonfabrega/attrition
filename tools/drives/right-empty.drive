@@ -1,0 +1,35 @@
+# right-empty.drive (the pass of 2026-12-20, third, docs/CLIENT_FIDELITY.md
+# F09): since item 5448 a right press over an empty selection starts no
+# drag, so a left stroke under it boxes from the left press's own pixel, as
+# `Console::down` does, and the right release issues nothing. No drive held
+# it. The harness lobby to Start, where nothing is selected; Right pressed
+# at (640, 470), left of the Citizen `first.drive` clicks at (681, 507); the
+# pointer to (760, 480), past the Citizen; Left pressed there and dragged
+# to (900, 600), over the Scout at (839, 544). A box from the left press
+# holds the Scout alone; one measured from the right press holds the
+# Citizen too.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/right-empty.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+still 01-game
+move 640 470
+press right
+tick 100
+move 760 480
+tick 100
+still 02-right-held-empty
+press left
+move 900 600
+tick 100
+still 03-box-under-right
+release left
+tick 100
+still 04-boxed
+release right
+tick 500
+still 05-right-up
+where

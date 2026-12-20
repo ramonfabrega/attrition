@@ -226,6 +226,7 @@ is append-only and amended in place, as it always was.
 - 200 standing — The pass of 2026-12-19: four landings on four scoped gates behind the night's sixteen at the backstop; `Value sweep:` is a parsed scoreboard line whose found column is never re-pinned, its seven partings three leaves taken by the pass (a research's time under `TECH_COST`, the Nomad start's groups, the `GAME_RULES` 8 preset), the declaration ahead of their mends, and a refused draft asks for no fixture; a predicate the address settles is built at every site the address names and never only where a shrink kept it (row 29's sixteen readers of the slot's bit); three Opus 5.5 readers read the night's code, nothing blocks, four rows on the ledger; a fidelity row is its weakest claim, so F15 (ours' game menu is not modal to the scroll) and F10 (the minimap's trader arm) read Divergent
 - 201 standing — The pass of 2026-12-20: twenty landings on four seats and nineteen scoped gates, two red; four Opus 5.5 readers read them by crate, nothing blocks, five rows on the ledger and three fidelity rows taken down by their own definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed), a landing that moves a row answering three questions first; row 29's line ended at two builds and two probes of the pass moved nothing, so its next item opens on the original's own search on a packet; the thirty-fourth's two rows have their leaves and the thirty-fifth is eight swept values to 24,000; a lane's row is reaped on its gate's green log, a specification numbers a section once, and the sweep's found column has a pin of its own
 - 202 standing — The pass of 2026-12-20, second: twenty landings and ten gates, five red, none green after 05:28, so thirteen landings stand on the drain's whole gate alone and `main` stayed gated; the gate now says which a red is (the offline step run once more beside a loaded host, a drained clock its test calls unmeasured left to the next whole gate by a scoped booking, an open row's score a merge pin, the runnable threads on the receipt) and the chain asks what stands ungated before a merge (`gates.py --ungated`, 1 at two); the pass took row 29's ranges (run2823: one unit's path stored end for end) and two probes of the ledger's group rows moved no line of rows 42 and 29; four Opus 5.5 readers, nothing blocks, five rows RATIFIED and seven `FABLE:`, an item that names the ledger's section holds its rows; F10 and F09 Divergent on arms read at the address, F04 Verified by naming its edge, 6, 9, 9, 13, 2; a tool's count asks the stop line, thirteen sites pinned
+- 203 standing — The pass of 2026-12-20, third: thirteen landings on four seats and thirteen gates, three red; parity 280 of 280; five Opus 5.5 readers read all 237 production `.alive()` sites at the address and the original asks hit points at none (the slot's bit at 169), the flip built alone holds every game, and the family is one item; a spelling mended twice is read at every site; F09 is Divergent again on four arms and a row is built as the original's field; a tier-1 gate skips a closed battery only once the pushed tree lists it; the freeze's `asked` class, `book.py`'s refusals, the wall-clock lister
 
 ## 1. Fidelity before divergence
 
@@ -24981,3 +24982,137 @@ what F10's counterexample needs to be played rather than read. What the
 clock reads at each load: no passing session is on disk. The thirteen
 pinned counts in six emulator tools, none of which this tranche's scores
 rest on.
+
+## 203. A liveness test is the slot's bit and a spelling mended twice is read at every site, a fidelity row is built as the original's field, a closing booking's gate still runs its battery, and a log a test asks for is never unread (2026-12-20, third)
+
+*The pass of 2026-12-20, third, the `steer` row (b00f5481) on Fable 5.2,
+off the tranche of 2026-12-20, third (`commander` 060e4f96, Opus 5.5,
+thirteen landings), drained whole at `594ec5409`
+(`gate-drain-1228.log`). The record is
+`docs/audit/2026-12-20-fable-pass-thirty-eighth.md`. It spawned eleven
+Opus 5.5 agents: three readers of the landings, five of the liveness
+sweep and three builders. Ramon was not on the row.*
+
+**§1. The tranche, measured.**
+
+- **Thirteen landings on four seats in 6.1 hours**, from the handover
+  at 11:02 to the handoff at 17:10 −05:00, 2.1 an hour. 76.22 USD at list, 5.86 a landing, no session past the clear
+  threshold. A lane waited 42.1 minutes a landing, 31.2 of them on a
+  gate.
+- **What moved**: `Parity:` 278 to 280 of 280, held out 270 to 272 of
+  272. Row 29 went from 14,573 to whole at 14,872 over items 5444, 5450,
+  5451 and 5452; row 42 from 5,349 to whole at 9,178 at item 5453. The
+  thirty-third and thirty-fourth are closed. `Value sweep:` 166 to 168.
+  `Client fidelity:` 6, 9, 9, 13, 2 to 6, 11, 7, 13, 2. The ledger 5
+  to 3.
+- **Thirteen gates, three red and one stopped, 255.4 minutes.** Two reds
+  were the offline step's tests of elapsed time beside a loaded host,
+  one the driver's own queue lines. No red was a lane's code, and the
+  drain's whole gate was green.
+- **The pass cost more than a pass has**: the eleven agents were 61.55
+  USD at list beside the tranche's 76.22. The sweep's five were the
+  new spend.
+
+**§2. A unit's liveness is the slot's bit, and the sweep found no site
+that asks hit points.**
+
+- **Four of row 29's landings were one shape.** Ours asked `alive()`,
+  which is `health > 0`, where the original asks the slot's active bit
+  or only the map. Each landing moved the one site its row parted on.
+- **Five readers read every production `.alive()` site of the sim at
+  the address**, 237 sites. The original asks the slot's bit at 169,
+  nothing at 41, the map alone at 11, something else at 5; 11 have no
+  counterpart. **It asks hit points at none.** The pass read three of
+  the readers' first rows again at the address and each stands.
+- **The pass built the flip alone and reverted it**: `Unit::alive`
+  answering `open()`. Every held-out battery, the sample and the value
+  sweep score as pinned, 172 tests of 172. Six of the sim's 3,182 unit
+  tests fail, each on a unit open past its hits.
+- **Ruled: the family is one item, 5454, on the second parity seat.**
+  Its first act is the lister's family for `.alive()`, a row a site
+  from the readers' files. Then the 169 sites ask the bit in one build,
+  and hit points are asked by name only where a reading finds the
+  original asking them. The N, M and X rows stay as read until built.
+- **Ruled: a spelling two landings have each mended at one site is
+  read at every site before a third** (`docs/LOOP.md`, "A row's item,
+  at its minting").
+- **The flip moves no score today.** 280 games agree before it and
+  after it; the two sides part only on a unit open at or under 0 hits,
+  which a `swap_team` copy and a rescaled captain are. What holds the
+  build is the unit tests on such a unit, and the next battery.
+
+**§3. F09 comes down a second time, and a row is built as the
+original's field.**
+
+- **F09 is Divergent.** Reader C found four arms inside its question
+  where ours parts. The pass read two again at the address: a right
+  press under a held left stroke ORs 2 into `dragging` and the right
+  release issues nothing unless `dragging` is 2; and the left release
+  writes `dragging` 0 on every path, so a second left press under the
+  same right drag is the left's own. Ours moves on the first and
+  anchors the second to the right press. The other two are the
+  reader's: another slot's selection, and an unmoved click under
+  `dragging` 3.
+- **The row has now fallen twice in two passes on the arms beside the
+  one its item mended.** Item 5448's own section listed two of the four
+  as not established. Each was a line of the handler the item had open.
+- **Ruled: an arm a section lists as not established, whose answer is a
+  line of the original's own handler, is a counterexample.**
+- **Ruled: a row whose question is one field of the original's is
+  built as that field.** `dragging` is two bits written by four
+  handlers. Ours holds it as three latches, one a counterexample. Item
+  5455 replaces them with the field.
+- **F10 stays Provisional and F05 Divergent.** Item 5447 answered the
+  last pass's three findings on F10. Two new ones are `FABLE:` rows.
+- `COUNTS` 6, 10, 8, 13, 2.
+
+**§4. A booking that closes a battery is still gated on it.**
+
+- **Book 5452 moved the thirty-third to the gate's closed list and took
+  row 29's pin out of the merge pins in the commit that closed it**, so
+  its own tier-1 gate ran neither. The row was green on the lane's
+  gates and on the drain. A merge that broke it would have booked green.
+- **Ruled, and built**: a tier-1 gate leaves a closed prefix to tier 2
+  only once the pushed tree lists it. The booking still moves the
+  prefix; its gate runs the battery whole.
+
+**§5. A log a test asks for is never unread, the booking tool refuses
+before it writes, and a test of elapsed time is listed.**
+
+- **The freeze's listing read the lister's rows alone.** The test that
+  holds run2691's take asks the fixture door for the log and reads
+  none of it, because that take stalled. So the door had a request and
+  the lister no row, the listing said `unread`, and the freeze took a
+  log with no sums file beside it. No test opens a log raw. Built: the
+  listing reads the door's requests, and a log asked for and not read
+  is `asked` and never taken.
+- **`book.py` refuses before it writes**: an item over its lines, a
+  score line off the tree's pin, a section over its bytes. Each of the
+  tranche's three slips replays red. `--check` asks without booking.
+- **The offline step's tests of elapsed time are listed**, 25 sites.
+  Eighteen are mended to a clock the test holds or to an order of
+  events; five are pinned and may only leave.
+- **The load was not reproduced.** Thirty-two busy loops read a load of
+  70 to 85 and the original tests stayed green. The mends rest on the
+  argument. Two of the builder's ten perturbations passed the original
+  tests, which is what the mends are worth today.
+
+**§6. The seats.**
+
+- The first parity seat takes item 5425, the thirty-fifth. The second
+  takes 5454. The client's first seat takes 5455 and its second 5456,
+  the building score's gate on the screen.
+- The ledger holds 8 open: A-13's three and A-14's five, which the pass
+  read at the address. Eleven more are `FABLE:` rows.
+- **What is Ramon's is unchanged**: option −1's two, the thirty-fifth's
+  shape until its declaration, the fifth seat, the survey's line,
+  Astra's trees.
+
+**Not established.** Whether any game will reach a unit open past its
+hits at one of the 169 sites: none of 280 does. Why six unit tests fail
+under the flip, each of which the item reads first. The 41, 11 and 5
+sites where the original asks something other than the bit, each one
+reader's row. What reddened the offline tests at a load of 150: no run
+of the pass reproduced it. Whether another slot's selection cycles the
+formation, which is the listing's word through one reader. The
+footprint gate on a building off the screen, inside F10's question.
