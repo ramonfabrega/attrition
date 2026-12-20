@@ -17062,7 +17062,26 @@ reads `cell` byte 8 `0x2a`, all on both sides. Row 29's first parting goes from 
 Every later line falls: builds 14,661 → 14,621, ammo 14,650 → 14,619, deaths 14,656 → 14,619, groups 14,657 → 14,623,
 guys 14,648 → 14,619, leaders 14,651 → 14,626, cities 14,669 → 14,631 and world 14,635 → 14,620. **The next parting is
 14,618, units, on `4/187`** (type 140, at (29496, 61560)). Its `unit_masks` reads 262,157 in ours and 262,221 in the
-original (`0x40`), and its `order.move.dest` reads 0 in ours and 1 in the original. Which side acted is not read.
+original (`0x40`), and its `order.move.dest` reads 0 in ours and 1 in the original. ~~Which side acted is not read.~~
+Ours acted: item 5452, below.
+
+**The collision resolver reads its collider off the slot (item 5452).** On 14,618 `4/187` takes its attack's move (three
+legs, both sides) and is blocked by `4/42`, open at −10 and walking: `collide` 1, `collide_o` 42, `collide_who` 4 on
+both sides. Past step 1, `Unit::resolve_unit_collision@005f9d30` reads the collider as
+`units.list[collide_who][collide_o]` with no liveness test: its `order_type` at `:257`, the wait test at `:381`–`:403`,
+`action_type` for `anti` at `:473`, and the pause at `:494`. Only step 1's `valid_target` (`:82`) asks of the target,
+from its two numbers. `4/42`'s order is a move, so the wait arm sets `unit_masks |= 0x40` and returns, and `dest`
+stays 1 as `do_move` left it. Ours read every one of those through `Sim::collider_of`, which asks `alive()`. It
+answered no collider, so ours skipped the wait and fell into `collide_repath`, whose last store is `has_waypoint =
+false`. Past step 1 the resolver now reads `Sim::collide_slot`, the slot whatever its state. The killer is
+`a_walker_waits_on_a_moving_collider_open_past_its_hits` (`movement/collide/tests.rs`), which fails (exit 101) with
+`collider_of` put back on the order read by `tools/mutate.py`. **Not established**: a closed slot as a collider.
+`collide_slot` holds it, as the original's table does, and no capture is known to read one there.
+
+**Diff-backed.** Row 29 is whole: every line agrees to 14,872, the take's last state
+(`the_thirty_third_held_out_games_score_as_pinned_row_29`, release). `print_ranges` on run2823 over 14,614–14,622, on
+the built tree: 0 ranges differ, and on 14,618 `4/187` reads `unit_masks` 262,221 and `order.move.dest` 1 on both
+sides.
 
 ## 200. Reserved for the next item on the parity track
 

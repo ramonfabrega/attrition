@@ -21,7 +21,10 @@ the thirtieth pass), so the flags are testable without unicorn.
                          one before it returns (repeatable; item 4836:
                          `Objects::process_all` then `Objects::inc_time`,
                          `Game::do_frame`'s two halves, so a round lands
-                         on the units the frame has already moved)
+                         on the units the frame has already moved);
+                         `HEX@A,B,…` gives that link its own stack
+                         arguments (item 5448: a right press, then a left
+                         press, `Console::down`'s `param_3` 1 then 0)
 """
 from types import SimpleNamespace
 
@@ -34,7 +37,7 @@ def parse(argv):
     arguments (`exe`, `snapshot`)."""
     args = list(argv)
     f = SimpleNamespace(max_insns=20_000_000, out=None, entry=None, this=None, dump=[], watch=[],
-                        find=set(), args=[], poke=[], hook=[], then=[])
+                        find=set(), args=[], poke=[], hook=[], then=[], then_args=[])
     for flag in VALUED:
         while flag in args:
             k = args.index(flag)
@@ -46,7 +49,9 @@ def parse(argv):
             elif flag == "--entry":
                 f.entry = int(v, 16)
             elif flag == "--then":
-                f.then.append(int(v, 16))
+                at, sep, link = v.partition("@")
+                f.then.append(int(at, 16))
+                f.then_args.append([int(a, 0) for a in link.split(",")] if sep else None)
             elif flag == "--this":
                 f.this = int(v, 16)
             elif flag == "--args":
