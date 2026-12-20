@@ -8780,12 +8780,14 @@ the minimap's queue. **Built**: `Input::attack_ground_reach`, `arm_attack_ground
 `ATTACK_GROUND_REACH_AGREED` 22 of 22, `ATTACK_GROUND_AGREED` 30 of 30. **Not established**: the ocean ring and
 both refusals (one reading), the pause gate, the effect (3425a); ~~option 36 not begun~~ (§80.9).
 
-### 80.9 `OPTION_AIRSTRIKE`: A on planes, read and run (item 5419)
+### 80.9 `OPTION_AIRSTRIKE`: A on planes (items 5419, 5421)
 
-No score moves; `docs/journal/2026-12-19-item-5419.md`. **Reach**: 160 takes an air group with no helicopter once
-155 fails; 163 a Carrier's. **Pick**: `drag_x2`/`_y2`, then `execute_at_cursor(0, 2)`: a plane group with no
-target mints `patrol`, any other `launch_patrol(x, y, q, 0, 0, 0)`; no `is_valid`; the dispatch's queue. **Run**
-(`tools/recomp/airstrike_keys.py`, run1164): 24 reach rows, 36 pick rows. **Not built**; 163 has no loaded Carrier.
+Journals 5419, 5421. **Reach**: 160 takes planes alone once 155 (kind −6: a land, sea or helicopter member) fails;
+163 a Carrier's. **Pick**: `drag_x2`/`_y2`, then `execute_at_cursor(0, 2)`: a plane group with no target mints
+`patrol`, any other `launch_patrol(x, y, q, 0, 0, 0)`; no `is_valid`; the dispatch's queue. **Built** (5421):
+`Input::airstrike_reach`, `arm_airstrike`, `picked_airstrike`. **Diff-backed** (`airstrike_keys.py`, run1164):
+`AIRSTRIKE_REACH` 24 of 24, `AIRSTRIKE_PICK` 36 of 36. **Not built**: 155, 163 (no loaded Carrier). **Not
+established**: a target found, the island refusal, the sounds.
 
 ## 81. The end window over a game (item 5416, `docs/CLIENT_FIDELITY.md` F38)
 
