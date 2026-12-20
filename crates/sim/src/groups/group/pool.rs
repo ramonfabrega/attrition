@@ -34,7 +34,8 @@ impl Sim {
                 }
                 continue;
             }
-            if let Some(u) = self.unit_by_o(who, o) {
+            // `:195`, the slot's bit (item 5431, the ledger's A-12).
+            if let Some(u) = self.unit_by_o_open(who, o) {
                 received.push((o, self.units[u].uid));
                 self.write_play_down(u, play);
             }
@@ -68,7 +69,8 @@ impl Sim {
                 }
                 continue;
             }
-            if let Some(u) = self.unit_by_o(who, o)
+            // `:144`-`:146`, the slot's bit and the uid (item 5431, A-12).
+            if let Some(u) = self.unit_by_o_open(who, o)
                 && short_form_uid_matches(uid, self.units[u].uid)
             {
                 kept.push(o);
@@ -159,6 +161,17 @@ impl Sim {
     /// `normalize` is what drops it. The slot's bit (vslot `+8`) is asked
     /// after the append (`:80`), and gates the walk to the next figure.
     pub fn group_add_keeping(&self, g: &mut Group, u: usize, keep_captain: bool) {
+        // `:15`-`:17`: vslot `+4` first, which on a stack group (`id` −1,
+        // so the normalize arm is skipped) is `Group::get_num@00714700`'s
+        // prune: every listed member whose slot's bit is clear leaves,
+        // last to first. A seated group's normalize prunes at least these.
+        // `:21`-`:23`: a count of 0 hands the group to the adder's player
+        // (item 5431, the ledger's A-12).
+        g.list
+            .retain(|&m| m < self.units.len() && self.units[m].open());
+        if g.list.is_empty() {
+            g.who = self.units[u].owner;
+        }
         if self.units[u].owner != g.who && !g.list.is_empty() {
             return;
         }
@@ -206,7 +219,9 @@ impl Sim {
             &mut cx,
             n,
             force,
-            |(s, g), k| s.units[g.list[k]].alive(),
+            // vslot `+8`, the slot's bit (`70f9e0:22`-`:26`, `:49`-`:51`;
+            // item 5431, the ledger's A-12).
+            |(s, g), k| s.units[g.list[k]].open(),
             |(s, g)| i32::from(s.push_group_slot(g)),
             |(s, g), k| s.units[g.list[k]].group_ptr.map_or(-1, i16::from),
             // The port asks each member's named group before the copy, in
@@ -217,6 +232,7 @@ impl Sim {
             |(s, g), k, slot| {
                 s.units[g.list[k]].group_ptr = u8::try_from(slot).ok();
             },
+            |(_, g)| g.num(),
         );
         s >= 0
     }
@@ -240,6 +256,16 @@ impl Sim {
         // `1/39..1/41` since its move on 8171: run1597's record reads slot
         // 67's `ox`/`oy` 30552/21144 on 8205 and 0/0 on 8206 (item 4255).
         self.push_equals_last(g.who, last);
+        // `equals_group@00708000:19`-`:20` runs `get_num` on the pushed
+        // group too, past its `who` test (`:10`): a stack group loses its
+        // closed members before the lists are compared and before
+        // `copy_group` copies it (item 5431, the ledger's A-12). The
+        // record's `who` reads 0 only on an emptied record `clear` wrote
+        // ([`GroupState::who_zero`]).
+        if self.last_record_who(g.who, last) == g.who {
+            g.list
+                .retain(|&m| m < self.units.len() && self.units[m].open());
+        }
         let pool = self.pool_slot_for(g.who, &g.list);
         // `70fa3b`: `equals_group` against the player's **last pushed**
         // slot — the same owner and the same members in the same order —
@@ -1446,7 +1472,8 @@ impl Sim {
         s: u8,
     ) {
         for &f in chain {
-            if self.units[f].alive() {
+            // `push_group:49`-`:58`, vslot `+8` (item 5431, A-12).
+            if self.units[f].open() {
                 self.units[f].group_ptr = Some(s);
             }
         }
@@ -1539,8 +1566,10 @@ impl Sim {
             }
             return;
         }
+        // `Group::kill@00714110:38`-`:43`: `konst`, or the next figure's
+        // slot's bit (item 5431, the ledger's A-12).
         if let Some(d) = self.units[o].o_down
-            && (konst || self.units[d].alive())
+            && (konst || self.units[d].open())
         {
             self.seat_kill(seat, d, true, konst);
         }
@@ -1666,7 +1695,9 @@ impl Sim {
             u,
             units.len(),
             |i| units[i].o_up,
-            |i| units[i].o_down.filter(|&d| units[d].alive()),
+            // `Unit::set_group@00605220:13`-`:21`: the next figure's
+            // `+8 & 1` (item 5431, the ledger's A-12).
+            |i| units[i].o_down.filter(|&d| units[d].open()),
         );
         for f in walked {
             self.units[f].group_ptr = s;
@@ -1681,6 +1712,24 @@ impl Sim {
     /// takes it: a selection's push ([`Sim::push_group_slot`]), a
     /// building group's ([`Sim::push_buildings_group`]) and
     /// `Army::add_unit@006f9f40:37`'s stack group (item 4473).
+    /// The `+0x4a who` of the record `last_group[who]` names, as
+    /// `Group::equals_group@00708000:10` reads it: 0 on a record
+    /// `Group::clear` emptied and nothing has named since, else `who`.
+    fn last_record_who(&self, who: Player, last: u8) -> Player {
+        let zero = match self.pool_seat(who, last) {
+            Some(Seat::Army(w, a)) => {
+                let a = &self.ai.armies[w as usize].list[a];
+                a.units.is_empty() && a.group.who_zero
+            }
+            Some(Seat::Pushed(i)) => {
+                let x = &self.orders.pushed[i];
+                x.list.is_empty() && x.state.who_zero
+            }
+            None => false,
+        };
+        if zero { 0 } else { who }
+    }
+
     pub(crate) fn push_equals_last(&mut self, who: Player, last: u8) {
         if let Some(seat) = self.pool_seat(who, last) {
             self.seat_normalize(seat);

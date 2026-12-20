@@ -565,10 +565,12 @@ pub const MAPGEN: Mapgen = Mapgen {
 // type's `is_city`, its doc one line (`docs/RECGAME.md` §168).
 // Item 5337: `largest` 3,749 -> 3,754 (+5), a named rise, `ai/army.rs`: `Army::add_unit`'s push
 // clears the army byte `copy_group` now keeps, `add_group` writing its own (`docs/RECGAME.md` §180).
+// Item 5431: `sweep-lines` 17,310 -> 17,311 (+1), a named rise: `sweep/groups_push_group.rs` answers
+// `push_group_steps`' `num_after`, the member walk's `+0xc` re-read after `equals_group`'s prune.
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
-    ("sweep-lines", 17_310),
+    ("sweep-lines", 17_311),
     ("names", 15),
     ("fields", 22),
     ("largest", 3_754),

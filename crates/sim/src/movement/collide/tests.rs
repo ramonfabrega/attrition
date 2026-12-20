@@ -3737,3 +3737,18 @@ fn a_unit_open_past_its_hits_blocks_both_collision_walks() {
         "the group pass meets the open member's ordered spot"
     );
 }
+
+/// **The radius searches and the corner rule ask the slot's bit** (item
+/// 5431, the ledger's A-12; `ObjectsData::find_unit_with_radius@00659890:63`-`:64`,
+/// `find_unit_ordered_with_radius@00658ef0:45`, `UnitData::is_corner@0060a040:14`-`:15`):
+/// a unit open past its hits is found.
+#[test]
+fn the_radius_searches_find_a_unit_open_past_its_hits() {
+    let (mut sim, lead, _) = pair(Pos::new(1747, 5674), Pos::new(9000, 9000));
+    sim.units[lead].health = -10;
+    sim.units[lead].open_past_hits = true;
+    let at = sim.units[lead].pos;
+    assert!(sim.find_unit_with_radius(0x180, at, None));
+    sim.units[lead].open_past_hits = false;
+    assert!(!sim.find_unit_with_radius(0x180, at, None));
+}
