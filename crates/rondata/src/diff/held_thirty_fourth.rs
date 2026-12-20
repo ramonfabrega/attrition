@@ -2292,6 +2292,9 @@ pub(crate) mod tests {
                 // base's, and its nation the value (item 5406). A computer
                 // of the same nation elsewhere would hide a dropped flag
                 // from the check below.
+                // The seats beside it are the base's, every one (item
+                // 5432, the pass's F7): a `--nation` that moved another
+                // seat as well would otherwise pass.
                 "human" => {
                     let (s0, b0) = (&rec.slots[0], &base.slots[0]);
                     if (s0.flags, s0.tribe) != (b0.flags, *v) {
@@ -2300,6 +2303,7 @@ pub(crate) mod tests {
                             s0.flags, s0.tribe, b0.flags
                         ));
                     }
+                    wrong.extend(other_seats(k, &rec.slots, &base.slots, 0));
                     None
                 }
                 // The computer is the first seat the page adds, by index
