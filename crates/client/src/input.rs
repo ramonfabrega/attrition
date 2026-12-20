@@ -3926,7 +3926,7 @@ impl Input {
             .is_some_and(|u| sim.can_attack_ground(u))
     }
 
-    /// **`Options::do_attack_ground@0071c1b0` with `param` 0**, the key's
+    /// **`Options::do_attack_ground` with `param` 0**, the key's
     /// arm (item 5417, §80.8): `Options::exec`'s common block, then, where
     /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
     /// members), the pick: `selecting_spot` 1 under option 34.
@@ -3952,7 +3952,7 @@ impl Input {
     ///   other than the seat, refuses where it holds
     ///   `MISSILE_DEFENSE_BONUS` ([`sim::Sim::missile_defense_held`]) or
     ///   where the seat is at peace with it.
-    /// - **`GroupOut::issue_attack_ground@0070ae60`**: the cell's owner, a
+    /// - **`GroupOut::issue_attack_ground`**: the cell's owner, a
     ///   player other than the group's at peace with it, refuses; else
     ///   command 9, `attack_ground(x, y, queue)` with the minimap's queue
     ///   ([`Self::map_queue`]), behind `CommandPackage::add_group`'s group
