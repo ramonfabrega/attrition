@@ -1348,3 +1348,111 @@ fn the_script_s_idle_citizen_is_on_the_map_and_moves_in_a_group_of_its_own() {
         "the tile's centre, unsnapped"
     );
 }
+
+/// **The script's repair order pushes each Citizen as a group and swarms the
+/// pool record at `QUEUE_FIRST`** (item 5449, `docs/RECGAME.md` §196; item
+/// 5443's packet). `ScenarioFuncSet::citizen_repair_order@009f85b0` clears
+/// the Citizen's orders, writes `+0x80 = 0xffff`, `Group::add`s it to a
+/// local group, `push_group(who, g, 1)` and calls
+/// `Group::action_swarm_around(groups[slot], b, who, QUEUE_FIRST, BUILD_AT,
+/// 1)` on the **pushed record**. The `QUEUE_FIRST` re-entry's
+/// `action_halt` writes the record's `form` −1, and `copy_group` its
+/// `stamp`. Each later push's `equals_group` normalizes the record pushed
+/// before it (`find_role`, the speed tail), so the last pushed keeps the
+/// cleared occupant's `role` 0 and speeds 0: run2822's packet, ticks 50 and
+/// 51, ends who 6's records 384 and 386 on `role` 262912 and speeds 25,
+/// 385 (pushed last) on 0, and `last_group[6]` 385 — the original's state
+/// 52. Ours before swarmed the unit alone: no record, `last_group` unmoved.
+#[test]
+fn the_script_s_repair_order_swarms_a_pushed_record_of_each_citizen() {
+    use crate::ai::ai_load::role;
+    use crate::ai::bhs::{Host, Value};
+    let mut f = fx();
+    let s = &mut f.sim;
+    s.frame = 51;
+    // `citizen_type()` is the tree's first unit, the fixture's Hoplite: the
+    // Citizen record takes that tree so the host's test passes it, and keeps
+    // its `Worker::Citizen` so the swarm takes it as a builder.
+    s.tables.unit_types[1].tree = Some(f.soldier);
+    let citizen_role = role::ROLE_LAND | role::ROLE_CITIZEN | role::ROLE_CIVILIAN;
+    assert_eq!(citizen_role, 262_912, "theirs' record reads 0x40300");
+    s.tables.unit_types[1].cols.role = citizen_role;
+    let site = s.init_build(1, f.village_rec, tile_pos(8, 8), false);
+    let b = i32::from(s.buildings[site].index);
+    let citizen = |s: &mut Sim, o: i16, at: Pos| {
+        let mut u = crate::Unit::new(1, o, at, 40);
+        u.ty = Some(1);
+        u.on_map = true;
+        u.movement.speed = 25;
+        s.add_unit(u)
+    };
+    let us: Vec<usize> = (0..3)
+        .map(|i| citizen(s, i, tile_pos(2 + i32::from(i), 2)))
+        .collect();
+    // As run2625 stands on 51: each Citizen in a record of its own at
+    // `form` 9, the third pushed last.
+    for &u in &us {
+        let mut g = crate::groups::group::Group::stack(1);
+        s.group_add(&mut g, u);
+        assert!(s.push_group(&mut g, true));
+        let k = g.pushed.expect("primed");
+        s.orders.pushed[k].state.form = 9;
+    }
+    let call = |s: &mut Sim, name: &str, args: &[i32]| {
+        let args: Vec<Value> = args.iter().map(|&a| Value::Int(a)).collect();
+        crate::ai::ai_host::ScriptHost { sim: s, who: 1 }
+            .call(name, &args)
+            .unwrap()
+    };
+    let mut slots = Vec::new();
+    // Theirs' push order: 384, 386, 385 — the first, the third, the second.
+    for u in [us[0], us[2], us[1]] {
+        let o = i32::from(s.units[u].index);
+        assert_eq!(call(s, "citizen_repair_order", &[2, o, b]), Value::Int(1));
+        let slot = s.units[u]
+            .group_ptr
+            .expect("the Citizen is pushed into a slot of its own");
+        assert_eq!(s.orders.last_group[1], slot, "the push is the last group");
+        slots.push(slot);
+    }
+    let record = |s: &Sim, slot: u8| {
+        s.orders
+            .pushed
+            .iter()
+            .find(|p| p.who == 1 && p.state.pool == Some(slot))
+            .map(|p| p.state.clone())
+            .expect("the slot's record")
+    };
+    let roles: Vec<u32> = slots.iter().map(|&k| record(s, k).role).collect();
+    assert_eq!(
+        roles,
+        [citizen_role, citizen_role, 0],
+        "each push normalizes the record before it; the last keeps role 0"
+    );
+    let speeds: Vec<(i32, i32)> = slots
+        .iter()
+        .map(|&k| {
+            let st = record(s, k);
+            (st.speed, st.new_speed)
+        })
+        .collect();
+    assert_eq!(
+        speeds,
+        [(25, 25), (25, 25), (0, 0)],
+        "the speed tail likewise"
+    );
+    for &k in &slots {
+        let st = record(s, k);
+        assert_eq!(st.form, -1, "QUEUE_FIRST's action_halt forgets the form");
+        assert_eq!(st.stamp, 51, "copy_group stamps the frame");
+    }
+    for &u in &us {
+        assert!(
+            s.units[u]
+                .orders
+                .iter()
+                .any(|o| matches!(o.body, Body::Build(x) if x == site)),
+            "each Citizen builds the site"
+        );
+    }
+}
