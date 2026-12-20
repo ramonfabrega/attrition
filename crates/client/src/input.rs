@@ -751,10 +751,12 @@ fn wtoi(s: &str) -> i32 {
 
 /// **A key's value in an INI file** as the host's
 /// `GetPrivateProfileStringW` gives it to `String::read_profile_string`:
-/// the first `key=value` line under the first `[section]` whose name
+/// the first line of the key under the first `[section]` whose name
 /// matches, both names without case, the value trimmed of white space and
-/// of one pair of enclosing quotes. Ours, from the host's documentation,
-/// not swept (§83.3).
+/// of one pair of enclosing quotes, an inline `;` kept as text. A line of
+/// the key with no `=` is the key with no value: `None`, the caller's
+/// default, and a later line of the key is not read. Run on the oracle
+/// host (Wine) for the forms of run2817 (§83.5) and run2820 (§87).
 pub fn profile_string<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a str> {
     let mut inside = false;
     for line in text.lines() {
@@ -768,10 +770,11 @@ pub fn profile_string<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a
         if !inside {
             continue;
         }
-        if let Some((k, v)) = line.split_once('=')
-            && k.trim().eq_ignore_ascii_case(key)
-        {
-            let v = v.trim();
+        let (k, v) = line
+            .split_once('=')
+            .map_or((line, None), |(k, v)| (k, Some(v)));
+        if k.trim().eq_ignore_ascii_case(key) {
+            let v = v?.trim();
             let unquoted = ['"', '\'']
                 .iter()
                 .find_map(|q| v.strip_prefix(*q).and_then(|v| v.strip_suffix(*q)));
@@ -791,6 +794,10 @@ pub struct Stroke {
     start_tick: i64,
     pub dragged: bool,
     drag: ClickDrag,
+    /// A left stroke pressed under a held right drag that did not cycle
+    /// the formation (`dragging` 3): the right press's pixel, from which
+    /// the move is measured under the right threshold (§87.3).
+    anchor: Option<(i32, i32)>,
 }
 
 impl Stroke {
@@ -806,14 +813,48 @@ impl Stroke {
             start_tick: tick,
             dragged: false,
             drag,
+            anchor: None,
         }
+    }
+
+    /// **A left press** at `origin` (§83, §87.3). With `held` the right
+    /// stroke of a main-view drag the press did not cycle (`dragging` 3),
+    /// `Console::on_mouse_move@007cef20` tests bit 2 of `dragging` first,
+    /// so the move is the right threshold's, run (`click_drag.py --both`),
+    /// and is measured from the right press's pixel, since `Console::down`
+    /// writes `select_x` only from `dragging` 0 (a reading).
+    pub fn left_press(
+        origin: (i32, i32),
+        tick: i64,
+        drag: ClickDrag,
+        held: Option<&Stroke>,
+    ) -> Self {
+        Self {
+            anchor: held.map(|r| r.origin),
+            ..Self::under(origin, tick, drag)
+        }
+    }
+
+    /// Pressed under `dragging` 3: a held right drag's moves are its own.
+    pub fn anchored(&self) -> bool {
+        self.anchor.is_some()
+    }
+
+    /// Where a crossed left stroke's box starts: the right press's pixel
+    /// under `dragging` 3 (`on_left_up@007cde90` boxes from
+    /// `drag_x`/`drag_y`, a reading), else the press's own.
+    pub fn box_origin(&self) -> (i32, i32) {
+        self.anchor.unwrap_or(self.origin)
     }
 
     pub fn move_left(&mut self, at: (i32, i32), tick: i64) {
         // Only a move samples the elapsed ticks.
-        self.dragged |= self
-            .drag
-            .left_crossed(self.origin, at, tick - self.start_tick);
+        self.dragged |= match self.anchor {
+            Some(right) => self.drag.right_crossed(right, at),
+            None => self
+                .drag
+                .left_crossed(self.origin, at, tick - self.start_tick),
+        };
     }
 
     pub fn move_right(&mut self, at: (i32, i32)) {
@@ -10632,6 +10673,98 @@ pub(crate) mod tests {
         );
         let lexed = ClickDrag::KEYS.map(|k| profile_string(&text, ClickDrag::SECTION, k));
         assert_eq!(lexed, RUN2817_WRITTEN_BACK.map(Some));
+    }
+
+    /// **Run2820's `rise2.ini` lines** (item 5430, §87): the forms run2817
+    /// did not write, a value past 32 bits, a key twice, an inline `;`, and
+    /// a key with no `=` ahead of the same key with one.
+    const RUN2820_LINES: &str = include_str!("../../../tools/explore/rise2-clickdrag-5430.txt");
+    /// What the original's console held at `+0x1cf4` on run2820's packet
+    /// (logger frame 2, `click_drag.py --held`), timing, low, high, right.
+    const RUN2820_HELD: [i32; 4] = [2_147_483_647, 11, 40, 6];
+    /// The strings the host wrote back (`rise2-after.ini`), each onto the
+    /// first line of its key: `None` is the key with no `=`, where
+    /// `GetPrivateProfileStringW` gave `Prefs::get`'s default and the host
+    /// wrote the fallback `6` onto that line.
+    const RUN2820_WRITTEN_BACK: [Option<&str>; 4] =
+        [Some("99999999999"), Some("11"), Some("40;7"), None];
+
+    /// F04's forms on the oracle host (§87): ours' loader, on run2820's own
+    /// lines, gives the four the original's console held, and its lexing
+    /// gives each string the host wrote back.
+    #[test]
+    fn the_forms_run2817_left_load_as_the_original_s_console_held() {
+        let text = format!("[RISE OF NATIONS]\r\nStartReveal=1\r\n{RUN2820_LINES}");
+        let ours = ClickDrag::from_prefs(&text);
+        assert_eq!(
+            [ours.timing, ours.low, ours.high, ours.right],
+            RUN2820_HELD,
+            "{RUN2820_LINES:?}"
+        );
+        let lexed = ClickDrag::KEYS.map(|k| profile_string(&text, ClickDrag::SECTION, k));
+        assert_eq!(lexed, RUN2820_WRITTEN_BACK);
+    }
+
+    /// **D12, run** (item 5430, §87.3): `click_drag.py --both` on run1164's
+    /// packet, the move slice with `dragging` 3, `select_x` (500, 500) and
+    /// the move along x, per profile of `BOTH_PROFILES` and elapsed tick of
+    /// `BOTH_ELAPSED`, over `BOTH_DISTANCES`; `clicking` after the slice,
+    /// four rows a hex digit, the first the digit's bit 3.
+    const ORIGINAL_BOTH_DOWN: &str = "f800003e00000ffff803fffe00e000003800000";
+    const BOTH_PROFILES: [ClickDrag; 3] = [
+        ClickDrag::FALLBACKS,
+        ClickDrag {
+            timing: 5,
+            low: 10,
+            high: 30,
+            right: 40,
+        },
+        ClickDrag {
+            timing: 5,
+            low: 100,
+            high: 200,
+            right: 2,
+        },
+    ];
+    const BOTH_ELAPSED: [i64; 2] = [0, 100];
+    const BOTH_DISTANCES: [i32; 26] = [
+        0, 1, 2, 3, 6, 7, 10, 11, 15, 16, 20, 21, 30, 31, 35, 36, 40, 41, 64, 65, 100, 101, 200,
+        201, 300, 301,
+    ];
+
+    /// Under both buttons the original's `clicking` is the right
+    /// threshold's from the right press, whatever the elapsed tick and the
+    /// left thresholds: ours' left stroke under a held right drag answers
+    /// every row of the run.
+    #[test]
+    fn a_left_stroke_under_a_held_right_drag_crosses_as_the_original_s() {
+        let want: Vec<bool> = ORIGINAL_BOTH_DOWN
+            .chars()
+            .flat_map(|c| {
+                let n = c.to_digit(16).unwrap();
+                (0..4).rev().map(move |b| n >> b & 1 == 1)
+            })
+            .collect();
+        let mut got = Vec::new();
+        for p in BOTH_PROFILES {
+            for elapsed in BOTH_ELAPSED {
+                for d in BOTH_DISTANCES {
+                    let right = Stroke::under((500, 500), 1000, p);
+                    // The left press at a pixel of its own, which the
+                    // original does not measure from.
+                    let mut left = Stroke::left_press((520, 480), 1000, p, Some(&right));
+                    left.move_left((500 + d, 500), 1000 + elapsed);
+                    got.push(!left.dragged);
+                }
+            }
+        }
+        assert_eq!(got.len(), 156);
+        let parted: Vec<usize> = (0..156).filter(|&i| got[i] != want[i]).collect();
+        assert!(
+            parted.is_empty(),
+            "{} of 156 rows part: {parted:?}",
+            parted.len()
+        );
     }
 
     /// The window's slop (§34.1): `vector_dist` of the screen legs past 6.

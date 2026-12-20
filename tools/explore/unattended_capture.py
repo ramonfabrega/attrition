@@ -138,22 +138,29 @@ RISE2_LINE_KEYS = ('ClickDragTiming', 'ClickDragLowSensitive', 'ClickDragHighSen
 
 
 def set_rise2_lines(profile, lines_file):
-    """Each line of `lines_file` in place of the profile's `rise2.ini` line of
-    the same key (its name trimmed, without case; one of `RISE2_LINE_KEYS`),
-    byte for byte; the lines written. A key outside the list, a key given
-    twice, or one the file does not carry once as `KEY=` is refused before a
-    byte is written."""
+    """The lines of `lines_file` in place of the profile's `rise2.ini` line of
+    their key (the name before any `=`, trimmed, without case; one of
+    `RISE2_LINE_KEYS`), byte for byte; the lines written. A key may carry
+    several lines, a duplicate or a line with no `=` (item 5430): they are
+    written together, in the file's order, where the key's one line stood. A
+    key outside the list, a key's lines not given together, or a key the file
+    does not carry once as `KEY=` is refused before a byte is written."""
     given = [l for l in Path(lines_file).read_text().split('\n') if l.strip()]
     path = profile / 'rise2.ini'
     text = path.read_text()
-    seen = set()
+    groups = {}
+    last = None
     for line in given:
         name = line.split('=', 1)[0].strip()
         key = next((k for k in RISE2_LINE_KEYS if k.lower() == name.lower()), None)
-        if '=' not in line or key is None or key in seen:
-            raise ValueError(f'--rise2-lines {line!r}: one line each of {", ".join(RISE2_LINE_KEYS)}')
-        seen.add(key)
-        text, n = re.subn(r'^' + re.escape(key) + r'=[^\r\n]*$', lambda _: line, text, flags=re.M)
+        if key is None or (key in groups and key != last):
+            raise ValueError(f'--rise2-lines {line!r}: lines of {", ".join(RISE2_LINE_KEYS)}, '
+                             'each key\'s together')
+        groups.setdefault(key, []).append(line)
+        last = key
+    for key, lines in groups.items():
+        block = '\n'.join(lines)
+        text, n = re.subn(r'^' + re.escape(key) + r'=[^\r\n]*$', lambda _: block, text, flags=re.M)
         if n != 1:
             raise ValueError(f'expected one {key}= in {path}, found {n}')
     path.write_text(text)

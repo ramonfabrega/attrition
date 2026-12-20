@@ -339,9 +339,17 @@ class RunnerTest(unittest.TestCase):
         lines=varied.read_text().split('\n')[:4]
         self.assertEqual(runner.set_rise2_lines(profile,varied),lines)
         self.assertEqual(rise2.read_text(),'[RISE OF NATIONS]\nStartReveal=1\n'+'\n'.join(lines)+'\n')
-        # A key outside the four, a key twice, or a key the file lacks is
-        # refused before a byte is written.
-        for bad in ('StartReveal=0\n','ClickDragTiming=1\nclickdragtiming=2\n','Seed=4\n'):
+        # Item 5430: a key's several lines (a duplicate, a line with no `=`)
+        # are written together where its one line stood.
+        rise2.write_text(original)
+        varied5430=Path(__file__).with_name('rise2-clickdrag-5430.txt')
+        lines=[l for l in varied5430.read_text().split('\n') if l.strip()]
+        self.assertEqual(runner.set_rise2_lines(profile,varied5430),lines)
+        self.assertEqual(rise2.read_text(),'[RISE OF NATIONS]\nStartReveal=1\n'+'\n'.join(lines)+'\n')
+        # A key outside the four, a key's lines apart, or a key the file
+        # lacks is refused before a byte is written.
+        for bad in ('StartReveal=0\n','ClickDragTiming=1\nClickDragLowSensitive=3\nclickdragtiming=2\n',
+                    'Seed=4\n','ClickDragTiming=1\nStartReveal\n'):
             rise2.write_text(original)
             f=self.root/'bad.txt';f.write_text(bad)
             with self.assertRaises(ValueError):runner.set_rise2_lines(profile,f)
