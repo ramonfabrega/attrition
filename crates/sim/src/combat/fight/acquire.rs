@@ -1279,22 +1279,6 @@ impl Sim {
                         "find_nearby_target: the cell's list against the chain's copy"
                     );
                     for &o in &here {
-                        if std::env::var("RON_PROBE_5426").is_ok()
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 42)
-                        {
-                            let (ow, oi, uid) = match o {
-                                Obj::Unit(i) => (self.units[i].owner, self.units[i].index, self.units[i].uid as i64),
-                                Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index, -1),
-                            };
-                            eprintln!(
-                                "PROBE5426 f{} r{} cand {}/{} uid {} valid {} admits {} dist {} max {} flags {:#x} rings {}",
-                                self.frame, r, ow, oi, uid,
-                                self.valid_target_const(attacker, o),
-                                self.search_admits(o, flags),
-                                self.attack_dist(attacker, o),
-                                max_dist, flags, rings
-                            );
-                        }
                         if !self.valid_target(attacker, o) {
                             continue;
                         }
@@ -1460,19 +1444,6 @@ impl Sim {
                         }
                         if score == 0 && value != 0 {
                             score = 1;
-                        }
-                        if std::env::var("RON_PROBE_5426").is_ok()
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 42)
-                        {
-                            let (ow, oi) = match o {
-                                Obj::Unit(i) => (self.units[i].owner, self.units[i].index),
-                                Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index),
-                            };
-                            eprintln!(
-                                "PROBE5426 f{} SCORE {}/{} dist+t {} targeted {} in_range {} ai {} value {} score {} best {:?} units {}",
-                                self.frame, ow, oi, dist, targeted, in_range, ai, value, score,
-                                best.map(|(b, _)| b), unit_candidates
-                            );
                         }
                         // `local_70`, seeded at 0 (`find_nearby_target@00648da0:232`) and taken past
                         // `jle` (`64987d`): a score of 0 — a candidate
