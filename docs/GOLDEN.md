@@ -13935,8 +13935,9 @@ lobby.** The `GAME INFO` block reads `STARTING_TOWN 0`, so this lobby was not on
   unit into a fresh local `Group` and `Groups::push_group`s it, and the swarm is issued from the pushed group. At the
   frame boundary no Citizen reads `group -1`. Block 376 has `1/0` 66, `1/1` 67, `1/2` 64. Block 377 has 66, **65**,
   64: each Citizen stands in a pushed group of its own index, and `1/1`'s moved 67 → 65. The port's
-  `citizen_repair_order` pushes no group, so its `group` stays where the placement left it (parked 3447b; **the push is named on a packet by item 5443**, run2822: `push_group(who, g, 1)`, then `action_swarm_around` on the pushed record at `QUEUE_FIRST`, the records ending as the original's). No word
-  reads this lobby, so the difference parks.
+  ~~`citizen_repair_order` pushes no group, so its `group` stays where the placement left it (parked 3447b)~~ **built
+  by item 5449** (`docs/RECGAME.md` §196, value 22): the port pushes each Citizen with `force` 1 and swarms the pushed
+  record at `QUEUE_FIRST`, as item 5443's packet named (run2822). No word reads this lobby; the sweep's value 22 does.
 - `unit_masks` bit `0x2` changes on `1/0` (set) and `1/2` (cleared) across 376 → 377. `num_queued` is 0 and `idle`
   is 0 on every Citizen throughout.
 
