@@ -917,7 +917,7 @@ pub(crate) fn still_minimap(
         // Item 4694: the minimap's window over it.
         if let Some(f) = frame::console_frame(world, world::CONSOLE) {
             let line = frame::clock_line(world);
-            let mut input = input::Input::new(world::CONSOLE as u8);
+            let mut input = input::Input::new(world::CONSOLE);
             input.selection = selection.to_vec();
             let slots = frame::laid_slots(world, &input);
             let sales = frame::bar_sales(world, world::CONSOLE, &slots);
