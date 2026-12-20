@@ -147,6 +147,15 @@ fn verdict(
              nothing about the client): {sessions}",
             waited.as_secs()
         ),
+        // The wait's end is not the session's (the pass of 2026-12-20,
+        // second): a second session that itself ended on a host over its
+        // cores is the host's, by the predicate the wait asks.
+        _ if loaded(second.1, cores) => format!(
+            "the host was over its cores as the second session ended: {}; unmeasured, re-run \
+             (the wait ended at or under them and the host did not stay there, which says \
+             nothing about the client): {sessions}",
+            load_words(second.1, cores)
+        ),
         _ => format!(
             "the clock breaks its ceilings twice running (render::clock::CLOCK): {sessions}"
         ),
@@ -243,6 +252,44 @@ fn the_great_lakes_lobby_plays_under_the_clock_s_ceilings() {
     let (second, second_load) = session();
     if let Some(failure) = verdict((&first, first_load), (&second, second_load), &wait, cores) {
         panic!("{failure}");
+    }
+}
+
+#[test]
+fn a_second_session_that_ends_over_the_cores_is_unmeasured() {
+    // `gate-book-5403` (the pass of 2026-12-20, second): the drained second
+    // session waited 225 s for the host to fall to 15.95 on 16 cores and
+    // read p99 25.17 ms as it ended at 16.52, and the gate called a host
+    // over its cores the client. The wait's end is not the session's.
+    let first = vec!["p99 frame 24.36 ms over its ceiling 22".to_string()];
+    let second = vec!["p99 frame 25.17 ms over its ceiling 22".to_string()];
+    let wait = Wait::Quiet {
+        waited: Duration::from_secs(225),
+        load: 15.95,
+    };
+    let message = verdict((&first, Some(48.79)), (&second, Some(16.52)), &wait, 16).unwrap();
+    assert!(
+        message.contains(
+            "the host was over its cores as the second session ended: 16.52 on 16 cores; \
+             unmeasured, re-run"
+        ),
+        "{message}"
+    );
+    assert!(!message.contains("twice running"), "{message}");
+    assert!(
+        message.contains("24.36 ms") && message.contains("25.17 ms"),
+        "{message}"
+    );
+    // With no wait at all it is the same host.
+    let message = verdict((&first, Some(3.0)), (&second, Some(17.0)), &Wait::None, 16).unwrap();
+    assert!(message.contains("unmeasured, re-run"), "{message}");
+    // At the cores, under them or unread, a second break is the client's.
+    for load in [Some(16.0), Some(9.6), None] {
+        let message = verdict((&first, Some(48.79)), (&second, load), &wait, 16).unwrap();
+        assert!(
+            message.contains("twice running") && !message.contains("unmeasured"),
+            "{message}"
+        );
     }
 }
 

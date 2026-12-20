@@ -2978,7 +2978,7 @@ class StaleHolder(unittest.TestCase):
 
 
 def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_exits=None,
-                  clock_log=CLOCK_LOG, merge_log=merge_pins_log(gate.MERGE_PINS), **kw):
+                  clock_log=CLOCK_LOG, clock_red_log=CLOCK_LOG, merge_log=merge_pins_log(gate.MERGE_PINS), **kw):
     """Every command a gate ran, with what it printed; `fail` names a step
     whose command exits 101 (a red test) after leaving `release_log`.
     `seen`, a list, gets each call's `(command, kwargs)`; `clock_exits`, a
@@ -3003,7 +3003,7 @@ def booking_calls(touched=(), *, release_log=None, fail=None, seen=None, clock_e
             if name == 'clock' and name != fail:
                 if clock_exits is not None and (code := next(exits)):
                     # A previous attempt's output cannot prove the retry ran.
-                    Path(kwargs['log']).write_text(CLOCK_LOG)
+                    Path(kwargs['log']).write_text(clock_red_log)
                     raise subprocess.CalledProcessError(code, command)
                 if clock_log is not None:
                     Path(kwargs['log']).write_text(clock_log)
@@ -3033,6 +3033,145 @@ def release_of(calls):
     """The release step among a gate's commands, by its name: a booking gate
     runs `merge pins` before it and `clock` after (the pass of 2026-11-15)."""
     return next(c for c in calls if gate.step_name(c) == 'release')
+
+
+class OfflineBesideLoad(unittest.TestCase):
+    """The pass of 2026-12-20, second: the offline step's wall-clock tests
+    (a cancelled lease reaped in 5 s, a drain's 0.4 s patience, a mock gate
+    back in 5 s, a hung mutant's grandchild in 12) went red at host loads of
+    185 to 263 on 16 cores at three booking gates, and at 49 to 103 at three
+    of item 5440's lane gates, which could print no `Lane verdict:`. Each
+    passed alone. So a red beside a host over its cores is run once more
+    after the host falls (the clock's rule); a red on a quiet host is a red
+    at once; and a lane whose branch touches nothing under `tools/` leaves a
+    second red on a host still loaded to the booking gate."""
+
+    def setUp(self):
+        self.enterContext(patch.object(offline_tests, 'SUITES', ('alpha', 'beta', 'gamma')))
+        self.enterContext(patch.object(offline_tests, 'HEAVY_SUITES', {'alpha'}))
+        self.log = offline_log()
+
+    def steps(self, exits, loads, *, lane=False, offline_left=False):
+        logs, slept, reached = [], [], []
+        codes = iter(exits)
+
+        def run(command, **kwargs):
+            if gate.step_name(command) == 'offline':
+                logs.append(kwargs['log'])
+                Path(kwargs['log']).write_text(self.log)
+                if code := next(codes):
+                    raise subprocess.CalledProcessError(code, command)
+
+        out, error = io.StringIO(), None
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), \
+                patch.object(gate, 'host_load', side_effect=list(loads)), \
+                patch.object(gate, 'quiet_sleep', side_effect=slept.append), \
+                patch.object(gate.os, 'cpu_count', return_value=16):
+            try:
+                gate._run_steps([[sys.executable, 'tools/offline_tests.py', '--jobs', '6'], ['cargo', 'clippy']],
+                                run=run, env={}, audit_dir=None, report_dir=Path(tmp), require_fixtures=False,
+                                reached=reached, lane=lane, offline_left=offline_left)
+            except subprocess.CalledProcessError as caught:
+                error = caught
+        return logs, out.getvalue(), error, slept, [gate.step_name(c) for c in reached]
+
+    def test_a_green_runs_once_and_reads_no_load(self):
+        logs, out, error, slept, reached = self.steps([0], [])
+        self.assertIsNone(error)
+        self.assertEqual((len(logs), slept, out), (1, [], ''))
+        self.assertEqual(reached, ['offline', 'clippy'])
+
+    def test_a_red_on_a_quiet_host_is_a_red_at_once(self):
+        for load in (4.0, 16.0, None):
+            with self.subTest(load=load):
+                logs, out, error, slept, reached = self.steps([1], [load])
+                self.assertIsInstance(error, subprocess.CalledProcessError)
+                self.assertEqual((len(logs), slept, out), (1, [], ''))
+                self.assertEqual(reached, ['offline'])
+
+    def test_a_red_beside_load_runs_once_more_when_the_host_falls(self):
+        logs, out, error, slept, reached = self.steps([1, 0], [262.7, 40.0, 15.5])
+        self.assertIsNone(error, out)
+        self.assertEqual(len(logs), 2)
+        self.assertNotEqual(logs[0], logs[1], 'each attempt keeps its own log')
+        self.assertEqual(slept, [gate.QUIET_POLL] * 2)
+        self.assertIn('Offline: red beside load 262.7 on 16 cores (exit 1); running once more', out)
+        self.assertIn('Offline: red beside load 262.7 on 16 cores, then green (load 15.5 after 10 s)\n', out)
+        self.assertEqual(reached, ['offline', 'clippy'])
+
+    def test_a_second_red_is_the_step_s(self):
+        # A booking gate waits its 600 s and is red on a second red, loaded or not.
+        for loads, said in (([185.3, 15.0], 'load 15.0 after 5 s'),
+                            ([185.3] + [100.9] * (gate.OFFLINE_QUIET_BOOKING // gate.QUIET_POLL),
+                             f'load 100.9 after {gate.OFFLINE_QUIET_BOOKING} s')):
+            with self.subTest(said=said):
+                logs, out, error, slept, reached = self.steps([1, 1], loads)
+                self.assertIsInstance(error, subprocess.CalledProcessError)
+                self.assertEqual(len(logs), 2)
+                self.assertIn(f'Offline: red beside load 185.3 on 16 cores, then red again ({said})\n', out)
+                self.assertNotIn('left to the booking gate', out)
+                self.assertEqual(reached, ['offline'])
+
+    def test_a_second_run_s_log_is_checked_like_the_first(self):
+        self.log = self.log.replace('3 ran', '4 ran')
+        with self.assertRaisesRegex(ValueError, 'offline'):
+            self.steps([1, 0], [50.0, 10.0])
+
+    def test_a_lane_that_leaves_tools_leaves_a_second_red_on_a_loaded_host_to_the_booking_gate(self):
+        probe = gate.OFFLINE_QUIET_LANE // gate.QUIET_POLL
+        logs, out, error, slept, reached = self.steps([1, 1], [103.0] + [49.0] * probe, lane=True, offline_left=True)
+        self.assertIsNone(error, out)
+        self.assertEqual(len(slept), probe, 'a lane waits the probe, never the booking gate\'s ten minutes')
+        self.assertIn(f'Offline: red beside load 103.0 on 16 cores, then red again (load 49.0 after '
+                      f'{gate.OFFLINE_QUIET_LANE} s) — left to the booking gate', out)
+        self.assertEqual(reached, ['offline', 'clippy'])
+        # The host fell and the second run is red still: the lane's own red.
+        logs, out, error, slept, reached = self.steps([1, 1], [103.0, 12.0], lane=True, offline_left=True)
+        self.assertIsInstance(error, subprocess.CalledProcessError)
+        self.assertNotIn('left to the booking gate', out)
+        # A lane that touches `tools/` keeps its red, loaded or not.
+        logs, out, error, slept, reached = self.steps([1, 1], [103.0] + [49.0] * probe, lane=True, offline_left=False)
+        self.assertIsInstance(error, subprocess.CalledProcessError)
+        self.assertNotIn('left to the booking gate', out)
+
+    def test_a_lane_leaves_the_offline_step_only_when_its_branch_leaves_tools(self):
+        self.assertTrue(gate.offline_left(['crates/sim/src/world/danger.rs', 'docs/DANGER.md'], lane=True))
+        self.assertFalse(gate.offline_left(['crates/sim/src/world/danger.rs', 'tools/recomp/step4.py'], lane=True))
+        self.assertFalse(gate.offline_left(None, lane=True), 'an unread branch leaves nothing')
+        self.assertFalse(gate.offline_left(['crates/sim/src/world/danger.rs'], lane=False))
+
+
+class HostThreads(unittest.TestCase):
+    """The pass of 2026-12-20, second: three receipts read a host load of
+    187.9 to 278.1 on 16 cores beside a `Host top:` whose five commands
+    summed under nine cores. The load is runnable threads, which a CPU share
+    does not count; the receipt names them."""
+
+    PS = ("USER               PID   TT   %CPU STAT PRI     STIME     UTIME COMMAND \n"
+          "root                 1   ??    0.0 S    31T   0:03.56   0:00.60 /sbin/l /sbin/launchd\n"
+          "                     1         0.9 S    37T   0:00.78   0:00.27         \n"
+          "rf-studio         7007   ??   99.0 R    31T   0:00.00   0:09.00 /Users/ /w/target/release/deps/client-33eff550af4fe4c7\n"
+          "                  7007        98.0 R    31T   0:00.00   0:09.00         \n"
+          "                  7007         0.0 S    31T   0:00.00   0:00.00         \n"
+          "rf-studio         7008   ??   50.0 R    31T   0:00.00   0:01.00 /Users/ /x/target/release/deps/client-33eff550af4fe4c7\n"
+          "rf-studio         7009   ??   10.0 R    31T   0:00.00   0:01.00 rustc   rustc\n"
+          "junk\n")
+
+    def test_runnable_threads_are_summed_by_command(self):
+        self.assertEqual(gate.host_threads_summary(self.PS), (4, [('client-33eff550af4fe4c7', 3), ('rustc', 1)]))
+        self.assertEqual(gate.host_threads_summary(''), (0, []))
+
+    def test_the_line_names_both_ends(self):
+        self.assertEqual(gate.threads_line((4, [('client-33eff550af4fe4c7', 3), ('rustc', 1)]), None),
+                         'Host threads: 4 runnable (client-33eff550af4fe4c7 3, rustc 1) at end; n/a at start')
+
+    def test_the_receipt_prints_it_above_its_tail(self):
+        calls, out, error = booking_calls(['crates/rondata/src/lobby.rs'], clock_exits=[0])
+        self.assertIsNone(error, out)
+        lines = out.splitlines()
+        at = next(i for i, l in enumerate(lines) if l.startswith('Host threads: '))
+        self.assertLess(at, next(i for i, l in enumerate(lines) if l.startswith('Gate minutes:')))
+        self.assertTrue(lines[-1].startswith('Host top:') or any(l.startswith('Host top:') for l in lines[at:]))
 
 
 class OfflineEvidence(unittest.TestCase):
@@ -3372,6 +3511,34 @@ class ClockBesideLoad(unittest.TestCase):
                 minutes = next(l for l in out.splitlines() if l.startswith('Gate minutes:'))
                 self.assertEqual(minutes.count('clock'), 1, minutes)
 
+    def test_a_scoped_booking_gate_leaves_an_unmeasured_drained_clock_to_the_whole_gate(self):
+        # The pass of 2026-12-20, second: `gate-book-5403` read p99 24.36 ms
+        # at load 48.79, drained, waited 225 s for 15.95 on 16 cores and read
+        # 25.17 ms as the session ended at 16.52, over its cores by the
+        # test's own predicate; the gate went red on the host and the
+        # tranche went on past it on the driver's reading. The test now
+        # says `unmeasured` there, a scoped gate leaves it to the next whole
+        # gate in one line, and a whole gate stays red.
+        unmeasured = ("the host was over its cores as the second session ended: 16.52 on 16 cores; "
+                      "unmeasured, re-run (which says nothing about the client)\n")
+        twice = 'the clock breaks its ceilings twice running (render::clock::CLOCK): first …; then …\n'
+        for scope, red_log, left in (('HEAD', unmeasured, True), ('HEAD', twice, False), (None, unmeasured, False),
+                                     ('HEAD', twice + unmeasured, False)):
+            with self.subTest(scope=scope, red_log=red_log):
+                kw = {'scope': scope} if scope else {}
+                calls, out, error = booking_calls(['crates/rondata/src/lobby.rs'], clock_exits=[101, 101],
+                                                  clock_red_log=red_log, **kw)
+                if left:
+                    self.assertIsNone(error, out)
+                    self.assertIn('Clock: red beside load (exit 101), then unmeasured under the drained lease', out)
+                    self.assertIn('left to the next whole gate', out)
+                    self.assertNotIn('then red alone', out)
+                else:
+                    self.assertIsInstance(error, subprocess.CalledProcessError, out)
+                    self.assertIn('Clock: red beside load (exit 101), then red alone under the drained lease\n', out)
+                    self.assertNotIn('left to the next whole gate', out)
+                self.assertIn('Gate steps: 9 of 9 ran', out)
+
     def test_the_policy_names_both_leases_in_order(self):
         # The policy file is written before the first step; the clock reads
         # it from beside its own log.
@@ -3390,6 +3557,31 @@ class ClockBesideLoad(unittest.TestCase):
         self.assertEqual(booking['quiet_clock_lease'],
                          {'cpu': gate.HOST_CPU_SLOTS, 'memory_mib': gate.HOST_MEMORY_MIB, 'drain': True,
                           'when': 'only after a red beside load'})
+
+
+class MergePinsHoldTheOpenRows(unittest.TestCase):
+    """The pass of 2026-12-20, second: item 5434 pinned row 29's parting at
+    14,346 on its tree and item 5431 scored the rows as pinned on a tree
+    before it; the two merged read 14,401, and `gate-book-5431` found the pin
+    red 24.5 minutes into its release step. No path both lanes touched says
+    so: a row's parting moves on any sim path. Each open row's score test is
+    a merge pin (23.9 and 12.6 s by `TIMINGS`), and the queue's row items
+    name which rows are open."""
+
+    def test_a_row_item_s_title_names_its_score_test(self):
+        queue = ("5444. **Parity held out, thirty-third: row 29 from 14,573, units past the ranges** (a rules\n"
+                 "5424. **Parity held out, thirty-fourth: row 42 from 5,349, a group** (a rules item\n"
+                 "5425. **Parity held out, thirty-fifth: eight swept values to 24,000** (a rules item, whole\n"
+                 "5443. **Value sweep: `STARTING_TOWN` 0** (a rules item\n")
+        self.assertEqual(gate.open_row_pins(queue),
+                         ['the_thirty_third_held_out_games_score_as_pinned_row_29',
+                          'the_thirty_fourth_held_out_games_score_as_pinned_row_42'])
+
+    def test_every_open_row_in_the_queue_is_a_merge_pin(self):
+        queue = (Path(gate.__file__).resolve().parent.parent / 'docs' / 'QUEUE.md').read_text()
+        rows = gate.open_row_pins(queue)
+        missing = [row for row in rows if not any(row in pin for pin in gate.MERGE_PINS)]
+        self.assertEqual(missing, [], 'an open row item whose score test is no merge pin: add it to MERGE_PINS')
 
 
 class MergePinEvidence(unittest.TestCase):

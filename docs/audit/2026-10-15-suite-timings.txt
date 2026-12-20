@@ -1,4 +1,4 @@
-# Every rondata release test timed alone, 2026-12-20, tools/suite_timings.py (tree ed6ce454).
+# Every rondata release test timed alone, 2026-12-20, tools/suite_timings.py (tree 29412d0f).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
 # Sum 6,758 s over 3303 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1373, top 100 = 2614; 1923 tests under 1 s.
 # By module: mapgen 644 s / 134 tests, held_out 557 s / 312 tests, golden 270 s / 346 tests, held_thirty_third 216 s / 19 tests, held_eighteenth 202 s / 26 tests.

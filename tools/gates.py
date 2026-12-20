@@ -23,6 +23,7 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -272,6 +273,43 @@ def last_green(rows):
             if r['sha'] and r['exit'] == '0' and r['verdict'] == 'green' and r['scope'] != 'lane']
 
 
+# **How many bookings stand past the last green gate** (the pass of
+# 2026-12-20, second). After `gate-book-5432` four booking gates in a row
+# were red and eleven more bookings went on top; from 07:01 no gate ran
+# until the drain's, and thirteen of the tranche's twenty landings stood on
+# that whole gate alone. Nothing reached `main` ungated (`handover.py push`
+# refuses a red log), and nothing in the chain said how deep the tree stood
+# over its last proof. A lawful chain holds one booking turn past a green
+# gate: a done line that arrives under a gate is merged at its exit, and a
+# red is mended before the next merge. Two is the bound, for the batch a
+# turn may book; `--ungated` exits 1 at it, and the chain asks before a merge.
+UNGATED_BOUND = 2
+
+
+def ungated(shas, *, run=subprocess.run, head='HEAD'):
+    """The newest green gate's commit that is an ancestor of `head`, and the
+    booking commits (first-parent subjects that open `Book `) standing past
+    it, newest first. `(None, [])` when no green gate ran on `head`'s line."""
+    for sha in shas:
+        if run(['git', 'merge-base', '--is-ancestor', sha, head], capture_output=True, text=True).returncode == 0:
+            out = run(['git', 'log', '--first-parent', '--format=%h %s', f'{sha}..{head}'],
+                      capture_output=True, text=True).stdout
+            return sha, [line for line in out.splitlines() if line.split(' ', 1)[-1].startswith('Book ')]
+    return None, []
+
+
+def ungated_line(base, standing):
+    """The line `--ungated` prints, and its exit."""
+    if base is None:
+        return 'no green gate beside these logs ran on an ancestor of HEAD: gate whole before another merge', 1
+    line = f"{len(standing)} booking(s) stand past the last green gate's commit {base[:9]}"
+    if standing:
+        line += ': ' + '; '.join(s[:60] for s in standing)
+    if len(standing) >= UNGATED_BOUND:
+        return line + f' — gate before another merge (the bound is {UNGATED_BOUND}; DECISIONS 202 §5)', 1
+    return line, 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('paths', nargs='*', help='gate logs, or a directory of gate-*.log')
@@ -279,6 +317,8 @@ def main(argv=None):
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--last-green', action='store_true',
                     help='print the commits the green booking and whole gates ran on, newest gate first')
+    ap.add_argument('--ungated', action='store_true',
+                    help='print the bookings standing past the last green gate; exit 1 at the bound')
     args = ap.parse_args(argv)
     paths = args.paths or [os.path.join(os.environ.get('CLAUDE_JOB_DIR', '.'), 'tmp')]
     logs = []
@@ -299,6 +339,10 @@ def main(argv=None):
         shas = last_green(table)
         sys.stdout.write(''.join(s + '\n' for s in shas))
         return 0 if shas else 1
+    if args.ungated:
+        line, code = ungated_line(*ungated(last_green(table)))
+        print(line)
+        return code
     total = totals(table)
     if args.json:
         print(json.dumps(dict(rows=table, totals=total), indent=2))

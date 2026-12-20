@@ -215,6 +215,23 @@ class ABriefIsComposed(unittest.TestCase):
         self.assertNotIn("The readings' ledger", self.compose(1131, 'sweep', queue=QUEUE, tests=[], ledger=rows))
         self.assertNotIn("The readings' ledger", self.compose(1133))
 
+    def test_a_ledger_row_another_item_holds_is_said_on_the_desk(self):
+        # The pass of 2026-12-20, second: item 5431 was seated on the
+        # ledger's rows and item 5436, a row's lane with the same rows on its
+        # desk, built one of its sites (`is_corner`) and dropped the copy at
+        # the driver's word. An item that names the ledger's section holds
+        # those rows, and every other row lane's desk says so.
+        rows = lambda: ['2 open', "A-13 / the walk: Groups::push_group; ours groups/group/pool.rs"]  # noqa: E731
+        queue = QUEUE.replace('(1120), at index 0. No mechanism is named.',
+                              "(1120), at index 0. The ledger's A-13 rows on groups are this item's.")
+        section = self.compose(1133, queue=queue, ledger=rows).split("## The readings' ledger, read for you")[1]
+        self.assertIn('**Item 1127 holds rows of this ledger**', section.split('\n## ')[0])
+        self.assertIn('its to build', section.split('\n## ')[0])
+        # The holder's own desk carries no warning against itself, and a queue that names none carries none.
+        own = self.compose(1127, queue=queue, ledger=rows).split("## The readings' ledger, read for you")[1]
+        self.assertNotIn('holds rows of this ledger', own.split('\n## ')[0])
+        self.assertNotIn('holds rows of this ledger', self.compose(1133, ledger=rows))
+
     def test_the_other_lanes_are_named_by_their_words(self):
         lanes = self.compose(1133).split('## The other lanes')[1].split('\n## ')[0]
         self.assertIn('1127', lanes)

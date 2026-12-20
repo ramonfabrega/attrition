@@ -297,7 +297,12 @@ authority.
    `git ls-remote origin refs/heads/<the lane's branch>` prints the tip the
    line names, or the lane is told to push and the waiter's `LANDED` is
    waited for.
-2. `ccc merge <ref> --no-ff`, never a raw `git merge`.
+2. `ccc merge <ref> --no-ff`, never a raw `git merge`, **and never over
+   two bookings no green gate has read**: `python3 tools/gates.py
+   ~/Library/Caches/attrition/gates --ungated` first, which names the
+   bookings past the last green gate and exits 1 at two (DECISIONS 202
+   §5). Its 1 is answered by a gate, a red's fix or a line to Ramon,
+   never by a third booking.
 3. **The booking commit, its queue edit made by `python3 tools/book.py
    <item> --with <the next word's file> --line <old> <new>`** (DECISIONS
    159 §3): a booking that would touch any other item is refused. **No
@@ -350,7 +355,12 @@ What holds round those steps:
   commit is never amended once another lane is live.** **A timed test that
   fails "unmeasured, re-run" is the host, not the client** (DECISIONS 129
   §3): the gate is re-run when the load has fallen, and nothing is
-  diagnosed.
+  diagnosed. **The gate says which a red is** (DECISIONS 202 §5): a
+  scoped booking gate leaves a drained clock its test calls unmeasured to
+  the next whole gate, on one `Clock:` line; the offline step runs once
+  more after a red beside a host over its cores; an open row's score is a
+  merge pin. A red the gate still prints is a red, and a driver's reading
+  of one is no part of the chain.
 - **Nothing under `docs/` is edited while a gate runs**: the handoff is
   rewritten before the gate, not during it.
 - **A reap that refuses is a lane with work on the floor**: a handoff
@@ -530,7 +540,10 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   tools/ledger.py`'s print, scored by `ledger.py --count`, each row built
   red first against the original's own function under
   `tools/emu/callfn.py` or a capture the row names, and struck in the
-  journal's words. **With the ledger empty it takes a score that stands
+  journal's words. **An item that names the ledger's section holds
+  those rows** (DECISIONS 202 §3): every other row lane's brief says
+  whose they are, and a row whose site is an open row's leaf is that
+  row's item's. **With the ledger empty it takes a score that stands
   open on disk, named by a pass** (DECISIONS 166 §4): a file the original
   has played that no state score has read, then the packets' lines.
 - **A client item books a row of `docs/PLAY.md`** (DECISIONS 189 §4): held

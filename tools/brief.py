@@ -701,6 +701,14 @@ def compose(item, kind, *, queue, frame, base, model, runs, sections: list, read
                 'listing**; a landing that builds one names the row in its journal.', '', '```']
         out += ledger()
         out += ['```']
+        # The pass of 2026-12-20, second: items 5431 and 5436 built one site.
+        # An item that names the ledger's section (`the ledger's A-13`) holds
+        # those rows, and every other row lane's desk says whose they are.
+        holders = sorted(n for n, text in items.items() if n != item and re.search(r"[Tt]he ledger's A-\d+", text))
+        for n in holders:
+            out += ['', f'**Item {n} holds rows of this ledger**: read it in `docs/QUEUE.md` before you build a '
+                        'row above. A row it names is its to build and yours to take at `ccc update`; a leaf of '
+                        'yours that lands on one is a line to the driver, never a second build.']
     notes = [row for row in (loop() if loop is not None else []) if row[0] != item]
     if notes:
         out += ['', '## For the Loop, this tranche', '',

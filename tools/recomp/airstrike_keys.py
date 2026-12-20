@@ -63,6 +63,10 @@ OFF_VIEW = (-4000, -4000, -4000, -4000)
 # packet does not hold, and the run faults at `0x7bf77de0`. One thread runs
 # here and nothing waits, so a `ret` stands in for the wake.
 INIT_THREAD_NOTIFY = 0x55D3C1
+# A run is an answer when it stops here. `step4.py` prints its dump after a
+# fault too, and `eax`'s text is never empty: every count below asks this
+# line (item 5435 for the target and war rows; the pass of 2026-12-20,
+# second, for the lookups and the pick, reader B's F1).
 RETURNED = "stopped: the frame returned"
 
 # Slot 1's objects on run1164's packet (`objscan.py`): the planes 45, 105
@@ -160,7 +164,7 @@ def main(argv):
             mem = ','.join(str(m) for m in members)
             for key, label in ((KEY_Y, "Y"), (KEY_Y | SHIFT, "shiftY"), (KEY_E, "E"), (KEY_E | SHIFT, "shiftE")):
                 answer, _, _, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
-                if not answer:
+                if not answer or stop != RETURNED:
                     bad += 1
                 rows.append(f"{s.snap.frame}\t{who}\t{name}\tlookup\t{label}\tnone\t{mem}\t{answer}\t\t\t# {stop}")
                 print(rows[-1], flush=True)
@@ -184,7 +188,7 @@ def main(argv):
             who, members, b = cases[name]
             for key, label in ((KEY_V, "V"), (KEY_V | 0x10000, "shiftV")):
                 answer, _, _, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
-                if not answer:
+                if not answer or stop != RETURNED:
                     bad += 1
                 rows.append(f"{s.snap.frame}\t{who}\t{name}\tlookup\t{label}\tnone\t"
                             f"{','.join(str(m) for m in members)}\t{answer}\t\t\t# {stop}")
@@ -209,7 +213,7 @@ def main(argv):
         for name, (who, members, b) in cases.items():
             for key, label in ((KEY_A, "A"), (KEY_A | CTRL, "ctrlA")):
                 answer, size, data, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
-                if not answer:
+                if not answer or stop != RETURNED:
                     bad += 1
                 emit(who, name, "lookup", label, "none", members, answer, size, "", stop)
     if not only or only & {"pick", "carrier"}:
@@ -219,7 +223,7 @@ def main(argv):
                 for keys in (("none", "shift", "alt") if point == "enemy" else ["none"]):
                     answer, size, data, stop = run(s, EXEC, options, [OPTION_AIRSTRIKE, -1, 1], who,
                                                    members, b, keys, POINTS[point])
-                    if size is None:
+                    if size is None or stop != RETURNED:
                         bad += 1
                     emit(who, name, "pick", point, keys, members, "", size, data, stop)
     with open(out, "w") as f:

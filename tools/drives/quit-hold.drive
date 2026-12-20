@@ -1,0 +1,27 @@
+# quit-hold.drive (the pass of 2026-12-20, second, docs/CLIENT_FIDELITY.md
+# F15): ctrl Q's question is modal to the scroll since item 5428, and no
+# drive holds an arrow under it. The harness lobby to Start; ctrl Q; Right
+# held a second under the question, where the map must stand; Escape, which
+# answers it; Right held again, where the map must pan.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/quit-hold.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+still 01-game
+mods ctrl
+key q
+mods
+still 02-question
+down Right
+tick 1000
+up Right
+still 03-question-right-held
+key Escape
+still 04-question-answered
+down Right
+tick 1000
+up Right
+still 05-right-held

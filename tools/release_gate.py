@@ -1123,6 +1123,106 @@ CLOCK_TARGET = 'clock'
 CLOCK_TEST = 'the_great_lakes_lobby_plays_under_the_clock_s_ceilings'
 CLOCK_BESIDE_LOAD = (2, 2048)
 
+# **A drained session on a host over its cores is unmeasured, and a scoped
+# booking gate leaves it to the next whole gate** (the pass of 2026-12-20,
+# second). `gate-book-5403` read p99 24.36 ms at load 48.79, drained, waited
+# 225 s for the host to fall to 15.95 on 16 cores and read 25.17 ms as the
+# second session ended at 16.52: over its cores by the test's own predicate,
+# which the wait's end had stood in for. The gate went red, a hand run of the
+# clock stayed at load 61.75 for its 600 s, and the tranche went on past the
+# red on the driver's reading of it; the drain's whole gate, at load 4.4 to
+# 10.6, read `Clock: green beside load`. The drain empties the leases; it
+# cannot empty what no lease holds. So the test says `unmeasured, re-run` of
+# a second session that ended over the cores as it does of a wait that ran
+# out (`crates/client/tests/clock.rs`, `verdict`), and a **scoped** booking
+# gate that reads those words in its drained attempt's log, and not the
+# words of a break twice running, prints one `Clock:` line and goes on. A
+# whole gate stays red on it: the handover's gate is the measurement, on a
+# drained host, and a driver's reading of a red is no longer part of the
+# chain.
+CLOCK_UNMEASURED = 'unmeasured, re-run'
+CLOCK_TWICE = 'breaks its ceilings twice running'
+
+
+def _clock_unmeasured(log):
+    """The drained attempt's own log calls its red a loaded host's."""
+    try:
+        text = Path(log).read_text(errors='replace')
+    except OSError:
+        return False
+    return CLOCK_UNMEASURED in text and CLOCK_TWICE not in text
+
+
+# **The offline step beside load** (the pass of 2026-12-20, second). Its
+# wall-clock tests — a cancelled lease reaped in 5 s, a drain's 0.4 s
+# patience, a mock gate back in 5 s, a hung mutant's grandchild in 12 — went
+# red at host loads of 185 to 263 on 16 cores at three booking gates
+# (`gate-book-5423`, `-5434`, `-5434b`) and at 49 to 103 at three of item
+# 5440's lane gates, which stopped there and printed no `Lane verdict:`. Each
+# passed alone. A red beside a host over its cores is therefore run once
+# more, after the host falls under them or the wait runs out (`_run_offline`,
+# the clock's two attempts); a red on a host within its cores is a red at
+# once. A booking gate waits the clock's ten minutes and its second red is
+# the step's. A lane waits the probe's 30 s, and one whose branch touches
+# nothing under `tools/` (`offline_left`) leaves a second red on a host still
+# over its cores to the booking gate, which runs the step on the merged tree.
+OFFLINE_QUIET_BOOKING = 600
+OFFLINE_QUIET_LANE = 30
+QUIET_POLL = 5
+OFFLINE_BUILD_INPUTS = ('tools/',)
+quiet_sleep = time.sleep
+
+
+def offline_left(touched, *, lane):
+    """A lane whose branch (`touched`, None when the base is not a ref)
+    touches nothing the offline step runs from."""
+    return bool(lane and touched is not None
+                and not any(p.startswith(OFFLINE_BUILD_INPUTS) for p in touched))
+
+
+def wait_for_quiet(cores, within, *, load, poll=QUIET_POLL):
+    """From a first reading `load`, poll the one-minute load until it is at
+    or under `cores`, for at most `within` seconds: the seconds waited and
+    the last load read."""
+    waited = 0
+    while load is not None and load > cores and waited < within:
+        quiet_sleep(poll)
+        waited += poll
+        load = host_load()
+    return waited, load
+
+
+def _run_offline(command, *, run, env, log, again_log, lane=False, left=False):
+    """The offline step: once, and once more only after a red beside a
+    host over its cores. One `Offline:` line says what the second came to."""
+    jobs = int(command[command.index('--jobs') + 1])
+    try:
+        run(command, cwd=ROOT, env=env, check=True, log=log)
+    except subprocess.CalledProcessError as first:
+        cores = os.cpu_count() or 0
+        load = host_load()
+        if load is None or not cores or load <= cores:
+            raise
+        head = f'Offline: red beside load {load:.1f} on {cores} cores'
+        print(f'{head} (exit {first.returncode}); running once more when the host falls under its cores',
+              flush=True)
+        waited, now = wait_for_quiet(cores, OFFLINE_QUIET_LANE if lane else OFFLINE_QUIET_BOOKING, load=load)
+        said = f"load {'unread' if now is None else format(now, '.1f')} after {waited} s"
+        try:
+            run(command, cwd=ROOT, env=env, check=True, log=again_log)
+        except subprocess.CalledProcessError:
+            if left and now is not None and now > cores:
+                print(f'{head}, then red again ({said}) — left to the booking gate: the host stayed over '
+                      'its cores and this branch touches nothing under tools/ (the pass of 2026-12-20, second)',
+                      flush=True)
+                return
+            print(f'{head}, then red again ({said})', flush=True)
+            raise
+        _check_offline_result(again_log, jobs)
+        print(f'{head}, then green ({said})', flush=True)
+        return
+    _check_offline_result(log, jobs)
+
 
 def clock_command():
     """The quiet clock: the one test of `crates/client/tests/clock.rs`'s
@@ -1176,7 +1276,24 @@ MERGE_PINS = (
     'diff::held_out::tests::a_battery_',
     'diff::held_out::tests::the_handoff_s_',
     'diff::sample::tests::the_handoff_s_',
+    # gate-book-5431 (the pass of 2026-12-20, second; release 24.5 minutes
+    # to one red): two lanes each moved row 29 on a tree that had not the
+    # other's code, and no path both touched said so. The open rows' score
+    # tests, 23.9 and 12.6 s by `TIMINGS`; `open_row_pins` holds this list
+    # to the queue's row items, and a row that closes leaves it with its
+    # item.
+    'the_thirty_third_held_out_games_score_as_pinned_row_29',
+    'the_thirty_fourth_held_out_games_score_as_pinned_row_42',
 )
+
+
+def open_row_pins(queue_text):
+    """The score test of each open held-out row the queue holds an item for:
+    `N. **Parity held out, <ordinal>: row <n> …` names
+    `the_<ordinal>_held_out_games_score_as_pinned_row_<n>`."""
+    return [f"the_{ordinal.replace('-', '_')}_held_out_games_score_as_pinned_row_{row}"
+            for ordinal, row in re.findall(r'^\d+\. \*\*Parity held out, ([a-z-]+): row (\d+)\b',
+                                           queue_text, re.M)]
 
 
 def merge_pins_command():
@@ -1907,6 +2024,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
         env[GATE_RUN_LOCKED] = '1'
     load_at_start = host_load()
     top_at_start = host_top()
+    threads_at_start = host_threads()
     lease_at_start = host_lease()
     # Item 5344: a mock gate takes no real slot (it runs inside a real
     # gate's offline step, which would hold one); a test names its own files.
@@ -1917,7 +2035,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     try:
         _run_steps(commands, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
                    require_fixtures=require_fixtures, reached=reached, lane=lane, word=tests,
-                   seconds=seconds, verdicts=verdicts, release_slot=release_slot)
+                   seconds=seconds, verdicts=verdicts, release_slot=release_slot,
+                   whole=booking_whole, offline_left=offline_left(touched, lane=lane))
         if lane:
             # Loop 3341: the base is read after the steps, so the line is
             # the freshest a lane can have before its done line.
@@ -1934,6 +2053,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     finally:
         # Item 5353: above the receipt's tail, which readers take by position
         # (`Gate steps:` fourth from last, `Host top:` last).
+        print(threads_line(host_threads(), threads_at_start), flush=True)
         print(lease_line(host_lease(), lease_at_start), flush=True)
         print(minutes_line([step_name(c) for c in commands], seconds), flush=True)
         print(steps_line(commands, reached), flush=True)
@@ -2164,6 +2284,59 @@ def host_top_summary(ps_text, n=5):
         sums[name] = sums.get(name, 0.0) + cpu
     ranked = sorted(sums.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
     return [(name, round(cpu, 1)) for name, cpu in ranked]
+
+
+def host_threads():
+    """The host's runnable threads and the five commands that hold the
+    most, or None where `ps` cannot be read."""
+    try:
+        out = subprocess.run(['ps', '-AM', '-o', 'comm='], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return host_threads_summary(out.stdout) if out.returncode == 0 else None
+
+
+def host_threads_summary(ps_text, n=5):
+    """The pass of 2026-12-20, second: three receipts read a host load of
+    187.9 to 278.1 on 16 cores beside a `Host top:` whose five commands
+    summed under nine cores. The load average counts runnable threads and
+    a CPU share cannot. `ps -AM -o comm=`'s text: a process's first row
+    opens with its user and ends with its command (nine columns before
+    it), each further thread's row opens blank with its pid, share and
+    state. The threads whose state opens with `R`, summed by the command's
+    basename: the total, and the `n` largest."""
+    counts, total, name = {}, 0, None
+    for line in ps_text.splitlines():
+        if not line.strip():
+            continue
+        if line[:1].isspace():
+            parts = line.split()
+            state = parts[2] if len(parts) > 2 else ''
+        else:
+            parts = line.split(None, 9)
+            if len(parts) < 10 or parts[0] == 'USER':
+                name = None
+                continue
+            state = parts[4]
+            name = os.path.basename(parts[9].strip().rstrip('/')) or parts[9].strip()
+        if name is not None and state.startswith('R'):
+            counts[name] = counts.get(name, 0) + 1
+            total += 1
+    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:n]
+    return total, ranked
+
+
+def threads_line(end, start):
+    """`Host threads: 212 runnable (client-… 96, rustc 40, …) at end; … at
+    start` — printed above the receipt's tail, which readers take by
+    position."""
+    def part(threads):
+        if not threads:
+            return 'n/a'
+        total, ranked = threads
+        named = ', '.join(f'{name} {count}' for name, count in ranked)
+        return f'{total} runnable' + (f' ({named})' if named else '')
+    return f"Host threads: {part(end)} at end; {part(start)} at start"
 
 
 def top_line(end, start):
@@ -2458,7 +2631,7 @@ def _check_clock_result(log):
     raise ValueError(f'{expected}, observed {evidence[:5]}')
 
 
-def _run_clock(command, *, run, env, log, drained_log, lane=False):
+def _run_clock(command, *, run, env, log, drained_log, lane=False, whole=True):
     """The booking gate's `clock` step (the pass of 2026-11-16): one attempt
     beside load under a small lease (`CLOCK_BESIDE_LOAD`); only if it is
     red, a second alone under the drained lease of the whole host, whose
@@ -2479,6 +2652,11 @@ def _run_clock(command, *, run, env, log, drained_log, lane=False):
             run(command, cwd=ROOT, env=dict(env, RON_CLOCK_BOOKING_PROBE='0'),
                 check=True, log=drained_log, drain=True)
         except subprocess.CalledProcessError:
+            if not whole and _clock_unmeasured(drained_log):
+                print(f'Clock: red beside load (exit {first.returncode}), then unmeasured under the drained '
+                      'lease (the host stayed over its cores) — left to the next whole gate, which measures '
+                      'it on a quiet host (the pass of 2026-12-20, second)', flush=True)
+                return
             print(f'Clock: red beside load (exit {first.returncode}), then red alone under the drained lease',
                   flush=True)
             raise
@@ -2561,7 +2739,8 @@ def _release_reports(audit_dir, report_dir, log, completed):
 
 
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
-               lane=False, word=(), seconds=None, verdicts=None, release_slot=None):
+               lane=False, word=(), seconds=None, verdicts=None, release_slot=None,
+               whole=True, offline_left=False):
     for command in commands:
         is_release = step_name(command) == 'release'
         # Item 5344: the wait for a slot is before the step's clock starts,
@@ -2570,14 +2749,15 @@ def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, r
         try:
             _run_step(command, run=run, env=env, audit_dir=audit_dir, report_dir=report_dir,
                       require_fixtures=require_fixtures, reached=reached, lane=lane, word=word,
-                      seconds=seconds, verdicts=verdicts, is_release=is_release)
+                      seconds=seconds, verdicts=verdicts, is_release=is_release,
+                      whole=whole, offline_left=offline_left)
         finally:
             if slot is not None:
                 free_slot(slot)
 
 
 def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, reached,
-              lane, word, seconds, verdicts, is_release):
+              lane, word, seconds, verdicts, is_release, whole=True, offline_left=False):
     began = time.monotonic()
     child_env = env.copy()
     completed = False
@@ -2594,12 +2774,13 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
         reached.append(command)
         if is_clock(command):
             _run_clock(command, run=run, env=child_env, log=extra['log'],
-                       drained_log=str(report_dir / 'clock-drained.log'), lane=lane)
+                       drained_log=str(report_dir / 'clock-drained.log'), lane=lane, whole=whole)
+        elif step_name(command) == 'offline':
+            _run_offline(command, run=run, env=child_env, log=extra['log'],
+                         again_log=str(report_dir / 'offline-again.log'), lane=lane, left=offline_left)
         else:
             run(command, cwd=ROOT, env=child_env, check=True, **extra)
-            if step_name(command) == 'offline':
-                _check_offline_result(extra['log'], int(command[command.index('--jobs') + 1]))
-            elif is_merge_pins(command):
+            if is_merge_pins(command):
                 _check_merge_pins(extra['log'])
         completed = True
     except subprocess.CalledProcessError as failure:

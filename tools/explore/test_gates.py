@@ -487,5 +487,56 @@ class TheLastGreenGate(unittest.TestCase):
             self.assertEqual(self.run_gate(repo, logs)[:2], (0, ''))
 
 
+class Ungated(unittest.TestCase):
+    """The pass of 2026-12-20, second: after `gate-book-5432` (05:28) four
+    booking gates in a row were red (two on the offline step's timing under
+    a loaded host, one on a row a merge moved, one on the clock), and eleven
+    more bookings went on top; from 07:01 no gate ran until the drain's.
+    Thirteen landings stood on the drain's whole gate alone. The chain asks
+    before a merge how many bookings stand past the last green gate."""
+
+    LOG = ("aaa5 Book 5441: F05\n"
+           "aaa4 Merge worktree-att-5441 (6 commits)\n"
+           "aaa3 Book 5442: Y and E\n"
+           "aaa2 The queue: run2822 reserved\n"
+           "aaa1 Book 5440 and 5439: two\n")
+
+    def git(self, ancestors, log=LOG):
+        def run(argv, **kw):
+            class Done:
+                returncode, stdout = 0, ''
+            done = Done()
+            if argv[1:3] == ['merge-base', '--is-ancestor']:
+                done.returncode = 0 if argv[3] in ancestors else 1
+            elif argv[1] == 'log':
+                self.assertIn('--first-parent', argv)
+                self.assertEqual(argv[-1], f'{sorted(ancestors)[0]}..HEAD')
+                done.stdout = log
+            return done
+        return run
+
+    def test_the_bookings_past_the_newest_green_ancestor_are_counted(self):
+        # The newest green gate ran on a commit off HEAD's line (a lane's tree): the next is taken.
+        base, standing = gates.ungated(['off', 'base'], run=self.git({'base'}))
+        self.assertEqual(base, 'base')
+        self.assertEqual(standing, ['aaa5 Book 5441: F05', 'aaa3 Book 5442: Y and E', 'aaa1 Book 5440 and 5439: two'])
+
+    def test_no_green_gate_on_head_s_line_is_said(self):
+        self.assertEqual(gates.ungated(['off'], run=self.git(set())), (None, []))
+        self.assertEqual(gates.ungated([], run=self.git(set())), (None, []))
+
+    def test_the_line_and_the_exit(self):
+        for standing, code in ((0, 0), (gates.UNGATED_BOUND - 1, 0), (gates.UNGATED_BOUND, 1)):
+            with self.subTest(standing=standing):
+                names = [f'a{i} Book {i}: x' for i in range(standing)]
+                line, exit_code = gates.ungated_line('base', names)
+                self.assertEqual(exit_code, code)
+                self.assertIn(f'{standing} booking(s) stand past the last green gate', line)
+                self.assertEqual('gate before another merge' in line, bool(code))
+        line, exit_code = gates.ungated_line(None, [])
+        self.assertEqual(exit_code, 1)
+        self.assertIn('no green gate', line)
+
+
 if __name__ == '__main__':
     unittest.main()

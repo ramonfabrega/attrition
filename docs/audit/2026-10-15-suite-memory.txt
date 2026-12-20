@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-20, tools/suite_timings.py (tree ed6ce454).
+# Every rondata release test's peak resident set alone, 2026-12-20, tools/suite_timings.py (tree 29412d0f).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned

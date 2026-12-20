@@ -24311,3 +24311,38 @@ The rest was the loop's own floor: a lane's tree reaped before its gate
 had finished, two sections with one number, a lock released before its
 rows were written. Each is a tool or a guard now, seen red first.
 Record: `docs/audit/2026-12-20-fable-pass-thirty-sixth.md`; entry 201.
+
+## 2026-12-20, second — the pass: four reds in a row, and what the gate could not say (Fable 5.2, steering)
+
+The morning was twenty landings again, and the score moved: one of the two
+games that did not agree is whole, and the other, row 29, went forward
+four times. The four readers found nothing that blocks. That is the
+part that reads well.
+
+The part that does not is in the gate logs. The last booking gate to pass
+ran at 05:28. The four after it were red: two because the machine read a
+load of 185 on sixteen cores and a test that waits five seconds for a
+process waited six, one because two lanes had each moved row 29 on a tree
+without the other's code, and one on the clock, 25 milliseconds against
+22. The driver read three of the four as the machine's and was right each
+time. It mended the fourth, and went on booking. From 07:01 it ran no
+gate at all until the drain's. Thirteen landings were proven together, at
+the end, by one whole gate. It was green, and nothing ungated reached
+`main`. But a chain that depends on a driver reading a red correctly four
+times running is not a chain.
+
+So the gate says it now. A red beside a loaded host is run once more when
+the load falls. A clock session that ends on a host over its cores is
+called unmeasured by the test itself, and a scoped gate leaves it to the
+whole gate. An open row's score runs in the first minute, where a merge
+that moves it is found. And before a merge the driver asks how many
+bookings stand past the last green gate; at two the answer is no.
+
+What the load was, the pass did not find. At 278 on sixteen cores the
+gate's own line read nine cores busy. The receipt names the threads now.
+
+The pass took row 29's recording. Its leaf is small and strange: one
+unit's path holds the same five points in ours and in the original, in
+opposite orders. Two more client rows came down, each on an arm of the
+original's handler that no journal had named.
+Record: `docs/audit/2026-12-20-fable-pass-thirty-seventh.md`; entry 202.

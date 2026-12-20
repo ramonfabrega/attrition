@@ -225,6 +225,7 @@ is append-only and amended in place, as it always was.
 - 199 standing — The night of 2026-12-18: on Ramon's word the commander is paused and four rows spend a reset's quota off the gate; the queue keeps state and is bounded in bytes, a rule lives in `docs/LOOP.md` with its tool and its number; the held-out style's team arm is scored as found and then read like any other; a look's rows are a person's to add; a speed branch is settled on instructions; the survey is an instrument and its line is Ramon's; a second burst of twelve rows on the week's last quota, where a row's count is its first parting and a line lost past it is the diverged tail's
 - 200 standing — The pass of 2026-12-19: four landings on four scoped gates behind the night's sixteen at the backstop; `Value sweep:` is a parsed scoreboard line whose found column is never re-pinned, its seven partings three leaves taken by the pass (a research's time under `TECH_COST`, the Nomad start's groups, the `GAME_RULES` 8 preset), the declaration ahead of their mends, and a refused draft asks for no fixture; a predicate the address settles is built at every site the address names and never only where a shrink kept it (row 29's sixteen readers of the slot's bit); three Opus 5.5 readers read the night's code, nothing blocks, four rows on the ledger; a fidelity row is its weakest claim, so F15 (ours' game menu is not modal to the scroll) and F10 (the minimap's trader arm) read Divergent
 - 201 standing — The pass of 2026-12-20: twenty landings on four seats and nineteen scoped gates, two red; four Opus 5.5 readers read them by crate, nothing blocks, five rows on the ledger and three fidelity rows taken down by their own definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed), a landing that moves a row answering three questions first; row 29's line ended at two builds and two probes of the pass moved nothing, so its next item opens on the original's own search on a packet; the thirty-fourth's two rows have their leaves and the thirty-fifth is eight swept values to 24,000; a lane's row is reaped on its gate's green log, a specification numbers a section once, and the sweep's found column has a pin of its own
+- 202 standing — The pass of 2026-12-20, second: twenty landings and ten gates, five red, none green after 05:28, so thirteen landings stand on the drain's whole gate alone and `main` stayed gated; the gate now says which a red is (the offline step run once more beside a loaded host, a drained clock its test calls unmeasured left to the next whole gate by a scoped booking, an open row's score a merge pin, the runnable threads on the receipt) and the chain asks what stands ungated before a merge (`gates.py --ungated`, 1 at two); the pass took row 29's ranges (run2823: one unit's path stored end for end) and two probes of the ledger's group rows moved no line of rows 42 and 29; four Opus 5.5 readers, nothing blocks, five rows RATIFIED and seven `FABLE:`, an item that names the ledger's section holds its rows; F10 and F09 Divergent on arms read at the address, F04 Verified by naming its edge, 6, 9, 9, 13, 2; a tool's count asks the stop line, thirteen sites pinned
 
 ## 1. Fidelity before divergence
 
@@ -24775,3 +24776,203 @@ which the probe did not build. Eleven of the family's twelve sites,
 which are the reader's reading until their build. Whether a garrisoned
 unit stays in the select group. What the thirty-fifth's lister prints:
 the eight in item 5425 are a hand count.
+
+## 202. A red beside a loaded host is run again by the gate and never read by the driver, a row's take is the pass's, a fidelity row falls on a counterexample read at the address, and a tool's count asks the stop line (2026-12-20, second)
+
+*The pass of 2026-12-20, second, the `steer` row (8020f9a6) on Fable 5.2,
+off the tranche of 2026-12-20 (`commander` 40452f5d, Opus 5.5, twenty
+landings, the backstop), drained whole at `29412d0fa`
+(`gate-drain-1226.log`). The record is
+`docs/audit/2026-12-20-fable-pass-thirty-seventh.md`. It spawned four Opus
+5.5 readers and took one game. Ramon was not on the row.*
+
+**§1. The tranche, measured.**
+
+- **Twenty landings on four seats in 5.9 hours**, 03:26 to 09:22 −05:00,
+  3.4 an hour. 102.92 USD at list, 5.15 a landing, no session past the
+  clear threshold. A lane waited 47.0 minutes a landing, 26.0 of them on
+  a gate.
+- **What moved**: `Parity:` 271 of 272 to 278 of 280, the thirty-fourth
+  on `SPENT` with row 79 whole (item 5432); row 29's first parting 14,318
+  to 14,573 in four landings; `Value sweep:` 161 to 166 of 168; P21 285
+  to 292 of 360; the ledger 5 to 2.
+- **Ten gates, five red, and no booking gate green after 05:28.** The
+  gate on item 5432's booking was the last green one. After it: two reds
+  on the offline step's wall-clock tests at host loads of 188 and 185 on
+  16 cores, one on row 29's pin, which the merge of items 5434 and 5431
+  had moved, and one on the clock (p99 24.36 and 25.17 ms against 22).
+  Eleven more bookings went on top, and from 07:01 no gate ran until the
+  drain's at 09:24. **Thirteen of the twenty landings stand on the
+  drain's whole gate alone.** It is green, 9 of 9, 309,353 fixture
+  requests and none missing, so the tree is proven; `origin/main` stayed
+  on a gated commit throughout, because the push refuses a red log. What
+  was not held is the chain's own property, a landing gated before the
+  next.
+
+**§2. Row 29's take is the pass's, and its leaf is a path stored end
+for end.**
+
+- Item 5440 left row 29 on 14,573, past run2591's ranges. Act 9 gives
+  that take to the pass: run2823, 14,569 to 14,823, 3.8 minutes, equal to
+  run2583 and run2591 on every shared frame. On 14,573 four ranges
+  differ, all in units record 42's `path[k]`: the original's five
+  waypoints stand in the reverse order in ours, and the `tolerance` 384
+  and `flags` 0 the original holds on the last ours holds on the first.
+  Item 5444 opens on who writes that path, not on a take.
+- **The original's own takes of this file part.** run2821, item 5426's
+  packet take, differs from the three others in the units line on 22
+  frames, 13,967 to 13,988, and on no other of 14,326; its packet's
+  frame, 14,317, agrees. Three takes agree with each other there. It is
+  filed with run2823 and booked against nothing: the row's score rests
+  on run2583.
+- **The pass probed the two ledger rows that sit on row 42's group**
+  (§3), each built alone and reverted: the push walk's kill half on the
+  slot's bit, and a seatless last slot read as a record of `who` 0.
+  Rows 42 and 29 score line for line as the base. Neither is either
+  row's word; they stand on the ledger as what the address says, and
+  item 5424 holds them, because they are in the file its leaf is in.
+
+**§3. The tranche's code is read, and nothing blocks the merge.** Four
+Opus 5.5 readers by crate, reading only (`claude-opus-5-5` by each
+transcript; 22.20 USD at list), their reports beside the gate logs:
+
+- **The sim's parity code** (items 5403, 5431, 5432, 5434, 5436, 5440):
+  31 sites at the address, and the listing for item 5403's term. Every
+  site the six items cite does what the original does. The misses are
+  siblings the items left on hit points, and tests that cannot fail.
+- **The harness and the reading tools**: no landed score rests on a dead
+  run, and item 5435's mend of `airstrike_keys.py` reached two of its six
+  counts (§6).
+- **The client's keys**: M is 360 by the reader's own count of the
+  install's tables, and the seven entries added carry the key, kind,
+  mode and option the code claims. 35 of item 5439's 44 lookup rows hold
+  only that ours mints no air order.
+- **The client's fidelity rows**: two rows' states are wrong by the
+  document's definition (§4).
+- **Ruled**: five rows the pass read again at the address are RATIFIED
+  on the ledger (A-13; `ledger.py --count` 2 to 0 on the tip, then 5):
+  `push_group`'s member walk kills and points under one test and ours
+  moved the pointing half alone; a pushed group is pruned only against a
+  record of its own `who`, and a cleared record's is 0; a cast's target
+  is asked the slot's bit on its path check; the trader's search passes
+  an object on the reveal or the observer's flags; a right press on an
+  empty selection starts no drag. Seven are `FABLE:`. The two rows the
+  tranche built (ctrl Q's question, item 5428; ctrl Up's reach, item
+  5427) are struck on a grep of each site on the tip.
+- **An item that names the ledger's section holds those rows.** Items
+  5431 and 5436 built one site: one was seated on the ledger's rows and
+  the other, a row's lane, had the same rows on its desk. `tools/brief.py`
+  now says on every other row lane's desk which item holds rows of the
+  ledger, and a ledger row whose site is an open row's leaf is written
+  into that row's item. Seen red.
+
+**§4. Two fidelity rows come down on what the pass read at the address,
+and one keeps its state by naming its edge.**
+
+- **F10 is Divergent.** The original's search passes an object on any of
+  three: the reveal, the observer's flags, or the object seen
+  (`Console::find_target_daemon`, :78 to :86). Ours' `trade_pick` asks
+  `seen` alone, on the very packet whose reveal is set, and its one city
+  is the seat's own, so item 5429's 939 pixels never cross the arm. And
+  `docs/CLIENT_INPUT.md` §86.4 lists two differences of ours inside the
+  row's question under its own heading.
+- **F09 is Divergent.** A right press over an empty selection starts no
+  drag (`Console::down`, :65 to :68), and a left press after it is a
+  plain left stroke from its own pixel. Ours marks the right press
+  spoiled and measures that stroke from it under the right threshold.
+- **F04 stays Verified.** What it measured is the decision under
+  `dragging` 3, which was run; which strokes the window puts there is
+  F09's question, and its cell now says so. `Client fidelity:` reads 6,
+  9, 9, 13, 2.
+- **Ruled**: a counterexample read at the address by a reader and again
+  by the pass takes a row to Divergent without a run. Three tranches
+  have moved rows up and three passes have taken rows down. The three
+  questions of entry 201 §5 were answered in every journal this tranche,
+  and the two rows that fell are arms no answer named: a row's lane
+  enumerates the original handler's arms from the decompile before it
+  answers the second question, and its journal lists them.
+
+**§5. The gate says which a red is, and the chain counts what stands
+ungated.**
+
+- **What the host did.** Three receipts read loads of 187.9 to 278.1 on
+  16 cores. The same receipts' lease lines read 6.2 leased cores and 2.4
+  unleased at the 278.1: **the load at those peaks was not processor
+  time**, and what it was is not established. The five tests that broke
+  each start a process and time it. The clock's logs print a session's
+  figures only when it breaks, so the 192 sessions on disk are broken
+  ones at every load from 4 to 374, and no curve of p99 against load can
+  be read off them.
+- **The offline step is run once more after a red beside a host over its
+  cores** (`_run_offline`): a booking gate waits up to ten minutes for
+  the load to fall and its second red is the step's; a red on a host
+  within its cores is a red at once. A lane waits 30 s, and one whose
+  branch touches nothing under `tools/` leaves a second red on a host
+  still loaded to the booking gate, as it does the clock. Item 5440's
+  three lane gates stopped there with a built item.
+- **A second session that ends over the cores is unmeasured**
+  (`crates/client/tests/clock.rs`): the drained session waited 225 s for
+  15.95 on 16 cores and ended at 16.52, loaded by the predicate the wait
+  itself asks. **A scoped booking gate leaves a drained clock its test
+  calls unmeasured to the next whole gate**, on one `Clock:` line; a
+  whole gate stays red on it. This answers the driver's question: 16.52
+  on 16 is not a measurement, and the drain cannot empty what no lease
+  holds.
+- **An open row's score is a merge pin** (`MERGE_PINS`, held to the
+  queue's row items by `open_row_pins`): the row a merge moved under two
+  lanes' pins was found 24.5 minutes into a release step, and no path
+  both lanes touched could have said so.
+- **The receipt names the runnable threads** (`Host threads:`), which
+  the load counts and a share of the processor cannot.
+- **The chain asks what stands ungated before a merge** (`gates.py
+  --ungated`): it names the bookings past the last green gate and exits
+  1 at two. On the tranche as it stood before item 5440's booking it
+  reads eight.
+- **Ruled**: the driver's reading of a red is no part of the chain. Each
+  red of this tranche the driver judged the host's was the host's, and
+  the gate now says so itself where it can tell and stays red where it
+  cannot. Each of the six is seen red first.
+
+**§6. A tool's count asks the stop line.**
+
+- `step4.py` prints its dump after a fault too. A tool that counts a run
+  on the size or the answer it read back counts a dead one:
+  `airstrike_keys.py` read twenty faulted runs as a truce and item 5433
+  built on it (item 5435 found it). The mend reached the target and war
+  rows; the lookups and the pick still tested the answer's text, which
+  is never empty. They ask the stop line now.
+- **Every `bad += 1` under `tools/recomp` sits under a test that names
+  the stop line** (`ACountAsksTheStopLine`), but for thirteen sites in
+  six tools pinned as found, which may only leave. Seen red on the four
+  it mended. The P21 rows that rest on these tools rest on exact answers
+  a fault does not forge; a row whose answer is −1 does not, and item
+  5445's two are such rows.
+
+**§7. Smaller rulings.**
+
+- **The look drew what the tranche built.** Thirteen stills, eight the
+  last pass's to the byte, five from a new drive,
+  `tools/drives/quit-hold.drive`: Right held a second under ctrl Q's
+  question leaves the camera at (3168, 30816), and once Escape answers
+  it the same second pans to (8330, 25654). Ours draws the question as
+  a line of text at the top of the map where the original's is a
+  window; a look's row is a person's to add (entry 199).
+- **Three unread records are quarantined** off the drain's gate (runs
+  2793, 2794 and 2818, of two swept values and a row that are whole now;
+  0.2 GiB), to be deleted on the pass's gate; run2591 is kept.
+- **The disk is inside its budget**: the project 218.1 GiB of 220, the
+  archives 131.3 of 140, the caches 20.8 of 23, 127.4 GB free against a
+  floor of 100.
+- **Act 8 was not run**: the blind list's open count stands at 29 and no
+  item books a capture against it. The rubric's row is the last pass's.
+- **The fifth seat stands empty**, Ramon's (entry 198 §6), and the
+  survey's line is his (entry 199 §6).
+
+**Not established.** What the host's load was at 188 to 278 on 16 cores
+with nine of them busy. Who writes record 42's path on 14,573, and why
+row 42's group splits. Seven `FABLE:` rows, each one reader's. Whether
+any lane game holds an unseen city of a slot that is no enemy, which is
+what F10's counterexample needs to be played rather than read. What the
+clock reads at each load: no passing session is on disk. The thirteen
+pinned counts in six emulator tools, none of which this tranche's scores
+rest on.

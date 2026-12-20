@@ -61,5 +61,52 @@ class Flags(unittest.TestCase):
         self.assertIn('[esp+4]=00000011', line)
 
 
+class ACountAsksTheStopLine(unittest.TestCase):
+    """The pass of 2026-12-20, second (reader B's F1, F2, F9): `step4.py`
+    prints its dump after a fault too, so a tool that counts a run on the
+    size or the answer it read back counts a dead run, and `airstrike_keys.py`
+    read twenty runs that faulted in the thread-notify stub as a truce (item
+    5435). A run is an answer when its stop line reads `the frame returned`.
+    Every `bad += 1` in `tools/recomp` sits under a test that names the stop
+    line, but for the sites pinned below as they stood, which may only leave."""
+
+    # file: the conditions that count a run without the stop line, as found.
+    LEGACY = {
+        'advance_keys.py': ['if size is None:'],
+        'attack_ground_keys.py': ['if not answer:', 'if size is None:'],
+        'drag_form.py': ['if got is None:'],
+        'minimap_right.py': ['if size is None:', 'if size is None:'],
+        'panels.py': ['if after is None:', 'if not accepted or at is None:'],
+        'right_drag.py': ['if not ok:', 'if size is None:', 'if size is None:', 'if size is None:'],
+    }
+    # `difftest.py` compares two machines' registers; it counts no run by a read-back.
+    EXEMPT = {'difftest.py'}
+
+    @staticmethod
+    def blind(text):
+        lines = text.splitlines()
+        return [lines[i - 1].strip() for i, line in enumerate(lines)
+                if line.strip() == 'bad += 1' and i
+                and 'RETURNED' not in lines[i - 1] and 'the frame returned' not in lines[i - 1]]
+
+    def test_the_reader_finds_a_blind_count_and_passes_a_sighted_one(self):
+        self.assertEqual(self.blind("if size is None:\n    bad += 1\nif size is None or stop != RETURNED:\n"
+                                    "    bad += 1\nif stop != 'stopped: the frame returned':\n    bad += 1\n"),
+                         ['if size is None:'])
+
+    def test_every_count_asks_the_stop_line_but_the_pinned_sites(self):
+        found = {}
+        for path in sorted((ROOT / 'tools/recomp').glob('*.py')):
+            if path.name not in self.EXEMPT and (sites := self.blind(path.read_text())):
+                found[path.name] = sites
+        new = {name: sites for name, sites in found.items() if sorted(sites) != sorted(self.LEGACY.get(name, []))
+               and not set(sites) <= set(self.LEGACY.get(name, []))}
+        self.assertEqual(new, {}, 'a count that does not ask the stop line: test `stop != RETURNED` beside it')
+        grown = {name: sites for name, sites in found.items() if len(sites) > len(self.LEGACY.get(name, []))}
+        self.assertEqual(grown, {}, 'more blind counts than pinned')
+        gone = {name: sites for name, sites in self.LEGACY.items() if len(found.get(name, [])) < len(sites)}
+        self.assertEqual(gone, {}, 'a pinned site was mended: take it out of LEGACY')
+
+
 if __name__ == '__main__':
     unittest.main()
