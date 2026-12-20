@@ -2999,6 +2999,13 @@ pub const MISSILE_SILO: i32 = 0x208;
 /// `KEYMAP_OPTION_ATTACK_GROUND` and `KEYMAP_OPTION_SILO_GROUND`, B on units
 /// and on the Missile Silo, both option 34 (§80.8).
 pub const ATTACK_GROUND_ENTRIES: [usize; 2] = [159, 330];
+/// B, the key of [`ATTACK_GROUND_ENTRIES`] (0x42): the one the reach reads
+/// and `play::keys::answered` counts (item 5427, §84.3).
+pub const ATTACK_GROUND_KEY: char = 'b';
+/// A, entry 160's key (0x41; item 5427, §84.3).
+pub const AIRSTRIKE_KEY: char = 'a';
+/// F, entry 156's key (0x46, `OPTION_FORWARD`; item 5427, §84.3).
+pub const FORWARD_KEY: char = 'f';
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
@@ -4107,6 +4114,13 @@ impl Input {
         self.page = None;
     }
 
+    /// **`KeyMap::lookup@007d4780`'s kind −3** (item 5427, §84.1): the
+    /// select group has members (`get_num`) and holds no building
+    /// (`+0x49` clear). Entries 156 (F) and 157 (ctrl Up) ask it.
+    pub fn units_selected(&self) -> bool {
+        !self.selection.is_empty() && !self.building
+    }
+
     /// **B's reach, `KeyMap::lookup@007d4780`** (item 5417,
     /// `docs/CLIENT_INPUT.md` §80.8): plain B with no ctrl, alt or shift. On
     /// units, entry 159 (kind −3) is the first mode-0 entry on B, and its
@@ -4117,7 +4131,7 @@ impl Input {
     /// and 320 come before it, the typed walk's. `typed` is the first
     /// typed row the selection holds on B, as the walk found it.
     fn attack_ground_reach(&self, k: char, view: &View, typed: Option<usize>) -> bool {
-        if k != 'b' || self.mods != Mods::default() || self.selection.is_empty() {
+        if k != ATTACK_GROUND_KEY || self.mods != Mods::default() || self.selection.is_empty() {
             return false;
         }
         if self.building {
@@ -4152,7 +4166,11 @@ impl Input {
     /// planes alone. `GroupData::count` asks every live member, a plane in
     /// its Airport included.
     fn airstrike_reach(&self, k: char, view: &View) -> bool {
-        if k != 'a' || self.mods != Mods::default() || self.building || self.selection.is_empty() {
+        if k != AIRSTRIKE_KEY
+            || self.mods != Mods::default()
+            || self.building
+            || self.selection.is_empty()
+        {
             return false;
         }
         let Some(sim) = view.sim else {
@@ -6134,7 +6152,7 @@ impl Input {
                     // −3, the first mode-0 entry on plain F for every
                     // selection of units with members; ours' Farm key
                     // stood here.
-                    if k == 'f' && self.mods == Mods::default() {
+                    if k == FORWARD_KEY && self.mods == Mods::default() {
                         return self.event(frame, Event::Advance { back: false }, view);
                     }
                     // The spell keys (item 5372, §73): entries 377 to 386

@@ -1777,16 +1777,22 @@ impl App {
                 // common block clears the armed spot and placement, and
                 // its arm sets the help's level and plays the preference
                 // sound. No order.
-                wholekey::Action::Help { object, .. } => {
+                wholekey::Action::Help { option, object, .. } => {
                     self.input.exec_no_option();
                     self.play_feedback();
-                    self.verbosity = wholekey::next_verbosity(self.verbosity, object);
+                    self.verbosity = wholekey::help_level(self.verbosity, option, object);
                     self.play_pref_change();
                     return;
                 }
                 // `OPTION_FORWARD2` and `OPTION_DOWN` (item 5411, §80.6):
                 // the default arm's feedback, then the selection's step.
-                wholekey::Action::Advance { back } => {
+                // Ctrl Up is kind −3 (item 5427, §84.1): on a building or
+                // on nothing `lookup` finds no entry, and the press does
+                // nothing at all, the armed pick kept.
+                wholekey::Action::Advance { back, kind } => {
+                    if kind == wholekey::UNITS && !self.input.units_selected() {
+                        return;
+                    }
                     self.play_feedback();
                     self.input(input::Event::Advance { back });
                     return;
