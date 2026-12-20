@@ -1043,7 +1043,10 @@ pub enum Event {
 
 impl Event {
     /// A right press and release on the minimap at one world point
-    /// ([`Event::MapRightPress`] with both ends at `(x, y)`).
+    /// ([`Event::MapRightPress`] with both ends at `(x, y)`). The tests'
+    /// alone: the window carries the press's point and the release's (item
+    /// 5413).
+    #[cfg(test)]
     pub const fn map_right_click(x: i32, y: i32) -> Event {
         Event::MapRightPress { x0: x, y0: y, x, y }
     }
@@ -2291,13 +2294,25 @@ impl View<'_> {
     }
 
     /// `GroupData::count(COUNT_DOMAIN, 4)@00711720` of a selection, as far
-    /// as nonzero: a member that `UnitData::is_plane`
-    /// ([`sim::observe::UnitScene::plane`]; item 5373, §74). Ours: the
-    /// members on the map, where the count asks every alive one.
+    /// as nonzero: a member whose slot is open (`flags & 1`,
+    /// [`sim::units::unit::Unit::open`]), on the map or off it, that
+    /// `UnitData::is_plane` ([`sim::Sim::is_plane`]; items 5373, 5413,
+    /// §74, §77.10). Each object number is the newest unit given it, as
+    /// [`View::leads_caravan`] reads it. Ours: with no walk (a scene built
+    /// by hand) the scene's members, which are those on the map
+    /// ([`sim::observe::UnitScene::plane`]).
     pub fn has_plane(&self, selection: &[ObjId]) -> bool {
-        selection
-            .iter()
-            .any(|id| self.scene.units.iter().any(|u| u.id == *id && u.plane))
+        let Some(sim) = self.sim else {
+            return selection
+                .iter()
+                .any(|id| self.scene.units.iter().any(|u| u.id == *id && u.plane));
+        };
+        selection.iter().any(|id| {
+            sim.units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+                .is_some_and(|u| sim.units[u].open() && sim.is_plane(u))
+        })
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -14909,6 +14924,86 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), MINIMAP_TRADER.len()),
             MINIMAP_TRADER_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **A plane off the map still patrols** (item 5413, §77.10, F10):
+    /// [`MINIMAP_RIGHT`]'s 18 rows on ours' walk of run1164's game at the
+    /// packet's frame, where the Bomber `1/45` has left the map and its
+    /// slot is open. `GroupData::count(COUNT_DOMAIN, 4)` asks every open
+    /// member, so the original patrolled it; ours read the scene's members,
+    /// those on the map, and minted the move on the 12 plane and mixed
+    /// rows (`A_PLANE_OFF_THE_MAP_AGREED` was 6 of 18).
+    const A_PLANE_OFF_THE_MAP_AGREED: (usize, usize) = (18, 18);
+
+    #[test]
+    fn a_plane_off_the_map_still_patrols_from_the_minimap() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let (plane, land) = (ObjId { who: 1, o: 45 }, ObjId { who: 1, o: 0 });
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let sim = r.sim();
+        let stands = |id: ObjId| {
+            let u = sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+                .unwrap_or_else(|| panic!("{id:?} stands in the walk"));
+            let unit = &sim.units[u];
+            (
+                unit.ty.map(|t| t as i32 + rondata::load::BASE_UNITTYPES),
+                unit.open(),
+                unit.on_map,
+            )
+        };
+        println!(
+            "RUN1164 WALK at {}: 1/45 {:?}, 1/0 {:?}",
+            r.frame(),
+            stands(plane),
+            stands(land)
+        );
+        let (_, open, on_map) = stands(plane);
+        assert_eq!((open, on_map), (true, false), "1/45 open and off the map");
+        assert!(!scene.units.iter().any(|u| u.id == plane));
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(sim),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (0, Vec::new());
+        for (case, keys, want) in MINIMAP_RIGHT {
+            let selection = match case {
+                "plane" => vec![plane],
+                "land" => vec![land],
+                _ => vec![plane, land],
+            };
+            let mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: keys.contains("ctrl"),
+                alt: keys.contains("alt"),
+            };
+            let mut input = Input {
+                selection,
+                mods,
+                ..Input::new(1)
+            };
+            let got = input
+                .event(1, Event::map_right_click(36842, 16523), &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            if got == want {
+                agreed += 1;
+            } else {
+                parted.push(format!("{case} {keys}: the original {want}, ours {got}"));
+            }
+        }
+        assert_eq!(
+            (agreed, MINIMAP_RIGHT.len()),
+            A_PLANE_OFF_THE_MAP_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }

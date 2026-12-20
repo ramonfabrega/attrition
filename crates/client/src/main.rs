@@ -2594,18 +2594,32 @@ impl App {
                     .take()
                     .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
                 let (x0, y0) = stroke.origin;
-                self.input(if stroke.dragged {
-                    input::Event::RightDrag {
+                // Item 5413 (§77.10): the press's window owns the release,
+                // as `WorldMap::on_right_down@008c7000` and `Console::down`
+                // each take the mouse capture. Pressed on the minimap, it
+                // is the minimap's, dragged or not, with the press's point
+                // and the release's (`down_x/down_y`, `down_x2/down_y2`);
+                // released off it, the release's point is off the map and
+                // `on_right_up@008c7050`'s bounds test issues nothing.
+                let ev = match (self.minimap_point(x0, y0), self.minimap_point(x, y)) {
+                    (Some((mx0, my0)), Some((mx, my))) => Some(input::Event::MapRightPress {
+                        x0: mx0,
+                        y0: my0,
+                        x: mx,
+                        y: my,
+                    }),
+                    (Some(_), None) => None,
+                    (None, _) if stroke.dragged => Some(input::Event::RightDrag {
                         x0,
                         y0,
                         x1: x,
                         y1: y,
-                    }
-                } else if let Some((mx, my)) = self.minimap_point(x, y) {
-                    input::Event::map_right_click(mx, my)
-                } else {
-                    input::Event::RightPress { x, y }
-                });
+                    }),
+                    (None, _) => Some(input::Event::RightPress { x, y }),
+                };
+                if let Some(ev) = ev {
+                    self.input(ev);
+                }
             }
             (MouseButton::Middle, true) => {
                 self.feel.middle_drag = Some((x, y));

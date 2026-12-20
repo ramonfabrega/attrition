@@ -7877,7 +7877,7 @@ a unit now falls through.
 
 - The search is the anchor's radius, not the ±5 px box and the volumes (F05).
 - A view with no walk (a scene built by hand) refuses every trade.
-- `has_plane` reads the members on the map; the count asks every alive one.
+- ~~`has_plane` reads the members on the map; the count asks every alive one.~~ With a walk, every open one (§77.10).
 - The ack sounds, the pings and the feedback lines are not taken.
 
 ### 74.4 Confidence, and what is not established
@@ -8234,7 +8234,7 @@ encodes ours' (`rondata::commands::encode`) against each. **Red first: 12 of 18 
 ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f00008b40000002, ours
 0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
 
-**Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: ~~the trader's
+**Ours, not the original's**: ~~`has_plane` reads the members on the map (§74.3)~~ none (§77.10). **Not established**: ~~the trader's
 arm on the minimap (5399a)~~ (built, §77.10), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
 that cannot activate): one reading.
 
@@ -8315,7 +8315,10 @@ found: `verify_trade` refuses, or `issue_trade(first, who, second or −1, the s
 move. `minimap_right.py --traders` ran it on run1164's packet, 40 rows (item 5407). **Built** (item 5410):
 `View::leads_caravan`, `View::city_near`, the arm ahead of `has_plane`; `MapRightPress` carries both points. On
 ours' walk of run1164's game at the packet's frame: **40 of 40** (`MINIMAP_TRADER_AGREED`; the arm off, 8). Ours:
-the window still sends a minimap drag as the main view's (`main.rs`). The story: the two items' journals.
+~~the window still sends a minimap drag as the main view's (`main.rs`)~~ none. Item 5413: the press's window owns the
+release (each takes the capture), so `MapRightPress` carries both points, or nothing off the minimap
+(`driven::map_right`); `has_plane` counts a plane off the map: §77.7's rows on the walk, 18 (6 before). The story:
+the journals.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
