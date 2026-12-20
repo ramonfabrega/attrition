@@ -16593,7 +16593,21 @@ moved, and goods agreeing 14,864 → 14,574 (first 14,461). Each site has a unit
 and each of 23 mutations (one a site, the head filter put back) fails one (item 5401's journal). The `process_group`
 test is held by row 29's pin (4,201 without it). **A reading alone**: the twenty, beyond their unit tests.
 
-**Not established**: which predicate makes `o` 42's near search name `o` 112 in the original and building 2030 in ours.
+~~**Not established**: which predicate makes `o` 42's near search name `o` 112 in the original and building 2030 in ours.~~
+No predicate of the search: ours' unit joined an army first, and the joined search's word refused `o` 112 (§195.3).
+
+### 195.3 `get_army` asks the slot's bit (item 5412)
+
+*Row 29 (run2583, run2591), 14,318; the probe and the story are item 5412's journal.* Who 4's `o` 42 (open past its
+hits, idle in army group 259) reaches `Unit::add_to_army@005f7740` from `think_attack`'s head on both sides (its type
+is neither foot nor mounted). The original's returns at `:17`-`:20` with `Object::get_army@00649d70`'s answer, whose
+`GroupData::member(o, who, 1)@0070f8f0` reads `flags & 1` (`:12`-`:16`) and no hits. Ours' `army_of` read `alive()`,
+so the unit joined army 4/3, and the joined search's word refused `o` 112. `army_of` now asks `Unit::open`.
+
+**The value diff, 14,318** (built tree): one range, `o` 42's `order.target`, ours `ox` 2030 / `whom` 7 / `uid` 255,
+original `ox` 112 / `whom` 5 / `uid` 547; `near_o` 112 and `group` 259 agree. **Diff-backed**: groups 14,318 →
+14,382, goods agreeing 14,574 → 14,864. **Not established**: why the search's scoring takes the building in ours and
+the unit in the original, the nearest agreeing.
 
 ## 196. Parity held out, thirty-fourth: the sweep of the setting values no declared game holds (item 5383, the first act)
 
