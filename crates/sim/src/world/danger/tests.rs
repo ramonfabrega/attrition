@@ -396,3 +396,44 @@ fn the_grid_is_the_tile_width_halved() {
     let odd = World::new(61, 61);
     assert_eq!(odd.reg_xs(), 30, "(61 * 4) >> 3 is 30, not 31");
 }
+
+/// **A military unit open past its hits still weighs on the map** (item
+/// 5440, `docs/RECGAME.md` §200): `calc_danger@00732d10`'s unit pass asks
+/// the object's vslot `+0x8`, which `Unit::vftable @00b417d0` names
+/// `SubObjectData::is_active` (`flags & 1`, the slot's bit), and never hit
+/// points. Row 29's `4/42`, `myhits` 200 under `damage` 210, weighs 220 at
+/// half-cell (19, 39) on 14,400 in the original. The control is the same unit
+/// with its slot closed.
+#[test]
+fn a_military_unit_open_past_its_hits_still_weighs_on_the_map() {
+    use crate::UnitType;
+    use crate::combat::Profile;
+    let (mut sim, _city, _barracks) = fx();
+    let mut t = UnitType {
+        hits: 100,
+        combat: Profile {
+            attack: 40,
+            ..Profile::default()
+        },
+        ..UnitType::default()
+    };
+    t.cols.role = crate::ai::ai_load::role::ROLE_MILITARY;
+    let ty = sim.add_unit_type(t);
+    let u = sim.init_unit(1, ty, tile_pos(8 * 4 + 1, 8 * 4 + 1));
+    let half = Cell::new(8, 8);
+    let weight = (sim.attack_of(crate::combat::Obj::Unit(u)) * 5) / 10;
+    assert!(weight > 0, "the type has an attack");
+    sim.calc_danger();
+    assert_eq!(sim.world.danger_half(0, half), weight, "alive, at war");
+    sim.units[u].health = -10;
+    sim.units[u].open_past_hits = true;
+    sim.calc_danger();
+    assert_eq!(
+        sim.world.danger_half(0, half),
+        weight,
+        "open past its hits, the slot's bit still answers"
+    );
+    sim.units[u].open_past_hits = false;
+    sim.calc_danger();
+    assert_eq!(sim.world.danger_half(0, half), 0, "the slot closed");
+}
