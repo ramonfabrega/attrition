@@ -16593,7 +16593,39 @@ moved, and goods agreeing 14,864 → 14,574 (first 14,461). Each site has a unit
 and each of 23 mutations (one a site, the head filter put back) fails one (item 5401's journal). The `process_group`
 test is held by row 29's pin (4,201 without it). **A reading alone**: the twenty, beyond their unit tests.
 
-**Not established**: which predicate makes `o` 42's near search name `o` 112 in the original and building 2030 in ours.
+~~**Not established**: which predicate makes `o` 42's near search name `o` 112 in the original and building 2030 in ours.~~
+No predicate of the search: ours' unit joined an army first, and the joined search's word refused `o` 112 (§195.3).
+
+### 195.3 `get_army` asks the slot's bit: the join that was not (item 5412)
+
+*Item 5412, 2026-12-19. Row 29 (run2583 the score's take, run2591 its ranges), from 14,318.*
+
+**The direction.** On the tick to 14,318 who 4's `o` 42 (type 272, `damage` 210 on `myhits` 200, open past its hits since
+its rescale, §194) is idle in army group 259 with no order on both sides, and runs `Unit::think`'s step 3 into
+`Unit::think_attack@005f5a80`. A probe (`ab7f62aff`, reverted `d5548c2eb`) read ours' head: inside its own city's
+radius, but its type's `obj_masks` `0xac0800` hold neither `FOOT` nor `MOUNTED` and `healing` is 0, so the stay arm
+(`:128`-`:133`) does not take it and both sides call `Unit::add_to_army@005f7740`. The original's returns at its head
+(`:17`-`:20`): `Object::get_army@00649d70` hands back the unit's own army, because the group its `+0x80` names lists it
+and is an army's. Ours' `army_of` refused the unit on `alive()` (health −10), so `add_to_army` looked for an army, and
+`find_army` and `Army::add_unit` (§195.2) seated it in army 4/3's group 256. The joined unit's search then ran on duty
+with the search word `0x20002`, which `search_admits` refused `o` 112 on, so its nearest became building 2030.
+
+**The site.** `get_army`'s membership test is `GroupData::member(o, who, 1)@0070f8f0`, and its third argument refuses
+a number whose slot's `flags & 1` is clear (`:12`-`:16`); no hit points are read. `army_of`
+(`crates/sim/src/ai/army.rs`) now asks `Unit::open`. A closed unit still answers none, which item 5173's dead shooter
+(§63) needs.
+
+**The value diff, 14,318** (`print_ranges` 14,318, the built tree): one range parts, who 4's `o` 42's
+`order.target`: ours `ox` 2030, `whom` 7, `uid` 255; original `ox` 112, `whom` 5, `uid` 547. `group` 259 and `near_o`
+112 (`near_who` 5) agree. Both sides search from the same place and both take an attack (`in_range` 0, `new_ord` 1); the
+two pick different candidates. Row 29's first parting stays on 14,318 (units, its sum moved); groups agree to 14,387
+(first parting 14,382, from 14,318); goods agree to 14,864 (from 14,574).
+
+**Diff-backed**: the site moves groups 14,318 → 14,382 and goods 14,574 → 14,864 on row 29's pin. Its unit test,
+`a_member_open_past_its_hits_is_still_its_army_s`, was red on the base at its first assert.
+
+**Not established**: why the search's scoring prefers building 2030 in ours and `o` 112 in the original, with the
+nearest agreeing. The candidates' `compare_target` values and the distance terms are not read.
 
 ## 196. Parity held out, thirty-fourth: the sweep of the setting values no declared game holds (item 5383, the first act)
 

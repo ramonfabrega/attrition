@@ -3639,8 +3639,15 @@ fn a_member_open_past_its_hits_is_still_its_army_s() {
     sim.units[b].health = -10;
     sim.units[b].open_past_hits = true;
     assert_eq!(sim.army_of(b), Some(slot), "get_army reads the slot's bit");
-    assert_eq!(sim.add_to_army(b), Some(slot), "add_to_army returns its own army");
-    assert_eq!(sim.units[b].group_ptr, group, "and the member keeps its group");
+    assert_eq!(
+        sim.add_to_army(b),
+        Some(slot),
+        "add_to_army returns its own army"
+    );
+    assert_eq!(
+        sim.units[b].group_ptr, group,
+        "and the member keeps its group"
+    );
     // Closed, it is in no army.
     sim.units[b].open_past_hits = false;
     assert_eq!(sim.army_of(b), None, "a closed slot is no member");
