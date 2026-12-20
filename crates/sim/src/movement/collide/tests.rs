@@ -3788,3 +3788,29 @@ fn a_unit_open_past_its_hits_is_relinked_on_a_world_cell_crossing() {
         );
     }
 }
+
+/// **An open slot past its hits carries its disc with its figure** (item
+/// 5451, `docs/RECGAME.md` §199): `Guy::set_new_location@005d86f0`'s
+/// `CollCheck::move_unit` asks no liveness, so row 29's who 4 `o` 42, open
+/// at −10, moves its disc from cell 7148 into 7238 on 14,616. Made to fail
+/// with `alive()` back on `coll_follow`'s gate.
+#[test]
+fn a_unit_open_past_its_hits_carries_its_disc_with_its_figure() {
+    let a = Pos::new(5 * 768 + 384, 5 * 768 + 384);
+    let to = Pos::new(5 * 768 + 384, 6 * 768 + 384);
+    for open in [true, false] {
+        let (mut sim, x, _) = pair(a, Pos::new(20 * 768, 20 * 768));
+        sim.units[x].on_map = true;
+        sim.units[x].coll_at = Some(a);
+        sim.units[x].health = -10;
+        sim.units[x].open_past_hits = open;
+        sim.units[x].movement.body.pos = to;
+        sim.coll_follow(x);
+        let want = if open { to } else { a };
+        assert_eq!(
+            sim.units[x].coll_at,
+            Some(want),
+            "the disc follows an open slot (open {open})"
+        );
+    }
+}

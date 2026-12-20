@@ -1625,11 +1625,18 @@ impl Sim {
     /// disc moves from where the occupancy last saw guy 0 to where guy 0
     /// now stands (`docs/COLLISION.md` §16). A unit off the map has no
     /// `coll_at`, and [`Sim::coll_follow_off_map`] is its half.
+    ///
+    /// **An open slot past its hits follows** (item 5451, `docs/RECGAME.md`
+    /// §199): `move_unit`'s caller asks no liveness (item 5393's reading:
+    /// not air, the guy number under `+0x304`), so row 29's who 4 `o` 42,
+    /// open at −10, carries its disc from cell 7148 into 7238 on 14,616.
+    /// SEAM: a closed slot is refused here, and the original asks nothing
+    /// of the slot; no capture has moved a closed unit's figure.
     pub(crate) fn coll_follow(&mut self, u: usize) {
         let Some(from) = self.units[u].coll_at else {
             return;
         };
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(self.units[u].open() && self.units[u].on_map) {
             return;
         }
         let to = self.units[u].movement.body.pos;
