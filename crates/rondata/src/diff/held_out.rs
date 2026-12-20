@@ -24111,7 +24111,11 @@ pub(crate) const FIFTH: Battery = Battery {
 /// thirty-third joined when item 5381 made row 129 whole (an armed trainee
 /// whose rally point holds an enemy's unit attacks it and takes no move:
 /// who 0's Citizen `0/16` on `3/14`, order type 10, on 3,744), all eight
-/// pinned as found by the pass of 2026-12-18, second.
+/// pinned as found by the pass of 2026-12-18, second. The thirty-fourth
+/// joined when item 5432 made row 79 whole (a Bribe on a target killed
+/// earlier in its frame writes the pair before `do_cast`'s liveness kill:
+/// who 1's Spy, units record 261, `cavarch_o` 57 / `cavarch_uid` 570 on
+/// 11,925), all eight pinned as found by item 5402.
 #[cfg(test)]
 pub(crate) const SPENT: &[&Battery] = &[
     &FIRST,
@@ -24146,6 +24150,7 @@ pub(crate) const SPENT: &[&Battery] = &[
     &super::held_thirty_first::THIRTY_FIRST,
     &super::held_thirty_second::THIRTY_SECOND,
     &super::held_thirty_third::THIRTY_THIRD,
+    &super::held_thirty_fourth::THIRTY_FOURTH,
 ];
 
 /// **The batteries whole as found** (the pass of 2026-12-06, DECISIONS 176

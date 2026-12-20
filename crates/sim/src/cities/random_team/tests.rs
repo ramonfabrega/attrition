@@ -169,20 +169,23 @@ fn team_style_three_is_the_console_against_the_rest() {
         nations: 8,
         console,
     };
-    let survey: [(&str, &[i32]); 10] = [
-        ("s024", &[0, 1]),
-        ("s037", &[0, 1, 2, 3, 4, 5, 6, 7]),
-        ("s062", &[0, 1, 0]),
-        ("s095", &[0, 1, 0, 1, 2, 3, 2, 3]),
-        ("s157", &[0, 1]),
-        ("s173", &[0, 1]),
-        ("s209", &[0, 1, 0]),
-        ("s243", &[0, 1, 0, 1, 0, 1]),
-        ("s403", &[0, 1, 0, 1, 2, 3, 2]),
-        ("s659", &[0, 1]),
+    // Each lobby's asked teams, then the teams its take's `GAMEINFO`
+    // printed (item 5432, the pass's F5: the prints as literals, not the
+    // rule).
+    let survey: [(&str, &[i32], &[i32]); 10] = [
+        ("s024", &[0, 1], &[0, 1]),
+        ("s037", &[0, 1, 2, 3, 4, 5, 6, 7], &[0, 1, 1, 1, 1, 1, 1, 1]),
+        ("s062", &[0, 1, 0], &[0, 1, 1]),
+        ("s095", &[0, 1, 0, 1, 2, 3, 2, 3], &[0, 1, 1, 1, 1, 1, 1, 1]),
+        ("s157", &[0, 1], &[0, 1]),
+        ("s173", &[0, 1], &[0, 1]),
+        ("s209", &[0, 1, 0], &[0, 1, 1]),
+        ("s243", &[0, 1, 0, 1, 0, 1], &[0, 1, 1, 1, 1, 1]),
+        ("s403", &[0, 1, 0, 1, 2, 3, 2], &[0, 1, 1, 1, 1, 1, 1]),
+        ("s659", &[0, 1], &[0, 1]),
     ];
-    for (id, asked) in survey {
-        let printed: Vec<Option<i32>> = (0..asked.len()).map(|s| Some(i32::from(s != 0))).collect();
+    for (id, asked, printed) in survey {
+        let printed: Vec<Option<i32>> = printed.iter().copied().map(Some).collect();
         let mut rng = Rng::new(12345);
         let nations = Lobby {
             nations: asked.len() as i32,

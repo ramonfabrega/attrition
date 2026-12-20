@@ -2229,6 +2229,13 @@ pub enum GatherHit {
     Unit { captain: i16, who: u8, o: i16 },
 }
 
+/// **The trader's search flags** (item 5429, §86.1): the `push $0x802` at
+/// `7c5904` that `find_first_target` and `find_second_target` hand
+/// `Console::find_target_daemon@007c5930`. Bit 0 clear starts its object
+/// classes at the buildings, and `0x800` admits only a building whose
+/// `is_trade` answers, a city ([`Input::trade_pick`]).
+const TRADE_SEARCH_FLAGS: u32 = 0x802;
+
 impl View<'_> {
     /// The object a right press at `(px, py)` names for `who`, as
     /// `Console::execute_at_cursor` looks: another slot's unit first
@@ -2492,7 +2499,10 @@ impl View<'_> {
     /// war with it, and that is not `except` (the second's
     /// `FILTER_NOT_ME`). Buildings only: the search's flags leave
     /// bit 0 clear (§72.2, one reading). Ours: the anchor's radius, not the
-    /// ±5 px box and the bounding volumes (F05).
+    /// ±5 px box and the bounding volumes (F05). **The tests' alone since
+    /// item 5429**: the drag asks [`Input::trade_pick`], and this, item
+    /// 5373's search, is the red its comparison keeps (§86).
+    #[cfg(test)]
     pub fn trade_target(&self, who: u8, px: i32, py: i32, except: Option<ObjId>) -> Option<ObjId> {
         let near = |p: Pos, z: i32| {
             let (ax, ay) = self.pixel(p.x, p.y, z);
@@ -4115,6 +4125,71 @@ impl Input {
         }
         self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         self.page = None;
+    }
+
+    /// **`Console::find_first_target@007c5870` and `find_second_target
+    /// @007c57b0`** (item 5429, `docs/CLIENT_INPUT.md` §86), the trader's
+    /// two searches: `find_target_daemon@007c5930` with
+    /// `SEARCH_NON_ENEMY` and flags `0x802` along the pixel's line of
+    /// sight. The `±5` px box both build is only ever read for its centre,
+    /// the pixel. Of the buildings the viewer sees whose slot
+    /// `Search::valid_search(7)` admits for `who` (its own, or one not at
+    /// war with it) and whose `is_trade` answers (flag `0x800`,
+    /// `WallData::is_trade@006424e0`: `is(VILLAGE)`, the scene's
+    /// `village`), and that are not `except` (the second's
+    /// `FILTER_NOT_ME`), the one whose [`building_score`] is least, as the
+    /// left click scores it (§62); failing one, of those that have no
+    /// [`BuildKey`], the anchor nearest the pixel within [`PICK_RADIUS`]
+    /// (ours, §62.3). A tie goes to the lower id (ours: the daemon keeps
+    /// the first met, slots from `who`'s on).
+    pub fn trade_pick(
+        &self,
+        view: &View,
+        who: u8,
+        x: i32,
+        y: i32,
+        except: Option<ObjId>,
+    ) -> Option<ObjId> {
+        let enemies = view
+            .scene
+            .leaders
+            .iter()
+            .find(|l| l.who == who)
+            .map_or(&[][..], |l| &l.enemies[..]);
+        let key = |id: ObjId| {
+            self.buildings.get(&id).copied().filter(|k| match k {
+                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
+                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
+            })
+        };
+        let candidates = || {
+            view.scene.buildings.iter().filter(move |b| {
+                b.seen
+                    && (b.village || TRADE_SEARCH_FLAGS & 0x800 == 0)
+                    && Some(b.id) != except
+                    && (b.owner == who || !enemies.contains(&b.owner))
+            })
+        };
+        let scored = view.sight(x, y).and_then(|s| {
+            candidates()
+                .filter_map(|b| {
+                    let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                    Some((d, b.id))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+                .map(|(_, id)| id)
+        });
+        scored.or_else(|| {
+            candidates()
+                .filter(|b| key(b.id).is_none())
+                .filter_map(|b| {
+                    let (ax, ay) = view.pixel(b.pos.x, b.pos.y, b.z);
+                    let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
+                    (d <= i64::from(PICK_RADIUS).pow(2)).then_some((d, b.id))
+                })
+                .min_by_key(|&(d, id)| (d, id))
+                .map(|(_, id)| id)
+        })
     }
 
     /// **`KeyMap::lookup@007d4780`'s kind −3** (item 5427, §84.1): the
@@ -5929,9 +6004,9 @@ impl Input {
                 // `issue_trade` issues (item 5373, §74). Found nothing, it
                 // falls through to the facing move.
                 if view.trades_drag(&self.selection)
-                    && let Some(first) = view.trade_target(self.player, x0, y0, None)
+                    && let Some(first) = self.trade_pick(view, self.player, x0, y0, None)
                 {
-                    let second = view.trade_target(self.player, x1, y1, Some(first));
+                    let second = self.trade_pick(view, self.player, x1, y1, Some(first));
                     if view.trade_refused(self.player, first, second) {
                         return None;
                     }
@@ -9691,9 +9766,11 @@ pub(crate) mod tests {
         );
 
         // The walk's own answers: slot 0's capital at the lobby pairs with
-        // nothing, so `verify_trade` refuses it; from the capital to
-        // another of its own buildings it passes, and the drag issues
-        // `trade(first, 0, second, 0, queue)`.
+        // nothing, so `verify_trade` refuses it. A release on another of
+        // its own buildings, no city, is not found (the search's `is_trade`
+        // flag, item 5429, §86): refused the same. Marked a city in the
+        // scene, the search finds it, `verify_trade` passes, and the drag
+        // issues `trade(first, 0, second, 0, queue)`.
         let capital = *r
             .scene(None)
             .buildings
@@ -9735,6 +9812,20 @@ pub(crate) mod tests {
             None,
             "its one city pairs with nothing: refused"
         );
+        assert_eq!(
+            drag(&v, 26, none, press, release),
+            None,
+            "a release on a building that is no city finds no second end"
+        );
+        for b in &mut walked.buildings {
+            if b.id == second {
+                b.village = true;
+            }
+        }
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &walked, &terrain)
+        };
         let got = drag(&v, 26, none, press, release).unwrap();
         assert_eq!(
             got.2[1],
@@ -15888,6 +15979,193 @@ pub(crate) mod tests {
             (agreed.len(), MINIMAP_TRADER.len()),
             MINIMAP_TRADER_AGREED,
             "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **run1164's packet's camera** (item 5429): `MiscAccess::camera` at
+    /// frame 4528, every field [`crate::pinned_camera`]'s but the point it
+    /// looks at, `loc_x`/`loc_y` `0x45b22456`/`0x46eef6eb`, and
+    /// `far_plane` `0x470da61a`, one unit in the last place under the
+    /// pinned one's; `graphsys` the pinned 1920 × 1080 and its ratio.
+    fn run1164_camera() -> render::Camera {
+        render::Camera {
+            loc_x: f32::from_bits(0x45b2_2456),
+            loc_y: f32::from_bits(0x46ee_f6eb),
+            far_plane: f32::from_bits(0x470d_a61a),
+            ..crate::pinned_camera()
+        }
+    }
+
+    /// **One map of the original's trader search on run1164's packet**
+    /// (item 5429, §86): `tools/recomp/right_drag.py --search`, the
+    /// executable's `find_first_target` (or, with `second`,
+    /// `find_second_target` with `FILTER_NOT_ME` of that end) from
+    /// `seat`'s seat, its bounding volumes run on the packet, at every
+    /// pixel of the grid `x0..=x1`, `y0..=y1` by `step`. A row's character
+    /// is `.` where the search answers −1, else the legend's object.
+    struct SearchMap {
+        seat: u8,
+        second: Option<ObjId>,
+        grid: (i32, i32, i32, i32, i32),
+        legend: &'static [(char, ObjId)],
+        rows: &'static [&'static str],
+    }
+
+    const CITY_0: ObjId = ObjId { who: 0, o: 2000 };
+
+    /// [`SearchMap`]s: slot 0's seat (its capital and its buildings are
+    /// on this camera), slot 1's (slot 0 is its enemy), and slot 0's
+    /// second search with its capital the first end.
+    const TRADE_SEARCH: [SearchMap; 3] = [
+        SearchMap {
+            seat: 0,
+            second: None,
+            grid: (780, 120, 1620, 720, 30),
+            legend: &[('a', CITY_0)],
+            rows: &[
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+                "............a................",
+                "...........aaa...............",
+                ".......aaaaaaa...............",
+                ".......aaaaaaaaa.............",
+                "......aaaaaaaaaaa............",
+                "......aaaaaaaaaaa............",
+                ".......aaaaaaaaa.............",
+                ".........aaaaa...............",
+                "...........a.................",
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+                ".............................",
+            ],
+        },
+        SearchMap {
+            seat: 1,
+            second: None,
+            grid: (780, 120, 1620, 720, 60),
+            legend: &[],
+            rows: &[
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+            ],
+        },
+        SearchMap {
+            seat: 0,
+            second: Some(CITY_0),
+            grid: (780, 120, 1620, 720, 60),
+            legend: &[],
+            rows: &[
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+                "...............",
+            ],
+        },
+    ];
+
+    /// **`TRADE_SEARCH_AGREED`**: of [`TRADE_SEARCH`]'s pixels, those
+    /// where [`Input::trade_pick`] names the original's object on ours'
+    /// walk of run1164's game at the packet's frame and camera, then
+    /// those where item 5373's [`View::trade_target`] (the anchor's
+    /// radius, kept as the red) does, and the pixels in all.
+    const TRADE_SEARCH_AGREED: (usize, usize, usize) = (939, 881, 939);
+
+    /// **Ours' building keys and volumes on a scene** (item 5429): the
+    /// install's `<BUILD>` volumes and each building's piece as the window
+    /// gives them ([`Input::set_buildings`] of `placed_buildings`).
+    fn keyed_input(scene: &Scene, player: u8) -> Option<Input> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let install = rondata::Install::new(&root);
+        let loaded = rondata::load::load(&install).ok()?;
+        let rules = install.rules().ok()?;
+        let tribes = install.tribe_defs(&rules).ok()?;
+        let look = rondata::artdata::BuildLook::new(&install).with_types(&loaded.build_types);
+        let mut input = Input::new(player);
+        input.build_volumes = std::sync::Arc::new(rondata::artdata::build_volumes(&install));
+        input.set_buildings(&rondata::free::placed_buildings(scene, &look, &tribes));
+        Some(input)
+    }
+
+    /// **The trader's search against the original's** (item 5429, §86):
+    /// at every pixel of [`TRADE_SEARCH`], the object ours' search names
+    /// against the one the executable's names, counted as
+    /// [`TRADE_SEARCH_AGREED`].
+    #[test]
+    fn a_trader_s_search_against_the_original_s_volumes() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let (mut ours, mut anchor, mut all) = (0, 0, 0);
+        let mut parted = Vec::new();
+        for map in &TRADE_SEARCH {
+            let scene = r.scene(Some(map.seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let input = keyed_input(&scene, map.seat).expect("the install's volumes");
+            let (x0, y0, x1, y1, step) = map.grid;
+            let ys: Vec<i32> = (y0..=y1).step_by(step as usize).collect();
+            assert_eq!(
+                map.rows.len(),
+                ys.len(),
+                "seat {}: the map's rows",
+                map.seat
+            );
+            for (row, &y) in map.rows.iter().zip(&ys) {
+                for (ch, x) in row.chars().zip((x0..=x1).step_by(step as usize)) {
+                    let want = (ch != '.').then(|| {
+                        map.legend
+                            .iter()
+                            .find(|(c, _)| *c == ch)
+                            .map(|&(_, id)| id)
+                            .unwrap_or_else(|| panic!("no legend for {ch}"))
+                    });
+                    let base = v.trade_target(map.seat, x, y, map.second);
+                    let got = input.trade_pick(&v, map.seat, x, y, map.second);
+                    all += 1;
+                    ours += usize::from(got == want);
+                    anchor += usize::from(base == want);
+                    if got != want {
+                        parted.push(format!(
+                            "seat {} second {:?} ({x}, {y}): the original {want:?}, ours {got:?}",
+                            map.seat, map.second
+                        ));
+                    }
+                }
+            }
+        }
+        assert_eq!(
+            (ours, anchor, all),
+            TRADE_SEARCH_AGREED,
+            "the pixels ours parts on: {parted:#?}"
         );
     }
 
