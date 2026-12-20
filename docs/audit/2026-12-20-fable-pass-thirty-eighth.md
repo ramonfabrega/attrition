@@ -66,6 +66,9 @@ before it is `2026-12-20-fable-pass-thirty-seventh.md`.*
 | the ledger (`tools/ledger.py --count`) | 4 open at the start by the tool, 3 by the handoff: item 5448's row was built and not struck; 3 after the strike; 8 after the pass's five |
 | act 8's scan | not run: the open count stands at 29 and no item books a capture against the list (entry 175 §6) |
 | the side branches | `codex/client-fidelity`, `codex/gate-receipts`, `codex/sample-target-tracking`, `codex/tracer-hygiene`: as the last pass left them. The gate lane's tree stands detached on the drain's tip. Nothing to settle |
+| the checks on the pass's commit | the guards green (`guard-2.log`; the first run red on an item naming one of ours' functions as the original's); the offline suite 1,530 green in 220 s; clippy and the format check clean |
+| the freeze (`freeze.log`, `listing.txt`) | the listing: 934 whole, 1,214 setup, 606 sums, 4 unread, 1 `asked` (run2691's take, which the old listing called unread); 3 logs frozen, 0.06 GiB freed, 2 skipped; 124 GB free after |
+| the pass's gate (`gates/gate-pass-1228.log`) | whole, with `--require-fixtures`, on the commit that holds this line; its verdict is the log's last line, and the handover's push refuses a red |
 | the agents (`lore spawns`) | 11, all `claude-opus-5-5`, 0 partial; 61.55 USD at list |
 | the windows (`lore limits`) | the week 20 % and Fable's 12 at 17:09 −05:00 (the driver's); 23 and 14 at 18:31 |
 
