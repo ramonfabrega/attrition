@@ -8235,7 +8235,7 @@ ours minting `move_to` (the first: `plane none: the original 0001012d000aea8f000
 0001012d0007ea8f00008b40000000000000000000000102ffff00`). The six land rows agreed before and after.
 
 **Ours, not the original's**: `has_plane` reads the members on the map (§74.3). **Not established**: ~~the trader's
-arm on the minimap (5399a)~~ (run on the packet, §77.10; not built), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
+arm on the minimap (5399a)~~ (built, §77.10), and every gate before the keys (a picked spot, the `prefs & 0x400` arm, a selection
 that cannot activate): one reading.
 
 ### 77.8 Which of ours' windows is modal (item 5399, F15)
@@ -8307,15 +8307,15 @@ whether `render_phase` stays over 0 while the menu pauses a game. The end window
 ours paints a banner with no window and none of its four buttons (its `on_button_clicked`:
 achievements, close, the report, quit), and only its close releases the count.
 
-### 77.10 The minimap's trader arm, run on a packet (item 5407, F10; parked 5399a)
+### 77.10 The minimap's trader arm (items 5407, 5410, F10; parked 5399a)
 
-First act only; F10 stays Divergent. For a leader that `is_caravan`, the arm asks `find_building(x, y, 0, −1,
-0xc00, 0, 2, 0x19e, 0)` at the press's and the release's points: any slot, `circle_radius[4]` cells, live and
-built, **a city** (`is(VILLAGE, 0)`). One found: `verify_trade` refuses, or `issue_trade(first, who, second or
-−1, the second's slot, queue)`; none: §77.7's move. `minimap_right.py --traders` ran it on run1164's packet, 40
-rows: a click on its own city, or its Market near it, is `trade(2000, 1, −1, 1, 2)`. **Ours: 8 of 40**
-(`MINIMAP_TRADER_AGREED`), the ground presses. The reading, the table and the build (5407a): the journal,
-`docs/journal/2026-12-19-item-5407.md`.
+For a leader that `is_caravan`, the arm asks `find_building(x, y, 0, −1, 0xc00, 0, 2, 0x19e, 0)` at the press's
+and the release's points: any slot, `circle_radius[4]` cells, live and built, **a city** (`is(VILLAGE, 0)`). One
+found: `verify_trade` refuses, or `issue_trade(first, who, second or −1, the second's slot, queue)`; none: §77.7's
+move. `minimap_right.py --traders` ran it on run1164's packet, 40 rows (item 5407). **Built** (item 5410):
+`View::leads_caravan`, `View::city_near`, the arm ahead of `has_plane`; `MapRightPress` carries both points. On
+ours' walk of run1164's game at the packet's frame: **40 of 40** (`MINIMAP_TRADER_AGREED`; the arm off, 8). Ours:
+the window still sends a minimap drag as the main view's (`main.rs`). The story: the two items' journals.
 
 ## 78. A drive: the window's events read off a file (item 5389)
 
