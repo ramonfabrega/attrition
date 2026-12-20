@@ -54557,3 +54557,28 @@ The file: `~/ron-golden/recordings/item5377-row029-24000.rcx`, 62,078 bytes, SHA
 - In place, `~/ron-golden/run2823/map-7/`: `gamelog_p.txt`, 5,064 bytes, SHA-256 `28416b553c5d89449e95b4c988befc71d83f7cbe66b058d50e71861db616fe3e`; `rontrace.ranges`, 904,599,492 bytes in 1 piece(s); `rontrace.log`, 263,946,112 bytes.
 
 **What it holds**: The leaf take of the thirty-third's row 29 (`docs/RECGAME.md` §199; item 5444): every line's ranges from state 14,569 to 14,823 of `item5377-row029-24000.rcx`, whose sums take is run2583 and whose earlier ranges, to 14,487, are run2591's. Equal to both on every shared frame. On 14,573, 4 ranges differ, all in units record 42's `path[k]` (ranges 17200, 17201, 17203, 17204): the original's waypoints (25433, 66657), (26958, 65896), the middle one, (28494, 64360), (29262, 63592) stand in the reverse order in ours, and the `tolerance` 384 and `flags` 0 the original holds on the last waypoint ours holds on the first (`~/Library/Caches/attrition/pass-1227/print-33-row029-run2823.txt`). **Against run2821, item 5426's packet take of the same file, the units line differs on 22 frames, 13,967 to 13,988, and on no other of 14,326**: the packet's frame 14,317 agrees, and three takes (run2583, run2591, run2823) agree with each other on those 22.
+
+## run2824 — parity held out, thirty-fourth, row 42's file to 5,353, a packet at logger frame 5347 (2026-12-20, item 5453, Opus 5.5)
+
+`docs/journal/2026-12-20-item-5453.md`, `docs/RECGAME.md` §198. **What the disk could not answer**: run2819's ranges
+show `7/16`, `7/155`, `7/157` and `7/158` pointed at army 1's full group 451 on 5,349 in the original, and kept on
+record 448 in ours. No dump prints an army's index list or which call writes a unit's `+0x80`. The take: item 5426's
+line (`~/Library/Caches/attrition/gates/item-5453/take.sh`) on `~/ron-golden/recordings/item5402-row042-24000.rcx` with
+`--end-frame 5353 --log-window 5345 5351 --tracer-def RON_IGNORE_BROKEN_REPLAY --tracer-def RON_STATE_FRAME=5347`,
+waited on with `waitrun.sh` in the background. `tools/gamelog/away.sh` exited 0 before the launch. Disk 118 GB free
+before.
+
+- **The run**: pool lane 1, launched 15:41:46 −05:00, `waitrun.sh` exit 0 at 15:48:48, `success` true, relaunched:
+  none, page faults 0. Map 7.
+- **The packet**: snapshot frame 5347 (`game->frame` at `0xe38410`). `frame-snapshot.bin`, 985,031,816 bytes, SHA-256
+  `0f921c96b9d71a2a20108f770acd7dc55b4271b2620aef79bc563b2ab48082d9`. `gamelog_p.txt`, 5,067 bytes, SHA-256
+  `f69e9515da1262db8983b9befc9d10541e4e0cacabd60ddadef20439ac43df1f`.
+- **Read off it**: groups at `*0xe85f20` = `0x8c20020`, record 448 at `0x8d33320` (`army` 3, `[155, 156, 157, 16,
+  158]`), 451 at `0x8d3509c` (`army` 1, `num` 128). Who 7's armies (`0xc09710 + 7 × 0x1c`): army 0 at `0x1644b384`
+  (`status` 18, `num_groups` 1, `[448]`), army 1 at `0x1644b434` (`[451]`), army 3 at `0x1644b594` (`[448]`).
+  Ticks 5,347 and 5,348 on one machine (`step4.py --entry 6ed2a0`, then `6ed430 732700 6f3b00 65dce0 65db70 6ed070`,
+  a frame-increment stub poked over `9b8ac0`, `SoundRef::localize_sound@0097f7e0` poked to `xor eax, eax; ret 8`, and
+  the same seven again; `stopped: the frame returned`). On 5,348 army 0's `Army::process` merge arm calls
+  `Army::add_unit` on army 1 for `7/158`, `7/16`, `7/157`, `7/156` and `7/155` (return `006f975a`), and
+  `Unit::set_group+0x6a` writes `+0x80` 451 on `7/16` and `7/155`. Then `Army::close` runs on army 0.
+- Filed with `filerun.py run2824 row42-packet-5347` (linked).
