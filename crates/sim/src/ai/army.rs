@@ -3686,27 +3686,14 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     fn close(&mut self) {
         self.s.close_army(self.who, self.slot);
     }
-    /// **The merge walks the record at the army's index** (item 5453,
-    /// `docs/RECGAME.md` §198): `Army::process@006f93d0`'s arm at
-    /// `6f96ce`..`6f9788` reads `groups[list[i]]`'s members back to front
-    /// and `add_unit`s each whose slot bit is set (`6f973f`), whichever
-    /// army's units the record lists ([`Sim::record_group`]). Row 42's
-    /// who=7 army 0, whose own list is empty, shares index 448 with army 3
-    /// on 5,348 (run2824's packet at 5347): its five go to army 1, whose
-    /// full group 451 lists none of them and `set_group` points them there.
+    /// The record at the army's index, its slot bit per step (item 5453, `docs/RECGAME.md` §198).
     fn merge_into(&mut self, k: usize) {
-        let own = self.a().units.clone();
-        let list = match self.s.record_group(self.who, self.slot) {
-            Some(g) => g.list,
-            None => own,
-        };
-        let units: Vec<usize> = list
-            .into_iter()
-            .rev()
-            .filter(|&u| self.s.units[u].open())
-            .collect();
-        for u in units {
-            self.s.army_add_unit(self.who, k, u);
+        let g = self.s.record_group(self.who, self.slot);
+        let list = g.map_or_else(|| self.a().units.clone(), |g| g.list);
+        for u in list.into_iter().rev() {
+            if self.s.units[u].open() {
+                self.s.army_add_unit(self.who, k, u);
+            }
         }
     }
     fn is_moving(&mut self) -> bool {
