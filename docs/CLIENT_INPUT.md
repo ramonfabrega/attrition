@@ -9144,10 +9144,10 @@ characters the reach reads, and the count takes `virtual_key` of them. **Seen re
 
   `LAB_007cb253`: a target that is off the map, not an ally, or with the group holding `COUNT_MISSILES` patrols to the
   ground point. Otherwise an ally plays `S_PATROL_ACK` and takes the same `issue_flight(…, ATTACK, …)`.
-- **The oracle owed**: an `airstrike_keys.py` pick row whose select box is an enemy's screen point under the packet's
+- **The oracle owed** (run: §88.1, where slot 0 is at truce with the seat): an `airstrike_keys.py` pick row whose select box is an enemy's screen point under the packet's
   own camera, on run1164, red on ours first. Ours' look would be the nearest anchor within `PICK_RADIUS`, as the
   other picks take it.
-- **V on a citizen (392, `OPTION_REPAIR`)**: not read.
+- ~~**V on a citizen (392, `OPTION_REPAIR`)**: not read.~~ Read and built: §88.2.
 
 ### 84.5 F-7: the test still's bar
 
@@ -9295,12 +9295,58 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 88. Reserved for the next item on the client track
+## 88. A's pick on an object, run; V on a citizen, built (item 5433)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+P21 moves **286 of 360 → 287 of 360**, and `UNANSWERED` is 73 (option 3 leaves the top five; option 6 enters it).
+`crates/sim` is not touched. A's target arm is run on the packet and pinned as found, and it is not built (§88.1).
+
+### 88.1 A's pick with the select box on an object (the first act)
+
+- **The oracle**: `tools/recomp/airstrike_keys.py … target` on run1164's packet (frame 4528, slot 1's seat):
+  `Options::exec@0072c4b0(36, −1, 1)` with the console's select box (`+0x328`) at one point, the object's
+  `world_to_screen` at height 0 on the packet's camera (`right_drag.pixel`), and `mouse_stroke` at the object's
+  position. It covers five selections (`45`; `45, 68, 105`; `156`; `88`; `45, 88`) under none and shift, on six
+  objects. All 60 runs returned and the exit was 0. `AIRSTRIKE_TARGET`'s rows are the TSV's.
+- **What the original issued**:
+  - On slot 1's own Artillery `88` (pixel 1588, 890), the box found object **98**, not 88. The groups holding a plane
+    issue `0x1c` flight `(ox 98, whom 1, 0, 0, 0, orders 10)`, `ATTACK`, the §84.4 ally arm, and shift changes
+    nothing. The groups with no plane (`156`, `88`) issue `0x1f`, `Guard (98, 1, queue)`.
+  - On slot 0's unit `5` and city `2000`, every group issues **nothing**: the `tell_no_war` arm (neither `is_ally`
+    nor `is_enemy`). On this packet, slot 0 is not slot 1's enemy.
+  - On slot 0's unit `0`, building `2005` and slot 1's unit `110`, the box found nothing. The plane groups patrol
+    and the others launch-patrol to `mouse_stroke`, as §80.9's rows do.
+- **Ours, as found**: `AIRSTRIKE_TARGET_AGREED` is **0 of 60**. Ours has no target arm, so it patrols on 88 (where
+  the original flies on 98) and patrols on 5 and 2000 (where the original issues nothing). Its patrol point also
+  parts on every no-target row. On `0/0`, the original has (5784, 31128) and ours (2836, 32006), because ours reads
+  the ground under the pixel and the row's pixel is the height-0 projection, which is not the object's ground point
+  on a hill. That is the instrument's limit, not a finding about ours.
+- **Why it is not built**: which object the box names is `find_target_daemon`'s bounding-volume pick. It named 98
+  for 88's anchor and nothing for 110's. Ours' nearest anchor within `PICK_RADIUS` would name 88 and 110. Two more
+  things are not established. The enemy arm (`S_ATTACK_ORDER_ACK`, flight `ATTACK`) has no row: slot 0 is at truce
+  with slot 1 here. And the non-plane groups' `0x1f` arm on a target was not read. The next act needs a packet
+  where a slot is at war with the seat, and ours' press at the object's own pixel (`View::pixel` with its height).
+
+### 88.2 V on a citizen: entry 392, `OPTION_REPAIR`
+
+- **Read**: entry 392 is V (`0x56`), kind `0x32`, mode 0, option `(3, −1)`. `KeyMap::lookup@007d4780`'s typed arm
+  takes a kind of `0x32` with options 0 to 3 as `GroupData::count(COUNT_PEASANTS)`, with no owner and no `+0x49`.
+  The mode-0 entries before it on V are 273 (`0x19e`), 282 (`0x1a4`) and 351 (`0x1b4`), which are building kinds,
+  and 381 (`0x36`) and 386 (`0x49`), which are spells. `exec_keymap`'s default arm runs `Options::exec`'s common
+  block, then `Options::do_repair@0071ccb0(0)`. That takes `can_activate(0, −1)`, units, and `COUNT_PEASANTS`, and
+  arms the pick.
+- **The oracle**: `airstrike_keys.py … repair`. `lookup(0, V, 0)` and shift V on eight selections, 16 rows, exit 0.
+  Plain V answers 392 on the citizen of slot 1 and of slot 0 (each its own seat), and on the citizen with the
+  Artillery in both orders. It answers −1 on the plane, the Artillery, the Airport and the helicopter. Shift V
+  answers −1 everywhere.
+- **Built**: `input::REPAIR_KEY`, `Input::repair_reach` (no modifier, units, a selected citizen of any slot) and
+  `Input::arm_repair` (the common block, then the pick on the slot's own selection). They are placed after the spell
+  rows in the unit branch. `play::keys::REPAIR_ENTRY` is counted, and the keys test asserts 392's key, kind, mode
+  and option and the five entries ahead of it, from the install.
+- **Red first**: `v_reaches_the_repair_pick_where_the_original_s_lookup_does` went 12 of 16 with the dispatch off.
+  The four plain-V-on-a-citizen rows parted as `lookup 392, ours armed false`. It is now 16 of 16
+  (`REPAIR_REACH_AGREED`).
+- **Not established**: V on a selection with an enemy's citizen (the reach holds, and `can_activate` refuses: one
+  reading), and whether the panel's Repair button runs the common block when it refuses.
 
 ## 89. Reserved for the next item on the client track
 

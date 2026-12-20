@@ -16840,12 +16840,32 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 199. Reserved for the next item on the parity track
+## 199. The group's member walk asks the slot's bit (item 5426, the reading)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Row 29 (run2583, run2591), 14,318; the packet is run2821 (logger frame 14317); the story is item 5426's journal.*
+
+**The search agrees.** On the packet, `Unit::think_attack@005f5a80` entered on who 4's `o` 42 runs
+`find_melee_target@005ff9c0` at 0x1200 with word 0, and `Object::find_nearby_target@00648da0` scores the same seven
+candidates ours does, by the hooks at `649710`, `649715` and `64987a`. Both take the building `7/2030`:
+
+| candidate | distance + `targeted` term, theirs / ours | `compare_target`, theirs / ours | score, theirs / ours |
+|---|---|---|---|
+| `5/112` (uid 547) | 2213 / 2213 | 15 / 15 | 1 / 1 |
+| `7/2030` (uid 255) | 3985 / 3985 | 126,052 / 126,052 | 6002 / 6002 |
+
+The other five (`7/100`, `7/53`, `7/52`, `7/16`, `7/33`) score 1 on both sides.
+
+**The order moves after the search.** Run whole on the packet, `Objects::process_all@0065dce0` processes `4/43` after
+`4/42`. `4/43`'s search takes `5/112`, and `think_attack:184` calls `Group::target_opportunity@007107d0(112, 5, 43, 1)` on
+army group 259. That walk reaches `4/42` at member 17 and calls `Unit::target_opportunity@005fffc0`. That call kills the
+order on the building (`kill_current_order` from `+0x556`) and adds the attack on `5/112`. Ours makes the same group call
+on 14,317 (its stamp 14,127 passes the 15-frame cooldown), but it never asks `4/42`.
+
+**The term.** The member gate at `Group::target_opportunity:51`–`:53` is vslot `+8`, `SubObjectData::is_active@0046cda0`
+(`flags & 1`, the slot's bit), then vslot `+0xbc`, `UnitData::is_on_map`. Ours' `group_target_opportunity` asks
+`alive()`, hit points above zero. On 14,317, `4/42` holds `health` −10 and its slot is open (`flags` 0x01 in the
+packet), so the original asks it and ours does not. **Not built** (the item's context rule): the next word is
+`Unit::open` in that gate, built red first. It is A-12's family, a reader of the slot's bit that the ledger's list does not name.
 
 ## 200. Reserved for the next item on the parity track
 
