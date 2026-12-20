@@ -1553,10 +1553,15 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 14622, ammo 14346 -> 14618, deaths 14355 -> 14634, groups 14379 ->
         // 14627 (first 14622), guys 14346 -> 14612, leaders 14347 -> 14621,
         // cities 14383 -> 14630, world 14346 -> 14401 agreeing; goods whole.
+        // Item 5440 (`docs/RECGAME.md` §199): `calc_danger@00732d10`'s unit
+        // pass asks the slot's bit (vslot `+0x8`), so `o` 42 (open past its
+        // hits) weighs 220 at half-cell (19, 39) on the 14,400 rebuild:
+        // `danger[v][1774]` viewers 0–3 ours 644 against 754, 5 and 7 ours
+        // 1,195 against 1,415. World 14401 -> 14614 agreeing.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14573, 14622, 14872, 14618, 14634, 14627, 14612, 14621, 14630, 14872, 14872, 14401,
+                14573, 14622, 14872, 14618, 14634, 14627, 14612, 14621, 14630, 14872, 14872, 14614,
             ],
             first: &[
                 ("units", (14573, Some(1544031930), 3701018298)),
@@ -1567,7 +1572,7 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
                 ("guys", (14612, Some(3262142815), 4129446200)),
                 ("leaders", (14621, Some(1058198755), 3880113327)),
                 ("cities", (14630, Some(71479166), 2709041075)),
-                ("world", (14401, Some(703067012), 1476457718)),
+                ("world", (14614, Some(710899554), 2170713790)),
             ],
             over: None,
         }),
