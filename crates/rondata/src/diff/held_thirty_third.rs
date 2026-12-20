@@ -1583,22 +1583,16 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // -> 14619, groups 14657 -> 14623, guys 14648 -> 14619, leaders
         // 14651 -> 14626, cities 14669 -> 14631, world 14635 -> 14620
         // agreeing.
+        // Item 5452 (`docs/RECGAME.md` §199): `resolve_unit_collision@005f9d30`
+        // reads its collider off the raw slot past step 1 (`:257`), so
+        // `4/187`, blocked by `o` 42 (open at −10, moving) on 14,618,
+        // takes the wait arm: `unit_masks` 262,157 -> 262,221 (`0x40`) and
+        // `order.move.dest` 0 -> 1, as the original's. The row is whole:
+        // every line agreeing to 14,872.
         moved: Some(super::held_out::Score {
             states: 14872,
-            agreed: [
-                14618, 14621, 14872, 14619, 14619, 14623, 14619, 14626, 14631, 14872, 14872, 14620,
-            ],
-            first: &[
-                ("units", (14618, Some(1298391273), 2596921642)),
-                ("builds", (14621, Some(2505350635), 829398508)),
-                ("ammo", (14619, Some(3409594281), 1778992753)),
-                ("deaths", (14619, Some(2831608914), 2835999827)),
-                ("groups", (14620, Some(1769555613), 291325571)),
-                ("guys", (14619, Some(1848927065), 830366254)),
-                ("leaders", (14626, Some(1860098105), 3324959066)),
-                ("cities", (14628, Some(2374545253), 2294394724)),
-                ("world", (14620, Some(3244730611), 3239225587)),
-            ],
+            agreed: [14872; 12],
+            first: &[],
             over: None,
         }),
     }),

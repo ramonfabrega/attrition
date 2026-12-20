@@ -3814,3 +3814,41 @@ fn a_unit_open_past_its_hits_carries_its_disc_with_its_figure() {
         );
     }
 }
+
+/// **A walker waits on a moving collider open past its hits** (item 5452,
+/// `docs/RECGAME.md` §199): `resolve_unit_collision@005f9d30` reads its
+/// collider off `units.list[collide_who][collide_o]` past step 1 (`:257`,
+/// the wait test, `anti`, the pause) with no liveness test, so row 29's who
+/// 4 `o` 187, blocked by `o` 42 (open at −10, moving) on 14,618, takes the
+/// wait arm: `unit_masks |= 0x40`, and its move's `dest` stays as `do_move`
+/// left it. Made to fail with `collider_of` back on the order read.
+#[test]
+fn a_walker_waits_on_a_moving_collider_open_past_its_hits() {
+    let a = Pos::new(30 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let b = Pos::new(28 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let goal = Pos::new(20 * 0x30 + 0x18, 30 * 0x30 + 0x18);
+    let (mut sim, x, y) = pair(a, b);
+    sim.order_move(x, goal);
+    sim.order_move(y, Pos::new(35 * 0x30 + 0x18, 30 * 0x30 + 0x18));
+    sim.tick();
+    sim.units[y].health = -10;
+    sim.units[y].open_past_hits = true;
+    sim.units[x].collide_o = sim.units[y].index;
+    sim.units[x].collide_who = 0;
+    sim.units[x].waiting_on = false;
+    sim.units[y].collide_o = -1;
+    sim.units[y].collide_who = -1;
+    sim.units[y].waiting_on = false;
+    if let Some(m) = sim.units[x].orders.front_mut().and_then(|o| o.move_mut()) {
+        m.has_waypoint = true;
+    }
+    sim.resolve_unit_collision(x);
+    assert!(
+        sim.units[x].waiting_on,
+        "waits on the open, moving collider"
+    );
+    assert!(
+        sim.current_move(x).is_some_and(|m| m.has_waypoint),
+        "the wait keeps the waypoint `do_move` took"
+    );
+}
