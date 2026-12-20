@@ -274,6 +274,14 @@ impl Sim {
         })
     }
 
+    /// **A member `GroupData::count(COUNT_DOMAIN, 2)` counts**: its type's
+    /// `domain` (`+0x218`) is `DOMAIN_AIR`. `Group::can_activate@00708290`
+    /// admits a group with no member on the map when it holds one
+    /// (`docs/CLIENT_INPUT.md` §80.7, item 5415).
+    pub fn unit_is_air(&self, u: usize) -> bool {
+        self.unit_domain_of(u) == Domain::Air
+    }
+
     /// `UnitData::transport_type@0046f790` (§3.1).
     pub fn unit_transport_type(&self, u: usize) -> TransportType {
         if self.unit_is(u, ty::SCOUT) {

@@ -8720,14 +8720,48 @@ slot 0's units alone at 100 ms. The Scout mints the group and `MoveTo { to: (447
 nothing. With the page open F arms the Farm; shift F mints nothing. The reds are in the item's journal.
 
 **Ours, not the original's.** The flash and `S_MOVE_ACK` are not played; F plays no `S_FEEDBACK` (ctrl Up and ctrl
-Down do). `can_activate` is read as the slot's own selection with a live member on the map: its pause gate and its
-air-unit alternative are not applied. `equals_group_const` compares the whole lists, where the original counts
+Down do). `can_activate` is read as the slot's own selection with a live member on the map or of the air (§80.7):
+its pause gate is not applied. `equals_group_const` compares the whole lists, where the original counts
 `get_num_const`.
 
-**Not established.** The order's values against the original's own: no packet ran the arm. The next word is
-`step4.py` on the arm, a lone unit and a moved group, with the Scout's two points above as the expected values.
-That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. Options 34 and 36 are not
+**Not established.** ~~The order's values against the original's own: no packet ran the arm.~~ Run on a packet
+at §80.7: 42 of 42. That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. Options 34 and 36 are not
 begun: each needs a pick arm (`do_attack_ground`, `do_airstrike`) and its spot (`picked_spot`).
+
+### 80.7 The arm on a packet: the original's 42 rows (item 5415)
+
+**Run.** `tools/recomp/advance_keys.py` enters `Options::exec@0072c4b0(option, −1, 0)` under `step4.py` on
+run1164's packet (frame 4528). It pokes the seat and select group as `right_drag.py` does, and holds shift or alt
+through `STEP4_KEYS`. There are seven cases, options 24 and 23, and three key sets: 42 rows. On slot 0, the Scout is
+dead on the packet (`+0x8` bit 0 clear) and the citizen gathers: both mint nothing. On slot 1: one member of army
+group 64 alone, the Scout as its group's one member, the first plane in no group, that member with a gathering
+citizen, and group 64 whole (76 members, in its list's order: the moved group).
+
+**The value diff.** `input::tests::the_advance_keys_against_the_original_s_packet` presses each row on ours' walk
+of the same game (`run1164_walk`, item 5410). `ADVANCE_AGREED` went **30 → 42 of 42**. Before:
+
+| row | the original | ours |
+|---|---|---|
+| army, 24, none | group of 0x28, `MoveTo { to: (7792, 30870), angle: 0xbcfc0000, queued: 2 }` | group of 0x4c, the same `MoveTo` |
+| plane 45, 24, none | group `[45]`, `MoveTo { to: (34930, 14374), angle: 0x03220000 }` | nothing |
+
+The army's point and angle (`get_loc`, `get_angle`; ctrl Down `(9133, 30770)`) agreed to the byte before any change.
+So did every lone, one-member and gatherer row.
+
+**What was built.** Two fixes, each read and then diffed:
+
+- `CommandPackage::add_group` writes only live members, and a unit only when `is_captain` holds (`+0x8e` bit 15).
+  The army's other 36 are its squads' figures. Ours' arm now filters its copy so.
+- `Group::can_activate` refuses only when `count(COUNT_ON_MAP)` and `count(COUNT_DOMAIN, 2)` are both 0. A plane in
+  no group with no member on the map still activates. `sim::Sim::unit_is_air` (no rule changed) is that count's
+  test, and ours' arm now takes it.
+
+**Seen red.** Each mutation was run once, 36 of 42 each: the captain filter off (the army's six rows part), and the
+air alternative off (the plane's six rows part).
+
+**Not established.** Whether ours' other arms that build a group from a selection (`Input::group`) need
+`add_group`'s filter: a person's box takes captains only (§57.2), so no row has shown one. The pause gate of
+`can_activate`.
 
 ## 81. Reserved for the next item on the client track
 
