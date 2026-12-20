@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """airstrike_keys.py — the original's A and ctrl A on a packet: the reach and the pick.
 
-    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier]
+    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier|target|war|repair]
 
 Item 5419's oracle (`docs/CLIENT_INPUT.md` §80.9). A reaches option 36,
 `OPTION_AIRSTRIKE`, by entry 160 (kind -5: a unit selection whose air units
@@ -28,7 +28,9 @@ an object instead of off the view: the box is
 `MiscAccess::world_to_screen@00583810` of the object's position at height 0 on
 the packet's own camera (`right_drag.pixel`), as one point (`find_target`
 widens it ±5 px), and `mouse_stroke_x`/`_y` is the object's position; the
-`point` column names the target as `<who>/<id>`. `repair` runs V's reach
+`point` column names the target as `<who>/<id>`. `war` (item 5435, §88.3) runs
+the same pick at each of slot 0's objects on the view (`WAR`), with the plane
+group and the Artillery's. `repair` runs V's reach
 (item 5433, §88): `lookup(0, 0x56, 0)` and shift V on [`REPAIR`]'s selections,
 the answer entry 392 (`OPTION_REPAIR`, kind 0x32) or another. Rows, one a case, a probe, a key or a point, and keys:
 
@@ -51,6 +53,12 @@ OPTION_AIRSTRIKE = 36
 KEY_A, CTRL = 0x41, 0x20000
 SELECT_BOX = 0x328
 OFF_VIEW = (-4000, -4000, -4000, -4000)
+# `_Init_thread_notify@0055d3c1` (item 5435): a function-local static's first
+# init calls the CRT's cached `WakeAllConditionVariable`, a DLL pointer the
+# packet does not hold, and the run faults at `0x7bf77de0`. One thread runs
+# here and nothing waits, so a `ret` stands in for the wake.
+INIT_THREAD_NOTIFY = 0x55D3C1
+RETURNED = "stopped: the frame returned"
 
 # Slot 1's objects on run1164's packet (`objscan.py`): the planes 45, 105
 # (0x130) and 68 (0x126), each inside an Airport; the helicopter 156; the
@@ -78,7 +86,14 @@ def run(s, entry, this, args, who, members, buildings, keys, point=None):
     return run_b(s, entry, this, args, who, members, buildings, keys, point, extra)
 
 
-def targets(s, install, out, options):
+# `war` (item 5435, §88.3): run1164's slot 0 is at war with slot 1
+# (`diplos` 0 both ways), so the box at each of slot 0's objects on the view,
+# the plane group and the Artillery's, under no modifier.
+WAR = [(0, i) for i in range(14)] + [(0, 2000 + i) for i in range(7)]
+WAR_PICK = ["plane", "u88"]
+
+
+def targets(s, install, out, options, objects=TARGETS, picks=TARGET_PICK, modifiers=("none", "shift")):
     """The pick with the select box on each of [`TARGETS`]'s objects."""
     from callfn import Image
     from packet_points import PacketMachine
@@ -87,16 +102,16 @@ def targets(s, install, out, options):
     cases = {name: (who, members, b) for name, who, members, b in REACH}
     at = {(w, o[0]): o for w in range(8) for o in objects_of(s.mem, s.g["objects"], w)}
     rows, bad = [], 0
-    for tw, tid in TARGETS:
+    for tw, tid in objects:
         _, ttype, _, tx, ty = at[(tw, tid)]
         px, py = pixel(machine, tx, ty)
-        box = [(s.console + SELECT_BOX, struct.pack("<iiii", px, py, px, py))]
-        for name in TARGET_PICK:
+        box = [(s.console + SELECT_BOX, struct.pack("<iiii", px, py, px, py)), (INIT_THREAD_NOTIFY, b"\xc3")]
+        for name in picks:
             who, members, b = cases[name]
-            for keys in ("none", "shift"):
+            for keys in modifiers:
                 _, size, data, stop = run_b(s, EXEC, options, [OPTION_AIRSTRIKE, -1, 1], who, members, b, keys,
                                             (tx, ty), box)
-                if size is None:
+                if size is None or stop != RETURNED:
                     bad += 1
                 rows.append(f"{s.snap.frame}\t{who}\t{name}\tpick\t{tw}/{tid}\t{keys}\t"
                             f"{','.join(str(m) for m in members)}\t\t{size}\t{data}\t"
@@ -119,6 +134,8 @@ def main(argv):
     key_map = s.mem.u32(symbol(install, KEY_MAP))
     if "target" in only:
         return targets(s, install, out, options)
+    if "war" in only:
+        return targets(s, install, out, options, WAR, WAR_PICK, ("none",))
     if "repair" in only:
         cases = {name: (who, members, b) for name, who, members, b in REACH}
         cases["citizen_u88"] = (1, [1, 88], 0)
