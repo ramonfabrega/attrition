@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""drag_form.py — the original's left press during a right drag, on a packet.
+
+    python3 tools/recomp/drag_form.py <install> <frame-snapshot.bin> <out.tsv> [--who N]
+
+Item 5418's oracle (`docs/CLIENT_INPUT.md` §82, `docs/CLIENT_FIDELITY.md`
+F09). `Console::down@007cd8f0` with `param_3` 0 (the left button) while
+`dragging` is 2 (the right button's drag alone) asks
+`Console::is_dragging_formation@007c62c0`, and when it answers yes writes
+`drag_form = (drag_form + 1) % 5` and returns. No logger dumps `drag_form`,
+and no recording holds both buttons. So the presses are run under
+`step4.py` on a packet's own state, chained on one machine with `--then`
+(each entry a fresh stack, the same `this` and the same arguments), and
+then `Console::on_right_up@007cd3c0`, the release, whose package is read
+back as `right_drag.py` reads it.
+
+The seat, the select group (one land unit of the slot that is neither a
+plane nor a trader, so the release reaches the facing move), `dragging` 2,
+`drag_x`/`drag_y`, `select_x`/`select_y` and the package's size are
+`right_drag.Seat.drag`'s pokes. On top of them each case pokes
+`drag_form`/`drag_form_mod` `+0x2e0` (the right press's
+`get_form`/`get_form_mod_option`), `clicking` `+0x2f0` (0 once the drag
+has passed `click_drag_right_sensitive`, 1 before), `cursors.cursor`
+(`?cursors@@3VCursors@@A` `+0x18`) and `player_profile.prefs`
+(`?player_profile@@3UPlayerProfile@@A` `+0x34`). The press's pixel and the
+release's are the call's arguments; `down` reads `param_1`/`param_2` only
+with `dragging` 0, so they are inert here.
+
+Rows, one a case:
+
+    frame  who  case  member  presses  form0  clicking  cursor  prefs  form_after  dragging_after  size  data  stop
+
+`form_after`/`dragging_after` are the console's words after the presses,
+before the release (a run with `--dump` of `+0x2dc`), and `stop` leads with
+the select group's count after the whole chain. The last two rows chain
+`Console::on_left_up@007cde90` before or after the release; `data` is the
+release's package after its 2-byte size, hex. A reading instrument: nothing
+here is a source, and neither the packet nor the TSV enters the repository.
+"""
+import os
+import struct
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from right_drag import (CARAVAN, CLICKING, DRAG_FORM, DRAG_X, DRAGGING, ON_RIGHT_UP, PLANES, SELECT_X,  # noqa: E402
+                        SELECT_X2, SOUND_PLAY, SOUND_STUB, Seat, objects_of)
+from panels import GROUP_SIZE  # noqa: E402
+
+DOWN, ON_LEFT_UP = 0x7CD8F0, 0x7CDE90
+CURSORS_AT, CURSOR_AT = 0xE8A760, 0x18
+PROFILE_AT, PREFS_AT = 0xECD030, 0x34
+MERCHANT_FLEET = 0x13E
+# Land units only: the types under `0x192` that are no ship, read off the
+# object's own `COUNT_DOMAIN` would need the type table; the caller picks a
+# member by type below and names it in the row.
+PRESS, RELEASE = (500, 400), (540, 425)
+# `Window::update_cursor@00a502e0` (cdecl, no arguments) answered `ret`: a
+# press that does not cycle calls `Cursors::set(-1)`, which shows the
+# pointer through it, and the pointer's image is renderer state no packet
+# holds (it faulted at `00a5030f` before the stub). `Cursors::set` still
+# writes `cursors.cursor`.
+UPDATE_CURSOR, UPDATE_CURSOR_STUB = 0xA502E0, bytes([0xC3])
+
+
+def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None):
+    group = s.groups + s.who * GROUP_SIZE
+    pokes = s.seat(s.who) + [
+        (group + 0xC, struct.pack("<I", 1)), (group + 0x49, bytes([0, s.who])),
+        (group + 0x8CC, struct.pack("<h", member)),
+        (s.console + DRAGGING, struct.pack("<I", 2)), (s.console + CLICKING, struct.pack("<I", clicking)),
+        (s.console + DRAG_FORM, struct.pack("<ii", form0, width0)),
+        (s.console + DRAG_X, struct.pack("<ii", 30000, 20000)),
+        (s.console + SELECT_X, struct.pack("<ii", *PRESS)),
+        (s.console + SELECT_X2, struct.pack("<ii", *RELEASE)),
+        (CURSORS_AT + CURSOR_AT, struct.pack("<i", cursor)),
+        (PROFILE_AT + PREFS_AT, struct.pack("<I", prefs)),
+        (s.package + 0x10, struct.pack("<h", 0)),
+    ]
+    exe = os.path.join(s.install, "riseofnations.exe")
+
+    def go(entries, dump):
+        cmd = ["uv", "run", os.path.join(HERE, "step4.py"), exe, s.packet, "--this", f"{s.console:x}",
+               "--args", f"{RELEASE[0]},{RELEASE[1]},0", "--max-insns", "20000000",
+               "--entry", f"{entries[0]:x}", "--dump", f"{dump[0]:x}+0:{dump[1]}"]
+        for e in entries[1:]:
+            cmd += ["--then", f"{e:x}"]
+        for va, v in [(SOUND_PLAY, SOUND_STUB), (UPDATE_CURSOR, UPDATE_CURSOR_STUB)] + pokes:
+            cmd += ["--poke", f"{va:x}={v.hex()}"]
+        lines = subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()
+        stop = next((ln for ln in lines if ln.startswith("stopped:")), "stopped: no stop line")
+        at = next((i for i, ln in enumerate(lines) if ln.startswith(f"dump {dump[0]:08x}+")), None)
+        if at is None:
+            return None, stop
+        raw = bytes.fromhex("".join(ln.split()[1] for ln in lines[at + 1:at + 1 + (dump[1] + 15) // 16]
+                                    if len(ln.split()) > 1))
+        return raw, stop
+
+    # The presses alone, the console's words after them.
+    if presses:
+        raw, stop = go([DOWN] * presses, (s.console + DRAGGING, 16))
+        if raw is None:
+            return None
+        dragging, form, _width = struct.unpack("<iii", raw[:12])
+    else:
+        dragging, form, stop = 2, form0, "stopped: no press"
+    # The presses, then the release: the package.
+    raw, stop2 = go([DOWN] * presses + (release or [ON_RIGHT_UP]), (s.package + 0x10, 64))
+    if raw is None:
+        return None
+    size = struct.unpack("<h", raw[:2])[0]
+    # The select group's count after the whole chain: a left release that
+    # selected would have changed it.
+    num, _ = go([DOWN] * presses + (release or [ON_RIGHT_UP]), (group + 0xC, 4))
+    count = struct.unpack("<i", num)[0] if num else None
+    return form, dragging, size, raw[2:2 + max(size, 0)].hex(), f"group {count}; {stop}; {stop2}"
+
+
+def main(argv):
+    if len(argv) < 3:
+        sys.exit(__doc__)
+    install, packet, out = argv[:3]
+    who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
+    s = Seat(install, packet, who)
+    cursor0 = struct.unpack("<i", struct.pack("<I", s.mem.u32(CURSORS_AT + CURSOR_AT)))[0]
+    prefs0 = s.mem.u32(PROFILE_AT + PREFS_AT)
+    mine = objects_of(s.mem, s.g["objects"], who)
+    land = [o for o in mine if o[1] < 0x192 and o[1] not in PLANES + (CARAVAN, MERCHANT_FLEET)]
+    member = next(o for o in land if o[1] not in (0x32, 0x33)) if land else None
+    if member is None:
+        sys.exit("drag_form.py: no land unit of the slot on this packet")
+    print(f"packet {packet}: frame {s.snap.frame}, cursor {cursor0}, prefs {prefs0:#x}, member {member[0]} "
+          f"type {member[1]:#x}", flush=True)
+    cases = [
+        # (case, presses, form0, width0, clicking, cursor, prefs)
+        ("none", 0, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("one", 1, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("two", 2, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("four", 4, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("five", 5, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("six", 6, 0, 50, 0, cursor0, prefs0 & ~0x400),
+        ("from_three", 2, 3, 50, 0, cursor0, prefs0 & ~0x400),
+        ("from_nine", 1, 9, 50, 0, cursor0, prefs0 & ~0x400),
+        ("width_kept", 1, 2, 70, 0, cursor0, prefs0 & ~0x400),
+        ("clicking_cursor_none", 1, 0, 50, 1, -1, prefs0 & ~0x400),
+        ("clicking_cursor_14", 1, 0, 50, 1, 14, prefs0 & ~0x400),
+        ("cursor_14_dragged", 1, 0, 50, 0, 14, prefs0 & ~0x400),
+        ("prefs_400", 1, 0, 50, 0, -1, prefs0 | 0x400),
+        # The left release, before the right release and after it
+        # (`Console::on_left_up@007cde90`, the same two pixel arguments).
+        ("left_up_then_right_up", 1, 0, 50, 0, -1, prefs0 & ~0x400, [ON_LEFT_UP, ON_RIGHT_UP]),
+        ("right_up_then_left_up", 1, 0, 50, 0, -1, prefs0 & ~0x400, [ON_RIGHT_UP, ON_LEFT_UP]),
+    ]
+    rows, bad = [], 0
+    for name, presses, form0, width0, clicking, cursor, prefs, *release in cases:
+        got = run(s, member[0], presses, form0, width0, clicking, cursor, prefs, release[0] if release else None)
+        if got is None:
+            bad += 1
+            rows.append(f"{s.snap.frame}\t{who}\t{name}\t{member[0]}\t{presses}\t{form0}\t{clicking}\t{cursor}\t"
+                        f"{prefs:#x}\t\t\t-1\t\t# no dump")
+        else:
+            form, dragging, size, data, stop = got
+            rows.append(f"{s.snap.frame}\t{who}\t{name}\t{member[0]}\t{presses}\t{form0}\t{clicking}\t{cursor}\t"
+                        f"{prefs:#x}\t{form}\t{dragging}\t{size}\t{data}\t# width0 {width0}; {stop}")
+        print(rows[-1], flush=True)
+    with open(out, "w") as f:
+        f.write("# frame\twho\tcase\tmember\tpresses\tform0\tclicking\tcursor\tprefs\tform_after\t"
+                "dragging_after\tsize\tdata\tstop\n")
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) with no dump")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

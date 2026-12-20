@@ -155,3 +155,53 @@ fn waiting_does_not_box_and_a_moved_build_keeps_both_points() {
         })
     );
 }
+
+/// **F04 through the window** (item 5420, `docs/CLIENT_INPUT.md` §83.3): a
+/// `--prefs` file's thresholds reach the window's strokes. A 30-pixel left
+/// move at once is a click under the fallbacks (64 through the timing) and
+/// a box under `ClickDragHighSensitive=10`; a 5-pixel right move is a
+/// right click under the fallbacks (6) and a right drag under
+/// `ClickDragRightSensitive=2`.
+#[test]
+fn a_profile_s_thresholds_reach_the_window_s_strokes() {
+    let dir = std::env::temp_dir().join(format!("attrition-prefs-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let prefs = dir.join("rise2.ini");
+    std::fs::write(
+        &prefs,
+        "[RISE OF NATIONS]\r\nClickDragHighSensitive=10\r\nClickDragRightSensitive=2\r\n",
+    )
+    .unwrap();
+    let path = prefs.to_str().unwrap();
+    let release = |extra: &[&str], b: MouseButton, dx: i32| {
+        let mut d = Driver::page_with(extra)?;
+        d.start();
+        d.app.bare.as_mut().unwrap().ms = 0;
+        d.move_to(500, 500);
+        d.press(b);
+        d.move_to(500 + dx, 500);
+        d.app.fed.clear();
+        d.release(b);
+        Some(d.app.fed.clone())
+    };
+    let Some(fallback) = release(&[], MouseButton::Left, 30) else {
+        return;
+    };
+    assert!(
+        matches!(fallback[..], [Event::Press { .. }]),
+        "{fallback:?}"
+    );
+    let loaded = release(&["--prefs", path], MouseButton::Left, 30).unwrap();
+    assert!(matches!(loaded[..], [Event::Drag { .. }]), "{loaded:?}");
+    let fallback = release(&[], MouseButton::Right, 5).unwrap();
+    assert!(
+        matches!(fallback[..], [Event::RightPress { .. }]),
+        "{fallback:?}"
+    );
+    let loaded = release(&["--prefs", path], MouseButton::Right, 5).unwrap();
+    assert!(
+        matches!(loaded[..], [Event::RightDrag { .. }]),
+        "{loaded:?}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+}

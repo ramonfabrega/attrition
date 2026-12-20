@@ -68,6 +68,7 @@ mod diplomacy;
 // events read off a file, a still at each name.
 mod drive;
 mod edge;
+mod endwin;
 mod event_walk;
 mod expose;
 mod farms;
@@ -263,6 +264,10 @@ struct Args {
     /// name it gives, under `--drive-out DIR` (else beside FILE).
     drive: Option<PathBuf>,
     drive_out: Option<PathBuf>,
+    /// `--prefs FILE` (or `RON_PREFS`; item 5420, `docs/CLIENT_INPUT.md`
+    /// §83): a `rise2.ini` whose mouse thresholds the strokes are tested
+    /// against ([`input::ClickDrag::load`]); none, the loader's fallbacks.
+    prefs: Option<PathBuf>,
 }
 
 fn parse() -> Result<Args, String> {
@@ -310,6 +315,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         fog: false,
         drive: None,
         drive_out: None,
+        prefs: std::env::var_os("RON_PREFS").map(PathBuf::from),
         select: Vec::new(),
         paused: None,
         audio: true,
@@ -321,6 +327,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         let mut v = || it.next().ok_or(format!("{k} wants a value"));
         match k.as_str() {
             "--install" => a.install = v()?.into(),
+            "--prefs" => a.prefs = Some(v()?.into()),
             "--logs" => a.logs = v()?.into(),
             "--frame" => initial_frame = Some(v()?.parse().map_err(|e| format!("--frame: {e}"))?),
             "--size" => {
@@ -520,6 +527,8 @@ struct LiveOverlay<'a> {
     diplomacy: Vec<String>,
     /// The help's level the tooltip reads its help at (item 5400, §80).
     verbosity: i32,
+    /// The end window is open (item 5416, [`endwin`]).
+    end: bool,
 }
 
 #[cfg(test)]
@@ -652,7 +661,15 @@ fn build_live(
             if input.menu {
                 playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
             }
-            playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
+            if live.end {
+                endwin::paint(
+                    &mut p,
+                    world.runner.sim(),
+                    input.player,
+                    screen,
+                    input.hover,
+                );
+            }
             if !live.diplomacy.is_empty() {
                 on_top = Some(overlay::triangles_at(
                     &live.diplomacy,
@@ -1088,6 +1105,9 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
 }
 
 struct App {
+    /// The profile's mouse thresholds, loaded once at the start as
+    /// `System::init@00599700` loads them (item 5420, §83): `--prefs`.
+    click_drag: input::ClickDrag,
     /// Whether a control key is held (`ModifiersChanged`), for the hot
     /// keys (item 4270).
     ctrl: bool,
@@ -1126,6 +1146,11 @@ struct App {
     /// Map presses remember whether any move crossed the threshold.
     left_down: Option<input::Stroke>,
     right_down: Option<input::Stroke>,
+    /// A left press the main view's right drag took (item 5418,
+    /// `docs/CLIENT_INPUT.md` §82): its release issues nothing.
+    /// `Console::on_left_up@007cde90` returns at once on `dragging` 2,
+    /// and on 0 once the right release has cleared it.
+    left_swallowed: bool,
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,
@@ -1157,6 +1182,8 @@ struct App {
     /// The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
     /// opens it, a press on its lines is its buttons.
     diplomacy: diplomacy::Diplomacy,
+    /// The end window over a game (item 5416, `docs/CLIENT_INPUT.md` §81).
+    end: endwin::EndWin,
     /// Every order the diplomacy screen issued, in order: what the
     /// headless driver reads to say a click minted it (item 5333).
     #[cfg(test)]
@@ -1217,7 +1244,12 @@ impl App {
         let roster = world.names.roster.clone();
         let volumes = world.volumes.clone();
         let build_volumes = world.build_volumes.clone();
+        let click_drag = args
+            .prefs
+            .as_deref()
+            .map_or(input::ClickDrag::FALLBACKS, input::ClickDrag::load);
         App {
+            click_drag,
             ctrl: false,
             session,
             world,
@@ -1246,6 +1278,7 @@ impl App {
             left_down: None,
             minimap_held: false,
             right_down: None,
+            left_swallowed: false,
             page,
             opened,
             feel: playfeel::CameraFeel::default(),
@@ -1257,6 +1290,7 @@ impl App {
             off: None,
             menu_press: false,
             diplomacy: diplomacy::Diplomacy::default(),
+            end: endwin::EndWin::default(),
             #[cfg(test)]
             issued: Vec::new(),
             #[cfg(test)]
@@ -1285,9 +1319,11 @@ impl App {
         };
         self.left_down = None;
         self.right_down = None;
+        self.left_swallowed = false;
         self.minimap_held = false;
         self.menu_press = false;
         self.diplomacy.close();
+        self.end = endwin::EndWin::default();
         self.feel.middle_drag = None;
         self.feel.arrows.clear();
         self.feel.keypad.clear();
@@ -1531,6 +1567,50 @@ impl App {
         Ok(path)
     }
 
+    /// **The end window opened** (item 5416, §81): `process_end_game`
+    /// hides the game menu and the other windows, and `EndGameWin::exec`
+    /// releases every modal window before its own: the line, the diplomacy
+    /// screen and ctrl Q's question.
+    fn end_opened(&mut self) {
+        self.input.menu = false;
+        self.input.quitting = false;
+        self.input.line = None;
+        self.diplomacy.close();
+    }
+
+    /// What the end window's button or key asks: Examine Map shuts it,
+    /// Quit leaves the game for the page.
+    fn end_act(&mut self, act: endwin::Act) {
+        match act {
+            endwin::Act::Close => {}
+            endwin::Act::Leave => self.return_to_lobby(),
+        }
+    }
+
+    /// A button under the open end window: a left press on an enabled
+    /// button is the button's; every press and release is the window's,
+    /// and a release ends what its press began under it.
+    fn end_mouse(&mut self, button: MouseButton, down: bool, at: (i32, i32)) {
+        if !down {
+            match button {
+                MouseButton::Left => self.left_down = None,
+                MouseButton::Right => self.right_down = None,
+                MouseButton::Middle => self.feel.middle_drag = None,
+                _ => {}
+            }
+            return;
+        }
+        if button == MouseButton::Left {
+            self.menu_press = true;
+            if let Some(size) = self.size()
+                && let Some(b) = endwin::hit(size, at.0, at.1)
+                && let Some(act) = self.end.press(b)
+            {
+                self.end_act(act);
+            }
+        }
+    }
+
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
     /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
     /// never replaced by the next Start's, and that Start opens a new world
@@ -1614,6 +1694,15 @@ impl App {
     fn key(&mut self, key: &Key) {
         if self.page.is_some() {
             return self.page_key(key);
+        }
+        // The end window takes every key (item 5416, §81).
+        if self.end.open {
+            let enter = matches!(key, Key::Named(NamedKey::Enter));
+            let escape = matches!(key, Key::Named(NamedKey::Escape));
+            if let Some(act) = self.end.key(enter, escape) {
+                self.end_act(act);
+            }
+            return;
         }
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
@@ -2467,6 +2556,9 @@ impl App {
                 listener,
             );
         }
+        if self.page.is_none() && self.end.watch(self.world.runner.sim().game_over()) {
+            self.end_opened();
+        }
         if self.page.is_none()
             && let Some(size) = self.size()
         {
@@ -2476,11 +2568,16 @@ impl App {
             // `ChatBox::exec` and `IFaceDiploBase::update_visibility` open
             // theirs with `set_modal(2)`, which counts it (item 5399,
             // §77.8); and the menu, which `MainMenuBase::exec` ends with
-            // `set_modal(3)` (item 5408, §77.9).
+            // `set_modal(3)` (item 5408, §77.9); and the end window,
+            // which `EndGameWin::exec` ends with `set_modal(2)` (item 5416,
+            // §81).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: self.input.line.is_some() || self.diplomacy.open || self.input.menu,
+                modal: self.input.line.is_some()
+                    || self.diplomacy.open
+                    || self.input.menu
+                    || self.end.open,
                 captured: self.input.line.is_some(),
             };
             let allow_edge = self.feel.gate.edges()
@@ -2527,6 +2624,10 @@ impl App {
         // leaves no click for the game under it.
         if !down && button == MouseButton::Left && std::mem::take(&mut self.menu_press) {
             self.left_down = None;
+            return;
+        }
+        if self.end.open {
+            self.end_mouse(button, down, (x, y));
             return;
         }
         if self.input.menu {
@@ -2578,6 +2679,30 @@ impl App {
             self.menu_press = true;
             return;
         }
+        // Item 5418 (§82): a left press while the main view's right drag
+        // is held is `Console::down`'s with `dragging` 2, which holds the
+        // mouse capture: the input layer cycles the formation, or leaves
+        // `dragging` 3 and the right release refuses. A press that cycled
+        // leaves no left stroke, and its release issues nothing.
+        if button == MouseButton::Left
+            && down
+            && self.left_down.is_none()
+            && !self.input.right_spoiled
+            && let Some(right) = &self.right_down
+            && self.minimap_point(right.origin.0, right.origin.1).is_none()
+        {
+            let dragged = right.dragged;
+            let cursor = self.pointer_number();
+            self.input(input::Event::FormPress { dragged, cursor });
+            if !self.input.right_spoiled {
+                self.left_swallowed = true;
+                return;
+            }
+        }
+        if button == MouseButton::Left && !down && std::mem::take(&mut self.left_swallowed) {
+            self.left_down = None;
+            return;
+        }
         match (button, down) {
             // The original selects on the release
             // (`Console::on_left_up`), a click or a box.
@@ -2593,9 +2718,10 @@ impl App {
                 self.minimap_held = false;
             }
             (MouseButton::Left, true) => {
-                self.left_down = Some(input::Stroke::new(
+                self.left_down = Some(input::Stroke::under(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
+                    self.click_drag,
                 ));
             }
             (MouseButton::Left, false) => {
@@ -2619,9 +2745,14 @@ impl App {
                 );
             }
             (MouseButton::Right, true) => {
-                self.right_down = Some(input::Stroke::new(
+                // `Console::down` with `param_3` 1 writes `drag_form`
+                // afresh (item 5418, §82).
+                self.input.form_presses = 0;
+                self.input.right_spoiled = false;
+                self.right_down = Some(input::Stroke::under(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
+                    self.click_drag,
                 ));
             }
             (MouseButton::Right, false) => {
@@ -2630,6 +2761,12 @@ impl App {
                     .take()
                     .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
                 let (x0, y0) = stroke.origin;
+                // Item 5418 (§82): a left press that left `dragging` 3 and
+                // is still held loses its release too, which finds
+                // `dragging` 0 once `on_right_up` has cleared it.
+                if self.input.right_spoiled && self.left_down.is_some() {
+                    self.left_swallowed = true;
+                }
                 // Item 5413 (§77.10): the press's window owns the release,
                 // as `WorldMap::on_right_down@008c7000` and `Console::down`
                 // each take the mouse capture. Pressed on the minimap, it
@@ -2916,6 +3053,7 @@ impl App {
             now_ms: now,
             diplomacy,
             verbosity: self.verbosity,
+            end: self.end.open,
         };
         draw(
             &self.session,

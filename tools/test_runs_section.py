@@ -90,6 +90,21 @@ class RunsSection(unittest.TestCase):
         self.assertIn('4,208 frames, closed by the original on 4,207.', out)
         self.assertNotIn('- The file', out)
 
+    def test_a_fresh_game_s_packet_names_no_file_and_lists_the_packet(self):
+        # Item 5422: a packet take plays no recording; the receipt has no
+        # `recording`, and the section says so and lists the packet.
+        self.take('run2817')
+        r = self.golden / 'run2817' / 'receipt.json'
+        d = json.loads(r.read_text())
+        del d[0]['recording']
+        r.write_text(json.dumps(d))
+        (self.golden / 'run2817' / 'map-14' / 'frame-snapshot.bin').write_bytes(b'p' * 2048)
+        self.spec.write_text('run2817\ta packet\t-\twords\n')
+        code, out, _ = self.call()
+        self.assertEqual(code, 0)
+        self.assertIn('A fresh game, no file played. The take:', out)
+        self.assertIn('`frame-snapshot.bin`, 2,048 bytes, SHA-256 `', out)
+
     def test_the_agreements_are_the_run_s_own_lines(self):
         self.take('run2517')
         self.spec.write_text('run2517\ta row\t-\twords\n')

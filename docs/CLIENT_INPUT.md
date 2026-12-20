@@ -128,7 +128,9 @@ the original played in lockstep. The stage 0 projections are the original's own 
   volume;
 - the box's anchor test and its drag threshold (§7.1), ~~and one unit's (−1, −1)~~ the main view's formation for
   one unit (§9);
-- the minimap's event carrying a world point (§9).
+- the minimap's event carrying a world point (§9);
+- the mouse thresholds' file: `--prefs` names it, nothing is written back, and its lexing is the host's documented
+  rule (§83.3).
 
 **Not established:**
 
@@ -4712,7 +4714,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - A right press is now minted at its release, not at its press, at the release's pixel.
 - ~~The trade arm's test is the press naming any object, not `find_first_target`'s market.~~ The search and
   `verify_trade` are built, §74. The traders are matched by `TypeIndex`, not by lineage.
-- `drag_form`'s cycling by a left press during the drag is not taken.
+- ~~`drag_form`'s cycling by a left press during the drag is not taken.~~ Taken and run on a packet, §82 (item 5418).
 
 ### 34.5 Confidence, and what is not established
 
@@ -7820,11 +7822,13 @@ original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
 
 ### 73.4 Ours, not the original's, and what is not established
 
-- **The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159. So
-  ours answers nothing wherever theirs might attack the ground instead. The member test is the four object masks
-  `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or `is(0x7b)`. Its attack, flags and rush-rule
-  gates are not applied, which only widens the yield. A Bomber yields on B. That the decompile's masked words are
-  the type's object masks is one reading: the decompiler printed them as `_padding_`.
+- ~~**The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159.~~
+  Since item 5417 (§80.8) 159 is answered by `find_leader`'s member and is no yield; the two left (162, 165) are
+  still tested on every member. ~~So ours answers nothing wherever theirs might attack the ground instead. The
+  member test is the four object masks `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or
+  `is(0x7b)`. Its attack, flags and rush-rule gates are not applied, which only widens the yield. A Bomber yields on
+  B.~~ B's test is now `Sim::can_attack_ground`, the whole type test, and a packet runs it (§80.8). That the
+  decompile's masked words are the type's object masks is one reading: the decompiler printed them as `_padding_`.
 - **The disable**: the key's `Option` takes the panel button's `disable`. Ours' crafts are the castable ones
   (`Sim::spell_castable`, §18), which stands in for both the button's disable and `do_spell`'s
   `get_valid_spellcaster`. Not established equal.
@@ -8275,7 +8279,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 | the chat box, `ChatBox::exec@0093cf80` | 2 | the line | (1), (2) |
 | the diplomacy screen, `IFaceDiploBase::update_visibility@00801d00` | 2 | the diplomacy screen, F9 | (1), (2) |
 | **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
-| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | no window: a banner | F38, Missing |
+| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | ~~no window: a banner~~ the end window, at the game's end (item 5416) | §81's (1), (2) |
 
 **Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
@@ -8303,9 +8307,10 @@ panned under the menu (F10)`, `loc_x` 3168 to 3684; (1) 2 of 32 states parted, t
 **Confidence.** That the edge scrolls under a modal window: `Game::loop_render@005917e0` calls `check_scroll`
 whenever `render_phase` is over 0, outside its `modal_idle` branch; a reading. Which window shows over a game
 is a reading of each opener's name and caller, traced only for the four in the table. **Not established**:
-whether `render_phase` stays over 0 while the menu pauses a game. The end window's hold on the keys is F38's:
+whether `render_phase` stays over 0 while the menu pauses a game. ~~The end window's hold on the keys is F38's:
 ours paints a banner with no window and none of its four buttons (its `on_button_clicked`:
-achievements, close, the report, quit), and only its close releases the count.
+achievements, close, the report, quit), and only its close releases the count.~~ Built by item 5416 (§81). The
+four buttons are Examine Map, Game Stats, View Playback and Quit; the report has no button.
 
 ### 77.10 The minimap's trader arm (items 5407, 5410, F10; parked 5399a)
 
@@ -8593,7 +8598,7 @@ P21 moves **275 of 360 → 279 of 360**. The four bound entries of option 126 `O
 are 114 `OPTION_TOGGLE_HELP` (ctrl Z) and 116 to 118 `OPTIONS_HELP_LOW`, `_MEDIUM` and `_HIGH` (ctrl alt 1 to 3). The
 unanswered count falls from 85 to 81. Their groups now lead with the console's two, then 24, 34, 36 and 44 at two
 each. ~~The three other groups with an option (24, 34, 36) are not begun.~~ Option 24, and option 23's one entry, at
-§80.6 (item 5411): 282 of 360.
+§80.6 (item 5411): 282 of 360. Option 34 at §80.8 (item 5417): 284 of 360.
 
 ### 80.1 The arm, read
 
@@ -8720,37 +8725,359 @@ slot 0's units alone at 100 ms. The Scout mints the group and `MoveTo { to: (447
 nothing. With the page open F arms the Farm; shift F mints nothing. The reds are in the item's journal.
 
 **Ours, not the original's.** The flash and `S_MOVE_ACK` are not played; F plays no `S_FEEDBACK` (ctrl Up and ctrl
-Down do). `can_activate` is read as the slot's own selection with a live member on the map: its pause gate and its
-air-unit alternative are not applied. `equals_group_const` compares the whole lists, where the original counts
+Down do). `can_activate` is read as the slot's own selection with a live member on the map or of the air (§80.7):
+its pause gate is not applied. `equals_group_const` compares the whole lists, where the original counts
 `get_num_const`.
 
-**Not established.** The order's values against the original's own: no packet ran the arm. The next word is
-`step4.py` on the arm, a lone unit and a moved group, with the Scout's two points above as the expected values.
-That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. Options 34 and 36 are not
-begun: each needs a pick arm (`do_attack_ground`, `do_airstrike`) and its spot (`picked_spot`).
+**Not established.** ~~The order's values against the original's own: no packet ran the arm.~~ Run on a packet
+at §80.7: 42 of 42. That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. ~~Options 34 and 36 are not
+begun~~ (option 34 at §80.8): option 36 needs its pick arm (`do_airstrike`) and its spot (`picked_spot`).
 
-## 81. Reserved for the next item on the client track
+### 80.7 The arm on a packet: the original's 42 rows (item 5415)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**Run.** `tools/recomp/advance_keys.py` enters `Options::exec@0072c4b0(option, −1, 0)` under `step4.py` on
+run1164's packet (frame 4528). It pokes the seat and select group as `right_drag.py` does, and holds shift or alt
+through `STEP4_KEYS`. There are seven cases, options 24 and 23, and three key sets: 42 rows. On slot 0, the Scout is
+dead on the packet (`+0x8` bit 0 clear) and the citizen gathers: both mint nothing. On slot 1: one member of army
+group 64 alone, the Scout as its group's one member, the first plane in no group, that member with a gathering
+citizen, and group 64 whole (76 members, in its list's order: the moved group).
 
-## 82. Reserved for the next item on the client track
+**The value diff.** `input::tests::the_advance_keys_against_the_original_s_packet` presses each row on ours' walk
+of the same game (`run1164_walk`, item 5410). `ADVANCE_AGREED` went **30 → 42 of 42**. Before:
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+| row | the original | ours |
+|---|---|---|
+| army, 24, none | group of 0x28, `MoveTo { to: (7792, 30870), angle: 0xbcfc0000, queued: 2 }` | group of 0x4c, the same `MoveTo` |
+| plane 45, 24, none | group `[45]`, `MoveTo { to: (34930, 14374), angle: 0x03220000 }` | nothing |
 
-## 83. Reserved for the next item on the client track
+The army's point and angle (`get_loc`, `get_angle`; ctrl Down `(9133, 30770)`) agreed to the byte before any change.
+So did every lone, one-member and gatherer row.
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+**What was built.** Two fixes, each read and then diffed:
+
+- `CommandPackage::add_group` writes only live members, and a unit only when `is_captain` holds (`+0x8e` bit 15).
+  The army's other 36 are its squads' figures. Ours' arm now filters its copy so.
+- `Group::can_activate` refuses only when `count(COUNT_ON_MAP)` and `count(COUNT_DOMAIN, 2)` are both 0. A plane in
+  no group with no member on the map still activates. `sim::Sim::unit_is_air` (no rule changed) is that count's
+  test, and ours' arm now takes it.
+
+**Seen red.** Each mutation was run once, 36 of 42 each: the captain filter off (the army's six rows part), and the
+air alternative off (the plane's six rows part).
+
+**Not established.** Whether ours' other arms that build a group from a selection (`Input::group`) need
+`add_group`'s filter: a person's box takes captains only (§57.2), so no row has shown one. The pause gate of
+`can_activate`.
+
+### 80.8 `OPTION_ATTACK_GROUND`: B on units and on the Missile Silo (item 5417)
+
+284 of 360: 159 (B, kind −3) and 330 (B, the Silo `0x208`), option 34; the reading and the value diff are
+`docs/journal/2026-12-19-item-5417.md`. **Reach** (`KeyMap::lookup`): 159 takes units whose `find_leader` member
+`can_attack_ground`, else B is a spell row, 387, or nothing; 330 a held Silo after typed 302, 307, 320. **Arm**:
+`do_attack_ground` arms a pick; `picked_spot`'s arm: `is_valid`, else the pick stands; `reset`; an all-Silo or
+missile group refuses a shielded or peaceful owner; `issue_attack_ground` refuses an owner at peace; command 9 with
+the minimap's queue. **Built**: `Input::attack_ground_reach`, `arm_attack_ground`, `picked_attack_ground`;
+`SPELL_KEYS_YIELD_TO` is 162 and 165. **Diff-backed** (`tools/recomp/attack_ground_keys.py`, run1164's packet):
+`ATTACK_GROUND_REACH_AGREED` 22 of 22, `ATTACK_GROUND_AGREED` 30 of 30. **Not established**: the ocean ring and
+both refusals (one reading), the pause gate, the effect (3425a); ~~option 36 not begun~~ (§80.9).
+
+### 80.9 `OPTION_AIRSTRIKE`: A on planes (items 5419, 5421)
+
+Journals 5419, 5421. **Reach**: 160 takes planes alone once 155 (kind −6: a land, sea or helicopter member) fails;
+163 a Carrier's. **Pick**: `drag_x2`/`_y2`, then `execute_at_cursor(0, 2)`: a plane group with no target mints
+`patrol`, any other `launch_patrol(x, y, q, 0, 0, 0)`; no `is_valid`; the dispatch's queue. **Built** (5421):
+`Input::airstrike_reach`, `arm_airstrike`, `picked_airstrike`. **Diff-backed** (`airstrike_keys.py`, run1164):
+`AIRSTRIKE_REACH` 24 of 24, `AIRSTRIKE_PICK` 36 of 36. **Not built**: 155, 163 (no loaded Carrier). **Not
+established**: a target found, the island refusal, the sounds.
+
+## 81. The end window over a game (item 5416, `docs/CLIENT_FIDELITY.md` F38)
+
+Item 5408 cut this out of F15 (§77.9): the original opens a modal window when the game ends, and ours painted a
+banner with no window, so a held arrow panned under it.
+
+### 81.1 The window, read
+
+- **When it opens.** `Game::check_victory@005926b0` ends the game with `semaphore[2] |= 0x40` (ours'
+  `Sim::game_over`, `docs/LEADERS.md` §10.2): when no seated human lives, or when every live leader is allied.
+  `Game::do_frame@00591ef0` ends each frame by running `Game::process_end_game@00591ce0` while that bit is set.
+  That hides the game menu and the load, options and tip windows and the popup, opens `EndGameWin::exec@0083bcc0`,
+  and clears the bit, so the window opens once. `Leader::defeat@006ecb00` has a second path: the console's own
+  defeat in a network game. v1 cuts multiplayer.
+- **What `exec` does.** It releases every modal window first, which shuts the chat box and the diplomacy screen
+  (§77.8). It lays out the `ENDGAMEWIN` element of `Data/interface.xml`, 248 × 308, with `ENDGAMEWINRANKED` for a
+  ranked game, centres it, and ends `set_modal(2)`. `Window::modal_count` then counts it, and
+  `Camera::check_scroll@008440f0` pans on no key and on every edge (§77.2).
+- **Its four buttons.** The element's `POSITIONING` is `x` 0, `y` 168, `inc_y` 35, with each button 250 × 32.
+  `EndGameWin::on_button_clicked` handles each as follows:
+
+| button (`name`, `title`) | what the original does | ours |
+|---|---|---|
+| `examine_map`, Examine Map | hides the window, `release_modal`, closes; the game stays on screen | the same: shut, the arrow pans again |
+| `achievements`, Game Stats | `AchieveWin::exec(1)`, the statistics window, over this one | drawn and disabled: ours has no statistics window |
+| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | drawn and disabled: ours has no viewer |
+| `quit`, Quit | releases, closes, `game->playing = 0`: the game ends for the frontend | `return_to_lobby`: the page |
+
+  `EndGameWin::on_key_click` sends Enter to Quit and Escape to Examine Map. It answers 1 for every key, so no
+  other key reaches the game. The handler also has an arm for `game_report` (`GameReportWin::exec`). Neither
+  layout has a button by that name, so no press reaches it. 5408 listed "the report" among the four, and the
+  layout says otherwise. The ranked layout titles `achievements` "Achievements", and its buttons start at `y`
+  212.
+- **How the names were read.** Each `int_str_array` offset ÷ 20 indexes `Data/internal_strings.xml`, but the
+  shipped file runs four to five entries behind the executable's table. Each name was therefore settled by its
+  arm's own act: `achievements` opens `AchieveWin`; `quit` lies next to the log line `EndGameWin ended via quit
+  button.`; and `root/EndGameWin` and `root/EndGameWinRanked` are the two elements `exec` looks up by the ranked
+  flag. The layout's `BUTTON` names agree with all four.
+
+### 81.2 What is built
+
+- `crates/client/src/endwin.rs`: `EndWin` (`watch`, opened once per game; `key`; `press`), the layout
+  (`frame`, `buttons`, `hit`, the element's numbers) and `paint`. The window says what the banner said
+  (`playfeel::endgame_headline`), with the clock at the element's `time` rect. The banner is gone, because the
+  original draws none once Examine Map shuts the window.
+- `main.rs`, the wiring: the present's `tick` watches `Sim::game_over` and, when the window opens, shuts the
+  menu, ctrl Q's question, the line and the diplomacy screen. The scroll gate counts it modal. `key` gives it
+  every key, and `on_mouse` gives it every press (`end_mouse`). The overlay paints it.
+
+### 81.3 The tests, and their red
+
+**Red first**: `driven::endwin::the_end_window_holds_the_keys_and_no_edge` failed on ours as it stood. With the
+human resigned (`Sim::resign`, which ends the harness game through `check_victory`), a held Right panned under the
+banner: `loc_x` 3168.0 → 3684.229, `loc_y` 30816.0 → 30299.771. After the build it pans nothing, and the left
+edge still scrolls.
+
+- (1) `driven::endwin::the_end_window_holds_the_keys_and_no_edge`.
+- (2) `driven::endwin::the_end_window_holds_the_keys_under_every_modifier_and_no_edge`: 8 states (ctrl, alt and
+  shift, as the window delivers them). The key never pans and the edge always scrolls. With the gate's
+  `end.open` taken out, 2 of 8 part (the ctrl- and alt-up rows), and (1) parts.
+- (3) `driven::endwin::the_game_s_end_opens_the_window_once_over_every_other`: the diplomacy screen, the menu
+  and the line, open at the end, are shut. F10, F9 and a letter open nothing under it. Escape examines the map,
+  and the window does not open again on the same game.
+- (4) `driven::endwin::the_end_window_s_buttons_act_as_the_original_s`: Game Stats, View Playback and a press
+  off the buttons leave the window open with no marquee begun. Examine Map shuts it and the arrow pans again.
+  Quit, and Enter on a second game, each reach the page with the play stopped.
+- `endwin::tests`: the routing, and the layout at 1920 × 1080 (frame at (836, 386), buttons 35 apart from
+  168). `playfeel::tests::the_end_of_a_game_is_said_to_each_side` (P17) paints the window in place of the
+  banner.
+
+### 81.4 Ours, not the original's
+
+- Game Stats and View Playback are drawn disabled, so a press does nothing. This is F38's divergence.
+- Quit's frontend is ours' page (§77.9: the page stands for the frontend).
+- The window's art: the element's numbers stand, but ours draws flat panels and text where the original draws
+  `iface_resources2.tga`'s banner and trophy and the TEX_DIPLO buttons.
+- The window opens at the present's tick after the frames it stepped, where the original opens it at the tail of
+  the frame that ended the game.
+
+### 81.5 Confidence, and what is not established
+
+The check's answer under a modal count of one is the packet's (§77.2). That the end window raises the count is
+one reading, of `exec`'s last call. When it opens is a reading of `do_frame`, `process_end_game` and
+`check_victory`, and ours' `game_over` is the bit `check_victory` sets (diff-backed under `LEADERS.md`). The
+buttons' layout is the install's, read by hand and not by a test against the file. **Not established**: whether
+the game's frames keep stepping under the window (ours steps them); the default of `record_games` in a new
+profile, which decides whether the original's View Playback is enabled; and what `issue_quit(play, 1, 0)` does
+after it.
+
+## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
+
+*Item 5418, 2026-12-19. The original's arm was read at the address and run on run1164's packet, and ours was built
+to answer each of its rows. Each was red on the base first. F09 moves from Missing to Provisional (`COUNTS`). No
+capture is taken, and `crates/sim` is not touched.*
+
+### 82.1 The arm, read
+
+- **The press** (`Console::down@007cd8f0`, `param_3` 0) with `dragging` exactly 2, the right button's drag alone,
+  asks `Console::is_dragging_formation@007c62c0`. When that answers yes, it writes `drag_form = (drag_form + 1) % 5`
+  and returns before `dragging |= 1`, `Cursors::set(−1)` and `clicking = 1`. When it answers no, it falls through:
+  `dragging` becomes 3. The press's pixel is not converted, because `dragging` is not 0.
+- **`is_dragging_formation`** answers yes when all of these hold: the editor is off; the profile's `prefs & 0x400`
+  is clear; `dragging` is 2; the select group's `buildings` byte (`+0x49`) is 0 and its count (vtable `+4`) is
+  nonzero; `Group::can_activate(group, 1, −1)`; and `clicking` is 0 (the drag has passed
+  `click_drag_right_sensitive`) or `cursors.cursor` is −1.
+- **The width is kept.** Only the mouse wheel moves `drag_form_mod`, ±5 in 0..100, under the same gate
+  (the console's wheel handler, not traced and not cited here by address). `Console::on_key_down@007cc210` asks the gate too. Neither is F09's.
+- **The left release** (`Console::on_left_up@007cde90`) returns at once on `dragging` 2. After the right release has
+  cleared `dragging` to 0, it returns at `LAB_007ce2ba`. Either way, a press that cycled selects nothing.
+- **The right release** (`on_right_up`, §34.1) mints `drag_form` in its `move_to`. With `clicking` still set it is
+  `right_click`, and `execute_at_cursor`'s ground arm also reads `drag_form`. With `dragging` 3 it issues nothing.
+
+### 82.2 The original's rows, run1164's packet (frame 4528, slot 1)
+
+`tools/recomp/drag_form.py` pokes slot 1's seat and a one-unit select group (object 0, type `0x4b`), as
+`right_drag.py` does (§72.1). It then chains, with `step4.py --then` on one machine, `down` the row's number of
+times and then `on_right_up`. The press is (500, 400), the release (540, 425), and `drag_x`/`drag_y` are
+(30000, 20000). `Window::update_cursor@00a502e0` answers `ret`: a press that falls through shows the pointer through
+it, which is renderer state, and it faulted at `00a5030f` before the stub. Each row gives `drag_form`/`drag_form_mod`
+at the press, then the console's `drag_form` and `dragging` after the presses, then the release's `move_to` fields
+(`set_angle`, `form`, `width`):
+
+| case | presses | at the press | `clicking` | cursor | `prefs & 0x400` | after | the release |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| none | 0 | 0/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| one | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50 |
+| two | 2 | 0/50 | 0 | −1 | 0 | 2, 2 | 1, 2, 50 |
+| four | 4 | 0/50 | 0 | −1 | 0 | 4, 2 | 1, 4, 50 |
+| five | 5 | 0/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| six | 6 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50 |
+| from three | 2 | 3/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| from nine | 1 | 9/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| the width kept | 1 | 2/70 | 0 | −1 | 0 | 3, 2 | 1, 3, 70 |
+| before the slop, −1 | 1 | 0/50 | 1 | −1 | 0 | 1, 2 | 0, 1, 50 (`right_click`'s move at the release's point) |
+| before the slop, 14 | 1 | 0/50 | 1 | 14 | 0 | 0, 3 | **nothing** |
+| past the slop, 14 | 1 | 0/50 | 0 | 14 | 0 | 1, 2 | 1, 1, 50 |
+| `0x400` | 1 | 0/50 | 0 | −1 | set | 0, 3 | **nothing** |
+| one, the left release, then the right | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
+| one, the right release, then the left | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
+
+Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last.
+
+### 82.3 What is built, and its red
+
+- **The window** (`main.rs`): a left press while the main view's right stroke is held, with no left stroke and the
+  right stroke not the minimap's, is `Event::FormPress { dragged, cursor }`. `dragged` is the stroke's slop and
+  `cursor` is `pointer_number`, the number §42's preview shows. A press the layer cycled leaves no left stroke, and
+  its release feeds nothing. A press it did not cycle starts the left stroke as before. If that stroke is still held
+  at the right release, its release feeds nothing either. A right press clears both counts.
+- **The layer** (`input.rs`): `Input::cycles_form` is the gate of §82.1, minus the editor. `FormPress` counts a
+  cycle in `form_presses` or sets `right_spoiled`. `RightPress` and `RightDrag` refuse while `right_spoiled` is set.
+  Otherwise `press_form` takes `View::formation`, applies `(form + 1) % 5` once a cycle, keeps the width, and
+  stores the result as `drag_form`. The drag's facing `move_to`, the click's ground `move_to` and ctrl-alt's
+  `move_to` all mint it.
+- **The count**: `a_left_press_in_a_right_drag_cycles_the_formation_as_the_original` (`DRAG_FORM_ROWS`) feeds §82.2's
+  13 rows through the layer, 13 of 13. **Seen red** with the cycle taken out: 9 rows parted (`one` minted form 0
+  against 1). With the refusal taken out: 2 rows (`before the slop, 14` minted `(0, 0, 50)` against nothing). The
+  base has neither, so 11 of 13 part there.
+- **Driven** (`driven::drag_form`): the harness game, one of slot 0's units (form 4, width 50), the right stroke on
+  bare ground. The drag alone mints `(1, 4, 50)`. Then 1, 2 and 6 presses, and one held across the right release,
+  mint `(1, (4 + n) % 5, 50)`, feed only `FormPress`, and keep the selection. Before the slop, one press gives
+  the click's `(0, 0, 50)`. Under `0x400` the release mints nothing, and a left release before it is the click.
+  **Seen red** with the window's arm off: the left release was a `Press` on the ground, which emptied the
+  selection, and the right release minted nothing against `(1, 0, 50)`.
+
+### 82.4 Ours, not the original's
+
+- The left press goes to the console whatever window it lands in only when no earlier arm takes it. The menu,
+  the end window and the diplomacy panel are asked first. The original's `mouse_capture` routes it to the console.
+- `form` is cycled at the release on `View::formation` there; the original takes it at the right press.
+- A right press while the left stroke is held (`dragging` 1 | 2 = 3; the release issues nothing) is not taken (5418a).
+
+### 82.5 Confidence, and what is not established
+
+- **Backed by the packet** (§82.2), held by both tests: the cycle, its wrap, the start form clamped and above 4,
+  the width kept, the slop and the cursor gate, `0x400`, the refusal at `dragging` 3, and the left release's
+  nothing.
+- **One reading**: `can_activate` and the group's count. Ours treats a non-empty unit selection as active. The
+  editor's test is not ours.
+- **Not established**: what a left release that did not cycle does with `dragging` 3 under `clicking` (ours: the
+  left click it would be anyway). The wheel's and keys' arms under the same gate (5418b).
+- **Not played**: no capture holds both buttons. `form` is a field of the `move_to` the sim already reads. The
+  recorded drags hold only forms 0 and 9 (§34.2), so no recording holds a cycled form 1 to 4 played back.
+
+## 83. The mouse thresholds a profile loads (items 5420, 5422, `docs/CLIENT_FIDELITY.md` F04)
+
+*Item 5420, 2026-12-19. The loader was read at the address. Its value conversion and the move decision it feeds were
+run on run1164's packet with one field varied at a time, and ours was built to answer every row. Each part was red on
+the base first. F04 moves from Missing to Provisional (`COUNTS`). No capture is taken, and `crates/sim` is not
+touched.*
+
+### 83.1 The loader, read
+
+- **The file is `rise2.ini`, not the player's profile.** `System::init@00599700` (listing 599807–5998ab) calls
+  `prefs2_get@00a2b2a0` four times, each with the key in `ecx`, the fallback in `edx` and a write-back flag of 1.
+  It stores the answers in the console's `click_drag_timing`, `click_drag_low_sensitive`,
+  `click_drag_high_sensitive` and `click_drag_right_sensitive` (`+0x1cf4` to `+0x1d00`, by the type record). The
+  fallbacks are 5, `0x14`, `0x40` and 6. `prefs2_get` opens `Prefs` on `prefs2_file`/`prefs2_key`, the
+  `[RISE OF NATIONS]` section of `rise2.ini`, where `LogStartFrame` also lives (`docs/ORACLE.md`).
+- **The keys are `ClickDragTiming`, `ClickDragLowSensitive`, `ClickDragHighSensitive` and
+  `ClickDragRightSensitive`** (`int_str_array` `+0x1f004`, `+0x1f018`, `+0x1f02c`, `+0x1f040`). Item 5416's warning
+  applies, so the names are not settled by index. They are settled by the oracle prefix's `rise2.ini`: the game
+  wrote back the four lines in the loader's order, and each carries one of the four distinct fallbacks.
+- **The value** (`Prefs::get@00a2ab50`): the fallback is printed with `_itow_s`, then
+  `String::read_profile_string` reads the key with the printed fallback as its default, the string is written back
+  with `WritePrivateProfileStringW`, and the result is `String::convert_int@00a15fc0`. `convert_int` takes
+  `0b`/`0B` to `String::binary` and `0x`/`0X` to `String::hex@00a16060`, the game's own code, each reading
+  digits to the first other character and wrapping at 32 bits. `0d`/`0D` is skipped. Everything else goes to the
+  host's `_wtoi` (`api-ms-win-crt-convert-l1-1-0.dll`, the IAT slot at `0xac54ac`). Nothing clamps a value: a
+  negative or zero threshold is kept.
+- **Nothing else writes the four fields.** `Console::Console@007cbf60` sets placeholders that `init` overwrites,
+  and `Console::on_mouse_move@007cef20` is their only reader (grep over the export). The thresholds are fixed from
+  start-up to exit; no options window changes them.
+
+### 83.2 The oracle, run
+
+`tools/recomp/click_drag.py <install> <packet> <out.tsv>` runs on run1164's packet (frame 4528, whose console holds
+5, 20, 64, 6):
+
+- **31 strings** through `convert_int`. The host's `_wtoi`, `isxdigit`, `isdigit` and `towupper` are stubbed (the
+  UCRT's documented rule, and ASCII in the C locale), so the decimal rows are the stub's. The prefix branches and
+  `hex`/`binary`'s arithmetic are the game's: `0xffffffff` is −1, `0x100000005` wraps to 5, `0b1012` stops at 5,
+  `0x1F2G` is 498, `0d-5` is −5, and `0d0x10` is 0 (the hex prefix is not seen after `0d`).
+- **12,012 moves** through the slice `7cf111`–`7cf1a1` on the packet's own console. The fallback profile is run,
+  then each field alone at five values: timing −1, 0, 2, 9, 100; low −1, 0, 10, 35, 200; high −1, 0, 30, 100, 300;
+  right −1, 0, 2, 15, 40. Per profile the left button runs at ten elapsed ticks (0 to 101) and the right at one,
+  over 26 distances, along x and the diagonal. Of these moves 6,416 crossed. The compares are signed (`jle` at
+  `7cf141`, `7cf18a`): a threshold of −1 crosses on a move of 0, and a timing of −1 holds every move to the low
+  threshold.
+
+### 83.3 Ours, built
+
+- **`input::ClickDrag`** holds the four fields, with `FALLBACKS` and `KEYS`. `ClickDrag::from_prefs` reads a
+  `rise2.ini`'s text through `profile_string` and `convert_int`, and `ClickDrag::load` reads a file, giving the
+  fallbacks when it cannot. **`Stroke::under`** carries a profile, and `Stroke::new` is the fallbacks' stroke.
+- **The window loads it once**, as `init` does: `--prefs FILE` (or `RON_PREFS`) names the file, and `App::new`
+  keeps the result for every left and right stroke.
+- **Held by three tests, each seen red.** `a_profile_s_thresholds_decide_a_stroke_as_the_original_s` checks all
+  12,012 rows against `ORIGINAL_CLICK_DRAG`. With `Stroke::under` ignoring its profile, 1,233 rows part: timing 306,
+  low 380, high 500, right 47, and every varied value parts at least once.
+  `a_profile_value_converts_as_the_original_s` checks the 31 answers and the prefix's own lines. The driven test
+  `a_profile_s_thresholds_reach_the_window_s_strokes` sends a 30-pixel left move and a 5-pixel right move through
+  the window, under the fallbacks and under a file with high 10 and right 2. With the window's two strokes built on
+  the fallbacks, it parts at the loaded left drag.
+- **Ours, not the original's:** where the file is (`--prefs`; with none, the fallbacks, as a missing `rise2.ini`
+  gives); ours writes nothing back; `profile_string`'s lexing (the first key in the first matching section, names
+  without case, the value trimmed and unquoted) and `wtoi` follow the host's documentation, not a sweep.
+
+### 83.4 What is not established
+
+- ~~**The host's half.** `GetPrivateProfileStringW`'s lexing and `_wtoi`'s decimal rule are Wine's or Windows', and
+  neither was swept, so the cell is held at Provisional (DECISIONS 200 §5).~~ Run on the oracle host for one form of
+  each kind, §83.5 (item 5422). Wine's, not Windows': a Windows host is not run, and a form §83.5 did not write
+  (an inline `;`, a duplicate key, a key with no `=`) is ours by documentation alone.
+- ~~**An empty value is 0, not the fallback, by reading.**~~ Shown by run2817 (§83.5): `ClickDragHighSensitive=`
+  loads 0, and the host writes back an empty value.
+- **`ESCKeyGoesToMenu` and `cheat_keys`**, loaded beside these, are not mouse thresholds and are outside F04.
+  `half_double_click_time`, which `on_left_up` tests, is the host's `GetDoubleClickTime() >> 1` (F08's suppression),
+  not a profile field.
+
+### 83.5 One launch with a varied `rise2.ini` (item 5422, run2817)
+
+*Item 5422, 2026-12-20. F04 moves from Provisional to Verified (`COUNTS`). No `crates/sim` change.*
+
+- **The take.** `unattended_capture.py --rise2-lines tools/explore/rise2-clickdrag-5422.txt` wrote the four lines
+  verbatim in place of the lane's fallback lines: `ClickDragTiming=<tab>  -12   ` (white space either side and a
+  sign), `ClickDragLowSensitive="0x1E"` (double quotes around hex), `ClickDragHighSensitive=` (empty), and
+  `  clickdragrightsensitive = '+9'` (an indented key in lower case, spaces round the `=`, single quotes and a plus
+  sign). A fresh game on map 14, the packet at logger frame 2 (`docs/RUNS.md` run2817). The runner keeps the file
+  as the game left it, before the restore, as `rise2-after.ini`.
+- **The original's side.** `click_drag.py <install> <packet> --held` reads the console (`00e8d568`) at `+0x1cf4`:
+  **(−12, 30, 0, 9)**. The host's own lexing is the write-back, `Prefs::get`'s `WritePrivateProfileStringW` of the
+  string it read: `-12`, `0x1E`, an empty value and `+9`. Wine trims the value, strips one pair of either kind
+  of quote, matches the key without case, and keeps the file's own spelling of the key when it writes back.
+- **Ours.** `a_varied_rise2_loads_as_the_original_s_console_held` runs `ClickDrag::from_prefs` on the same lines
+  (`include_str!` of the take's file) and checks the four against the console and each `profile_string` against the
+  write-back. Both agree on every field. Red once: with `profile_string` stripping double quotes only, `right` reads
+  0 against the console's 9.
+- **What this does not show.** One form of each kind, on Wine. `_wtoi` on a value with a sign and no prefix
+  (`-12`, `+9`) and `hex` on `0x1E` are run here inside the original; the empty value through `_wtoi` gives 0, as
+  §83.4 read.
 
 ## 84. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 85. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
