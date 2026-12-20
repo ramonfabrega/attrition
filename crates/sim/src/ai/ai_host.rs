@@ -1282,15 +1282,32 @@ impl ScriptHost<'_> {
         if !self.sim.units[u].alive() || !self.citizen_type().is_some_and(|c| self.unit_is(u, c)) {
             return BAD;
         }
+        // `ScenarioFuncSet::citizen_repair_order@009f85b0` (item 5449,
+        // `docs/RECGAME.md` §196): the Citizen itself (no captain asked) has
+        // its orders cleared and `+0x80 = 0xffff`, is `Group::add`ed to a
+        // local group and pushed with `force` 1, and the **pushed record**
+        // swarms the site at `QUEUE_FIRST` with `BUILD_AT`, or `REPAIR` for
+        // a site whose `+8 & 4` is set, and the action bit. The re-entry's
+        // `action_halt` writes the record's `form` −1; each later push's
+        // `equals_group` normalizes the record before it. Run2822's packet,
+        // ticks 50 and 51: who 6's records 384, 386, 385 in push order, on
+        // 52 `form` −1, `stamp` 51, `role` 262912, 262912 and 0 (the last
+        // pushed is never normalized), and `last_group[6]` 385. Ours before
+        // swarmed the unit alone, and its records kept 51's.
         self.sim.clear_orders(u);
+        self.sim.set_group(u, None);
+        let mut g = crate::groups::group::Group::stack(self.sim.units[u].owner);
+        self.sim.group_add(&mut g, u);
+        if !self.sim.push_group(&mut g, true) {
+            return OK;
+        }
         let body = if self.sim.buildings[b].active {
             Body::Repair(b)
         } else {
             Body::Build(b)
         };
-        // `action_swarm_around(…, QUEUE_FIRST, kind, 1)`: the approach move
-        // ahead of the order, at the head of an already-cleared list.
-        self.sim.swarm_around(u, b, body, true);
+        self.sim
+            .group_action_swarm_around(&g, b, QueuePos::First, body, true);
         OK
     }
 
