@@ -16697,6 +16697,87 @@ refused, 1 left out`.
 no orders, so a nation's bonus that acts on a gather, a build or a research is never asked here. Six of the 22 (7, 10,
 12, 14, 20, 21) share a nation with a computer seat; those read whole too, and no other pairing is asked.
 
+### 196.1 The lister's eight, declared with their mint (item 5402)
+
+**The rule** (DECISIONS 198 §4, 200 §2): the thirty-fourth's battery is item 5317's lister (§170) run again over the 264
+games the 33 batteries before it declare, declared with its mint before any of the value sweep's leaves (items 5403 to
+5406) is built, so its eight read as found on a tree that holds none of their mends. **The lister** is
+`held_thirty_fourth::tests::the_thirty_fourth_s_eight_are_the_least_covered_lobbies`. Its candidates are the rule
+lobbies no declared game holds at the Huge size: §189's 41 less residue 9's eight (§191), less row 119, which the
+recipe refuses there (`SWEEP_REFUSED`; row 22 seats since item 5378). That leaves 32, and the test holds that count
+against the lobbies on disk. Each round takes the candidate whose settings' Huge counts, sorted ascending, are least,
+then its counts over every game, then the row; residue 14's tie-break is gone, since no residue is played. It was red
+on a placeholder before the pin.
+
+| pick | row | capture | what no Huge game holds (games at any size) | rarest Huge counts |
+|---|---|---|---|---|
+| 1 | 22 | run1125, East Meets West | map 19 (0) | 0, 26, 26, 56 |
+| 2 | 84 | run1369, East Indies, Persian, Gunpowder | none | 4, 7, 8, 24 |
+| 3 | 102 | run1428, Great Lakes, Aztec, Modern | none | 4, 9, 9, 34 |
+| 4 | 134 | run887, Great Lakes, Chinese, `DIFFICULTY` 1 | none | 4, 35, 57, 62 |
+| 5 | 42 | run1207, Great Sahara, Japanese, Gunpowder | none | 5, 8, 9, 37 |
+| 6 | 139 | run899, East Indies, Roman, `DIFFICULTY` 2 | none | 5, 8, 43, 58 |
+| 7 | 79 | run1347, Great Lakes, Greek, Enlightenment | none | 5, 10, 10, 36 |
+| 8 | 64 | run1307, Great Sahara, Aztec, Medieval | none | 5, 10, 10, 38 |
+
+Rows 64, 84 and 134 were declared at another size; the other five never were. **Map 19 is the one setting new to the
+Huge games**, the setting whose start placed nothing until item 5378.
+
+**Declared on the thirty-first's recipe** (§165), as §191: `MAP_SIZE` 5 with eight seats, the eighteenth's additions
+and teams (0, 1, 0, 1, 2, 3, 2, 3), to 24,000, the human fighting from round 1 (`WAR_FROM_START`), the `ai off` toggle
+a pair. Every row holds two seats of its own, takes the six additions, gives the rule a human, and builds at 90 by 90.
+The tables are the crate's print (`RON_HELD_OUT_PRINT=34`); row `k` is `run2592 + k`. The row rule's test holds the
+battery to `THIRTY_FOURTH_ROWS` (`CHOSEN`), as the thirty-second's.
+
+**Declared with its mint** (DECISIONS 197 §4): the files are the client's idle drafts minted again with the fighting
+human's orders (`~/ron-golden/recordings/item5402-row<RRR>-24000.rcx`), and `THIRTY_FOURTH_WARS` was pinned off the
+mint's walk in the same landing. The carry test was red on row 64's count perturbed (36 → 35).
+
+**The war, measured on the drafts** (our walk alone): every row marches, 187 marches of 2,713 soldiers, every one with
+the AI on.
+
+| row | packages | levies | placed | marches | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|
+| 22 | 137 | 99 | 5 | 32 | 582, 24 | 4,820 to 23,420 | 24,000 |
+| 42 | 119 | 90 | 1 | 27 | 307, 19 | 2,420 to 19,220 | 19,584 |
+| 64 | 36 | 21 | 7 | 7 | 91, 27 | 2,420 to 6,020 | 5,467 |
+| 79 | 61 | 42 | 2 | 16 | 169, 19 | 2,420 to 14,420 | 14,402 |
+| 84 | 151 | 113 | 1 | 36 | 633, 50 | 2,420 to 23,420 | 24,000 |
+| 102 | 58 | 44 | 3 | 10 | 62, 11 | 2,420 to 9,020 | 9,394 |
+| 134 | 130 | 96 | 6 | 27 | 172, 12 | 5,420 to 22,220 | 24,000 |
+| 139 | 137 | 99 | 5 | 32 | 697, 28 | 4,820 to 23,420 | 24,000 |
+
+**Rows 64 and 79 march last after our walk has ended the game**: 6,020 after 5,467 and 14,420 after 14,402. Rows 22 and 139 share their schedule (137 packages,
+99 levies, 32 marches, the same first and last) and differ in soldiers and digest.
+
+**The takes** (runs 2592 to 2599): the eight files taken to 24,000 by `tools/battery_takes.sh`, two chains side by side
+on the pool (2592 to 2595 and 2596 to 2599), each with `RON_CHECKSUMS` and `RON_IGNORE_BROKEN_REPLAY`, no relaunch
+and no page fault. Filed by one call of `tools/runs_section.py` and pinned as found by `tools/pin_found.py`.
+Runs 2600 and 2601 were reserved and not taken.
+
+**6 of 8 whole as found**, 84 of 96 lines. The original closes four of the eight before 24,000: rows 64 (5,466), 79
+(14,401), 102 (9,393) and 42 (9,177).
+
+| row | run | start age | states | as found |
+|---|---|---|---|---|
+| 22 | run2592 | 0 | 24,001 | whole |
+| 42 | run2593 | 3 | 9,178 | units, groups, guys, world 5,349; ammo 5,350; leaders 5,351; deaths 5,355; builds, cities 5,358; items 5,443; goods 5,771; walls whole |
+| 64 | run2594 | 2 | 5,467 | whole, over in ours on the original's tick |
+| 79 | run2595 | 4 | 14,402 | units 11,925, every other line whole; over in ours on the original's tick |
+| 84 | run2596 | 3 | 24,001 | whole |
+| 102 | run2597 | 6 | 9,394 | whole, over in ours on the original's tick |
+| 134 | run2598 | 0 | 24,001 | whole |
+| 139 | run2599 | 0 | 24,001 | whole |
+
+**Row 22, map 19, is whole to 24,000**: the start that placed nothing until item 5378 plays the whole game. **Row 42
+is not over in ours by the original's close on 9,177** (our walk ends it on 19,584). `GAME_END` (131, 132) → (134,
+136); `AS_FOUND_BY_START_AGE` first-age (72, 102) → (75, 105), later-age (44, 106) → (47, 111). The two partings are
+the driver's to mint; no leaf was read.
+
+**Not established.** What parts row 42 on 5,349 or row 79 on 11,925: neither leaf was read, and no direction is
+claimed. Whether a battery chosen by coverage parts less often than the row rule's: the thirty-second's eight parted 3
+of 8, this one 2 of 8.
+
 ## 197. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines

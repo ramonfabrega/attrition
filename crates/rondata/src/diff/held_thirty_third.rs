@@ -1930,7 +1930,8 @@ pub(crate) mod tests {
     /// Row 22 (East Meets West under teams) stood here on `slot 0 has no
     /// unit 0` while its map was refused; item 5378 composes it, and the
     /// recipe takes it.
-    const SWEEP_REFUSED: [(usize, &str); 1] = [(119, "no clear Farm site near the capital")];
+    pub(crate) const SWEEP_REFUSED: [(usize, &str); 1] =
+        [(119, "no clear Farm site near the capital")];
 
     /// Row `row`'s sweep file's name under `~/ron-golden/recordings`.
     fn file_name(row: usize) -> String {
@@ -2545,7 +2546,7 @@ pub(crate) mod tests {
     /// **Every fighting battery's wars, by its label** (DECISIONS 197 §4):
     /// a battery whose human fights carries a `_WARS` pin, one entry a row,
     /// pinned off its mint's walk.
-    const DECLARED_WARS: [(&str, &Wars); 6] = [
+    const DECLARED_WARS: [(&str, &Wars); 7] = [
         (
             super::super::held_twenty_eighth::TWENTY_EIGHTH.label,
             &super::super::held_twenty_eighth::TWENTY_EIGHTH_WARS,
@@ -2567,6 +2568,10 @@ pub(crate) mod tests {
             &super::super::held_thirty_second::THIRTY_SECOND_WARS,
         ),
         (THIRTY_THIRD.label, &THIRTY_THIRD_WARS),
+        (
+            crate::diff::held_thirty_fourth::THIRTY_FOURTH.label,
+            &crate::diff::held_thirty_fourth::THIRTY_FOURTH_WARS,
+        ),
     ];
 
     /// **A declared battery whose wars read `None` is red** (DECISIONS 197

@@ -261,6 +261,11 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(9, '2590'), 'SEVENTEENTH_SCORES')
         self.assertEqual(rh.battery_of(17, '2582'), 'SCORES_THIRTEENTH')
         self.assertEqual(rh.FILES[rh.battery_of(109, '2587')].name, 'held_thirty_third.rs')
+        # The thirty-fourth is the lister's eight on the Huge map, by its runs (item 5402).
+        self.assertEqual(rh.battery_of(22, '2592'), 'THIRTY_FOURTH_SCORES')
+        self.assertEqual(rh.battery_of(139, '2599'), 'THIRTY_FOURTH_SCORES')
+        self.assertEqual(rh.battery_of(22, '2600'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(84, '2596')].name, 'held_thirty_fourth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')

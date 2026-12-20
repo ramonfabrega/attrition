@@ -532,6 +532,7 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_thirty_first',   # open: declared (item 5300)
     'held_thirty_second',  # open: declared (item 5350), the lister's eight
     'held_thirty_third',   # open: declared (item 5377), residue 9, beside the start sweep
+    'held_thirty_fourth',  # open: declared (item 5402), the lister's eight, beside the value sweep
 )
 
 

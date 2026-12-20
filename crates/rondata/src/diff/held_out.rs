@@ -20590,7 +20590,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 34] = [
+    const ORDINALS: [&str; 35] = [
         "first",
         "second",
         "third",
@@ -20625,6 +20625,7 @@ pub(crate) mod tests {
         "thirty-second",
         "thirty-third",
         "thirty-fourth",
+        "thirty-fifth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20779,7 +20780,8 @@ pub(crate) mod tests {
     /// residue they touch: 14 (rows 14, 114), 4 (24) and 7 (27), and the
     /// next is residue 9, the thirty-third's (item 5377). **Past it the
     /// Huge map is spent**: every residue of [`RESIDUE_ORDER`] has a game
-    /// there.
+    /// there, and the thirty-fourth's eight are the lister's again (item
+    /// 5402, DECISIONS 198 §4).
     #[test]
     fn a_battery_s_rows_are_the_row_rule_s() {
         let mut played: Vec<(usize, u32)> = Vec::new();
@@ -20811,8 +20813,8 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            33,
-            "the pins below are the thirty-fourth's; move them with it"
+            34,
+            "the pins below are the thirty-fifth's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
@@ -20823,7 +20825,8 @@ pub(crate) mod tests {
              residue 8, the twenty-sixth residue 18, the twenty-seventh residue 6, the \
              twenty-eighth residue 16, the twenty-ninth residue 1, the thirtieth residue 11, \
              the thirty-first residue 17, the thirty-second's chosen rows residues 14, 4 and 7, \
-             the thirty-third residue 9: the Huge map is spent"
+             the thirty-third residue 9: the Huge map is spent, and the thirty-fourth's \
+             chosen rows play no residue"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -20855,10 +20858,16 @@ pub(crate) mod tests {
     /// **The batteries the lister chose**, each with its rows as the
     /// lister's test pins them (item 5350): no residue names them, so
     /// [`a_battery_s_rows_are_the_row_rule_s`] holds them here.
-    const CHOSEN: [(&str, &[usize]); 1] = [(
-        super::super::held_thirty_second::THIRTY_SECOND.label,
-        &super::super::held_thirty_second::THIRTY_SECOND_ROWS,
-    )];
+    const CHOSEN: [(&str, &[usize]); 2] = [
+        (
+            super::super::held_thirty_second::THIRTY_SECOND.label,
+            &super::super::held_thirty_second::THIRTY_SECOND_ROWS,
+        ),
+        (
+            super::super::held_thirty_fourth::THIRTY_FOURTH.label,
+            &super::super::held_thirty_fourth::THIRTY_FOURTH_ROWS,
+        ),
+    ];
 
     /// The rows whole in the newest battery at which the next is taken
     /// (`docs/LOOP.md`, "The lanes"; DECISIONS 151 §6, 153 §6, 155 §2).
@@ -21131,7 +21140,13 @@ pub(crate) mod tests {
     /// with rows 69 (age 2) and 109 (age 8), whole to 24,000, and 89 (age 3,
     /// ended on 10070), whole, and 29 (age 7, ended on 14871, parted on
     /// 14237).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(72, 102), (44, 106)];
+    /// Item 5402, the thirty-fourth (runs 2592 to 2599): first-age (72, 102)
+    /// -> (75, 105) with rows 22, 134 and 139, whole to 24,000; later-age
+    /// (44, 106) -> (47, 111) with row 84 (age 3), whole to 24,000, 64 (age
+    /// 2, ended on 5466) and 102 (age 6, ended on 9393), whole, 79 (age 4,
+    /// ended on 14401, parted on 11925) and 42 (age 3, ended on 9177, parted
+    /// on 5349).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(75, 105), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -25622,6 +25637,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_thirty_first::THIRTY_FIRST,
     &super::held_thirty_second::THIRTY_SECOND,
     &super::held_thirty_third::THIRTY_THIRD,
+    &super::held_thirty_fourth::THIRTY_FOURTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

@@ -54407,6 +54407,69 @@ The file: `~/ron-golden/recordings/item5383-v169-start254.rcx`, 59,273 bytes, SH
 - In place, `~/ron-golden/run2816/map-14/`: `gamelog_p.txt`, 5,070 bytes, SHA-256 `a64bc04a3cb0021130f7767e4d250292b1da1881c4b9096020e7364ff0143001`; `rontrace.log`, 19,522,528 bytes.
 
 **What it holds**: Item 5406's sweep of the human's 22 nations (`docs/RECGAME.md` §196): the start sweep's row 9 page (`gamelog-run1012-greatlakes-dutch-diff4-start.txt`) at the Huge size with eight seats and `--nation 0=23` on seat 0, the client's idle draft minted to close on 254 (`held_thirty_fourth::tests::the_value_sweep_s_files_are_minted`), `~/ron-golden/recordings/item5383-v169-start254.rcx`. The original's `GAMEINFO` seats nation 23 as the human (flags 7). As found: whole.
+## run2592 — parity held out, thirty-fourth, row 22 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row022-24000.rcx`, 62,573 bytes, SHA-256 `44f57edf0111bf38f85a1eaf35dbcc967530559b3f4dca5f5d484653d7ba2ca7`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:10:01 −05:00, exited 20:14:26 (265 s launch to exit, 90.5 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 19. The seats' tribes: 4, 11, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2592/map-19/`: `gamelog_p.txt`, 5,068 bytes, SHA-256 `cc4cb60125fed719deab440dfdb259441f4f02f52fe81a83fe82dc1f62306471`; `rontrace.log`, 122,703,104 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2593 — parity held out, thirty-fourth, row 42 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row042-24000.rcx`, 62,321 bytes, SHA-256 `25d573128222d1633f27b1345a1c43dc726bac53e30dbaf573d4d75edb54afda`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:14:42 −05:00, exited 20:16:55 (133 s launch to exit, 68.9 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 9,178 frames, closed by the original on 9,177. Map 7. The seats' tribes: 4, 15, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2593/map-7/`: `gamelog_p.txt`, 5,049 bytes, SHA-256 `b82818cf70ed84de7d41532998dadb18faaeeadc7965e97f4423c561f772484e`; `rontrace.log`, 182,680,032 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2594 — parity held out, thirty-fourth, row 64 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row064-24000.rcx`, 61,511 bytes, SHA-256 `ae7456c0a72cb511ba6c46785983c9d73f45540804a7a845ac54de9754b3c8e0`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:17:23 −05:00, exited 20:18:47 (84 s launch to exit, 65.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 5,467 frames, closed by the original on 5,466. Map 7. The seats' tribes: 4, 0, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2594/map-7/`: `gamelog_p.txt`, 5,041 bytes, SHA-256 `190545b46cb22deca827880ed65a5126aaaa1faf1849023930545cf888288549`; `rontrace.log`, 93,817,024 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2595 — parity held out, thirty-fourth, row 79 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row079-24000.rcx`, 61,689 bytes, SHA-256 `4bbbfb54cc72fea69d994ab56c21976a5507bbfae74181ee6fdfb2d58a9ca22f`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:19:05 −05:00, exited 20:29:32 (627 s launch to exit, 23.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 14,402 frames, closed by the original on 14,401. Map 14. The seats' tribes: 4, 5, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2595/map-14/`: `gamelog_p.txt`, 5,035 bytes, SHA-256 `de0d57a8e813402356edc832f620051ee5f7bd4d4c28dac70d2ab617363bbe85`; `rontrace.log`, 307,938,816 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2596 — parity held out, thirty-fourth, row 84 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row084-24000.rcx`, 62,663 bytes, SHA-256 `eb3c74ff1270f8f4ed397d313b89dfd1590ce5175d9f9aa91cfd4648bc03bbeb`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 2, launched 20:20:21 −05:00, exited 20:36:51 (990 s launch to exit, 24.2 frames a second), exit 0, `success` true, relaunched: [{"reason": "stall", "after_seconds": 600.8253564168699, "log": "wine-stalled.log", "wineserver_k": 0}], page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 18. The seats' tribes: 4, 23, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2596/map-18/`: `gamelog_p.txt`, 5,062 bytes, SHA-256 `77e50c9f53e30c37b11f63be0f47a920ab7ef6f89138531d01442556ae018d6f`; `rontrace.log`, 413,065,024 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2597 — parity held out, thirty-fourth, row 102 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row102-24000.rcx`, 61,640 bytes, SHA-256 `8451d962fc63cc430ae2c8370ffcdc55548bdb1a65a367213bdbdf3523640944`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:37:12 −05:00, exited 20:39:51 (159 s launch to exit, 59.1 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 9,394 frames, closed by the original on 9,393. Map 14. The seats' tribes: 4, 0, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2597/map-14/`: `gamelog_p.txt`, 5,042 bytes, SHA-256 `a575b833341be0cf6c51e9dab6c70ee2fa5f8db5fca3dbb595e5fa0999accd96`; `rontrace.log`, 174,504,160 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2598 — parity held out, thirty-fourth, row 134 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row134-24000.rcx`, 62,554 bytes, SHA-256 `b7e3c54bb3daddb55e12a39fc47da3aff2c2654576e3b86b7ebf5c843bd6edac`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 20:40:15 −05:00, exited 20:44:32 (257 s launch to exit, 93.3 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 14. The seats' tribes: 4, 14, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2598/map-14/`: `gamelog_p.txt`, 5,065 bytes, SHA-256 `f4dbd3aed318c7bbeca9a232e2f58ee5a6551ea1221c85913418a2b53ce82343`; `rontrace.log`, 106,657,408 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
+
+## run2599 — parity held out, thirty-fourth, row 139 on the Huge map with eight seats: the human building and fighting, to 24,000, fast (2026-12-19, item 5402)
+
+Item 5402 declared the lister's eight at the Huge size with their mint (`docs/RECGAME.md` §196.1): the file is the client's draft, re-minted with `THIRTY_FOURTH_HUMANS`' building orders and the war `THIRTY_FOURTH_WARS` pins, taken by the item's lane through `tools/battery_takes.sh`, two chains side by side. The file: `~/ron-golden/recordings/item5402-row139-24000.rcx`, 62,569 bytes, SHA-256 `1d3001518d6bc5a5185928f5598577b08f0082d1018701c03dabd85d9a28994f`. The take: tools/battery_takes.sh, two chains side by side, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 00:04:57 −05:00, exited 00:08:35 (218 s launch to exit, 110.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 18. The seats' tribes: 4, 6, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2599/map-18/`: `gamelog_p.txt`, 5,069 bytes, SHA-256 `ee42108ffe2fc682388a62934793c69691bcc2fcf3c97e57cee6784e76528c9f`; `rontrace.log`, 158,193,728 bytes.
+
+**What it holds**: Scored by `held_thirty_fourth::`, pinned as found by item 5402 (`docs/DECISIONS.md` entry 198 §4, 200 §2).
 ## run2817 — F04 on the oracle host, a varied rise2.ini, a packet at logger frame 2 (item 5422) (2026-12-20, item 5422, Opus 5.5)
 
 `docs/journal/2026-12-20-item-5422.md`, `docs/CLIENT_INPUT.md` §83.5. **What the disk could not answer**: no take had loaded a `rise2.ini` whose `ClickDrag*` values the host lexing and ours could part on, and no dump prints the console's `+0x1cf4`. `away.sh` read 943 s idle before the launch (the first 55 minutes of waiting found the console in use); 130 GB free. A fresh game, no file played. The take: `RON_LANE_WAIT=3600 viadriver.sh golden_capture.sh ~/ron-golden/run2817 --map 14 --end-frame 40 --log-window 0 4 --detail end:MISC --tracer-def RON_STATE_FRAME=2 --tracer-def FS_MS=30000u --tracer-def RON_STATE_PLAN="<item 597's plan.h>" --rise2-lines tools/explore/rise2-clickdrag-5422.txt`, waited on with `waitrun.sh` in the background, `--end-frame 40`, the defines `RON_STATE_FRAME=2`, `FS_MS=30000u`, `RON_STATE_PLAN="/Users/rf-studio/ron-data/lab-experiments/2026-09-23-item-597/plan/plan.h"`, at the runner's real pace.
