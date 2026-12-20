@@ -1219,6 +1219,26 @@ fn a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies() {
     cast_on(&mut s, 0x280);
     assert!(held(&s), "an area craft asks no liveness: the order stays");
     assert_eq!(pair(&s), (Some(Obj::Unit(target)), 0, 570), "with the pair");
+    // **A slot open past its hits is live to both tests** (the pass of
+    // 2026-12-20, reader A's F2): the captain arm asks the slot's bit
+    // (`open`, not `alive`), so a target at 0 hits whose slot is still set
+    // keeps the order on itself rather than its captain; and the kill asks
+    // the slot's bit too (`slot_live`, not the hits), so the Bribe goes on.
+    // Red with either read as the hits alone: the captain `stale` takes
+    // the pair, or the order goes.
+    s.units[target].open_past_hits = true;
+    s.units[target].o_up = Some(stale);
+    s.units[target].captain = false;
+    s.units[stale].o_down = Some(target);
+    s.units[stale].captain = true;
+    s.units[spy].mana_burn = 1000;
+    cast_on(&mut s, spell::BRIBE);
+    assert_eq!(
+        pair(&s),
+        (Some(Obj::Unit(target)), 0, 570),
+        "an open slot past its hits is no dead target: no captain is asked"
+    );
+    assert!(held(&s), "and the slot's bit keeps the Bribe");
 }
 
 /// **A target inside a container hands the cast to the container**
