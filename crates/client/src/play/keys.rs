@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (279, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (282, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -183,9 +183,15 @@ pub const CTRL: i32 = 0x2_0000;
 /// and the console's two, and 91 in all. Since item 5397 (§76.6) the
 /// default arm's six ([`crate::wholekey::DEFAULT`]): option −1 holds the
 /// console's two, and 85 in all. Since item 5400 (§80) the help keys,
-/// option 126's four ([`crate::wholekey::HELP`]): 81.
+/// option 126's four ([`crate::wholekey::HELP`]): 81. Since item 5411
+/// (§80.6) option 24's two and option 23's one: 78.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 2), (24, 2), (34, 2), (36, 2), (44, 2)], 81);
+    ([(-1, 2), (34, 2), (36, 2), (44, 2), (46, 2)], 78);
+
+/// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
+/// layer answers it for every selection of units
+/// ([`crate::input::Event::Advance`]).
+pub const OPTION_FORWARD_ENTRY: usize = 156;
 
 /// `OptionIndex`'s `OPTION_TOGGLE_HELP` (the PDB's enumerator): the option
 /// of [`crate::wholekey::HELP`]'s entries.
@@ -225,14 +231,13 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
-/// build keys (`docs/CLIENT_INPUT.md` §8: `b` and `f`), F3 for the pause, the arrows for
-/// the camera and `~` for the console. One of them (`f`) is also the
-/// original's on an entry scoped to a selection kind the client answers as
-/// the original does. The train keys `c`, `a` and `s` are no longer ours
+/// build key (`docs/CLIENT_INPUT.md` §8: `b`), F3 for the pause, the arrows for
+/// the camera and `~` for the console. F is no longer ours (item 5411,
+/// §80.6): `OPTION_FORWARD` (156) takes it for every unit selection. The train keys `c`, `a` and `s` are no longer ours
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
-pub const OURS: [i32; 6] = [0x42, 0x46, 0x72, 0x25, 0x27, 0xc0];
+pub const OURS: [i32; 5] = [0x42, 0x72, 0x25, 0x27, 0xc0];
 
 /// The key of [`OURS`] the console opens on, `` ` `` (`VK_OEM_3`): the
 /// original's `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and
@@ -624,6 +629,8 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
         .chain(crate::wholekey::DEFAULT)
         .chain(crate::wholekey::HELP.iter().map(|&(e, k, _)| (e, k)))
+        .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, _)| (e, k)))
+        .chain([(OPTION_FORWARD_ENTRY, 0x46)])
         .chain(
             SPELL_KEYS
                 .iter()
