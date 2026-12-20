@@ -53,7 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat took 5401 and 5412 (landed; row 29 unmoved on 14,318 twice, its line ended by entry 145 §4, the next word in 5412's journal) and takes 5414; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and 5409 (landed) and takes 5411, holding `main.rs`; its second took 5408, 5407 and 5410 (landed) and takes 5413; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-19 left no row out and every tree reaped. The first parity seat took 5401 and 5412 (landed; row 29 unmoved on 14,318 twice, its line ended by entry 145 §4, the next word in 5412's journal) and takes 5414; the second takes 5402, then the sweep's leaves as they stand (5403, 5404, 5405), then 5406; the client's first seat took 5400 (landed) and 5409 and 5411 (landed) and takes 5415, holding `main.rs`; its second took 5408, 5407 and 5410 (landed) and takes 5413; the fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). The next client landing carries the reader's F6 (`bar_cells`, a test-only twin of what the window lays) and the next start landing the reader's F9 (`unrolled_rows` still walks from `info.seed`), from `pass-1225-reader-c.md` and `-b.md` beside the gate logs. A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5414. **The ledger: `Game::init_teams`' two rows, the deal's row for a leader and team style 3** (a rules item, scoped;
 a parity seat; the ledger's two open A-11 rows on `init_teams`, `python3 tools/ledger.py`; `pass-1225-reader-b.md` F6,
@@ -97,12 +97,12 @@ seat 0, so the sweep left 22 values out. First act: `--nation SEAT=TRIBE`, the 2
 its value before any take, the takes from the next free run, each pinned as found. Its count is the `Value sweep:`
 line's taken and left out, 23 to 1.
 
-5411. **The original's keys, P21 from 279 of 360: options 24, 34 and 36** (an input item, scoped; the client's first seat
-and `main.rs`; CLIENT_INPUT §80; `docs/PLAY.md` P21). Item 5409 landed F6 alone and read option 24's arm
-(`Options::exec`'s third switch, `case 0x17` and `0x18`, shared with option 23's one entry): it mints an order. Not
-begun: 24 (156 F, 157 ctrl Up), 34 (159 B, 330), 36 (160 A, 163 ctrl A); F and B are ours' build keys, so each group
-settles which selections the original's entry reaches before ours'. First act: option 24, red first on ours against the
-arm, with the order's value diff. Its count is P21's K of M.
+5415. **The original's keys, P21 from 282 of 360: option 24's order on a packet, then options 34 and 36** (an input
+item, scoped; the client's first seat and `main.rs`; CLIENT_INPUT §80; `docs/PLAY.md` P21). Item 5411 answered option 24
+(156 F, 157 ctrl Up) and option 23 (169 ctrl Down) from the arm's reading, F leaving ours' build keys; no packet ran
+the arm. First act: `step4.py` on `Options::exec@007188c0` with option 24 on a lone unit and on a moved group, hooked at
+`GroupOut::issue_move_to`'s call, against ours' order. Then 34 (159 B, 330) and 36 (160 A, 163 ctrl A), each red first.
+Its count is P21's K of M.
 
 5413. **F10, the window carries the minimap's two points** (an input item, scoped; the client's second seat; CLIENT_INPUT
 §77.10; parked 5410a). Item 5410 built the trader arm on ours' walk, `MINIMAP_TRADER_AGREED` 40 of 40. `main.rs`'s
