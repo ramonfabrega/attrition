@@ -882,6 +882,8 @@ pub const MINTS: &[&str] = &[
     "trade",
     // B's pick (item 5417, §80.8).
     "attack_ground",
+    // A's pick on a group with no plane (item 5421, §80.9).
+    "launch_patrol",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -2997,6 +2999,10 @@ pub const MISSILE_SILO: i32 = 0x208;
 /// `KEYMAP_OPTION_ATTACK_GROUND` and `KEYMAP_OPTION_SILO_GROUND`, B on units
 /// and on the Missile Silo, both option 34 (§80.8).
 pub const ATTACK_GROUND_ENTRIES: [usize; 2] = [159, 330];
+/// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
+/// option on a group of planes, entries 160 (plain A, kind −5) and 163
+/// (ctrl A, the Aircraft Carrier's, not built).
+pub const OPTION_AIRSTRIKE: i32 = 36;
 
 /// **A citizen's standard panel** (item 4346, §32.9): `UnitOut::make_options
 /// @00615fc0` in `STANDARD_OPTIONS` mode for unit `u` of slot `who`, each
@@ -4136,6 +4142,46 @@ impl Input {
             .is_some_and(|u| sim.can_attack_ground(u))
     }
 
+    /// **A's reach, `KeyMap::lookup@007d4780`** (item 5421,
+    /// `docs/CLIENT_INPUT.md` §80.9): plain A with no ctrl, alt or shift
+    /// on a selection of units. Entry 155 (`OPTION_ATTACK_TO`, kind −6)
+    /// comes first and takes a group holding a land or sea unit, else one
+    /// holding a helicopter (`0x136`); ours does not build it, and A then
+    /// does nothing. Entry 160 (kind −5) takes what is left: a group whose
+    /// air units less its helicopters are not zero, which is a group of
+    /// planes alone. `GroupData::count` asks every live member, a plane in
+    /// its Airport included.
+    fn airstrike_reach(&self, k: char, view: &View) -> bool {
+        if k != 'a' || self.mods != Mods::default() || self.building || self.selection.is_empty() {
+            return false;
+        }
+        let Some(sim) = view.sim else {
+            return false;
+        };
+        let (mut surface, mut helicopters, mut planes) = (0, 0, 0);
+        for id in &self.selection {
+            let Some(i) = sim
+                .units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+                .filter(|&i| sim.units[i].alive())
+            else {
+                continue;
+            };
+            let Some(p) = sim.units[i].ty.and_then(|t| sim.tables.unit_types.get(t)) else {
+                continue;
+            };
+            match p.combat.domain {
+                sim::territory::attrition::Domain::Air if sim.unit_cycle_is(i, HELICOPTER) => {
+                    helicopters += 1;
+                }
+                sim::territory::attrition::Domain::Air => planes += 1,
+                _ => surface += 1,
+            }
+        }
+        surface == 0 && helicopters == 0 && planes > 0
+    }
+
     /// **`Options::do_attack_ground` with `param` 0**, the key's
     /// arm (item 5417, §80.8): `Options::exec`'s common block, then, where
     /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
@@ -4144,6 +4190,17 @@ impl Input {
         self.exec_no_option();
         if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
             self.picking = Some(OPTION_ATTACK_GROUND);
+        }
+    }
+
+    /// **`Options::do_airstrike@0071cb00` with `param` 0**, A's arm (item
+    /// 5421, §80.9): `Options::exec`'s common block, then, where
+    /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
+    /// members), the pick: `selecting_spot` 1 under option 36.
+    fn arm_airstrike(&mut self) {
+        self.exec_no_option();
+        if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
+            self.picking = Some(OPTION_AIRSTRIKE);
         }
     }
 
@@ -4251,6 +4308,62 @@ impl Input {
             queued: self.map_queue() as i8,
         };
         Some((frame, i32::from(who), vec![group, cmd]))
+    }
+
+    /// **`Options::picked_spot@00721c40`'s `OPTION_AIRSTRIKE` arm** (item
+    /// 5421, `docs/CLIENT_INPUT.md` §80.9), at the release's point.
+    ///
+    /// - The head's `Group::can_activate(1, −1)`: the slot's own
+    ///   selection with a member alive on the map or of the air
+    ///   ([`sim::Sim::unit_is_air`]); else nothing, and the pick stands.
+    /// - `reset` unless shift is held; the point to `drag_x2`/`drag_y2`;
+    ///   `Console::execute_at_cursor@007c6630(0, 2)`, whose queue is the
+    ///   dispatch's ([`Self::dispatch_queue`]). No `is_valid`: a point off
+    ///   the map is issued.
+    /// - **The plane arm**: a group holding a plane (`count(COUNT_DOMAIN,
+    ///   4)`, [`View::has_plane`]) with no target found
+    ///   (`find_target(…, 3, 0, …)`) issues `patrol(x, y, queue)`.
+    /// - **The ground arm**: any other group issues `launch_patrol(x, y,
+    ///   queue, 0, 0, 0)`; shift adds only sounds.
+    fn picked_airstrike(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
+        let sim = view.sim?;
+        let who = self.player;
+        if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
+            return None;
+        }
+        let activates = self.selection.iter().any(|id| {
+            sim.units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+                .is_some_and(|u| {
+                    sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
+                })
+        });
+        if !activates {
+            return None;
+        }
+        if !self.mods.shift {
+            self.picking = None;
+        }
+        let at = ground_at(view, x, y)?;
+        let queued = self.dispatch_queue();
+        let cmd = if view.has_plane(&self.selection) {
+            Command::Patrol {
+                to_x: at.x,
+                to_y: at.y,
+                queued: queued as i8,
+            }
+        } else {
+            Command::LaunchPatrol {
+                to_x: at.x,
+                to_y: at.y,
+                queued,
+                shift: 0,
+                ctrl: 0,
+                alt: 0,
+            }
+        };
+        Some((frame, i32::from(who), vec![self.group(view.scene), cmd]))
     }
 
     /// **`Options::exec@007188c0`'s arm of `OPTION_ABOUT` and
@@ -4796,6 +4909,9 @@ impl Input {
         }
         if option == OPTION_ATTACK_GROUND {
             return self.picked_attack_ground(frame, view, (x, y));
+        }
+        if option == OPTION_AIRSTRIKE {
+            return self.picked_airstrike(frame, view, (x, y));
         }
         if option == OPTION_REPAIR {
             if !(self.mods.ctrl || self.mods.shift) {
@@ -6005,6 +6121,13 @@ impl Input {
                     // Barracks key.
                     if self.attack_ground_reach(k, view, None) {
                         self.arm_attack_ground();
+                        return None;
+                    }
+                    // `OPTION_AIRSTRIKE` (item 5421, §80.9): entry 160,
+                    // plain A on a group of planes alone, once 155 (not
+                    // built) has failed.
+                    if self.airstrike_reach(k, view) {
+                        self.arm_airstrike();
                         return None;
                     }
                     // `OPTION_FORWARD` (item 5411, §80.6): entry 156, kind
@@ -16456,6 +16579,467 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), ATTACK_GROUND_PICK.len()),
             ATTACK_GROUND_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// An [`AIRSTRIKE_REACH`] row: the case, the slot, the selection, ctrl
+    /// held, and `KeyMap::lookup@007d4780(0, A, 0)`'s entry on run1164's
+    /// packet (−1, none); the Airport `2022` is the one building selection.
+    type AirReachRow = (&'static str, u8, &'static [i16], bool, i32);
+    /// An [`AIRSTRIKE_PICK`] row: the case, the slot, the selection, the
+    /// point ([`ATTACK_GROUND_POINTS`]), the keys, and the package after its
+    /// size from `Options::exec@0072c4b0(36, −1, 1)` with the console's
+    /// search box off the view (`tools/recomp/airstrike_keys.py`).
+    type AirPickRow = (
+        &'static str,
+        u8,
+        &'static [i16],
+        &'static str,
+        &'static str,
+        &'static str,
+    );
+    /// **A's reach on run1164's packet** (item 5419, §80.9): A and ctrl A
+    /// on twelve selections. The planes `45`, `105` (`0x130`) and the bomber
+    /// `68` (`0x126`) sit in an Airport; `156` is the helicopter, `88` the
+    /// Artillery, `1` a citizen, `2022` the Airport.
+    const AIRSTRIKE_REACH: [AirReachRow; 24] = [
+        ("plane", 1, &[45], false, 160),
+        ("plane", 1, &[45], true, -1),
+        ("plane105", 1, &[105], false, 160),
+        ("plane105", 1, &[105], true, -1),
+        ("bomber", 1, &[68], false, 160),
+        ("bomber", 1, &[68], true, -1),
+        ("planes", 1, &[45, 68, 105], false, 160),
+        ("planes", 1, &[45, 68, 105], true, -1),
+        ("heli", 1, &[156], false, 155),
+        ("heli", 1, &[156], true, -1),
+        ("plane_heli", 1, &[45, 156], false, 155),
+        ("plane_heli", 1, &[45, 156], true, -1),
+        ("heli_plane", 1, &[156, 45], false, 155),
+        ("heli_plane", 1, &[156, 45], true, -1),
+        ("plane_u88", 1, &[45, 88], false, 155),
+        ("plane_u88", 1, &[45, 88], true, -1),
+        ("u88", 1, &[88], false, 155),
+        ("u88", 1, &[88], true, -1),
+        ("citizen", 1, &[1], false, 155),
+        ("citizen", 1, &[1], true, -1),
+        ("airport", 1, &[2022], false, -1),
+        ("airport", 1, &[2022], true, -1),
+        ("citizen0", 0, &[1], false, 155),
+        ("citizen0", 0, &[1], true, -1),
+    ];
+    /// **A's pick on run1164's packet** (item 5419, §80.9): six selections
+    /// at the four points, and the enemy point under shift and alt.
+    const AIRSTRIKE_PICK: [AirPickRow; 36] = [
+        (
+            "plane",
+            1,
+            &[45],
+            "enemy",
+            "none",
+            "0001012d000a680c00001678000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "enemy",
+            "shift",
+            "0001012d000a680c00001678000001",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "enemy",
+            "alt",
+            "0001012d000a680c00001678000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "own",
+            "none",
+            "0001012d000a54960000943f000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "neutral",
+            "none",
+            "0001012d000aff5000001278000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "offmap",
+            "none",
+            "0001012d000a94f2ffff1d78000002",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "enemy",
+            "none",
+            "00010144000a680c00001678000002",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "enemy",
+            "shift",
+            "00010144000a680c00001678000001",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "enemy",
+            "alt",
+            "00010144000a680c00001678000002",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "own",
+            "none",
+            "00010144000a54960000943f000002",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "neutral",
+            "none",
+            "00010144000aff5000001278000002",
+        ),
+        (
+            "bomber",
+            1,
+            &[68],
+            "offmap",
+            "none",
+            "00010144000a94f2ffff1d78000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "enemy",
+            "none",
+            "0003012d00440069000a680c00001678000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "enemy",
+            "shift",
+            "0003012d00440069000a680c00001678000001",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "enemy",
+            "alt",
+            "0003012d00440069000a680c00001678000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "own",
+            "none",
+            "0003012d00440069000a54960000943f000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "neutral",
+            "none",
+            "0003012d00440069000aff5000001278000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "offmap",
+            "none",
+            "0003012d00440069000a94f2ffff1d78000002",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "enemy",
+            "none",
+            "0001019c000b680c00001678000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "enemy",
+            "shift",
+            "0001019c000b680c00001678000001000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "enemy",
+            "alt",
+            "0001019c000b680c00001678000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "own",
+            "none",
+            "0001019c000b54960000943f000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "neutral",
+            "none",
+            "0001019c000bff5000001278000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "offmap",
+            "none",
+            "0001019c000b94f2ffff1d78000002000000000000000000000000000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "enemy",
+            "none",
+            "0002012d0058000a680c00001678000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "enemy",
+            "shift",
+            "0002012d0058000a680c00001678000001",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "enemy",
+            "alt",
+            "0002012d0058000a680c00001678000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "own",
+            "none",
+            "0002012d0058000a54960000943f000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "neutral",
+            "none",
+            "0002012d0058000aff5000001278000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "offmap",
+            "none",
+            "0002012d0058000a94f2ffff1d78000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "enemy",
+            "none",
+            "00010158000b680c00001678000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "enemy",
+            "shift",
+            "00010158000b680c00001678000001000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "enemy",
+            "alt",
+            "00010158000b680c00001678000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "own",
+            "none",
+            "00010158000b54960000943f000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "neutral",
+            "none",
+            "00010158000bff5000001278000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "offmap",
+            "none",
+            "00010158000b94f2ffff1d78000002000000000000000000000000000000",
+        ),
+    ];
+
+    /// **`AIRSTRIKE_REACH_AGREED`**: of [`AIRSTRIKE_REACH`]'s rows, those
+    /// where A arms ours' airstrike pick exactly where the original's
+    /// `lookup` answers [`crate::play::keys::AIRSTRIKE_ENTRY`].
+    const AIRSTRIKE_REACH_AGREED: (usize, usize) = (24, 24);
+
+    /// **`AIRSTRIKE_AGREED`**: of [`AIRSTRIKE_PICK`]'s rows, those ours
+    /// mints byte for byte from the armed pick and a press at the point's
+    /// pixel.
+    const AIRSTRIKE_AGREED: (usize, usize) = (36, 36);
+
+    /// **A's reach against the original's packet** (item 5421, §80.9):
+    /// each of [`AIRSTRIKE_REACH`]'s rows, A pressed through [`Event::Key`]
+    /// with ctrl held or not, on ours' walk of run1164's game.
+    #[test]
+    fn a_reaches_the_airstrike_pick_where_the_original_s_lookup_does() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, ctrl, answer) in AIRSTRIKE_REACH {
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building: members == [2022],
+                mods: Mods {
+                    ctrl,
+                    ..Mods::default()
+                },
+                ..Input::new(who)
+            };
+            let minted = input.event(1, Event::Key('a'), &v);
+            let armed = input.picking == Some(OPTION_AIRSTRIKE);
+            let want = answer == crate::play::keys::AIRSTRIKE_ENTRY as i32;
+            let row = format!(
+                "{case} ctrl {ctrl}: lookup {answer}, ours armed {armed} (placing {:?}, minted {})",
+                input.placing,
+                minted.is_some()
+            );
+            if armed == want && minted.is_none() {
+                agreed.push(row);
+            } else {
+                parted.push(row);
+            }
+        }
+        println!("AIRSTRIKE REACH agreed: {agreed:#?}");
+        assert_eq!(
+            (agreed.len(), AIRSTRIKE_REACH.len()),
+            AIRSTRIKE_REACH_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **A's pick against the original's packet** (item 5421, §80.9): each
+    /// of [`AIRSTRIKE_PICK`]'s rows, the pick armed as
+    /// `Options::do_airstrike` arms it and pressed at the point's pixel
+    /// through [`Event::Press`], the keys held.
+    #[test]
+    fn the_airstrike_pick_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let cam = |at: Option<(f32, f32)>| match at {
+            None => crate::pinned_camera(),
+            Some((loc_x, loc_y)) => render::Camera {
+                loc_x,
+                loc_y,
+                ..crate::pinned_camera()
+            },
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, point, keys, want) in AIRSTRIKE_PICK {
+            let &(_, at, (x, y), _) = ATTACK_GROUND_POINTS
+                .iter()
+                .find(|p| p.0 == point)
+                .expect("a named point");
+            let c = cam(at);
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                ..Input::new(who)
+            };
+            input.arm_airstrike();
+            input.mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: false,
+                alt: keys.contains("alt"),
+            };
+            let got = input
+                .event(1, Event::Press { x, y }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            // `reset` unless shift: the pick stands under shift alone.
+            let kept = input.picking == Some(OPTION_AIRSTRIKE);
+            let row = format!("{case} {point} {keys}");
+            if got == want && kept == keys.contains("shift") {
+                agreed.push(row);
+            } else {
+                parted.push(format!(
+                    "{row}: the original {want:?}, ours {got:?} (pick kept {kept})"
+                ));
+            }
+        }
+        println!("AIRSTRIKE PICK agreed: {agreed:?}");
+        assert_eq!(
+            (agreed.len(), AIRSTRIKE_PICK.len()),
+            AIRSTRIKE_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }
