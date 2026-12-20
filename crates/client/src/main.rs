@@ -1570,11 +1570,15 @@ impl App {
     /// **The end window opened** (item 5416, §81): `process_end_game`
     /// hides the game menu and the other windows, and `EndGameWin::exec`
     /// releases every modal window before its own: the line, the diplomacy
-    /// screen and ctrl Q's question.
+    /// screen and ctrl Q's question. The line is shut whole, its console
+    /// flag and rename with it (item 5428, §85.2); what the original's
+    /// release sends of it is §85.3's.
     fn end_opened(&mut self) {
         self.input.menu = false;
         self.input.quitting = false;
         self.input.line = None;
+        self.input.console = false;
+        self.input.renaming = None;
         self.diplomacy.close();
     }
 
@@ -2570,14 +2574,17 @@ impl App {
             // §77.8); and the menu, which `MainMenuBase::exec` ends with
             // `set_modal(3)` (item 5408, §77.9); and the end window,
             // which `EndGameWin::exec` ends with `set_modal(2)` (item 5416,
-            // §81).
+            // §81); and ctrl Q's question, the original's `Popup` 4, which
+            // `BasePop::exec` counts with its flags clear of `0x4100`
+            // (item 5428, §85).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
                 modal: self.input.line.is_some()
                     || self.diplomacy.open
                     || self.input.menu
-                    || self.end.open,
+                    || self.end.open
+                    || self.input.quitting,
                 captured: self.input.line.is_some(),
             };
             let allow_edge = self.feel.gate.edges()
