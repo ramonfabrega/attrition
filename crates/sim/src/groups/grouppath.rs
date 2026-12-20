@@ -189,7 +189,7 @@ impl Sim {
         // all (`706909`–`7069a8`). A member the move stabled in a city, or
         // left shooting, has its own untouched stack turned over with
         // everyone else's. **Active is the slot's bit** (item 5444,
-        // `docs/RECGAME.md` §199.1): vslot `+8` is `SubObjectData::is_active`,
+        // `docs/RECGAME.md` §199): vslot `+8` is `SubObjectData::is_active`,
         // `flags & 1`, so a member open past its hits
         // ([`crate::Unit::open`]) is turned over too. Row 29's `4/42`,
         // `health` −10 on 14,573, kept its five legs goal-last here.

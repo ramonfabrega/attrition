@@ -376,7 +376,7 @@ fn the_tail_invert_turns_over_a_stack_the_move_never_wrote_to() {
 }
 
 /// **The tail invert asks the slot's bit, not hit points** (item 5444,
-/// `docs/RECGAME.md` §199.1): `0070696f`'s gate is vslot `+8`,
+/// `docs/RECGAME.md` §199): `0070696f`'s gate is vslot `+8`,
 /// `SubObjectData::is_active`, so a member open past its hits has its legs
 /// turned over like every other: the goal at the bottom, the nearest leg on
 /// top. Row 29's `4/42` (`health` −10) kept its five goal-last on 14,573.
@@ -419,7 +419,7 @@ fn a_member_open_past_its_hits_has_its_legs_turned_over() {
 }
 
 /// **The plan's leader gate asks the slot's bit too** (item 5444,
-/// `docs/RECGAME.md` §199.1; `706128` onwards, the same vslot `+8`): a
+/// `docs/RECGAME.md` §199; `706128` onwards, the same vslot `+8`): a
 /// leader open past its hits still plans the group's one route, so a far
 /// follower out of formation takes the goal alone rather than planning its
 /// own (`group_plan_each`).

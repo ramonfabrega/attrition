@@ -1558,7 +1558,7 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // hits) weighs 220 at half-cell (19, 39) on the 14,400 rebuild:
         // `danger[v][1774]` viewers 0–3 ours 644 against 754, 5 and 7 ours
         // 1,195 against 1,415. World 14401 -> 14614 agreeing.
-        // Item 5444 (`docs/RECGAME.md` §199.1): `Group::action_move_near`'s
+        // Item 5444 (`docs/RECGAME.md` §199): `Group::action_move_near`'s
         // tail invert (`0070696f`) asks the slot's bit (vslot `+8`), so
         // `o` 42's five legs of the 14,573 group move are turned over:
         // `path[0]` (25433, 66657) flags 1, `path[4]` (29262, 63592)

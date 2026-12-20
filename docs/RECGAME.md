@@ -16958,6 +16958,28 @@ killer test: it fails on the base (0 against 20) and passes with the gate. `docs
 **Diff-backed.** `print_ranges` on run2591 over 14,400–14,487 finds 0 differing ranges. Row 29's world line goes from
 14,401 to 14,614, and every other line holds as pinned. Units part first, on 14,573, past run2591's ranges.
 
+**The group plan's tail invert asks the slot's bit (item 5444).** On 14,573, the four ranges that differ (17200, 17201,
+17203, 17204, run2823) are all `4/42`'s `path[k]` (type 272, `myhits` 200 under `damage` 210, open, group 259). That
+tick gives it a `PACK` cast (spell 651, paid) and a group move (type 21) to `(25416, 66648)`, the same on both sides.
+Its five legs are the same five on both sides. The original stores them goal first: `path[0]` `(25433, 66657)`
+`tolerance` 0 `flags` 1, through `path[4]` `(29262, 63592)` `tolerance` 384 `flags` 0. Ours stored them goal last. One
+writer on each side: `Group::action_move_near@00704990` writes the legs onto each member in chain order, and its tail
+invert (`Stack<PathData>::invert` at `0070696f`, the loop at `706909`–`7069a8`) turns each member's stack over. That
+loop's gate is vslot `+8`, `SubObjectData::is_active` (`flags & 1`), then `+0xbc` (on the map), then the plane test.
+Ours' `group_action_move_to` tail (`groups/grouppath.rs`) asked `alive()`, so `4/42`, which is open at −10, was not
+turned over. The plan's leader gate (`706128` onwards, decompile `:913`–`:917`) is the same vslot `+8`, and it asked
+`alive()` too. Both now ask `Unit::open`. `a_member_open_past_its_hits_has_its_legs_turned_over` and
+`a_leader_open_past_its_hits_still_plans_the_group_s_route` (`groups/grouppath/tests.rs`) are the killers: with
+`alive()` put back by `tools/mutate.py`, each fails (exit 101).
+
+**Diff-backed.** `print_ranges` on run2823 over 14,569–14,823, on the built tree: 0 ranges differ on 14,573 through
+14,611. Row 29's units line goes from 14,573 to 14,612, and every other line holds as pinned. **The next parting is
+14,612, units and guys, on `4/42` again**: both sides finish the `PACK` cast that tick (orders 2 → 1, the group move
+left). The original sets `unit_masks` `0x80000` (856,074 against ours' 331,786; the packed bit), and `mylos` goes 16 → 4
+(`PACKED_LOS`) and `gpiece` 222 → 6558. Ours leaves the unit unpacked, so on 14,613 the original walks (`x` 29641) with
+`path.length` 1 and ours stands with 5. Whether ours' pack arm asks hit points where the original asks the bit, as the
+last four of this section's terms did, is the next word's question, not settled here.
+
 ## 200. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
