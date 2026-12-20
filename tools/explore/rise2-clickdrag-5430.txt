@@ -1,0 +1,6 @@
+ClickDragTiming=99999999999
+ClickDragLowSensitive=11
+ClickDragLowSensitive=22
+ClickDragHighSensitive=40;7
+ClickDragRightSensitive
+ClickDragRightSensitive=9

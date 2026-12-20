@@ -130,6 +130,28 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
         "the left release under 0x400 is a click: {:?}",
         &d.app.fed[fed..]
     );
+    // Item 5430 (§87.3): under `dragging` 3 the left stroke is measured
+    // from the right press under the right threshold (run), so one pixel
+    // of move after the right drag's 40 crosses, and the release boxes from
+    // the right press (the box's origin a reading of `on_left_up`).
+    let (x, y) = ground;
+    d.move_to(x, y);
+    d.press(MouseButton::Right);
+    for k in 1..=4 {
+        d.move_to(x + 10 * k, y);
+    }
+    d.press(MouseButton::Left);
+    let fed = d.app.fed.len();
+    d.move_to(x + 41, y);
+    d.release(MouseButton::Left);
+    assert!(
+        d.app.fed[fed..]
+            .iter()
+            .any(|e| matches!(e, Event::Drag { x0, y0, .. } if (*x0, *y0) == (x, y))),
+        "the left release under dragging 3 is a box from the right press: {:?}",
+        &d.app.fed[fed..]
+    );
+    d.release(MouseButton::Right);
     d.app.input.prefs.prefs &= !0x400;
     d.app.input.selection = vec![u];
     assert_eq!(
