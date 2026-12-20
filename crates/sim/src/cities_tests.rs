@@ -15407,8 +15407,19 @@ fn the_lobby_s_tech_cost_moves_a_research_s_time() {
         vec![Adjust::Ratio(3, 2)],
         "who 1 holds no Relics"
     );
-    // **Ahead of the science speedup** (the pass of 2026-12-20, reader A's
-    // F16): with a Science epoch the speedup fires (a government's raw
+    // **And ahead of the science speedup** (the pass's reader A, F16): with
+    // a Science epoch past the type's level the speedup closes the block,
+    // so the term's place against it is seen; moving the term after the
+    // speedup turns this red.
+    sim.ai.lobby.tech_cost = 0;
+    sim.tech[0].epoch[tech::Line::Science.index()] = 1;
+    let off = sim.tables.tuning.tech_science_speedup;
+    assert!(off > 0, "a speedup to order against");
+    assert_eq!(
+        sim.research_tail(0, None),
+        vec![Adjust::Scale(67), Adjust::Ratio(2, 3), Adjust::Off(off)]
+    );
+    // **And in `tech_time` too** (item 5449, with reader A's F16 above): with a Science epoch the speedup fires (a government's raw
     // `AGE` is −1, a level behind), and the term truncates before it. The
     // base is the type's own time, 30,100; `plain` above already carries
     // the epoch-0 speedup. 30,100 → 20,167 → 30,250 → 24,200, where the

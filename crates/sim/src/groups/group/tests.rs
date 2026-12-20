@@ -7469,6 +7469,36 @@ fn a_push_prunes_its_closed_members_before_the_equal_arm() {
     );
 }
 
+/// **A push onto a last record `clear` emptied does not prune** (the
+/// pass's reader A, F13; `Group::equals_group@00708000:10` returns on the
+/// `who` test before its `:19`–`:20` `get_num`): the last pushed record,
+/// emptied (`who` 0, [`GroupState::who_zero`]), answers another player, so
+/// player 1's pushed group keeps its closed member into the copy. The
+/// companion of `a_push_prunes_its_closed_members_before_the_equal_arm`,
+/// where the `who` agrees and the member goes. Made to fail by dropping the
+/// `last_record_who` gate in `push_group_slot`.
+#[test]
+fn a_push_onto_an_emptied_last_record_keeps_its_closed_member() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    let mut first = group_of(1, &[a]);
+    assert!(s.push_group(&mut first, true));
+    let i = first.pushed.expect("a pushed seat");
+    s.orders.pushed[i].list.clear();
+    s.orders.pushed[i].state.emptied(0);
+    s.units[c].health = 0;
+    let mut again = group_of(1, &[c, b]);
+    assert!(s.push_group(&mut again, true));
+    assert_eq!(
+        again.list,
+        vec![c, b],
+        "the emptied record's `who` 0 is not player 1's: no prune"
+    );
+}
+
 /// **A group command records and replays a unit open past its hits**
 /// (item 5431, A-12; `CommandPackage::process_group@0094a0c0:195`
 /// records on the slot's bit, `:144`-`:146` keeps on it and the uid).

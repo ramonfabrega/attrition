@@ -1207,6 +1207,23 @@ fn a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies() {
         (Some(Obj::Unit(target)), 0, 570),
         "and the pair is its"
     );
+    // **Open past its hits, the slot's bit stands** (the pass's reader A,
+    // F2): both gates ask `flags & 1`, the captain arm (`open()`) and the
+    // kill (`slot_live`), so a target at −10 with its slot open keeps the
+    // cast and is not handed to its captain. Without this case `alive()`
+    // at the captain arm, or `obj_alive` at the kill, stays green.
+    s.units[target].health = -10;
+    s.units[target].open_past_hits = true;
+    s.units[target].o_up = Some(stale);
+    cast_on(&mut s, spell::BRIBE);
+    assert!(held(&s), "a target open past its hits: the cast goes on");
+    assert_eq!(
+        pair(&s),
+        (Some(Obj::Unit(target)), 0, 570),
+        "and the pair is the target's, not its captain's"
+    );
+    s.units[target].open_past_hits = false;
+    s.units[target].o_up = None;
     s.units[target].health = 0;
     cast_on(&mut s, spell::BRIBE);
     assert_eq!(
@@ -1219,26 +1236,6 @@ fn a_bribe_on_a_target_killed_earlier_writes_the_pair_then_dies() {
     cast_on(&mut s, 0x280);
     assert!(held(&s), "an area craft asks no liveness: the order stays");
     assert_eq!(pair(&s), (Some(Obj::Unit(target)), 0, 570), "with the pair");
-    // **A slot open past its hits is live to both tests** (the pass of
-    // 2026-12-20, reader A's F2): the captain arm asks the slot's bit
-    // (`open`, not `alive`), so a target at 0 hits whose slot is still set
-    // keeps the order on itself rather than its captain; and the kill asks
-    // the slot's bit too (`slot_live`, not the hits), so the Bribe goes on.
-    // Red with either read as the hits alone: the captain `stale` takes
-    // the pair, or the order goes.
-    s.units[target].open_past_hits = true;
-    s.units[target].o_up = Some(stale);
-    s.units[target].captain = false;
-    s.units[stale].o_down = Some(target);
-    s.units[stale].captain = true;
-    s.units[spy].mana_burn = 1000;
-    cast_on(&mut s, spell::BRIBE);
-    assert_eq!(
-        pair(&s),
-        (Some(Obj::Unit(target)), 0, 570),
-        "an open slot past its hits is no dead target: no captain is asked"
-    );
-    assert!(held(&s), "and the slot's bit keeps the Bribe");
 }
 
 /// **A target inside a container hands the cast to the container**
