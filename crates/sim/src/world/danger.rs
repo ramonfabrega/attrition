@@ -91,7 +91,7 @@ impl crate::Sim {
     /// with — the arm that can only ever *add*.
     ///
     /// **The liveness test is the slot's bit** (item 5440, `docs/RECGAME.md`
-    /// §200): `calc_danger@00732d10` asks vslot `+0x8`, which
+    /// §199): `calc_danger@00732d10` asks vslot `+0x8`, which
     /// `Unit::vftable @00b417d0` names `SubObjectData::is_active`, so a unit
     /// open past its hits ([`crate::Unit::open`]) still weighs. Row 29's
     /// `4/42`, `myhits` 200 under `damage` 210, is 220 at half-cell (19, 39)

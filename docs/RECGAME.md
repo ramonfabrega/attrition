@@ -16914,6 +16914,21 @@ the base and green on the gate.
 original `0xf2`), and records 5 and 7 at bytes 7096–7097 (ours `0x04ab`, the original `0x0587`). Units part next on
 14,573, past run2591's ranges (to 14,487).
 
+**The danger map's unit pass asks the slot's bit too (item 5440).** Read as `int`s, the six ranges are one entry,
+`danger[v][1774]`, which is half-cell (19, 39) on the 45 × 45 grid. Viewers 0 to 3 read 644 in ours and 754 in the
+original (+110). Viewers 5 and 7 read 1,195 and 1,415 (+220). Viewers 4 and 6 agree. That is one military unit's
+`(attack · 5) / 10` = 220: full for a viewer at war, halved once for the rest, and nothing for its own side, since the
+unit pass skips the owner and the allies. Frame 14,400 is a rebuild (`frame % 200`), so the objects are state 14,400's.
+On that state, `4/42` (type 272, `myhits` 200 under `damage` 210, open) stands at `(29640, 61368)`, which is half-cell
+(19, 39). It agrees whole on both sides. `GameDaemon::calc_danger@00732d10`'s unit pass asks the object's vslot `+0x8`,
+which `Unit::vftable @00b417d0` names `SubObjectData::is_active`, `flags & 1`, and then `+0xbc` (on the map). It never
+asks hit points. Ours' `danger_units` asked `alive()`, so it dropped `4/42`. It now asks `open()`
+(`world/danger.rs`). `a_military_unit_open_past_its_hits_still_weighs_on_the_map` (`world/danger/tests.rs`) is the
+killer test: it fails on the base (0 against 20) and passes with the gate. `docs/DANGER.md` §3 is amended in place.
+
+**Diff-backed.** `print_ranges` on run2591 over 14,400–14,487 finds 0 differing ranges. Row 29's world line goes from
+14,401 to 14,614, and every other line holds as pinned. Units part first, on 14,573, past run2591's ranges.
+
 ## 200. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines

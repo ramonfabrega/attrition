@@ -398,7 +398,7 @@ fn the_grid_is_the_tile_width_halved() {
 }
 
 /// **A military unit open past its hits still weighs on the map** (item
-/// 5440, `docs/RECGAME.md` §200): `calc_danger@00732d10`'s unit pass asks
+/// 5440, `docs/RECGAME.md` §199): `calc_danger@00732d10`'s unit pass asks
 /// the object's vslot `+0x8`, which `Unit::vftable @00b417d0` names
 /// `SubObjectData::is_active` (`flags & 1`, the slot's bit), and never hit
 /// points. Row 29's `4/42`, `myhits` 200 under `damage` 210, weighs 220 at

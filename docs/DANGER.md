@@ -100,8 +100,13 @@ holding whatever it last held; nothing reads it.
 **The units.** For every leader with `leader_flags & 1` (`LEADER_VALID`),
 every object in its list from 0 to the unit count, that
 
-- `is_unit()` (vslot `+0x8`) and `is_on_map()` (vslot `+0xbc`) — so a
-  garrisoned or a dead one weighs nothing; and
+- ~~`is_unit()` (vslot `+0x8`)~~ `SubObjectData::is_active` (vslot `+0x8`
+  on `Unit::vftable @00b417d0`, `flags & 1`, the slot's bit) and
+  `is_on_map()` (vslot `+0xbc`) — so a garrisoned one, or one whose slot
+  has closed, weighs nothing, **but a unit open past its hits still
+  weighs** (item 5440, `docs/RECGAME.md` §199: row 29's `4/42`, `myhits`
+  200 under `damage` 210, is 220 at half-cell (19, 39) on 14,400; this
+  crate asked hit points until then); and
 - whose type has `role & 0x10000`, `UnitTypeData+0x2c8`'s **military** bit,
 
 contributes `(attack() · 5) / 10` — half its `UnitData::attack@006103c0`,
