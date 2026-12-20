@@ -127,30 +127,49 @@ pub const DEFAULT: [(usize, i32); 6] = [
     (460, 0x600dd),
 ];
 
-/// **The help keys, option 126** (`OPTION_TOGGLE_HELP`, item 5400,
-/// `docs/CLIENT_INPUT.md` §80), `(entry, key, object)`: `OPTION_TOGGLE_HELP`
-/// (114, ctrl Z) and `OPTIONS_HELP_LOW`, `_MEDIUM`, `_HIGH` (116 to 118,
-/// ctrl alt 1 to 3), each with the object `keymap_options` gives it.
-/// `exec_keymap`'s default arm plays `S_FEEDBACK` and runs
-/// `Options::exec@007188c0` with the option and the object
-/// (`LeaderData::get_key_type` returns a negative object as it is, and
-/// passes 1 to 3, no type, through): its common block clears the armed
-/// spot and placement, and its arm for 126 sets `prefs.verbosity`
-/// ([`next_verbosity`]), says the level and plays `S_PREF_CHANGE`.
-pub const HELP: [(usize, i32, i32); 4] = [
-    (114, 0x2005a, -1),
-    (116, 0x60031, 1),
-    (117, 0x60032, 2),
-    (118, 0x60033, 3),
+/// **The help keys, options 126 and 127** (`OPTION_TOGGLE_HELP` and
+/// `OPTION_PREV_HELP`, items 5400 and 5427, `docs/CLIENT_INPUT.md` §80 and
+/// §84.2), `(entry, key, option, object)`: `OPTION_TOGGLE_HELP` (114,
+/// ctrl Z) and `OPTIONS_HELP_LOW`, `_MEDIUM`, `_HIGH` (116 to 118, ctrl
+/// alt 1 to 3), each with the object `keymap_options` gives it, and the
+/// step down (`KEYMAP_OPTION_PREV_HELP`, 115, ctrl shift Z, option 127). `exec_keymap`'s default arm
+/// plays `S_FEEDBACK` and runs `Options::exec@007188c0` with the option
+/// and the object (`LeaderData::get_key_type` returns a negative object
+/// as it is, and passes 1 to 3, no type, through): its common block
+/// clears the armed spot and placement, and its shared arm for 126 and
+/// 127 sets `prefs.verbosity` ([`help_level`]), says the level and plays
+/// `S_PREF_CHANGE`.
+pub const HELP: [(usize, i32, i16, i32); 5] = [
+    (114, 0x2005a, HELP_TOGGLE, -1),
+    (115, 0x3005a, HELP_DOWN, -1),
+    (116, 0x60031, HELP_TOGGLE, 1),
+    (117, 0x60032, HELP_TOGGLE, 2),
+    (118, 0x60033, HELP_TOGGLE, 3),
 ];
 
+/// `OptionIndex`'s `OPTION_TOGGLE_HELP` (126): a step up, or a level.
+pub const HELP_TOGGLE: i16 = 126;
+/// `OPTION_PREV_HELP` (127), `Options::exec`'s step down in the same arm;
+/// entry 115, `KEYMAP_OPTION_PREV_HELP`, is its one key.
+pub const HELP_DOWN: i16 = 127;
+
 /// **The arrows of `OPTION_ADVANCE` and `OPTION_ABOUT`** (item 5411,
-/// `docs/CLIENT_INPUT.md` §80.6), `(entry, key, back)`: `OPTION_FORWARD2`
-/// (157, ctrl Up, option 24) and `OPTION_DOWN` (169, ctrl Down, option
-/// 23). `exec_keymap`'s default arm plays `S_FEEDBACK` and runs
-/// `Options::exec@007188c0`, whose shared arm steps the selection
-/// ([`crate::input::Event::Advance`]). Plain F (156) is the layer's.
-pub const ADVANCE: [(usize, i32, bool); 2] = [(157, 0x20026, false), (169, 0x20028, true)];
+/// `docs/CLIENT_INPUT.md` §80.6), `(entry, key, back, kind)`:
+/// `OPTION_FORWARD2` (157, ctrl Up, option 24) and `OPTION_DOWN` (169,
+/// ctrl Down, option 23). `exec_keymap`'s default arm plays `S_FEEDBACK`
+/// and runs `Options::exec@007188c0`, whose shared arm steps the
+/// selection ([`crate::input::Event::Advance`]). Plain F (156) is the
+/// layer's. The kind is the entry's `default_types` (item 5427, §84.1):
+/// `KeyMap::lookup@007d4780` takes 157's −3 only on a select group with
+/// members and no building ([`UNITS`]), 169's −1 on any.
+pub const ADVANCE: [(usize, i32, bool, i32); 2] =
+    [(157, 0x20026, false, UNITS), (169, 0x20028, true, ANY)];
+
+/// `KeyMap::lookup`'s kind −1: any selection, an empty one included.
+pub const ANY: i32 = -1;
+/// `KeyMap::lookup`'s kind −3: a select group whose `get_num` is not zero
+/// and whose `+0x49` (buildings) is clear.
+pub const UNITS: i32 = -3;
 
 /// **`Options::exec`'s arm for `OPTION_TOGGLE_HELP`** (§80): with a
 /// negative object the level steps by one, four wrapping to none and none
@@ -164,6 +183,20 @@ pub fn next_verbosity(verbosity: i32, object: i32) -> i32 {
         }
     } else {
         object.min(3)
+    }
+}
+
+/// **The shared arm of options 126 and 127** (§80, §84.2): 126 is
+/// [`next_verbosity`]; 127 takes none to high, else one down, none read
+/// as high, so a press walks high, medium, low, high; it reads no object.
+pub fn help_level(verbosity: i32, option: i16, object: i32) -> i32 {
+    if option == HELP_TOGGLE {
+        next_verbosity(verbosity, object)
+    } else {
+        match verbosity - 1 {
+            v if v <= 0 => 3,
+            v => v,
+        }
     }
 }
 
@@ -197,13 +230,19 @@ pub enum Action {
     /// A [`DEFAULT`] entry: the feedback sound, and the armed option
     /// cleared.
     Default(usize),
-    /// A [`HELP`] entry, with its object: the feedback sound, the armed
-    /// option cleared, the help's level set ([`next_verbosity`]) and the
-    /// preference sound.
-    Help { entry: usize, object: i32 },
-    /// An [`ADVANCE`] entry: the feedback sound, the armed option
-    /// cleared, and the selection's step, behind it for `back`.
-    Advance { back: bool },
+    /// A [`HELP`] entry, with its option and object: the feedback sound,
+    /// the armed option cleared, the help's level set ([`help_level`])
+    /// and the preference sound.
+    Help {
+        entry: usize,
+        option: i16,
+        object: i32,
+    },
+    /// An [`ADVANCE`] entry, with its kind: the feedback sound, the
+    /// armed option cleared, and the selection's step, behind it for
+    /// `back`; an entry of kind [`UNITS`] only where the selection
+    /// reaches it ([`crate::input::Input::units_selected`]).
+    Advance { back: bool, kind: i32 },
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -302,12 +341,20 @@ pub fn action(whole: i32) -> Action {
         .map(|&(e, k)| (e, k, Action::Nothing(e)));
     let cut = CUT.iter().map(|&(e, k)| (e, k, Action::Cut(e)));
     let default = DEFAULT.iter().map(|&(e, k)| (e, k, Action::Default(e)));
-    let help = HELP
-        .iter()
-        .map(|&(e, k, object)| (e, k, Action::Help { entry: e, object }));
+    let help = HELP.iter().map(|&(e, k, option, object)| {
+        (
+            e,
+            k,
+            Action::Help {
+                entry: e,
+                option,
+                object,
+            },
+        )
+    });
     let advance = ADVANCE
         .iter()
-        .map(|&(e, k, back)| (e, k, Action::Advance { back }));
+        .map(|&(e, k, back, kind)| (e, k, Action::Advance { back, kind }));
     for (e, k, a) in nothing
         .chain(cut)
         .chain(default)
