@@ -15,9 +15,6 @@ impl Sim {
         if self.trace.trace_phases {
             self.mark_unit(self.units[i].owner, self.units[i].index);
         }
-        if std::env::var("RON_PROBE_5423").is_ok() && frame == 11924 && self.units.len() > 3602 {
-            eprintln!("P5423 pu f{frame} i{i} {}/{} s3602 health {}", self.units[i].owner, self.units[i].index, self.units[3602].health);
-        }
         if !self.units[i].open() {
             return;
         }
