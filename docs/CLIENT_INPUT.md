@@ -7820,11 +7820,13 @@ original's (§73.4). `play::keys::answered` counts the 13 on their plain keys.
 
 ### 73.4 Ours, not the original's, and what is not established
 
-- **The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159. So
-  ours answers nothing wherever theirs might attack the ground instead. The member test is the four object masks
-  `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or `is(0x7b)`. Its attack, flags and rush-rule
-  gates are not applied, which only widens the yield. A Bomber yields on B. That the decompile's masked words are
-  the type's object masks is one reading: the decompiler printed them as `_padding_`.
+- ~~**The three yields are tested on every member**, where the original asks `find_leader`'s one member for 159.~~
+  Since item 5417 (§80.8) 159 is answered by `find_leader`'s member and is no yield; the two left (162, 165) are
+  still tested on every member. ~~So ours answers nothing wherever theirs might attack the ground instead. The
+  member test is the four object masks `can_attack_ground` reads (`EXPLOSIVE`, `SIEGE`, `NAVAL`, `BOMBARD`) or
+  `is(0x7b)`. Its attack, flags and rush-rule gates are not applied, which only widens the yield. A Bomber yields on
+  B.~~ B's test is now `Sim::can_attack_ground`, the whole type test, and a packet runs it (§80.8). That the
+  decompile's masked words are the type's object masks is one reading: the decompiler printed them as `_padding_`.
 - **The disable**: the key's `Option` takes the panel button's `disable`. Ours' crafts are the castable ones
   (`Sim::spell_castable`, §18), which stands in for both the button's disable and `do_spell`'s
   `get_valid_spellcaster`. Not established equal.
@@ -8593,7 +8595,7 @@ P21 moves **275 of 360 → 279 of 360**. The four bound entries of option 126 `O
 are 114 `OPTION_TOGGLE_HELP` (ctrl Z) and 116 to 118 `OPTIONS_HELP_LOW`, `_MEDIUM` and `_HIGH` (ctrl alt 1 to 3). The
 unanswered count falls from 85 to 81. Their groups now lead with the console's two, then 24, 34, 36 and 44 at two
 each. ~~The three other groups with an option (24, 34, 36) are not begun.~~ Option 24, and option 23's one entry, at
-§80.6 (item 5411): 282 of 360.
+§80.6 (item 5411): 282 of 360. Option 34 at §80.8 (item 5417): 284 of 360.
 
 ### 80.1 The arm, read
 
@@ -8725,8 +8727,8 @@ its pause gate is not applied. `equals_group_const` compares the whole lists, wh
 `get_num_const`.
 
 **Not established.** ~~The order's values against the original's own: no packet ran the arm.~~ Run on a packet
-at §80.7: 42 of 42. That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. Options 34 and 36 are not
-begun: each needs a pick arm (`do_attack_ground`, `do_airstrike`) and its spot (`picked_spot`).
+at §80.7: 42 of 42. That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. ~~Options 34 and 36 are not
+begun~~ (option 34 at §80.8): option 36 needs its pick arm (`do_airstrike`) and its spot (`picked_spot`).
 
 ### 80.7 The arm on a packet: the original's 42 rows (item 5415)
 
@@ -8762,6 +8764,18 @@ air alternative off (the plane's six rows part).
 **Not established.** Whether ours' other arms that build a group from a selection (`Input::group`) need
 `add_group`'s filter: a person's box takes captains only (§57.2), so no row has shown one. The pause gate of
 `can_activate`.
+
+### 80.8 `OPTION_ATTACK_GROUND`: B on units and on the Missile Silo (item 5417)
+
+284 of 360: 159 (B, kind −3) and 330 (B, the Silo `0x208`), option 34; the reading and the value diff are
+`docs/journal/2026-12-19-item-5417.md`. **Reach** (`KeyMap::lookup`): 159 takes units whose `find_leader` member
+`can_attack_ground`, else B is a spell row, 387, or nothing; 330 a held Silo after typed 302, 307, 320. **Arm**:
+`do_attack_ground` arms a pick; `picked_spot`'s arm: `is_valid`, else the pick stands; `reset`; an all-Silo or
+missile group refuses a shielded or peaceful owner; `issue_attack_ground` refuses an owner at peace; command 9 with
+the minimap's queue. **Built**: `Input::attack_ground_reach`, `arm_attack_ground`, `picked_attack_ground`;
+`SPELL_KEYS_YIELD_TO` is 162 and 165. **Diff-backed** (`tools/recomp/attack_ground_keys.py`, run1164's packet):
+`ATTACK_GROUND_REACH_AGREED` 22 of 22, `ATTACK_GROUND_AGREED` 30 of 30. **Not established**: the ocean ring and
+both refusals (one reading), the pause gate, the effect (3425a); option 36 not begun.
 
 ## 81. Reserved for the next item on the client track
 
