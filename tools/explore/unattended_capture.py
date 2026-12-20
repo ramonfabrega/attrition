@@ -127,6 +127,39 @@ def set_ini(profile, name, defaults, pairs, flag):
     return values
 
 
+# The `rise2.ini` keys `--rise2-lines` may replace verbatim (item 5422,
+# `docs/CLIENT_INPUT.md` §83): `System::init@00599700` loads the four
+# `ClickDrag*` thresholds through `prefs2_get@00a2b2a0` and writes each back,
+# so every lane's file carries them at the fallbacks. A line is written as
+# given — spaces, quotes, case and all — because the host's lexing of it is
+# what the take is for; the staged backup restores the file.
+RISE2_LINE_KEYS = ('ClickDragTiming', 'ClickDragLowSensitive', 'ClickDragHighSensitive',
+                   'ClickDragRightSensitive')
+
+
+def set_rise2_lines(profile, lines_file):
+    """Each line of `lines_file` in place of the profile's `rise2.ini` line of
+    the same key (its name trimmed, without case; one of `RISE2_LINE_KEYS`),
+    byte for byte; the lines written. A key outside the list, a key given
+    twice, or one the file does not carry once as `KEY=` is refused before a
+    byte is written."""
+    given = [l for l in Path(lines_file).read_text().split('\n') if l.strip()]
+    path = profile / 'rise2.ini'
+    text = path.read_text()
+    seen = set()
+    for line in given:
+        name = line.split('=', 1)[0].strip()
+        key = next((k for k in RISE2_LINE_KEYS if k.lower() == name.lower()), None)
+        if '=' not in line or key is None or key in seen:
+            raise ValueError(f'--rise2-lines {line!r}: one line each of {", ".join(RISE2_LINE_KEYS)}')
+        seen.add(key)
+        text, n = re.subn(r'^' + re.escape(key) + r'=[^\r\n]*$', lambda _: line, text, flags=re.M)
+        if n != 1:
+            raise ValueError(f'expected one {key}= in {path}, found {n}')
+    path.write_text(text)
+    return given
+
+
 def set_rise(profile, pairs):
     """`RISE_DEFAULTS` into the profile's `rise.ini` (item 3492)."""
     return set_ini(profile, 'rise.ini', RISE_DEFAULTS, pairs, '--rise')
@@ -1047,6 +1080,9 @@ def capture(args, output, style, run=None):
         # Loop 3488: the staged record carries both files' keys as written.
         report['staged']['rise'] = report['rise']
         report['staged']['rise2'] = report['rise2']
+        if getattr(args, 'rise2_lines', None):
+            report['rise2_lines'] = set_rise2_lines(args.profile, args.rise2_lines)
+            report['staged']['rise2_lines'] = report['rise2_lines']
         if report['rise']['AutoSaveLoad']:
             saves_before = save_files(output)
         env = os.environ.copy()
@@ -1246,6 +1282,10 @@ def capture(args, output, style, run=None):
                 report['saves_removed'] = remove_new_saves(output, saves_before)
             if staged:
                 require_closed()
+                if getattr(args, 'rise2_lines', None):
+                    # Item 5422: the file as the game left it, its write-back
+                    # of each value it read, before the restore.
+                    shutil.copy2(args.profile / 'rise2.ini', output / 'rise2-after.ini')
                 live_session.restore(output)
                 report['restored_files'] = verify_restored(output,args.profile)
                 report['settings_restored'] = True
@@ -1573,6 +1613,10 @@ def parser():
     ap.add_argument('--rise2', action='append', metavar='KEY=N',
                     help='a rise2.ini key, repeatable; every take writes each key its default '
                          f'unless given ({", ".join(f"{k}={v}" for k, v in RISE2_DEFAULTS.items())}; Loop 3488)')
+    ap.add_argument('--rise2-lines', dest='rise2_lines', metavar='FILE',
+                    help='lines written verbatim in place of the profile rise2.ini lines of the same key, '
+                         f'one of {", ".join(RISE2_LINE_KEYS)}; the file as the game left it is kept '
+                         'as rise2-after.ini (item 5422)')
     ap.add_argument('--dumptime', metavar='N[,MASK]',
                     help='the dump clock: rontrace.cfg dumptime=N, dumpsites=MASK (tools/trace/dumptime.h; item 3483)')
     ap.add_argument('--stride', type=int, metavar='N',
