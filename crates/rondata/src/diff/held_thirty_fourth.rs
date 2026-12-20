@@ -2001,7 +2001,9 @@ pub(crate) mod tests {
     use crate::diff::held_sixteenth::seated_page;
     use crate::diff::held_sixteenth::tests::{Desk, built, desk};
     use crate::diff::held_thirty_second::THIRTY_SECOND_EIGHTS;
-    use crate::diff::held_thirty_second::tests::{RULES, Setting, counts, read_declared, settings};
+    use crate::diff::held_thirty_second::tests::{
+        RULES, Setting, counts, read_declared, read_on_disk, settings,
+    };
     use std::collections::BTreeSet;
 
     /// The lister's dimensions with a `--set` name: its own four, then
