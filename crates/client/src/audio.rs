@@ -1047,16 +1047,38 @@ fn voice_cat_for_order(order: &Order) -> Option<SoundTypeCat> {
     None
 }
 
-/// Choose the speaking unit's `Unit.ty` for a group order:
-/// `GroupData::play_sound@0070d060` → `GroupData::find_leader@0070ccb0`,
-/// which is [`sim::Sim::group_find_leader`] (`docs/GROUPS.md` §4.4). A member
+/// The object a group order speaks through:
+/// `GroupData::play_sound@0070d060`. A building group answers in
+/// `list[0]`'s voice; any other in its leader's,
+/// `GroupData::find_leader@0070ccb0`, which is
+/// [`sim::Sim::group_find_leader`] (`docs/GROUPS.md` §4.4). A member
 /// passes on `is_active`, `is_captain` and, on the first pass alone,
 /// `is_on_map`; the lowest `FormData::type_cat@0072dfc0` leads, first on a
-/// tie (`docs/PLAY.md` P28). Each object number is `objects[who][o]`, the
-/// newest unit given it, alive or not, as `Sim::object_holding` reads it
-/// between ticks: the walk, not the lookup, decides who is active.
-fn group_leader_unit_ty(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<usize> {
+/// tie (`docs/PLAY.md` P28). Either way the speaker's `flags & 1` is asked
+/// again before it plays. Each object number is `objects[who][o]`, the
+/// newest object given it, alive or not, as `Sim::object_holding` reads it
+/// between ticks: the walk, not the lookup, decides who is active. Run
+/// against the original on run1164's packet (`docs/CLIENT_INPUT.md` §89).
+///
+/// The group's `buildings` byte is not in the order: ours takes a group
+/// whose first object number is a building's (`[2000, 3000)`) as a
+/// building group (§89.4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Speaker {
+    Unit(usize),
+    Building(usize),
+}
+
+fn group_speaker(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<Speaker> {
     let owner = u8::try_from(who).ok()?;
+    let &first = objects.first()?;
+    if (2000..3000).contains(&first) {
+        let b = sim
+            .buildings
+            .iter()
+            .rposition(|b| b.owner == owner && b.index == first)?;
+        return sim.buildings[b].alive.then_some(Speaker::Building(b));
+    }
     let mut group = sim::groups::group::Group::stack(owner);
     group.list = objects
         .iter()
@@ -1067,7 +1089,7 @@ fn group_leader_unit_ty(sim: &sim::Sim, who: i8, objects: &[i16]) -> Option<usiz
         })
         .collect();
     let leader = sim.group_find_leader(&group)?;
-    sim.units[leader].ty
+    sim.units[leader].open().then_some(Speaker::Unit(leader))
 }
 
 /// `UnitTypeData::unit_flags` bit `0x40000` (siege), checked by
@@ -1297,16 +1319,22 @@ impl AudioEngine {
         }
         if let Some(cat) = voice_cat_for_order(order)
             && let Some((who, objects)) = active_group
-            && let Some(ty) = group_leader_unit_ty(sim, who, &objects)
+            && let Some(speaker) = group_speaker(sim, who, &objects)
         {
+            let tags_of = |cat| match speaker {
+                Speaker::Unit(u) => sim.units[u]
+                    .ty
+                    .map_or(&[][..], |ty| self.bank.unit_sound_tags(ty, cat)),
+                Speaker::Building(b) => sim.buildings[b]
+                    .ty
+                    .map_or(&[][..], |ty| self.bank.build_sound_tags(ty, cat)),
+            };
             let tags: Vec<String> = {
-                let primary = self.bank.unit_sound_tags(ty, cat);
+                let primary = tags_of(cat);
                 if !primary.is_empty() {
                     primary.to_vec()
                 } else if cat != SoundTypeCat::MoveAck {
-                    self.bank
-                        .unit_sound_tags(ty, SoundTypeCat::MoveAck)
-                        .to_vec()
+                    tags_of(SoundTypeCat::MoveAck).to_vec()
                 } else {
                     Vec::new()
                 }
@@ -2727,6 +2755,85 @@ mod tests {
             lines.len()
         );
         &lines[i]
+    }
+
+    /// **The original's speaker on run1164's packet** (item 5438,
+    /// `docs/CLIENT_INPUT.md` §89): `GroupData::play_sound@0070d060` run
+    /// under `step4.py` by `tools/recomp/find_leader.py`, the slot's select
+    /// group poked to the case's members and nothing else, with
+    /// `SubObjectData::play_sound_nonlocal@00662600` answering the object it
+    /// was handed. Each row is `(who, members, the member whose voice plays)`,
+    /// −1 where none does; every member's `flags`, `inside_up` and `o_up` are
+    /// the packet's own. Slot 0's 0 (its Scout) and 3 are dead, their slots
+    /// open; slot 1's 14 is a citizen inside 2006, 45, 50 and 68 planes
+    /// parked in their airfields, 20 and 21 a battalion's figures under 19.
+    const FIND_LEADER_RUN1164: [(i8, &[i16], i16); 28] = [
+        (0, &[0, 1], 1),
+        (0, &[3, 1], 1),
+        (0, &[3, 0], -1),
+        (0, &[0], -1),
+        (0, &[0, 3, 2], 2),
+        (1, &[14, 1], 1),
+        (1, &[1, 14], 1),
+        (1, &[14], 14),
+        (1, &[14, 20], 14),
+        (1, &[20, 19], 19),
+        (1, &[20, 21], -1),
+        (1, &[45, 115], 115),
+        (1, &[45, 50], 45),
+        (1, &[45, 68], 45),
+        (1, &[68, 45], 68),
+        (1, &[45, 14], 45),
+        (1, &[14, 45], 45),
+        (1, &[14, 20, 45, 1, 19, 88], 19),
+        (1, &[19, 120, 34, 86, 88, 113, 47, 16, 76, 26, 43, 1], 34),
+        (1, &[1, 43, 26, 76, 16, 47, 113, 88, 86, 34, 120, 19], 34),
+        (1, &[26, 1], 26),
+        (1, &[43, 1], 43),
+        (1, &[76, 1], 76),
+        (1, &[115, 19], 19),
+        (1, &[86, 98, 120, 113], 120),
+        (1, &[2006, 2000], 2006),
+        (1, &[2000, 2006], 2000),
+        (0, &[2001, 2000], 2001),
+    ];
+
+    /// **`FIND_LEADER_AGREED`**: of [`FIND_LEADER_RUN1164`]'s rows, those
+    /// whose speaker ours names, on ours' walk of run1164's game at the
+    /// packet's frame. Before item 5438 ours voiced units alone: 25, the
+    /// three building groups silent.
+    const FIND_LEADER_AGREED: (usize, usize) = (28, 28);
+
+    /// **F34** (`docs/CLIENT_FIDELITY.md`): the member a group order speaks
+    /// through, ours' [`group_speaker`] against the original's
+    /// `play_sound` on run1164's packet, row for row.
+    #[test]
+    fn a_group_s_speaker_against_the_original_on_run1164() {
+        let Some(r) = crate::input::tests::run1164_walk() else {
+            return;
+        };
+        let sim = r.sim();
+        let mut parted = Vec::new();
+        let mut agreed = 0;
+        for &(who, members, want) in &FIND_LEADER_RUN1164 {
+            let got = match group_speaker(sim, who, members) {
+                Some(Speaker::Unit(u)) => sim.units[u].index,
+                Some(Speaker::Building(b)) => sim.buildings[b].index,
+                None => -1,
+            };
+            if got == want {
+                agreed += 1;
+            } else {
+                parted.push(format!(
+                    "slot {who} {members:?}: the original {want}, ours {got}"
+                ));
+            }
+        }
+        assert_eq!(
+            (agreed, FIND_LEADER_RUN1164.len()),
+            FIND_LEADER_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
     }
 
     /// **P28** (`docs/PLAY.md`): a group answers in the voice of the leader
