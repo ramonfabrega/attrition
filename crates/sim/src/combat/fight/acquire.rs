@@ -340,7 +340,7 @@ impl Sim {
     /// `Group::target_opportunity@007107d0` for a hit its member `asker`
     /// took (`param_4 == 0`): a 15-frame cooldown on the group (`+0x38`,
     /// `think_frame`, `frame − last > 0xe`), then every member that is
-    /// alive, on the map, a captain and combat-role takes **one of three
+    /// open ([`crate::Unit::open`]), on the map, a captain and combat-role takes **one of three
     /// arms** (`7108c8`..`710a69`, `docs/GOLDEN.md` §61):
     ///
     /// 1. the asker's own squad captain — `Unit::target_opportunity(member,
@@ -381,10 +381,16 @@ impl Sim {
         // (run1857b's packet): `2/42`'s find prunes the dead `2/103` from
         // slot 10 of group 128, `2/87` slides from slot 18 to 17, and
         // theirs asks `2/99` next; a snapshot asked `2/87` too.
+        // **A member is admitted on the slot's bit** (item 5434,
+        // `docs/RECGAME.md` §199): `:51` asks vslot `+8`,
+        // `SubObjectData::is_active@0046cda0` (`flags & 1`), never hit
+        // points, so a member open past its hits is asked with the rest.
+        // Row 29's `4/42` on 14,317 (health −10, flags 0x01, run2821's
+        // packet) yields its order on `7/2030` for group 259's `5/112`.
         let mut i = 0;
         while let Some(&m) = self.seat_list(seat).get(i) {
             i += 1;
-            if self.units[m].alive()
+            if self.units[m].open()
                 && self.units[m].on_map
                 && self.units[m].captain
                 && self.profile(Obj::Unit(m)).combat_role
