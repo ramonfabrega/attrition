@@ -3484,7 +3484,10 @@ impl Sim {
             return;
         }
 
-        let its_order = other.map_or(index::NONE, |o| self.order_type(o));
+        // **The collider past step 1 is the slot, open or not** (item 5452,
+        // `docs/RECGAME.md` §199): `:257`, the wait test, `anti` and the pause
+        // read `units.list[collide_who][collide_o]` with no liveness test.
+        let its_order = slot.map_or(index::NONE, |o| self.order_type(o));
         // The **move family**, all seven (`005f9d30:261`, `:381`) — not
         // the four plain kinds. Until item 237 a grouped move answered
         // `MOVE_TO`/`ATTACK_TO` here and passed by accident; now it
@@ -3526,7 +3529,7 @@ impl Sim {
         // casting its boat's spell is something to wait for, not to walk
         // around — step 4's sidestep keeps the seven.
         let its_transport_cast = its_order == index::CAST_SPELL
-            && other.is_some_and(|o| {
+            && slot.is_some_and(|o| {
                 matches!(
                     self.current_order(o).map(|x| x.body),
                     Some(Body::Cast(c)) if c.spell == crate::orders::spell::TRANSPORT
@@ -3538,7 +3541,7 @@ impl Sim {
             } else {
                 0x20
             };
-            let o = other.expect("a named order implies a named unit");
+            let o = slot.expect("a named order implies a named unit");
             let on_me = self.units[o].collide_o == self.units[u].index
                 && self.units[o].collide_who == self.units[u].owner as i8;
             // `005fa5f0`: pass when the collider is not waiting, **or**
@@ -3576,7 +3579,7 @@ impl Sim {
             }
         }
 
-        self.collide_repath(u, other, slot);
+        self.collide_repath(u, slot);
     }
 
     /// The unit named by `collide_o`/`collide_who`, if it is still alive.
@@ -3643,7 +3646,7 @@ impl Sim {
 
     /// §6 step 6: unwind the path stack to something worth walking, snap
     /// onto the cell centre, and plan on the 48-grid.
-    fn collide_repath(&mut self, u: usize, other: Option<usize>, slot: Option<usize>) {
+    fn collide_repath(&mut self, u: usize, slot: Option<usize>) {
         if self.units[u].path.is_empty() {
             return;
         }
@@ -3700,7 +3703,7 @@ impl Sim {
         let anti = self
             .action_of(u)
             .is_some_and(|a| self.units[u].orders[a].index() == index::ATTACK)
-            && other.is_some_and(|o| {
+            && slot.is_some_and(|o| {
                 self.action_of(o)
                     .is_some_and(|a| self.units[o].orders[a].index() == index::ATTACK)
             });
