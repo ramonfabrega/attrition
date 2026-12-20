@@ -80,16 +80,6 @@ impl Sim {
     /// when `Group::target_opportunity` is the caller, which skips the
     /// group arm below (`005fffc0`'s `param_3 == 0` test).
     pub(crate) fn target_opportunity_in(&mut self, victim: usize, attacker: Obj, from_group: bool) {
-        if std::env::var("RON_PROBE_5426").is_ok()
-            && self.units[victim].owner == 4
-            && self.units[victim].index == 42
-            && (14300..=14320).contains(&self.frame)
-        {
-            eprintln!(
-                "PROBE5426 f{} TOPP victim 4/42 attacker {:?} from_group {} action {:?}",
-                self.frame, attacker, from_group, self.action_of(victim).map(|k| self.units[victim].orders[k].index())
-            );
-        }
         // **The head** (`5fffe1`..`60010b`): the diplomacy gate, the group arm
         // and the captain walk, `valid_target` and the hold-fire return, as
         // [`crate::orders::topp::target_opportunity_head`] over [`crate::orders::topp::SimTopp`]
@@ -373,22 +363,6 @@ impl Sim {
         from_think: bool,
     ) {
         let frame = self.frame;
-        let probe = std::env::var("RON_PROBE_5426").is_ok()
-            && self.units[asker].owner == 4
-            && (14300..=14320).contains(&frame);
-        if probe {
-            let (ow, oi) = match attacker {
-                Obj::Unit(i) => (self.units[i].owner, self.units[i].index),
-                Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index),
-            };
-            let (_, st) = self.seat_parts(seat);
-            let stamp = st.opportunity;
-            let list: Vec<String> = self.seat_list(seat).iter().map(|&m| format!("{}", self.units[m].index)).collect();
-            eprintln!(
-                "PROBE5426 f{} GTO asker 4/{} target {}/{} from_think {} stamp {} members {:?}",
-                frame, self.units[asker].index, ow, oi, from_think, stamp, list
-            );
-        }
         {
             let (_, st) = self.seat_parts(seat);
             if frame - st.opportunity <= 0xe {
@@ -1306,15 +1280,15 @@ impl Sim {
                     );
                     for &o in &here {
                         if std::env::var("RON_PROBE_5426").is_ok()
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && (self.units[i].index == 42 || self.units[i].index == 43))
+                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 42)
                         {
                             let (ow, oi, uid) = match o {
                                 Obj::Unit(i) => (self.units[i].owner, self.units[i].index, self.units[i].uid as i64),
                                 Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index, -1),
                             };
                             eprintln!(
-                                "PROBE5426 f{} by{:?} r{} cand {}/{} uid {} valid {} admits {} dist {} max {} flags {:#x} rings {}",
-                                self.frame, attacker, r, ow, oi, uid,
+                                "PROBE5426 f{} r{} cand {}/{} uid {} valid {} admits {} dist {} max {} flags {:#x} rings {}",
+                                self.frame, r, ow, oi, uid,
                                 self.valid_target_const(attacker, o),
                                 self.search_admits(o, flags),
                                 self.attack_dist(attacker, o),
@@ -1488,15 +1462,15 @@ impl Sim {
                             score = 1;
                         }
                         if std::env::var("RON_PROBE_5426").is_ok()
-                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && (self.units[i].index == 42 || self.units[i].index == 43))
+                            && matches!(attacker, Obj::Unit(i) if self.units[i].owner == 4 && self.units[i].index == 42)
                         {
                             let (ow, oi) = match o {
                                 Obj::Unit(i) => (self.units[i].owner, self.units[i].index),
                                 Obj::Building(b) => (self.buildings[b].owner, self.buildings[b].index),
                             };
                             eprintln!(
-                                "PROBE5426 f{} by{:?} SCORE {}/{} dist+t {} targeted {} in_range {} ai {} value {} score {} best {:?} units {}",
-                                self.frame, attacker, ow, oi, dist, targeted, in_range, ai, value, score,
+                                "PROBE5426 f{} SCORE {}/{} dist+t {} targeted {} in_range {} ai {} value {} score {} best {:?} units {}",
+                                self.frame, ow, oi, dist, targeted, in_range, ai, value, score,
                                 best.map(|(b, _)| b), unit_candidates
                             );
                         }
