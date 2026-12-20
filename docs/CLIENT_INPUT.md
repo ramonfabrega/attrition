@@ -8778,7 +8778,14 @@ missile group refuses a shielded or peaceful owner; `issue_attack_ground` refuse
 the minimap's queue. **Built**: `Input::attack_ground_reach`, `arm_attack_ground`, `picked_attack_ground`;
 `SPELL_KEYS_YIELD_TO` is 162 and 165. **Diff-backed** (`tools/recomp/attack_ground_keys.py`, run1164's packet):
 `ATTACK_GROUND_REACH_AGREED` 22 of 22, `ATTACK_GROUND_AGREED` 30 of 30. **Not established**: the ocean ring and
-both refusals (one reading), the pause gate, the effect (3425a); option 36 not begun.
+both refusals (one reading), the pause gate, the effect (3425a); ~~option 36 not begun~~ (§80.9).
+
+### 80.9 `OPTION_AIRSTRIKE`: A on planes, read and run (item 5419)
+
+No score moves; `docs/journal/2026-12-19-item-5419.md`. **Reach**: 160 takes an air group with no helicopter once
+155 fails; 163 a Carrier's. **Pick**: `drag_x2`/`_y2`, then `execute_at_cursor(0, 2)`: a plane group with no
+target mints `patrol`, any other `launch_patrol(x, y, q, 0, 0, 0)`; no `is_valid`; the dispatch's queue. **Run**
+(`tools/recomp/airstrike_keys.py`, run1164): 24 reach rows, 36 pick rows. **Not built**; 163 has no loaded Carrier.
 
 ## 81. The end window over a game (item 5416, `docs/CLIENT_FIDELITY.md` F38)
 
