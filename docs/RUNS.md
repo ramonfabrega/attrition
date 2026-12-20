@@ -54526,6 +54526,29 @@ on `~/ron-golden/recordings/item5377-row029-24000.rcx` with `--end-frame 14325 -
 
 **What it holds**: The six lines `--rise2-lines tools/explore/rise2-clickdrag-5430.txt` wrote (`ClickDragTiming=99999999999`, `ClickDragLowSensitive=11` and `=22`, `ClickDragHighSensitive=40;7`, `ClickDragRightSensitive` with no `=` and then `=9`). Read off it: `click_drag.py --held` prints the console at `00e8d568` holding (2147483647, 11, 40, 6); `rise2-after.ini` carries the host's write-back on the first line of each key: `99999999999`, `11`, `40;7`, and `6` written onto the line with no `=`. Ours' loader gives both (`the_forms_run2817_left_load_as_the_original_s_console_held`), red first on the key with no `=` (9 against 6).
 
+## run2822 — the value sweep's value 022, STARTING_TOWN 0, a packet at logger frame 50 (2026-12-20, item 5443, Opus 5.5)
+
+`docs/journal/2026-12-20-item-5443.md`, `docs/RECGAME.md` §196. **What the disk could not answer**: run2792's ranges
+show who 6's pool records 384 to 386 written on 51 (`stamp` 51, `form` −1) in the original and untouched in ours, with
+every unit and build agreeing over 48 to 56. No dump prints which call writes a group record. The take: item 5426's line
+(`~/Library/Caches/attrition/gates/item-5443/take.sh`) on `~/ron-golden/recordings/item5383-v022-start254.rcx` with
+`--end-frame 56 --log-window 48 54 --tracer-def RON_IGNORE_BROKEN_REPLAY --tracer-def RON_STATE_FRAME=50`, waited on
+with `waitrun.sh` in the background. Disk 125 GB free before.
+
+- **The run**: pool lane 1, launched 12:05:45 −05:00, `waitrun.sh` exit 0 at 12:06:25, `success` true, relaunched:
+  none. Map 14.
+- **The packet**: snapshot frame 50 (`game->frame` at `0xe38410` reads 50). `frame-snapshot.bin`, 783,022,932 bytes,
+  SHA-256 `e086b3aaf0c02bd73629e6a50fb73691b797b8bf2843613e73ae0693f9c3f951`. `gamelog_p.txt`, 5,067 bytes, SHA-256
+  `393d33e96b730a18401e400959a2cacf523b596eed5cb27b89423e282580856c`.
+- **Read off it**: groups at `*0xe85f20` = `0x2a280020`, records 384 to 386 at `0x2a36be20`, `0x2a36c7f4`, `0x2a36d1c8`
+  (`form` 9, `stamp` 0, state 51's `ox`/`oy`); who 6's leader at `0xe63d18`. Ticks 50 and 51 run on one machine
+  (`step4.py --entry 6ed2a0`, then `6ed430 732700 6f3b00 65dce0 65db70 6ed070`, a frame-increment stub poked over
+  `9b8ac0`, and the same seven again): tick 51's `Leaders::strategy_all` → who 6's `plan_strategy` → the script's
+  `ScenarioFuncSet::citizen_repair_order@009f85b0`, once per Citizen, pushes each into its own record and swarms it at
+  `QUEUE_FIRST`, `BUILD_AT`, on building 2000. The three records end as the original's state 52, field for field, and
+  `last_group[6]` 385.
+- Filed with `filerun.py run2822 value22-starting-town0-packet-50` (linked).
+
 ## run2823 — parity held out, thirty-third, row 29: ranges from state 14,569 to 14,823 (2026-12-20, the pass, Fable 5.2)
 
 The file: `~/ron-golden/recordings/item5377-row029-24000.rcx`, 62,078 bytes, SHA-256 `0439dd01b51e95606d775ef899734417a3dd8ccd072183cc6c97847286800fcd`. The take: `zsh tools/pass_takes.sh` on `takes.tsv` of `~/Library/Caches/attrition/pass-1227/`, `--end-frame 14823`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=14569`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.

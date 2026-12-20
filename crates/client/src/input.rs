@@ -2979,6 +2979,13 @@ pub struct Input {
     /// window's double click keys on (ours, `docs/PLAY.md` P10), never a
     /// selection a press on the panel left standing.
     pub picked: Option<ObjId>,
+    /// **The select group's `who` byte** (item 5446, `docs/CLIENT_INPUT.md`
+    /// §91.2, §93): `SelectGroup +0x4a`, which `Group::add` sets to the
+    /// slot of the object it last added and `Group::clear` sets 0. A left
+    /// press's walk reads it as the selection before the press left it:
+    /// once a best exists, a later candidate is scored only when its slot
+    /// is this byte ([`Input::press_select`]).
+    pub group_who: u8,
 }
 
 /// **The panel's roster** (item 4290, `docs/CLIENT_INPUT.md` §32): the
@@ -4176,6 +4183,70 @@ impl Input {
             .collect();
     }
 
+    /// **The walks of a left press** (item 5446, §93): the scored pick
+    /// [`Input::press_select`] takes before its anchor fallback. `reveal`
+    /// admits every object, as `find_target` does under [`Input::reveal`];
+    /// `owner` keeps the owner condition. The press takes `(false, true)`:
+    /// the reveal, built and measured, loses 167 pixels (§93.3).
+    fn walk_pick(
+        &self,
+        view: &View,
+        x: i32,
+        y: i32,
+        reveal: bool,
+        owner: bool,
+    ) -> Option<(ObjId, bool)> {
+        let units = &view.scene.units;
+        let key = |id: ObjId| {
+            self.buildings.get(&id).copied().filter(|k| match k {
+                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
+                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
+            })
+        };
+        // The gate (§93.1): its own, a seen object, or any under `reveal`.
+        let admit = |who: u8, seen: bool| who == self.player || seen || reveal;
+        view.sight(x, y).and_then(|s| {
+            // The walks (§93.2): the buildings in the render tree's order
+            // (`x + y`, `ObjectsOut::sort_all@00657320`; a tie to the lower
+            // id, ours), then the units by row, `y` then `x` then the lower
+            // id (ours: the drawn list follows the screen's tile list,
+            // which is not read).
+            let mut builds: Vec<_> = view
+                .scene
+                .buildings
+                .iter()
+                .filter(|b| admit(b.id.who, b.seen))
+                .collect();
+            builds.sort_by_key(|b| (b.pos.x + b.pos.y, b.id));
+            let scored_builds = builds.into_iter().map(|b| {
+                let d = key(b.id)
+                    .and_then(|k| building_score(view, &s, b, k, &self.build_volumes, x, y));
+                (d, b.id, true)
+            });
+            let mut us: Vec<_> = units.iter().filter(|u| admit(u.id.who, u.seen)).collect();
+            us.sort_by_key(|u| (u.pos.y, u.pos.x, u.id));
+            let scored_units = us.into_iter().map(|u| {
+                (
+                    unit_score(view, &s, u, &self.volumes, x, y).flatten(),
+                    u.id,
+                    false,
+                )
+            });
+            // The owner condition (§91.2): once a best exists, a later
+            // candidate counts only when its slot is the group's `who`
+            // byte, and then only when its score is strictly less.
+            let mut best: Option<(f64, ObjId, bool)> = None;
+            for (d, id, b) in scored_builds.chain(scored_units) {
+                let Some(d) = d else { continue };
+                match best {
+                    Some((least, ..)) if (owner && id.who != self.group_who) || d >= least => {}
+                    _ => best = Some((d, id, b)),
+                }
+            }
+            best.map(|(_, id, b)| (id, b))
+        })
+    }
+
     /// **A left press's selection** (`Console::on_left_up@007cde90`'s
     /// click into `Console::left_click@007c3bc0`, §1, §60, §62): of any
     /// slot's units the issuing slot sees (§69, `UnitData::is_seen`, the
@@ -4193,27 +4264,7 @@ impl Input {
                 BuildKey::Construction(slot) => construction_box(*slot).is_some(),
             })
         };
-        let figure = view.sight(x, y).and_then(|s| {
-            let scored_units = units
-                .iter()
-                .filter(|u| u.id.who == self.player || u.seen)
-                .filter_map(|u| {
-                    Some((unit_score(view, &s, u, &self.volumes, x, y)??, u.id, false))
-                });
-            let scored_builds = view
-                .scene
-                .buildings
-                .iter()
-                .filter(|b| b.id.who == self.player || b.seen)
-                .filter_map(|b| {
-                    let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
-                    Some((d, b.id, true))
-                });
-            scored_units
-                .chain(scored_builds)
-                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
-                .map(|(_, id, b)| (id, b))
-        });
+        let figure = self.walk_pick(view, x, y, false, true);
         let anchored = |id: ObjId, b: bool| {
             if b {
                 key(id).is_none()
@@ -4236,8 +4287,12 @@ impl Input {
             Some((id, b)) => {
                 self.selection = vec![id];
                 self.building = b;
+                self.group_who = id.who;
             }
-            None => self.selection.clear(),
+            None => {
+                self.selection.clear();
+                self.group_who = 0;
+            }
         }
         self.picked = hit.filter(|&(_, b)| !b).map(|(id, _)| id);
         self.page = None;
@@ -5861,6 +5916,7 @@ impl Input {
                 } else {
                     self.selection.clear();
                     self.building = false;
+                    self.group_who = 0;
                 }
                 None
             }
@@ -6230,6 +6286,9 @@ impl Input {
                         .unwrap_or_default();
                     self.building = !self.selection.is_empty();
                 }
+                // `Group::add` leaves the slot it last added; an empty box
+                // leaves the clear's 0 (§93.1).
+                self.group_who = self.selection.last().map_or(0, |id| id.who);
                 None
             }
             Event::RightPress { x, y } => {
@@ -16997,13 +17056,11 @@ pub(crate) mod tests {
     /// **`LEFT_CLICK_AGREED`**: of [`LEFT_CLICK_MAPS`]'s pixels, those where
     /// ours' [`Input::press_select`] selects the original's object (or
     /// nothing where it keeps nothing), on ours' walk of run1164's game at
-    /// the packet's frame and camera; then the pixels in all. As found
-    /// (item 5441, §91.3): 124 part. Ours admits only the objects the seat
-    /// sees, where the packet's reveal (`semaphore & 0x42`) admits all;
-    /// takes the least score, where the original keeps its first hit
-    /// unless a later one is of the select group's `who` slot; and ties to
-    /// the lower id, where the original walks its render tree.
-    const LEFT_CLICK_AGREED: (usize, usize) = (4919, 5043);
+    /// the packet's frame and camera; then the pixels in all. Item 5441
+    /// found 4,919 (§91.3). Item 5446 (§93.3) built the owner condition
+    /// with the units walked by row: 4,940. The reveal, also built and
+    /// measured, lost 167, and the press does not take it.
+    const LEFT_CLICK_AGREED: (usize, usize) = (4940, 5043);
 
     /// **The left click's pick against the original's** (item 5441, §91):
     /// at every pixel of [`LEFT_CLICK_MAPS`], the object ours' press selects
@@ -17018,6 +17075,11 @@ pub(crate) mod tests {
         let c = run1164_camera();
         let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
         let (mut agreed, mut all) = (0, 0);
+        // Each term switched on alone, then both, on the scored walk
+        // alone (no anchor fallback): (reveal, owner condition).
+        const TERMS: [(bool, bool); 4] =
+            [(false, false), (true, false), (false, true), (true, true)];
+        let mut terms = [0usize; 4];
         let mut kinds = std::collections::BTreeMap::<String, usize>::new();
         let mut parted = Vec::new();
         for map in &LEFT_CLICK_MAPS {
@@ -17031,6 +17093,7 @@ pub(crate) mod tests {
                 ..keyed_input(&scene, map.seat).expect("the install's volumes")
             };
             let (x0, y0, x1, y1, step) = map.grid;
+            let (agreed0, all0, terms0) = (agreed, all, terms);
             let ys: Vec<i32> = (y0..=y1).step_by(step as usize).collect();
             assert_eq!(
                 map.rows.len(),
@@ -17047,6 +17110,12 @@ pub(crate) mod tests {
                             .map(|&(_, id)| id)
                             .unwrap_or_else(|| panic!("no legend for {ch}"))
                     });
+                    // The select group as the map's run poked it.
+                    input.group_who = map.group_who;
+                    for (t, &(reveal, owner)) in TERMS.iter().enumerate() {
+                        let alone = input.walk_pick(&v, x, y, reveal, owner);
+                        terms[t] += usize::from(alone.map(|(id, _)| id) == want);
+                    }
                     input.press_select(&v, x, y);
                     let got = input.selection.first().copied();
                     all += 1;
@@ -17073,7 +17142,17 @@ pub(crate) mod tests {
                     ));
                 }
             }
+            // Each map is its own history (§93.3): scored apart.
+            let by_term: Vec<usize> = terms.iter().zip(&terms0).map(|(t, t0)| t - t0).collect();
+            println!(
+                "LEFT CLICK seat {} who {}: {} of {}; by term {by_term:?}",
+                map.seat,
+                map.group_who,
+                agreed - agreed0,
+                all - all0
+            );
         }
+        println!("LEFT CLICK by term (neither, reveal, owner, both): {terms:?} of {all}");
         println!("LEFT CLICK parted by kind: {kinds:#?}");
         println!("LEFT CLICK parted: {parted:#?}");
         assert_eq!(
