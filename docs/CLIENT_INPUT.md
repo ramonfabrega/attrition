@@ -9959,9 +9959,28 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
   window's modal and capture terms. It was red first, `(true, true)`
   against `(false, true)`. The keys and the edges answer as before: off
   and on.
-- **Reader D's D2, D3, D7 and D8** are named in their rows' cells
-  (`docs/CLIENT_FIDELITY.md` F12, F38, F39 and F34). D3's test comment
-  now calls ours' shut of the console line ours.
+- **Reader D's D2, D3, D7 and D8**, each pointed at from its row's cell
+  (`docs/CLIENT_FIDELITY.md` F12, F38, F39, F34), all readings:
+  - D2 (F12): ours holds every edge off while the left button, the
+    minimap or a middle drag is held (`main.rs`, `allow_edge`).
+    `Camera::check_scroll@008440f0` reads none of the three, and passes
+    the left and right edges at once under the console's `dragging`
+    (parked 5384c).
+  - D3 (F38, Divergent): ours' end window shuts the `~` console line
+    (`end_opened`). `ConsoleWin` is a key capture, and neither
+    `EndGameWin::exec@0083bcc0`'s release of the modal stack nor
+    `Game::process_end_game@00591ce0`'s hides shut it, so the original's
+    keeps the keyboard over the end window. What the dispatch does with an
+    Escape the console declines is not traced. The test's comment now
+    calls ours' shut ours.
+  - D7 (F39): not run, an absent key for the timing, low and high
+    thresholds (`System::init@00599700`'s fallbacks, listing
+    `599807`–`5998ab`; run2820 ran only `right`'s), and a repeated
+    `[RISE OF NATIONS]` section, which ours' `profile_string` scans past.
+  - D8 (F34, Missing): a selection's voice,
+    `SelectGroup::selection_sound@007162c0` (the same leader rule with no
+    `flags & 1` re-check). Ours parses `SoundTypeCat::Select` and never
+    plays it.
 - **Reader C's F-9.** §90.1's 292 is the Barracks' (427), not the Siege
   Factory's.
 - **Reader C's F-4** (the pick's fogged gate, never compared) is not
