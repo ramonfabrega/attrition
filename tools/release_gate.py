@@ -511,6 +511,7 @@ TIER1_CLOSED_HELD_OUT_PREFIXES = (
     'diff::held_twenty_fifth::tests::',
     'diff::held_twenty_sixth::tests::',
     'diff::held_twenty_seventh::tests::',
+    'diff::held_thirty_third::tests::',  # closed at item 5452 (row 29 whole)
 )
 
 TIER1_CORE_HELD_OUT = (
@@ -536,7 +537,6 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_thirtieth',      # open: declared (item 5288)
     'held_thirty_first',   # open: declared (item 5300)
     'held_thirty_second',  # open: declared (item 5350), the lister's eight
-    'held_thirty_third',   # open: declared (item 5377), residue 9, beside the start sweep
     'held_thirty_fourth',  # open: declared (item 5402), the lister's eight, beside the value sweep
 )
 
@@ -1282,7 +1282,6 @@ MERGE_PINS = (
     # tests, 23.9 and 12.6 s by `TIMINGS`; `open_row_pins` holds this list
     # to the queue's row items, and a row that closes leaves it with its
     # item.
-    'the_thirty_third_held_out_games_score_as_pinned_row_29',
     'the_thirty_fourth_held_out_games_score_as_pinned_row_42',
 )
 
