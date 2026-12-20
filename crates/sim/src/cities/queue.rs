@@ -903,19 +903,33 @@ impl Sim {
     /// 14376 in the original once who=1 holds Relics, where 35000 without
     /// the term runs past 14382 (item 3318, `docs/AI.md` §264).
     ///
+    ///
+    /// **Then the lobby's Tech Cost** (item 5403, `docs/RECGAME.md` §196.3;
+    /// `:541`–`:548`, past the handicap and ahead of the science speedup):
+    /// `info.tech_cost` 0 or 2 takes `t × 2 / 3`, and 4, 6 or 8 `t × 3 / 2`;
+    /// 1, 3, 5 and 7 leave the time alone. The price side's bands
+    /// ([`crate::economy::cost::tech_cost_band`]) are another split of the
+    /// same setting. Under value 0 run2793's capital (`builds` 2005) closes
+    /// its head at 13,333 on 135 where ours ran to 20,000; under value 4
+    /// run2794's runs past 20,100 where ours closed at 20,000 on 202.
+    ///
     /// SEAM: the block's other steps — `has_preq(RESEARCH_FASTER)`'s three
     /// quarters, Angkor Wat's `ANGKOR_RESEARCH` (0% shipped), Conquer the
-    /// World's cards, the handicap and the lobby's `tech_cost` — are not
-    /// carried (the age's and the epoch's catch-up terms are built, items
-    /// 3982 and 3790).
+    /// World's cards and the handicap — are not carried (the age's and the
+    /// epoch's catch-up terms are built, items 3982 and 3790).
     pub(crate) fn research_rares(&self, who: Player) -> Vec<crate::cities::production::Adjust> {
+        let mut tail = Vec::new();
         if self.has_rare(who, economy::RELICS) {
-            vec![crate::cities::production::Adjust::Scale(
+            tail.push(crate::cities::production::Adjust::Scale(
                 100 - self.tables.tuning.relics_research_speed,
-            )]
-        } else {
-            Vec::new()
+            ));
         }
+        match self.ai.lobby.tech_cost {
+            0 | 2 => tail.push(crate::cities::production::Adjust::Ratio(2, 3)),
+            4 | 6 | 8 => tail.push(crate::cities::production::Adjust::Ratio(3, 2)),
+            _ => {}
+        }
+        tail
     }
 
     /// `LeaderData::researching(t)` as the scripts' `researching_tech` reads
