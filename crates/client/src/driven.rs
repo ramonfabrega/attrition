@@ -439,6 +439,21 @@ fn pairable(d: &Driver) -> Vec<(sim::observe::ObjId, (i32, i32))> {
         .collect()
 }
 
+/// One of slot 0's live units, on screen or not: a selection for a right
+/// stroke, which starts no drag over an empty one (item 5448,
+/// `docs/CLIENT_INPUT.md` §87.3).
+fn own_unit(d: &Driver) -> sim::observe::ObjId {
+    d.app
+        .world
+        .runner
+        .scene(Some(0))
+        .units
+        .iter()
+        .find(|u| u.owner == 0 && u.health > 0 && u.ty.is_some())
+        .expect("slot 0 holds a unit")
+        .id
+}
+
 /// A pixel `(x, y)` of the opening screen a press selects nothing at.
 fn bare_ground(d: &mut Driver) -> (i32, i32) {
     for y in (200..700).step_by(37) {

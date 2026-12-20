@@ -402,7 +402,8 @@ def main(argv):
     # that one has returned.
     for k, at in enumerate([entry] + fl.then):
         esp = FRAME_STACK + FRAME_STACK_SIZE - 0x100
-        uc.mem_write(esp, struct.pack("<I", SENTINEL) + b"".join(struct.pack("<I", a & 0xFFFFFFFF) for a in call_args))
+        link = call_args if k == 0 or fl.then_args[k - 1] is None else fl.then_args[k - 1]
+        uc.mem_write(esp, struct.pack("<I", SENTINEL) + b"".join(struct.pack("<I", a & 0xFFFFFFFF) for a in link))
         uc.reg_write(UC_X86_REG_ESP, esp)
         uc.reg_write(UC_X86_REG_ECX, snap.game if this is None else this)
         print(f"entering {funcs.name(at)}@{at:08x} with this={uc.reg_read(UC_X86_REG_ECX):08x}", flush=True)

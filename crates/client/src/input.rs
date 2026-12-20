@@ -824,7 +824,7 @@ impl Stroke {
     /// `Console::on_mouse_move@007cef20` tests bit 2 of `dragging` first,
     /// so the move is the right threshold's, run (`click_drag.py --both`),
     /// and is measured from the right press's pixel, since `Console::down`
-    /// writes `select_x` only from `dragging` 0 (a reading).
+    /// writes `select_x` only from `dragging` 0 (run, item 5448).
     pub fn left_press(
         origin: (i32, i32),
         tick: i64,
@@ -844,7 +844,8 @@ impl Stroke {
 
     /// Where a crossed left stroke's box starts: the right press's pixel
     /// under `dragging` 3 (`on_left_up@007cde90` boxes from
-    /// `drag_x`/`drag_y`, a reading), else the press's own.
+    /// `drag_x`/`drag_y`, a reading; their value the right press's, run),
+    /// else the press's own.
     pub fn box_origin(&self) -> (i32, i32) {
         self.anchor.unwrap_or(self.origin)
     }

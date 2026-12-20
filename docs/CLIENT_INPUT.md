@@ -9347,14 +9347,51 @@ F39 (`COUNTS`). Reader D's D12 is run and built. No `crates/sim` change.*
   - `driven::drag_form` now presses the left button after a 40-pixel right drag, moves it one pixel and lets
     it go. That gives a box from the right press, where the window gave a click at the left press before the
     window moved the anchored stroke.
-- **One reading each**:
-  - the origin of the distance (`Console::down` writes `select_x` only from `dragging` 0);
-  - the box's origin (`on_left_up@007cde90` boxes from `drag_x`/`drag_y`, the right press's ground point, which
-    ours takes as the right press's pixel under an unmoved camera).
-
-  Both belong to F09's question, and its cell names them.
+- **Run since** (item 5448, the `counted` rows below): under `dragging` 3 the left press leaves `select_x`/`select_y`
+  at the right press's (500, 400) and `drag_x`/`drag_y` at its ground point (4035, 31849).
+- **One reading**: that `on_left_up@007cde90` boxes from `drag_x`/`drag_y`, which ours takes as the right press's pixel
+  under an unmoved camera. F09's cell names it.
 - **Not established**: a second left press under the same right drag (ours anchors it too); a left press
   before the right (ours measures only the right, as before).
+- **A right press over an empty selection starts no drag** (item 5448, the ledger's A-13; F09 from Divergent).
+  `Console::down@007cd8f0`'s arms, in order:
+  1. a left or right press with no `mouse_capture` takes it;
+  2. `param_3` 3, or a left press under `OPTION_PING` with `selecting_spot`, starts the ping's spline (`dragging` 4);
+     any other `param_3` 3 returns;
+  3. `suppress_click` is cleared;
+  4. the body runs on a left press, a right press over a select group whose count (`+0xC`, the `cmpl` at `7cda06`)
+     is not 0, or the editor's `semaphore[1] & 8`; otherwise it returns, and `dragging` is untouched.
+
+  The body writes `drag_x`/`select_x` from `dragging` 0, sets the right's bit 2 and its `drag_form`, or the left's
+  cycle or bit 1, then the editor's grab and `clicking`. `drag_form.py --empty` chains the presses on run1164's
+  packet (frame 4528, slot 1; `step4.py --then HEX@x,y,button` carries each link's `param_3`), the words poked to
+  sentinels first (`drag_x` 30000, 20000; `select_x` 111, 222). Seven rows, all returned:
+
+  | case | chain | `dragging` | `clicking` | `drag_x`, `drag_y` | `select_x`, `select_y` |
+  | --- | --- | --- | --- | --- | --- |
+  | right | right press (500, 400), group 0 | 0 | 0 | as poked | as poked |
+  | right, left | then a left press (620, 470) | 1 | 1 | 4920, 31970 | 620, 470 |
+  | right, release | right press, `on_right_up` | 0 | 0 | as poked | as poked |
+  | right, left, release | right, left, `on_right_up` | 0 | 0 | 4920, 31970 | 620, 470 |
+  | counted, right | right press, group 1 | 2 | 1 | 4035, 31849 | 500, 400 |
+  | counted, right, left (`0x400`) | right, left | 3 | 1 | 4035, 31849 | 500, 400 |
+  | counted, release | `on_right_up` alone over `dragging` 0 | 0 | 0 | as poked | as poked |
+
+  No row wrote a package. `on_right_up` takes its move only from `dragging` 2. The left release under `dragging` 1
+  is the left click's own arm. On this packet it faults in `XMLNode::get_element`, a lazy load, so it is not a row.
+  **Built** (`main.rs`): a right press on the main view over an empty selection is `right_idle`. A left press under
+  it is the left's own stroke: no `FormPress`, no anchor, the left thresholds from its own pixel, and a box from it.
+  The right release then feeds nothing, and a left stroke still held loses its release. `cycles_form`'s empty test
+  stays, and the window no longer reaches it. **Seen red**
+  (`driven::drag_form::a_right_press_over_an_empty_selection_starts_no_drag`): on the base, one pixel of move after
+  the right drag's 40 fed `FormPress` and a box from the right press (200, 200), where the original's click is at
+  the left press (240, 200). The §82 driven test's last right stroke had run over the selection its `0x400` click
+  had emptied, so it reselects. The editor's arm is not ours.
+
+  The three questions (`docs/LOOP.md`, "The stop rule"). **A reading:** the left release under `dragging` 1 and
+  `on_left_up` on `dragging` 0 after the right release cleared it; that ours' selection is the group's count.
+  **Not run:** the capture's arm, the ping's, a right press over an empty selection while the left is held (ours:
+  the left keeps its thresholds), and the camera moving under the stroke. **Cut out:** nothing.
 
 ## 88. A's pick on an object, run; V on a citizen, built (item 5433)
 

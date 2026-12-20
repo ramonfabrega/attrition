@@ -1158,6 +1158,13 @@ struct App {
     /// `Console::on_left_up@007cde90` returns at once on `dragging` 2,
     /// and on 0 once the right release has cleared it.
     left_swallowed: bool,
+    /// The main view's right press found the select group empty (item
+    /// 5448, `docs/CLIENT_INPUT.md` §87.3): `Console::down@007cd8f0` runs a
+    /// right press's body only on a counted group (or the editor's
+    /// `semaphore[1] & 8`), so `dragging` stays 0. A left press under it
+    /// is the left's own stroke, and the right release issues nothing
+    /// (`on_right_up` clears `dragging` from anything but 2).
+    right_idle: bool,
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,
@@ -1288,6 +1295,7 @@ impl App {
             minimap_held: false,
             right_down: None,
             left_swallowed: false,
+            right_idle: false,
             page,
             opened,
             feel: playfeel::CameraFeel::default(),
@@ -1332,6 +1340,7 @@ impl App {
         self.left_down = None;
         self.right_down = None;
         self.left_swallowed = false;
+        self.right_idle = false;
         self.minimap_held = false;
         self.menu_press = false;
         self.diplomacy.close();
@@ -2528,9 +2537,10 @@ impl App {
                 right.move_right(at);
             }
             // Under `dragging` 3 the one `clicking` is the left's too
-            // (item 5430, §87.3).
+            // (item 5430, §87.3); under an idle right press `dragging` is
+            // the left's alone, 1 (item 5448, §87.3).
             if let Some(left) = &mut self.left_down
-                && (self.right_down.is_none() || left.anchored())
+                && (self.right_down.is_none() || self.right_idle || left.anchored())
             {
                 left.move_left(at, tick);
             }
@@ -2720,6 +2730,7 @@ impl App {
             && down
             && self.left_down.is_none()
             && !self.input.right_spoiled
+            && !self.right_idle
             && let Some(right) = &self.right_down
             && self.minimap_point(right.origin.0, right.origin.1).is_none()
         {
@@ -2793,6 +2804,10 @@ impl App {
                 // afresh (item 5418, §82).
                 self.input.form_presses = 0;
                 self.input.right_spoiled = false;
+                // Item 5448 (§87.3): over an empty select group the press
+                // leaves `dragging` 0 (run1164's packet).
+                self.right_idle =
+                    self.input.selection.is_empty() && self.minimap_point(x, y).is_none();
                 self.right_down = Some(input::Stroke::under(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
@@ -2805,6 +2820,16 @@ impl App {
                     .take()
                     .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
                 let (x0, y0) = stroke.origin;
+                // Item 5448 (§87.3): a press over an empty select group left
+                // `dragging` 0, or the left's 1, which `on_right_up` clears:
+                // it issues nothing, and a left stroke still held loses its
+                // release (`on_left_up` on `dragging` 0).
+                if std::mem::take(&mut self.right_idle) {
+                    if self.left_down.is_some() {
+                        self.left_swallowed = true;
+                    }
+                    return;
+                }
                 // Item 5418 (§82): a left press that left `dragging` 3 and
                 // is still held loses its release too, which finds
                 // `dragging` 0 once `on_right_up` has cleared it.

@@ -54,7 +54,12 @@ fn client_controls_against_the_installed_image() {
                     MouseButton::Right
                 };
                 for (returning, click) in [(false, out), (true, back)] {
+                    // A right press over an empty selection starts no
+                    // stroke (item 5448, §87.3): the right's take one unit.
                     d.app.input.selection.clear();
+                    if b == MouseButton::Right {
+                        d.app.input.selection = vec![own_unit(&d)];
+                    }
                     d.app.bare.as_mut().unwrap().ms = 0;
                     d.move_to(500, 500);
                     d.press(b);
@@ -176,6 +181,8 @@ fn a_profile_s_thresholds_reach_the_window_s_strokes() {
     let release = |extra: &[&str], b: MouseButton, dx: i32| {
         let mut d = Driver::page_with(extra)?;
         d.start();
+        // A right stroke over an empty selection is none (item 5448).
+        d.app.input.selection = vec![own_unit(&d)];
         d.app.bare.as_mut().unwrap().ms = 0;
         d.move_to(500, 500);
         d.press(b);
