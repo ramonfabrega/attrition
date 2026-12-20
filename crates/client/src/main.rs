@@ -66,6 +66,7 @@ mod diplomacy;
 // events read off a file, a still at each name.
 mod drive;
 mod edge;
+mod endwin;
 mod event_walk;
 mod expose;
 mod farms;
@@ -484,6 +485,8 @@ struct LiveOverlay<'a> {
     diplomacy: Vec<String>,
     /// The help's level the tooltip reads its help at (item 5400, §80).
     verbosity: i32,
+    /// The end window is open (item 5416, [`endwin`]).
+    end: bool,
 }
 
 #[cfg(test)]
@@ -616,7 +619,15 @@ fn build_live(
             if input.menu {
                 playfeel::paint_escape_menu(&mut p, screen, input.paused, input.hover);
             }
-            playfeel::paint_endgame(&mut p, world.runner.sim(), input.player, screen);
+            if live.end {
+                endwin::paint(
+                    &mut p,
+                    world.runner.sim(),
+                    input.player,
+                    screen,
+                    input.hover,
+                );
+            }
             if !live.diplomacy.is_empty() {
                 on_top = Some(overlay::triangles_at(
                     &live.diplomacy,
@@ -1121,6 +1132,8 @@ struct App {
     /// The diplomacy screen (item 5333, `docs/CLIENT_INPUT.md` §54): F9
     /// opens it, a press on its lines is its buttons.
     diplomacy: diplomacy::Diplomacy,
+    /// The end window over a game (item 5416, `docs/CLIENT_INPUT.md` §81).
+    end: endwin::EndWin,
     /// Every order the diplomacy screen issued, in order: what the
     /// headless driver reads to say a click minted it (item 5333).
     #[cfg(test)]
@@ -1221,6 +1234,7 @@ impl App {
             off: None,
             menu_press: false,
             diplomacy: diplomacy::Diplomacy::default(),
+            end: endwin::EndWin::default(),
             #[cfg(test)]
             issued: Vec::new(),
             #[cfg(test)]
@@ -1252,6 +1266,7 @@ impl App {
         self.minimap_held = false;
         self.menu_press = false;
         self.diplomacy.close();
+        self.end = endwin::EndWin::default();
         self.feel.middle_drag = None;
         self.feel.arrows.clear();
         self.feel.keypad.clear();
@@ -1495,6 +1510,50 @@ impl App {
         Ok(path)
     }
 
+    /// **The end window opened** (item 5416, §81): `process_end_game`
+    /// hides the game menu and the other windows, and `EndGameWin::exec`
+    /// releases every modal window before its own: the line, the diplomacy
+    /// screen and ctrl Q's question.
+    fn end_opened(&mut self) {
+        self.input.menu = false;
+        self.input.quitting = false;
+        self.input.line = None;
+        self.diplomacy.close();
+    }
+
+    /// What the end window's button or key asks: Examine Map shuts it,
+    /// Quit leaves the game for the page.
+    fn end_act(&mut self, act: endwin::Act) {
+        match act {
+            endwin::Act::Close => {}
+            endwin::Act::Leave => self.return_to_lobby(),
+        }
+    }
+
+    /// A button under the open end window: a left press on an enabled
+    /// button is the button's; every press and release is the window's,
+    /// and a release ends what its press began under it.
+    fn end_mouse(&mut self, button: MouseButton, down: bool, at: (i32, i32)) {
+        if !down {
+            match button {
+                MouseButton::Left => self.left_down = None,
+                MouseButton::Right => self.right_down = None,
+                MouseButton::Middle => self.feel.middle_drag = None,
+                _ => {}
+            }
+            return;
+        }
+        if button == MouseButton::Left {
+            self.menu_press = true;
+            if let Some(size) = self.size()
+                && let Some(b) = endwin::hit(size, at.0, at.1)
+                && let Some(act) = self.end.press(b)
+            {
+                self.end_act(act);
+            }
+        }
+    }
+
     /// The game ends and the page opens (`docs/PLAY.md` P3): the menu's
     /// RETURN TO LOBBY, and ctrl Q answered. Its recording is saved now,
     /// never replaced by the next Start's, and that Start opens a new world
@@ -1578,6 +1637,15 @@ impl App {
     fn key(&mut self, key: &Key) {
         if self.page.is_some() {
             return self.page_key(key);
+        }
+        // The end window takes every key (item 5416, §81).
+        if self.end.open {
+            let enter = matches!(key, Key::Named(NamedKey::Enter));
+            let escape = matches!(key, Key::Named(NamedKey::Escape));
+            if let Some(act) = self.end.key(enter, escape) {
+                self.end_act(act);
+            }
+            return;
         }
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
@@ -2431,6 +2499,9 @@ impl App {
                 listener,
             );
         }
+        if self.page.is_none() && self.end.watch(self.world.runner.sim().game_over()) {
+            self.end_opened();
+        }
         if self.page.is_none()
             && let Some(size) = self.size()
         {
@@ -2440,11 +2511,16 @@ impl App {
             // `ChatBox::exec` and `IFaceDiploBase::update_visibility` open
             // theirs with `set_modal(2)`, which counts it (item 5399,
             // §77.8); and the menu, which `MainMenuBase::exec` ends with
-            // `set_modal(3)` (item 5408, §77.9).
+            // `set_modal(3)` (item 5408, §77.9); and the end window,
+            // which `EndGameWin::exec` ends with `set_modal(2)` (item 5416,
+            // §81).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,
-                modal: self.input.line.is_some() || self.diplomacy.open || self.input.menu,
+                modal: self.input.line.is_some()
+                    || self.diplomacy.open
+                    || self.input.menu
+                    || self.end.open,
                 captured: self.input.line.is_some(),
             };
             let allow_edge = self.feel.gate.edges()
@@ -2491,6 +2567,10 @@ impl App {
         // leaves no click for the game under it.
         if !down && button == MouseButton::Left && std::mem::take(&mut self.menu_press) {
             self.left_down = None;
+            return;
+        }
+        if self.end.open {
+            self.end_mouse(button, down, (x, y));
             return;
         }
         if self.input.menu {
@@ -2880,6 +2960,7 @@ impl App {
             now_ms: now,
             diplomacy,
             verbosity: self.verbosity,
+            end: self.end.open,
         };
         draw(
             &self.session,
