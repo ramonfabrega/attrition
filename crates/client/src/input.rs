@@ -3006,6 +3006,9 @@ pub const ATTACK_GROUND_KEY: char = 'b';
 pub const AIRSTRIKE_KEY: char = 'a';
 /// F, entry 156's key (0x46, `OPTION_FORWARD`; item 5427, §84.3).
 pub const FORWARD_KEY: char = 'f';
+/// V, entry 392's key (0x56, `OPTION_REPAIR`, kind 0x32; item 5433,
+/// `docs/CLIENT_INPUT.md` §88.2).
+pub const REPAIR_KEY: char = 'v';
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
@@ -4208,6 +4211,42 @@ impl Input {
         self.exec_no_option();
         if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
             self.picking = Some(OPTION_ATTACK_GROUND);
+        }
+    }
+
+    /// **V's reach** (item 5433, `docs/CLIENT_INPUT.md` §88.2): entry 392,
+    /// plain V, kind 0x32 with option 3, which `KeyMap::lookup@007d4780`
+    /// answers on `GroupData::count(COUNT_PEASANTS)` alone: a selection
+    /// holding a citizen, of any slot (`lookup` asks no owner), with no
+    /// modifier. The entries before it on V are the city's, the
+    /// University's and 436's (building kinds a unit selection never
+    /// counts) and the Spy's and 0x49's spells, which
+    /// [`Self::spell_key`] takes first.
+    fn repair_reach(&self, k: char, scene: &Scene) -> bool {
+        k == REPAIR_KEY
+            && self.mods == Mods::default()
+            && !self.building
+            && scene
+                .units
+                .iter()
+                .any(|u| self.selection.contains(&u.id) && u.spy.peasant)
+    }
+
+    /// **`exec_keymap`'s default arm for entry 392** (item 5433, §88.2):
+    /// `Options::exec@007188c0`'s common block, then
+    /// `Options::do_repair@0071ccb0(0)`: where `Group::can_activate(0, −1)`
+    /// holds (the slot's own selection, with members), the selection is
+    /// not of buildings and counts `COUNT_PEASANTS`, the pick, option 3.
+    fn arm_repair(&mut self, scene: &Scene) {
+        self.exec_no_option();
+        let own =
+            !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player);
+        let peasant = scene
+            .units
+            .iter()
+            .any(|u| self.selection.contains(&u.id) && u.spy.peasant);
+        if own && !self.building && peasant {
+            self.picking = Some(OPTION_REPAIR);
         }
     }
 
@@ -6161,6 +6200,13 @@ impl Input {
                     // Militia's, whose Q no opener holds.
                     if let Some(spell) = self.spell_key(k, view.scene, view.sim) {
                         return spell.and_then(|t| self.event(frame, Event::Spell(t), view));
+                    }
+                    // `OPTION_REPAIR` (item 5433, §88.2): entry 392, plain V
+                    // on a selection holding a citizen, after the spell
+                    // rows on V (381, 386) and no opener's key.
+                    if self.repair_reach(k, view.scene) {
+                        self.arm_repair(view.scene);
+                        return None;
                     }
                     if let Some(option) = self.page_opener(k, view.sim) {
                         let n = view.sim.map_or(3, pages_of);
@@ -17086,6 +17132,568 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), AIRSTRIKE_PICK.len()),
             AIRSTRIKE_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// An [`AIRSTRIKE_TARGET`] row: the case, the slot, the selection, the
+    /// target `<who>/<id>`, its pixel (`world_to_screen` of its position at
+    /// height 0 on the packet's camera), the keys, and the package after its
+    /// size; empty where nothing is issued.
+    type AirTargetRow = (
+        &'static str,
+        u8,
+        &'static [i16],
+        &'static str,
+        (i32, i32),
+        &'static str,
+        &'static str,
+    );
+    /// **A's pick with the select box on an object, run1164's packet**
+    /// (item 5433, §88.1; `tools/recomp/airstrike_keys.py … target`):
+    /// `Options::exec@0072c4b0(36, −1, 1)` with the console's select box
+    /// at the object's pixel and `mouse_stroke` at its position, five
+    /// selections under none and shift, on slot 0's units 5 and 0 and
+    /// buildings 2005 and 2000, and slot 1's own 88 and 110.
+    const AIRSTRIKE_TARGET: [AirTargetRow; 60] = [
+        ("plane", 1, &[45], "0/5", (1522, 680), "none", ""),
+        ("plane", 1, &[45], "0/5", (1522, 680), "shift", ""),
+        ("planes", 1, &[45, 68, 105], "0/5", (1522, 680), "none", ""),
+        ("planes", 1, &[45, 68, 105], "0/5", (1522, 680), "shift", ""),
+        ("heli", 1, &[156], "0/5", (1522, 680), "none", ""),
+        ("heli", 1, &[156], "0/5", (1522, 680), "shift", ""),
+        ("u88", 1, &[88], "0/5", (1522, 680), "none", ""),
+        ("u88", 1, &[88], "0/5", (1522, 680), "shift", ""),
+        ("plane_u88", 1, &[45, 88], "0/5", (1522, 680), "none", ""),
+        ("plane_u88", 1, &[45, 88], "0/5", (1522, 680), "shift", ""),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/0",
+            (888, 590),
+            "none",
+            "0001012d000a981600009879000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/0",
+            (888, 590),
+            "shift",
+            "0001012d000a981600009879000001",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/0",
+            (888, 590),
+            "none",
+            "0003012d00440069000a981600009879000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/0",
+            (888, 590),
+            "shift",
+            "0003012d00440069000a981600009879000001",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/0",
+            (888, 590),
+            "none",
+            "0001019c000b981600009879000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/0",
+            (888, 590),
+            "shift",
+            "0001019c000b981600009879000001000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/0",
+            (888, 590),
+            "none",
+            "00010158000b981600009879000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/0",
+            (888, 590),
+            "shift",
+            "00010158000b981600009879000001000000000000000000000000000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/0",
+            (888, 590),
+            "none",
+            "0002012d0058000a981600009879000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/0",
+            (888, 590),
+            "shift",
+            "0002012d0058000a981600009879000001",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2005",
+            (888, 480),
+            "none",
+            "0001012d000ae0130000e076000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2005",
+            (888, 480),
+            "shift",
+            "0001012d000ae0130000e076000001",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/2005",
+            (888, 480),
+            "none",
+            "0003012d00440069000ae0130000e076000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/2005",
+            (888, 480),
+            "shift",
+            "0003012d00440069000ae0130000e076000001",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/2005",
+            (888, 480),
+            "none",
+            "0001019c000be0130000e076000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/2005",
+            (888, 480),
+            "shift",
+            "0001019c000be0130000e076000001000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2005",
+            (888, 480),
+            "none",
+            "00010158000be0130000e076000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2005",
+            (888, 480),
+            "shift",
+            "00010158000be0130000e076000001000000000000000000000000000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/2005",
+            (888, 480),
+            "none",
+            "0002012d0058000ae0130000e076000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/2005",
+            (888, 480),
+            "shift",
+            "0002012d0058000ae0130000e076000001",
+        ),
+        ("plane", 1, &[45], "0/2000", (1130, 541), "none", ""),
+        ("plane", 1, &[45], "0/2000", (1130, 541), "shift", ""),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/2000",
+            (1130, 541),
+            "shift",
+            "",
+        ),
+        ("heli", 1, &[156], "0/2000", (1130, 541), "none", ""),
+        ("heli", 1, &[156], "0/2000", (1130, 541), "shift", ""),
+        ("u88", 1, &[88], "0/2000", (1130, 541), "none", ""),
+        ("u88", 1, &[88], "0/2000", (1130, 541), "shift", ""),
+        ("plane_u88", 1, &[45, 88], "0/2000", (1130, 541), "none", ""),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/2000",
+            (1130, 541),
+            "shift",
+            "",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "1/88",
+            (1588, 890),
+            "none",
+            "0001012d001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "1/88",
+            (1588, 890),
+            "shift",
+            "0001012d001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "1/88",
+            (1588, 890),
+            "none",
+            "0003012d00440069001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "1/88",
+            (1588, 890),
+            "shift",
+            "0003012d00440069001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "1/88",
+            (1588, 890),
+            "none",
+            "0001019c001f620000000100000002000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "1/88",
+            (1588, 890),
+            "shift",
+            "0001019c001f620000000100000001000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "1/88",
+            (1588, 890),
+            "none",
+            "00010158001f620000000100000002000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "1/88",
+            (1588, 890),
+            "shift",
+            "00010158001f620000000100000001000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "1/88",
+            (1588, 890),
+            "none",
+            "0002012d0058001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "1/88",
+            (1588, 890),
+            "shift",
+            "0002012d0058001c62000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "1/110",
+            (1081, 652),
+            "none",
+            "0001012d000a8e1a0000c078000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "1/110",
+            (1081, 652),
+            "shift",
+            "0001012d000a8e1a0000c078000001",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "1/110",
+            (1081, 652),
+            "none",
+            "0003012d00440069000a8e1a0000c078000002",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "1/110",
+            (1081, 652),
+            "shift",
+            "0003012d00440069000a8e1a0000c078000001",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "1/110",
+            (1081, 652),
+            "none",
+            "0001019c000b8e1a0000c078000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "1/110",
+            (1081, 652),
+            "shift",
+            "0001019c000b8e1a0000c078000001000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "1/110",
+            (1081, 652),
+            "none",
+            "00010158000b8e1a0000c078000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "1/110",
+            (1081, 652),
+            "shift",
+            "00010158000b8e1a0000c078000001000000000000000000000000000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "1/110",
+            (1081, 652),
+            "none",
+            "0002012d0058000a8e1a0000c078000002",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "1/110",
+            (1081, 652),
+            "shift",
+            "0002012d0058000a8e1a0000c078000001",
+        ),
+    ];
+
+    /// **`AIRSTRIKE_TARGET_AGREED`**: of [`AIRSTRIKE_TARGET`]'s rows, those
+    /// ours mints byte for byte from the armed pick and a press at the
+    /// row's pixel. As found (item 5433): ours has no target arm.
+    const AIRSTRIKE_TARGET_AGREED: (usize, usize) = (0, 60);
+
+    /// **A's pick on an object against the original's packet** (item
+    /// 5433, §88.1): each of [`AIRSTRIKE_TARGET`]'s rows, the pick armed
+    /// and pressed at the row's pixel through [`Event::Press`] under the
+    /// pinned camera (run1164's own).
+    #[test]
+    fn the_airstrike_pick_on_an_object_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, target, (x, y), keys, want) in AIRSTRIKE_TARGET {
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                ..Input::new(who)
+            };
+            input.arm_airstrike();
+            input.mods = Mods {
+                shift: keys.contains("shift"),
+                ..Mods::default()
+            };
+            let got = input
+                .event(1, Event::Press { x, y }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            let row = format!("{case} {target} {keys}");
+            if got == want {
+                agreed.push(row);
+            } else {
+                parted.push(format!("{row}: the original {want:?}, ours {got:?}"));
+            }
+        }
+        println!("AIRSTRIKE TARGET agreed: {agreed:?}");
+        println!("AIRSTRIKE TARGET parted: {parted:#?}");
+        assert_eq!(
+            (agreed.len(), AIRSTRIKE_TARGET.len()),
+            AIRSTRIKE_TARGET_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **V's reach on run1164's packet** (item 5433, §88.2):
+    /// `KeyMap::lookup@007d4780(0, V, 0)` with shift held or not, on
+    /// eight selections (`tools/recomp/airstrike_keys.py … repair`): the
+    /// citizen `1` of slot 1 and of slot 0 (each its own seat), the plane
+    /// `45`, the Artillery `88`, the Airport `2022`, the helicopter `156`,
+    /// and the citizen with the Artillery in both orders. 392 is
+    /// `KEYMAP_OPTION_REPAIR`; −1 none.
+    const REPAIR_REACH: [AirReachRow; 16] = [
+        ("citizen", 1, &[1], false, 392),
+        ("citizen", 1, &[1], true, -1),
+        ("citizen0", 0, &[1], false, 392),
+        ("citizen0", 0, &[1], true, -1),
+        ("plane", 1, &[45], false, -1),
+        ("plane", 1, &[45], true, -1),
+        ("u88", 1, &[88], false, -1),
+        ("u88", 1, &[88], true, -1),
+        ("airport", 1, &[2022], false, -1),
+        ("airport", 1, &[2022], true, -1),
+        ("heli", 1, &[156], false, -1),
+        ("heli", 1, &[156], true, -1),
+        ("citizen_u88", 1, &[1, 88], false, 392),
+        ("citizen_u88", 1, &[1, 88], true, -1),
+        ("u88_citizen", 1, &[88, 1], false, 392),
+        ("u88_citizen", 1, &[88, 1], true, -1),
+    ];
+
+    /// **`REPAIR_REACH_AGREED`**: of [`REPAIR_REACH`]'s rows (the bool is
+    /// shift), those where V arms ours' Repair pick exactly where the
+    /// original's `lookup` answers [`crate::play::keys::REPAIR_ENTRY`]
+    /// (`do_repair(0)` arms on each such row: the slot's own selection,
+    /// of units, counting a citizen).
+    const REPAIR_REACH_AGREED: (usize, usize) = (16, 16);
+
+    /// **V against the original's packet** (item 5433, §88.2): each of
+    /// [`REPAIR_REACH`]'s rows, V pressed through [`Event::Key`] (shift
+    /// typed as a capital) on ours' walk of run1164's game, from a seat
+    /// with the Attack pick armed, which the key's `Options::exec` clears.
+    #[test]
+    fn v_reaches_the_repair_pick_where_the_original_s_lookup_does() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, shift, answer) in REPAIR_REACH {
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building: members == [2022],
+                mods: Mods {
+                    shift,
+                    ..Mods::default()
+                },
+                ..Input::new(who)
+            };
+            let minted = input.event(1, Event::Key(if shift { 'V' } else { 'v' }), &v);
+            let armed = input.picking == Some(OPTION_REPAIR);
+            let want = answer == crate::play::keys::REPAIR_ENTRY as i32;
+            let row = format!(
+                "{case} shift {shift}: lookup {answer}, ours armed {armed} (picking {:?}, placing {:?}, minted {})",
+                input.picking,
+                input.placing,
+                minted.is_some()
+            );
+            if armed == want && minted.is_none() && (want || input.picking.is_none()) {
+                agreed.push(row);
+            } else {
+                parted.push(row);
+            }
+        }
+        println!("REPAIR REACH agreed: {agreed:#?}");
+        assert_eq!(
+            (agreed.len(), REPAIR_REACH.len()),
+            REPAIR_REACH_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }
