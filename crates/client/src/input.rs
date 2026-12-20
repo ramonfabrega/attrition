@@ -2236,6 +2236,17 @@ pub enum GatherHit {
 /// `is_trade` answers, a city ([`Input::trade_pick`]).
 const TRADE_SEARCH_FLAGS: u32 = 0x802;
 
+/// **A's searches' flags** (item 5437, §88.4): `find_target(…, 3,
+/// FILTER_ALL)` in `Console::execute_at_cursor@007c6630`'s air arm
+/// (`SEARCH_ALL`) and its ground arm's first look (`SEARCH_NON_FRIENDLY`,
+/// whose `0x10` and `0x20` the daemon never reads): units, then
+/// buildings.
+const UNITS_AND_BUILDINGS: u32 = 3;
+
+/// The ground arm's second look, `find_target(SEARCH_ALL, 1, FILTER_ALL)`:
+/// units alone (bit 1 clear stops the daemon's classes at the units).
+const UNITS_ONLY: u32 = 1;
+
 impl View<'_> {
     /// The object a right press at `(px, py)` names for `who`, as
     /// `Console::execute_at_cursor` looks: another slot's unit first
@@ -2490,6 +2501,14 @@ impl View<'_> {
                 .rposition(|u| u.owner == id.who && u.index == id.o)
                 .is_some_and(|u| sim.units[u].open() && sim.is_plane(u))
         })
+    }
+
+    /// **`SubObjectData::is_seen` (vslot `+0x48`) of an object on the
+    /// scene** (item 5437, §88.4): its `seen`, of the viewer the scene was
+    /// observed for; false for an object the scene does not hold.
+    pub fn seen(&self, id: ObjId) -> bool {
+        self.scene.units.iter().any(|u| u.id == id && u.seen)
+            || self.scene.buildings.iter().any(|b| b.id == id && b.seen)
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
@@ -2892,6 +2911,12 @@ pub struct Input {
     /// [`Input::set_buildings`]: a building with none is picked by its
     /// anchor (ours, §62.3).
     pub buildings: std::collections::BTreeMap<ObjId, BuildKey>,
+    /// **The display reveal** (item 5437, `docs/CLIENT_INPUT.md` §88.4):
+    /// `gamec->semaphore & 0x42`, which every pool lane's `StartReveal=1`
+    /// sets and under which the window draws no fog (`World::fog` `None`).
+    /// While it holds, `Console::find_target_daemon@007c5930` admits an
+    /// object the seat does not see ([`Input::find_target`]).
+    pub reveal: bool,
     /// The panel's roster (item 4290, `docs/CLIENT_INPUT.md` §32): what
     /// each building type's panel trains and researches and what the
     /// citizen's build pages offer. Empty until the window sets it from
@@ -4192,6 +4217,87 @@ impl Input {
         })
     }
 
+    /// **`Console::find_target@007cba20` into `find_target_daemon
+    /// @007c5930`** (item 5437, `docs/CLIENT_INPUT.md` §88.4), from the
+    /// seat's slot, along the pixel's line of sight. The `±5` px box is
+    /// read only for its centre, the pixel.
+    ///
+    /// - **The classes**: units, then, with `flags` bit 1, buildings (bit 0
+    ///   set starts them at the units). Within a class, the slots from the
+    ///   seat's own on (`(who + k) & 7`), each in index order.
+    /// - **The slot**: `admit(slot)` is `Search::valid_search@0067daa0`
+    ///   for the search the caller names.
+    /// - **The gate**: an object on the map (vslot `+0xbc`, the scene's
+    ///   units) that the seat sees (vslot `+0x48`, `is_seen`, the scene's
+    ///   `seen`; its own always), unless [`Input::reveal`] holds
+    ///   (`semaphore & 0x42`), which admits every object.
+    /// - **The score**: a unit's [`unit_score`] (`UnitOut::distance_to
+    ///   _bounding_volume`, halved `0.5, 0.5`), a building's
+    ///   [`building_score`]; the least wins, and a tie keeps the first met
+    ///   (`fVar12 < local_28`).
+    ///
+    /// Failing a score, of the admitted objects that declare no volume, the
+    /// anchor nearest the pixel within [`PICK_RADIUS`] (ours, §62.3).
+    pub fn find_target(
+        &self,
+        view: &View,
+        x: i32,
+        y: i32,
+        flags: u32,
+        admit: impl Fn(u8) -> bool,
+    ) -> Option<ObjId> {
+        let who = self.player;
+        let order = |id: ObjId, class: u8| (class, id.who.wrapping_sub(who) & 7, id.o);
+        let gate = |id: ObjId, seen: bool| admit(id.who) && (self.reveal || id.who == who || seen);
+        let key = |id: ObjId| {
+            self.buildings.get(&id).copied().filter(|k| match k {
+                BuildKey::Piece(p) => self.build_volumes.get(p).is_some_and(|v| !v.is_empty()),
+                BuildKey::Construction(slot) => construction_box(*slot).is_some(),
+            })
+        };
+        let units = || {
+            view.scene
+                .units
+                .iter()
+                .filter(move |u| flags & 1 != 0 && gate(u.id, u.seen))
+        };
+        let builds = || {
+            view.scene
+                .buildings
+                .iter()
+                .filter(move |b| flags & 2 != 0 && gate(b.id, b.seen))
+        };
+        let hit = view.sight(x, y).and_then(|s| {
+            let u = units().filter_map(|u| {
+                let d = unit_score(view, &s, u, &self.volumes, x, y)??;
+                Some((d, order(u.id, 0), u.id))
+            });
+            let b = builds().filter_map(|b| {
+                let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                Some((d, order(b.id, 1), b.id))
+            });
+            u.chain(b)
+                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+                .map(|(.., id)| id)
+        });
+        hit.or_else(|| {
+            let u = units()
+                .filter(|u| !scored(u, &self.volumes))
+                .map(|u| (u.id, u.pos, u.z, 0));
+            let b = builds()
+                .filter(|b| key(b.id).is_none())
+                .map(|b| (b.id, b.pos, b.z, 1));
+            u.chain(b)
+                .filter_map(|(id, p, z, class)| {
+                    let (ax, ay) = view.pixel(p.x, p.y, z);
+                    let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
+                    (d <= i64::from(PICK_RADIUS).pow(2)).then_some((d, order(id, class), id))
+                })
+                .min()
+                .map(|(.., id)| id)
+        })
+    }
+
     /// **`KeyMap::lookup@007d4780`'s kind −3** (item 5427, §84.1): the
     /// select group has members (`get_num`) and holds no building
     /// (`+0x49` clear). Entries 156 (F) and 157 (ctrl Up) ask it.
@@ -4453,10 +4559,22 @@ impl Input {
     ///   dispatch's ([`Self::dispatch_queue`]). No `is_valid`: a point off
     ///   the map is issued.
     /// - **The plane arm**: a group holding a plane (`count(COUNT_DOMAIN,
-    ///   4)`, [`View::has_plane`]) with no target found
-    ///   (`find_target(…, 3, 0, …)`) issues `patrol(x, y, queue)`.
-    /// - **The ground arm**: any other group issues `launch_patrol(x, y,
-    ///   queue, 0, 0, 0)`; shift adds only sounds.
+    ///   4)`, [`View::has_plane`]) looks with `find_target(SEARCH_ALL, 3,
+    ///   FILTER_ALL)` ([`Input::find_target`], item 5437, §88.4). An ally's
+    ///   object (the seat's own included, `LeaderData::is_ally`) or an
+    ///   enemy's takes `flight(ox, whom, 0, 0, 0, ATTACK)`, but an ally's
+    ///   falls to the patrol where the group counts a missile
+    ///   (`COUNT_MISSILES`); an object of neither is `tell_no_war`, and
+    ///   nothing is issued. No object: `patrol(x, y, queue)`.
+    /// - **The ground arm** (any other group, §88.4): first
+    ///   `find_target(SEARCH_NON_FRIENDLY, 3, …)`, any slot but the seat's.
+    ///   An enemy's object the seat sees (vslot `+0x48`, the scene's
+    ///   `seen`) takes `attack(ox, whom, 0, queue)`; one it does not see,
+    ///   `S_INVALID_ORDER` and `move_to(x, y, queue, MOVE_TO, drag_form,
+    ///   drag_form_mod)`; an object of neither, `tell_no_war`. Else
+    ///   `find_target(SEARCH_ALL, 1, …)`, units alone: an ally's takes
+    ///   `guard(ox, whom, queue)`, another's `follow`. Else `launch_patrol(x,
+    ///   y, queue, 0, 0, 0)`; shift adds only sounds.
     fn picked_airstrike(&mut self, frame: i32, view: &View, (x, y): (i32, i32)) -> Option<Order> {
         let sim = view.sim?;
         let who = self.player;
@@ -4477,25 +4595,89 @@ impl Input {
         if !self.mods.shift {
             self.picking = None;
         }
-        let at = ground_at(view, x, y)?;
         let queued = self.dispatch_queue();
+        let of = |t: ObjId| (i32::from(t.o), i32::from(t.who));
         let cmd = if view.has_plane(&self.selection) {
-            Command::Patrol {
+            let patrol = |at: Pos| Command::Patrol {
                 to_x: at.x,
                 to_y: at.y,
                 queued: queued as i8,
+            };
+            match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |_| true) {
+                None => patrol(ground_at(view, x, y)?),
+                Some(t) if sim.is_ally(who, t.who) && self.counts_missile(sim) => {
+                    patrol(ground_at(view, x, y)?)
+                }
+                Some(t) if sim.is_ally(who, t.who) || sim.is_enemy(who, t.who) => {
+                    let (ox, whom) = of(t);
+                    Command::Flight {
+                        ox,
+                        whom,
+                        shift: 0,
+                        ctrl: 0,
+                        alt: 0,
+                        orders: i32::from(sim::ids::order::ATTACK),
+                    }
+                }
+                Some(_) => return None,
             }
         } else {
-            Command::LaunchPatrol {
-                to_x: at.x,
-                to_y: at.y,
-                queued,
-                shift: 0,
-                ctrl: 0,
-                alt: 0,
+            match self.find_target(view, x, y, UNITS_AND_BUILDINGS, |s| s != who) {
+                Some(t) if sim.is_enemy(who, t.who) => {
+                    let (ox, whom) = of(t);
+                    if view.seen(t) {
+                        Command::Attack {
+                            ox,
+                            whom,
+                            ignore: 0,
+                            queued,
+                        }
+                    } else {
+                        let (form, width) = self.drag_form.unwrap_or((0, -1));
+                        move_to(ground_at(view, x, y)?, form, width, queued)
+                    }
+                }
+                Some(t) if !sim.is_ally(who, t.who) => return None,
+                _ => match self.find_target(view, x, y, UNITS_ONLY, |_| true) {
+                    Some(t) if sim.is_ally(who, t.who) => {
+                        let (ox, whom) = of(t);
+                        Command::Guard { ox, whom, queued }
+                    }
+                    Some(t) => {
+                        let (ox, whom) = of(t);
+                        Command::Follow { ox, whom, queued }
+                    }
+                    None => {
+                        let at = ground_at(view, x, y)?;
+                        Command::LaunchPatrol {
+                            to_x: at.x,
+                            to_y: at.y,
+                            queued,
+                            shift: 0,
+                            ctrl: 0,
+                            alt: 0,
+                        }
+                    }
+                },
             }
         };
         Some((frame, i32::from(who), vec![self.group(view.scene), cmd]))
+    }
+
+    /// **`GroupData::count(COUNT_MISSILES)`** on the selection (item 5437,
+    /// §88.4): a member whose type has `unit_flags & 0x8000000`, as
+    /// [`Input::picked_attack_ground`]'s silo arm asks it.
+    fn counts_missile(&self, sim: &sim::Sim) -> bool {
+        self.selection.iter().any(|id| {
+            sim.units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+                .is_some_and(|u| {
+                    sim.units[u]
+                        .ty
+                        .is_some_and(|t| sim.tables.unit_types[t].cols.flag(0x800_0000))
+                })
+        })
     }
 
     /// **`Options::exec@007188c0`'s arm of `OPTION_ABOUT` and
@@ -16111,6 +16293,32 @@ pub(crate) mod tests {
         Some(input)
     }
 
+    /// **Ours' unit volumes from the install** (item 5437), as
+    /// `crate::world::World`'s loader lays them: each entry's volumes on
+    /// each of its pieces, the first entry to name a piece keeping it.
+    fn unit_volumes() -> Option<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let install = rondata::Install::new(&root);
+        let graphs: Vec<String> = install
+            .units()
+            .ok()?
+            .records
+            .iter()
+            .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
+            .collect();
+        let mut volumes = std::collections::BTreeMap::new();
+        for e in rondata::artdata::unit_art(&install, &graphs) {
+            for p in &e.pieces {
+                if !e.volumes.is_empty() {
+                    volumes.entry(*p).or_insert_with(|| e.volumes.clone());
+                }
+            }
+        }
+        Some(volumes)
+    }
+
     /// **The trader's search against the original's** (item 5429, §86):
     /// at every pixel of [`TRADE_SEARCH`], the object ours' search names
     /// against the one the executable's names, counted as
@@ -17978,8 +18186,12 @@ pub(crate) mod tests {
 
     /// **`AIRSTRIKE_TARGET_AGREED`**: of [`AIRSTRIKE_TARGET`]'s rows, those
     /// ours mints byte for byte from the armed pick and a press at the
-    /// row's pixel. As found (item 5433): ours has no target arm.
-    const AIRSTRIKE_TARGET_AGREED: (usize, usize) = (0, 60);
+    /// row's pixel. As found (item 5433): ours has no target arm, 0. Item
+    /// 5437 (§88.4): the daemon's pick and the arms, on the packet's own
+    /// camera, 20 (the ten rows on `0/5` and the ten on `1/88`); the 40
+    /// left part only in the point, the tool's stroke at the object's
+    /// position where ours reads the ground under its height-0 pixel.
+    const AIRSTRIKE_TARGET_AGREED: (usize, usize) = (20, 60);
 
     /// **A's pick on an object against the original's packet** (item
     /// 5433, §88.1): each of [`AIRSTRIKE_TARGET`]'s rows, the pick armed
@@ -18389,8 +18601,11 @@ pub(crate) mod tests {
     ];
 
     /// **`AIRSTRIKE_WAR_AGREED`**: of [`AIRSTRIKE_WAR`]'s rows, those ours
-    /// mints byte for byte. As found (item 5435): ours has no target arm.
-    const AIRSTRIKE_WAR_AGREED: (usize, usize) = (0, 42);
+    /// mints byte for byte. As found (item 5435): ours patrols on every
+    /// row, 0. Item 5437 (§88.4): 13, every row on the seven pixels the box
+    /// names an object on but `u88 0/6`, whose `move_to` (the unseen 7)
+    /// parts in its point alone, as do the 28 rows on nothing.
+    const AIRSTRIKE_WAR_AGREED: (usize, usize) = (13, 42);
 
     /// **A's pick at war against the original's packet** (item 5435,
     /// §88.3): [`AIRSTRIKE_WAR`]'s rows through [`air_target_rows`].
@@ -18415,17 +18630,25 @@ pub(crate) mod tests {
     fn air_target_rows(rows: &[AirTargetRow]) -> Option<(Vec<String>, Vec<String>)> {
         let r = run1164_walk()?;
         let terrain = r.terrain();
-        let scene = r.scene(None);
-        let c = crate::pinned_camera();
-        let v = View {
-            sim: Some(r.sim()),
-            ..view(&c, &scene, &terrain)
-        };
+        // The packet's own camera, which `right_drag.pixel` projected the
+        // rows' pixels on (item 5437: the pinned camera stood ~3,600 world
+        // units off in `loc_x`, and every point parted by it).
+        let c = run1164_camera();
+        let unit_volumes = std::sync::Arc::new(unit_volumes()?);
         let (mut agreed, mut parted) = (Vec::new(), Vec::new());
         for &(case, who, members, target, (x, y), keys, want) in rows {
+            // The window's own: the seat's sight, the install's volumes,
+            // and the packet's display reveal (`semaphore` 0x02, §88.4).
+            let scene = r.scene(Some(who));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
             let mut input = Input {
                 selection: members.iter().map(|&o| ObjId { who, o }).collect(),
-                ..Input::new(who)
+                volumes: unit_volumes.clone(),
+                reveal: true,
+                ..keyed_input(&scene, who)?
             };
             input.arm_airstrike();
             input.mods = Mods {
