@@ -37,7 +37,11 @@ nothing from the install is committed.
   exact functions it called (and whether they lift), `--watch VA+N` for who
   writes a range and `--watch VA+OFF:LEN` for who writes a field (Loop 3280), `--find` for the instruction that first produces a
   value. Step 4 of the charter, and how item 327 was read. `--hook` prints
-  six stack words since item 4305.
+  six stack words since item 4305. **A dead run is counted on the stop
+  line** (`stopped: the frame returned`, or `returned from` for a `--then`
+  link), never on `eax` or a poked word, which a fault leaves as they stood
+  (items 5429, 5435). A `--then` chain with a poked frame-increment stub
+  between two passes runs two ticks on one packet (item 5443).
 - `panels.py <install> <packet> <out.tsv>` — the buttons the original
   offers a selected building (item 4305, `docs/CLIENT_INPUT.md` §32.4):
   `BuildOut::make_options@00629ed0` under `step4.py` on every building of

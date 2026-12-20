@@ -20,6 +20,16 @@ blocks ran, which functions were entered, and — the recompiler's own
 question — how many of those functions lift and compile, with the
 failures by kind. Nothing here is a fidelity claim: a stubbed import
 answers what the stub says, not what Windows said.
+
+**A dead run is counted on the stop line, never on a value** (items 5429,
+5435; reader B's F9 of the pass of 2026-12-20): a wrapper that reads `eax`,
+a poked word or a watched field must first find `stopped: the frame
+returned` (or `returned from` for a `--then` link). A fault, an unstubbed
+import or the cap leaves the poked word as poked and `eax` as it stood, and
+both read as an answer. `_Init_thread_notify` wants a `ret` poked where a
+function-level static is first used (`right_drag.py`, `airstrike_keys.py`).
+The case stubs (`towupper`, `towlower`, `_wcsicmp`, `_stricmp`) fold ASCII
+alone, as the C locale does.
 """
 import bisect
 import os
@@ -187,7 +197,10 @@ class Stubs:
         elif name == "towupper":  # cdecl (wc) -> its upper case (item 5441: `String::to_upper`
             # under `GraphicPieces::init_good_data`, which the left click's good walk loads lazily)
             c = self.arg(0) & 0xFFFF
-            self.ret(0, ord(chr(c).upper()) if len(chr(c).upper()) == 1 else c)
+            self.ret(0, c - 32 if 0x61 <= c <= 0x7A else c)
+        elif name == "towlower":  # cdecl (wc) -> its lower case (item 5443, `towupper`'s twin)
+            c = self.arg(0) & 0xFFFF
+            self.ret(0, c + 32 if 0x41 <= c <= 0x5A else c)
         elif name in ("wcschr", "strchr"):  # cdecl: (s, c) -> the first c or NULL
             wide = name == "wcschr"
             s, c, w = self.arg(0), self.arg(1) & (0xFFFF if wide else 0xFF), 2 if wide else 1
@@ -200,6 +213,20 @@ class Stubs:
                     self.ret(0, 0)
                     break
                 s += w
+        elif name in ("_wcsicmp", "_stricmp"):  # cdecl: (a, b) -> <0, 0, >0, folded to lower
+            # case as the CRT folds it (item 5443: `Leaders::strategy_all`'s tick under a nomad)
+            w = 2 if name == "_wcsicmp" else 1
+            a, b, r = self.arg(0), self.arg(1), 0
+            while True:
+                ca = int.from_bytes(self.uc.mem_read(a, w), "little")
+                cb = int.from_bytes(self.uc.mem_read(b, w), "little")
+                la = ca + 32 if 0x41 <= ca <= 0x5A else ca
+                lb = cb + 32 if 0x41 <= cb <= 0x5A else cb
+                if la != lb or ca == 0:
+                    r = (la - lb) & 0xFFFF_FFFF
+                    break
+                a, b = a + w, b + w
+            self.ret(0, r)
         elif name == "_itow_s":  # cdecl: (value, buf, size, radix) -> 0; a message's number (item 5165)
             v, buf, size, radix = self.arg(0), self.arg(1), self.arg(2), self.arg(3) or 10
             v = v - (1 << 32) if v & 0x8000_0000 and radix == 10 else v

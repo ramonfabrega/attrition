@@ -16667,7 +16667,7 @@ first parting, each equal to its value's sums take on every shared frame; `print
 |---|---|---|
 | 40, 42 | run2793, 131 to 160 | on 135 the capital's (`builds` record 2005, every seat's) `queue[k].job_counter` is 13,400 in ours and 13,333 in the original; on 136 the original's head is type 565 at 0 and ours holds type 551 at 13,500 |
 | 43, 45, 47 | run2794, 198 to 230 | on 202 ours' head is type 565 at 0 with `queued` 1, and the original's is type 551 at 20,100 with `queued` 2; 20,200 on 203 |
-| 22 | run2792, 48 to 110 | on 52 groups 384, 385 and 386 read `form` −1, `stamp` 51 and zeroed `ox`, `oy`, `role` and speeds in the original, and `form` 9, `stamp` 0 in ours as on 51; `last_group[0]` 386 against 385. Group 385 is who 6's, `num` 1, `army` −1 |
+| 22 | run2792, 48 to 110 | on 52 groups 384, 385 and 386 read `form` −1, `stamp` 51 and zeroed `ox`, `oy`, `role` and speeds in the original, and `form` 9, `stamp` 0 in ours as on 51; `last_group[0]` 386 against 385. Group 385 is who 6's, `num` 1, `army` −1. **The writer is the script's `citizen_repair_order@009f85b0`** on tick 51, pushing each Citizen into a record of its own (item 5443, run2822's packet) |
 | 19 | run2791, 0 to 40 | on state 1, 2,264 ranges differ: units record 0 `mylos` 4 in ours and 6 in the original, records 1 and 2 `myhits` 40 against 50 and `mylos` 2 against 4; 3,645 unit ranges in ours and 3,648 in the original |
 
 The original's research runs shorter than ours under `TECH_COST` 0 and 2 and longer under 4, 6 and 8; ~~no mechanism is
