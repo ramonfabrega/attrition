@@ -258,12 +258,31 @@ fn the_help_keys_set_the_help_s_level_here() {
         .expect("slot 0 has a unit")
         .id;
     assert_eq!(d.app.verbosity, rondata::help::DEFAULT_VERBOSITY);
-    // `(HELP's row, the level after)`: ctrl Z from medium walks high,
-    // low, medium; each of ctrl alt 1 to 3 sets its own; ctrl Z again.
-    let presses = [(0, 3), (0, 1), (0, 2), (1, 1), (3, 3), (2, 2), (0, 3)];
+    // `(the whole key, the level before, the level after)`: ctrl Z from
+    // medium walks high, low, medium; each of ctrl alt 1 to 3 sets its
+    // own; ctrl Z again; then ctrl shift Z (entry 115, option 127, item
+    // 5427) walks down, high, medium, low, high, and takes none to high.
+    // The keys are the install's (`play::keys`), not `wholekey::HELP`'s.
+    let (z, z_down) = (0x2005a, 0x3005a);
+    let presses = [
+        (z, None, 3),
+        (z, None, 1),
+        (z, None, 2),
+        (0x60031, None, 1),
+        (0x60033, None, 3),
+        (0x60032, None, 2),
+        (z, None, 3),
+        (z_down, None, 2),
+        (z_down, None, 1),
+        (z_down, None, 3),
+        (z_down, Some(0), 3),
+    ];
     let mut wrong = Vec::new();
-    for (i, &(row, level)) in presses.iter().enumerate() {
-        let (entry, key, _) = wholekey::HELP[row];
+    for (i, &(key, from, level)) in presses.iter().enumerate() {
+        if let Some(v) = from {
+            d.app.verbosity = v;
+        }
+        let entry = wholekey::action(key);
         d.app.input.selection = vec![own];
         d.app.input.building = false;
         d.app.input.page = Some(0);
@@ -292,7 +311,7 @@ fn the_help_keys_set_the_help_s_level_here() {
             && d.app.verbosity == level;
         if !ok {
             println!(
-                "press {i}: entry {entry} {key:#x}: changed [{}], armed {armed:?}, page {:?}, \
+                "press {i}: {entry:?} {key:#x}: changed [{}], armed {armed:?}, page {:?}, \
                  sounds {played:?}, level {} for {level}",
                 changed(&before, &after),
                 i_.page,
@@ -431,4 +450,118 @@ fn the_advance_keys_step_the_selection_here() {
     }
     assert!(units.len() > 1, "slot 0's units");
     assert_eq!(wrong, Vec::<String>::new(), "the advance keys");
+}
+
+/// **Ctrl Up's reach, entry 157's kind −3** (item 5427,
+/// `docs/CLIENT_INPUT.md` §84.1): `KeyMap::lookup@007d4780` takes entry
+/// 157 (`OPTION_FORWARD2`, ctrl Up) only on a select group with members
+/// and no building, and no other entry binds ctrl Up, so on a Missile
+/// Silo, or on nothing, `Console::on_key_down` never runs `exec_keymap`:
+/// no `S_FEEDBACK`, and `Options::exec`'s common block never clears the
+/// armed pick. Entry 169 (`OPTION_DOWN`, ctrl Down) is kind −1 and reaches
+/// every selection: the feedback, and the pick cleared.
+#[test]
+fn ctrl_up_is_a_unit_selection_s_alone_here() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    // Slot 0's first building made a Missile Silo, the selection B arms
+    // the attack-ground pick on (entry 330).
+    let silo = {
+        let sim = d.app.world.runner.sim_mut_for_a_test();
+        let b = sim
+            .buildings
+            .iter()
+            .position(|b| b.owner == 0 && b.alive)
+            .expect("slot 0 has a building");
+        sim.buildings[b].ty = Some((input::MISSILE_SILO - rondata::load::BASE_BUILDTYPES) as usize);
+        ObjId {
+            who: 0,
+            o: sim.buildings[b].index,
+        }
+    };
+    d.tick(300);
+    let ctrl = input::Mods {
+        ctrl: true,
+        ..input::Mods::default()
+    };
+    let mut wrong = Vec::new();
+    // `(what, selection, building, key, the pick kept, feedback owed)`.
+    let presses = [
+        (
+            "ctrl Up on the Silo",
+            vec![silo],
+            true,
+            NamedKey::ArrowUp,
+            true,
+            0,
+        ),
+        (
+            "ctrl Up on nothing",
+            vec![],
+            false,
+            NamedKey::ArrowUp,
+            true,
+            0,
+        ),
+        (
+            "ctrl Down on the Silo",
+            vec![silo],
+            true,
+            NamedKey::ArrowDown,
+            false,
+            1,
+        ),
+        (
+            "ctrl Down on nothing",
+            vec![],
+            false,
+            NamedKey::ArrowDown,
+            false,
+            1,
+        ),
+    ];
+    for (name, sel, building, key, kept, owed) in presses {
+        d.app.input.selection = sel.clone();
+        d.app.input.building = building;
+        d.app.input.page = None;
+        d.app.input.picking = None;
+        if building {
+            d.key(ch("b"));
+            assert_eq!(
+                d.app.input.picking,
+                Some(input::OPTION_ATTACK_GROUND),
+                "B on the Silo arms the attack-ground pick"
+            );
+        } else {
+            d.app.input.picking = Some(input::OPTION_ATTACK_GROUND);
+        }
+        let before = seen(&d);
+        let sounds = d.app.feedback;
+        d.app.input.mods = ctrl;
+        d.app.ctrl = true;
+        d.key(named(key));
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        let mut after = seen(&d);
+        // A reached press feeds the step's one event.
+        let fed = after.fed - before.fed;
+        after.fed = before.fed;
+        let picking = d.app.input.picking;
+        let played = d.app.feedback - sounds;
+        let want = kept.then_some(input::OPTION_ATTACK_GROUND);
+        if after != before || picking != want || played != owed || fed != owed {
+            wrong.push(format!(
+                "{name}: changed [{}], picking {picking:?} for {want:?}, feedback {played} for {owed}",
+                changed(&before, &after)
+            ));
+        }
+    }
+    assert_eq!(
+        wrong,
+        Vec::<String>::new(),
+        "ctrl Up's and ctrl Down's reach"
+    );
 }

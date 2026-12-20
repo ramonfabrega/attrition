@@ -23,7 +23,14 @@ run under `step4.py` on a packet's own state, as `attack_ground_keys.py` runs B:
   nothing and the rows are the ground's arm.
 
 `carrier` runs the Aircraft Carrier's rows (run1484's packet, `1/18`) in place
-of the others. Rows, one a case, a probe, a key or a point, and keys:
+of the others. `target` (item 5433, §88) runs the pick with the select box on
+an object instead of off the view: the box is
+`MiscAccess::world_to_screen@00583810` of the object's position at height 0 on
+the packet's own camera (`right_drag.pixel`), as one point (`find_target`
+widens it ±5 px), and `mouse_stroke_x`/`_y` is the object's position; the
+`point` column names the target as `<who>/<id>`. `repair` runs V's reach
+(item 5433, §88): `lookup(0, 0x56, 0)` and shift V on [`REPAIR`]'s selections,
+the answer entry 392 (`OPTION_REPAIR`, kind 0x32) or another. Rows, one a case, a probe, a key or a point, and keys:
 
     frame  who  case  probe  point  keys  members  answer  size  data  stop
 
@@ -53,6 +60,14 @@ REACH = [("plane", 1, [45], 0), ("plane105", 1, [105], 0), ("bomber", 1, [68], 0
          ("heli_plane", 1, [156, 45], 0), ("plane_u88", 1, [45, 88], 0), ("u88", 1, [88], 0),
          ("citizen", 1, [1], 0), ("airport", 1, [2022], 1), ("citizen0", 0, [1], 0)]
 PICK = ["plane", "bomber", "planes", "heli", "plane_u88", "u88"]
+# `target`'s objects on run1164's packet, on the view (`right_drag.objects_of`):
+# slot 0's units 5 (0x32) and 0 (0x4b), its buildings 2005 (0x1b3) and 2000
+# (0x19e); slot 1's own Artillery 88 and unit 110 (0x79).
+TARGETS = [(0, 5), (0, 0), (0, 2005), (0, 2000), (1, 88), (1, 110)]
+# `repair`'s selections: `REACH`'s by name, and the citizen with the Artillery.
+REPAIR = ["citizen", "citizen0", "plane", "u88", "airport", "heli"]
+KEY_V = 0x56
+TARGET_PICK = ["plane", "planes", "heli", "u88", "plane_u88"]
 # run1484's packet: slot 1's Aircraft Carrier 18, which holds nothing.
 CARRIER = [("carrier", 1, [18], 0)]
 
@@ -63,6 +78,37 @@ def run(s, entry, this, args, who, members, buildings, keys, point=None):
     return run_b(s, entry, this, args, who, members, buildings, keys, point, extra)
 
 
+def targets(s, install, out, options):
+    """The pick with the select box on each of [`TARGETS`]'s objects."""
+    from callfn import Image
+    from packet_points import PacketMachine
+    from right_drag import objects_of, pixel
+    machine = PacketMachine(Image(os.path.join(install, "riseofnations.exe")), s.snap)
+    cases = {name: (who, members, b) for name, who, members, b in REACH}
+    at = {(w, o[0]): o for w in range(8) for o in objects_of(s.mem, s.g["objects"], w)}
+    rows, bad = [], 0
+    for tw, tid in TARGETS:
+        _, ttype, _, tx, ty = at[(tw, tid)]
+        px, py = pixel(machine, tx, ty)
+        box = [(s.console + SELECT_BOX, struct.pack("<iiii", px, py, px, py))]
+        for name in TARGET_PICK:
+            who, members, b = cases[name]
+            for keys in ("none", "shift"):
+                _, size, data, stop = run_b(s, EXEC, options, [OPTION_AIRSTRIKE, -1, 1], who, members, b, keys,
+                                            (tx, ty), box)
+                if size is None:
+                    bad += 1
+                rows.append(f"{s.snap.frame}\t{who}\t{name}\tpick\t{tw}/{tid}\t{keys}\t"
+                            f"{','.join(str(m) for m in members)}\t\t{size}\t{data}\t"
+                            f"# type {ttype:#x} at ({tx},{ty}) pixel ({px},{py}); {stop}")
+                print(rows[-1], flush=True)
+    with open(out, "w") as f:
+        f.write("# frame\twho\tcase\tprobe\tpoint\tkeys\tmembers\tanswer\tsize\tdata\tstop\n")
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
@@ -71,6 +117,27 @@ def main(argv):
     s = Seat(install, packet, 0)
     options = s.mem.u32(symbol(install, OPTIONS))
     key_map = s.mem.u32(symbol(install, KEY_MAP))
+    if "target" in only:
+        return targets(s, install, out, options)
+    if "repair" in only:
+        cases = {name: (who, members, b) for name, who, members, b in REACH}
+        cases["citizen_u88"] = (1, [1, 88], 0)
+        cases["u88_citizen"] = (1, [88, 1], 0)
+        rows, bad = [], 0
+        for name in REPAIR + ["citizen_u88", "u88_citizen"]:
+            who, members, b = cases[name]
+            for key, label in ((KEY_V, "V"), (KEY_V | 0x10000, "shiftV")):
+                answer, _, _, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
+                if not answer:
+                    bad += 1
+                rows.append(f"{s.snap.frame}\t{who}\t{name}\tlookup\t{label}\tnone\t"
+                            f"{','.join(str(m) for m in members)}\t{answer}\t\t\t# {stop}")
+                print(rows[-1], flush=True)
+        with open(out, "w") as f:
+            f.write("# frame\twho\tcase\tprobe\tpoint\tkeys\tmembers\tanswer\tsize\tdata\tstop\n")
+            f.write("\n".join(rows) + "\n")
+        print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+        return 1 if bad else 0
     reach, pick = (CARRIER, ["carrier"]) if "carrier" in only else (REACH, PICK)
     cases = {name: (who, members, b) for name, who, members, b in reach}
     rows, bad = [], 0

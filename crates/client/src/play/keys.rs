@@ -27,9 +27,9 @@
 //! entry's key).
 
 use crate::input::{
-    ATTACK_GROUND_ENTRIES, DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM,
-    OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS,
-    TYPED_RESEARCHES, TYPED_TRAINS,
+    AIRSTRIKE_KEY, ATTACK_GROUND_ENTRIES, ATTACK_GROUND_KEY, DELETE, FORM_KEYS, FORWARD_KEY,
+    KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, REPAIR_KEY,
+    SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (285, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (287, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -188,9 +188,11 @@ pub const CTRL: i32 = 0x2_0000;
 /// (§80.6) option 24's two and option 23's one: 78. Since item 5417
 /// (§80.8) option 34's two, B on units and on the Missile Silo: 76.
 /// Since item 5421 (§80.9) option 36's 160, A on planes: 75, and 163
-/// (ctrl A, the Carrier's) is option 36's one left.
+/// (ctrl A, the Carrier's) is option 36's one left. Since item 5427
+/// (§84.2) option 127's one, ctrl shift Z, the help's step down: 74.
+/// Since item 5433 (§88.2) option 3's one, V on a citizen: 73.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 2), (44, 2), (46, 2), (0, 1), (3, 1)], 75);
+    ([(-1, 2), (44, 2), (46, 2), (0, 1), (6, 1)], 73);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -202,6 +204,11 @@ pub const OPTION_FORWARD_ENTRY: usize = 156;
 /// helicopters are not zero, once entry 155 (`OPTION_ATTACK_TO`, kind −6)
 /// has failed (`crate::input::Input::airstrike_reach`).
 pub const AIRSTRIKE_ENTRY: usize = 160;
+
+/// `KEYMAP_OPTION_REPAIR`, plain V, kind 0x32, option 3 (item 5433,
+/// `docs/CLIENT_INPUT.md` §88.2): the layer answers it for a selection
+/// holding a citizen (`crate::input::Input::repair_reach`).
+pub const REPAIR_ENTRY: usize = 392;
 
 /// `OptionIndex`'s `OPTION_TOGGLE_HELP` (the PDB's enumerator): the option
 /// of [`crate::wholekey::HELP`]'s entries.
@@ -638,11 +645,12 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::CHEAT_OFF)
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
         .chain(crate::wholekey::DEFAULT)
-        .chain(crate::wholekey::HELP.iter().map(|&(e, k, _)| (e, k)))
-        .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, _)| (e, k)))
-        .chain([(OPTION_FORWARD_ENTRY, 0x46)])
-        .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, 0x42)))
-        .chain([(AIRSTRIKE_ENTRY, 0x41)])
+        .chain(crate::wholekey::HELP.iter().map(|&(e, k, ..)| (e, k)))
+        .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, ..)| (e, k)))
+        .chain([(OPTION_FORWARD_ENTRY, virtual_key(FORWARD_KEY, false))])
+        .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, virtual_key(ATTACK_GROUND_KEY, false))))
+        .chain([(AIRSTRIKE_ENTRY, virtual_key(AIRSTRIKE_KEY, false))])
+        .chain([(REPAIR_ENTRY, virtual_key(REPAIR_KEY, false))])
         .chain(
             SPELL_KEYS
                 .iter()
@@ -871,12 +879,54 @@ mod tests {
             [(0x42, -3, 0, (34, -1)), (0x42, 0x208, 0, (34, -1))],
             "attack ground on units, on the Missile Silo"
         );
+        // F, ctrl Up and ctrl Down (item 5427, §84.3): 156 and 157 are
+        // kind −3 (`crate::input::Input::units_selected`), 169 is −1;
+        // mode 0; option 24 for the step ahead and 23 for the step back,
+        // no object. The kinds are the window's own table's.
+        assert_eq!(
+            (map[OPTION_FORWARD_ENTRY].0, map[OPTION_FORWARD_ENTRY].1),
+            (virtual_key(FORWARD_KEY, false), crate::wholekey::UNITS),
+            "F's key and kind"
+        );
+        let advance = |e: usize, back: bool| (modes[e], options[e], back);
+        assert_eq!(advance(OPTION_FORWARD_ENTRY, false), (0, (24, -1), false));
+        for &(e, k, back, kind) in &crate::wholekey::ADVANCE {
+            assert_eq!((map[e].0, map[e].1), (k, kind), "entry {e}'s key and kind");
+            let option = if back { 23 } else { 24 };
+            assert_eq!(advance(e, back), (0, (option, -1), back), "entry {e}");
+        }
+        assert_eq!(
+            crate::wholekey::ADVANCE.map(|r| (r.0, map[r.0].1, options[r.0].0)),
+            [(157, -3, 24), (169, -1, 23)],
+            "ctrl Up and ctrl Down, as the install has them"
+        );
         // A on planes (item 5421, §80.9): 160 is kind −5, mode 0,
         // option 36; 155 (kind −6, option 10) comes before it on A.
         assert_eq!(
             [155, AIRSTRIKE_ENTRY].map(|e| (map[e].0, map[e].1, modes[e], options[e])),
             [(0x41, -6, 0, (10, -1)), (0x41, -5, 0, (36, -1))],
             "attack-to and airstrike on A"
+        );
+        // V on a citizen (item 5433, §88.2): 392 is kind 0x32, mode 0,
+        // option 3; the entries before it on V are three building kinds
+        // and two spell rows ([`SPELL_KEYS`]' 381 and 386).
+        assert_eq!(
+            (
+                map[REPAIR_ENTRY],
+                modes[REPAIR_ENTRY],
+                options[REPAIR_ENTRY]
+            ),
+            ((0x56, 0x32), 0, (3, -1)),
+            "repair on V"
+        );
+        let before: Vec<(usize, i32)> = (0..REPAIR_ENTRY)
+            .filter(|&e| map[e].0 == 0x56 && modes[e] == 0)
+            .map(|e| (e, map[e].1))
+            .collect();
+        assert_eq!(
+            before,
+            [(273, 414), (282, 420), (351, 436), (381, 0x36), (386, 0x49)],
+            "the entries ahead of repair on V"
         );
         // The Market's keys (item 5376, §75): each row's key, kind (the
         // Market, `0x1b4`), mode 0 and `(option, good)` the install's; and
@@ -1085,10 +1135,11 @@ mod tests {
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));
     }
 
-    /// **The help keys, by `exec_keymap`'s arm** (item 5400,
-    /// `docs/CLIENT_INPUT.md` §80): the bound entries of option
-    /// `OPTION_TOGGLE_HELP` are [`crate::wholekey::HELP`] entry for entry,
-    /// on the install's keys and with `keymap_options`' objects; each takes
+    /// **The help keys, by `exec_keymap`'s arm** (items 5400 and 5427,
+    /// `docs/CLIENT_INPUT.md` §80, §84.2): the bound entries of options
+    /// `OPTION_TOGGLE_HELP` and `OPTION_PREV_HELP` are
+    /// [`crate::wholekey::HELP`] entry for entry, on the install's keys,
+    /// of kind −1 and with `keymap_options`' options and objects; each takes
     /// the switch's default, is the first mode-0 entry on its key with no
     /// entry of another mode a game reaches there, is the window's
     /// `Action::Help` with its object, and is answered once. The two
@@ -1116,14 +1167,35 @@ mod tests {
             named("OptionIndex", "OPTION_TOGGLE_HELP"),
             Some(i64::from(OPTION_TOGGLE_HELP))
         );
+        assert_eq!(
+            [
+                named("OptionIndex", "OPTION_TOGGLE_HELP"),
+                named("OptionIndex", "OPTION_PREV_HELP"),
+                named("KeyMapType", "KEYMAP_OPTION_PREV_HELP"),
+            ],
+            [
+                Some(i64::from(crate::wholekey::HELP_TOGGLE)),
+                Some(i64::from(crate::wholekey::HELP_DOWN)),
+                Some(115)
+            ]
+        );
         assert_eq!(named("SoundGlobalCat", "S_FEEDBACK"), Some(0x25));
         assert_eq!(named("SoundGlobalCat", "S_PREF_CHANGE"), Some(0x60));
-        let help: Vec<(usize, i32, i32)> = (0..ENTRIES)
-            .filter(|&e| options[e].0 == OPTION_TOGGLE_HELP && pressable(map[e].0))
-            .map(|e| (e, map[e].0, i32::from(options[e].1)))
+        let help: Vec<(usize, i32, i16, i32)> = (0..ENTRIES)
+            .filter(|&e| {
+                let o = options[e].0;
+                (o == crate::wholekey::HELP_TOGGLE || o == crate::wholekey::HELP_DOWN)
+                    && pressable(map[e].0)
+            })
+            .map(|e| (e, map[e].0, options[e].0, i32::from(options[e].1)))
             .collect();
-        assert_eq!(help, crate::wholekey::HELP.to_vec(), "option 126's entries");
-        for &(e, k, object) in &crate::wholekey::HELP {
+        assert_eq!(
+            help,
+            crate::wholekey::HELP.to_vec(),
+            "options 126's and 127's entries"
+        );
+        for &(e, k, option, object) in &crate::wholekey::HELP {
+            assert_eq!((map[e].1, modes[e]), (-1, 0), "entry {e}'s kind and mode");
             assert_eq!(arms[e], Arm::Default, "entry {e}'s arm");
             let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
             assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
@@ -1136,7 +1208,11 @@ mod tests {
             }
             assert_eq!(
                 crate::wholekey::action(k),
-                crate::wholekey::Action::Help { entry: e, object }
+                crate::wholekey::Action::Help {
+                    entry: e,
+                    option,
+                    object
+                }
             );
             assert!(
                 answered().iter().filter(|x| x.1 == k).count() == 1,
