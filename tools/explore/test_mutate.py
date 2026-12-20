@@ -443,37 +443,37 @@ class Mutate(unittest.TestCase):
         # The row's own shape, with the real wrapper on a private lease
         # directory: `resource_budget.py -- sleep` under `--timeout`.
         #
-        # The timeout falls once the wrapper's child is running (the
-        # process table shows it), so a loaded host that starts the wrapper
-        # slowly cannot make the kill land before the child exists. The
-        # verdict is the order of events, not seconds: the child was dead
-        # when the kill returned. A mutate.py that waited on the pipe the
-        # child holds never calls the kill, and is red at the child's end.
+        # The timeout falls once the wrapper's child is running (it writes
+        # its pid, then becomes the sleep), so a loaded host that starts
+        # the wrapper slowly cannot make the kill land before the child
+        # exists. The verdict is the order of events, not seconds: the
+        # child was dead when the kill returned. A mutate.py that waited on
+        # the pipe the child holds never calls the kill, and is red at the
+        # child's end. The child is named by its pid, not by `ps`'s argv:
+        # one run of twenty at load 64 read no `sleep <tag>` for the whole
+        # 30 s and was never timed out (the pass of 2026-12-20).
         import signal
         lease = self.enterContext(tempfile.TemporaryDirectory())
-        tag = f'30.{os.getpid()}'  # a unique argv, and bounded when red
-        argv = f'sleep {tag}'
-
-        def child():
-            return [pid for pid, (_, line) in mutate.process_table().items() if line == argv]
-        self.addCleanup(lambda: [os.kill(pid, signal.SIGKILL) for pid in child()])
+        pidfile = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'child.pid'
+        self.addCleanup(self._reap, pidfile)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'), '--directory', lease,
-                   '--cpu', '1', '--memory-mib', '128', '--', 'sleep', tag]
-        running = []
-
-        def started():
-            if not running:
-                running.extend(child())
-            return bool(running)
-        self.drive().jump_when(started, 1000.0)
-        alive_at_kill = self.watch_the_kill(lambda: bool(child()),
-                                            lambda: [os.kill(pid, signal.SIGKILL) for pid in child()])
-        with self.assertRaises(mutate.Hung):
+                   '--cpu', '1', '--memory-mib', '128', '--',
+                   'sh', '-c', f'echo $$ > {pidfile}.part && mv {pidfile}.part {pidfile} && exec sleep 30']
+        clock = self.drive()
+        clock.jump_when(lambda: self._pid(pidfile) is not None, 1000.0)
+        alive_at_kill = self.watch_the_kill(lambda: self._alive(self._pid(pidfile)),
+                                            lambda: os.kill(self._pid(pidfile), signal.SIGKILL))
+        try:
             mutate.run(self.d, lambda r: mutate.apply_edit(r, 'src.rs', 'let x = 1;', 'let x = 2;'),
-                       command, out=StringIO(), timeout=2.0)
-        self.assertEqual(len(running), 1, 'the wrapper\'s child never ran')
-        self.assertEqual(alive_at_kill, [False], 'the wrapper\'s child outlived the kill')
-        self.assertEqual(child(), [], 'the wrapper\'s child outlived the timeout')
+                       command, out=self.out, timeout=2.0)
+        except mutate.Hung:
+            pass
+        else:
+            self.fail(f'not hung: clock {clock.now}, child pid {self._pid(pidfile)}; '
+                      f'output {self.out.getvalue()!r}')
+        child = self._pid(pidfile)
+        self.assertEqual(alive_at_kill, [False], f'the wrapper\'s child {child} outlived the kill')
+        self.assertFalse(self._alive(child), f'the wrapper\'s child {child} outlived the timeout')
 
     def test_a_survivor_is_named_in_the_verdict_and_the_batch_count(self):
         # A descendant that outlives SIGKILL (not ours to kill, or stuck in
