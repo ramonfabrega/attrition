@@ -11,8 +11,13 @@
 //!
 //! The unranked path, without the multiplayer handicap:
 //!
+//! - **The row.** A leader's row is the first active slot naming it whose
+//!   `flags & 0x50` is clear, else the last slot naming it.
+//! - **Team style 3.** That row's team becomes 0 for the console's own slot
+//!   and 1 for every other, ahead of the count, so no seat is dealt.
 //! - **The count.** Each leader's row adds to `on_team[team]` when its
-//!   team is under 4; `max_on` is the largest of those.
+//!   team is under 4; `max_on` is the largest of those. `nations` is
+//!   `info.players + 1`, not the rows'.
 //! - **The team size.** Team styles 4, 5 and 6 name 2, 3 and 4; any other
 //!   style takes `(nations + 1) / 2`. A named size comes down until twice
 //!   it fits in `nations + 1`, and the size is never under the largest
@@ -29,8 +34,8 @@
 //!   reached the teams wanted.
 //!
 //! Not built: the ranked path (ELO), the multiplayer handicap's keys (a
-//! draw a seat ahead of the sort), and team style 3's rewrite of every
-//! row's team ahead of the count.
+//! draw a seat ahead of the sort), and the multiplayer path's skip of team
+//! style 3's rewrite (item 5414 built the rewrite and the row).
 
 use crate::combat::Rng;
 
@@ -51,21 +56,50 @@ pub struct Dealt {
     pub draws: u32,
 }
 
-/// `Game::init_teams`' deal over the lobby's slots — `(who, team)`, `None`
-/// an inactive slot — under `team_style`.
-pub fn deal(rng: &mut Rng, slots: &[Option<(usize, i32)>], team_style: i32) -> Dealt {
-    let mut teams: Vec<Option<i32>> = slots.iter().map(|s| s.map(|(_, t)| t)).collect();
+/// One active `info.player[]` row: the leader it names (`who`), its team
+/// and its `flags`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub who: usize,
+    pub team: i32,
+    pub flags: u32,
+}
+
+/// What `init_teams` reads beside the rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Lobby {
+    /// `info.team_style`.
+    pub team_style: i32,
+    /// `Game::num_nations`: `info.players + 1` on the single-player path
+    /// (`init_rules_and_teams@00589bb0` :172-:174), whatever the rows say.
+    pub nations: i32,
+    /// `console->play`: the local seat's slot.
+    pub console: usize,
+}
+
+/// `Game::init_teams` over the lobby's slots (`None` an inactive slot):
+/// team style 3's rewrite, the count, and the deal.
+pub fn init_teams(rng: &mut Rng, slots: &[Option<Row>], lobby: Lobby) -> Dealt {
+    let mut teams: Vec<Option<i32>> = slots.iter().map(|s| s.map(|r| r.team)).collect();
     let mut draws = 0;
-    // One row a leader: the first slot that names it.
     let mut whos: Vec<usize> = Vec::new();
+    for r in slots.iter().flatten() {
+        if !whos.contains(&r.who) {
+            whos.push(r.who);
+        }
+    }
     let mut on_team = [0i32; 8];
     let mut max_on = 0;
     let mut any = false;
-    for (who, team) in slots.iter().flatten().copied() {
-        if whos.contains(&who) {
-            continue;
+    for &who in &whos {
+        let row = chosen_row(slots, who);
+        // Team style 3 on the single-player path (`:130`-`:135`; the
+        // multiplayer semaphore's bit 4 is no lobby field here): the
+        // counted row is the console's own or the other side's.
+        if lobby.team_style == 3 {
+            teams[row] = Some(i32::from(row != lobby.console));
         }
-        whos.push(who);
+        let Some(team) = teams[row] else { continue };
         if team == DEALT {
             any = true;
         } else if (0..4).contains(&team) {
@@ -73,8 +107,9 @@ pub fn deal(rng: &mut Rng, slots: &[Option<(usize, i32)>], team_style: i32) -> D
             max_on = max_on.max(on_team[team as usize]);
         }
     }
-    let nations = whos.len() as i32;
-    if !any || nations == 0 {
+    let nations = lobby.nations;
+    let team_style = lobby.team_style;
+    if !any || nations <= 0 {
         return Dealt { teams, draws };
     }
     let mut size = match team_style {
@@ -103,11 +138,12 @@ pub fn deal(rng: &mut Rng, slots: &[Option<(usize, i32)>], team_style: i32) -> D
         rng.roll()
     };
     for slot in 0..slots.len() {
-        let Some((who, DEALT)) = slots[slot] else {
+        // The row as it stands: another row of the same leader may have
+        // been dealt first, and the count's rewrite has been written.
+        let Some(who) = slots[slot].map(|r| r.who) else {
             continue;
         };
         if teams[slot] != Some(DEALT) {
-            // Another row of the same leader was dealt first.
             continue;
         }
         let mut picked = None;
@@ -136,12 +172,30 @@ pub fn deal(rng: &mut Rng, slots: &[Option<(usize, i32)>], team_style: i32) -> D
         max_on = max_on.max(on_team[t as usize]);
         at_max = if at_max < wanted { at_max + 1 } else { 1 };
         for (k, s) in slots.iter().enumerate() {
-            if s.is_some_and(|(w, _)| w == who) {
+            if s.is_some_and(|r| r.who == who) {
                 teams[k] = Some(t);
             }
         }
     }
     Dealt { teams, draws }
+}
+
+/// The row the count reads for a leader (`init_teams@0058ae70` :123-:129):
+/// the first active slot naming it whose `flags & 0x50` is clear, else the
+/// last slot naming it (slot 0 when none does, as the scan's index starts).
+fn chosen_row(slots: &[Option<Row>], who: usize) -> usize {
+    let mut chosen = 0;
+    for (k, r) in slots.iter().enumerate() {
+        if let Some(r) = r
+            && r.who == who
+        {
+            chosen = k;
+            if r.flags & 0x50 == 0 {
+                break;
+            }
+        }
+    }
+    chosen
 }
 
 #[cfg(test)]
