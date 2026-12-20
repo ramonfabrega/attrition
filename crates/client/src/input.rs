@@ -15996,7 +15996,7 @@ pub(crate) mod tests {
     /// packet's frame holds the packet's cities, its Market and slot 1's
     /// Caravan 26 where the original's do, and answers `verify_trade` from
     /// its own routes. `None` when the captures are not on this machine.
-    fn run1164_walk() -> Option<FreeRunner> {
+    pub(crate) fn run1164_walk() -> Option<FreeRunner> {
         let root = std::env::var_os("RON_INSTALL")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| "../../game".into());
