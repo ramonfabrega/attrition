@@ -1541,17 +1541,23 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // agreeing. Units still part on 14318, one range: `o` 42's attack
         // target, ours who 7's building 2030, original who 5's `o` 112, with
         // `near_o` 112 on both: the search's scoring, not its nearest.
+        // Item 5434 (`docs/RECGAME.md` §199): the search agrees (item 5426's
+        // packet); `Group::target_opportunity@007107d0:51` admits a member on
+        // the slot's bit, so `4/43`'s call reaches `o` 42 (health −10, open)
+        // and its order goes to who 5's `o` 112. Units 14318 -> 14346
+        // agreeing (first 14346); builds 14357 -> 14356, groups 14387 ->
+        // 14379 (first 14382 -> 14366), cities 14395 -> 14383 agreeing.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14318, 14357, 14872, 14346, 14355, 14387, 14346, 14347, 14395, 14872, 14864, 14346,
+                14346, 14356, 14872, 14346, 14355, 14379, 14346, 14347, 14383, 14872, 14864, 14346,
             ],
             first: &[
-                ("units", (14318, Some(1284523449), 3804054616)),
-                ("builds", (14357, Some(3406629525), 350423702)),
+                ("units", (14346, Some(2626932029), 3040332987)),
+                ("builds", (14356, Some(2479237914), 3717016347)),
                 ("ammo", (14346, Some(1554132693), 3849858792)),
                 ("deaths", (14355, Some(740789007), 480807694)),
-                ("groups", (14382, Some(992417983), 1651054774)),
+                ("groups", (14366, Some(2733183592), 2811895371)),
                 ("guys", (14346, Some(3946638048), 2870405818)),
                 ("leaders", (14347, Some(858184205), 2970737293)),
                 ("cities", (14362, Some(3151144182), 785032430)),

@@ -8973,8 +8973,9 @@ Every run returned. The package is `group(1: 0)` and the `move_to`, the form byt
   nothing.
 - **One reading**: `can_activate` and the group's count. Ours treats a non-empty unit selection as active. The
   editor's test is not ours.
-- **Not established**: what a left release that did not cycle does with `dragging` 3 under `clicking` (ours: the
-  left click it would be anyway). The wheel's and keys' arms under the same gate (5418b).
+- **Not established**: ~~what a left release that did not cycle does with `dragging` 3 under `clicking` (ours: the
+  left click it would be anyway)~~ the threshold is run and built, §87.3 (item 5430); its origin and the box's
+  stay one reading each. The wheel's and keys' arms under the same gate (5418b).
 - **Not played**: no capture holds both buttons. `form` is a field of the `move_to` the sim already reads. The
   recorded drags hold only forms 0 and 9 (§34.2), so no recording holds a cycled form 1 to 4 played back.
 
@@ -9046,8 +9047,9 @@ touched.*
 
 - ~~**The host's half.** `GetPrivateProfileStringW`'s lexing and `_wtoi`'s decimal rule are Wine's or Windows', and
   neither was swept, so the cell is held at Provisional (DECISIONS 200 §5).~~ Run on the oracle host for one form of
-  each kind, §83.5 (item 5422). Wine's, not Windows': a Windows host is not run, and a form §83.5 did not write
-  (an inline `;`, a duplicate key, a key with no `=`) is ours by documentation alone.
+  each kind, §83.5 (item 5422). Wine's, not Windows': a Windows host is not run. ~~A form §83.5 did not write
+  (an inline `;`, a duplicate key, a key with no `=`) is ours by documentation alone.~~ Run, §87.1 (item 5430,
+  run2820); what no launch has written is F39's (§87.2).
 - ~~**An empty value is 0, not the fallback, by reading.**~~ Shown by run2817 (§83.5): `ClickDragHighSensitive=`
   loads 0, and the host writes back an empty value.
 - **`ESCKeyGoesToMenu` and `cheat_keys`**, loaded beside these, are not mouse thresholds and are outside F04.
@@ -9144,7 +9146,7 @@ characters the reach reads, and the count takes `virtual_key` of them. **Seen re
 
   `LAB_007cb253`: a target that is off the map, not an ally, or with the group holding `COUNT_MISSILES` patrols to the
   ground point. Otherwise an ally plays `S_PATROL_ACK` and takes the same `issue_flight(…, ATTACK, …)`.
-- **The oracle owed** (run: §88.1, where slot 0 is at truce with the seat): an `airstrike_keys.py` pick row whose select box is an enemy's screen point under the packet's
+- **The oracle owed** (run: §88.1 and §88.3, ~~where slot 0 is at truce with the seat~~ at war, §88.3): an `airstrike_keys.py` pick row whose select box is an enemy's screen point under the packet's
   own camera, on run1164, red on ours first. Ours' look would be the nearest anchor within `PICK_RADIUS`, as the
   other picks take it.
 - ~~**V on a citizen (392, `OPTION_REPAIR`)**: not read.~~ Read and built: §88.2.
@@ -9288,12 +9290,70 @@ marked a city in the scene, a hand-built row.
   no pixel on this camera named; the second end found on a packet (one city of one slot is on this camera:
   reader D's D7, parked 5429b); whether a class overrides `is_trade` (only `WallData`'s is in the export).
 
-## 87. Reserved for the next item on the client track
+## 87. The forms no host had parsed, and both buttons down (item 5430, `docs/CLIENT_FIDELITY.md` F04, F39)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5430, 2026-12-20. F04 moves from Provisional to Verified on the oracle host, and the part it cuts out is
+F39 (`COUNTS`). Reader D's D12 is run and built. No `crates/sim` change.*
+
+### 87.1 One launch with the forms run2817 left (run2820)
+
+- **The take.** `--rise2-lines tools/explore/rise2-clickdrag-5430.txt` now takes a key's several lines,
+  written together where its one line stood. The six lines: `ClickDragTiming=99999999999` (past 32 bits),
+  `ClickDragLowSensitive=11` and then `=22` (a key twice), `ClickDragHighSensitive=40;7` (an inline `;`), and
+  `ClickDragRightSensitive` with no `=`, then `ClickDragRightSensitive=9`. A fresh game on map 14, the packet
+  at logger frame 2 (`docs/RUNS.md` run2820).
+- **The original's side.** `click_drag.py --held` reads the console at `+0x1cf4`: **(2147483647, 11, 40,
+  6)**. The write-back (`rise2-after.ini`) lands on the first line of each key: `99999999999`, `11`, `40;7`,
+  and `ClickDragRightSensitive=6` written over the line with no `=`.
+- **What the host does.** It is Wine's `GetPrivateProfileStringW` and `_wtoi`:
+  - `_wtoi` clamps past the range to `INT_MAX`; it does not wrap.
+  - The first of two lines of a key wins.
+  - An inline `;` is text, so `_wtoi` stops at it.
+  - A line with no `=` is the key with no value. The caller's default (`Prefs::get`'s printed fallback) is
+    answered, and the later `=9` is never read.
+- **Ours.** `the_forms_run2817_left_load_as_the_original_s_console_held` runs `ClickDrag::from_prefs` on the
+  same lines (`include_str!`), against the console and each `profile_string` against the write-back.
+  - **Red first**: on the base, ours skipped the line with no `=` and read the next line's 9 against the
+    console's 6.
+  - `profile_string` now ends the search at a key's first line, `None` when it has no `=`.
+
+### 87.2 What the host has now run, and what it has not
+
+- Run on the host: `_wtoi` with a sign (`-12`, `+9`), digits to a stop character (`40;7`), an empty value,
+  and past `INT_MAX`; the lexing of white space, both quotes, case, a duplicate, an inline `;` and a key with
+  no `=` (§83.5 and here). `hex` on `0x1E`, inside the original.
+- **Not run on any host**, and cut to F39: a value below `INT_MIN` (`-99999999999`), white space inside quotes
+  (`" 9"`, the one way `_wtoi` meets leading white space from this file), and a value with no digit (`abc`).
+  Also cut to F39: a Windows host's lexing.
+- `click_drag.py`'s decimal rows of the 31-string sweep stay a stub's (`wtoi` from the UCRT documentation). They
+  are not evidence for the host's half, and F04's cell no longer cites them for it.
+
+### 87.3 Both buttons down: which threshold decides `clicking` (reader D's D12)
+
+- **Run.** `click_drag.py --both` runs `Console::on_mouse_move`'s slice `7cf111`–`7cf1a1` on run1164's packet
+  with `dragging` 3, a left press under a held right drag that did not cycle. It uses three profiles: the
+  fallbacks, (5, 10, 30, 40) and (5, 100, 200, 2). Each runs at elapsed 0 and 100 over the 26 distances, 156
+  rows. In every profile and at both ticks, `clicking` clears first at `right + 1` (7, 41, 3). So bit 2 of
+  `dragging` selects the right threshold, and the elapsed tick and the left thresholds are not read.
+- **Built.** `Stroke::left_press` takes the held right stroke when `right_spoiled` stands and the right press
+  was on the main view.
+  - The left stroke is then measured from the right press's pixel under the right threshold.
+  - The window moves it with the right stroke (`Stroke::anchored`).
+  - A crossed release boxes from `Stroke::box_origin`, the right press's pixel.
+  - With no move, it is the click at the left press's pixel, as before.
+- **The tests.** `a_left_stroke_under_a_held_right_drag_crosses_as_the_original_s` answers the 156 rows.
+  - With the left stroke built as before, 82 of 156 part.
+  - `driven::drag_form` now presses the left button after a 40-pixel right drag, moves it one pixel and lets
+    it go. That gives a box from the right press, where the window gave a click at the left press before the
+    window moved the anchored stroke.
+- **One reading each**:
+  - the origin of the distance (`Console::down` writes `select_x` only from `dragging` 0);
+  - the box's origin (`on_left_up@007cde90` boxes from `drag_x`/`drag_y`, the right press's ground point, which
+    ours takes as the right press's pixel under an unmoved camera).
+
+  Both belong to F09's question, and its cell names them.
+- **Not established**: a second left press under the same right drag (ours anchors it too); a left press
+  before the right (ours measures only the right, as before).
 
 ## 88. A's pick on an object, run; V on a citizen, built (item 5433)
 
@@ -9311,20 +9371,21 @@ P21 moves **286 of 360 → 287 of 360**, and `UNANSWERED` is 73 (option 3 leaves
   - On slot 1's own Artillery `88` (pixel 1588, 890), the box found object **98**, not 88. The groups holding a plane
     issue `0x1c` flight `(ox 98, whom 1, 0, 0, 0, orders 10)`, `ATTACK`, the §84.4 ally arm, and shift changes
     nothing. The groups with no plane (`156`, `88`) issue `0x1f`, `Guard (98, 1, queue)`.
-  - On slot 0's unit `5` and city `2000`, every group issues **nothing**: the `tell_no_war` arm (neither `is_ally`
-    nor `is_enemy`). On this packet, slot 0 is not slot 1's enemy.
+  - ~~On slot 0's unit `5` and city `2000`, every group issues **nothing**: the `tell_no_war` arm (neither `is_ally`
+    nor `is_enemy`). On this packet, slot 0 is not slot 1's enemy.~~ Those 20 runs faulted and issued nothing because
+    they stopped; slot 0 is at war with slot 1. On 5 the box names slot 1's 31, and on 2000 it names nothing (§88.3).
   - On slot 0's unit `0`, building `2005` and slot 1's unit `110`, the box found nothing. The plane groups patrol
     and the others launch-patrol to `mouse_stroke`, as §80.9's rows do.
 - **Ours, as found**: `AIRSTRIKE_TARGET_AGREED` is **0 of 60**. Ours has no target arm, so it patrols on 88 (where
-  the original flies on 98) and patrols on 5 and 2000 (where the original issues nothing). Its patrol point also
+  the original flies on 98) and patrols on 5 and 2000 (~~where the original issues nothing~~ §88.3). Its patrol point also
   parts on every no-target row. On `0/0`, the original has (5784, 31128) and ours (2836, 32006), because ours reads
   the ground under the pixel and the row's pixel is the height-0 projection, which is not the object's ground point
   on a hill. That is the instrument's limit, not a finding about ours.
 - **Why it is not built**: which object the box names is `find_target_daemon`'s bounding-volume pick. It named 98
   for 88's anchor and nothing for 110's. Ours' nearest anchor within `PICK_RADIUS` would name 88 and 110. Two more
-  things are not established. The enemy arm (`S_ATTACK_ORDER_ACK`, flight `ATTACK`) has no row: slot 0 is at truce
-  with slot 1 here. And the non-plane groups' `0x1f` arm on a target was not read. The next act needs a packet
-  where a slot is at war with the seat, and ours' press at the object's own pixel (`View::pixel` with its height).
+  things are not established. ~~The enemy arm (`S_ATTACK_ORDER_ACK`, flight `ATTACK`) has no row: slot 0 is at truce
+  with slot 1 here.~~ The enemy arm has eight rows on this same packet (§88.3). And the non-plane groups' `0x1f` arm on a target was not read. ~~The next act needs a packet
+  where a slot is at war with the seat~~ (§88.3: run1164 is one), and ours' press at the object's own pixel (`View::pixel` with its height).
 
 ### 88.2 V on a citizen: entry 392, `OPTION_REPAIR`
 
@@ -9347,6 +9408,47 @@ P21 moves **286 of 360 → 287 of 360**, and `UNANSWERED` is 73 (option 3 leaves
   (`REPAIR_REACH_AGREED`).
 - **Not established**: V on a selection with an enemy's citizen (the reach holds, and `can_activate` refuses: one
   reading), and whether the panel's Repair button runs the common block when it refuses.
+
+### 88.3 A's pick at war: run1164 is at war, and §88.1's twenty dead rows (item 5435)
+
+P21 stays at **287 of 360**: this is the first act, with no build. `crates/sim` is not touched.
+
+- **No new packet was needed.** `LeaderData::is_enemy@006ebaa0` is `diplos[whom] == 0` on either side
+  (`Leader` is `LeaderData` at offset 0, `diplos` at `+0x74`; `leadersc` at `0x00c061e0`). On run1164's packet
+  (frame 4528) slots 0 and 1 hold `diplos` 0 toward each other, so they are at war. §88.1's truce was a misreading.
+- **§88.1's "nothing" was a fault.** All 20 rows on `0/5` and `0/2000` stopped at `UC_ERR_FETCH_UNMAPPED` at
+  `0x7bf77de0`. step4's `--find 0x7bf77de0` named `_Init_thread_notify@0055d3c1`: a function-local static's first
+  init calls the CRT's encoded `WakeAllConditionVariable`, a DLL pointer that no IAT slot holds. The tool counted
+  them as returned because it tested the package size, which its own poke had set to 0. `airstrike_keys.py` now
+  pokes a `ret` at `0x55d3c1` (one thread, nothing waits) and counts any stop other than `the frame returned`.
+- **The corrected `target` rows** (`… target`, 60 rows, 0 dead, 5:09): the 40 live rows are byte-identical to
+  §88.1's. On the 20 that had died, the value diff runs from nothing issued to:
+  - `0/5` (pixel 1522, 680): the box names **slot 1's 31**. A plane group issues
+    `0x1c (ox 31, whom 1, 0, 0, 0, orders 10)`; the heli and the Artillery issue `0x1f Guard (31, 1, queue)`.
+  - `0/2000` (pixel 1130, 541): the box names nothing. The planes issue `0x0a` patrol to (6240, 30048), the
+    others `0x0b` launch-patrol there, with shift `01` and none `02`.
+  `AIRSTRIKE_TARGET`'s 20 rows are re-pinned to these. `AIRSTRIKE_TARGET_AGREED` stays **0 of 60**.
+- **The enemy arm** (`… war`, the box at each of slot 0's 21 on-view objects, plane `45` and Artillery `88`, no
+  modifier, 42 rows, 0 dead, 4:18). The box names an enemy on four pixels:
+
+  | pixel of | box names | plane `45` | Artillery `88` |
+  |---|---|---|---|
+  | 0/6 | 0/7 | `0x1c (7, 0, 0, 0, 0, 10)` | `0x07 move_to (3720, 27960), orders 1, queue 2, form 0, width −1` |
+  | 0/12 | 0/10 | `0x1c (10, 0, …, 10)` | `0x04 attack (10, 0, ignore 0, queue 2)` |
+  | 0/13 | 0/2000 | `0x1c (2000, 0, …, 10)` | `0x04 attack (2000, 0, 0, 2)` |
+  | 0/2006 | 0/2000 | `0x1c (2000, 0, …, 10)` | `0x04 attack (2000, 0, 0, 2)` |
+
+  On three pixels the box names slot 1's own (3 → 54, 5 → 31, 2002 → 54): the flight and `0x1f` guard of the
+  ally arm. On the other 14 it names nothing: patrol and launch-patrol to the stroke point. The plane's enemy
+  flight has the same shape as its ally flight; only `ox` and `whom` differ. `execute_at_cursor@007c6630`'s air arm takes
+  `is_ally` before `is_enemy` and plays `S_ATTACK_ORDER_ACK` only on the enemy. A non-plane group on an enemy
+  reaches `issue_attack`. On 7 the target's vtable `+0x48` answers no, and the group takes the `S_INVALID_ORDER`
+  arm: `issue_move_to(drag_x2, drag_y2, …, MOVE_TO, drag_form, drag_form_mod, 0)` to the stroke point.
+  `AIRSTRIKE_WAR` holds the 42 rows. `AIRSTRIKE_WAR_AGREED` is **0 of 42** as found: ours patrols on every row.
+- **What is not established**: what `+0x48` asks of object 7 and not of 10 (both are citizens, `0x32`). Also which
+  object the box names for a given pixel: that is still `find_target_daemon`'s bounding-volume pick, and it is what
+  the build needs (§88.1). Ours' nearest anchor would name 6, 12, 13 and 2006 where the original names 7, 10, 2000
+  and 2000.
 
 ## 89. Reserved for the next item on the client track
 

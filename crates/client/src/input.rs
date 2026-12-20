@@ -733,7 +733,9 @@ pub fn convert_int(s: &str) -> i32 {
 /// `convert_int` calls at `a16002`), as the UCRT documents it: leading
 /// white space, one sign, the decimal digits to the first other character,
 /// 0 when there are none, `INT_MAX` or `INT_MIN` past the range. Ours, from
-/// the host's documentation, not a reading of the original (§83.3).
+/// the host's documentation, not a reading of the original (§83.3); the
+/// sign, the stop and `INT_MAX` run on the oracle host (§83.5, §87.1), the
+/// rest F39's.
 fn wtoi(s: &str) -> i32 {
     let s = s.trim_start_matches([' ', '\t', '\n', '\u{b}', '\u{c}', '\r']);
     let (negative, s) = match s.as_bytes().first() {
@@ -751,10 +753,12 @@ fn wtoi(s: &str) -> i32 {
 
 /// **A key's value in an INI file** as the host's
 /// `GetPrivateProfileStringW` gives it to `String::read_profile_string`:
-/// the first `key=value` line under the first `[section]` whose name
+/// the first line of the key under the first `[section]` whose name
 /// matches, both names without case, the value trimmed of white space and
-/// of one pair of enclosing quotes. Ours, from the host's documentation,
-/// not swept (§83.3).
+/// of one pair of enclosing quotes, an inline `;` kept as text. A line of
+/// the key with no `=` is the key with no value: `None`, the caller's
+/// default, and a later line of the key is not read. Run on the oracle
+/// host (Wine) for the forms of run2817 (§83.5) and run2820 (§87).
 pub fn profile_string<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a str> {
     let mut inside = false;
     for line in text.lines() {
@@ -768,10 +772,11 @@ pub fn profile_string<'a>(text: &'a str, section: &str, key: &str) -> Option<&'a
         if !inside {
             continue;
         }
-        if let Some((k, v)) = line.split_once('=')
-            && k.trim().eq_ignore_ascii_case(key)
-        {
-            let v = v.trim();
+        let (k, v) = line
+            .split_once('=')
+            .map_or((line, None), |(k, v)| (k, Some(v)));
+        if k.trim().eq_ignore_ascii_case(key) {
+            let v = v?.trim();
             let unquoted = ['"', '\'']
                 .iter()
                 .find_map(|q| v.strip_prefix(*q).and_then(|v| v.strip_suffix(*q)));
@@ -791,6 +796,10 @@ pub struct Stroke {
     start_tick: i64,
     pub dragged: bool,
     drag: ClickDrag,
+    /// A left stroke pressed under a held right drag that did not cycle
+    /// the formation (`dragging` 3): the right press's pixel, from which
+    /// the move is measured under the right threshold (§87.3).
+    anchor: Option<(i32, i32)>,
 }
 
 impl Stroke {
@@ -806,14 +815,48 @@ impl Stroke {
             start_tick: tick,
             dragged: false,
             drag,
+            anchor: None,
         }
+    }
+
+    /// **A left press** at `origin` (§83, §87.3). With `held` the right
+    /// stroke of a main-view drag the press did not cycle (`dragging` 3),
+    /// `Console::on_mouse_move@007cef20` tests bit 2 of `dragging` first,
+    /// so the move is the right threshold's, run (`click_drag.py --both`),
+    /// and is measured from the right press's pixel, since `Console::down`
+    /// writes `select_x` only from `dragging` 0 (a reading).
+    pub fn left_press(
+        origin: (i32, i32),
+        tick: i64,
+        drag: ClickDrag,
+        held: Option<&Stroke>,
+    ) -> Self {
+        Self {
+            anchor: held.map(|r| r.origin),
+            ..Self::under(origin, tick, drag)
+        }
+    }
+
+    /// Pressed under `dragging` 3: a held right drag's moves are its own.
+    pub fn anchored(&self) -> bool {
+        self.anchor.is_some()
+    }
+
+    /// Where a crossed left stroke's box starts: the right press's pixel
+    /// under `dragging` 3 (`on_left_up@007cde90` boxes from
+    /// `drag_x`/`drag_y`, a reading), else the press's own.
+    pub fn box_origin(&self) -> (i32, i32) {
+        self.anchor.unwrap_or(self.origin)
     }
 
     pub fn move_left(&mut self, at: (i32, i32), tick: i64) {
         // Only a move samples the elapsed ticks.
-        self.dragged |= self
-            .drag
-            .left_crossed(self.origin, at, tick - self.start_tick);
+        self.dragged |= match self.anchor {
+            Some(right) => self.drag.right_crossed(right, at),
+            None => self
+                .drag
+                .left_crossed(self.origin, at, tick - self.start_tick),
+        };
     }
 
     pub fn move_right(&mut self, at: (i32, i32)) {
@@ -10634,6 +10677,98 @@ pub(crate) mod tests {
         assert_eq!(lexed, RUN2817_WRITTEN_BACK.map(Some));
     }
 
+    /// **Run2820's `rise2.ini` lines** (item 5430, §87): the forms run2817
+    /// did not write, a value past 32 bits, a key twice, an inline `;`, and
+    /// a key with no `=` ahead of the same key with one.
+    const RUN2820_LINES: &str = include_str!("../../../tools/explore/rise2-clickdrag-5430.txt");
+    /// What the original's console held at `+0x1cf4` on run2820's packet
+    /// (logger frame 2, `click_drag.py --held`), timing, low, high, right.
+    const RUN2820_HELD: [i32; 4] = [2_147_483_647, 11, 40, 6];
+    /// The strings the host wrote back (`rise2-after.ini`), each onto the
+    /// first line of its key: `None` is the key with no `=`, where
+    /// `GetPrivateProfileStringW` gave `Prefs::get`'s default and the host
+    /// wrote the fallback `6` onto that line.
+    const RUN2820_WRITTEN_BACK: [Option<&str>; 4] =
+        [Some("99999999999"), Some("11"), Some("40;7"), None];
+
+    /// F04's forms on the oracle host (§87): ours' loader, on run2820's own
+    /// lines, gives the four the original's console held, and its lexing
+    /// gives each string the host wrote back.
+    #[test]
+    fn the_forms_run2817_left_load_as_the_original_s_console_held() {
+        let text = format!("[RISE OF NATIONS]\r\nStartReveal=1\r\n{RUN2820_LINES}");
+        let ours = ClickDrag::from_prefs(&text);
+        assert_eq!(
+            [ours.timing, ours.low, ours.high, ours.right],
+            RUN2820_HELD,
+            "{RUN2820_LINES:?}"
+        );
+        let lexed = ClickDrag::KEYS.map(|k| profile_string(&text, ClickDrag::SECTION, k));
+        assert_eq!(lexed, RUN2820_WRITTEN_BACK);
+    }
+
+    /// **D12, run** (item 5430, §87.3): `click_drag.py --both` on run1164's
+    /// packet, the move slice with `dragging` 3, `select_x` (500, 500) and
+    /// the move along x, per profile of `BOTH_PROFILES` and elapsed tick of
+    /// `BOTH_ELAPSED`, over `BOTH_DISTANCES`; `clicking` after the slice,
+    /// four rows a hex digit, the first the digit's bit 3.
+    const ORIGINAL_BOTH_DOWN: &str = "f800003e00000ffff803fffe00e000003800000";
+    const BOTH_PROFILES: [ClickDrag; 3] = [
+        ClickDrag::FALLBACKS,
+        ClickDrag {
+            timing: 5,
+            low: 10,
+            high: 30,
+            right: 40,
+        },
+        ClickDrag {
+            timing: 5,
+            low: 100,
+            high: 200,
+            right: 2,
+        },
+    ];
+    const BOTH_ELAPSED: [i64; 2] = [0, 100];
+    const BOTH_DISTANCES: [i32; 26] = [
+        0, 1, 2, 3, 6, 7, 10, 11, 15, 16, 20, 21, 30, 31, 35, 36, 40, 41, 64, 65, 100, 101, 200,
+        201, 300, 301,
+    ];
+
+    /// Under both buttons the original's `clicking` is the right
+    /// threshold's from the right press, whatever the elapsed tick and the
+    /// left thresholds: ours' left stroke under a held right drag answers
+    /// every row of the run.
+    #[test]
+    fn a_left_stroke_under_a_held_right_drag_crosses_as_the_original_s() {
+        let want: Vec<bool> = ORIGINAL_BOTH_DOWN
+            .chars()
+            .flat_map(|c| {
+                let n = c.to_digit(16).unwrap();
+                (0..4).rev().map(move |b| n >> b & 1 == 1)
+            })
+            .collect();
+        let mut got = Vec::new();
+        for p in BOTH_PROFILES {
+            for elapsed in BOTH_ELAPSED {
+                for d in BOTH_DISTANCES {
+                    let right = Stroke::under((500, 500), 1000, p);
+                    // The left press at a pixel of its own, which the
+                    // original does not measure from.
+                    let mut left = Stroke::left_press((520, 480), 1000, p, Some(&right));
+                    left.move_left((500 + d, 500), 1000 + elapsed);
+                    got.push(!left.dragged);
+                }
+            }
+        }
+        assert_eq!(got.len(), 156);
+        let parted: Vec<usize> = (0..156).filter(|&i| got[i] != want[i]).collect();
+        assert!(
+            parted.is_empty(),
+            "{} of 156 rows part: {parted:?}",
+            parted.len()
+        );
+    }
+
     /// The window's slop (§34.1): `vector_dist` of the screen legs past 6.
     #[test]
     fn a_right_press_drags_past_the_slop() {
@@ -17434,16 +17569,96 @@ pub(crate) mod tests {
     /// selections under none and shift, on slot 0's units 5 and 0 and
     /// buildings 2005 and 2000, and slot 1's own 88 and 110.
     const AIRSTRIKE_TARGET: [AirTargetRow; 60] = [
-        ("plane", 1, &[45], "0/5", (1522, 680), "none", ""),
-        ("plane", 1, &[45], "0/5", (1522, 680), "shift", ""),
-        ("planes", 1, &[45, 68, 105], "0/5", (1522, 680), "none", ""),
-        ("planes", 1, &[45, 68, 105], "0/5", (1522, 680), "shift", ""),
-        ("heli", 1, &[156], "0/5", (1522, 680), "none", ""),
-        ("heli", 1, &[156], "0/5", (1522, 680), "shift", ""),
-        ("u88", 1, &[88], "0/5", (1522, 680), "none", ""),
-        ("u88", 1, &[88], "0/5", (1522, 680), "shift", ""),
-        ("plane_u88", 1, &[45, 88], "0/5", (1522, 680), "none", ""),
-        ("plane_u88", 1, &[45, 88], "0/5", (1522, 680), "shift", ""),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/5",
+            (1522, 680),
+            "none",
+            "0001012d001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/5",
+            (1522, 680),
+            "shift",
+            "0001012d001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/5",
+            (1522, 680),
+            "none",
+            "0003012d00440069001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            "0/5",
+            (1522, 680),
+            "shift",
+            "0003012d00440069001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/5",
+            (1522, 680),
+            "none",
+            "0001019c001f1f0000000100000002000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/5",
+            (1522, 680),
+            "shift",
+            "0001019c001f1f0000000100000001000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/5",
+            (1522, 680),
+            "none",
+            "00010158001f1f0000000100000002000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/5",
+            (1522, 680),
+            "shift",
+            "00010158001f1f0000000100000001000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/5",
+            (1522, 680),
+            "none",
+            "0002012d0058001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/5",
+            (1522, 680),
+            "shift",
+            "0002012d0058001c1f000000010000000000000000000000000000000a000000",
+        ),
         (
             "plane",
             1,
@@ -17624,8 +17839,24 @@ pub(crate) mod tests {
             "shift",
             "0002012d0058000ae0130000e076000001",
         ),
-        ("plane", 1, &[45], "0/2000", (1130, 541), "none", ""),
-        ("plane", 1, &[45], "0/2000", (1130, 541), "shift", ""),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "0001012d000a601800006075000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2000",
+            (1130, 541),
+            "shift",
+            "0001012d000a601800006075000001",
+        ),
         (
             "planes",
             1,
@@ -17633,7 +17864,7 @@ pub(crate) mod tests {
             "0/2000",
             (1130, 541),
             "none",
-            "",
+            "0003012d00440069000a601800006075000002",
         ),
         (
             "planes",
@@ -17642,13 +17873,53 @@ pub(crate) mod tests {
             "0/2000",
             (1130, 541),
             "shift",
-            "",
+            "0003012d00440069000a601800006075000001",
         ),
-        ("heli", 1, &[156], "0/2000", (1130, 541), "none", ""),
-        ("heli", 1, &[156], "0/2000", (1130, 541), "shift", ""),
-        ("u88", 1, &[88], "0/2000", (1130, 541), "none", ""),
-        ("u88", 1, &[88], "0/2000", (1130, 541), "shift", ""),
-        ("plane_u88", 1, &[45, 88], "0/2000", (1130, 541), "none", ""),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "0001019c000b601800006075000002000000000000000000000000000000",
+        ),
+        (
+            "heli",
+            1,
+            &[156],
+            "0/2000",
+            (1130, 541),
+            "shift",
+            "0001019c000b601800006075000001000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "00010158000b601800006075000002000000000000000000000000000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2000",
+            (1130, 541),
+            "shift",
+            "00010158000b601800006075000001000000000000000000000000000000",
+        ),
+        (
+            "plane_u88",
+            1,
+            &[45, 88],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "0002012d0058000a601800006075000002",
+        ),
         (
             "plane_u88",
             1,
@@ -17656,7 +17927,7 @@ pub(crate) mod tests {
             "0/2000",
             (1130, 541),
             "shift",
-            "",
+            "0002012d0058000a601800006075000001",
         ),
         (
             "plane",
@@ -17851,9 +18122,433 @@ pub(crate) mod tests {
     /// pinned camera (run1164's own).
     #[test]
     fn the_airstrike_pick_on_an_object_against_the_original_s_packet() {
-        let Some(r) = run1164_walk() else {
+        let Some((agreed, parted)) = air_target_rows(&AIRSTRIKE_TARGET) else {
             return;
         };
+        println!("AIRSTRIKE TARGET agreed: {agreed:?}");
+        println!("AIRSTRIKE TARGET parted: {parted:#?}");
+        assert_eq!(
+            (agreed.len(), AIRSTRIKE_TARGET.len()),
+            AIRSTRIKE_TARGET_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **A's pick at war, run1164's packet** (item 5435, §88.3;
+    /// `tools/recomp/airstrike_keys.py … war`): slot 0 is at war with slot 1
+    /// (`LeaderData::diplos` 0 both ways), and the console's select box is at
+    /// each of slot 0's 21 objects on the view, under no modifier, for the
+    /// plane `45` and the Artillery `88`. The box names what the original's
+    /// bounding volumes name: an enemy on four pixels (6 → 7, 12 → 10,
+    /// 13 → 2000, 2006 → 2000), slot 1's own on three (3 → 54, 5 → 31,
+    /// 2002 → 54), nothing on the rest.
+    const AIRSTRIKE_WAR: [AirTargetRow; 42] = [
+        (
+            "plane",
+            1,
+            &[45],
+            "0/0",
+            (888, 590),
+            "none",
+            "0001012d000a981600009879000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/0",
+            (888, 590),
+            "none",
+            "00010158000b981600009879000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/1",
+            (1084, 243),
+            "none",
+            "0001012d000a68100000886e000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/1",
+            (1084, 243),
+            "none",
+            "00010158000b68100000886e000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2",
+            (1039, 190),
+            "none",
+            "0001012d000a880e0000c86d000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2",
+            (1039, 190),
+            "none",
+            "00010158000b880e0000c86d000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/3",
+            (1250, 665),
+            "none",
+            "0001012d001c36000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/3",
+            (1250, 665),
+            "none",
+            "00010158001f360000000100000002000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/4",
+            (1280, 590),
+            "none",
+            "0001012d000a781b0000b874000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/4",
+            (1280, 590),
+            "none",
+            "00010158000b781b0000b874000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/5",
+            (1522, 680),
+            "none",
+            "0001012d001c1f000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/5",
+            (1522, 680),
+            "none",
+            "00010158001f1f0000000100000002000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/6",
+            (1062, 178),
+            "none",
+            "0001012d001c07000000000000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/6",
+            (1062, 178),
+            "none",
+            "000101580007880e0000386d00000000000000000000010200ff00",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/7",
+            (1084, 280),
+            "none",
+            "0001012d000a58110000786f000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/7",
+            (1084, 280),
+            "none",
+            "00010158000b58110000786f000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/8",
+            (956, 684),
+            "none",
+            "0001012d000ac8190000187b000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/8",
+            (956, 684),
+            "none",
+            "00010158000bc8190000187b000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/9",
+            (1371, 469),
+            "none",
+            "0001012d000a981900009870000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/9",
+            (1371, 469),
+            "none",
+            "00010158000b981900009870000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/10",
+            (1009, 771),
+            "none",
+            "0001012d000a981c0000987c000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/10",
+            (1009, 771),
+            "none",
+            "00010158000b981c0000987c000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/11",
+            (767, 529),
+            "none",
+            "0001012d000a981300009879000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/11",
+            (767, 529),
+            "none",
+            "00010158000b981300009879000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/12",
+            (1009, 650),
+            "none",
+            "0001012d001c0a000000000000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/12",
+            (1009, 650),
+            "none",
+            "0001015800040a000000000000000000000002000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/13",
+            (1250, 409),
+            "none",
+            "0001012d001cd0070000000000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/13",
+            (1250, 409),
+            "none",
+            "000101580004d0070000000000000000000002000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "0001012d000a601800006075000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2000",
+            (1130, 541),
+            "none",
+            "00010158000b601800006075000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2001",
+            (1130, 224),
+            "none",
+            "0001012d000a80100000806d000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2001",
+            (1130, 224),
+            "none",
+            "00010158000b80100000806d000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2002",
+            (1280, 661),
+            "none",
+            "0001012d001c36000000010000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2002",
+            (1280, 661),
+            "none",
+            "00010158001f360000000100000002000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2003",
+            (1371, 586),
+            "none",
+            "0001012d000a801c00008073000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2003",
+            (1371, 586),
+            "none",
+            "00010158000b801c00008073000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2004",
+            (1492, 646),
+            "none",
+            "0001012d000a801f00008073000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2004",
+            (1492, 646),
+            "none",
+            "00010158000b801f00008073000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2005",
+            (888, 480),
+            "none",
+            "0001012d000ae0130000e076000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2005",
+            (888, 480),
+            "none",
+            "00010158000be0130000e076000002000000000000000000000000000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            "0/2006",
+            (1009, 405),
+            "none",
+            "0001012d001cd0070000000000000000000000000000000000000a000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            "0/2006",
+            (1009, 405),
+            "none",
+            "000101580004d0070000000000000000000002000000",
+        ),
+    ];
+
+    /// **`AIRSTRIKE_WAR_AGREED`**: of [`AIRSTRIKE_WAR`]'s rows, those ours
+    /// mints byte for byte. As found (item 5435): ours has no target arm.
+    const AIRSTRIKE_WAR_AGREED: (usize, usize) = (0, 42);
+
+    /// **A's pick at war against the original's packet** (item 5435,
+    /// §88.3): [`AIRSTRIKE_WAR`]'s rows through [`air_target_rows`].
+    #[test]
+    fn the_airstrike_pick_at_war_against_the_original_s_packet() {
+        let Some((agreed, parted)) = air_target_rows(&AIRSTRIKE_WAR) else {
+            return;
+        };
+        println!("AIRSTRIKE WAR agreed: {agreed:?}");
+        println!("AIRSTRIKE WAR parted: {parted:#?}");
+        assert_eq!(
+            (agreed.len(), AIRSTRIKE_WAR.len()),
+            AIRSTRIKE_WAR_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// Each of `rows`, the pick armed and pressed at the row's pixel
+    /// through [`Event::Press`] under the pinned camera (run1164's own):
+    /// the rows ours mints byte for byte, and those it parts on with both
+    /// sides' bytes. `None` where run1164 is not on disk.
+    fn air_target_rows(rows: &[AirTargetRow]) -> Option<(Vec<String>, Vec<String>)> {
+        let r = run1164_walk()?;
         let terrain = r.terrain();
         let scene = r.scene(None);
         let c = crate::pinned_camera();
@@ -17862,7 +18557,7 @@ pub(crate) mod tests {
             ..view(&c, &scene, &terrain)
         };
         let (mut agreed, mut parted) = (Vec::new(), Vec::new());
-        for (case, who, members, target, (x, y), keys, want) in AIRSTRIKE_TARGET {
+        for &(case, who, members, target, (x, y), keys, want) in rows {
             let mut input = Input {
                 selection: members.iter().map(|&o| ObjId { who, o }).collect(),
                 ..Input::new(who)
@@ -17884,13 +18579,7 @@ pub(crate) mod tests {
                 parted.push(format!("{row}: the original {want:?}, ours {got:?}"));
             }
         }
-        println!("AIRSTRIKE TARGET agreed: {agreed:?}");
-        println!("AIRSTRIKE TARGET parted: {parted:#?}");
-        assert_eq!(
-            (agreed.len(), AIRSTRIKE_TARGET.len()),
-            AIRSTRIKE_TARGET_AGREED,
-            "the rows ours parts on: {parted:#?}"
-        );
+        Some((agreed, parted))
     }
 
     /// **V's reach on run1164's packet** (item 5433, §88.2):

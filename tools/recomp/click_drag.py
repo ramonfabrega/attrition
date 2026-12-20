@@ -42,6 +42,14 @@ repository.
 **`--held`** (item 5422, §83.5) prints only what the packet's console holds
 at `+0x1cf4`, the four as `System::init` loaded them from the take's own
 `rise2.ini`, one line `timing low high right`, and runs nothing.
+
+**`--both`** (item 5430, reader D's D12) runs the move slice with
+`dragging` 3, a left press under a held right drag that did not cycle the
+formation (`Console::down@007cd8f0`), over `BOTH_PROFILES`, the left button
+at each of `BOTH_ELAPSED` ticks, over `DISTANCES` along x. It prints one
+line per row to stderr (`both timing low high right elapsed dx clicking`)
+and the pin on stdout, the `clicking` bits as hex, four rows a digit
+(`ORIGINAL_BOTH_DOWN` in `crates/client/src/input.rs`).
 """
 import os
 import struct
@@ -62,6 +70,12 @@ FALLBACKS = (5, 20, 64, 6)
 # and far past it.
 VARIED = ((-1, 0, 2, 9, 100), (-1, 0, 10, 35, 200), (-1, 0, 30, 100, 300), (-1, 0, 2, 15, 40))
 ELAPSED = (0, 1, 2, 3, 5, 6, 9, 10, 100, 101)
+# `--both`: the fallbacks, a right threshold past both left ones, and one
+# below both, so that each threshold the slice could read parts from the
+# others somewhere along `DISTANCES`; at an elapsed tick inside the timing
+# (the high threshold's) and past it (the low's).
+BOTH_PROFILES = ((5, 20, 64, 6), (5, 10, 30, 40), (5, 100, 200, 2))
+BOTH_ELAPSED = (0, 100)
 DISTANCES = (0, 1, 2, 3, 6, 7, 10, 11, 15, 16, 20, 21, 30, 31, 35, 36, 40, 41, 64, 65, 100, 101, 200, 201, 300, 301)
 STRINGS = ("20", "0", "-1", "+7", "  12", "12abc", "abc", "", "0x1f", "0X40", "0b101", "0B11", "0d42", "0D9",
            "007", "2147483647", "99999999999", "-2147483648", "1e3", "0x", "0b", "0d", "0xg", "\t9", "-0x10",
@@ -185,22 +199,13 @@ def main(argv):
 
     uc.hook_add(UC_HOOK_CODE, on_stub, begin=SCRATCH + 0x800, end=SCRATCH + 0x800 + len(stubs) - 1)
 
-    lines, answers = [], []
-    text = SCRATCH + 0x400
-    for s in STRINGS:
-        uc.mem_write(text, s.encode("utf-16-le") + b"\0\0")
-        got = m.call(CONVERT_INT, (), ecx=text, edx=len(s))
-        got = struct.unpack("<i", struct.pack("<I", got & 0xFFFFFFFF))[0]
-        answers.append(got)
-        lines.append(f"int\t{s!r}\t{got}")
-
     sp = STACK_BASE + STACK_SIZE - 0x1000
     ebp = sp + 0x100
     poke(ebp - 0x14, struct.pack("<I", console))
-    bits = []
-    for p, button, elapsed, dx, dy in move_rows():
+
+    def slice_clicking(p, dragging, elapsed, dx, dy):
         poke(console + THRESHOLDS, struct.pack("<4i", *p))
-        poke(console + DRAGGING, struct.pack("<I", button))
+        poke(console + DRAGGING, struct.pack("<I", dragging))
         poke(console + CLICKING, struct.pack("<I", 1))
         poke(console + SELECT_X, struct.pack("<2i", 500, 500))
         poke(console + SELECT_X2, struct.pack("<2i", 500 + dx, 500 + dy))
@@ -211,15 +216,44 @@ def main(argv):
         uc.emu_start(SLICE[0], SLICE[1], count=2000)
         if uc.reg_read(UC_X86_REG_EIP) != SLICE[1]:
             sys.exit(f"click_drag.py: the slice stopped at {uc.reg_read(UC_X86_REG_EIP):08x}")
-        clicking = struct.unpack("<I", uc.mem_read(console + CLICKING, 4))[0]
+        return struct.unpack("<I", uc.mem_read(console + CLICKING, 4))[0]
+
+    def hex_pin(bits):
+        return "".join(f"{(bits[i] << 3) | (bits[i + 1] << 2) | (bits[i + 2] << 1) | bits[i + 3]:x}"
+                       for i in range(0, len(bits), 4))
+
+    if out == "--both":
+        bits = []
+        for p in BOTH_PROFILES:
+            for elapsed in BOTH_ELAPSED:
+                for d in DISTANCES:
+                    clicking = slice_clicking(p, 3, elapsed, d, 0)
+                    bits.append(clicking)
+                    print("both\t" + "\t".join(map(str, (*p, elapsed, d, clicking))), file=sys.stderr)
+        poke(console + THRESHOLDS, struct.pack("<4i", *held))
+        print(f"{len(bits)} moves under dragging 3, {sum(1 for b in bits if b == 0)} crossed", file=sys.stderr)
+        print(hex_pin(bits))
+        return 0
+
+    lines, answers = [], []
+    text = SCRATCH + 0x400
+    for s in STRINGS:
+        uc.mem_write(text, s.encode("utf-16-le") + b"\0\0")
+        got = m.call(CONVERT_INT, (), ecx=text, edx=len(s))
+        got = struct.unpack("<i", struct.pack("<I", got & 0xFFFFFFFF))[0]
+        answers.append(got)
+        lines.append(f"int\t{s!r}\t{got}")
+
+    bits = []
+    for p, button, elapsed, dx, dy in move_rows():
+        clicking = slice_clicking(p, button, elapsed, dx, dy)
         bits.append(clicking)
         lines.append("move\t" + "\t".join(map(str, (*p, button, elapsed, dx, dy, clicking))))
     poke(console + THRESHOLDS, struct.pack("<4i", *held))
 
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")
-    pin = "".join(f"{(bits[i] << 3) | (bits[i + 1] << 2) | (bits[i + 2] << 1) | bits[i + 3]:x}"
-                  for i in range(0, len(bits), 4))
+    pin = hex_pin(bits)
     print(f"{len(answers)} strings, {len(bits)} moves, {sum(1 for b in bits if b == 0)} crossed", file=sys.stderr)
     print(",".join(map(str, answers)))
     print(pin)

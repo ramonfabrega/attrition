@@ -16860,7 +16860,7 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 199. The group's member walk asks the slot's bit (item 5426, the reading)
+## 199. The group's member walk asks the slot's bit (item 5426, the reading; item 5434, the build)
 
 *Row 29 (run2583, run2591), 14,318; the packet is run2821 (logger frame 14317); the story is item 5426's journal.*
 
@@ -16884,8 +16884,20 @@ on 14,317 (its stamp 14,127 passes the 15-frame cooldown), but it never asks `4/
 **The term.** The member gate at `Group::target_opportunity:51`–`:53` is vslot `+8`, `SubObjectData::is_active@0046cda0`
 (`flags & 1`, the slot's bit), then vslot `+0xbc`, `UnitData::is_on_map`. Ours' `group_target_opportunity` asks
 `alive()`, hit points above zero. On 14,317, `4/42` holds `health` −10 and its slot is open (`flags` 0x01 in the
-packet), so the original asks it and ours does not. **Not built** (the item's context rule): the next word is
-`Unit::open` in that gate, built red first. It is A-12's family, a reader of the slot's bit that the ledger's list does not name.
+packet), so the original asks it and ours does not. ~~**Not built** (the item's context rule): the next word is
+`Unit::open` in that gate, built red first.~~ **Built by item 5434**, see below. It is A-12's family, a reader of the slot's bit that the ledger's list does not name.
+
+**The build (item 5434).** `group_target_opportunity` (`combat/fight/acquire.rs`) admits a member on `Unit::open`.
+The walk has one member gate, and it is this one. The two calls it makes on a member,
+`Unit::target_opportunity@005fffc0` and `find_melee_target@005ff9c0`, ask neither the bit nor hit points of it, on either
+side. `the_member_walk_asks_a_member_open_past_its_hits` (`combat/fight/tests.rs`) failed on the base (order list empty)
+and passes on the build. It holds both cases: a member open past its hits takes the attack, and one closed at no hits is
+passed. With `alive()` put back by `tools/mutate.py`, that test fails (exit 101).
+
+**Diff-backed.** Row 29's units agree 14,318 → 14,346. On 14,318, `4/42`'s `order.target` is `ox` 112, `whom` 5, `uid`
+547 on both sides; the base's ours was 2030 / 7 / 255. No range of state 14,318 differs. The new first parting, on
+14,346, is `4/122` (type 283) at `collide_o` 42 / `collide_who` 4 in ours and −1 / −1 in the original, with its `x`/`y`
+16 apart. `4/42` agrees there whole. Three more ranges part on that state: `3/258`'s anim and two air units' `cruising_alt`.
 
 ## 200. Reserved for the next item on the parity track
 
