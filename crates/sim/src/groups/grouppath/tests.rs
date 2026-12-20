@@ -418,6 +418,43 @@ fn a_member_open_past_its_hits_has_its_legs_turned_over() {
     assert_eq!(foll.last().unwrap().3 & path_flag::FINAL, 0, "{foll:?}");
 }
 
+/// **The plan's leader gate asks the slot's bit too** (item 5444,
+/// `docs/RECGAME.md` §199.1; `706128` onwards, the same vslot `+8`): a
+/// leader open past its hits still plans the group's one route, so a far
+/// follower out of formation takes the goal alone rather than planning its
+/// own (`group_plan_each`).
+///
+/// Made to fail by gating the leader on `alive()` again: the far follower
+/// plans a route of its own.
+#[test]
+fn a_leader_open_past_its_hits_still_plans_the_group_s_route() {
+    let mut s = flat(24);
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x480, 0x480));
+    let far = spawn(&mut s, 1, t, Pos::new(0x480 + 4 * 0x300, 0x480));
+    s.units[a].health = -10;
+    s.units[a].open_past_hits = true;
+    let g = stack(1, &[a, far]);
+    assert_eq!(s.group_find_leader(&g), Some(a));
+    s.group_action_move_to(
+        &g,
+        Pos::new(0x480, 0x480 + 8 * 0x300),
+        QueuePos::New,
+        true,
+        Angle(0),
+        MoveKind::ExploreTo,
+        false,
+    );
+    let lead = chain(&s, a);
+    assert!(lead.len() > 2, "the open leader planned nothing: {lead:?}");
+    let foll = chain(&s, far);
+    assert_eq!(
+        foll.len(),
+        1,
+        "the far follower takes the goal alone: {foll:?}"
+    );
+}
+
 /// A three-figure squad of player `who` — a captain and two figures down
 /// its chain (`o_up`/`o_down`, `is_captain` clear on the two) — pushed as
 /// one group, with `guy_spacing` 0x30 on the type.
