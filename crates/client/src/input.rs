@@ -16514,6 +16514,420 @@ pub(crate) mod tests {
         );
     }
 
+    /// **One map of the original's left click on run1164's packet** (item
+    /// 5441, `docs/CLIENT_INPUT.md` §91): `tools/recomp/left_click.py`,
+    /// the executable's `Console::left_click@007c3bc0(0, 0)` run unstubbed
+    /// from `seat`'s seat, the press and the release at the pixel, the
+    /// select group empty with its `who` byte (`+0x4a`) `group_who`, read
+    /// where the render tree's and the drawn list's walks have met
+    /// (`0x7c4159`): units and buildings, before the goods. A row's
+    /// character is `.` where the walks keep nothing, else the legend's
+    /// object. The herd and item walks change no pixel of seat 0's map
+    /// (`--mode herds`, the goods' count poked 0; §91.2).
+    struct ClickMap {
+        seat: u8,
+        group_who: u8,
+        grid: (i32, i32, i32, i32, i32),
+        legend: &'static [(char, ObjId)],
+        rows: &'static [&'static str],
+    }
+
+    /// [`ClickMap`]s: seat 0 with nothing selected (`Group::clear` leaves
+    /// `who` 0), seat 1 likewise, and seat 1 with its own `who`, as a
+    /// selection of its own leaves it.
+    const LEFT_CLICK_MAPS: [ClickMap; 3] = [
+        ClickMap {
+            seat: 0,
+            group_who: 0,
+            grid: (1000, 100, 1800, 900, 20),
+            legend: &[
+                ('a', ObjId { who: 0, o: 1 }),
+                ('b', ObjId { who: 0, o: 2001 }),
+                ('c', ObjId { who: 0, o: 7 }),
+                ('d', ObjId { who: 0, o: 2000 }),
+                ('e', ObjId { who: 1, o: 110 }),
+                ('f', ObjId { who: 0, o: 5 }),
+                ('g', ObjId { who: 1, o: 107 }),
+                ('h', ObjId { who: 0, o: 10 }),
+                ('i', ObjId { who: 1, o: 54 }),
+                ('j', ObjId { who: 1, o: 23 }),
+                ('k', ObjId { who: 1, o: 34 }),
+                ('l', ObjId { who: 1, o: 31 }),
+                ('m', ObjId { who: 1, o: 114 }),
+                ('n', ObjId { who: 1, o: 49 }),
+                ('o', ObjId { who: 1, o: 73 }),
+                ('p', ObjId { who: 1, o: 88 }),
+                ('q', ObjId { who: 1, o: 108 }),
+                ('r', ObjId { who: 1, o: 22 }),
+                ('s', ObjId { who: 1, o: 80 }),
+                ('t', ObjId { who: 1, o: 99 }),
+                ('u', ObjId { who: 1, o: 21 }),
+                ('v', ObjId { who: 1, o: 71 }),
+                ('w', ObjId { who: 1, o: 104 }),
+            ],
+            rows: &[
+                "....abbbbb...............................",
+                "...aaabbbb...............................",
+                "....aabb.................................",
+                "...ccc...................................",
+                "....cc...................................",
+                ".........................................",
+                ".........................................",
+                "......ddd................................",
+                "......ddd................................",
+                ".....dddd................................",
+                "dddddddddd...............................",
+                "dddddddddddd.............................",
+                "dddddddddddddd...........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddd............................",
+                "..ddddddddd..............................",
+                "....ddddd................................",
+                "....e.d..................................",
+                "...eee...................................",
+                "...eee....................f..............",
+                ".........................fff.............",
+                "..........................ff....ggg......",
+                "................................gggg.....",
+                "h.............i.................ggggg....",
+                "hh..........iiii.................gggg....",
+                "hh..........iiiiijj.kk............g......",
+                ".............iiiijjkkkkkk.ll.............",
+                "..............iiijjkkkkkklll.......mmmm..",
+                "...........nn..i....kkkkkkll.......mmmmm.",
+                ".....oo....nn.........kkk...pppp..mmmmmm.",
+                ".....oo....................ppppp...mmmmm.",
+                "................qq.....rr..pppppp..mmmm..",
+                "................ss.....rr.tpppppp........",
+                "...............ssss.......ttpppp.........",
+                ".......uvv.....ssss.......tttppt.........",
+                ".......uvvv....ssss.......ttttt..........",
+                ".......uvv.....wss.........ttt...........",
+                ".........................................",
+                ".........................................",
+            ],
+        },
+        ClickMap {
+            seat: 1,
+            group_who: 0,
+            grid: (1000, 100, 1800, 900, 20),
+            legend: &[
+                ('a', ObjId { who: 0, o: 1 }),
+                ('b', ObjId { who: 0, o: 2001 }),
+                ('c', ObjId { who: 0, o: 7 }),
+                ('d', ObjId { who: 0, o: 2000 }),
+                ('e', ObjId { who: 1, o: 110 }),
+                ('f', ObjId { who: 0, o: 5 }),
+                ('g', ObjId { who: 1, o: 107 }),
+                ('h', ObjId { who: 0, o: 10 }),
+                ('i', ObjId { who: 1, o: 54 }),
+                ('j', ObjId { who: 1, o: 42 }),
+                ('k', ObjId { who: 1, o: 23 }),
+                ('l', ObjId { who: 1, o: 34 }),
+                ('m', ObjId { who: 1, o: 33 }),
+                ('n', ObjId { who: 1, o: 40 }),
+                ('o', ObjId { who: 1, o: 103 }),
+                ('p', ObjId { who: 1, o: 66 }),
+                ('q', ObjId { who: 1, o: 52 }),
+                ('r', ObjId { who: 1, o: 31 }),
+                ('s', ObjId { who: 1, o: 69 }),
+                ('t', ObjId { who: 1, o: 51 }),
+                ('u', ObjId { who: 1, o: 53 }),
+                ('v', ObjId { who: 1, o: 114 }),
+                ('w', ObjId { who: 1, o: 49 }),
+                ('x', ObjId { who: 1, o: 30 }),
+                ('y', ObjId { who: 1, o: 29 }),
+                ('z', ObjId { who: 1, o: 65 }),
+                ('A', ObjId { who: 1, o: 92 }),
+                ('B', ObjId { who: 1, o: 44 }),
+                ('C', ObjId { who: 1, o: 67 }),
+                ('D', ObjId { who: 1, o: 59 }),
+                ('E', ObjId { who: 1, o: 76 }),
+                ('F', ObjId { who: 1, o: 73 }),
+                ('G', ObjId { who: 1, o: 47 }),
+                ('H', ObjId { who: 1, o: 41 }),
+                ('I', ObjId { who: 1, o: 88 }),
+                ('J', ObjId { who: 1, o: 90 }),
+                ('K', ObjId { who: 1, o: 108 }),
+                ('L', ObjId { who: 1, o: 87 }),
+                ('M', ObjId { who: 1, o: 48 }),
+                ('N', ObjId { who: 1, o: 37 }),
+                ('O', ObjId { who: 1, o: 20 }),
+                ('P', ObjId { who: 1, o: 77 }),
+                ('Q', ObjId { who: 1, o: 91 }),
+                ('R', ObjId { who: 1, o: 80 }),
+                ('S', ObjId { who: 1, o: 109 }),
+                ('T', ObjId { who: 1, o: 99 }),
+                ('U', ObjId { who: 1, o: 39 }),
+                ('V', ObjId { who: 1, o: 97 }),
+                ('W', ObjId { who: 1, o: 56 }),
+                ('X', ObjId { who: 1, o: 16 }),
+                ('Y', ObjId { who: 1, o: 55 }),
+                ('Z', ObjId { who: 1, o: 24 }),
+                ('0', ObjId { who: 1, o: 21 }),
+                ('1', ObjId { who: 1, o: 71 }),
+                ('2', ObjId { who: 1, o: 96 }),
+                ('3', ObjId { who: 1, o: 38 }),
+                ('4', ObjId { who: 1, o: 111 }),
+                ('5', ObjId { who: 1, o: 104 }),
+                ('6', ObjId { who: 1, o: 118 }),
+                ('7', ObjId { who: 1, o: 98 }),
+                ('8', ObjId { who: 1, o: 86 }),
+            ],
+            rows: &[
+                "....abbbbb...............................",
+                "...aaabbbb...............................",
+                "....aabb.................................",
+                "...ccc...................................",
+                "....cc...................................",
+                ".........................................",
+                ".........................................",
+                "......ddd................................",
+                "......ddd................................",
+                ".....dddd................................",
+                "dddddddddd...............................",
+                "dddddddddddd.............................",
+                "dddddddddddddd...........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddd............................",
+                "..ddddddddd..............................",
+                "....ddddd................................",
+                "....e.d..................................",
+                "...eee...................................",
+                "...eee....................f..............",
+                ".........................fff.............",
+                "..........................ff....ggg......",
+                "................................gggg.....",
+                "h.............i...............jjggggg....",
+                "hh..........iiii..............jj.gggg....",
+                "hh..........iiiiikk.ll....mm..jjn.g......",
+                ".............iiiikkllllll.mm.ooppnq......",
+                "..............iiikkllllllrmmsooppnqqtuv..",
+                "...........ww..i....lllxxyrrszApBBBBCCDDE",
+                ".....FF....ww.........lxxyyssAAABBBBBDDDE",
+                ".....FF...............GHHyysIIAJBBBBBvvvE",
+                "................KK..LGGMMsssNNOPPBQQBvvEE",
+                "................RR.SLGGMMMTINNOPP.QQBUVVV",
+                "...............RRRRSLLLLLLTTIIIP..WWXYVVZ",
+                ".......011.....RRRR.LLLLLLTT2IIT...XXYY33",
+                ".......0111....RRRR.......TTT224444XXXX33",
+                ".......011.....5RR.........TTT444444XXX66",
+                "...........................777444444..866",
+                "..........................7777444444..866",
+            ],
+        },
+        ClickMap {
+            seat: 1,
+            group_who: 1,
+            grid: (1000, 100, 1800, 900, 20),
+            legend: &[
+                ('a', ObjId { who: 0, o: 2001 }),
+                ('b', ObjId { who: 0, o: 1 }),
+                ('c', ObjId { who: 0, o: 7 }),
+                ('d', ObjId { who: 0, o: 2000 }),
+                ('e', ObjId { who: 1, o: 110 }),
+                ('f', ObjId { who: 0, o: 5 }),
+                ('g', ObjId { who: 1, o: 107 }),
+                ('h', ObjId { who: 0, o: 10 }),
+                ('i', ObjId { who: 1, o: 54 }),
+                ('j', ObjId { who: 1, o: 42 }),
+                ('k', ObjId { who: 1, o: 23 }),
+                ('l', ObjId { who: 1, o: 34 }),
+                ('m', ObjId { who: 1, o: 33 }),
+                ('n', ObjId { who: 1, o: 40 }),
+                ('o', ObjId { who: 1, o: 28 }),
+                ('p', ObjId { who: 1, o: 103 }),
+                ('q', ObjId { who: 1, o: 66 }),
+                ('r', ObjId { who: 1, o: 52 }),
+                ('s', ObjId { who: 1, o: 31 }),
+                ('t', ObjId { who: 1, o: 69 }),
+                ('u', ObjId { who: 1, o: 102 }),
+                ('v', ObjId { who: 1, o: 51 }),
+                ('w', ObjId { who: 1, o: 53 }),
+                ('x', ObjId { who: 1, o: 114 }),
+                ('y', ObjId { who: 1, o: 49 }),
+                ('z', ObjId { who: 1, o: 30 }),
+                ('A', ObjId { who: 1, o: 65 }),
+                ('B', ObjId { who: 1, o: 44 }),
+                ('C', ObjId { who: 1, o: 59 }),
+                ('D', ObjId { who: 1, o: 76 }),
+                ('E', ObjId { who: 1, o: 73 }),
+                ('F', ObjId { who: 1, o: 29 }),
+                ('G', ObjId { who: 1, o: 92 }),
+                ('H', ObjId { who: 1, o: 90 }),
+                ('I', ObjId { who: 1, o: 67 }),
+                ('J', ObjId { who: 1, o: 41 }),
+                ('K', ObjId { who: 1, o: 88 }),
+                ('L', ObjId { who: 1, o: 32 }),
+                ('M', ObjId { who: 1, o: 108 }),
+                ('N', ObjId { who: 1, o: 87 }),
+                ('O', ObjId { who: 1, o: 47 }),
+                ('P', ObjId { who: 1, o: 48 }),
+                ('Q', ObjId { who: 1, o: 78 }),
+                ('R', ObjId { who: 1, o: 37 }),
+                ('S', ObjId { who: 1, o: 20 }),
+                ('T', ObjId { who: 1, o: 77 }),
+                ('U', ObjId { who: 1, o: 91 }),
+                ('V', ObjId { who: 1, o: 39 }),
+                ('W', ObjId { who: 1, o: 109 }),
+                ('X', ObjId { who: 1, o: 22 }),
+                ('Y', ObjId { who: 1, o: 99 }),
+                ('Z', ObjId { who: 1, o: 56 }),
+                ('0', ObjId { who: 1, o: 16 }),
+                ('1', ObjId { who: 1, o: 97 }),
+                ('2', ObjId { who: 1, o: 80 }),
+                ('3', ObjId { who: 1, o: 55 }),
+                ('4', ObjId { who: 1, o: 24 }),
+                ('5', ObjId { who: 1, o: 21 }),
+                ('6', ObjId { who: 1, o: 71 }),
+                ('7', ObjId { who: 1, o: 96 }),
+                ('8', ObjId { who: 1, o: 38 }),
+                ('9', ObjId { who: 1, o: 104 }),
+                ('!', ObjId { who: 1, o: 72 }),
+                ('#', ObjId { who: 1, o: 111 }),
+                ('$', ObjId { who: 1, o: 98 }),
+                ('%', ObjId { who: 1, o: 86 }),
+                ('&', ObjId { who: 1, o: 118 }),
+            ],
+            rows: &[
+                "....aaaaaa...............................",
+                "...baaaaaa...............................",
+                "....bbaa.................................",
+                "...ccc...................................",
+                "....cc...................................",
+                ".........................................",
+                ".........................................",
+                "......ddd................................",
+                "......ddd................................",
+                ".....dddd................................",
+                "dddddddddd...............................",
+                "dddddddddddd.............................",
+                "dddddddddddddd...........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddddd..........................",
+                "ddddddddddddd............................",
+                "..ddddddddd..............................",
+                "....ddddd................................",
+                "....e.d..................................",
+                "...eee...................................",
+                "...eee....................f..............",
+                ".........................fff.............",
+                "..........................ff....ggg......",
+                "................................gggg.....",
+                "h.............i...............jjggggg....",
+                "hh..........iiii..............jj.gggg....",
+                "hh..........iiiiikk.ll....mm..jjn.g......",
+                ".............iiiikkloolll.mm.ppqnnr......",
+                "..............iiikkloolllssstppqurrrvwx..",
+                "...........yy..i....lllzzzsstAAquBrvvwCCD",
+                ".....EE....yy.........lzzFFttGGGHBBBIxCCD",
+                ".....EE...............JJJFttKKLLHHBBxxxDD",
+                "................MM..NOOJPPtQQRKSTBUUBVVDD",
+                "................MM.WWONXPPYQQRKST.ZZ0VV1D",
+                "...............2222WWNNNNNYYYYKT..ZZ00314",
+                ".......556.....2222.NNNNNNYYY77Y...000388",
+                ".......5566....9!22.......YYY77####000088",
+                ".......566.....99!.........YYY$#####000%&",
+                "...........................$$$$#####..%%%",
+                "..........................$$$$$#####..%%%",
+            ],
+        },
+    ];
+
+    /// **`LEFT_CLICK_AGREED`**: of [`LEFT_CLICK_MAPS`]'s pixels, those where
+    /// ours' [`Input::press_select`] selects the original's object (or
+    /// nothing where it keeps nothing), on ours' walk of run1164's game at
+    /// the packet's frame and camera; then the pixels in all. As found
+    /// (item 5441, §91.3): 124 part. Ours admits only the objects the seat
+    /// sees, where the packet's reveal (`semaphore & 0x42`) admits all;
+    /// takes the least score, where the original keeps its first hit
+    /// unless a later one is of the select group's `who` slot; and ties to
+    /// the lower id, where the original walks its render tree.
+    const LEFT_CLICK_AGREED: (usize, usize) = (4919, 5043);
+
+    /// **The left click's pick against the original's** (item 5441, §91):
+    /// at every pixel of [`LEFT_CLICK_MAPS`], the object ours' press selects
+    /// beside the one the executable's walk keeps, counted as
+    /// [`LEFT_CLICK_AGREED`]; the partings print by kind.
+    #[test]
+    fn a_left_click_s_pick_against_the_original_s_walk() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
+        let (mut agreed, mut all) = (0, 0);
+        let mut kinds = std::collections::BTreeMap::<String, usize>::new();
+        let mut parted = Vec::new();
+        for map in &LEFT_CLICK_MAPS {
+            let scene = r.scene(Some(map.seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let mut input = Input {
+                volumes: unit_volumes.clone(),
+                ..keyed_input(&scene, map.seat).expect("the install's volumes")
+            };
+            let (x0, y0, x1, y1, step) = map.grid;
+            let ys: Vec<i32> = (y0..=y1).step_by(step as usize).collect();
+            assert_eq!(
+                map.rows.len(),
+                ys.len(),
+                "seat {}: the map's rows",
+                map.seat
+            );
+            for (row, &y) in map.rows.iter().zip(&ys) {
+                for (ch, x) in row.chars().zip((x0..=x1).step_by(step as usize)) {
+                    let want = (ch != '.').then(|| {
+                        map.legend
+                            .iter()
+                            .find(|(c, _)| *c == ch)
+                            .map(|&(_, id)| id)
+                            .unwrap_or_else(|| panic!("no legend for {ch}"))
+                    });
+                    input.press_select(&v, x, y);
+                    let got = input.selection.first().copied();
+                    all += 1;
+                    if got == want {
+                        agreed += 1;
+                        continue;
+                    }
+                    let side = |id: Option<ObjId>| match id {
+                        None => "none".to_string(),
+                        Some(id) if id.who == map.seat => "own".to_string(),
+                        Some(_) => "other's".to_string(),
+                    };
+                    let kind = format!(
+                        "seat {} who {}: the original {}, ours {}",
+                        map.seat,
+                        map.group_who,
+                        side(want),
+                        side(got)
+                    );
+                    *kinds.entry(kind).or_default() += 1;
+                    parted.push(format!(
+                        "seat {} who {} ({x}, {y}): the original {want:?}, ours {got:?}",
+                        map.seat, map.group_who
+                    ));
+                }
+            }
+        }
+        println!("LEFT CLICK parted by kind: {kinds:#?}");
+        println!("LEFT CLICK parted: {parted:#?}");
+        assert_eq!(
+            (agreed, all),
+            LEFT_CLICK_AGREED,
+            "the pixels ours parts on, by kind: {kinds:#?}"
+        );
+    }
+
     /// **The original's F, ctrl Up and ctrl Down on run1164's packet**
     /// (item 5415, `docs/CLIENT_INPUT.md` §80.7): `Options::exec@0072c4b0`
     /// with option 24 (`back` false) or 23 (`back` true), object −1, run

@@ -44,6 +44,13 @@ nothing from the install is committed.
   every slot, the console's `who` poked to the owner, each
   `Options::add@0072c290` read at its entry; one TSV row an add, under
   `~/ron-data/panels/`, which `the_panels_of_the_packets_on_disk` reads.
+- `left_click.py <install> <packet> <out> --search X0,Y0,X1,Y1,STEP` —
+  which object a left click picks (item 5441, `docs/CLIENT_INPUT.md` §91):
+  `Console::left_click@007c3bc0(0, 0)` unstubbed under `step4.py` at every
+  pixel of a grid, the walks' best read off the stack at a hook and the
+  function sent to its epilogue there; a map per seat, which
+  `input::tests`' `LEFT_CLICK_MAPS` holds. The goods' walk cannot run on
+  any packet on disk (their volumes load lazily from XML no packet holds).
 - `find_leader.py <install> <packet> <out.tsv>` — the voice a group answers
   in (item 5438, `docs/CLIENT_INPUT.md` §89): `GroupData::find_leader@0070ccb0`
   and `GroupData::play_sound@0070d060` under `step4.py` on the select group

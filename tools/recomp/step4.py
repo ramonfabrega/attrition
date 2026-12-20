@@ -184,6 +184,10 @@ class Stubs:
             # that answer held (`0xff80`, the high byte nonzero as the callers test it).
             held = {int(k, 16) for k in os.environ.get("STEP4_KEYS", "").split(",") if k}
             self.ret(4, 0xFF80 if self.arg(0) & 0xFF in held else 0)
+        elif name == "towupper":  # cdecl (wc) -> its upper case (item 5441: `String::to_upper`
+            # under `GraphicPieces::init_good_data`, which the left click's good walk loads lazily)
+            c = self.arg(0) & 0xFFFF
+            self.ret(0, ord(chr(c).upper()) if len(chr(c).upper()) == 1 else c)
         elif name in ("wcschr", "strchr"):  # cdecl: (s, c) -> the first c or NULL
             wide = name == "wcschr"
             s, c, w = self.arg(0), self.arg(1) & (0xFFFF if wide else 0xFF), 2 if wide else 1

@@ -6749,7 +6749,7 @@ Not established:
   parallel;~~ settled from the listing: §62.1;
 - ~~`BoundingBox`'s corner and face tables (`box_verts`, `box_faces`), and `WallOut`, `GoodOut` and `ItemOut`'s
   scorers;~~ read: §62.1;
-- the walk's order, and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte);
+- the walk's order; ~~and the owner condition on later candidates (`iStack_54 < 0 ||` the selection group's byte)~~ (§91.2: the select group's `who` byte, run on the packet);
 - the figure's point as `GuyOut` reads it (the decompile's three `_padding_` fields): assumed to be the `FigureScene`
   point at its own `z`.
 
@@ -9585,9 +9585,107 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 91. Reserved for the next item on the client track
+## 91. Which object a click picks, run on the packet (item 5441, `docs/CLIENT_FIDELITY.md` F05)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` stays as it stands: F05 is still **Divergent**, now on a measured counterexample rather than a
+reading's. `crates/sim` is not touched. This is the first act. It runs the original's click pick and sets it beside
+ours. It builds no part of the pick.
+
+### 91.1 The oracle
+
+`tools/recomp/left_click.py <install> <packet> <out> --search 1000,100,1800,900,20 --who N --group-who W --mode M`
+on run1164's packet (frame 4528, the packet's camera, `run1164_camera`). It runs `Console::left_click@007c3bc0(0, 0)`
+under `step4.py` with no stub on the pick. The only pokes:
+
+- the seat (`right_drag.Seat.seat`);
+- the press and the release, both at the pixel (`select_x`..`select_y2`, `+0x328`);
+- the slot's select group, empty (`num` 0), with its `who` byte (`+0x4a`) `W`;
+- `_Init_thread_notify` answered `ret` (item 5429);
+- a `jmp` to the function's epilogue (`0x7c3d3b`) at the stop, where `--hook` reads the walk's best off the
+  stack: `[esp+8]` its slot, `[esp+0xc]` its index, `[esp+0x10]` its score.
+
+`units` stops at `0x7c4159`. There the render tree's walk (units through `UnitOut`, buildings through `WallOut`)
+and the drawn unit list's walk have met, and the goods gate begins. `herds` stops at `0x7c45ca`, where every path
+meets. It runs with the goods tree's count (`0xc0ae70`) poked 0, so the herd and item walks run and the good walk
+does not. Each map is 1,681 pixels, every run reached its stop, and every exit was 0:
+
+| map | seat | `who` byte | objects found |
+|---|---|---|---|
+| `run1164-seat0-who0-units` | 0 | 0 | 23 |
+| `run1164-seat1-who0-units` | 1 | 0 | 59 |
+| `run1164-seat1-who1-units` | 1 | 1 | 67 |
+| `run1164-seat0-who0-herds` | 0 | 0 | 23, every pixel equal to the `units` map |
+
+The maps are under `~/ron-data/left-click/`, and `input::tests::LEFT_CLICK_MAPS` holds the three `units` maps. Each
+map takes an enemy's units and buildings: slot 1's are seat 0's enemies, and slot 0's are seat 1's.
+
+### 91.2 What the original's run showed, read at the listing
+
+- **The owner condition on later candidates** (§60.4's open question, answered). Once a best exists (`[esp+0xc] ≥
+  0`, listing `7c3de3`), a later candidate is scored only if its slot equals the select group's `who` byte
+  (`movzbl 0x4a(…)`, `7c3dfe`–`7c3e05`). The drawn-list walk does the same. `Group::clear@00713e80` writes that byte
+  0, so after any clear, a first hit is replaced only by slot 0's objects. The `who` 0 and `who` 1 maps of seat 1
+  part on many pixels.
+- **The goods cannot run on any packet on disk.** The good walk's first good runs
+  `GraphicPieces::verify_load@00906550` on piece `first_good_piece + type` (`0xea53` on this packet). Its `loaded`
+  flag (`+0x744`'s array) is 0, so `init_good_data@008efa60` reads the piece's XML node, at `0x7887af14`, past the
+  packet's ranges. Across 216 packets under `~/ron-golden`, no packet has more than 3 of the 50 good pieces loaded.
+  A good's volume is loaded the first time a click scores it, so only a packet taken after a click on each
+  resource type would hold it. `step4.py` gained a `towupper` stub on the way.
+- **The herds and items change nothing on this view.** The `herds` map equals the `units` map on every pixel.
+
+### 91.3 Ours, against it
+
+`a_left_click_s_pick_against_the_original_s_walk` presses ours' `Input::press_select` at every pixel of the three
+`units` maps on ours' walk of run1164's game at the packet's frame (`run1164_walk`), with the window's volumes
+(`unit_volumes`, `keyed_input`). It compares the object ours selects with the one the original keeps.
+
+- **The value diff**: the field is the selected object (slot, index), or none. Ours agrees on **4,919 of 5,043**
+  (`LEFT_CLICK_AGREED`). It was red as found: 124 pixels part.
+- **What parts, by kind** (the test prints each pixel; 20 + 88 + 16):
+  - **The owner condition.** At seat 1 with `who` 0, on 73 pixels the original keeps a first-met own object and
+    ours takes another own object with a lower score. On 3 more, it keeps slot 0's 0/1 where ours takes 0/2001. At
+    seat 0 with `who` 0, on 16 pixels both name an enemy and they differ: the original keeps 1/34, 1/88, 1/80 or
+    1/71, and ours takes 1/28, 1/99, 1/108 or 1/21. When the byte is 0, a slot-1 first hit cannot be replaced
+    by slot 1's objects. Ours takes the least.
+  - **The reveal.** At seat 1, under both `who` values, there are 9 pixels where the original names slot 0's 1, 7 or
+    10 and ours names nothing. Ours admits another slot's object only if the seat sees it (`u.seen`). The packet's
+    reveal (`semaphore & 0x42`, §88.4) admits every object, and ours' `press_select` does not read
+    `Input::reveal`, which `find_target` does.
+  - **Named by the original, nothing by ours, not read.** At seat 0: 1/110 (1080, 480), 1/34 (1500, 700), 1/88
+    (1620, 720), and its own 0/10 (1000, 600). At seat 1, under both `who` values: 1/110, 1/40 and 1/41.
+  - **Own against own at seat 1 with `who` 1**, where the owner condition does not bite: four pixels (44/52,
+    87/47, 55/16, 16/55). This is the render tree's walk order or the scores. Not read.
+- **The comparison can fail**: it fails on 124 pixels, and every one prints both sides.
+
+### 91.4 The three questions (`docs/LOOP.md`, "The stop rule")
+
+1. **Each part of the cell that is a reading:**
+   - which candidates are goods, herds and items, and their scorers (`GoodOut`, `ItemOut`, a herd's `0.0, 0.0`):
+     §62.1's reading. The run has no good: the walk was stopped before it (`units`) or skipped (`herds`);
+   - the select group's `who` byte in the window's own states. The maps take 0 (after a clear) and the seat (a
+     selection of its own); which one a person's click meets is read from `Group::clear`, not measured.
+2. **Each window, arm or form of ours inside the question that the comparison does not run:**
+   - the anchor fallback for an object with no volume (§62.3): every object the maps name has a volume on both sides;
+   - a press and a release apart (the midpoint pick pixel, §60.3);
+   - ctrl, alt and shift: the maps hold no modifier, and with one held the goods gate and the selection arms differ;
+   - the `prefs & 0x400` arm (`execute_at_cursor` on a click with members);
+   - the 0x1a5/0x1a6 rule that skips a good of type 5;
+   - another packet's view, and any zoom but the packet's.
+3. **What it cut out, with the row that took it.** The goods, herds and items as candidates: F05's own question
+   names them, so it is not cut. The row stays Divergent on them until a packet holds a good's volume (91.2).
+
+### 91.5 Ours, not the original's, as measured
+
+- ours takes the least score over every candidate, where the original keeps a first hit unless a later one is of
+  the group's `who` slot;
+- ours admits only the seen objects of another slot under the pool lanes' reveal;
+- a tie goes to the lower id, where the original walks its render tree in order;
+- goods, herds and items are not candidates.
+
+### 91.6 What is not established
+
+- the render tree's order (`objects +0x224`), which decides a first hit;
+- why 1/110, 0/10, 1/40 and 1/41 score in the original and not in ours;
+- a good's volume as the original loads it: no packet holds one;
+- the `who` byte a person's click meets in the window: ours keeps no such byte.
