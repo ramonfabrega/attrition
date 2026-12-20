@@ -795,28 +795,6 @@ pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static
     })
 }
 
-/// Draw a centred Victory / Defeat banner when the match has ended.
-pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
-    let Some((headline, accent)) = endgame_headline(sim, player) else {
-        return;
-    };
-    let sub = format!("{}  -  ESC MENU  Q QUITS", hud::clock(sim.frame));
-    let scale = hud::SCALE;
-    let cw = overlay::advance(scale);
-    let lh = overlay::line_height(scale);
-    let w = (headline.len().max(sub.len()) as i32) * cw + 8 * scale;
-    let h = 2 * lh + 6 * scale;
-    let x = (screen.0 - w) / 2;
-    let y = hud::MARGIN + 3 * lh;
-    p.rect(x, y, w, h, overlay::PANEL);
-    p.rect(x, y, w, 2 * scale, accent);
-    p.rect(x, y + h - scale, w, scale, accent);
-    let hx = x + (w - headline.len() as i32 * cw) / 2;
-    let sx = x + (w - sub.len() as i32 * cw) / 2;
-    p.text(hx, y + 2 * scale, headline, scale, accent);
-    p.text(sx, y + 3 * scale + lh, &sub, scale, overlay::INK);
-}
-
 /// A mouse button as the host's messages name it: its `WM_*BUTTONDOWN`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostButton {
@@ -2332,18 +2310,6 @@ mod tests {
     }
 
     #[test]
-    fn endgame_banner_paints_only_when_game_ended() {
-        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 1);
-        let mut p = Painter::new((1920, 1080));
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(p.pos.is_empty(), "silent while match is live");
-
-        sim.victory(0, 1);
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(!p.pos.is_empty(), "victory banner painted once won");
-    }
-
-    #[test]
     fn escape_menu_layout_hits_all_four_actions_and_paints() {
         let size = (1920, 1080);
         let buttons = escape_menu_buttons(size, false);
@@ -3093,19 +3059,20 @@ mod tests {
     }
 
     /// **P17, the end of a game is said**: nothing while it is live,
-    /// VICTORY to the winner, DEFEAT to the defeated, and the banner drawn
-    /// in the headline's colour.
+    /// VICTORY to the winner, DEFEAT to the defeated, and the end window
+    /// (item 5416, `crate::endwin`) drawn in the headline's colour once
+    /// the game's end opens it.
     #[test]
     fn the_end_of_a_game_is_said_to_each_side() {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
         assert_eq!(endgame_headline(&sim, 0), None);
-        let mut p = Painter::new((1920, 1080));
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(p.pos.is_empty());
+        let mut end = crate::endwin::EndWin::default();
+        assert!(!end.watch(sim.game_over()), "opened on a live game");
         sim.leaders.endgame[1].defeated_by = 0;
         let (said, colour) = endgame_headline(&sim, 1).expect("defeat");
         assert_eq!(said, "DEFEAT");
-        paint_endgame(&mut p, &sim, 1, (1920, 1080));
+        let mut p = Painter::new((1920, 1080));
+        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None);
         assert!(p.col.contains(&colour), "drawn in its colour");
         sim.victory(0, 1);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));
