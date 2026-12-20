@@ -654,8 +654,16 @@ impl Sim {
     /// siege-charge arm asks this of a dead unit: row 132's MLRS `3/199`,
     /// dead on 7742, has a rocket land on city `5/2078` on the tick from
     /// 7744, and the original's army 3/5 does not charge.
+    ///
+    /// **The bit, never the hit points** (item 5412, `docs/RECGAME.md`
+    /// §195.3): `member`'s test is `objects[who][o]->flags & 1`
+    /// (`0070f8f0:12`-`:16`), [`crate::Unit::open`]. Row 29's 14,318: who 4's
+    /// `o` 42, open at `damage` 210 on `myhits` 200 in army group 259, reached
+    /// `Unit::add_to_army@005f7740` from `think_attack`'s head; the original's
+    /// `get_army` (`:17`-`:20`) handed back its own army, and ours, reading
+    /// `alive()`, joined it to army 4/3's group 256.
     pub fn army_of(&self, u: usize) -> Option<usize> {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return None;
         }
         let s = self.units[u].group_ptr?;
