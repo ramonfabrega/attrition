@@ -433,6 +433,18 @@ pub(crate) const VALUE_FOUND: [Option<&str>; 170] = [
     Some("whole"), // 169: human 23, run2816
 ];
 
+/// **The found column, held as found**: `(rows, digest)`, the FNV-1a of the
+/// first `rows` rows of [`VALUE_FOUND`], one entry a landing that took
+/// values (item 5383's 148, item 5406's 22). The score test reads
+/// [`value_now`], which falls back to the found column, so a found row
+/// edited to what the tree now scores passed every test but the queue
+/// line's, and that line's red is the driver's to write through (the pass
+/// of 2026-12-20, reader B's F4). A sweep that takes more values adds an
+/// entry and changes none.
+#[cfg(test)]
+pub(crate) const VALUE_FOUND_DIGESTS: [(usize, u64); 2] =
+    [(148, 7193634498098315306), (170, 11771674990815502286)];
+
 /// **A value's score now**, where a landing has moved it: `(k, score)` in
 /// [`VALUE_FOUND`]'s words. The found column is never re-pinned (DECISIONS
 /// 144 §2, 200 §2): a worker adds its row here, the score test reads this
@@ -2435,6 +2447,53 @@ pub(crate) mod tests {
             [want.as_str()],
             "docs/QUEUE.md's `Value sweep:` line is not the pins'; write the line printed above"
         );
+    }
+
+    /// The found column's digest over its first `rows` rows: FNV-1a over
+    /// each row's words, `-` for a value with no take, a newline between.
+    fn found_digest(col: &[Option<&str>], rows: usize) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for row in &col[..rows] {
+            for b in row.unwrap_or("-").bytes().chain(std::iter::once(b'\n')) {
+                h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        }
+        h
+    }
+
+    /// **The found column is never re-pinned** (DECISIONS 144 §2, 200 §2),
+    /// and this is the test that says so in a lane: a row of
+    /// [`VALUE_FOUND`] edited after its take moves a digest here. It can
+    /// fail: one parted row read `whole` moves both digests at and past it.
+    #[test]
+    fn the_value_sweep_s_found_column_stands_as_found() {
+        let got: Vec<(usize, u64)> = VALUE_FOUND_DIGESTS
+            .iter()
+            .map(|(rows, _)| (*rows, found_digest(&VALUE_FOUND, *rows)))
+            .collect();
+        assert_eq!(
+            got, VALUE_FOUND_DIGESTS,
+            "VALUE_FOUND is not as its takes found it: a landing that moves a value adds a \
+             row to VALUE_MOVED and leaves the found column alone"
+        );
+        assert_eq!(
+            VALUE_FOUND_DIGESTS.last().map(|(rows, _)| *rows),
+            Some(VALUE_FOUND.len()),
+            "the last digest covers the whole column"
+        );
+        let mut edited: Vec<Option<&str>> = VALUE_FOUND.to_vec();
+        let k = edited
+            .iter()
+            .position(|s| s.is_some_and(|s| s != "whole" && !s.contains("refused")))
+            .expect("a parted value");
+        edited[k] = Some("whole");
+        for (rows, digest) in VALUE_FOUND_DIGESTS {
+            assert_eq!(
+                found_digest(&edited, rows) != digest,
+                k < rows,
+                "value {k} read whole moves the digest of the first {rows} rows, and no other"
+            );
+        }
     }
 
     /// The line counts a move: one parted value read whole raises `now`

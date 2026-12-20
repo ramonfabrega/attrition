@@ -323,6 +323,63 @@ class PushTests(unittest.TestCase):
             self.assertIn('could not be read', handover.pushed_line(sha, handover.green_commits(d + '/none'), 'x'))
 
 
+class LaneReapTests(unittest.TestCase):
+    """The tranche of 2026-12-19: three lanes' trees were reaped before their
+    booking gates had exited (items 5400, 5407, 5422), and two of those gates
+    went red. The chain's last act was prose."""
+
+    def lane(self, branch, name='lane-5400', ref='aaaa0001'):
+        return {'archived': False, 'job': {'tempo': 'idle'}, 'worktree': {'branch': branch},
+                'session': {'name': name, 'id': ref, 'state': 'done', 'cwd': '/x', 'pid': 1}}
+
+    def merged(self, d):
+        work, git = PushTests.repo(self, d)
+        git('checkout', '-q', '-b', 'worktree-att-5400')
+        git('commit', '-q', '--allow-empty', '-m', 'the lane')
+        git('checkout', '-q', 'integration')
+        git('merge', '-q', '--no-ff', 'worktree-att-5400', '-m', 'Merge worktree-att-5400')
+        return work, git
+
+    def test_a_lane_whose_merge_a_green_gate_ran_on_may_be_reaped(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.merged(d)
+            log = PushTests.log(self, d, 'gate-book.log', git('rev-parse', 'HEAD'))
+            ok, line = handover.lane_gated(self.lane('worktree-att-5400'), log, cwd=work)
+            self.assertTrue(ok, line)
+            self.assertIn('gate-book gated green', line)
+
+    def test_a_gate_in_flight_or_red_keeps_the_lane(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.merged(d)
+            head = git('rev-parse', 'HEAD')
+            for name, last, word in (('gate-in-flight.log', 'test result: ok', 'does not end `gate exit 0`'),
+                                     ('gate-red.log', 'gate exit 1', 'does not end `gate exit 0`')):
+                log = PushTests.log(self, d, name, head, last=last)
+                ok, line = handover.lane_gated(self.lane('worktree-att-5400'), log, cwd=work)
+                self.assertFalse(ok, name)
+                self.assertIn('not reaped', line)
+                self.assertIn(word, line, name)
+
+    def test_a_gate_that_ran_before_the_lane_s_merge_keeps_the_lane(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.merged(d)
+            log = PushTests.log(self, d, 'gate-before.log', git('rev-parse', 'origin/main'))
+            ok, line = handover.lane_gated(self.lane('worktree-att-5400'), log, cwd=work)
+            self.assertFalse(ok)
+            self.assertIn('does not hold', line)
+
+    def test_a_driver_row_and_a_row_with_no_branch_are_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            work, git = self.merged(d)
+            log = PushTests.log(self, d, 'gate-book.log', git('rev-parse', 'HEAD'))
+            ok, line = handover.lane_gated(self.lane('integration', name='commander'), log, cwd=work)
+            self.assertFalse(ok)
+            self.assertIn('handover.py reap', line)
+            ok, line = handover.lane_gated(self.lane('worktree-att-9999'), log, cwd=work)
+            self.assertFalse(ok)
+            self.assertIn('no branch', line)
+
+
 class SpawnTests(unittest.TestCase):
     def test_a_handover_to_the_row_s_own_name_says_it_means_the_duplicate(self):
         # The wake of 2026-11-16 was armed and fired at 06:07, and

@@ -197,6 +197,32 @@ class Tables(unittest.TestCase):
         self.assertFalse(survey.claim(p))
 
 
+class Lock(unittest.TestCase):
+    """The pass of 2026-12-20, reader B's F1: `append_tsv` read the end under
+    the lock and released it with the header and the row still in the
+    wrapper's buffer, so a writer that took the lock in that gap read an
+    empty file and wrote a second header (`b94cfa9d5` narrowed the race the
+    booking gate of item 5400 went red on; it did not close it)."""
+
+    def test_a_row_is_on_disk_before_the_lock_is_released(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'rows.tsv'
+            real, sizes = survey.fcntl.flock, []
+
+            def flock(f, op):
+                if op == survey.fcntl.LOCK_UN:
+                    sizes.append(os.path.getsize(path))
+                return real(f, op)
+            survey.fcntl.flock = flock
+            try:
+                survey.append_tsv(path, ('id', 'verdict'), {'id': 's001', 'verdict': 'whole'})
+            finally:
+                survey.fcntl.flock = real
+            self.assertEqual(sizes, [len('id\tverdict\ns001\twhole\n')],
+                             'the file as the next writer finds it when the lock is released')
+            self.assertEqual(path.read_text(), 'id\tverdict\ns001\twhole\n')
+
+
 class Rescore(unittest.TestCase):
     """The rescore verb on a fixture survey: it writes under --out alone,
     deletes no trace, carries a whole game whose trace is gone, keeps a page

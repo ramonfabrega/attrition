@@ -321,7 +321,11 @@ authority.
    §5), which sends the commit the log's green verdict stands on to the
    branch and to `main` and refuses a red log, a lane's and a commit off
    HEAD's line; never `ccc push`, never a bare `git push`.
-7. `ccc rm <ref>`, never a hand-rolled reap. `ccc rm` deletes only the
+7. **`python3 tools/handover.py rm <ref> <the gate's log>`**, never a bare
+   `ccc rm` and never a hand-rolled reap (DECISIONS 201 §6): it removes a
+   lane's row only on the log of a booking gate that ended green on a
+   commit holding the lane's branch, so a lane stands until its gate has
+   exited and a red gate finds its owner there. `ccc rm` deletes only the
    worktree and the local branch: **the push deletes the lanes' merged
    branches on origin** (its `Pruned:` line, `tools/prune_origin.py
    --lanes`; DECISIONS 187 §3) and no hand does.
@@ -375,6 +379,11 @@ What holds round those steps:
   `CLIENT_INPUT.md`; DECISIONS 184 §5, 192 §3). An item names its stub,
   the brief passes it as `--section`, and a row's next word takes the
   lowest unassigned stub.
+- **A sub-section's number is the lane's that lands first** (DECISIONS 201
+  §6): two lanes under one section each wrote a `196.1`, git merged both in
+  silence and the code's citation named the second. `docs_guard`'s
+  `no_specification_numbers_a_section_twice` is red at the merge, and the
+  lane that lands second renumbers its section and every citation of it.
 - **Code is not fenced** (DECISIONS 55): two lanes in one module merge, or
   conflict out loud at `ccc update` or at the gate; the lane that lands
   second takes the update before its gate; a brief says where the other
@@ -475,7 +484,14 @@ a landing that moves its row's first parting has moved one. **A measure an
 item carries beside its build, left unbegun by two landings, is minted as an item of its own** (DECISIONS 169 §6). **A
 fidelity item names in its first act the comparison that moves its row**
 (DECISIONS 197 §6), **and a row's state is its weakest claim inside its
-question** (DECISIONS 200 §5; `docs/CLIENT_FIDELITY.md` §1).
+question** (DECISIONS 200 §5; `docs/CLIENT_FIDELITY.md` §1). **A landing
+that moves a row toward Verified answers three things in its journal before
+the row moves** (DECISIONS 201 §5; five rows moved up in two tranches were
+taken down by the pass that read them): each part of the cell that is a
+reading; each window, arm or form of ours inside the question that its
+comparison does not run; and what it cut out, with the row that took it. A
+comparison whose expected side is a stub written from the documentation
+ours was written from is a reading.
 
 ### The seats
 
@@ -813,7 +829,10 @@ tools/pass_look.sh <pass dir> --upload attrition/pass-<date>/`** (DECISIONS
 164 §3, 190 §5), which carry the HUD the window's draw composes, **and more
 than the selection the photograph holds**: the capital, a Citizen, a
 military unit, a box of several and a building that is not the capital
-(DECISIONS 166 §5).
+(DECISIONS 166 §5). **A pass whose stills come out the last pass's to the
+byte across a tranche that changed the client writes the drive that reaches
+the change** (DECISIONS 201 §7; `tools/drives/menu-hold.drive`), and reads
+the drive's own lines for what a still cannot show.
 
 Launch a fan-out in waves, not whole; readers write to durable storage from
 their first finding; verify which model actually ran from the transcript,

@@ -16578,8 +16578,10 @@ build met). On a unit vslot `+8` is `SubObjectData::is_active@0046cda0`, `flags 
 `normalize` drops it. Its head filter is gone. Built alone that took row 29 to 4,201 (groups): the recorded command's
 group listed who 0's `o` 0, closed at `health` −129, on 4,200. The test is the caller's:
 `CommandPackage::process_group@0094a0c0:144` (the replayed list, with the uid) and `:195` (a new list) add a listed
-object only on its `+8 & 1`. The harness's twenty group commands and its hot-key replay ask it there
-(`rondata::input::listed_unit`).
+object only on its `+8 & 1`. ~~The harness's twenty group commands and its hot-key replay ask it there
+(`rondata::input::listed_unit`).~~ The new lists ask it there (`rondata::input::listed_unit`); the record, the replay's
+keep test and the hot key still ask hit points through `Sim::unit_by_o`, and ours' `Group::add` has no prune where the
+original's opens with `Group::get_num` (the pass of 2026-12-20, `docs/audit/2026-11-28-readings-1128.md` A-12; item 5431).
 
 **The value diff, 14,318** (`print_ranges` 14,317..14,318, the built tree): the row parts where it did. Who 4's `o` 42,
 idle with no order on 14,317 on both sides, runs its `work` into `add_to_army` and `Army::add_unit` now takes it, as
@@ -16697,7 +16699,7 @@ refused, 1 left out`.
 no orders, so a nation's bonus that acts on a gather, a build or a research is never asked here. Six of the 22 (7, 10,
 12, 14, 20, 21) share a nation with a computer seat; those read whole too, and no other pairing is asked.
 
-### 196.1 The lister's eight, declared with their mint (item 5402)
+### 196.2 The lister's eight, declared with their mint (item 5402)
 
 **The rule** (DECISIONS 198 §4, 200 §2): the thirty-fourth's battery is item 5317's lister (§170) run again over the 264
 games the 33 batteries before it declare, declared with its mint before any of the value sweep's leaves (items 5403 to

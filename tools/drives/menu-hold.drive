@@ -1,0 +1,26 @@
+# menu-hold.drive (the pass of 2026-12-20, docs/CLIENT_FIDELITY.md F15): the
+# game menu holds the keys from the scroll since item 5408, and
+# `first.drive` never holds an arrow under it, so the pass's 34 stills came
+# out the last pass's to the byte across a tranche that changed it. The
+# harness lobby to Start; the menu; Right held a second under it, where the
+# map must stand; the menu shut and Right held again, where it must pan.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --drive tools/drives/menu-hold.drive --drive-out <dir>
+click left 400 975
+focus on
+enter
+tick 1000
+still 01-game
+key Escape
+still 02-menu
+down Right
+tick 1000
+up Right
+still 03-menu-right-held
+key Escape
+still 04-menu-shut
+down Right
+tick 1000
+up Right
+still 05-right-held

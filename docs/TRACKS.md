@@ -109,6 +109,19 @@ not hold the keys from the scroll, and the minimap's trader arm mints a move; **
 four landings on four scoped gates, none red, behind the night's sixteen at the backstop; three Opus 5.5 readers read
 the night's code and item 5398's, nothing blocks, four rows on the ledger; the fifth seat stands empty with no item.
 
+**At the pass of 2026-12-20** (entry 201): **checksum** — parity 271 of 272, held out 263 of 264, unmoved: row 29
+stands on 14,318 after two builds, and two probes of the pass (the army's count on the slot's bit, a prune at
+`Group::add`'s head) moved no line, so its item opens on the original's own search run on a packet; the thirty-fourth is
+declared, 6 of 8 whole as found, and its two rows have their leaves (runs 2818, 2819): one unit's `cavarch_o` on row 79,
+a group the original splits on row 42; the sweep took the human's 22 nations, 161 of 168 whole; the thirty-fifth is
+eight swept values to 24,000; **play** — 27 of 28, the keys 285 of 360; three of five fidelity rows the tranche moved up
+came down by the definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed),
+and a landing that moves a row now answers three questions first; **renderer** — no seat; the stills are the last
+pass's to the byte, and a second drive holds an arrow under the menu; **the loop** — twenty landings on four seats in
+7.9 hours, nineteen scoped gates, two red; four Opus 5.5 readers read the tranche by crate, nothing blocks, five rows on
+the ledger; a lane's row is reaped on its gate's green log, a specification numbers a section once, the sweep's found
+column has its own pin; the fifth seat stands empty with no item.
+
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it
 on one lane, taking textures and team colours next; then the lobby screen

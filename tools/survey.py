@@ -233,6 +233,11 @@ def append_tsv(path, cols, row):
         if f.tell() == 0:
             f.write('\t'.join(cols) + '\n')
         f.write('\t'.join(str(row.get(c, '')).replace('\t', ' ').replace('\n', ' ') for c in cols) + '\n')
+        # On disk before the lock goes: both writes sat in the wrapper's
+        # buffer at the unlock, and a writer that took the lock in that gap
+        # read an empty file and wrote a second header (the pass of
+        # 2026-12-20, reader B's F1).
+        f.flush()
         fcntl.flock(f, fcntl.LOCK_UN)
 
 

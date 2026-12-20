@@ -47,6 +47,13 @@ act reaps the old one. No pane is typed into and no row rests.
       stays here until its own gate. Then the lanes' branches the trunk
       now holds are deleted on origin (`Pruned:`, `tools/prune_origin.py`).
 
+  handover.py rm <ref> <gate log>
+      The chain's last act (DECISIONS 201 §6): `ccc rm <ref>` for a lane's
+      row, and only on the log of a booking gate that ended green on a
+      commit holding the lane's branch. A gate still running, a red one and
+      one that ran before the lane's merge keep the lane, whose owner a red
+      gate's second commit is; a driver row is `reap`'s.
+
 The driver's two lines (`docs/DECISIONS.md` entry 135). The tranche of
 2026-11-14 and 15 booked fifty landings without a pass against a backstop
 of twenty, and its driver went from 81 k to 536 k without naming its 400 k
@@ -471,6 +478,49 @@ def said(out):
         return text[:300]
 
 
+def lane_gated(row, log, cwd=None):
+    """`(ok, line)`: whether a lane's row may be removed on this gate log.
+    The tranche of 2026-12-19 reaped three lanes' trees before their booking
+    gates had exited (items 5400, 5407, 5422) and two of those gates went
+    red: nothing was lost, and the fix a red gate asks of a lane's owner was
+    the driver's to make both times. The chain's order was prose
+    (`docs/LOOP.md`, "The chain", step 7)."""
+    def git(*a):
+        return subprocess.run(['git', *a], cwd=cwd, capture_output=True, text=True)
+    session = row.get('session') or {}
+    ref, name = session.get('id'), session.get('name')
+    if name in DRIVERS:
+        return False, f'handover: {ref} not reaped: {name} is a driver row: python3 tools/handover.py reap {ref}'
+    sha, gate, why = gated_tip(log)
+    if sha is None:
+        return False, f'handover: {ref} not reaped: {why}'
+    branch = (row.get('worktree') or {}).get('branch') or ''
+    tip = git('rev-parse', '--verify', '-q', f'refs/heads/{branch}').stdout.strip() if branch else ''
+    if not tip:
+        return False, f"handover: {ref} not reaped: {name} names no branch this repository holds ({branch or 'none'})"
+    if git('merge-base', '--is-ancestor', tip, sha).returncode != 0:
+        return False, (f"handover: {ref} not reaped: {sha[:9]}, the commit {gate} gated, does not hold "
+                       f"{branch} at {tip[:9]}: its merge has not been gated")
+    return True, f'Reaped: {name} {ref}, {branch} at {tip[:9]}, in {sha[:9]}, the commit {gate} gated green'
+
+
+def lane_rm(ref, log):
+    row = next((r for r in roster() if (r.get('session') or {}).get('id') == ref), None)
+    if row is None:
+        print(f'handover: {ref} is not on the roster; nothing to reap')
+        return 0
+    ok, line = lane_gated(row, log)
+    if not ok:
+        print(line)
+        return 1
+    out = run(['ccc', 'rm', ref])
+    if out.returncode != 0:
+        print(f'handover: ccc rm {ref}: exit {out.returncode} {said(out)}')
+        return 1
+    print(line)
+    return 0
+
+
 def reap(ref):
     """Stop the row and drop it from the roster, keeping the tree. The
     watcher on it is stopped first, and whether or not the row is still
@@ -606,7 +656,12 @@ def main(argv=None):
     check.add_argument('--tip', default='HEAD')
     check.add_argument('--gates')
     sub.add_parser('push').add_argument('log')
+    rm = sub.add_parser('rm')
+    rm.add_argument('ref')
+    rm.add_argument('log')
     args = parser.parse_args(argv)
+    if args.verb == 'rm':
+        return lane_rm(args.ref, args.log)
     if args.verb == 'push':
         code, lines = push_gated(args.log)
         if code == 0:

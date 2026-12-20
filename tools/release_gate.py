@@ -333,6 +333,11 @@ COMMANDERS_LINES = (
     'a_free_seat_takes_the_successor',
     # Parity's own line (the pass of 2026-11-20, second; DECISIONS 147 §5).
     'the_handoff_s_parity_line_is_the_pinned_sample',
+    # The value sweep's line (DECISIONS 200 §2; the pass of 2026-12-20,
+    # reader B's F4): item 5406 landed on `red on the worker's own (1)`,
+    # this test, whose line is the driver's. The found column's own pin is
+    # `the_value_sweep_s_found_column_stands_as_found`, a worker's.
+    'the_handoff_s_value_sweep_line_is_the_pins',
     # The rubric's line (the forty-ninth pass, Ramon's: the steer's pin).
     'the_handoff_s_rubric_is_the_pinned_scorecard',
     # The structure track's line (item 4008, STRUCTURE §2); the pin's own

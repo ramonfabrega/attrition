@@ -1144,6 +1144,7 @@ garbage
             root/'crates/rondata/src/diff/endpoint.rs',
             root/'crates/rondata/src/diff/held_out.rs',
             root/'crates/rondata/src/diff/held_sixteenth.rs',
+            root/'crates/rondata/src/diff/held_thirty_fourth.rs',
             root/'crates/rondata/src/diff/sample.rs',
             root/'crates/rondata/src/census.rs',
             root/'crates/sim/src/docs_guard.rs'])

@@ -263,7 +263,7 @@
 /// defeated, where the original closes it on 14871 and ours was not over
 /// by then before: `ENDS` (0, 0, -1, -1) -> (0, 1, -1, 0).
 /// Item 5402, the thirty-fourth as found (runs 2592 to 2599; DECISIONS 198
-/// §4, `docs/RECGAME.md` §196.1): (131, 132) -> (134, 136). The original
+/// §4, `docs/RECGAME.md` §196.2): (131, 132) -> (134, 136). The original
 /// closes four of the eight. Rows 64 (run2594, 5466), 79 (run2595, 14401)
 /// and 102 (run2597, 9393) are over in ours on their ticks, the human
 /// defeated; row 79 parts on 11925 in `units` alone. Row 42 (run2593),

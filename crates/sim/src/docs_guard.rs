@@ -972,6 +972,98 @@ fn no_runs_section_heading_stands_twice() {
     );
 }
 
+/// A document's numbered headings that stand twice, as `"<number> at lines
+/// [..]"`. A heading's number is what follows its `#`s when it opens with a
+/// digit or `§`: `### 196.1 The human's…` is `196.1`, `## 8. Roads` is `8`.
+fn numbers_twice(text: &str) -> Vec<String> {
+    let mut seen: std::collections::BTreeMap<String, Vec<usize>> = Default::default();
+    let mut fenced = false;
+    for (i, l) in text.lines().enumerate() {
+        if l.starts_with("```") || l.starts_with("~~~") {
+            fenced = !fenced;
+        }
+        if fenced || !l.starts_with("##") {
+            continue;
+        }
+        let rest = l
+            .trim_start_matches('#')
+            .trim_start()
+            .trim_start_matches('§');
+        let number: String = rest
+            .chars()
+            .take_while(|c| c.is_ascii_digit() || *c == '.')
+            .collect();
+        let number = number.trim_end_matches('.');
+        if number.is_empty() || !number.starts_with(|c: char| c.is_ascii_digit()) {
+            continue;
+        }
+        seen.entry(number.to_string()).or_default().push(i + 1);
+    }
+    seen.iter()
+        .filter(|(_, at)| at.len() > 1)
+        .map(|(n, at)| format!("{n} at lines {at:?}"))
+        .collect()
+}
+
+/// The seven numbers that stood twice when the guard was written (the pass
+/// of 2026-12-20), by document. Each is two sections the code may cite by
+/// one number; a row leaves when its pair is renumbered, and none is added.
+const NUMBERED_TWICE: &[(&str, &str)] = &[
+    ("AI.md", "84.6"),
+    ("ANIM.md", "4.6"),
+    ("ARMY.md", "16"),
+    ("GOLDEN.md", "14"),
+    ("LEADERS.md", "17.4"),
+    ("ORDERS.md", "5.10"),
+    ("ROADS.md", "8"),
+];
+
+/// **A specification numbers a section once**: its section numbers are an
+/// API the code cites (`CLAUDE.md`, the file table). Two lanes each added a
+/// `### 196.1` to `docs/RECGAME.md` in the tranche of 2026-12-19 (items
+/// 5402 and 5406), git merged both without a word, and
+/// `rondata::diff::game_end` cited "§196.1" meaning the second (the pass of
+/// 2026-12-20, reader B's F3). Seen red on the document as merged.
+#[test]
+fn no_specification_numbers_a_section_twice() {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(docs()).expect("docs/") {
+        let path = entry.expect("a docs entry").path();
+        let name = path.file_name().unwrap().to_string_lossy().to_string();
+        if !name.ends_with(".md")
+            || ["RUNS.md", "JOURNAL.md", "QUEUE.md", "DECISIONS.md"].contains(&name.as_str())
+        {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).expect("a specification");
+        for twice in numbers_twice(&text) {
+            let number = twice.split(' ').next().unwrap();
+            if !NUMBERED_TWICE.contains(&(name.as_str(), number)) {
+                found.push(format!("docs/{name}: §{twice}"));
+            }
+        }
+    }
+    found.sort();
+    assert!(
+        found.is_empty(),
+        "a section number stands twice; the lane that landed second renumbers its section          and every citation of it: {found:#?}"
+    );
+    for (name, number) in NUMBERED_TWICE {
+        assert!(
+            numbers_twice(&read(name))
+                .iter()
+                .any(|t| t.split(' ').next() == Some(number)),
+            "docs/{name} no longer numbers §{number} twice: delete its row of NUMBERED_TWICE"
+        );
+    }
+}
+
+#[test]
+fn a_number_under_two_headings_is_named_and_a_fenced_one_is_not() {
+    let text = "## 196. A\n### 196.1 one\n### 196.1 two\n```\n## 7. in a fence\n## 7. again\n```\n## Unnumbered\n## Unnumbered\n";
+    assert_eq!(numbers_twice(text), ["196.1 at lines [2, 3]"]);
+}
+
 /// The `## runN` sections of a runs ledger whose code fences do not close
 /// before the next heading (parked 1353, the twenty-first tranche): the
 /// union merge folds two sections whose commands end in the same lines —

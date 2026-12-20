@@ -24280,3 +24280,34 @@ research that finishes sooner or later under Tech Cost, the Nomad start's
 groups, the Barbarians preset. The sweep is a line on the scoreboard, its
 found column never re-pinned.
 Record: `docs/audit/2026-12-19-fable-pass-thirty-fifth.md`; entry 200.
+
+## 2026-12-20 — the pass: what four readers found behind twenty landings (Fable 5.2, steering)
+
+The evening was twenty landings on four seats, and every one of them was
+written by a lane that nobody read behind. Four Opus readers took the
+code by crate. Nothing blocks. What they found was mostly at the edges of
+what a lane had just finished.
+
+Row 29 is the one game of 272 that does not agree. The last pass named
+sixteen places where ours asked whether a unit had hit points and the
+original asked a bit on its slot. A lane built them, found one of the
+sixteen was wrong as written, and moved a test into the caller. The
+reader found the caller's test was right and that the lane had removed a
+filter without building what the original has in its place. It also
+named an army count on the very army where the row parts. The pass tried
+both on the row and on the two new open rows. Not one checksum line
+moved. So the next lane does not read again: it runs the original's own
+target search on a snapshot of the frame and prints both sides' scores.
+
+The client lanes moved five fidelity rows up. Three came down by the
+document's own definition. Ctrl Q opens a question the original holds
+the map still under, and ours pans. A trader's press looks for its
+building another way than the original does, and the row said so itself.
+The mouse thresholds were called Verified over forms no run had parsed.
+Two tranches running, the pass has taken down what the lanes moved up,
+so a lane now answers three questions before a row moves.
+
+The rest was the loop's own floor: a lane's tree reaped before its gate
+had finished, two sections with one number, a lock released before its
+rows were written. Each is a tool or a guard now, seen red first.
+Record: `docs/audit/2026-12-20-fable-pass-thirty-sixth.md`; entry 201.

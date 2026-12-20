@@ -70,7 +70,10 @@ BUDGET = (
     ("the standing build trees", 40,                                    # 33
      ("tree: the root checkout", "tree: replan-pdb", "tree: gate"), False),
     ("a lane's tree, each", 10, ("tree: ",), True),                     # 8
-    ("the caches", 20, ("caches ",), False),                            # 18
+    # 20 → 23 at the pass of 2026-12-20 (DECISIONS 201 §7): the emulator's
+    # cache is 15 of the 20.8 and live, 14.2 a tranche before; each packet
+    # sweep a client lane adds is a keyed entry a gate reads. The rest is 5.8.
+    ("the caches", 23, ("caches ",), False),                            # 21
     ("the temp directory", 6, ("temp ",), False),                       # 4
     ("prefixes, Ghidra, scratch", 8,                                    # 7
      ("wine prefix", "capture lanes", "ghidra", "scratch"), False),
