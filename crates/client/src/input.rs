@@ -3882,7 +3882,11 @@ impl Input {
     /// The copy drops each worker that gathers
     /// ([`sim::Sim::worker_is_gathering`], `Group::kill`); a copy with
     /// members issues `move_to(x, y, queue, 1, angle, ATTACK_TO, −1, −1,
-    /// 0)` under [`Self::map_queue`]'s queue.
+    /// 0)` under [`Self::map_queue`]'s queue. `can_activate` takes a
+    /// member alive and on the map or of the air (`count(COUNT_DOMAIN,
+    /// 2)`, [`sim::Sim::unit_is_air`]), and the package's group is
+    /// `CommandPackage::add_group@0094bb60`'s: the members alive, a unit
+    /// only when it heads its squad (`is_captain`). Item 5415, §80.7.
     fn advance(&mut self, frame: i32, back: bool, view: &View) -> Option<Order> {
         // `Options::exec`'s common block (§80.1): the armed spot and
         // placement cleared, whatever the arm does.
@@ -3902,7 +3906,7 @@ impl Input {
         if !g
             .list
             .iter()
-            .any(|&u| sim.units[u].alive() && sim.units[u].on_map)
+            .any(|&u| sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u)))
         {
             return None;
         }
@@ -3912,6 +3916,8 @@ impl Input {
             .selection
             .iter()
             .filter(|id| index(id).is_none_or(|u| !sim.worker_is_gathering(u)))
+            // `add_group`'s write: alive, and a unit only as its captain.
+            .filter(|id| index(id).is_none_or(|u| sim.units[u].alive() && sim.units[u].captain))
             .map(|&id| (id.o, uid_of(view.scene, id)))
             .collect();
         if kept.is_empty() {
@@ -14909,6 +14915,351 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), MINIMAP_TRADER.len()),
             MINIMAP_TRADER_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **The original's F, ctrl Up and ctrl Down on run1164's packet**
+    /// (item 5415, `docs/CLIENT_INPUT.md` §80.7): `Options::exec@0072c4b0`
+    /// with option 24 (`back` false) or 23 (`back` true), object −1, run
+    /// under `step4.py` by `tools/recomp/advance_keys.py` from the case's
+    /// slot's seat with the case's selection, the keys held as named (the
+    /// queue). Each row's last field is the package after its size; empty
+    /// where the arm issues nothing. Slot 0's Scout is dead on the packet;
+    /// slot 0's citizen and slot 1's citizen in `pair` gather.
+    const ADVANCE_PACKET: [(&str, u8, bool, &str, &[i16], &str); 42] = [
+        ("scout", 0, false, "none", &[0], ""),
+        ("scout", 0, false, "shift", &[0], ""),
+        ("scout", 0, false, "alt", &[0], ""),
+        ("scout", 0, true, "none", &[0], ""),
+        ("scout", 0, true, "shift", &[0], ""),
+        ("scout", 0, true, "alt", &[0], ""),
+        ("citizen", 0, false, "none", &[1], ""),
+        ("citizen", 0, false, "shift", &[1], ""),
+        ("citizen", 0, false, "alt", &[1], ""),
+        ("citizen", 0, true, "none", &[1], ""),
+        ("citizen", 0, true, "shift", &[1], ""),
+        ("citizen", 0, true, "alt", &[1], ""),
+        (
+            "army",
+            1,
+            false,
+            "none",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007701e000096780000010000000000fcbc0202ffff00",
+        ),
+        (
+            "army",
+            1,
+            false,
+            "shift",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007701e000096780000010000000000fcbc0201ffff00",
+        ),
+        (
+            "army",
+            1,
+            false,
+            "alt",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007701e000096780000010000000000fcbc0200ffff00",
+        ),
+        (
+            "army",
+            1,
+            true,
+            "none",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007ad23000032780000010000000000fcbc0202ffff00",
+        ),
+        (
+            "army",
+            1,
+            true,
+            "shift",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007ad23000032780000010000000000fcbc0201ffff00",
+        ),
+        (
+            "army",
+            1,
+            true,
+            "alt",
+            &[
+                16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53,
+                54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79,
+                86, 87, 88, 90, 91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111,
+                113, 80, 114, 118, 120, 121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+            ],
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160007ad23000032780000010000000000fcbc0200ffff00",
+        ),
+        (
+            "member",
+            1,
+            false,
+            "none",
+            &[16],
+            "000101100007ae250000de770000010000000000b8c00202ffff00",
+        ),
+        (
+            "member",
+            1,
+            false,
+            "shift",
+            &[16],
+            "000101100007ae250000de770000010000000000b8c00201ffff00",
+        ),
+        (
+            "member",
+            1,
+            false,
+            "alt",
+            &[16],
+            "000101100007ae250000de770000010000000000b8c00200ffff00",
+        ),
+        (
+            "member",
+            1,
+            true,
+            "none",
+            &[16],
+            "000101100007ed2a0000f6770000010000000000b8c00202ffff00",
+        ),
+        (
+            "member",
+            1,
+            true,
+            "shift",
+            &[16],
+            "000101100007ed2a0000f6770000010000000000b8c00201ffff00",
+        ),
+        (
+            "member",
+            1,
+            true,
+            "alt",
+            &[16],
+            "000101100007ed2a0000f6770000010000000000b8c00200ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            false,
+            "none",
+            &[0],
+            "000101000007a63f000027b4000001000000000059a00202ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            false,
+            "shift",
+            &[0],
+            "000101000007a63f000027b4000001000000000059a00201ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            false,
+            "alt",
+            &[0],
+            "000101000007a63f000027b4000001000000000059a00200ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            true,
+            "none",
+            &[0],
+            "0001010000076743000075b0000001000000000059a00202ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            true,
+            "shift",
+            &[0],
+            "0001010000076743000075b0000001000000000059a00201ffff00",
+        ),
+        (
+            "scout1",
+            1,
+            true,
+            "alt",
+            &[0],
+            "0001010000076743000075b0000001000000000059a00200ffff00",
+        ),
+        (
+            "plane",
+            1,
+            false,
+            "none",
+            &[45],
+            "0001012d0007728800002638000001000000000022030202ffff00",
+        ),
+        (
+            "plane",
+            1,
+            false,
+            "shift",
+            &[45],
+            "0001012d0007728800002638000001000000000022030201ffff00",
+        ),
+        (
+            "plane",
+            1,
+            false,
+            "alt",
+            &[45],
+            "0001012d0007728800002638000001000000000022030200ffff00",
+        ),
+        (
+            "plane",
+            1,
+            true,
+            "none",
+            &[45],
+            "0001012d00070b880000633d000001000000000022030202ffff00",
+        ),
+        (
+            "plane",
+            1,
+            true,
+            "shift",
+            &[45],
+            "0001012d00070b880000633d000001000000000022030201ffff00",
+        ),
+        (
+            "plane",
+            1,
+            true,
+            "alt",
+            &[45],
+            "0001012d00070b880000633d000001000000000022030200ffff00",
+        ),
+        (
+            "pair",
+            1,
+            false,
+            "none",
+            &[16, 1],
+            "0002011000010007ae250000de770000010000000000b8c00202ffff00",
+        ),
+        (
+            "pair",
+            1,
+            false,
+            "shift",
+            &[16, 1],
+            "0002011000010007ae250000de770000010000000000b8c00201ffff00",
+        ),
+        (
+            "pair",
+            1,
+            false,
+            "alt",
+            &[16, 1],
+            "0002011000010007ae250000de770000010000000000b8c00200ffff00",
+        ),
+        (
+            "pair",
+            1,
+            true,
+            "none",
+            &[16, 1],
+            "0002011000010007ed2a0000f6770000010000000000b8c00202ffff00",
+        ),
+        (
+            "pair",
+            1,
+            true,
+            "shift",
+            &[16, 1],
+            "0002011000010007ed2a0000f6770000010000000000b8c00201ffff00",
+        ),
+        (
+            "pair",
+            1,
+            true,
+            "alt",
+            &[16, 1],
+            "0002011000010007ed2a0000f6770000010000000000b8c00200ffff00",
+        ),
+    ];
+
+    /// **`ADVANCE_AGREED`**: of [`ADVANCE_PACKET`]'s rows, those ours mints
+    /// byte for byte from [`Event::Advance`] on ours' walk of run1164's
+    /// game at the packet's frame ([`run1164_walk`]).
+    const ADVANCE_AGREED: (usize, usize) = (42, 42);
+
+    /// **The advance keys against the original's packet** (item 5415,
+    /// §80.7): each of [`ADVANCE_PACKET`]'s rows pressed on ours' walk, the
+    /// count pinned as [`ADVANCE_AGREED`].
+    #[test]
+    fn the_advance_keys_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, back, keys, members, want) in ADVANCE_PACKET {
+            let mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: false,
+                alt: keys.contains("alt"),
+            };
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                mods,
+                ..Input::new(who)
+            };
+            let got = input
+                .event(1, Event::Advance { back }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            let row = format!("{case} {} {keys}", if back { "23" } else { "24" });
+            if got == want {
+                agreed.push(row);
+            } else {
+                parted.push(format!("{row}: the original {want:?}, ours {got:?}"));
+            }
+        }
+        println!("ADVANCE PACKET agreed: {agreed:?}");
+        assert_eq!(
+            (agreed.len(), ADVANCE_PACKET.len()),
+            ADVANCE_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }
