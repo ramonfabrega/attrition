@@ -3369,7 +3369,7 @@ impl Sim {
         }
 
         let who = self.units[u].owner;
-        let (other, slot) = (self.collider_of(u), self.collide_slot(u)); // slot: §6's pause
+        let (other, slot) = (self.collider_of(u), self.collide_slot(u)); // slot past step 1: RECGAME §199
         // Step 1: **a self-destructing unit rams what it ran into**
         // (item 4667, `docs/COLLISION.md` §6; `005f9d30:79`–`:94`). A type
         // whose `unit_flags` (`UnitType +0x2b4`) carries `n` (`0x2000`, the
@@ -3484,9 +3484,6 @@ impl Sim {
             return;
         }
 
-        // **The collider past step 1 is the slot, open or not** (item 5452,
-        // `docs/RECGAME.md` §199): `:257`, the wait test, `anti` and the pause
-        // read `units.list[collide_who][collide_o]` with no liveness test.
         let its_order = slot.map_or(index::NONE, |o| self.order_type(o));
         // The **move family**, all seven (`005f9d30:261`, `:381`) — not
         // the four plain kinds. Until item 237 a grouped move answered
