@@ -852,8 +852,15 @@ garbage
                     raise subprocess.CalledProcessError(1, command)
                 if '--release' in command:
                     release_ran(kwargs)
-            with self.assertRaises(subprocess.CalledProcessError):
-                gate.gate(path, report_dir=path/'report', run=run)
+            # The host's own load would send a red beside it to the second
+            # run (`_run_offline`); this test is the quiet host's path
+            # (item 5445: red at load 147 and 37, green at 11).
+            quiet, gate.host_load = gate.host_load, lambda: 0.0
+            try:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    gate.gate(path, report_dir=path/'report', run=run)
+            finally:
+                gate.host_load = quiet
             self.assertEqual(calls, [['sh', 'tools/source_pins.sh'],
                                      [sys.executable, 'tools/offline_tests.py', '--jobs', '6']])
 
