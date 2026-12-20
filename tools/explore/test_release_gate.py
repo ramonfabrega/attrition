@@ -2669,14 +2669,29 @@ def fake_run(command, *, cwd, env, check, log=None, drain=False):
         )
     return subprocess.CompletedProcess(command, 0)
 
+# Every flock this process asks of the lock file, by inode: a mock main
+# that never takes or waits on the lock asks none.
+import fcntl, os
+lock_id = (os.stat(lock).st_dev, os.stat(lock).st_ino)
+asked = []
+real_flock = fcntl.flock
+
+def flock(fd, operation):
+    try:
+        st = os.fstat(fd if isinstance(fd, int) else fd.fileno())
+        if (st.st_dev, st.st_ino) == lock_id:
+            asked.append(operation)
+    except (OSError, ValueError):
+        pass
+    return real_flock(fd, operation)
+
 with patch.object(gate, 'gate_run_lock_path', return_value=lock), \\
      patch.object(gate, 'run_logged', side_effect=fake_run), \\
      patch.object(gate, 'stale_agent_worktrees_now', return_value=[]), \\
+     patch.object(fcntl, 'flock', flock), \\
      patch.object(sys, 'argv', ['release_gate.py', str(install), '--report-dir', str(report)]):
-    import time
-    began = time.monotonic()
     gate.main()
-print(f'mock_main_done {time.monotonic() - began:.3f}', flush=True)
+print(f'mock_main_done lock_flocks {len(asked)}', flush=True)
 """
 
 
@@ -2757,12 +2772,15 @@ class BareGateLock(unittest.TestCase):
                 env=env, capture_output=True, text=True, timeout=MOCK_MAIN_PROCESS_SECONDS)
             self.assertEqual(done.returncode, 0, done.stderr + done.stdout)
             self.assertNotIn('Gate lock: waiting on', done.stdout)
-            # "At once" is `main`'s own run (item 5374, parked 5368b): the
-            # fresh interpreter's cold import of the gate took the whole 5 s
-            # at host load 34, and the holder never lets go, so a main that
-            # waited on the lock would still never print this line.
-            seconds = float(re.search(r'mock_main_done (\S+)', done.stdout).group(1))
-            self.assertLess(seconds, 5, done.stdout)
+            # "At once" is an order of events, not seconds (the pass of
+            # 2026-12-20): main returned while the holder still held the
+            # lock, and asked the lock file for no flock at all, so it
+            # neither waited on it nor tried it. It was `main`'s own run
+            # under 5 s (item 5374), and that went red at 5.3 to 6.9 s on
+            # four gates beside a loaded host (gate-book-5434, items 5377,
+            # 5436, 5447) with nothing wrong in the gate.
+            self.assertIn('mock_main_done lock_flocks 0\n', done.stdout)
+            self.assertIsNone(first.poll(), 'the holder let go: the lock was not held throughout')
             first.stdin.close()
             first.wait(timeout=15)
 

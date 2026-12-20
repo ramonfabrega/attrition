@@ -101,10 +101,12 @@ class LockFixture(unittest.TestCase):
 class LaneLock(LockFixture):
     def test_a_live_lock_refuses_at_once(self):
         pid = self.hold(20)
-        rc, err, took = self.launch()
+        rc, err, _ = self.launch()
         self.assertEqual(rc, 75)
         self.assertIn(f'pid {pid}', err)
-        self.assertLess(took, 5)
+        # "At once" is that it never entered its wait, not seconds: a
+        # loaded host sources the script slowly (the pass of 2026-12-20).
+        self.assertNotIn('waiting', err)
         self.assertEqual(self.holder_pid(), str(pid))
 
     def test_a_stale_lock_is_taken_over(self):
@@ -119,7 +121,7 @@ class LaneLock(LockFixture):
         self.assertEqual(rc, 0)
         self.assertNotEqual(self.holder_pid(), str(pid))
 
-    def test_the_wait_outlives_the_holder(self, wait='60'):
+    def test_the_wait_outlives_the_holder(self, wait='3600'):
         # The holder dies when the launch is seen waiting, never on a clock:
         # a two-second holder was gone before a loaded host had sourced the
         # script (the booking gate of item 4890, load 50 on 16 cores: rc 0
@@ -140,14 +142,17 @@ class LaneLock(LockFixture):
                     time.sleep(0.05)
                 saw_waiting = 'waiting' in err_path.read_text()
                 os.kill(pid, 9)
-                killed = time.monotonic()
                 rc = proc.wait(timeout=60)
             finally:
                 proc.kill()
         err = err_path.read_text()
+        # It was waiting when the holder died and it launched (rc 0) inside
+        # the 60 s `proc.wait` bounds, which an hour's wait cannot run out
+        # in: so the death ended it, not the clock, and no seconds need
+        # reading (the pass of 2026-12-20; it was `< 30` s from the kill,
+        # beside a 60 s wait).
         self.assertTrue(saw_waiting, err)
         self.assertEqual(rc, 0, err)
-        self.assertLess(time.monotonic() - killed, 30)
         self.assertNotEqual(self.holder_pid(), str(pid))
 
     def test_the_wait_expires_on_a_live_holder(self):
@@ -183,10 +188,10 @@ class TakeFirst(LockFixture):
 
     def test_a_taken_lane_refuses_another_script(self):
         with self.taken_lane():
-            rc, err, took = self.launch()
+            rc, err, _ = self.launch()
             self.assertEqual(rc, 75)
             self.assertIn('the first lane', err)
-            self.assertLess(took, 5)
+            self.assertNotIn('waiting', err)
         rc, _, _ = self.launch()
         self.assertEqual(rc, 0)
 

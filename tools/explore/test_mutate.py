@@ -35,7 +35,70 @@ def init_repo(d):
     subprocess.run(['git', '-C', d, 'commit', '-q', '-m', 'base'], check=True)
 
 
+class Clock:
+    """The clock `mutate.run_command` reads (`mutate.clock`), driven by the
+    test: it stands still but for the jumps the test makes, each on an
+    event — a line of the budget's queue read, a file a child wrote — so a
+    verdict reads the order of events, never how fast the host ran them
+    (the pass of 2026-12-20: these tests read the host's clock and went red
+    at load 134 to 224 on 16 cores with nothing wrong in mutate.py)."""
+
+    def __init__(self):
+        self.now = 0.0
+        self.pending = []
+
+    def jump(self, seconds):
+        self.now += seconds
+
+    def jump_when(self, ready, seconds):
+        """Jump `seconds` at the first reading after `ready()` holds."""
+        self.pending.append((ready, seconds))
+
+    def __call__(self):
+        for entry in list(self.pending):
+            if entry[0]():
+                self.pending.remove(entry)
+                self.now += entry[1]
+        return self.now
+
+
 class Mutate(unittest.TestCase):
+    def drive(self, on_waiting=None, on_admitted=None):
+        """Hand mutate.py a `Clock`, and call `on_waiting(clock)` or
+        `on_admitted(clock)` as it reads each of the budget's two lines —
+        after the line is read, so a jump in `on_waiting` falls inside the
+        wait as mutate.py counts it."""
+        clock = Clock()
+        real_line = mutate.Queue.line
+
+        def line(queue, text, now):
+            real_line(queue, text, now)
+            if on_waiting and mutate.WAITING.search(text):
+                on_waiting(clock)
+            elif on_admitted and mutate.ADMITTED.search(text):
+                on_admitted(clock)
+        self.enterContext(patch.object(mutate, 'clock', clock))
+        self.enterContext(patch.object(mutate.Queue, 'line', line))
+        return clock
+
+    def watch_the_kill(self, alive, rescue):
+        """Wrap `mutate.kill_tree`: whether `alive()` held the moment it
+        returned is recorded, and `rescue()` ends what it left, so a
+        kill that missed is red at once instead of a wait on the pipe the
+        survivor holds. The order of events is the verdict: the child was
+        dead when the kill returned."""
+        seen = []
+        real = mutate.kill_tree
+
+        def kill_tree(pid, rounds=10):
+            survivors = real(pid, rounds)
+            seen.append(alive())
+            if seen[-1]:
+                rescue()
+            return survivors
+        self.enterContext(patch.object(mutate, 'kill_tree', kill_tree))
+        return seen
+
     def test_a_command_handed_as_one_string_is_refused(self):
         # `-- $T` under zsh does not split, so a whole command arrived as
         # one argument and the run printed a traceback, not a verdict
@@ -145,8 +208,14 @@ class Mutate(unittest.TestCase):
         # `cargo test` at 100 % CPU for 100 minutes, and the lane sat on its
         # batch with nothing to wake it. A mutant past the timeout is
         # killed, printed `hung` and counted as caught.
+        # The clock moves once the mutant is in its loop (it says so in a
+        # file), never while two interpreters start on a loaded host.
+        looping = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'looping'
         sleeper = [sys.executable, '-c',
-                   'import sys,time; s=open("src.rs").read(); time.sleep(30) if "let x = 2;" in s else sys.exit(0)']
+                   'import sys,time; s=open("src.rs").read()\n'
+                   'if "let x = 2;" not in s: sys.exit(0)\n'
+                   f'open({str(looping)!r}, "w").close(); time.sleep(30)']
+        self.drive().jump_when(looping.exists, 1000.0)
         d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
@@ -158,19 +227,28 @@ class Mutate(unittest.TestCase):
         self.assertIn('let x = 1;', (Path(d) / 'src.rs').read_text())
         self.assertEqual(mutate.dirty(d), [])
 
-    @staticmethod
-    def _queued(wait, run, mutated_exit=1):
+    def _queued(self, run=0.0, mutated_exit=1, unmutated=False):
         """A command that speaks the host budget's two admission lines
-        (`tools/resource_budget.py`): mutated, it waits `wait` seconds for
-        a slot, runs `run` seconds and exits `mutated_exit`."""
+        (`tools/resource_budget.py`): mutated (or always, `unmutated`), it
+        waits for a slot until the test admits it (`self.admit`, a file
+        `admit()` writes), runs `run` seconds and exits `mutated_exit`."""
+        self.admission = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'admitted'
         code = ('import os, sys, time\n'
-                'if "let x = 2;" not in open("src.rs").read(): sys.exit(0)\n'
-                'print(f"resource budget: supervisor {os.getpid()} waiting for shared admission", flush=True)\n'
-                f'time.sleep({wait})\n'
-                f'print(f"resource budget: supervisor {{os.getpid()}} admitted after {wait:.1f} s", flush=True)\n'
+                + ('' if unmutated else 'if "let x = 2;" not in open("src.rs").read(): sys.exit(0)\n')
+                + 'print(f"resource budget: supervisor {os.getpid()} waiting for shared admission", flush=True)\n'
+                f'while not os.path.exists({str(self.admission)!r}): time.sleep(0.02)\n'
+                'print(f"resource budget: supervisor {os.getpid()} admitted after 0.0 s", flush=True)\n'
                 f'time.sleep({run})\n'
                 f'sys.exit({mutated_exit})\n')
         return [sys.executable, '-c', code]
+
+    def admit(self, wait):
+        """An `on_waiting`: the queue stands `wait` seconds on the clock,
+        then the command is admitted."""
+        def on_waiting(clock):
+            clock.jump(wait)
+            self.admission.touch()
+        return on_waiting
 
     def test_a_mutant_queued_for_admission_is_not_killed_as_hung(self):
         # Item 5298, the pass of 2026-12-17: a batch's timeout counted the
@@ -182,7 +260,9 @@ class Mutate(unittest.TestCase):
         d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
-        code = mutate.batch(d, str(batch), '\t', self._queued(wait=2.0, run=0.1), out=self.out, timeout=1.0)
+        command = self._queued(run=0.1)
+        self.drive(on_waiting=self.admit(2.0))
+        code = mutate.batch(d, str(batch), '\t', command, out=self.out, timeout=1.0)
         self.assertEqual(code, 0)
         self.assertIn("batch 1/1 src.rs 'let x = 1;': held", self.out.getvalue())
         self.assertNotIn('hung', self.out.getvalue())
@@ -194,8 +274,9 @@ class Mutate(unittest.TestCase):
         d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
-        code = mutate.batch(d, str(batch), '\t', self._queued(wait=2.0, run=0.1, mutated_exit=0),
-                            out=self.out, timeout=1.0)
+        command = self._queued(run=0.1, mutated_exit=0)
+        self.drive(on_waiting=self.admit(2.0))
+        code = mutate.batch(d, str(batch), '\t', command, out=self.out, timeout=1.0)
         self.assertEqual(code, 1)
         self.assertIn("'let x = 1;': failed nothing", self.out.getvalue())
 
@@ -203,10 +284,14 @@ class Mutate(unittest.TestCase):
         d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
-        code = mutate.batch(d, str(batch), '\t', self._queued(wait=1.5, run=30), out=self.out, timeout=1.0)
+        # Admitted after 1.5 s on the clock, then it runs past its timeout
+        # (the clock jumps once its admission is read).
+        command = self._queued(run=30)
+        self.drive(on_waiting=self.admit(1.5), on_admitted=lambda clock: clock.jump(1000.0))
+        code = mutate.batch(d, str(batch), '\t', command, out=self.out, timeout=1.0)
         self.assertEqual(code, 0)
-        self.assertRegex(self.out.getvalue(),
-                         r"hung — killed after 1 s, past 1\.[4-9] s waiting for admission; counted as held")
+        self.assertIn("hung — killed after 1 s, past 1.5 s waiting for admission; counted as held",
+                      self.out.getvalue())
 
     def test_a_mutant_never_admitted_has_no_verdict(self):
         # A mutant still in the queue at the admission ceiling never ran,
@@ -214,8 +299,10 @@ class Mutate(unittest.TestCase):
         d = self.d
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
+        command = self._queued(run=0.1)
+        self.drive(on_waiting=lambda clock: clock.jump(1.2))  # and never admitted
         with patch.object(mutate, 'ADMISSION_CEILING', 1.0):
-            code = mutate.batch(d, str(batch), '\t', self._queued(wait=30, run=0.1), out=self.out, timeout=1.0)
+            code = mutate.batch(d, str(batch), '\t', command, out=self.out, timeout=1.0)
         self.assertEqual(code, 1)
         self.assertIn('no verdict — killed after 1 s waiting for admission, never admitted', self.out.getvalue())
         self.assertIn('0 held, 0 failed nothing, 0 refused, 1 no verdict', self.out.getvalue())
@@ -223,36 +310,31 @@ class Mutate(unittest.TestCase):
 
     def test_the_baseline_s_admission_wait_is_not_in_the_timeout(self):
         # The un-mutated run's own queue is not its length either: a
-        # baseline that waited 1.5 s and ran in an instant gives the
-        # floor, a minute, and says what it waited.
-        code = ('import os, time\n'
-                'print(f"resource budget: supervisor {os.getpid()} waiting for shared admission", flush=True)\n'
-                'time.sleep(1.5)\n'
-                'print(f"resource budget: supervisor {os.getpid()} admitted after 1.5 s", flush=True)\n')
-        output = StringIO()
-        began = mutate.time.monotonic()
-        result = mutate.run_command([sys.executable, '-c', code], self.d, timeout=1.0, out=output)
+        # baseline that waited 1.5 s and ran in an instant is not killed
+        # by a 1 s timeout, and says what it waited.
+        command = self._queued(mutated_exit=0, unmutated=True)
+        self.drive(on_waiting=self.admit(1.5))
+        result = mutate.run_command(command, self.d, timeout=1.0, out=StringIO())
         self.assertEqual(result[0], 0)
-        self.assertGreater(mutate.time.monotonic() - began, 1.4)
-        self.assertGreater(result.waited, 1.3)
+        self.assertEqual(result.waited, 1.5)
 
     def test_the_budget_s_own_queue_stops_the_clock(self):
         # The lines above are this file's; these are the budget's. A whole
-        # host's lease is held for HOLD seconds in a directory of its own,
-        # the walk runs under the real supervisor behind it, and a mutant
-        # with a TIMEOUT-second timeout is scored by the walk's exit.
+        # host's lease is held in a directory of its own, the walk runs
+        # under the real supervisor behind it, and a mutant with a
+        # TIMEOUT-second timeout is scored by the walk's exit.
         #
-        # The teeth are HOLD > TIMEOUT: the mutant's wall is at least the
-        # hold, so a clock that counted the queue kills it as hung. What is
-        # left on the clock is the run outside the queue, two interpreters'
-        # start under the supervisor: about 0.5 s idle, past 1 s on a host
-        # at load 60 to 80, where a 1 s timeout over a 2 s hold went red on
-        # two booking gates and a lane gate (item 5357; gate-book-5324-5329b,
-        # gate-book-5350-5351b, item 5352's gate at 05:39). Four seconds
-        # of headroom over a six-second hold keeps both.
-        import threading
+        # The teeth are HOLD > TIMEOUT on the clock mutate.py reads: the
+        # hold is let go the moment mutate.py has read the supervisor's
+        # `waiting` line, and the clock jumps HOLD seconds there, so a
+        # clock that counted the queue kills the mutant as hung. Outside
+        # the queue the clock stands still. It was the host's clock, and
+        # the run outside the queue — two interpreters' start under the
+        # supervisor, 0.5 s idle — spent a 1 s timeout at load 60 to 80
+        # (item 5357) and a 4 s one at load 134 (the booking gate of
+        # 5445-5449, the pass of 2026-12-20).
         import resource_budget as budget
-        HOLD, TIMEOUT = 6.0, 4.0
+        HOLD, TIMEOUT = 1000.0, 4.0
         d = self.d
         leases = self.enterContext(tempfile.TemporaryDirectory())
         walk = [sys.executable, str(Path(budget.__file__)), '--directory', leases, '--cpu', '1',
@@ -260,20 +342,26 @@ class Mutate(unittest.TestCase):
         batch = Path(d) / 'breaks.tsv'
         batch.write_text('src.rs\tlet x = 1;\tlet x = 2;\n')
         held = budget.Lease(leases, budget.CPU, budget.MEMORY_MIB)
+        self.addCleanup(held.close)
         real_run = mutate.run
-        walls = []
+        walls, released = [], []
+
+        def let_go(clock):
+            # Only the mutant's wait: the baseline ran free.
+            if held.fds:
+                clock.jump(HOLD)
+                held.close()
+                released.append(clock.now)
+        clock = self.drive(on_waiting=let_go)
 
         def run(root, mutation, command, out, timeout=None):
-            # The baseline ran free; the host fills as the mutant starts.
+            # The host fills as the mutant starts.
             self.assertTrue(held.try_acquire())
-            release = threading.Timer(HOLD, held.close)
-            began = mutate.time.monotonic()
-            release.start()
+            began = clock()
             try:
                 return real_run(root, mutation, command, out, timeout=timeout)
             finally:
-                walls.append(mutate.time.monotonic() - began)
-                release.join()
+                walls.append(clock() - began)
         with patch.object(mutate, 'run', run):
             code = mutate.batch(d, str(batch), '\t', walk, out=self.out, timeout=TIMEOUT)
         text = self.out.getvalue()
@@ -282,10 +370,10 @@ class Mutate(unittest.TestCase):
         self.assertIn("batch 1/1 src.rs 'let x = 1;': held", text)
         self.assertNotIn('hung', text)
         self.assertEqual(code, 0)
-        # The mutant outlived its timeout on the wall and was not killed:
+        # The mutant outlived its timeout on its clock and was not killed:
         # only the queue's seconds, stopped, let it.
-        self.assertEqual(len(walls), 1)
-        self.assertGreater(walls[0], TIMEOUT)
+        self.assertEqual(released, [HOLD])
+        self.assertEqual(walls, [HOLD])
 
     def _escaper(self, sleep=20):
         """A command whose child leaves the process group the way
@@ -299,6 +387,13 @@ class Mutate(unittest.TestCase):
                 f'open({str(pidfile)!r}, "w").write(str(g.pid))\n'
                 'time.sleep(60)\n')
         return [sys.executable, '-c', code], pidfile
+
+    @staticmethod
+    def _pid(pidfile):
+        try:
+            return int(pidfile.read_text())
+        except (OSError, ValueError):
+            return None
 
     @staticmethod
     def _alive(pid):
@@ -324,18 +419,21 @@ class Mutate(unittest.TestCase):
         # test binary at 98 % CPU for 84 minutes — and mutate.py sat in
         # `communicate()` on the pipe it held, then printed `killed after
         # 600 s` once the lane killed it by hand. Every descendant dies.
-        import time
+        #
+        # The timeout falls once the grandchild exists (its pid is written),
+        # never while a loaded host starts interpreters; the verdict is the
+        # order of events: the grandchild was dead when the kill returned.
+        # A mutate.py that waited on its pipe instead of killing it never
+        # calls the kill, and is red when the grandchild's 20 s end it.
+        import signal
         command, pidfile = self._escaper(sleep=20)
-        began = time.monotonic()
+        self.drive().jump_when(lambda: self._pid(pidfile) is not None, 1000.0)
+        alive_at_kill = self.watch_the_kill(lambda: self._alive(self._pid(pidfile)),
+                                            lambda: os.kill(self._pid(pidfile), signal.SIGKILL))
         with self.assertRaises(mutate.Hung) as cm:
             mutate.run(self.d, self.edit(), command, out=self.out, timeout=2.0)
-        took = time.monotonic() - began
-        self.assertLess(took, 12, 'mutate.py waited on the escaped grandchild')
-        grandchild = int(pidfile.read_text())
-        for _ in range(50):
-            if not self._alive(grandchild):
-                break
-            time.sleep(0.05)
+        grandchild = self._pid(pidfile)
+        self.assertEqual(alive_at_kill, [False], f'the escaped grandchild {grandchild} survived the kill')
         self.assertFalse(self._alive(grandchild), f'the escaped grandchild {grandchild} survived the timeout')
         self.assertEqual(str(cm.exception), 'killed after 2 s')
         self.assertEqual(cm.exception.survivors, [])
@@ -344,22 +442,38 @@ class Mutate(unittest.TestCase):
     def test_the_budget_wrapper_s_child_is_killed_with_it(self):
         # The row's own shape, with the real wrapper on a private lease
         # directory: `resource_budget.py -- sleep` under `--timeout`.
-        import time
+        #
+        # The timeout falls once the wrapper's child is running (it writes
+        # its pid, then becomes the sleep), so a loaded host that starts
+        # the wrapper slowly cannot make the kill land before the child
+        # exists. The verdict is the order of events, not seconds: the
+        # child was dead when the kill returned. A mutate.py that waited on
+        # the pipe the child holds never calls the kill, and is red at the
+        # child's end. The child is named by its pid, not by `ps`'s argv:
+        # one run of twenty at load 64 read no `sleep <tag>` for the whole
+        # 30 s and was never timed out (the pass of 2026-12-20).
+        import signal
         lease = self.enterContext(tempfile.TemporaryDirectory())
-        tag = f'30.{os.getpid()}'  # a unique argv, and bounded when red
+        pidfile = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'child.pid'
+        self.addCleanup(self._reap, pidfile)
         command = [sys.executable, str(ROOT / 'tools/resource_budget.py'), '--directory', lease,
-                   '--cpu', '1', '--memory-mib', '128', '--', 'sleep', tag]
-        d = self.d
-        out = StringIO()
-        began = time.monotonic()
-        with self.assertRaises(mutate.Hung):
-            mutate.run(d, lambda r: mutate.apply_edit(r, 'src.rs', 'let x = 1;', 'let x = 2;'),
-                       command, out=out, timeout=2.0)
-        self.assertLess(time.monotonic() - began, 15)
-        left = subprocess.run(['pgrep', '-f', f'^sleep {tag.replace(".", "[.]")}$'], capture_output=True, text=True).stdout.split()
-        for pid in left:
-            os.kill(int(pid), 9)
-        self.assertEqual(left, [], 'the wrapper\'s child outlived the timeout')
+                   '--cpu', '1', '--memory-mib', '128', '--',
+                   'sh', '-c', f'echo $$ > {pidfile}.part && mv {pidfile}.part {pidfile} && exec sleep 30']
+        clock = self.drive()
+        clock.jump_when(lambda: self._pid(pidfile) is not None, 1000.0)
+        alive_at_kill = self.watch_the_kill(lambda: self._alive(self._pid(pidfile)),
+                                            lambda: os.kill(self._pid(pidfile), signal.SIGKILL))
+        try:
+            mutate.run(self.d, lambda r: mutate.apply_edit(r, 'src.rs', 'let x = 1;', 'let x = 2;'),
+                       command, out=self.out, timeout=2.0)
+        except mutate.Hung:
+            pass
+        else:
+            self.fail(f'not hung: clock {clock.now}, child pid {self._pid(pidfile)}; '
+                      f'output {self.out.getvalue()!r}')
+        child = self._pid(pidfile)
+        self.assertEqual(alive_at_kill, [False], f'the wrapper\'s child {child} outlived the kill')
+        self.assertFalse(self._alive(child), f'the wrapper\'s child {child} outlived the timeout')
 
     def test_a_survivor_is_named_in_the_verdict_and_the_batch_count(self):
         # A descendant that outlives SIGKILL (not ours to kill, or stuck in
@@ -367,6 +481,7 @@ class Mutate(unittest.TestCase):
         # batch still counts the mutant caught but says so.
         import signal
         command, pidfile = self._escaper(sleep=20)
+        self.drive().jump_when(lambda: self._pid(pidfile) is not None, 1000.0)
         real_kill = os.kill
 
         def kill(pid, sig):
@@ -435,9 +550,9 @@ class Mutate(unittest.TestCase):
                    sys.executable, '-c', 'import time; time.sleep(30)']
         proc = self.enterContext(subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
         self.addCleanup(proc.kill)
-        for _ in range(100):
-            if 'let x = 2;' in (Path(d) / 'src.rs').read_text():
-                break
+        # Until the mutation is in, however long a loaded host takes to get
+        # there (a count of polls was a clock): the signal falls under the run.
+        while 'let x = 2;' not in (Path(d) / 'src.rs').read_text() and proc.poll() is None:
             time.sleep(0.05)
         proc.send_signal(signal.SIGTERM)
         _, err = proc.communicate(timeout=10)

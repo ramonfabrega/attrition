@@ -1,9 +1,9 @@
 """Exercise sampling failures without launching a memory-heavy workload."""
+import itertools
 import os
 from pathlib import Path
 import subprocess
 import tempfile
-import time
 import unittest
 
 
@@ -15,11 +15,14 @@ MEMCAP = Path(__file__).resolve().parents[1] / "memcap.sh"
 # load average 6.6, before any cargo step, and passed alone in 2.9 s. A gate
 # that goes red on the box's load is a gate whose red means less, and two
 # lanes and a commander gate on this box. What the tight timeout was also
-# checking — that the wrapper kills its child when sampling fails — is now an
-# elapsed-time assertion against a child that would otherwise run a minute.
+# checking — that the wrapper kills its child when sampling fails — was an
+# elapsed-time assertion against a child that would otherwise run a minute,
+# and is now the order of events (the pass of 2026-12-20): the child, under
+# an argv of its own, is gone when the wrapper returns. A wrapper that did
+# not kill it waits on it past TIMEOUT.
 TIMEOUT = 50
 CHILD_SECONDS = 60
-KILLED_WITHIN = 40
+CHILDREN = itertools.count()
 
 
 class SamplingFailureTests(unittest.TestCase):
@@ -31,19 +34,18 @@ class SamplingFailureTests(unittest.TestCase):
             ps.chmod(0o755)
             env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
                        MEMCAP_TEST_STATE=str(root / "sampled"))
-            started = time.monotonic()
+            # The child's argv is its own, so the process table can name it.
+            seconds = f"{CHILD_SECONDS}.{os.getpid()}{next(CHILDREN)}"
+            pattern = f"^sleep {seconds.replace('.', '[.]')}$"
+            self.addCleanup(subprocess.run, ["pkill", "-9", "-f", pattern])
             result = subprocess.run(
-                ["zsh", str(MEMCAP), cap, "sleep", str(CHILD_SECONDS)],
+                ["zsh", str(MEMCAP), cap, "sleep", seconds],
                 env=env, capture_output=True, text=True, timeout=TIMEOUT,
             )
-            elapsed = time.monotonic() - started
             self.assertEqual(result.returncode, expected_code, result.stderr)
             if child_must_die:
-                # The child sleeps a minute; a wrapper that stopped it
-                # returns well inside that, whatever the box's load.
-                self.assertLess(elapsed, KILLED_WITHIN,
-                                f"the wrapper returned after {elapsed:.1f} s: the "
-                                f"{CHILD_SECONDS} s child was not killed")
+                left = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True).stdout.split()
+                self.assertEqual(left, [], f"the {CHILD_SECONDS} s child outlived the wrapper")
             return result.stderr
 
     def test_wrapper_sets_its_actual_cap_on_the_child(self):

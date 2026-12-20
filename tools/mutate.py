@@ -148,6 +148,14 @@ ADMITTED = re.compile(r'resource budget: supervisor (\d+) admitted after')
 # (`gate-drain-1217.log`, `Admission wait:`), so an hour is three of those.
 ADMISSION_CEILING = 3600.0
 
+# The clock a run's timeout and its queue are read on: the host's, and a
+# test's own where the test drives it (the pass of 2026-12-20: a 4 s
+# timeout read on the host's clock was spent on two interpreters' start at
+# load 134, and a booking gate went red with nothing wrong here). Every
+# reading that scores a run goes through it; the drain after a kill is a
+# real wait and keeps the host's.
+clock = time.monotonic
+
 
 def timeout_for(unmutated_seconds):
     """A batch's per-mutant timeout: five times the un-mutated run, at
@@ -257,7 +265,7 @@ def run_command(command, root, timeout=None, out=sys.stdout):
             return False
         chunks.append(chunk)
         *whole, tail = (tail + chunk).split(b'\n')
-        now = time.monotonic()
+        now = clock()
         for line in whole:
             queue.line(line.decode('utf-8', 'replace'), now)
         return True
@@ -277,10 +285,10 @@ def run_command(command, root, timeout=None, out=sys.stdout):
         proc.wait()
         return survivors
 
-    began = time.monotonic()
+    began = clock()
     try:
         while pump(0.1):
-            now = time.monotonic()
+            now = clock()
             stood, open_wait = queue.read(now)
             if open_wait > ADMISSION_CEILING:
                 kill()
@@ -297,7 +305,7 @@ def run_command(command, root, timeout=None, out=sys.stdout):
     output = b''.join(chunks).decode('utf-8', 'replace')
     out.write(output)
     out.flush()
-    return Ran(proc.returncode, output, queue.read(time.monotonic())[0])
+    return Ran(proc.returncode, output, queue.read(clock())[0])
 
 
 def git(root, *args, check=True):
@@ -461,12 +469,12 @@ def batch(root, path, sep, command, out=sys.stdout, timeout=None):
         os.utime(os.path.join(root, file), None)
     print(f'batch: the un-mutated tree first, its {len(touched)} file(s) touched first (Loop 3927); '
           f'running: {" ".join(command)}', file=out, flush=True)
-    began = time.monotonic()
+    began = clock()
     ran = run_command(command, root, timeout=timeout, out=out)
     code = ran[0]
     # The run's length, not the queue's: a baseline that waited behind a
     # gate would hand every mutant five times that wait.
-    took = time.monotonic() - began - ran.waited
+    took = clock() - began - ran.waited
     if code:
         raise Refused(f'the command exits {code} on the un-mutated tree, so no break can be held by it; '
                       'make it pass first (Loop 3037)')
