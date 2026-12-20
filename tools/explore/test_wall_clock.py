@@ -42,13 +42,18 @@ read as part of it), and finds two shapes:
   (`HOLD, TIMEOUT = 6.0, 4.0` included) — but not inside `with
   self.assertRaises(subprocess.TimeoutExpired)`, whose verdict is that the
   wait is still running at its timeout, which load only makes likelier.
+* **a short timeout handed to the code under test**: any other call with a
+  keyword `timeout=` under `FEW_SECONDS` (`mutate.batch(…, timeout=4.0)`:
+  the code reads its own clock, and the queue test's 4 s went on two
+  interpreters' start at load 134) — unless the function runs it on a
+  clock it drives: it holds `patch.object(…, 'clock', …)`, or calls
+  `self.m(…)` for a method `m` of its class that does (`Mutate.drive`).
 
-What it cannot see, said plainly: a timeout handed positionally; a timeout
-handed to the code under test under another call's name (`mutate.batch(…,
-timeout=1.0)`, `mutate.run(…, timeout=2.0)`: the code reads its own clock —
-those sites are mended by giving the code a clock the test drives,
-`mutate.clock`); a `run` imported bare (`from subprocess import run`); a
-bound counted
+What it cannot see, said plainly: a timeout handed positionally; whether a
+listed timeout decides the verdict, or is only a bound on a hang (a long
+child killed at it is the same spelling as a verdict read off it); a
+patched clock the code under test does not read; a `run` imported bare
+(`from subprocess import run`); a bound counted
 in polls (`for _ in range(50): … sleep(0.05)`); `select` or `readline` with
 a seconds argument; a clock read through a helper whose name is none of the
 above; and any assertion made inside a child process's source text. It does
@@ -78,8 +83,7 @@ UPPER_FIRST = {'assertLess', 'assertLessEqual'}
 UPPER_SECOND = {'assertGreater', 'assertGreaterEqual'}
 
 # `file::function`: the sites as found, each with its reason, which may only
-# leave. Every one is a wait whose limit is the code's own hang bound or a
-# child's, not a measure of speed the verdict reads; each is still a wall.
+# leave. Each still reads a host's speed; the reason says why it stands.
 LEGACY = {
     'test_isolated_tests.py::Admission._drain_beside': [
         "5 s for an in-process drain thread to take the free slots: the poll's hang bound; with none, a "
@@ -98,11 +102,14 @@ LEGACY = {
         "in the scheduler would make it an order"],
 }
 
-# `file::function`: what the name rule finds that is no clock, each with why.
-# A pin here that the lister no longer finds is red, as a LEGACY one is.
-NOT_A_CLOCK = {
+# `file::function`: what the lister finds whose verdict no host's speed can
+# flip, each with why. A pin here the lister no longer finds is red, as a
+# LEGACY one is.
+LOAD_CANNOT_FLIP = {
     'test_release_gate.py::MergePins.test_each_pin_matches_a_live_rondata_test_and_the_list_costs_under_two_minutes':
         "`seconds` are TIMINGS' recorded test-seconds, a table on disk; nothing here is timed",
+    'test_isolated_tests.py::Admission.test_timeout_failure_and_memory_kill':
+        "a 5 s child under a 0.02 s timeout, the verdict that it timed out (124): load only makes it later",
 }
 
 
@@ -187,8 +194,9 @@ def _short(value, local, module):
     return number is not None and number < FEW_SECONDS
 
 
-def function_sites(function, module_numbers):
-    """`[(line, kind)]` of the wall-clock sites in one outermost function."""
+def function_sites(function, module_numbers, driven=False):
+    """`[(line, kind)]` of the wall-clock sites in one outermost function;
+    `driven` when it runs the code under test on a clock it drives."""
     tainted = tainted_names(function)
     local = _numbers(list(ast.walk(function)))
 
@@ -260,11 +268,28 @@ def function_sites(function, module_numbers):
             found.append((node.lineno, name))
         subprocess_call = (name in SUBPROCESS_WAITS and isinstance(f, ast.Attribute)
                            and isinstance(f.value, ast.Name) and f.value.id == 'subprocess')
-        if (subprocess_call or name in PROCESS_WAITS) and id(node) not in expired:
-            for kw in node.keywords:
-                if kw.arg == 'timeout' and _short(kw.value, local, module_numbers):
-                    found.append((node.lineno, f'{name}(timeout=…)'))
+        short = any(kw.arg == 'timeout' and _short(kw.value, local, module_numbers) for kw in node.keywords)
+        if short and (subprocess_call or name in PROCESS_WAITS) and id(node) not in expired:
+            found.append((node.lineno, f'{name}(timeout=…)'))
+        elif short and not (subprocess_call or name in PROCESS_WAITS) and not driven:
+            found.append((node.lineno, f'{name}(timeout=…) on the host clock'))
     return sorted(set(found))
+
+
+def patches_a_clock(node):
+    """True when `node` holds `patch.object(…, 'clock', …)`."""
+    return any(isinstance(sub, ast.Call) and getattr(sub.func, 'attr', '') == 'object'
+               and len(sub.args) > 1 and isinstance(sub.args[1], ast.Constant) and sub.args[1].value == 'clock'
+               for sub in ast.walk(node))
+
+
+def drives_a_clock(function, drivers):
+    """True when `function` patches a clock itself, or calls `self.m(…)` for
+    a method `m` of its class that does."""
+    return patches_a_clock(function) or any(
+        isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute)
+        and isinstance(sub.func.value, ast.Name) and sub.func.value.id == 'self' and sub.func.attr in drivers
+        for sub in ast.walk(function))
 
 
 def sites(source, filename):
@@ -274,11 +299,13 @@ def sites(source, filename):
     out = {}
 
     def visit(body, prefix):
+        drivers = {node.name for node in body
+                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and patches_a_clock(node)}
         for node in body:
             if isinstance(node, ast.ClassDef):
                 visit(node.body, f'{prefix}{node.name}.')
             elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                found = function_sites(node, module_numbers)
+                found = function_sites(node, module_numbers, drives_a_clock(node, drivers))
                 if found:
                     out[f'{filename}::{prefix}{node.name}'] = found
     visit(tree.body, '')
@@ -370,7 +397,8 @@ class TheListerSees(unittest.TestCase):
             'T.test_appended': ['assertGreaterEqual'],
             'T.test_margin': ['assertLess'],
             'T.test_deadline': ['assertLess'],
-            'T.test_waits': ['run(timeout=…)', 'wait(timeout=…)', 'communicate(timeout=…)'],
+            'T.test_waits': ['run(timeout=…)', 'run(timeout=…) on the host clock', 'wait(timeout=…)',
+                             'communicate(timeout=…)'],
         })
 
     def test_what_it_passes(self):
@@ -393,6 +421,14 @@ class TheListerSees(unittest.TestCase):
             '        a = time.monotonic()\n'
             '        b = time.monotonic()\n'
             '        self.assertLessEqual(a, b)\n'
+            '    def drive(self):\n'
+            '        patch.object(mutate, \'clock\', Clock())\n'
+            '    def test_driven(self):\n'
+            '        self.drive()\n'
+            '        mutate.batch(cmd, timeout=1.0)\n'
+            '    def test_patched_here(self):\n'
+            '        with patch.object(mutate, \'clock\', Clock()):\n'
+            '            mutate.run(cmd, timeout=2.0)\n'
             '    def test_fake_clock(self):\n'
             '        clock = Clock()\n'
             '        self.assertLess(clock.now, 5)\n'
@@ -403,9 +439,9 @@ class TheListerSees(unittest.TestCase):
 class NoTestReadsTheWallClock(unittest.TestCase):
     def test_every_site_is_mended_or_pinned_and_the_pins_only_shrink(self):
         found = {key: len(rows) for key, rows in found_everywhere().items()}
-        stale = sorted(key for key in NOT_A_CLOCK if key not in found)
-        self.assertEqual(stale, [], 'NOT_A_CLOCK names a site the lister no longer finds: take it out')
-        found = {key: n for key, n in found.items() if key not in NOT_A_CLOCK}
+        stale = sorted(key for key in LOAD_CANNOT_FLIP if key not in found)
+        self.assertEqual(stale, [], 'LOAD_CANNOT_FLIP names a site the lister no longer finds: take it out')
+        found = {key: n for key, n in found.items() if key not in LOAD_CANNOT_FLIP}
         new = {key: (n, self_n) for key, n in found.items()
                if n > (self_n := len(LEGACY.get(key, ())))}
         self.assertEqual(new, {}, 'a test that reads the wall clock: give the code a clock the test drives, '
