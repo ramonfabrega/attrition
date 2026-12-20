@@ -8682,8 +8682,9 @@ each. ~~The three other groups with an option (24, 34, 36) are not begun.~~ Opti
   `set_help_type`'s early return leaves no help line at low. It was not checked whether the scene's help list holds a
   previous button's lines there: the caller (`Options::describe`) was read only as far as its call. No packet was
   taken. The level is a preference no dump prints, and the press mints no order.
-- **Not established**: what the 21 types whose high help differs look like in the original's window, and what reaches
-  `Options::exec`'s `0x7f` (a step down): no key entry was checked for it.
+- **Not established**: what the 21 types whose high help differs look like in the original's window, and ~~what reaches
+  `Options::exec`'s `0x7f` (a step down): no key entry was checked for it~~ (answered by §84.2: entry 115, ctrl
+  shift Z).
 
 ### 80.6 `OPTION_ADVANCE` and `OPTION_ABOUT`: F, ctrl Up, ctrl Down (item 5411)
 
@@ -8717,6 +8718,7 @@ which were already `get_loc` and `get_angle`, or the leader's `pos` and `movemen
 `sim::Sim::worker_is_gathering` is `is_worker` and `is_gathering`, and `gathering_non_flat` now calls it.
 `input::Event::Advance { back }` and `Input::advance` are the arm, with `input::ADVANCE` and `ABOUT`; F reaches it
 after the page's keys. `wholekey::ADVANCE` is ctrl Up and ctrl Down; the window plays `FEEDBACK`, then the event.
+(Item 5427, §84.1: ctrl Up is kind −3, and the window takes it only on a unit selection.)
 
 **The test.** `driven::keys::the_advance_keys_step_the_selection_here` presses F, ctrl Up and ctrl Down on each of
 slot 0's units alone at 100 ms. The Scout mints the group and `MoveTo { to: (4479, 32475), set_angle: 1, angle:
@@ -9070,12 +9072,91 @@ touched.*
   (`-12`, `+9`) and `hex` on `0x1E` are run here inside the original; the empty value through `_wtoi` gives 0, as
   §83.4 read.
 
-## 84. Reserved for the next item on the client track
+## 84. The reader's four on the keys: ctrl Up's reach, ctrl shift Z, the advance keys' kinds (item 5427)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+The pass of 2026-12-20's reader C (`pass-1226-reader-c.md`, F-1, F-2, F-5, F-7) read the tranche's keys at the
+address. Three of its findings are built here. P21 moves **285 of 360 → 286 of 360**, and `UNANSWERED` is 74. Its
+F-4 (A's pick with a target under the pointer) and the citizen's V (392) are not built: §84.4 is what was read for
+them. `crates/sim` is not touched.
+
+### 84.1 Ctrl Up is kind −3 (F-1)
+
+- **Original**: the install's `default_types[157]` is −3, and `[169]` is −1. `KeyMap::lookup@007d4780` takes kind −3
+  only when the select group's `get_num` is not zero and its `+0x49` (buildings) is clear. No other entry binds
+  `0x20026` in any mode. So on a building or an empty selection `lookup` answers `KEYMAP_NONE`, and
+  `Console::on_key_down@007cc210` never runs `exec_keymap`. There is no `S_FEEDBACK`, and `Options::exec`'s common block
+  never clears the armed spot.
+- **Ours, before**: `wholekey::ADVANCE` answered 157 on every selection. The window played `FEEDBACK`, and
+  `Input::advance`'s common block dropped the pick. Play reaches it: a Missile Silo, B (the attack-ground pick armed,
+  §80.8), then ctrl Up.
+- **Built**: `wholekey::ADVANCE` carries each entry's kind, `wholekey::UNITS` (−3) or `wholekey::ANY` (−1). The
+  window's `Action::Advance { back, kind }` takes kind −3 only where `Input::units_selected()` holds (members, no
+  building), and otherwise the press does nothing. The arrow pans as it held (`feel.arrows`), as it did before.
+- **Red first**: `driven::keys::ctrl_up_is_a_unit_selection_s_alone_here` makes slot 0's first building a Missile
+  Silo, presses B through the window (which arms option 34), then ctrl Up. On the base tree: `ctrl Up on the Silo:
+  changed [fed], picking None for Some(34), feedback 1 for 0`, and the same on nothing. Now the pick stands and
+  nothing is fed or played. Ctrl Down on the Silo and on nothing plays the feedback once, feeds the one event and
+  clears the pick, both before and after.
+
+### 84.2 Ctrl shift Z is option 127, the help's step down (F-5)
+
+- **Original**: entry 115, `KEYMAP_OPTION_PREV_HELP` (the PDB's `KeyMapType`), is ctrl shift Z (`0x3005a`), kind −1,
+  mode 0, option 127 `OPTION_PREV_HELP` (the PDB's `OptionIndex`), object −1. It is the first mode-0 entry on its key,
+  and its `exec_keymap` arm is the default. `Options::exec@007188c0`'s `case 0x7e`/`0x7f` is shared. For 127 it
+  takes none to high, and otherwise one down, none read as high: 3, 2, 1, 3. It reads no object, and it sends the same
+  message and `S_PREF_CHANGE` as 126.
+- **Ours, before**: ctrl shift Z was `Action::Window` and fell to the letter arms as `Event::Key('z')`.
+- **Built**: `wholekey::HELP` is `(entry, key, option, object)` with a fifth row, `(115, 0x3005a, 127, −1)`.
+  `wholekey::help_level(verbosity, option, object)` is the shared arm, and 126's half is `next_verbosity`, unchanged.
+  `Action::Help` carries the option.
+- **Red first**: `driven::keys::the_help_keys_set_the_help_s_level_here` now presses ctrl shift Z four times after
+  its seven, from high, medium, low and from none (`0x3005a`, the install's key, not `HELP`'s row). On the base tree
+  presses 7 to 10 were `Window 0x3005a: changed [fed] … sounds (0, 0), level 3 for 2`. Now each walks the level and
+  plays both sounds. `play::keys::the_help_keys_by_exec_keymap_s_arm` reads options 126's and 127's bound entries
+  from the install, entry for entry against `HELP`, with kind −1 and mode 0 asserted, and the three PDB names.
+
+### 84.3 The advance keys' kinds, asserted from the install (F-2)
+
+`the_original_s_keys_are_answered_k_of_m` now asserts, from the install, F's (156) key and kind (−3) and its mode and
+option (0, `(24, −1)`). For each `wholekey::ADVANCE` row it asserts the key and kind against the row's own and mode 0
+with `(24, −1)` or `(23, −1)`. It also asserts the two as `[(157, −3, 24), (169, −1, 23)]`. B's, A's and F's keys in
+`answered()` are no longer literals: `input::ATTACK_GROUND_KEY`, `AIRSTRIKE_KEY` and `FORWARD_KEY` are the
+characters the reach reads, and the count takes `virtual_key` of them. **Seen red**: with 157's kind set to `ANY`,
+`entry 157's key and kind` parts (`(0x20026, −3)` against `(0x20026, −1)`), and so does §84.1's test.
+
+### 84.4 What was read for the two not built
+
+- **A's pick on a target (F-4)**, `Console::execute_at_cursor@007c6630:1475-1620` in mode 2 (with `param_1` 0, the
+  pick). A group with a plane asks `find_target(SEARCH_ALL, 3, FILTER_ALL)`. That is units and buildings in the
+  console's box widened ±5 px, and `find_target_daemon` takes the ray through it. With none found it patrols, which is
+  what ours builds. With a target found, the arm reads ObjectData vslot `+0x1c`, **`is_wallbuild`** (the PDB's
+  `LF_ONEMETHOD vftable offset = 28`; the export's vtable names it `Window::get_button`, a COMDAT fold), and
+  `ObjectData::is_map_unit@0046ffa0` (vslot `+0x8` and `+0xbc`, `is_on_map`). When either holds:
+  - an ally (`LeaderData::is_ally`, the slot itself included) goes to `LAB_007cb253`;
+  - an enemy plays `S_ATTACK_ORDER_ACK` and `S_MOVE_ACK` and issues
+    **`GroupOut::issue_flight(obj, who, ATTACK, 0, 0, 0)`** (`LAB_007cb2ec`, `LAB_007cb303`), which is ours'
+    `Command::Flight { ox, whom, shift: 0, ctrl: 0, alt: 0, orders: ATTACK }`;
+  - neither (a truce) runs `tell_no_war` and issues nothing.
+
+  `LAB_007cb253`: a target that is off the map, not an ally, or with the group holding `COUNT_MISSILES` patrols to the
+  ground point. Otherwise an ally plays `S_PATROL_ACK` and takes the same `issue_flight(…, ATTACK, …)`.
+- **The oracle owed**: an `airstrike_keys.py` pick row whose select box is an enemy's screen point under the packet's
+  own camera, on run1164, red on ours first. Ours' look would be the nearest anchor within `PICK_RADIUS`, as the
+  other picks take it.
+- **V on a citizen (392, `OPTION_REPAIR`)**: not read.
+
+### 84.5 F-7: the test still's bar
+
+`still_minimap` (`#[cfg(test)]`) laid `frame::bar_slots(world, CONSOLE, selection)`. It now builds the console seat's
+`Input` holding the selection and lays `frame::laid_slots(world, &input)`, the window's own. The limit is named at
+the function: that `Input` has no page open, so a still never shows a build page. `frame::tests` and the minimap
+stills are green, 50 of 50.
+
+### 84.6 What is not established
+
+- Ctrl Up's reach is the kind's predicate as read (`get_num`, `+0x49`), and no packet runs `lookup` on 0x20026. The
+  driven test is ours against the reading. `KeyMap::lookup` on a packet (5417's line) would make it an oracle.
+- Whether the panel's advance button (`make_options:465`) reaches a building selection: not read.
 
 ## 85. Reserved for the next item on the client track
 
