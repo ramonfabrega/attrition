@@ -3615,3 +3615,40 @@ fn an_army_member_open_past_its_hits_joins_weighs_and_engages() {
         "the open member is the one fighting, one of two"
     );
 }
+
+/// **A member open past its hits is still its army's** (item 5412,
+/// `docs/RECGAME.md` §195.3): `Object::get_army@00649d70` asks
+/// `GroupData::member(o, who, 1)@0070f8f0`, whose third argument reads the
+/// slot's `flags & 1` (`:12`-`:16`) and no hit points, so `Unit::add_to_army@005f7740`
+/// returns the unit's own army at `:17`-`:20` and never looks for another.
+/// Row 29's 14,318: who 4's `o` 42 (`damage` 210 on `myhits` 200, open), idle
+/// in army group 259, stays there in the original and joined army 4/3's group
+/// 256 in ours.
+#[test]
+fn a_member_open_past_its_hits_is_still_its_army_s() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let p = Pos::new(3168, 31584);
+    sim.ai.armies[1].list[slot].pos = p;
+    let a = put(&mut sim, 1, t, Pos::new(p.x, p.y - 0x200));
+    let b = put(&mut sim, 1, t, Pos::new(p.x + 0x300, p.y - 0x200));
+    sim.army_add_unit(1, slot, a);
+    sim.army_add_unit(1, slot, b);
+    let group = sim.units[b].group_ptr;
+    sim.units[b].health = -10;
+    sim.units[b].open_past_hits = true;
+    assert_eq!(sim.army_of(b), Some(slot), "get_army reads the slot's bit");
+    assert_eq!(
+        sim.add_to_army(b),
+        Some(slot),
+        "add_to_army returns its own army"
+    );
+    assert_eq!(
+        sim.units[b].group_ptr, group,
+        "and the member keeps its group"
+    );
+    // Closed, it is in no army.
+    sim.units[b].open_past_hits = false;
+    assert_eq!(sim.army_of(b), None, "a closed slot is no member");
+}
