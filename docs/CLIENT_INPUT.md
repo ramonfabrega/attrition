@@ -4712,7 +4712,7 @@ diff-backed by the emulator's sweep (`crates/sim/tests/sweep/find_angle.rs`).*
 - A right press is now minted at its release, not at its press, at the release's pixel.
 - ~~The trade arm's test is the press naming any object, not `find_first_target`'s market.~~ The search and
   `verify_trade` are built, §74. The traders are matched by `TypeIndex`, not by lineage.
-- `drag_form`'s cycling by a left press during the drag is not taken.
+- ~~`drag_form`'s cycling by a left press during the drag is not taken.~~ Taken and run on a packet, §82 (item 5418).
 
 ### 34.5 Confidence, and what is not established
 
@@ -8873,12 +8873,100 @@ the game's frames keep stepping under the window (ours steps them); the default 
 profile, which decides whether the original's View Playback is enabled; and what `issue_quit(play, 1, 0)` does
 after it.
 
-## 82. Reserved for the next item on the client track
+## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5418, 2026-12-19. The original's arm was read at the address and run on run1164's packet, and ours was built
+to answer each of its rows. Each was red on the base first. F09 moves from Missing to Provisional (`COUNTS`). No
+capture is taken, and `crates/sim` is not touched.*
+
+### 82.1 The arm, read
+
+- **The press** (`Console::down@007cd8f0`, `param_3` 0) with `dragging` exactly 2, the right button's drag alone,
+  asks `Console::is_dragging_formation@007c62c0`. When that answers yes, it writes `drag_form = (drag_form + 1) % 5`
+  and returns before `dragging |= 1`, `Cursors::set(−1)` and `clicking = 1`. When it answers no, it falls through:
+  `dragging` becomes 3. The press's pixel is not converted, because `dragging` is not 0.
+- **`is_dragging_formation`** answers yes when all of these hold: the editor is off; the profile's `prefs & 0x400`
+  is clear; `dragging` is 2; the select group's `buildings` byte (`+0x49`) is 0 and its count (vtable `+4`) is
+  nonzero; `Group::can_activate(group, 1, −1)`; and `clicking` is 0 (the drag has passed
+  `click_drag_right_sensitive`) or `cursors.cursor` is −1.
+- **The width is kept.** Only the mouse wheel moves `drag_form_mod`, ±5 in 0..100, under the same gate
+  (the console's wheel handler, not traced and not cited here by address). `Console::on_key_down@007cc210` asks the gate too. Neither is F09's.
+- **The left release** (`Console::on_left_up@007cde90`) returns at once on `dragging` 2. After the right release has
+  cleared `dragging` to 0, it returns at `LAB_007ce2ba`. Either way, a press that cycled selects nothing.
+- **The right release** (`on_right_up`, §34.1) mints `drag_form` in its `move_to`. With `clicking` still set it is
+  `right_click`, and `execute_at_cursor`'s ground arm also reads `drag_form`. With `dragging` 3 it issues nothing.
+
+### 82.2 The original's rows, run1164's packet (frame 4528, slot 1)
+
+`tools/recomp/drag_form.py` pokes slot 1's seat and a one-unit select group (object 0, type `0x4b`), as
+`right_drag.py` does (§72.1). It then chains, with `step4.py --then` on one machine, `down` the row's number of
+times and then `on_right_up`. The press is (500, 400), the release (540, 425), and `drag_x`/`drag_y` are
+(30000, 20000). `Window::update_cursor@00a502e0` answers `ret`: a press that falls through shows the pointer through
+it, which is renderer state, and it faulted at `00a5030f` before the stub. Each row gives `drag_form`/`drag_form_mod`
+at the press, then the console's `drag_form` and `dragging` after the presses, then the release's `move_to` fields
+(`set_angle`, `form`, `width`):
+
+| case | presses | at the press | `clicking` | cursor | `prefs & 0x400` | after | the release |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| none | 0 | 0/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| one | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50 |
+| two | 2 | 0/50 | 0 | −1 | 0 | 2, 2 | 1, 2, 50 |
+| four | 4 | 0/50 | 0 | −1 | 0 | 4, 2 | 1, 4, 50 |
+| five | 5 | 0/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| six | 6 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50 |
+| from three | 2 | 3/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| from nine | 1 | 9/50 | 0 | −1 | 0 | 0, 2 | 1, 0, 50 |
+| the width kept | 1 | 2/70 | 0 | −1 | 0 | 3, 2 | 1, 3, 70 |
+| before the slop, −1 | 1 | 0/50 | 1 | −1 | 0 | 1, 2 | 0, 1, 50 (`right_click`'s move at the release's point) |
+| before the slop, 14 | 1 | 0/50 | 1 | 14 | 0 | 0, 3 | **nothing** |
+| past the slop, 14 | 1 | 0/50 | 0 | 14 | 0 | 1, 2 | 1, 1, 50 |
+| `0x400` | 1 | 0/50 | 0 | −1 | set | 0, 3 | **nothing** |
+| one, the left release, then the right | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
+| one, the right release, then the left | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
+
+Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last.
+
+### 82.3 What is built, and its red
+
+- **The window** (`main.rs`): a left press while the main view's right stroke is held, with no left stroke and the
+  right stroke not the minimap's, is `Event::FormPress { dragged, cursor }`. `dragged` is the stroke's slop and
+  `cursor` is `pointer_number`, the number §42's preview shows. A press the layer cycled leaves no left stroke, and
+  its release feeds nothing. A press it did not cycle starts the left stroke as before. If that stroke is still held
+  at the right release, its release feeds nothing either. A right press clears both counts.
+- **The layer** (`input.rs`): `Input::cycles_form` is the gate of §82.1, minus the editor. `FormPress` counts a
+  cycle in `form_presses` or sets `right_spoiled`. `RightPress` and `RightDrag` refuse while `right_spoiled` is set.
+  Otherwise `press_form` takes `View::formation`, applies `(form + 1) % 5` once a cycle, keeps the width, and
+  stores the result as `drag_form`. The drag's facing `move_to`, the click's ground `move_to` and ctrl-alt's
+  `move_to` all mint it.
+- **The count**: `a_left_press_in_a_right_drag_cycles_the_formation_as_the_original` (`DRAG_FORM_ROWS`) feeds §82.2's
+  13 rows through the layer, 13 of 13. **Seen red** with the cycle taken out: 9 rows parted (`one` minted form 0
+  against 1). With the refusal taken out: 2 rows (`before the slop, 14` minted `(0, 0, 50)` against nothing). The
+  base has neither, so 11 of 13 part there.
+- **Driven** (`driven::drag_form`): the harness game, one of slot 0's units (form 4, width 50), the right stroke on
+  bare ground. The drag alone mints `(1, 4, 50)`. Then 1, 2 and 6 presses, and one held across the right release,
+  mint `(1, (4 + n) % 5, 50)`, feed only `FormPress`, and keep the selection. Before the slop, one press gives
+  the click's `(0, 0, 50)`. Under `0x400` the release mints nothing, and a left release before it is the click.
+  **Seen red** with the window's arm off: the left release was a `Press` on the ground, which emptied the
+  selection, and the right release minted nothing against `(1, 0, 50)`.
+
+### 82.4 Ours, not the original's
+
+- The left press goes to the console whatever window it lands in only when no earlier arm takes it. The menu,
+  the end window and the diplomacy panel are asked first. The original's `mouse_capture` routes it to the console.
+- `form` is cycled at the release on `View::formation` there; the original takes it at the right press.
+- A right press while the left stroke is held (`dragging` 1 | 2 = 3; the release issues nothing) is not taken (5418a).
+
+### 82.5 Confidence, and what is not established
+
+- **Backed by the packet** (§82.2), held by both tests: the cycle, its wrap, the start form clamped and above 4,
+  the width kept, the slop and the cursor gate, `0x400`, the refusal at `dragging` 3, and the left release's
+  nothing.
+- **One reading**: `can_activate` and the group's count. Ours treats a non-empty unit selection as active. The
+  editor's test is not ours.
+- **Not established**: what a left release that did not cycle does with `dragging` 3 under `clicking` (ours: the
+  left click it would be anyway). The wheel's and keys' arms under the same gate (5418b).
+- **Not played**: no capture holds both buttons. `form` is a field of the `move_to` the sim already reads. The
+  recorded drags hold only forms 0 and 9 (§34.2), so no recording holds a cycled form 1 to 4 played back.
 
 ## 83. Reserved for the next item on the client track
 

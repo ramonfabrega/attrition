@@ -1439,6 +1439,7 @@ fn the_tick_s_listener_is_the_window_s_camera() {
 
 mod acts;
 mod controls;
+mod drag_form;
 mod endwin;
 mod keys;
 mod map_right;
