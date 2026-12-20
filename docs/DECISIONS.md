@@ -24965,6 +24965,11 @@ ungated.**
   floor of 100.
 - **Act 8 was not run**: the blind list's open count stands at 29 and no
   item books a capture against it. The rubric's row is the last pass's.
+- **The pass's own gate was refused at the row's ceiling** (`gate exit
+  94`, 474 k of context against 450 k): the row hands its commit over
+  ungated, as the tool says, and the fresh row's first act is the whole
+  gate, then the quarantined records' delete and the push. The
+  forensics of §5 are what the context was spent on.
 - **The fifth seat stands empty**, Ramon's (entry 198 §6), and the
   survey's line is his (entry 199 §6).
 

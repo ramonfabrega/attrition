@@ -25,6 +25,10 @@ before it is `2026-12-20-fable-pass-thirty-sixth.md`.*
   or labels a red the machine caused, finds a moved row in a minute
   rather than 25, and the driver must ask before each merge how many
   bookings stand unchecked (the answer is refused at two).
+- **My own gate did not run.** This row passed its context ceiling (474 k
+  of 450 k) on the forensics, and the tool refused the gate. The pass is
+  committed and handed over ungated; the commander gates it first, and
+  `main` does not move until that gate is green.
 - **I do not know what overloaded the machine.** The load read 188 to
   278 on 16 cores while only nine cores were busy. The gate's receipt
   now names the threads, so the next time says.
@@ -72,6 +76,8 @@ before it is `2026-12-20-fable-pass-thirty-sixth.md`.*
 | act 8's scan | not run: the open count stands at 29 and no item books a capture against the list (entry 175 §6) |
 | the ledger (`tools/ledger.py --count`) | 2 open at the start, both built on the tip and struck; 5 after the readers' rows; seven `FABLE:` rows beside them |
 | the side branches | `codex/client-fidelity`, `codex/gate-receipts`, `codex/sample-target-tracking`, `codex/tracer-hygiene`: as the last pass left them. The gate lane's tree stands detached on the tip. Nothing to settle |
+| the pass's gate (`gates/refused-gate-pass-1227.txt`) | refused before a step ran, `gate exit 94`: the driver's context 474 k against a ceiling of 450 k. The tip is handed to the commander ungated, by the tool's word; the offline suite (1,506 tests), the guards, clippy and the format check ran green on it in this tree |
+| the freeze (`freeze.log`) | 186 logs frozen, 2.91 GiB freed, 3 skipped; 125 GB free after |
 | the windows (`lore limits`) | the week 14 % and Fable's 8 at 08:40 −05:00 (the driver's); 16 and 9 at 10:13 |
 
 ## The readers
@@ -204,6 +210,9 @@ Each seen red first; the red logs are in `pass-1227/`.
 
 ## Not done, and said
 
+- **The pass's commit is not gated.** The whole gate, the quarantined
+  records' delete and the push are the commander's first acts, on the
+  opener's line. Nothing of the pass is on `main` until then.
 - **What loaded the host is not found.** The pass measured that it was
   not processor time and built the line that will name it; it did not
   reproduce a peak.
