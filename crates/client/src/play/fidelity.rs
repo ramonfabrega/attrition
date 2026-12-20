@@ -9,7 +9,7 @@ const STATES: [&str; 5] = [
     "Unverified",
     "Missing",
 ];
-const COUNTS: [usize; 5] = [5, 8, 8, 12, 5];
+const COUNTS: [usize; 5] = [5, 9, 7, 12, 5];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
