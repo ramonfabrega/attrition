@@ -4,8 +4,8 @@
 //! answer what the craft button answers on the same selection
 //! (`Console::exec_keymap@007c2ce0` hands the entry's spell to
 //! `Options::do_spell`, the button's arm); the walk takes the first row
-//! the selection holds, and yields to the three entries ours does not
-//! build ahead of a row on its key.
+//! the selection holds, after the entries ahead of a row on its key
+//! (B's 159, item 5417; Y's 162 and 165, item 5442).
 use super::*;
 use input::{SPELL_KEYS, spell};
 use rondata::commands::Command;
@@ -129,7 +129,8 @@ fn the_original_s_spell_keys_cast_here() {
     // `find_leader` member attacks the ground (item 5417, §80.8): the
     // Catapult alone arms the pick; beside the General, the General leads
     // (the lower formation category) and B is the Entrench (383). A Bomber
-    // is an air unit's return (162, Y), which the walk yields to.
+    // is an air unit's return (162, Y), answered ahead of the General's
+    // Ambush (382; item 5442, §90.4): the group's `recall`.
     let catapult = place(&mut d, sim::ids::ty::CATAPULT as i32, at);
     let bomber = place(&mut d, sim::ids::ty::BOMBER as i32, at);
     d.tick(300);
@@ -156,7 +157,16 @@ fn the_original_s_spell_keys_cast_here() {
     );
     assert_eq!(
         press(&mut d, &[general, bomber], 'y'),
-        (None, None),
+        (
+            Some(vec![
+                Command::Group {
+                    who: 0,
+                    objects: vec![general.o, bomber.o],
+                },
+                Command::Recall,
+            ]),
+            None
+        ),
         "Y beside a Bomber"
     );
 }

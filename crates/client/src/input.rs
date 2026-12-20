@@ -929,6 +929,8 @@ pub const MINTS: &[&str] = &[
     "launch_patrol",
     // A's pick on an object with a plane (item 5437, §88.4).
     "flight",
+    // Y on the air (item 5442, §90.6).
+    "recall",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -3089,6 +3091,48 @@ pub const FORWARD_KEY: char = 'f';
 /// V, entry 392's key (0x56, `OPTION_REPAIR`, kind 0x32; item 5433,
 /// `docs/CLIENT_INPUT.md` §88.2).
 pub const REPAIR_KEY: char = 'v';
+/// Y, the key of entries 162, 165 and 324 (0x59, `OPTION_RETURN` and
+/// `OPTION_RECALL`; item 5442, `docs/CLIENT_INPUT.md` §90.4).
+pub const RECALL_KEY: char = 'y';
+/// E, the key of entries 166 and 325 (0x45, `OPTION_REPEAT`; item 5442,
+/// §90.4).
+pub const REPEAT_KEY: char = 'e';
+/// **The Airport** (`TypeIndex` `0x1bf`): the kind of entries 324 and 325
+/// (`OPTION_AIRBASE_RECALL`, `_REPEAT`; item 5442, §90.1).
+pub const AIRPORT: i32 = 0x1bf;
+/// **The mask `Options::set_air_repeat@0071c740` writes on a group of
+/// units** (item 5442, §90.2): `unitmask(0x200000, 1)`,
+/// `UnitData::has_repeat_air`'s bit.
+pub const AIR_REPEAT_MASK: i32 = 0x20_0000;
+/// **The mask it writes on a group of buildings** (§90.2):
+/// `GroupOut::issue_buildmask@00708820(0x80)`, `buildmask(0x80, 1)`.
+pub const AIRBASE_REPEAT_MASK: i32 = 0x80;
+/// `KEYMAP_OPTION_RETURN`, plain Y, kind −5, option 45 (item 5442,
+/// `docs/CLIENT_INPUT.md` §90): a unit selection whose air units less its
+/// helicopters are not zero. With 165 it was the spell walk's yield list
+/// (item 5372, §73.1) until this build answered both ahead of the rows.
+pub const RETURN_ENTRY: usize = 162;
+/// `KEYMAP_OPTION_CARRIER_RECALL`, plain Y on the Aircraft Carrier (351),
+/// option 46 (§90).
+pub const CARRIER_RECALL_ENTRY: usize = 165;
+/// `KEYMAP_OPTION_CARRIER_REPEAT`, plain E on the Carrier, option 44 (§90).
+pub const CARRIER_REPEAT_ENTRY: usize = 166;
+/// `KEYMAP_OPTION_AIRBASE_RECALL`, plain Y on the Airport (`0x1bf`),
+/// option 46 (§90).
+pub const AIRBASE_RECALL_ENTRY: usize = 324;
+/// `KEYMAP_OPTION_AIRBASE_REPEAT`, plain E on the Airport, option 44
+/// (§90).
+pub const AIRBASE_REPEAT_ENTRY: usize = 325;
+/// **The entries [`Input::air_key`] answers** (item 5442,
+/// §90.4), with their keys: Y (0x59) and E (0x45).
+#[cfg(test)]
+pub const AIR_KEY_ENTRIES: [(usize, i32); 5] = [
+    (RETURN_ENTRY, 0x59),
+    (CARRIER_RECALL_ENTRY, 0x59),
+    (CARRIER_REPEAT_ENTRY, 0x45),
+    (AIRBASE_RECALL_ENTRY, 0x59),
+    (AIRBASE_REPEAT_ENTRY, 0x45),
+];
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
@@ -4402,8 +4446,17 @@ impl Input {
         {
             return false;
         }
-        let Some(sim) = view.sim else {
-            return false;
+        let (surface, helicopters, planes) = self.air_counts(view.sim);
+        surface == 0 && helicopters == 0 && planes > 0
+    }
+
+    /// **The selection's live members as kinds −5 and −6 count them**
+    /// (`KeyMap::lookup@007d4780`, `GroupData::count` over every live
+    /// member, a plane in its Airport included): `(land or sea,
+    /// helicopters, other air units)`. With no walk, none.
+    fn air_counts(&self, sim: Option<&sim::Sim>) -> (usize, usize, usize) {
+        let Some(sim) = sim else {
+            return (0, 0, 0);
         };
         let (mut surface, mut helicopters, mut planes) = (0, 0, 0);
         for id in &self.selection {
@@ -4426,7 +4479,107 @@ impl Input {
                 _ => surface += 1,
             }
         }
-        surface == 0 && helicopters == 0 && planes > 0
+        (surface, helicopters, planes)
+    }
+
+    /// **Y's and E's reach on the air** (item 5442,
+    /// `docs/CLIENT_INPUT.md` §90.4), `KeyMap::lookup@007d4780` with no
+    /// modifier, as the entry it answers or none:
+    ///
+    /// - on units, plain Y: 162 (`OPTION_RETURN`, kind −5) where the
+    ///   live members' air units less their helicopters are not zero (no
+    ///   −6 entry is on Y, so a mixed selection takes it too), else 165
+    ///   (`OPTION_CARRIER_RECALL`) where the selection counts a Carrier;
+    ///   plain E: 166 (`OPTION_CARRIER_REPEAT`) on a Carrier. The build
+    ///   page's mode 1 is walked first ([`Self::page_key`]'s caller).
+    /// - on buildings, plain Y: 324 (`OPTION_AIRBASE_RECALL`) on a
+    ///   selection holding an Airport, unless the city's 274 comes first;
+    ///   plain E: 325 (`_AIRBASE_REPEAT`), unless the city's 276 does.
+    ///   The typed rows ahead of 325 on E (185, 292, 313) are the
+    ///   caller's, by entry.
+    fn air_key(&self, k: char, view: &View) -> Option<usize> {
+        if (k != RECALL_KEY && k != REPEAT_KEY)
+            || self.mods != Mods::default()
+            || self.selection.is_empty()
+        {
+            return None;
+        }
+        let recall = k == RECALL_KEY;
+        if self.building {
+            let held = |ty| holds_type(view.scene, &self.selection, ty);
+            if !held(AIRPORT) || held(0x19e) {
+                return None;
+            }
+            return Some(if recall {
+                AIRBASE_RECALL_ENTRY
+            } else {
+                AIRBASE_REPEAT_ENTRY
+            });
+        }
+        if recall && self.air_counts(view.sim).2 > 0 {
+            return Some(RETURN_ENTRY);
+        }
+        self.counts_type(CARRIER, view.scene, view.sim)
+            .then_some(if recall {
+                CARRIER_RECALL_ENTRY
+            } else {
+                CARRIER_REPEAT_ENTRY
+            })
+    }
+
+    /// **`Options::recall_aircraft@0071c670`**, the arm of options 45 and
+    /// 46 (item 5442, §90.2), after `Options::exec`'s common block: where
+    /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
+    /// members), the selection's `group` and `recall`, on units or
+    /// buildings alike. The sound is the console's.
+    fn arm_recall(&mut self, frame: i32, view: &View) -> Option<Order> {
+        self.exec_no_option();
+        if self.selection.is_empty()
+            || self.line.is_some()
+            || self.selection.iter().any(|id| id.who != self.player)
+        {
+            return None;
+        }
+        let play = i32::from(self.player);
+        Some((frame, play, vec![self.group(view.scene), Command::Recall]))
+    }
+
+    /// **`Options::set_air_repeat@0071c740`**, option 44's arm (item
+    /// 5442, §90.2), after the common block: where `can_activate(0, −1)`
+    /// holds, a group of buildings (`GroupData::buildings`, `+0x49`)
+    /// writes its `group` and `buildmask(0x80, 1)`, any other its `group`
+    /// and `unitmask(0x200000, 1)`. `set` is the function's own 1. The
+    /// sounds and the flash are the console's.
+    fn arm_air_repeat(&mut self, frame: i32, view: &View) -> Option<Order> {
+        self.exec_no_option();
+        if self.selection.is_empty()
+            || self.line.is_some()
+            || self.selection.iter().any(|id| id.who != self.player)
+        {
+            return None;
+        }
+        let cmd = if self.building {
+            Command::Buildmask {
+                mask: AIRBASE_REPEAT_MASK,
+                set: 1,
+            }
+        } else {
+            Command::Unitmask {
+                mask: AIR_REPEAT_MASK,
+                set: 1,
+            }
+        };
+        let play = i32::from(self.player);
+        Some((frame, play, vec![self.group(view.scene), cmd]))
+    }
+
+    /// The arm of the entry [`Self::air_key`] answers.
+    fn arm_air_key(&mut self, entry: usize, frame: i32, view: &View) -> Option<Order> {
+        if entry == CARRIER_REPEAT_ENTRY || entry == AIRBASE_REPEAT_ENTRY {
+            self.arm_air_repeat(frame, view)
+        } else {
+            self.arm_recall(frame, view)
+        }
     }
 
     /// **`Options::do_attack_ground` with `param` 0**, the key's
@@ -5479,15 +5632,10 @@ impl Input {
     /// §73): on a unit selection holding one of the slot's own, with no
     /// modifier, the first [`SPELL_KEYS`] row on the key whose caster type
     /// the selection holds, as `KeyMap::lookup@007d4780` walks it.
-    /// `None` when no row is the selection's; `Some(None)` when an entry
-    /// ours does not build comes first on the key and may be the
-    /// original's answer: attack ground (159, B) when a member may lead
-    /// with `can_attack_ground`, the air units' return (162, Y) when the
-    /// selection counts an air unit that is no helicopter, and the
-    /// carrier's recall (165, Y) when it counts a carrier. Those three
-    /// are tested on any member, where the original asks the group's
-    /// leader (`GroupData::find_leader`) for the first: ours answers
-    /// nothing wherever theirs might not cast (§73.4).
+    /// `None` when no row is the selection's. The entries ahead of a row
+    /// on its key are answered before the walk reaches it: attack ground
+    /// (159, B; item 5417), the air units' return and the Carrier's
+    /// recall (162 and 165, Y; item 5442, §90.4).
     /// **The [`MARKET_KEYS`] row a key reaches** (item 5376, §75),
     /// `(entry, good, buy)`: no ctrl or alt, the row's shift (held, or a
     /// capital typed), on a selection one of whose buildings is a Market
@@ -5545,11 +5693,22 @@ impl Input {
         Some((frame, play, vec![cmd]))
     }
 
-    pub fn spell_key(&self, k: char, scene: &Scene, sim: Option<&sim::Sim>) -> Option<Option<i32>> {
+    pub fn spell_key(&self, k: char, scene: &Scene, sim: Option<&sim::Sim>) -> Option<i32> {
         let Mods { shift, ctrl, alt } = self.mods;
         if shift || ctrl || alt || self.building || k.is_ascii_uppercase() {
             return None;
         }
+        SPELL_KEYS
+            .iter()
+            .find(|r| r.1 == k && self.counts_type(r.2, scene, sim))
+            .map(|r| r.3)
+    }
+
+    /// **`GroupData::count(COUNT_TYPE, get_graft(ty))`** on the slot's own
+    /// selected units (item 5372, §73): the lineage of the nation's
+    /// variant, each unit as the sim holds it (the newest given the object
+    /// number); with no sim, the type itself.
+    fn counts_type(&self, ty: i32, scene: &Scene, sim: Option<&sim::Sim>) -> bool {
         let own: Vec<&sim::observe::UnitScene> = scene
             .units
             .iter()
@@ -5581,26 +5740,7 @@ impl Input {
                 _ => u.type_index == ty,
             })
         };
-        let &(entry, ..) = SPELL_KEYS.iter().find(|r| r.1 == k && counts(r.2))?;
-        let profile = |u: &sim::observe::UnitScene| {
-            let sim = sim?;
-            let i = index(u.id)?;
-            let t = sim.units[i].ty?;
-            Some((sim, i, sim.tables.unit_types.get(t)?.combat))
-        };
-        let before = match k {
-            'y' => {
-                own.iter().any(|u| {
-                    profile(u).is_some_and(|(sim, i, p)| {
-                        p.domain == sim::territory::attrition::Domain::Air
-                            && !sim.unit_cycle_is(i, HELICOPTER)
-                    })
-                }) || counts(CARRIER)
-            }
-            _ => false,
-        };
-        let t = SPELL_KEYS.iter().find(|r| r.0 == entry).map(|r| r.3)?;
-        Some((!before).then_some(t))
+        counts(ty)
     }
 
     /// **`Options::exec@007188c0` with option −1** (item 5397, §76.6), what
@@ -6428,6 +6568,13 @@ impl Input {
                         .into_iter()
                         .filter(|r| r.1 == k && r.2 == ctrl && !alt)
                         .find(|r| holds_type(view.scene, &self.selection, r.3));
+                    // The Airport's Y and E (item 5442, §90.4): 324 and 325,
+                    // in the same walk, ahead of the Market's rows.
+                    if let Some(entry) = self.air_key(k, view)
+                        && typed.is_none_or(|r| entry < r.0)
+                    {
+                        return self.arm_air_key(entry, frame, view);
+                    }
                     // The Market's keys (item 5376, §75), in the same walk.
                     if let Some((entry, good, buy)) = self.market_key(k, view.scene)
                         && typed.is_none_or(|r| entry < r.0)
@@ -6496,12 +6643,18 @@ impl Input {
                     if k == FORWARD_KEY && self.mods == Mods::default() {
                         return self.event(frame, Event::Advance { back: false }, view);
                     }
+                    // Y and E on the air (item 5442, §90.4): 162, 165 and
+                    // 166, after the page's mode 1 and ahead of the spell
+                    // rows on Y and the opener 388.
+                    if let Some(entry) = self.air_key(k, view) {
+                        return self.arm_air_key(entry, frame, view);
+                    }
                     // The spell keys (item 5372, §73): entries 377 to 386
                     // and 394 to 396, after the page's mode 1 and before
                     // the openers (388 to 391) but for To Arms and the
                     // Militia's, whose Q no opener holds.
-                    if let Some(spell) = self.spell_key(k, view.scene, view.sim) {
-                        return spell.and_then(|t| self.event(frame, Event::Spell(t), view));
+                    if let Some(t) = self.spell_key(k, view.scene, view.sim) {
+                        return self.event(frame, Event::Spell(t), view);
                     }
                     // `OPTION_REPAIR` (item 5433, §88.2): entry 392, plain V
                     // on a selection holding a citizen, after the spell
@@ -17691,6 +17844,212 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), AIRSTRIKE_REACH.len()),
             AIRSTRIKE_REACH_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **Y's and E's reach, the original's** (item 5439, §90.3):
+    /// `KeyMap::lookup@007d4780(0, key, 0)` on run1164's packet (frame
+    /// 4528) and run1484's (frame 676, the Carrier), `airstrike_keys.py`'s
+    /// `recall` mode: `(case, who, members, the answers on Y, shift Y, E
+    /// and shift E)`, −1 for none.
+    type RecallReach = (&'static str, u8, &'static [i16], [i32; 4]);
+    const RECALL_REACH: [RecallReach; 11] = [
+        ("plane", 1, &[45], [162, 135, -1, 180]),
+        ("planes", 1, &[45, 68, 105], [162, 135, -1, 180]),
+        ("heli", 1, &[156], [-1, 135, -1, 180]),
+        ("plane_heli", 1, &[45, 156], [162, 135, -1, 180]),
+        ("u88", 1, &[88], [-1, 135, -1, 180]),
+        ("citizen", 1, &[1], [388, 135, -1, 180]),
+        ("airport", 1, &[2022], [324, 135, 325, -1]),
+        ("citizen0", 0, &[1], [388, 135, -1, 180]),
+        ("plane_u88", 1, &[45, 88], [162, 135, -1, 180]),
+        ("u88_plane", 1, &[88, 45], [162, 135, -1, 180]),
+        ("carrier", 1, &[18], [165, 135, 166, 180]),
+    ];
+
+    /// **Options 44, 45 and 46's packages, the original's** (item 5439,
+    /// §90.3): `Options::exec@0072c4b0(option, −1, 0)` on each of
+    /// [`RECALL_REACH`]'s selections, the package after its size.
+    const RECALL_EXEC: [(&str, [&str; 3]); 11] = [
+        (
+            "plane",
+            [
+                "0001012d00200000200001000000",
+                "0001012d0023",
+                "0001012d0023",
+            ],
+        ),
+        (
+            "planes",
+            [
+                "0003012d0044006900200000200001000000",
+                "0003012d004400690023",
+                "0003012d004400690023",
+            ],
+        ),
+        (
+            "heli",
+            [
+                "0001019c00200000200001000000",
+                "0001019c0023",
+                "0001019c0023",
+            ],
+        ),
+        (
+            "plane_heli",
+            [
+                "0002012d009c00200000200001000000",
+                "0002012d009c0023",
+                "0002012d009c0023",
+            ],
+        ),
+        (
+            "u88",
+            [
+                "0001015800200000200001000000",
+                "000101580023",
+                "000101580023",
+            ],
+        ),
+        (
+            "citizen",
+            [
+                "0001010100200000200001000000",
+                "000101010023",
+                "000101010023",
+            ],
+        ),
+        (
+            "airport",
+            [
+                "000101e607218000000001000000",
+                "000101e60723",
+                "000101e60723",
+            ],
+        ),
+        (
+            "citizen0",
+            [
+                "0001000100200000200001000000",
+                "000100010023",
+                "000100010023",
+            ],
+        ),
+        (
+            "plane_u88",
+            [
+                "0002012d005800200000200001000000",
+                "0002012d00580023",
+                "0002012d00580023",
+            ],
+        ),
+        (
+            "u88_plane",
+            [
+                "00020158002d00200000200001000000",
+                "00020158002d0023",
+                "00020158002d0023",
+            ],
+        ),
+        (
+            "carrier",
+            [
+                "0001011200200000200001000000",
+                "000101120023",
+                "000101120023",
+            ],
+        ),
+    ];
+
+    /// **`RECALL_AGREED`**: of [`RECALL_REACH`]'s 44 rows and
+    /// [`RECALL_EXEC`]'s 33, those ours answers as the original does.
+    const RECALL_AGREED: (usize, usize) = (77, 77);
+
+    /// **Y and E on the air against the original's packets** (item 5442,
+    /// `docs/CLIENT_INPUT.md` §90.4): each of [`RECALL_REACH`]'s keys
+    /// pressed through [`Event::Key`] on ours' walk of run1164's game (the
+    /// Carrier on a scene of its own, with no walk, as run1484's has it),
+    /// ours' package against the original's arm's where `lookup` answers
+    /// one of [`crate::play::keys::AIR_KEY_ENTRIES`] and none of either
+    /// arm's where it answers another; and each of [`RECALL_EXEC`]'s arms
+    /// run on the selection, byte for byte.
+    #[test]
+    fn y_and_e_on_the_air_against_the_original_s_packets() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let fleet = Scene {
+            units: vec![unit(1, 18, CARRIER, 0, 0, 0)],
+            ..Scene::default()
+        };
+        let c = crate::pinned_camera();
+        let hex = |o: Option<Order>| {
+            o.map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default()
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, answers) in RECALL_REACH {
+            let carrier = case == "carrier";
+            let v = if carrier {
+                view(&c, &fleet, &terrain)
+            } else {
+                View {
+                    sim: Some(r.sim()),
+                    ..view(&c, &scene, &terrain)
+                }
+            };
+            let fresh = |shift: bool| Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building: members == [2022],
+                mods: Mods {
+                    shift,
+                    ..Mods::default()
+                },
+                ..Input::new(who)
+            };
+            let &(_, exec) = RECALL_EXEC.iter().find(|e| e.0 == case).expect("a case");
+            let keys = [('y', false), ('y', true), ('e', false), ('e', true)];
+            for ((k, shift), answer) in keys.into_iter().zip(answers) {
+                let got = hex(fresh(shift).event(1, Event::Key(k), &v));
+                let ours_arm = got == exec[0] || got == exec[2];
+                let entry = AIR_KEY_ENTRIES.iter().find(|e| e.0 as i32 == answer);
+                let ok = match entry {
+                    Some(&(e, _)) if e == CARRIER_REPEAT_ENTRY || e == AIRBASE_REPEAT_ENTRY => {
+                        got == exec[0]
+                    }
+                    Some(_) => got == exec[2],
+                    None => !ours_arm,
+                };
+                let row = format!("{case} {k} shift {shift}: lookup {answer}, ours {got:?}");
+                if ok {
+                    agreed.push(row);
+                } else {
+                    parted.push(row);
+                }
+            }
+            for (i, want) in exec.into_iter().enumerate() {
+                let mut input = fresh(false);
+                let got = if i == 0 {
+                    hex(input.arm_air_repeat(1, &v))
+                } else {
+                    hex(input.arm_recall(1, &v))
+                };
+                let row = format!("{case} exec {}: the original {want}, ours {got}", 44 + i);
+                if got == want {
+                    agreed.push(row);
+                } else {
+                    parted.push(row);
+                }
+            }
+        }
+        println!("RECALL agreed: {agreed:#?}");
+        assert_eq!(
+            (agreed.len(), RECALL_REACH.len() * 4 + RECALL_EXEC.len() * 3),
+            RECALL_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }
