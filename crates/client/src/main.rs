@@ -1101,6 +1101,11 @@ struct App {
     /// Map presses remember whether any move crossed the threshold.
     left_down: Option<input::Stroke>,
     right_down: Option<input::Stroke>,
+    /// A left press the main view's right drag took (item 5418,
+    /// `docs/CLIENT_INPUT.md` §82): its release issues nothing.
+    /// `Console::on_left_up@007cde90` returns at once on `dragging` 2,
+    /// and on 0 once the right release has cleared it.
+    left_swallowed: bool,
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,
@@ -1223,6 +1228,7 @@ impl App {
             left_down: None,
             minimap_held: false,
             right_down: None,
+            left_swallowed: false,
             page,
             opened,
             feel: playfeel::CameraFeel::default(),
@@ -1263,6 +1269,7 @@ impl App {
         };
         self.left_down = None;
         self.right_down = None;
+        self.left_swallowed = false;
         self.minimap_held = false;
         self.menu_press = false;
         self.diplomacy.close();
@@ -2622,6 +2629,30 @@ impl App {
             self.menu_press = true;
             return;
         }
+        // Item 5418 (§82): a left press while the main view's right drag
+        // is held is `Console::down`'s with `dragging` 2, which holds the
+        // mouse capture: the input layer cycles the formation, or leaves
+        // `dragging` 3 and the right release refuses. A press that cycled
+        // leaves no left stroke, and its release issues nothing.
+        if button == MouseButton::Left
+            && down
+            && self.left_down.is_none()
+            && !self.input.right_spoiled
+            && let Some(right) = &self.right_down
+            && self.minimap_point(right.origin.0, right.origin.1).is_none()
+        {
+            let dragged = right.dragged;
+            let cursor = self.pointer_number();
+            self.input(input::Event::FormPress { dragged, cursor });
+            if !self.input.right_spoiled {
+                self.left_swallowed = true;
+                return;
+            }
+        }
+        if button == MouseButton::Left && !down && std::mem::take(&mut self.left_swallowed) {
+            self.left_down = None;
+            return;
+        }
         match (button, down) {
             // The original selects on the release
             // (`Console::on_left_up`), a click or a box.
@@ -2663,6 +2694,10 @@ impl App {
                 );
             }
             (MouseButton::Right, true) => {
+                // `Console::down` with `param_3` 1 writes `drag_form`
+                // afresh (item 5418, §82).
+                self.input.form_presses = 0;
+                self.input.right_spoiled = false;
                 self.right_down = Some(input::Stroke::new(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
@@ -2674,6 +2709,12 @@ impl App {
                     .take()
                     .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
                 let (x0, y0) = stroke.origin;
+                // Item 5418 (§82): a left press that left `dragging` 3 and
+                // is still held loses its release too, which finds
+                // `dragging` 0 once `on_right_up` has cleared it.
+                if self.input.right_spoiled && self.left_down.is_some() {
+                    self.left_swallowed = true;
+                }
                 // Item 5413 (§77.10): the press's window owns the release,
                 // as `WorldMap::on_right_down@008c7000` and `Console::down`
                 // each take the mouse capture. Pressed on the minimap, it

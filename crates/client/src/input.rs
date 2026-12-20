@@ -850,6 +850,17 @@ pub enum Event {
         x1: i32,
         y1: i32,
     },
+    /// **A left press while the main view's right drag is held** (item
+    /// 5418, `docs/CLIENT_INPUT.md` §82): `Console::down@007cd8f0` with
+    /// `param_3` 0 and `dragging` 2. `dragged` is whether the right
+    /// stroke has passed the slop (`clicking` cleared), `cursor` the
+    /// number the pointer shows (`cursors.cursor`). It mints nothing:
+    /// [`Input::cycles_form`] either cycles the formation the release
+    /// mints or leaves `dragging` 3, which the release refuses.
+    FormPress {
+        dragged: bool,
+        cursor: i32,
+    },
     /// A right press on the minimap at the world point it names
     /// (`WorldMap::on_right_up@008c7050`, item 4194): a `move_to` with the
     /// minimap's `form`/`width` −1/−1, the fields the scripts before
@@ -2673,6 +2684,15 @@ pub struct Input {
     /// `None` is `Console::clear@007cbc50`'s (0, −1), which
     /// `Game::init_console` runs.
     pub drag_form: Option<(i8, i8)>,
+    /// The left presses that cycled `drag_form` since the right press
+    /// (item 5418, §82): `Console::down@007cd8f0`'s `(drag_form + 1) % 5`
+    /// each, applied by [`Input::press_form`] at the release.
+    pub form_presses: u32,
+    /// A left press during the right drag that did not cycle (item 5418,
+    /// §82): `Console::down` left `dragging` 3, so
+    /// `Console::on_right_up@007cd3c0`'s `dragging != 2` refuses the
+    /// release, a press or a drag, whatever it would have minted.
+    pub right_spoiled: bool,
     /// Whether the open entry line is the console's (item 4283): its
     /// Return runs a console word instead of sending a chat.
     pub console: bool,
@@ -3602,6 +3622,35 @@ impl Input {
             player,
             ..Input::default()
         }
+    }
+
+    /// **Whether a left press during the right drag cycles the formation**
+    /// (item 5418, `docs/CLIENT_INPUT.md` §82):
+    /// `Console::is_dragging_formation@007c62c0`, asked by
+    /// `Console::down@007cd8f0` only with `dragging` exactly 2. The
+    /// profile's `prefs & 0x400` clear, a selection of units (the group's
+    /// `buildings` byte `+0x49` 0, its count nonzero, `can_activate`), and
+    /// the drag past the slop (`clicking` 0) or the pointer showing −1
+    /// (`cursors.cursor`). The editor's test is not ours.
+    pub fn cycles_form(&self, dragged: bool, cursor: i32) -> bool {
+        self.prefs.prefs & 0x400 == 0
+            && !self.selection.is_empty()
+            && !self.building
+            && (dragged || cursor == crate::cursor::MAIN)
+    }
+
+    /// **The formation the right release mints** (item 5418, §82): the
+    /// right press's `drag_form`/`drag_form_mod` ([`View::formation`]),
+    /// the form cycled `(drag_form + 1) % 5` once for each left press
+    /// that cycled it; the width is kept. The count is spent, and the
+    /// pair is `drag_form`, which the Move pick's ground arm reads after.
+    fn press_form(&mut self, view: &View) -> (i8, i8) {
+        let (mut form, width) = view.formation(&self.selection);
+        for _ in 0..std::mem::take(&mut self.form_presses) {
+            form = (form + 1) % 5;
+        }
+        self.drag_form = Some((form, width));
+        (form, width)
     }
 
     /// **The selection the bar lays cells for** (item 4887): the
@@ -5253,12 +5302,19 @@ impl Input {
                 None
             }
             Event::RightPress { x, y } => {
+                // A left press that did not cycle left `dragging` 3:
+                // `on_right_up` issues nothing (item 5418, §82).
+                if std::mem::take(&mut self.right_spoiled) {
+                    self.form_presses = 0;
+                    return None;
+                }
                 self.casting = None;
                 self.garrisoning = false;
                 self.picking = None;
                 // `Console::down` with `param_3` 1 writes the formation the
-                // Move pick's ground arm reads (item 4349, §32.10).
-                self.drag_form = Some(view.formation(&self.selection));
+                // Move pick's ground arm reads (item 4349, §32.10), cycled
+                // by the left presses since (item 5418, §82).
+                let (form, width) = self.press_form(view);
                 if self.selection.is_empty() {
                     return None;
                 }
@@ -5328,7 +5384,6 @@ impl Input {
                     let at = ground_at(view, x, y)?;
                     let queued = self.dispatch_queue();
                     let cmd = if self.mods.alt && self.prefs.prefs & 0x400 == 0 {
-                        let (form, width) = view.formation(&self.selection);
                         move_to(at, form, width, queued)
                     } else {
                         attack_to(at, queued)
@@ -5353,8 +5408,8 @@ impl Input {
                 }
                 let at = ground_at(view, x, y)?;
                 // The main view's formation, for one unit as for many
-                // (`Console::down@007cd8f0`; item 4194).
-                let (form, width) = view.formation(&self.selection);
+                // (`Console::down@007cd8f0`; item 4194), `form`/`width`
+                // above: `right_click` reads `drag_form`, cycled or not.
                 Some((
                     frame,
                     play,
@@ -5365,10 +5420,14 @@ impl Input {
                 ))
             }
             Event::RightDrag { x0, y0, x1, y1 } => {
+                if std::mem::take(&mut self.right_spoiled) {
+                    self.form_presses = 0;
+                    return None;
+                }
                 self.casting = None;
                 self.garrisoning = false;
                 self.picking = None;
-                self.drag_form = Some(view.formation(&self.selection));
+                let (form, width) = self.press_form(view);
                 // `Console::on_right_up@007cd3c0` with `dragging` 2 (item
                 // 4295, §34.1): a selection that can act; a building's
                 // leader moves nothing. Ctrl is not read.
@@ -5415,7 +5474,6 @@ impl Input {
                 }
                 let to = ground_at(view, x1, y1)?;
                 let angle = sim::movement::find_angle(to.x - at.x, to.y - at.y).0;
-                let (form, width) = view.formation(&self.selection);
                 let Command::MoveTo {
                     to_x,
                     to_y,
@@ -5445,6 +5503,20 @@ impl Input {
                         },
                     ],
                 ))
+            }
+            Event::FormPress { dragged, cursor } => {
+                // `Console::down@007cd8f0`, `param_3` 0, `dragging` 2: a
+                // press that cycles returns before `dragging |= 1`; any
+                // other leaves `dragging` 3 (item 5418, §82). With 3 it
+                // asks nothing more: `this_02 == 2` fails.
+                if !self.right_spoiled {
+                    if self.cycles_form(dragged, cursor) {
+                        self.form_presses += 1;
+                    } else {
+                        self.right_spoiled = true;
+                    }
+                }
+                None
             }
             Event::MapRightPress { x0, y0, x, y } => {
                 // The minimap's arm: the point on the map, the selection
@@ -8795,6 +8867,120 @@ pub(crate) mod tests {
     /// and ctrl not read; nothing for a building, an empty selection, or a
     /// trader whose press names an object. The angles are pinned in the
     /// order's own units, a turn being `2^32`.
+    /// **The original's left presses during a right drag, run1164's
+    /// packet** (item 5418, `docs/CLIENT_INPUT.md` §82.2):
+    /// `tools/recomp/drag_form.py` ran `Console::down@007cd8f0` (`param_3`
+    /// 0) the row's number of times and then `Console::on_right_up
+    /// @007cd3c0` from slot 1's seat at frame 4528. Each row is `(case,
+    /// presses, (drag_form, drag_form_mod) at the right press, the drag
+    /// past the slop, cursors.cursor, prefs & 0x400, the release's
+    /// (set_angle, form, width) or nothing)`.
+    #[allow(clippy::type_complexity)]
+    pub(crate) const DRAG_FORM_ROWS: [(
+        &str,
+        u32,
+        (i8, i8),
+        bool,
+        i32,
+        bool,
+        Option<(i32, i8, i8)>,
+    ); 13] = [
+        ("none", 0, (0, 50), true, -1, false, Some((1, 0, 50))),
+        ("one", 1, (0, 50), true, -1, false, Some((1, 1, 50))),
+        ("two", 2, (0, 50), true, -1, false, Some((1, 2, 50))),
+        ("four", 4, (0, 50), true, -1, false, Some((1, 4, 50))),
+        ("five", 5, (0, 50), true, -1, false, Some((1, 0, 50))),
+        ("six", 6, (0, 50), true, -1, false, Some((1, 1, 50))),
+        ("from_three", 2, (3, 50), true, -1, false, Some((1, 0, 50))),
+        ("from_nine", 1, (9, 50), true, -1, false, Some((1, 0, 50))),
+        ("width_kept", 1, (2, 70), true, -1, false, Some((1, 3, 70))),
+        (
+            "clicking_cursor_none",
+            1,
+            (0, 50),
+            false,
+            -1,
+            false,
+            Some((0, 1, 50)),
+        ),
+        ("clicking_cursor_14", 1, (0, 50), false, 14, false, None),
+        (
+            "cursor_14_dragged",
+            1,
+            (0, 50),
+            true,
+            14,
+            false,
+            Some((1, 1, 50)),
+        ),
+        ("prefs_400", 1, (0, 50), true, -1, true, None),
+    ];
+
+    /// **F09: a left press during a right drag cycles the formation the
+    /// release mints** (item 5418, §82.3): each of [`DRAG_FORM_ROWS`]
+    /// through the layer, the presses as [`Event::FormPress`] and the
+    /// release as the window sends it, a [`Event::RightDrag`] past the
+    /// slop and a [`Event::RightPress`] before it.
+    #[test]
+    fn a_left_press_in_a_right_drag_cycles_the_formation_as_the_original() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let (press, release) = ((900, 500), (1000, 500));
+        let mut got = vec![];
+        for (case, presses, (form0, width0), dragged, cursor, pref, _) in DRAG_FORM_ROWS {
+            let scene = Scene {
+                units: vec![unit(0, 5, 2, 0, form0, width0)],
+                ..Scene::default()
+            };
+            let v = view(&c, &scene, &terrain);
+            let mut input = Input {
+                selection: vec![ObjId { who: 0, o: 5 }],
+                ..Input::new(0)
+            };
+            if pref {
+                input.prefs.prefs |= 0x400;
+            }
+            for _ in 0..presses {
+                assert_eq!(
+                    input.event(3, Event::FormPress { dragged, cursor }, &v),
+                    None,
+                    "{case}"
+                );
+            }
+            let ev = if dragged {
+                Event::RightDrag {
+                    x0: press.0,
+                    y0: press.1,
+                    x1: release.0,
+                    y1: release.1,
+                }
+            } else {
+                Event::RightPress {
+                    x: release.0,
+                    y: release.1,
+                }
+            };
+            let minted = input.event(3, ev, &v).map(|o| match o.2[1] {
+                Command::MoveTo {
+                    set_angle,
+                    form,
+                    width,
+                    ..
+                } => (set_angle, form, width),
+                ref other => panic!("{case}: {other:?}"),
+            });
+            got.push(minted);
+            // Spent: the next right release mints the press's formation.
+            assert_eq!(
+                (input.form_presses, input.right_spoiled),
+                (0, false),
+                "{case}"
+            );
+        }
+        let want: Vec<_> = DRAG_FORM_ROWS.iter().map(|r| r.6).collect();
+        assert_eq!(got, want);
+    }
+
     #[test]
     fn minted_a_right_drag_faces_as_the_original() {
         let terrain = TerrainScene::default();
