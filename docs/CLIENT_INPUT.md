@@ -7712,9 +7712,10 @@ which owns no plane and no trader. The tool's docstring lists the pokes. Two stu
 - **`SoundRef::play@0097fb30`** answers 0 at once. The ack `on_right_up` plays before each issue reaches DirectSound,
   which no packet holds, and the handler ignores the status.
 - **`find_first_target@007c5870` and `find_second_target@007c57b0`** are patched to answer a chosen object
-  (`ret 0x24`, read at the listing). The pick itself cannot run on a packet.
+  (`ret 0x24`, read at the listing). ~~The pick itself cannot run on a packet.
   `BoundingVolumePacket::distance_to_bounding_volume@00918b20` calls through a volume whose vtable leads outside the
-  image, which is renderer state. Which object a press names is F05's question (§60), not F10's. So the trade arm is
+  image, which is renderer state.~~ It runs (§86): the fetch outside the image is `_Init_thread_notify`'s, not a
+  volume's. Which object a press names is F05's question (§60), not F10's. So the trade arm is
   measured from what the search answers, and the search's slot gate is measured on its own:
   `Search::valid_search@0067daa0(who, SEARCH_NON_ENEMY, slot)`, the gate of `find_target_daemon`'s slot loop.
   `SEARCH_NON_ENEMY` is 7, the `push 7` at `7cd602`.
@@ -7879,7 +7880,8 @@ a unit now falls through.
 
 ### 74.3 Ours, not the original's
 
-- The search is the anchor's radius, not the ±5 px box and the volumes (F05).
+- ~~The search is the anchor's radius, not the ±5 px box and the volumes (F05).~~ The volumes and the city flag
+  since item 5429 (§86).
 - A view with no walk (a scene built by hand) refuses every trade.
 - ~~`has_plane` reads the members on the map; the count asks every alive one.~~ With a walk, every open one (§77.10).
 - The ack sounds, the pings and the feedback lines are not taken.
@@ -9223,12 +9225,68 @@ predicate and of its listing for the flag; no packet holds either open. **Not es
 closed, which decides whether a first-ever line is sent at the end; the original's Resign (`Popup` 3, the same
 flags), which ours does not have.
 
-## 86. Reserved for the next item on the client track
+## 86. Which building a trader's press finds (item 5429, `docs/CLIENT_FIDELITY.md` F10)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5429, 2026-12-20. The trader's two searches, run unstubbed on a packet and built. F10 moves Divergent to
+Provisional (`COUNTS`). `crates/sim` is not touched.*
+
+### 86.1 The search, run
+
+`tools/recomp/right_drag.py --search X0,Y0,X1,Y1,STEP` runs `Console::find_first_target@007c5870` from a seat at
+every pixel of a grid, or with `--second ID,SLOT` `find_second_target@007c57b0` with that first end, on the
+packet's own state and camera. Nothing in the search is stubbed. §72.1's stop was not the volumes:
+`BoundingBox::distance@005440e0` builds its static `screen_verts` under the CRT's thread-safe guard, and the
+guard's footer, `_Init_thread_notify@0055d3c1`, wakes waiters through `WakeAllConditionVariable`, a host pointer the
+packet does not hold (`step4.py --find` named the instruction). The tool answers it `ret`. The volumes, their
+vtables and `RData` are all in the packet.
+
+What the run and the listing settle:
+
+- **The flags are `0x802`** (`push $0x802` at `7c5904`). Bit 0 clear starts the daemon's object classes at the
+  buildings, and bit `0x800` admits only a building whose `is_trade` answers (`WallData::is_trade@006424e0`,
+  `is(0x19e)`, the Village lineage): a city. The run bears it out: on slot 0's screen of seven buildings, the
+  search names its capital and no other, its Market included.
+- **The `±5` px box is read only for its centre.** `find_target_daemon@007c5930` takes the rectangle's midpoint
+  as the pixel and passes it, with `find_cam_vec`'s sight, to each building's `WallOut::distance_to_bounding_volume`.
+- **The volume, not the anchor.** At run1164's frame 4528, slot 0's capital (2000, at (6240, 30048)) projects
+  its height-0 anchor to (1130, 541). The search does not find it there. It finds it over x 960 to 1260 and y 240 to
+  480 on the 30 px grid, the box over the building.
+- `valid_search` and `FILTER_NOT_ME` as §72.2 read them: from slot 1's seat (slot 0 its enemy) nothing; the
+  second search with the capital as the first end, nothing (this camera holds one city).
+
+### 86.2 What is built
+
+`Input::trade_pick` is the daemon: of the seen buildings with `village` (`is(VILLAGE)`), not `except`, whose slot
+is the player's or not at war with it, the least `building_score` along the pixel's sight (§62's scorer, the
+left click's), and failing one, of those with no `BuildKey`, the anchor within `PICK_RADIUS`. The drag asks it
+for both ends. Item 5373's `View::trade_target` stays in the tests as the comparison's red.
+
+### 86.3 The comparison, and its red
+
+`a_trader_s_search_against_the_original_s_volumes` walks run1164's game to the packet's frame
+(`run1164_walk`), stands ours' view at the packet's camera (`run1164_camera`: the pinned camera with the packet's
+`loc_x`/`loc_y` and `far_plane`), keys the buildings from the install's pieces (`keyed_input`), and asks
+`trade_pick` at every pixel of three maps the tool wrote: slot 0's first search (609 pixels at 30 px), slot 1's
+(165 at 60), and slot 0's second with its capital first (165 at 60). `TRADE_SEARCH_AGREED` `(939, 881, 939)`:
+ours agrees at 939. Item 5373's anchor search agrees at 881. The value diff, field by field, is the object named
+at a pixel. 55 pixels inside the capital's box are 2000 in the original and nothing in the anchor search. Three
+presses on slot 0's 2001, which is no city, are −1 in the original and 2001 in the anchor search. **Seen red**:
+with the city flag dropped, 933 (2001's box answers where the original's search passes over it).
+
+`minted_a_plane_and_a_trader_drag_as_the_original` changes with it. A release on a building of slot 0's that is
+no city finds no second end, so the one-city drag is refused. The two-end `Trade` is held with that building
+marked a city in the scene, a hand-built row.
+
+### 86.4 Ours, not the original's, and what is not established
+
+- A building with no volume (or an unfinished farm) is found by its anchor, as §62.3's left click; the
+  original's answer there is a miss, by the reading.
+- A tie goes to the lower id; the daemon keeps the first met, slots from the seat's on.
+- `WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
+  renderer culled can).
+- **Not established**: the search's other object class (`uVar10` 2: the daemon walks classes 1 and 2), which
+  no pixel on this camera named; the second end found on a packet (one city of one slot is on this camera:
+  reader D's D7, parked 5429b); whether a class overrides `is_trade` (only `WallData`'s is in the export).
 
 ## 87. Reserved for the next item on the client track
 

@@ -30,6 +30,14 @@ pixel is first proved: `Console::find_first_target@007c5870` with
 building owner's seat, and must answer the building's id. A run whose press
 does not name its building for its owner is written as `unproved`.
 
+`--search X0,Y0,X1,Y1,STEP` (item 5429) runs the search itself instead,
+unstubbed: `find_first_target(SEARCH_NON_ENEMY)` from `--who`'s seat at
+every pixel of the grid, or with `--second ID,SLOT` `find_second_target`
+with `FILTER_NOT_ME` of that first end. Its bounding volumes run on the
+packet; `_Init_thread_notify` is answered `ret` (below). The out file is a
+map: a `legend` line per object found (letter, slot, id), then one `map`
+line per grid row, `.` where the search answers −1.
+
 Rows, one a case:
 
     frame  who  case  member  member_type  press  release  size  data  stop
@@ -69,6 +77,13 @@ BUILDTYPES = range(0x192, 0x21F)
 # ret`: the ack `on_right_up` plays before each issue reaches DirectSound,
 # which no packet holds, and `on_right_up` ignores the status it returns.
 SOUND_PLAY, SOUND_STUB = 0x97FB30, bytes([0x31, 0xC0, 0xC3])
+# `_Init_thread_notify@0055d3c1` (cdecl, no arguments) answered `ret`
+# (item 5429): `BoundingBox::distance@005440e0` builds its static
+# `screen_verts` under the CRT's thread-safe static guard, whose footer
+# wakes waiting threads through `WakeAllConditionVariable`, a pointer into
+# the host's kernel32 the packet does not hold. No other thread waits on a
+# packet, and nothing the search reads is written there.
+INIT_THREAD_NOTIFY, RET = 0x55D3C1, bytes([0xC3])
 DRAGGING, DRAG_FORM, DRAG_FORM_MOD, CLICKING = 0x2DC, 0x2E0, 0x2E4, 0x2F0
 DRAG_X, SELECT_X, SELECT_X2 = 0x308, 0x328, 0x330
 PLAYERS_AT, PLAYER_SIZE, FLAGS_AT, NET_PLAYER_AT = 0xC + 0x38, 0x8C, 0x30, 0x7C
@@ -106,7 +121,7 @@ def step4(install, packet, entry, this, args, pokes, dump=None):
     exe = os.path.join(install, "riseofnations.exe")
     cmd = ["uv", "run", os.path.join(HERE, "step4.py"), exe, packet, "--entry", f"{entry:x}", "--this", f"{this:x}",
            "--args", ",".join(str(a) for a in args), "--max-insns", "20000000"]
-    for va, v in [(SOUND_PLAY, SOUND_STUB)] + pokes:
+    for va, v in [(SOUND_PLAY, SOUND_STUB), (INIT_THREAD_NOTIFY, RET)] + pokes:
         cmd += ["--poke", f"{va:x}={v.hex()}"]
     if dump:
         cmd += ["--dump", f"{dump[0]:x}+0:{dump[1]}"]
@@ -157,6 +172,26 @@ class Seat:
         got = int(eax.split("(")[1].rstrip(")")) if "(" in eax else None
         return got == oid, got, stop
 
+    def search(self, who, press, first=None):
+        """`find_first_target(SEARCH_NON_ENEMY)` at `press` from `who`'s
+        seat, unstubbed: its bounding volumes run on the packet (item
+        5429). With `first` `(id, slot)`, `find_second_target` at `press`
+        as the release's search, `FILTER_NOT_ME` of `first`. `(id, slot)`
+        it answers and writes, or `None` where the run did not return."""
+        out = self.console + 0x2EC  # dragged_stamp: the slot is written here
+        at = SELECT_X if first is None else SELECT_X2
+        pokes = self.seat(who) + [(self.console + at, struct.pack("<ii", *press)), (out, struct.pack("<i", -7))]
+        entry = FIND_FIRST_TARGET if first is None else FIND_SECOND_TARGET
+        args = [out, SEARCH_NON_ENEMY, 0, 0, 0, 0, 0, 0, 0] if first is None else \
+            [out, SEARCH_NON_ENEMY, 0, 0, first[0], first[1], 0, 0, 0]
+        lines, stop, eax = step4(self.install, self.packet, entry, self.console, args, pokes, (out, 4))
+        if "returned" not in stop or "(" not in eax:
+            return None
+        got = signed(int(eax.split("(")[1].rstrip(")")) & 0xFFFFFFFF)
+        at = next(i for i, ln in enumerate(lines) if ln.startswith(f"dump {out:08x}+4"))
+        whose = struct.unpack("<i", bytes.fromhex(lines[at + 1].split()[1]))[0]
+        return got, whose
+
     def drag(self, member, press, release, ground, first=None):
         pokes = self.seat(self.who)
         if first is not None:
@@ -180,12 +215,48 @@ class Seat:
         return size, raw[2:2 + max(size, 0)].hex(), stop
 
 
+def search_map(s, who, box, first, out):
+    """`--search X0,Y0,X1,Y1,STEP` (item 5429): the search's answer at
+    every pixel of the grid, from `who`'s seat, as a map: one line of
+    characters a grid row, `.` for none and a legend letter an object."""
+    from concurrent.futures import ThreadPoolExecutor
+    x0, y0, x1, y1, step = box
+    xs, ys = range(x0, x1 + 1, step), range(y0, y1 + 1, step)
+    with ThreadPoolExecutor(8) as ex:
+        got = dict(zip([(x, y) for y in ys for x in xs],
+                       ex.map(lambda p: s.search(who, p, first), [(x, y) for y in ys for x in xs])))
+    legend, lines, bad = {}, [], 0
+    for y in ys:
+        row = ""
+        for x in xs:
+            a = got[(x, y)]
+            if a is None:
+                bad, row = bad + 1, row + "?"
+            elif a[0] < 0:
+                row += "."
+            else:
+                row += legend.setdefault(a, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"[len(legend)])
+        lines.append(f"map\t{y}\t{row}")
+    head = [f"# frame {s.snap.frame}, seat {who}, {'find_second_target, first ' + str(first) if first else 'find_first_target'}"
+            f", SEARCH_NON_ENEMY; x {x0}..{x1}, y {y0}..{y1}, step {step}"]
+    head += [f"legend\t{c}\t{w}\t{o}" for (o, w), c in legend.items()]
+    with open(out, "w") as f:
+        f.write("\n".join(head + lines) + "\n")
+    print("\n".join(head + lines))
+    print(f"{len(got)} pixels to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) < 3:
         sys.exit(__doc__)
     install, packet, out = argv[:3]
     who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
     s = Seat(install, packet, who)
+    if "--search" in argv:
+        box = tuple(int(v) for v in argv[argv.index("--search") + 1].split(","))
+        first = tuple(int(v) for v in argv[argv.index("--second") + 1].split(",")) if "--second" in argv else None
+        return search_map(s, who, box, first, out)
     from callfn import Image
     from packet_points import PacketMachine
     machine = PacketMachine(Image(os.path.join(install, "riseofnations.exe")), s.snap)
