@@ -14927,7 +14927,17 @@ pub(crate) mod tests {
     /// queue). Each row's last field is the package after its size; empty
     /// where the arm issues nothing. Slot 0's Scout is dead on the packet;
     /// slot 0's citizen and slot 1's citizen in `pair` gather.
-    const ADVANCE_PACKET: [(&str, u8, bool, &str, &[i16], &str); 42] = [
+    /// An [`ADVANCE_PACKET`] row: the case, the slot, `back` (option 23),
+    /// the keys, the selection, the package after its size.
+    type AdvanceRow = (
+        &'static str,
+        u8,
+        bool,
+        &'static str,
+        &'static [i16],
+        &'static str,
+    );
+    const ADVANCE_PACKET: [AdvanceRow; 42] = [
         ("scout", 0, false, "none", &[0], ""),
         ("scout", 0, false, "shift", &[0], ""),
         ("scout", 0, false, "alt", &[0], ""),
