@@ -8275,7 +8275,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 | the chat box, `ChatBox::exec@0093cf80` | 2 | the line | (1), (2) |
 | the diplomacy screen, `IFaceDiploBase::update_visibility@00801d00` | 2 | the diplomacy screen, F9 | (1), (2) |
 | **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
-| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | no window: a banner | F38, Missing |
+| the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | ~~no window: a banner~~ the end window, at the game's end (item 5416) | §81's (1), (2) |
 
 **Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
@@ -8303,9 +8303,10 @@ panned under the menu (F10)`, `loc_x` 3168 to 3684; (1) 2 of 32 states parted, t
 **Confidence.** That the edge scrolls under a modal window: `Game::loop_render@005917e0` calls `check_scroll`
 whenever `render_phase` is over 0, outside its `modal_idle` branch; a reading. Which window shows over a game
 is a reading of each opener's name and caller, traced only for the four in the table. **Not established**:
-whether `render_phase` stays over 0 while the menu pauses a game. The end window's hold on the keys is F38's:
+whether `render_phase` stays over 0 while the menu pauses a game. ~~The end window's hold on the keys is F38's:
 ours paints a banner with no window and none of its four buttons (its `on_button_clicked`:
-achievements, close, the report, quit), and only its close releases the count.
+achievements, close, the report, quit), and only its close releases the count.~~ Built by item 5416 (§81). The
+four buttons are Examine Map, Game Stats, View Playback and Quit; the report has no button.
 
 ### 77.10 The minimap's trader arm (items 5407, 5410, F10; parked 5399a)
 
@@ -8763,12 +8764,93 @@ air alternative off (the plane's six rows part).
 `add_group`'s filter: a person's box takes captains only (§57.2), so no row has shown one. The pause gate of
 `can_activate`.
 
-## 81. Reserved for the next item on the client track
+## 81. The end window over a game (item 5416, `docs/CLIENT_FIDELITY.md` F38)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Item 5408 cut this out of F15 (§77.9): the original opens a modal window when the game ends, and ours painted a
+banner with no window, so a held arrow panned under it.
+
+### 81.1 The window, read
+
+- **When it opens.** `Game::check_victory@005926b0` ends the game with `semaphore[2] |= 0x40` (ours'
+  `Sim::game_over`, `docs/LEADERS.md` §10.2): when no seated human lives, or when every live leader is allied.
+  `Game::do_frame@00591ef0` ends each frame by running `Game::process_end_game@00591ce0` while that bit is set.
+  That hides the game menu and the load, options and tip windows and the popup, opens `EndGameWin::exec@0083bcc0`,
+  and clears the bit, so the window opens once. `Leader::defeat@006ecb00` has a second path: the console's own
+  defeat in a network game. v1 cuts multiplayer.
+- **What `exec` does.** It releases every modal window first, which shuts the chat box and the diplomacy screen
+  (§77.8). It lays out the `ENDGAMEWIN` element of `Data/interface.xml`, 248 × 308, with `ENDGAMEWINRANKED` for a
+  ranked game, centres it, and ends `set_modal(2)`. `Window::modal_count` then counts it, and
+  `Camera::check_scroll@008440f0` pans on no key and on every edge (§77.2).
+- **Its four buttons.** The element's `POSITIONING` is `x` 0, `y` 168, `inc_y` 35, with each button 250 × 32.
+  `EndGameWin::on_button_clicked` handles each as follows:
+
+| button (`name`, `title`) | what the original does | ours |
+|---|---|---|
+| `examine_map`, Examine Map | hides the window, `release_modal`, closes; the game stays on screen | the same: shut, the arrow pans again |
+| `achievements`, Game Stats | `AchieveWin::exec(1)`, the statistics window, over this one | drawn and disabled: ours has no statistics window |
+| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | drawn and disabled: ours has no viewer |
+| `quit`, Quit | releases, closes, `game->playing = 0`: the game ends for the frontend | `return_to_lobby`: the page |
+
+  `EndGameWin::on_key_click` sends Enter to Quit and Escape to Examine Map. It answers 1 for every key, so no
+  other key reaches the game. The handler also has an arm for `game_report` (`GameReportWin::exec`). Neither
+  layout has a button by that name, so no press reaches it. 5408 listed "the report" among the four, and the
+  layout says otherwise. The ranked layout titles `achievements` "Achievements", and its buttons start at `y`
+  212.
+- **How the names were read.** Each `int_str_array` offset ÷ 20 indexes `Data/internal_strings.xml`, but the
+  shipped file runs four to five entries behind the executable's table. Each name was therefore settled by its
+  arm's own act: `achievements` opens `AchieveWin`; `quit` lies next to the log line `EndGameWin ended via quit
+  button.`; and `root/EndGameWin` and `root/EndGameWinRanked` are the two elements `exec` looks up by the ranked
+  flag. The layout's `BUTTON` names agree with all four.
+
+### 81.2 What is built
+
+- `crates/client/src/endwin.rs`: `EndWin` (`watch`, opened once per game; `key`; `press`), the layout
+  (`frame`, `buttons`, `hit`, the element's numbers) and `paint`. The window says what the banner said
+  (`playfeel::endgame_headline`), with the clock at the element's `time` rect. The banner is gone, because the
+  original draws none once Examine Map shuts the window.
+- `main.rs`, the wiring: the present's `tick` watches `Sim::game_over` and, when the window opens, shuts the
+  menu, ctrl Q's question, the line and the diplomacy screen. The scroll gate counts it modal. `key` gives it
+  every key, and `on_mouse` gives it every press (`end_mouse`). The overlay paints it.
+
+### 81.3 The tests, and their red
+
+**Red first**: `driven::endwin::the_end_window_holds_the_keys_and_no_edge` failed on ours as it stood. With the
+human resigned (`Sim::resign`, which ends the harness game through `check_victory`), a held Right panned under the
+banner: `loc_x` 3168.0 → 3684.229, `loc_y` 30816.0 → 30299.771. After the build it pans nothing, and the left
+edge still scrolls.
+
+- (1) `driven::endwin::the_end_window_holds_the_keys_and_no_edge`.
+- (2) `driven::endwin::the_end_window_holds_the_keys_under_every_modifier_and_no_edge`: 8 states (ctrl, alt and
+  shift, as the window delivers them). The key never pans and the edge always scrolls. With the gate's
+  `end.open` taken out, 2 of 8 part (the ctrl- and alt-up rows), and (1) parts.
+- (3) `driven::endwin::the_game_s_end_opens_the_window_once_over_every_other`: the diplomacy screen, the menu
+  and the line, open at the end, are shut. F10, F9 and a letter open nothing under it. Escape examines the map,
+  and the window does not open again on the same game.
+- (4) `driven::endwin::the_end_window_s_buttons_act_as_the_original_s`: Game Stats, View Playback and a press
+  off the buttons leave the window open with no marquee begun. Examine Map shuts it and the arrow pans again.
+  Quit, and Enter on a second game, each reach the page with the play stopped.
+- `endwin::tests`: the routing, and the layout at 1920 × 1080 (frame at (836, 386), buttons 35 apart from
+  168). `playfeel::tests::the_end_of_a_game_is_said_to_each_side` (P17) paints the window in place of the
+  banner.
+
+### 81.4 Ours, not the original's
+
+- Game Stats and View Playback are drawn disabled, so a press does nothing. This is F38's divergence.
+- Quit's frontend is ours' page (§77.9: the page stands for the frontend).
+- The window's art: the element's numbers stand, but ours draws flat panels and text where the original draws
+  `iface_resources2.tga`'s banner and trophy and the TEX_DIPLO buttons.
+- The window opens at the present's tick after the frames it stepped, where the original opens it at the tail of
+  the frame that ended the game.
+
+### 81.5 Confidence, and what is not established
+
+The check's answer under a modal count of one is the packet's (§77.2). That the end window raises the count is
+one reading, of `exec`'s last call. When it opens is a reading of `do_frame`, `process_end_game` and
+`check_victory`, and ours' `game_over` is the bit `check_victory` sets (diff-backed under `LEADERS.md`). The
+buttons' layout is the install's, read by hand and not by a test against the file. **Not established**: whether
+the game's frames keep stepping under the window (ours steps them); the default of `record_games` in a new
+profile, which decides whether the original's View Playback is enabled; and what `issue_quit(play, 1, 0)` does
+after it.
 
 ## 82. Reserved for the next item on the client track
 
