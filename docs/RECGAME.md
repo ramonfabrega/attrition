@@ -16579,9 +16579,13 @@ build met). On a unit vslot `+8` is `SubObjectData::is_active@0046cda0`, `flags 
 group listed who 0's `o` 0, closed at `health` −129, on 4,200. The test is the caller's:
 `CommandPackage::process_group@0094a0c0:144` (the replayed list, with the uid) and `:195` (a new list) add a listed
 object only on its `+8 & 1`. ~~The harness's twenty group commands and its hot-key replay ask it there
-(`rondata::input::listed_unit`).~~ The new lists ask it there (`rondata::input::listed_unit`); the record, the replay's
-keep test and the hot key still ask hit points through `Sim::unit_by_o`, and ours' `Group::add` has no prune where the
-original's opens with `Group::get_num` (the pass of 2026-12-20, `docs/audit/2026-11-28-readings-1128.md` A-12; item 5431).
+(`rondata::input::listed_unit`).~~ The new lists ask it there (`rondata::input::listed_unit`). ~~The record, the
+replay's keep test and the hot key still ask hit points through `Sim::unit_by_o`, and ours' `Group::add` has no prune
+where the original's opens with `Group::get_num` (the pass of 2026-12-20, `docs/audit/2026-11-28-readings-1128.md`
+A-12; item 5431).~~ Built at item 5431: the record, the keep test and the hot key ask `Sim::unit_by_o_open`, the slot's
+bit; `group_add_keeping` and `push_group_slot` prune the stack group's closed members at their heads, as `get_num`
+does; and `GroupData::count`'s family asks the bit at the eleven sites the ledger's A-12 names
+(`docs/journal/2026-12-20-item-5431.md`).
 
 **The value diff, 14,318** (`print_ranges` 14,317..14,318, the built tree): the row parts where it did. Who 4's `o` 42,
 idle with no order on 14,317 on both sides, runs its `work` into `add_to_army` and `Army::add_unit` now takes it, as

@@ -1382,10 +1382,11 @@ fn push_hotkey_group(built: &mut Built, player: sim::Player, received: &[(i16, u
                 buildings.push(b);
             }
         } else if buildings.is_empty()
-            && let Some(u) = built.sim.unit_by_o(player, o)
+            // `process_group@0094a0c0:144`: the slot's bit beside the uid
+            // (item 5431, the ledger's A-12: `unit_by_o` asked hit points
+            // first, so the bit item 5401 added here was never read).
+            && let Some(u) = built.sim.unit_by_o_open(player, o)
             && built.sim.units[u].uid == uid
-            // `process_group@0094a0c0:144`: the slot's bit beside the uid.
-            && built.sim.units[u].open()
         {
             built.sim.group_add(&mut units, u);
         }

@@ -3652,3 +3652,43 @@ fn a_member_open_past_its_hits_is_still_its_army_s() {
     sim.units[b].open_past_hits = false;
     assert_eq!(sim.army_of(b), None, "a closed slot is no member");
 }
+
+/// **`Army::count` counts a member open past its hits** (item 5431, the
+/// ledger's A-12; `Army::count@006f9120:13`-`:22` →
+/// `GroupData::count@00711720:43`, `(obj + 8 & 1) == 0` skips the member
+/// ahead of the switch, on every arm, and reads no hit points).
+#[test]
+fn the_army_s_count_asks_the_slot_s_bit() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let a = put(&mut sim, 1, t, Pos::new(0x3000, 0x3000));
+    let p = put(&mut sim, 1, t, Pos::new(0x3080, 0x3000));
+    let d = put(&mut sim, 1, t, Pos::new(0x3100, 0x3000));
+    for u in [a, p, d] {
+        sim.army_add_unit(1, slot, u);
+    }
+    sim.units[p].health = -10;
+    sim.units[p].open_past_hits = true;
+    sim.units[d].health = 0;
+    assert_eq!(sim.army_count(1, slot, |_, _| true), 2, "a and p, not d");
+}
+
+/// **`Army::add_unit`'s join asks the group's members on the slot's bit**
+/// (item 5431, A-12): a group whose one member is open past its hits is
+/// still the army's, and the next unit joins it rather than a new push.
+#[test]
+fn an_army_whose_member_is_open_past_its_hits_keeps_its_group_for_the_next_join() {
+    let (mut sim, c) = sim_with_city();
+    let t = soldier_type(&mut sim);
+    let slot = sim.init_army(1, Some(c));
+    let a = put(&mut sim, 1, t, Pos::new(0x3000, 0x3000));
+    sim.army_add_unit(1, slot, a);
+    let pool = sim.ai.armies[1].list[slot].group.pool;
+    sim.units[a].health = -10;
+    sim.units[a].open_past_hits = true;
+    let b = put(&mut sim, 1, t, Pos::new(0x3080, 0x3000));
+    sim.army_add_unit(1, slot, b);
+    assert_eq!(sim.ai.armies[1].list[slot].group.pool, pool);
+    assert_eq!(sim.units[b].group_ptr, pool);
+}

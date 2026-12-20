@@ -1992,7 +1992,9 @@ impl Sim {
     /// gates, a plane's none (item 3968).
     pub fn group_action_flight(&mut self, g: &Group, target: Obj, kind: Flight) {
         let live = match target {
-            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.alive()),
+            // `action_flight@006fb260:103`-`:104`, `+8 & 1` (item 5431,
+            // the ledger's A-12).
+            Obj::Unit(i) => self.units.get(i).is_some_and(|u| u.open()),
             Obj::Building(b) => self.buildings.get(b).is_some_and(|b| b.alive),
         };
         if !live {
@@ -2024,7 +2026,8 @@ impl Sim {
             let mut air = Group::stack(g.who);
             let mut rest = Group::stack(g.who);
             for &u in &g.list {
-                if !self.units[u].alive() {
+                // `:133`-`:136`, vslot `+8` (item 5431, A-12).
+                if !self.units[u].open() {
                     continue;
                 }
                 if self.is_plane(u) {
@@ -2050,7 +2053,8 @@ impl Sim {
         }
         let point = self.pos_of(target);
         for &u in &g.list {
-            if !self.units[u].alive() {
+            // `:189`, `+8 & 1` (item 5431, A-12).
+            if !self.units[u].open() {
                 continue;
             }
             // `MOVE_TO`'s gate (`6fb5f0`..`6fb67b`): `ObjectData::can_carry`
