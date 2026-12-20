@@ -677,6 +677,11 @@ pub fn stance_option(s: Stance) -> i32 {
 /// `+0x80` (`seat_of`) names another group (`>= 0`, `!=` the slot) is
 /// `kill`ed from it (`(*old->vtbl+0x10)(o, who, 0, 0)`) before it is
 /// `seat`ed at the slot. Answers the slot.
+///
+/// **The member walk re-reads `+0xc` after the slot** (`num_after`):
+/// `equals_group@00708000:19`-`:20` ran `get_num` on the pushed group,
+/// which on a stack group prunes its closed members (item 5431, the
+/// ledger's A-12).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn push_group_steps<C: ?Sized>(
     cx: &mut C,
@@ -687,6 +692,7 @@ pub(crate) fn push_group_steps<C: ?Sized>(
     mut seat_of: impl FnMut(&mut C, usize) -> i16,
     mut kill: impl FnMut(&mut C, i16, usize),
     mut seat: impl FnMut(&mut C, usize, i32),
+    mut num_after: impl FnMut(&mut C) -> i32,
 ) -> i32 {
     if !force && n < 2 {
         for k in 0..n.max(0) as usize {
@@ -697,7 +703,7 @@ pub(crate) fn push_group_steps<C: ?Sized>(
         return -1;
     }
     let s = slot(cx);
-    for k in 0..n.max(0) as usize {
+    for k in 0..num_after(cx).max(0) as usize {
         if in_use(cx, k) {
             let old = seat_of(cx, k);
             if old >= 0 && i32::from(old) != s {

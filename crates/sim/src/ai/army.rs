@@ -559,7 +559,7 @@ impl Sim {
         let live = self.ai.armies[w].list[slot]
             .units
             .iter()
-            .any(|&m| self.units[m].alive());
+            .any(|&m| self.units[m].open()); // the slot's bit (5431; parked 5431a)
         let group = &self.ai.armies[w].list[slot].group;
         let pool = if group.pool.is_none() || (!live && !group.unlinked) {
             // The stack group's `Group::add`: `captain, o_down, …`.
@@ -691,7 +691,7 @@ impl Sim {
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {
         self.army_members(who, slot)
             .into_iter()
-            .filter(|&u| self.units[u].alive() && f(self, u))
+            .filter(|&u| self.units[u].open() && f(self, u)) // `GroupData::count@00711720:43`, the slot's bit (5431)
             .count() as i32
     }
 
