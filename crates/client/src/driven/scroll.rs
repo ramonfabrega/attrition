@@ -224,7 +224,7 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
         match window {
             "line" => d.key(named(NamedKey::Enter)),
             // Ours' console line, `~` (item 5445, reader D's D1): it
-            // stands for `ConsoleWin`, which `ConsoleWin::show@007d6350`
+            // stands for `ConsoleWin`, which `ConsoleWin::show`
             // makes the key capture and never `set_modal`s.
             "console" => d.key(ch("`")),
             "diplomacy" => d.key(named(NamedKey::F9)),

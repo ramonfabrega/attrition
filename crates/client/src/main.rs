@@ -2601,7 +2601,7 @@ impl App {
             // `BasePop::exec` counts with its flags clear of `0x4100`
             // (item 5428, §85). Ours' `~` console line is `ConsoleWin`,
             // which takes the key capture and is never modal
-            // (`ConsoleWin::show@007d6350`; item 5445, reader D's D1).
+            // (`ConsoleWin::show`; item 5445, reader D's D1).
             self.feel.gate = playfeel::KeyScroll {
                 ctrl: self.input.mods.ctrl,
                 alt: self.input.mods.alt,

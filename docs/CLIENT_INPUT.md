@@ -9953,7 +9953,7 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
   layer's `CARRIER` and `AIRPORT`. Red: with Y drifted to U the keys
   tests read `UNANSWERED` 71 and the count 89, not 68 and 85.
 - **Reader D's D1.** Ours' `~` console line is filed as the key capture,
-  not modal (`main.rs`'s `KeyScroll`). `ConsoleWin::show@007d6350` sets
+  not modal (`main.rs`'s `KeyScroll`). `ConsoleWin::show` sets
   `key_capture` and never `set_modal`. The scroll sweep
   (`every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge`)
   gains the console as a seventh window, 56 states, and asserts each
