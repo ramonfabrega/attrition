@@ -3486,6 +3486,66 @@ fn an_army_on_a_shared_index_claims_the_record_it_sends_home_and_its_close_unlin
     );
 }
 
+/// **A thin army that lists nobody on a shared index merges the record's
+/// members** (item 5453, `docs/RECGAME.md` §198): `Army::process
+/// @006f93d0`'s merge arm (`6f96ce`..`6f9788`) walks `groups[list[i]]`
+/// back to front and `add_unit`s each member whose slot bit is set into
+/// the stronger army, then closes. Row 42's who=7 army 0 shares record 448
+/// with army 3 on run2824's packet at 5347; on 5,348 it hands `7/158`,
+/// `7/16`, `7/157`, `7/156` and `7/155` to army 1 (each `add_unit` hooked,
+/// `ecx` army 1), and `set_group` points `7/16` and `7/155` at 451. Ours
+/// walked army 0's own empty list and moved nobody. Made to fail with the
+/// walk back on the army's own list.
+#[test]
+fn a_thin_army_on_a_shared_index_merges_the_record_s_members() {
+    let (mut sim, c) = sim_with_city();
+    let soldier = soldier_type(&mut sim);
+    let wagon = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: crate::ai::ai_load::uflags2::SUPPLY_OR_HERO,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let here = Pos::new(0x1000, 0x1000);
+    let strong = sim.init_army(1, Some(c));
+    for _ in 0..5 {
+        let f = put(&mut sim, 1, soldier, here);
+        sim.army_add_unit(1, strong, f);
+    }
+    // A thin record: one soldier and three wagons, `num_standard` 1 under
+    // half of 4 captains.
+    let (bare, lister, _) = shared_index(&mut sim, c, wagon);
+    for _ in 0..2 {
+        let w = put(&mut sim, 1, wagon, here);
+        sim.army_add_unit(1, lister, w);
+    }
+    let members = sim.ai.armies[1].list[lister].units.clone();
+    assert_eq!(members.len(), 4, "the record lists four");
+    assert!(
+        sim.ai.armies[1].list[bare].units.is_empty(),
+        "bare lists nobody"
+    );
+    let a = &mut sim.ai.armies[1].list[strong];
+    a.num_captains = 5;
+    a.num_standard = 5;
+    let into = sim.ai.armies[1].list[strong].group.pool;
+    assert_ne!(into, sim.ai.armies[1].list[lister].group.pool);
+    sim.army_process(1, bare, true);
+    assert!(!sim.ai.armies[1].list[bare].valid, "bare merged and closed");
+    for &m in &members {
+        assert_eq!(
+            sim.units[m].group_ptr, into,
+            "the record's member {m} is pointed at the strong army's group"
+        );
+        assert!(
+            sim.ai.armies[1].list[strong].units.contains(&m),
+            "and listed there"
+        );
+    }
+}
+
 /// Row 36 of the twenty-eighth's index 6 on 10978 (item 5274,
 /// `docs/RECGAME.md` §153), built small: `old` holds `members` linked on
 /// its index; `new`, unlinked and empty on the same index, claims the

@@ -567,13 +567,15 @@ pub const MAPGEN: Mapgen = Mapgen {
 // clears the army byte `copy_group` now keeps, `add_group` writing its own (`docs/RECGAME.md` §180).
 // Item 5431: `sweep-lines` 17,310 -> 17,311 (+1), a named rise: `sweep/groups_push_group.rs` answers
 // `push_group_steps`' `num_after`, the member walk's `+0xc` re-read after `equals_group`'s prune.
+// Item 5453: `largest` 3,754 -> 3,758 (+4), a named rise, `ai/army.rs`: `Army::process`'s merge
+// walks the record at the army's index, its slot bit per step (`docs/RECGAME.md` §198).
 pub const STRUCTURE: [(&str, u64); 6] = [
     ("flat", 11),
     ("test-tails", 0),
     ("sweep-lines", 17_311),
     ("names", 15),
     ("fields", 22),
-    ("largest", 3_754),
+    ("largest", 3_758),
 ];
 
 /// **The queue's line as the seventy-fourth pass wrote it, before

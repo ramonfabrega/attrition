@@ -3686,10 +3686,14 @@ impl crate::ai::army::army_process_view::ArmyProcessView for SimProcess<'_> {
     fn close(&mut self) {
         self.s.close_army(self.who, self.slot);
     }
+    /// The record at the army's index, its slot bit per step (item 5453, `docs/RECGAME.md` §198).
     fn merge_into(&mut self, k: usize) {
-        let units: Vec<usize> = self.a().units.iter().rev().copied().collect();
-        for u in units {
-            self.s.army_add_unit(self.who, k, u);
+        let g = self.s.record_group(self.who, self.slot);
+        let list = g.map_or_else(|| self.a().units.clone(), |g| g.list);
+        for u in list.into_iter().rev() {
+            if self.s.units[u].open() {
+                self.s.army_add_unit(self.who, k, u);
+            }
         }
     }
     fn is_moving(&mut self) -> bool {

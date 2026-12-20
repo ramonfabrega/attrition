@@ -16882,12 +16882,48 @@ bit rest on the reading alone: no capture on disk is known to reach them.
 - Bribe's territory refusal (`:427`–`:461`) is still a `SEAM` of
   `do_cast_targeted`; it sits between `is_valid_target` and the pair.
 
-## 198. Reserved for the next item on the parity track
+## 198. A thin army's merge walks the record at its index (item 5424, the first act; item 5453, the packet and the build)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**Row 42 of the thirty-fourth (run2593) is whole to 9,178**. Its first parting was 5,349 on the groups, guys, units and
+world lines.
+
+**The parting** (run2819, `print_ranges` over 5,345 to 5,349; item 5424's journal). On 5,349 the original's
+`7/16`, `7/155`, `7/157` and `7/158` read `group` 451, which is who 7's army 1 group. It is full at 128 members and
+lists none of the four. Ours kept all five on record 448 (`num` 5, `stamp` 5346, where the original reads `num` 1,
+`[156]`, `stamp` 5348).
+
+**The writer, on run2824's packet at logger frame 5347.** Ticks 5,347 and 5,348 ran on one machine (`step4.py`, the
+seven passes twice, a frame-increment stub between them, `SoundRef::localize_sound@0097f7e0` stubbed to 0):
+
+- On the packet, who 7's **army 0** (`status` 18, target `1/2021`) and **army 3** (`status` 1) both list index 448.
+  Record 448's `army` reads 3.
+- On tick 5,348, inside `Armies::process_all`, army 0's `Army::process@006f93d0` takes the **merge arm**
+  (`6f96ce`..`6f9788`):
+  - **The predicate**: its `num_standard` is below `(num_captains − num_decoys) / 2`, and army 1 is a non-navy army
+    in the same region with `num_standard` above 4.
+  - **The walk**: it reads `groups[list[i]]` back to front and calls `Army::add_unit` on army 1 for each member whose
+    slot bit is set (`6f973f`): `7/158`, `7/16`, `7/157`, `7/156` and `7/155`, each with `ecx` army 1. It then
+    `close`s.
+  - **The refused add**: army 1's group 451 is full, so `Group::add` lists nobody, and `Unit::set_group+0x6a` writes
+    `+0x80` 451 on each (watched for `7/16` and `7/155`).
+- `get_army` then answers −1 for the five (the record their `+0x80` names does not list them). `7/156`'s own think
+  in `Objects::process_all` runs army 3's `remove_group(448)` and `add_unit`, and 448 comes back to army 3 (watched:
+  `Army::add_group+0x194` writes 448's `army` 3).
+
+**`get_army`'s last test is `Army::member(int index)@006f9a50`**, not the object overload `006f8de0` that the
+decompile prints at `649de7` (the listing's `call 0x6f9a50`). It asks only whether the army's index list (`+0x54`,
+count `+0x96`) holds the record.
+
+**Ours**: `ArmyProcessView::merge_into` walked the army's own `units`, and army 0 lists nobody, so the merge moved
+nobody. It now walks [`Sim::record_group`]'s list when another seat holds the index (`crates/sim/src/ai/army.rs`),
+as `Army::normalize`, `use_generals` and `send_here` already do (§139, §144). The capacity refusal was already
+built (`seat_add`'s `len() >= 128`).
+
+**Coverage**: diff-backed by row 42 whole. The killer is
+`a_thin_army_on_a_shared_index_merges_the_record_s_members`, made to fail with the walk on the army's own list.
+
+**What is not established**: the merge's walk over more than one group (`num_groups` above 1), which no capture has
+reached; ours walks the one record [`Sim::record_group`] answers.
 
 ## 199. The group's member walk asks the slot's bit (item 5426, the reading; item 5434, the build)
 
