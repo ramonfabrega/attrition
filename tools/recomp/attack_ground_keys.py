@@ -77,8 +77,8 @@ REACH = [("u88", 1, [88], 0), ("u113", 1, [113], 0), ("u120", 1, [120], 0), ("u1
 PICK = ["u88", "plane", "silo", "army", "pair88_citizen"]
 
 
-def run(s, entry, this, args, who, members, buildings, keys, point=None):
-    pokes = s.seat(who)
+def run(s, entry, this, args, who, members, buildings, keys, point=None, extra=()):
+    pokes = s.seat(who) + list(extra)
     group = s.groups + who * GROUP_SIZE
     pokes += [(group + 0xC, struct.pack("<I", len(members))), (group + 0x49, bytes([buildings, who])),
               (group + 0x8CC, b"".join(struct.pack("<h", m) for m in members)),
