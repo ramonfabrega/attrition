@@ -15353,6 +15353,62 @@ fn relics_take_a_third_off_a_research_job() {
     assert_eq!(sim.tech_time(1, monarchy), plain, "and only its holder's");
 }
 
+/// **The lobby's Tech Cost moves a research's time** (item 5403,
+/// `docs/RECGAME.md` §196.3): `ObjectData::train_time@006508c0`'s research
+/// block, past the handicap and ahead of the science speedup, reads
+/// `info.tech_cost` and takes `t × 2 / 3` at 0 or 2 and `t × 3 / 2` at 4, 6
+/// or 8; 1, 3, 5 and 7 leave it alone. The term follows Relics, so a leader
+/// holding both truncates twice in that order. run2793's capital
+/// (`builds` 2005) finishes its head at 13,333 under value 0 where ours ran
+/// to 20,000; run2794's runs past 20,100 under value 4.
+#[test]
+fn the_lobby_s_tech_cost_moves_a_research_s_time() {
+    use crate::cities::production::Adjust;
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let senate_t = tree.add(tech::TypeDef::building("Senate"));
+    let monarchy = tree.add(tech::TypeDef::gov("Monarchy", 0, 0).at(senate_t));
+    let classical = tree.add(tech::TypeDef::age("Classical Age", 1));
+    for t in [monarchy, classical] {
+        tree.types[t].job_time = 301;
+    }
+    sim.set_tech_tree(tree);
+    assert_eq!(sim.ai.lobby.tech_cost, 3);
+    let plain = [monarchy, classical].map(|t| sim.tech_time(0, t));
+    for (tc, want) in [
+        (0, [plain[0] * 2 / 3, plain[1] * 2 / 3]),
+        (1, plain),
+        (2, [plain[0] * 2 / 3, plain[1] * 2 / 3]),
+        (4, [plain[0] * 3 / 2, plain[1] * 3 / 2]),
+        (5, plain),
+        (6, [plain[0] * 3 / 2, plain[1] * 3 / 2]),
+        (7, plain),
+        (8, [plain[0] * 3 / 2, plain[1] * 3 / 2]),
+    ] {
+        sim.ai.lobby.tech_cost = tc;
+        assert_eq!(
+            [monarchy, classical].map(|t| sim.tech_time(0, t)),
+            want,
+            "tech_cost {tc}"
+        );
+    }
+    // After Relics, in that order: each step truncates.
+    sim.ai.lobby.tech_cost = 0;
+    sim.economy.ledgers[0].rare |= 1 << (economy::RELICS - economy::BASE_RARE);
+    assert_eq!(sim.tech_time(0, monarchy), 67 * plain[0] / 100 * 2 / 3);
+    // A unit's or a building's research job takes the same block.
+    assert_eq!(
+        sim.research_tail(0, None),
+        vec![Adjust::Scale(67), Adjust::Ratio(2, 3)]
+    );
+    sim.ai.lobby.tech_cost = 8;
+    assert_eq!(
+        sim.research_tail(1, None),
+        vec![Adjust::Ratio(3, 2)],
+        "who 1 holds no Relics"
+    );
+}
+
 /// **The Greeks research an age or a library epoch in half the time**
 /// (item 3326, `docs/AI.md` §266): `ObjectData::train_time@006508c0`'s
 /// `has_tribe_bonus(5)` arm, `t × 100 / (GREEK_RESEARCH_SPEED + 100)`, is
