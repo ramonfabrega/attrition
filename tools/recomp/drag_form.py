@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """drag_form.py — the original's left press during a right drag, on a packet.
 
-    python3 tools/recomp/drag_form.py <install> <frame-snapshot.bin> <out.tsv> [--who N]
+    python3 tools/recomp/drag_form.py <install> <frame-snapshot.bin> <out.tsv> [--who N] [--empty]
 
 Item 5418's oracle (`docs/CLIENT_INPUT.md` §82, `docs/CLIENT_FIDELITY.md`
 F09). `Console::down@007cd8f0` with `param_3` 0 (the left button) while
@@ -36,6 +36,21 @@ the select group's count after the whole chain. The last two rows chain
 `Console::on_left_up@007cde90` before or after the release; `data` is the
 release's package after its 2-byte size, hex. A reading instrument: nothing
 here is a source, and neither the packet nor the TSV enters the repository.
+
+**`--empty`** (item 5448, §87.3): `Console::down`'s right press over a select
+group whose count (`+0xC`) is 0, outside the editor (`semaphore[1] & 8`).
+Each link of the chain carries its own `param_3` (`step4.py --then
+HEX@x,y,button`), so a right press and then a left press run on one
+machine. After each case the console's words from `dragging` to
+`select_y2` are read (`+0x2dc`, 0x5c bytes), poked first to sentinels so
+a word the chain did not write reads as poked. Rows:
+
+    frame  who  case  chain  dragging  clicking  drag_x  drag_y  select_x  select_y  size  group  stop
+
+`chain` names each link (`R`/`L` a right or left press with its pixel,
+`r`/`l` a release). The `counted` cases are the same chain over a
+one-unit group, the arm that does run: a perturbation that shows the
+reading is not blind. **A run is counted only on `the frame returned`.**
 """
 import os
 import struct
@@ -62,6 +77,15 @@ PRESS, RELEASE = (500, 400), (540, 425)
 # holds (it faulted at `00a5030f` before the stub). `Cursors::set` still
 # writes `cursors.cursor`.
 UPDATE_CURSOR, UPDATE_CURSOR_STUB = 0xA502E0, bytes([0xC3])
+RETURNED = "stopped: the frame returned"
+# `GameAccessConst::gamec` and its `semaphore.ptr` (`Console::down`'s
+# `testb $0x8, 0x821(%eax)` at `7cda12`: byte 1 of the word at `+0x820`).
+GAMEC_AT, SEMAPHORE_AT = 0xC061E8, 0x820
+# `--empty`: the console's words read after each chain, `dragging` (`+0x2dc`)
+# to `select_y2` (`+0x334`), and the sentinels poked over them first.
+WORDS_AT, WORDS_LEN = 0x2DC, 0x5C
+SENT_DRAG, SENT_SELECT = (30000, 20000), (111, 222)
+LEFT = (620, 470)
 
 
 def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None):
@@ -114,7 +138,95 @@ def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None
     # selected would have changed it.
     num, _ = go([DOWN] * presses + (release or [ON_RIGHT_UP]), (group + 0xC, 4))
     count = struct.unpack("<i", num)[0] if num else None
-    return form, dragging, size, raw[2:2 + max(size, 0)].hex(), f"group {count}; {stop}; {stop2}"
+    returned = all(st in (RETURNED, "stopped: no press") for st in (stop, stop2))
+    return (form, dragging, size, raw[2:2 + max(size, 0)].hex(), f"group {count}; {stop}; {stop2}",
+            RETURNED if returned else "no")
+
+
+def empty(s, chain, counted, member, prefs):
+    """`--empty`'s one case: the chain of `(entry, x, y, button)` links run on
+    one machine, from `dragging` 0 over a select group of count 0, or of
+    one unit with `counted`. `(words, size, count, stop)`, the words the
+    console's from `dragging` to `select_y2`."""
+    group = s.groups + s.who * GROUP_SIZE
+    pokes = s.seat(s.who) + [
+        (group + 0xC, struct.pack("<I", 1 if counted else 0)), (group + 0x49, bytes([0, s.who])),
+        (group + 0x8CC, struct.pack("<h", member)),
+        (s.console + DRAGGING, struct.pack("<I", 0)), (s.console + CLICKING, struct.pack("<I", 0)),
+        (s.console + DRAG_X, struct.pack("<iiii", *SENT_DRAG, *SENT_DRAG)),
+        (s.console + SELECT_X, struct.pack("<iiii", *SENT_SELECT, *SENT_SELECT)),
+        (CURSORS_AT + CURSOR_AT, struct.pack("<i", -1)),
+        (PROFILE_AT + PREFS_AT, struct.pack("<I", prefs)),
+        (s.package + 0x10, struct.pack("<h", 0)),
+    ]
+    exe = os.path.join(s.install, "riseofnations.exe")
+    (at, *args), rest = chain[0], chain[1:]
+    out = {}
+    for name, (va, n) in [("words", (s.console + WORDS_AT, WORDS_LEN)), ("package", (s.package + 0x10, 64)),
+                          ("group", (group + 0xC, 4))]:
+        cmd = ["uv", "run", os.path.join(HERE, "step4.py"), exe, s.packet, "--this", f"{s.console:x}",
+               "--args", ",".join(str(a) for a in args), "--max-insns", "20000000",
+               "--entry", f"{at:x}", "--dump", f"{va:x}+0:{n}"]
+        for e, *a in rest:
+            cmd += ["--then", f"{e:x}@" + ",".join(str(v) for v in a)]
+        for pva, v in [(SOUND_PLAY, SOUND_STUB), (UPDATE_CURSOR, UPDATE_CURSOR_STUB)] + pokes:
+            cmd += ["--poke", f"{pva:x}={v.hex()}"]
+        lines = subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()
+        stop = next((ln for ln in lines if ln.startswith("stopped:")), "stopped: no stop line")
+        k = next((i for i, ln in enumerate(lines) if ln.startswith(f"dump {va:08x}+")), None)
+        if stop != RETURNED or k is None:
+            return None, stop
+        out[name] = bytes.fromhex("".join(ln.split()[1] for ln in lines[k + 1:k + 1 + (n + 15) // 16]
+                                          if len(ln.split()) > 1))
+    words = struct.unpack("<23i", out["words"][:WORDS_LEN])
+    size = struct.unpack("<h", out["package"][:2])[0]
+    return (words, size, struct.unpack("<i", out["group"])[0]), RETURNED
+
+
+def main_empty(s, out, member, prefs0):
+    """`--empty`: the right press over an empty select group (item 5448)."""
+    gamec = s.mem.u32(GAMEC_AT)
+    sem1 = s.mem.u32(gamec + SEMAPHORE_AT) >> 8 & 0xFF
+    print(f"semaphore[1] {sem1:#x} (the editor's bit 8: {sem1 & 8})", flush=True)
+    R, L = (DOWN, *PRESS, 1), (DOWN, *LEFT, 0)
+    r = (ON_RIGHT_UP, *RELEASE)
+    clear = prefs0 & ~0x400
+    cases = [
+        # (case, chain, counted, prefs)
+        ("right", [R], False, clear),
+        ("right_left", [R, L], False, clear),
+        ("right_rightup", [R, r], False, clear),
+        ("right_left_rightup", [R, L, r], False, clear),
+        # The left release under `dragging` 1 is the left click's own arm;
+        # on this packet it faults in `XMLNode::get_element` (a lazy load,
+        # outside the packet's ranges), so its release after is the last
+        # case's: `on_right_up` over `dragging` 0 with a counted group.
+        # The arm that does run, over a counted group: the instrument's red.
+        ("counted_right", [R], True, clear),
+        ("counted_right_left_0x400", [R, L], True, clear | 0x400),
+        # The release over `dragging` 0 with a counted group.
+        ("counted_rightup", [r], True, clear),
+    ]
+    names = {DOWN: "down", ON_RIGHT_UP: "on_right_up", ON_LEFT_UP: "on_left_up"}
+    rows, bad = [], 0
+    for name, chain, counted, prefs in cases:
+        text = " ".join(f"{names[e]}({','.join(str(v) for v in a)})" for e, *a in chain)
+        got, stop = empty(s, chain, counted, member, prefs)
+        if got is None or stop != RETURNED:
+            bad += 1
+            rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t\t\t\t\t\t\t\t\t{stop}")
+        else:
+            words, size, count = got
+            w = {off: words[(off - WORDS_AT) // 4] for off in range(WORDS_AT, WORDS_AT + WORDS_LEN, 4)}
+            rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t{w[DRAGGING]}\t{w[CLICKING]}\t"
+                        f"{w[DRAG_X]}\t{w[DRAG_X + 4]}\t{w[SELECT_X]}\t{w[SELECT_X + 4]}\t{size}\t{count}\t{stop}")
+        print(rows[-1], flush=True)
+    with open(out, "w") as f:
+        f.write("# frame\twho\tcase\tchain\tdragging\tclicking\tdrag_x\tdrag_y\tselect_x\tselect_y\tsize\t"
+                "group\tstop\n")
+        f.write("\n".join(rows) + "\n")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    return 1 if bad else 0
 
 
 def main(argv):
@@ -132,6 +244,8 @@ def main(argv):
         sys.exit("drag_form.py: no land unit of the slot on this packet")
     print(f"packet {packet}: frame {s.snap.frame}, cursor {cursor0}, prefs {prefs0:#x}, member {member[0]} "
           f"type {member[1]:#x}", flush=True)
+    if "--empty" in argv:
+        return main_empty(s, out, member[0], prefs0)
     cases = [
         # (case, presses, form0, width0, clicking, cursor, prefs)
         ("none", 0, 0, 50, 0, cursor0, prefs0 & ~0x400),
@@ -155,12 +269,12 @@ def main(argv):
     rows, bad = [], 0
     for name, presses, form0, width0, clicking, cursor, prefs, *release in cases:
         got = run(s, member[0], presses, form0, width0, clicking, cursor, prefs, release[0] if release else None)
-        if got is None:
+        if got is None or got[-1] != RETURNED:
             bad += 1
             rows.append(f"{s.snap.frame}\t{who}\t{name}\t{member[0]}\t{presses}\t{form0}\t{clicking}\t{cursor}\t"
-                        f"{prefs:#x}\t\t\t-1\t\t# no dump")
+                        f"{prefs:#x}\t\t\t-1\t\t# no dump, or a run that did not return: {got and got[4]}")
         else:
-            form, dragging, size, data, stop = got
+            form, dragging, size, data, stop, _ = got
             rows.append(f"{s.snap.frame}\t{who}\t{name}\t{member[0]}\t{presses}\t{form0}\t{clicking}\t{cursor}\t"
                         f"{prefs:#x}\t{form}\t{dragging}\t{size}\t{data}\t# width0 {width0}; {stop}")
         print(rows[-1], flush=True)

@@ -51,6 +51,9 @@ class Flags(unittest.TestCase):
         f, rest = flags.parse(['e', 's', '--entry', '65dce0', '--then', '65db70', '--then', '0x1'])
         self.assertEqual((f.entry, f.then, rest), (0x65dce0, [0x65db70, 0x1], ['e', 's']))
         self.assertEqual(flags.parse(['e', 's'])[0].then, [])
+        self.assertEqual(f.then_args, [None, None])
+        g, _ = flags.parse(['e', 's', '--then', '7cd8f0@500,400,1', '--then', '7cd8f0'])
+        self.assertEqual((g.then, g.then_args), ([0x7cd8f0, 0x7cd8f0], [[500, 400, 1], None]))
 
     def test_a_hook_line_names_the_registers(self):
         line = flags.hook_line(0x5b4a10, 'Unit::think_carry', 0x12, 7,
@@ -74,7 +77,6 @@ class ACountAsksTheStopLine(unittest.TestCase):
     LEGACY = {
         'advance_keys.py': ['if size is None:'],
         'attack_ground_keys.py': ['if not answer:', 'if size is None:'],
-        'drag_form.py': ['if got is None:'],
         'minimap_right.py': ['if size is None:', 'if size is None:'],
         'panels.py': ['if after is None:', 'if not accepted or at is None:'],
         'right_drag.py': ['if not ok:', 'if size is None:', 'if size is None:', 'if size is None:'],

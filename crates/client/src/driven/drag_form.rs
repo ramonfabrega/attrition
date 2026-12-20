@@ -133,7 +133,10 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
     // Item 5430 (§87.3): under `dragging` 3 the left stroke is measured
     // from the right press under the right threshold (run), so one pixel
     // of move after the right drag's 40 crosses, and the release boxes from
-    // the right press (the box's origin a reading of `on_left_up`).
+    // the right press (the box's origin a reading of `on_left_up`). The
+    // left click under `0x400` emptied the selection, and over an empty
+    // one the right press starts no drag (item 5448, §87.3): select again.
+    d.app.input.selection = vec![u];
     let (x, y) = ground;
     d.move_to(x, y);
     d.press(MouseButton::Right);
@@ -158,4 +161,96 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
         stroke(&mut d, ground, true, 1, false),
         Some((1, (f0 + 1) % 5, w0))
     );
+}
+
+/// **A right press over an empty selection** (item 5448,
+/// `docs/CLIENT_INPUT.md` §87.3): `Console::down@007cd8f0` runs a right
+/// press's body only on a counted select group, so on run1164's packet it
+/// leaves `dragging` 0 and `select_x`/`drag_x` as they stood. A left press
+/// under it is then the left's own (`dragging` 1, `select_x` its pixel,
+/// `drag_x` its ground point): measured from itself under the left
+/// thresholds, boxed from itself, and cleared by the right release
+/// (`on_right_up` on `dragging` 1 writes 0), which issues nothing.
+/// **Seen red** on the base: the box ran from the right press.
+#[test]
+fn a_right_press_over_an_empty_selection_starts_no_drag() {
+    let Some((mut d, u, ground)) = game() else {
+        return;
+    };
+    let (x, y) = ground;
+    let held_right = |d: &mut Driver| {
+        d.app.input.selection.clear();
+        d.move_to(x, y);
+        d.press(MouseButton::Right);
+        for k in 1..=4 {
+            d.move_to(x + 10 * k, y);
+        }
+    };
+    // The left stroke from its own pixel: one pixel of move does not cross
+    // the left thresholds, and its release is the click at its press.
+    held_right(&mut d);
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.move_to(x + 41, y);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Press { x: x + 40, y }],
+        "the left stroke under an idle right press"
+    );
+    let n = d.app.minted.len();
+    d.release(MouseButton::Right);
+    assert_eq!(d.app.fed.len(), fed + 1, "{:?}", &d.app.fed[fed..]);
+    assert_eq!(d.app.minted.len(), n);
+    // Crossed (past the high threshold, 64), the box runs from the left
+    // press, not the right's.
+    held_right(&mut d);
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.move_to(x + 40, y + 100);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Drag {
+            x0: x + 40,
+            y0: y,
+            x1: x + 40,
+            y1: y + 100
+        }],
+        "the box under an idle right press"
+    );
+    d.release(MouseButton::Right);
+    assert_eq!(d.app.fed.len(), fed + 1, "{:?}", &d.app.fed[fed..]);
+    // Held across the right release, the left loses its release.
+    held_right(&mut d);
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.release(MouseButton::Right);
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.fed.len(), fed, "{:?}", &d.app.fed[fed..]);
+    // A left click that selects under it, and the right release still
+    // issues nothing (`on_right_up` on `dragging` 0, a counted group:
+    // nothing, run).
+    let (_, at) = *pairable(&d)
+        .iter()
+        .find(|(o, _)| *o == u)
+        .expect("the unit is on screen");
+    d.app.input.selection.clear();
+    d.move_to(x, y);
+    d.press(MouseButton::Right);
+    d.move_to(at.0, at.1);
+    d.press(MouseButton::Left);
+    d.release(MouseButton::Left);
+    assert!(
+        d.app.input.selection.contains(&u),
+        "the left click selected {:?}",
+        d.app.input.selection
+    );
+    let n = d.app.minted.len();
+    d.move_to(at.0 + 80, at.1);
+    d.release(MouseButton::Right);
+    assert_eq!(d.app.minted.len(), n, "{:?}", &d.app.minted[n..]);
+    // The control: over a counted group the same right press still drags.
+    d.app.input.selection = vec![u];
+    assert_eq!(stroke(&mut d, ground, true, 0, false).map(|m| m.0), Some(1));
 }

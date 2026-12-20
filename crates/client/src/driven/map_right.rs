@@ -149,6 +149,11 @@ fn the_press_s_window_owns_the_right_release() {
         vec![],
         "the minimap's stroke off it"
     );
+    // Over an empty selection the main view's press starts no drag, and
+    // its release issues nothing (item 5448, `docs/CLIENT_INPUT.md` §87.3).
+    d.app.input.selection.clear();
+    assert_eq!(stroke(&mut d, off, a), vec![], "over an empty selection");
+    d.app.input.selection = vec![own_unit(&d)];
     assert_eq!(
         stroke(&mut d, off, a),
         vec![Event::RightDrag {
