@@ -6638,14 +6638,15 @@ a death no hit reports: expected at least 4 played sounds, got 3 ([… horse_mov
 - **One reading, at the address**: the three predicates and the walk, which the pass of 2026-12-17, fourth, had read
   at the same address (`docs/FORMATS.md`, the sound tables). No diff reaches a voice; the original writes no record
   of the sound it played.
-- **`is_active` is `flags & 1`, and the sim's walk asks `alive()`**: an open slot past its hits passes the original's
+- ~~**`is_active` is `flags & 1`, and the sim's walk asks `alive()`**~~ (the walk asks `open()` since item 5401; §89 runs it): an open slot past its hits passes the original's
   walk and fails ours (item 5330's four readers; §57.5 says the same of the military cycle). Mending it touches
   `crates/sim`, where `group_find_leader` also leads a formation, so it is parked (5342a).
 - **No throttle.** `SoundType::play@009805b0` picks a file with `Random::get` and calls `SoundRef::play@0097fb30`. That
   function sets the volume and calls the buffer's vslot `+0x10` with the ref's `priority`, one buffer a file. What
   that call does with a buffer already sounding, and so whether a large fight is one hit at a time, is not read
   (5342b). Ours starts one `afplay` a sound and cuts at eight.
-- **Not played**: no capture puts a mixed group's voice beside the original's.
+- ~~**Not played**: no capture puts a mixed group's voice beside the original's.~~ The original's `play_sound` names
+  the speaker on run1164's packet, and ours agrees on 28 of 28 (§89, item 5438).
 
 ## 60. Which object a left click picks: the figures' bounding spheres (item 5345, `docs/CLIENT_FIDELITY.md` F05)
 
@@ -9506,12 +9507,76 @@ P21 stays at **287 of 360**: A's entry was already counted, and this builds what
 - **What is not established**: the heli's one-member air branch (`has_air_units && one_member`) on an enemy; no
   row has it. The player flags' `0x100`/`0xd0` gate. `GroupData::valid_target` on that branch.
 
-## 89. Reserved for the next item on the client track
+## 89. The voice a mixed group answers in, run on a packet (item 5438, `docs/CLIENT_FIDELITY.md` F34)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` divergent 8 → 7, provisional 10 → 11: F34 is Provisional. `crates/sim` is not touched. §59's walk
+was held by a test written from the reading; it now has the original beside it, and the speaker's other arm (a
+building group's `list[0]`) is built.
+
+### 89.1 The oracle
+
+`tools/recomp/find_leader.py <install> <packet> <out.tsv>` on run1164's packet (frame 4528). For each case it pokes
+the slot's select group (`num` `+0xc`, `buildings` `+0x49`, `who` `+0x4a`, `list` `+0x8cc`) and nothing else, then
+runs, under `step4.py`:
+
+- `GroupData::find_leader@0070ccb0` with a null out-pointer, which gives the leader's object number;
+- `GroupData::play_sound@0070d060`, with `SubObjectData::play_sound_nonlocal@00662600` patched to `mov eax, ecx;
+  ret 8`. `play_sound` tail-jumps there with the speaker in `ecx` (`70d0a8`), so `eax` is the object whose voice
+  plays, or 0 (`SOUND_INVALID`) when none does.
+
+Every member's `flags` (`+0x8`), `inside_up` (`+0x82`) and `o_up` (`+0x8e`) are the packet's own. The three slots are
+one instruction each in the listing (`46cda0`, `46ceb0`, `46ce30`), and each row prints the bits they read. The
+cases, off the packet:
+
+- slot 0's dead Scout `0` and citizen `3`: open slots, bit 0 clear;
+- slot 1's citizen `14`, inside 2006;
+- planes `45`, `50` and `68`, parked inside their airfields;
+- figures `20` and `21`, under the captain `19`;
+- a spread of twelve types in both orders, for the key;
+- three building groups.
+
+All 56 runs returned, and the exit was 0 (`28 rows …; stopped: 0 run(s) that did not return`). Each row's leader and
+speaker agree, except the building groups, where `find_leader` answers −1 and `play_sound` speaks through `list[0]`
+(2006, 2000 and slot 0's 2001).
+
+### 89.2 Ours, against it
+
+`audio::group_speaker` replaces `group_leader_unit_ty`. A building group answers in `list[0]`'s voice when the
+building's slot is open (`Building::alive`, `flags & 1`), through `SoundBank::build_sound_tags`. Any other group
+answers in `Sim::group_find_leader`'s voice, with `open()` asked again before it plays.
+`a_group_s_speaker_against_the_original_on_run1164` runs ours' walk of the same game at the packet's frame
+(`input::tests::run1164_walk`) and compares the 28 rows, in `FIND_LEADER_RUN1164`, row for row.
+
+- **The value diff**: the field is the object whose voice plays. Ours agrees on 28 of 28 (`FIND_LEADER_AGREED`).
+- **Red with the building arm off** (the old code): 25. The three building groups part: the original 2006, 2000 and
+  2001, ours −1.
+- **Red with `group_find_leader`'s first pass dropped** (the `on_map` test, a scratch edit, reverted): 26.
+  `[14, 1]` parts (the original 1, ours 14), and so does `[45, 115]` (the original 115, ours 45).
+
+### 89.3 The three questions (`docs/LOOP.md`, "The stop rule")
+
+1. **Each part of the cell that is a reading:**
+   - **A building group.** The order carries no `buildings` byte, so ours takes a group whose first object number is
+     a building's (`[2000, 3000)`) as one. It is a reading that the original's select group never mixes units and
+     buildings.
+   - **When the voice is chosen.** Ours chooses it from the sim as it stands when the window mints the order (§59.4).
+     Which frame the original's handler reads is not read.
+2. **Each window, arm or form of ours inside the question that the comparison does not run:**
+   - a unit open past its hits (`Unit::open_past_hits`). No member on the packet is one: slot 0's dead ones have the
+     bit clear;
+   - a dead building at `list[0]`;
+   - a unit group with a building's number in it. Ours drops it. The original would ask the building's own slots;
+   - the repeated group (`AudioEngine::last_group`, §59.4), which is ours;
+   - another packet's types. The key's spread is twelve types of one game.
+3. **What it cut out, with the row that took it.** Which category an order plays (`voice_cat_for_order`) belongs to
+   F32. So does what `play_sound_nonlocal` does with the speaker: its own gates, the file it picks, and the fallback
+   to `MOVE_ACK` that ours takes for an empty category. A building's voice table being empty is also F32's.
+
+### 89.4 Ours, not the original's
+
+- A building group is recognised by its first object number (89.3, 1).
+- An empty category falls back to the speaker's `MOVE_ACK` for a building as for a unit, as ours did for units
+  before this item.
 
 ## 90. Y and E on the air: options 44, 45 and 46, read and run (item 5439)
 

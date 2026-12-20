@@ -16670,15 +16670,16 @@ first parting, each equal to its value's sums take on every shared frame; `print
 | 22 | run2792, 48 to 110 | on 52 groups 384, 385 and 386 read `form` −1, `stamp` 51 and zeroed `ox`, `oy`, `role` and speeds in the original, and `form` 9, `stamp` 0 in ours as on 51; `last_group[0]` 386 against 385. Group 385 is who 6's, `num` 1, `army` −1 |
 | 19 | run2791, 0 to 40 | on state 1, 2,264 ranges differ: units record 0 `mylos` 4 in ours and 6 in the original, records 1 and 2 `myhits` 40 against 50 and `mylos` 2 against 4; 3,645 unit ranges in ours and 3,648 in the original |
 
-The original's research runs shorter than ours under `TECH_COST` 0 and 2 and longer under 4, 6 and 8; no mechanism is
-read. Items 5403 (`TECH_COST`), 5404 (`STARTING_TOWN` 0, the Nomad start) and 5405 (`GAME_RULES` 8) open on these.
+The original's research runs shorter than ours under `TECH_COST` 0 and 2 and longer under 4, 6 and 8; ~~no mechanism is
+read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196.3), and all five are whole. Items 5403 (`TECH_COST`), 5404 (`STARTING_TOWN` 0, the Nomad start) and 5405 (`GAME_RULES` 8) open on these.
 
 `TECH_COST` 1, 5 and 7 are whole, and 3 is the base's. The values part at two states, 135 for 0 and 2 and 202 for 4, 6
 and 8. Every map (0 to 5 and 19), the Random start age, every speed, eight of the nine presets swept, every resource level, both
 reveals, every population limit, rush rule, cannon time, elimination, the victories but 10, every goal and computer
 nation 4 came whole.
 
-**Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint. Whether a
+**Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint
+(`TECH_COST`'s five read and whole, §196.3). Whether a
 value parts on another page: one base was used, so a value whose effect needs a later age, other seats or a human's
 orders reads whole here. Whether the twelve lines fold every field a value moves. ~~The human's 22 nations are unswept,~~
 (swept by item 5406, below) Any value on two dimensions at once is unswept.
@@ -16783,6 +16784,34 @@ the driver's to mint; no leaf was read.
 **Not established.** What parts row 42 on 5,349 or row 79 on 11,925: neither leaf was read, and no direction is
 claimed. Whether a battery chosen by coverage parts less often than the row rule's: the thirty-second's eight parted 3
 of 8, this one 2 of 8.
+
+### 196.3 `TECH_COST` moves a research's time (item 5403)
+
+**The term.** `ObjectData::train_time@006508c0`'s research block reads the lobby's `info.tech_cost` (`:541`–`:548`)
+after the handicap and before the science speedup. At 0 or 2 it takes `t × 2 / 3`. At 4, 6 or 8 it takes `t × 3 / 2`.
+At 1, 3, 5 and 7 it leaves the time alone. Every path into the block reaches the term: an age, an epoch, a plain tech,
+and a unit's or a building's research job, including the recursive call that prices a disband. A train job jumps over
+the block. The price side (`economy::cost::tech_cost_band`, `TypeData::get_cost`) splits the same setting another way, so the two
+are separate terms. Ours carried no time term, so its research ran 20,000 hundredths under every value.
+
+**Where it is built.** `Sim::research_rares` (`crates/sim/src/cities/queue.rs`) pushes `Adjust::Ratio(2, 3)` or
+`Ratio(3, 2)` after Relics, so `Sim::tech_time` and `Sim::research_tail` both carry it. The CTW cards and the
+handicap sit between Relics and the term, and neither is carried, so the order is exact on every lobby on disk.
+
+**The value diff.** The capital is `builds` record 2005, on every seat.
+
+| value | frame | the original | ours before | ours now |
+|---|---|---|---|---|
+| 0 | 135 | head closes at 13,333 (20,000 × 2 / 3) | 13,400, still running | whole |
+| 0 | 136 | head is type 565 | type 551 at 13,500 | whole |
+| 4 | 202 | head is type 551 at 20,100 (of 30,000) | head is type 565 at 0, 551 closed at 20,000 | whole |
+
+**The score.** Values 40, 42, 43, 45 and 47 are whole through state 254 (`VALUE_MOVED`), and 41, 44 and 46 stay whole,
+on runs 2643 to 2650. `cities_tests::the_lobby_s_tech_cost_moves_a_research_s_time` was red on the base. With 8
+mutated out of the 3/2 arm, value 47 scores its found line again. The test and the mutation are in item 5403's journal.
+
+**Not established.** The order after Relics, and the term on a unit's or a building's research job. Both rest on the
+reading alone, since no take holds either under a non-base value. The handicap step before the term is not built.
 
 ## 197. A Bribe on a target killed earlier in its frame writes the pair before it dies (items 5423, 5432)
 

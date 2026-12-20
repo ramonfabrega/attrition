@@ -44,6 +44,11 @@ nothing from the install is committed.
   every slot, the console's `who` poked to the owner, each
   `Options::add@0072c290` read at its entry; one TSV row an add, under
   `~/ron-data/panels/`, which `the_panels_of_the_packets_on_disk` reads.
+- `find_leader.py <install> <packet> <out.tsv>` — the voice a group answers
+  in (item 5438, `docs/CLIENT_INPUT.md` §89): `GroupData::find_leader@0070ccb0`
+  and `GroupData::play_sound@0070d060` under `step4.py` on the select group
+  poked to each case's members, `play_sound_nonlocal` answering the object
+  it was handed; one TSV row a group, which `audio::tests`' `FIND_LEADER_RUN1164` holds.
 - `checksum.py` — the original's sync checksum on a packet (item 4060,
   `docs/CHECKSUM.md`): `CheckSums::check_all@00936560` entered under
   unicorn with its sync-logger calls answered, the fold and both Adler-32s

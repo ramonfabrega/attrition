@@ -457,7 +457,18 @@ pub(crate) const VALUE_FOUND_DIGESTS: [(usize, u64); 2] =
 /// 144 §2, 200 §2): a worker adds its row here, the score test reads this
 /// column first, and the driver writes the queue's `Value sweep:` line.
 #[cfg(test)]
-pub(crate) const VALUE_MOVED: [(usize, &str); 0] = [];
+pub(crate) const VALUE_MOVED: [(usize, &str); 5] = [
+    // Item 5403: `train_time@006508c0`'s Tech Cost term (×2/3 at 0 and 2,
+    // ×3/2 at 4, 6 and 8, `docs/RECGAME.md` §196.3). Value 40's capital
+    // (`builds` 2005) closed its head at 20,000 against the original's
+    // 13,333 on 135; value 43's at 20,000 where the original's ran past
+    // 20,100 on 202.
+    (40, "whole"),
+    (42, "whole"),
+    (43, "whole"),
+    (45, "whole"),
+    (47, "whole"),
+];
 
 /// Value `k`'s pinned score: [`VALUE_MOVED`]'s where it holds one, else
 /// [`VALUE_FOUND`]'s.
