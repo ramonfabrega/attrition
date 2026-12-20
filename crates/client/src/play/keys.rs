@@ -27,9 +27,9 @@
 //! entry's key).
 
 use crate::input::{
-    AIRSTRIKE_ENTRY, ATTACK_GROUND_ENTRIES, DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS,
-    OPTION_FORM, OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES,
-    TRAIN_KEYS, TYPED_RESEARCHES, TYPED_TRAINS,
+    ATTACK_GROUND_ENTRIES, DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM,
+    OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS,
+    TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -196,6 +196,12 @@ pub const UNANSWERED: ([(i16, usize); 5], usize) =
 /// layer answers it for every selection of units
 /// ([`crate::input::Event::Advance`]).
 pub const OPTION_FORWARD_ENTRY: usize = 156;
+
+/// `KEYMAP_OPTION_AIRSTRIKE`, plain A, option 36 (item 5421, §80.9): the
+/// layer answers it for a unit selection whose air members less its
+/// helicopters are not zero, once entry 155 (`OPTION_ATTACK_TO`, kind −6)
+/// has failed (`crate::input::Input::airstrike_reach`).
+pub const AIRSTRIKE_ENTRY: usize = 160;
 
 /// `OptionIndex`'s `OPTION_TOGGLE_HELP` (the PDB's enumerator): the option
 /// of [`crate::wholekey::HELP`]'s entries.

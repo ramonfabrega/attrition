@@ -2842,10 +2842,6 @@ pub const ATTACK_GROUND_ENTRIES: [usize; 2] = [159, 330];
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
 /// (ctrl A, the Aircraft Carrier's, not built).
 pub const OPTION_AIRSTRIKE: i32 = 36;
-/// `KEYMAP_OPTION_AIRSTRIKE`, plain A on a unit selection whose air
-/// members less its helicopters are not zero, once entry 155
-/// (`OPTION_ATTACK_TO`, kind −6) has failed (§80.9).
-pub const AIRSTRIKE_ENTRY: usize = 160;
 
 /// **A citizen's standard panel** (item 4346, §32.9): `UnitOut::make_options
 /// @00615fc0` in `STANDARD_OPTIONS` mode for unit `u` of slot `who`, each
@@ -16539,7 +16535,7 @@ pub(crate) mod tests {
 
     /// **`AIRSTRIKE_REACH_AGREED`**: of [`AIRSTRIKE_REACH`]'s rows, those
     /// where A arms ours' airstrike pick exactly where the original's
-    /// `lookup` answers [`AIRSTRIKE_ENTRY`].
+    /// `lookup` answers [`crate::play::keys::AIRSTRIKE_ENTRY`].
     const AIRSTRIKE_REACH_AGREED: (usize, usize) = (24, 24);
 
     /// **`AIRSTRIKE_AGREED`**: of [`AIRSTRIKE_PICK`]'s rows, those ours
@@ -16575,7 +16571,7 @@ pub(crate) mod tests {
             };
             let minted = input.event(1, Event::Key('a'), &v);
             let armed = input.picking == Some(OPTION_AIRSTRIKE);
-            let want = answer == AIRSTRIKE_ENTRY as i32;
+            let want = answer == crate::play::keys::AIRSTRIKE_ENTRY as i32;
             let row = format!(
                 "{case} ctrl {ctrl}: lookup {answer}, ours armed {armed} (placing {:?}, minted {})",
                 input.placing,
