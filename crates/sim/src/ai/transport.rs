@@ -875,9 +875,55 @@ impl Sim {
     /// 210 — step 2's second half.
     pub(crate) fn do_cast(&mut self, u: usize, order: crate::orders::CastOrder) {
         let s = order.spell;
+        let probe = std::env::var("RON_PROBE_5423").is_ok()
+            && self.units[u].owner == 1
+            && self.units[u].index == 261
+            && (11900..=11930).contains(&self.frame);
+        if probe {
+            let t = order.target;
+            eprintln!(
+                "P5423 f{} do_cast enter spell {s:#x} target {:?} t_idx {:?} t_alive {:?} t_pos {:?} me {:?} burn {} pair {:?}/{}/{}",
+                self.frame,
+                t,
+                t.map(|t| self.obj_number(t)),
+                t.map(|t| self.obj_alive(t)),
+                t.map(|t| self.pos_of(t)),
+                self.units[u].pos,
+                self.units[u].mana_burn,
+                self.units[u].cast_target,
+                self.units[u].cavarch_who,
+                self.units[u].cavarch_uid
+            );
+            if let Some(crate::combat::Obj::Unit(v)) = t {
+                let x = &self.units[v];
+                eprintln!(
+                    "P5423   target storage {v} health {} open {} uid {} owner {} ty {:?} inside {:?}/{:?} captain {} holding {:?}",
+                    x.health,
+                    x.open(),
+                    self.obj_uid(crate::combat::Obj::Unit(v)),
+                    x.owner,
+                    x.type_index,
+                    x.inside,
+                    x.inside_unit,
+                    self.attack_target_captain(v),
+                    self.object_holding(6, 57)
+                );
+            }
+        }
         if self.spell(s).is_some_and(|d| d.targeted()) {
             // The targeted half, `crate::spells::cast` (item 790).
             self.do_cast_targeted(u, order);
+            if probe {
+                eprintln!(
+                    "P5423 f{} do_cast exit orders {:?} burn {} pair {:?}/{}/{}",
+                    self.frame,
+                    self.units[u].orders.iter().map(|o| o.index()).collect::<Vec<_>>(),
+                    self.units[u].mana_burn,
+                    self.units[u].cast_target,
+                    self.units[u].cavarch_who,
+                    self.units[u].cavarch_uid
+                );
+            }
             return;
         }
         // The whole untargeted half, `crate::spells::do_cast_view`: the craft the rest

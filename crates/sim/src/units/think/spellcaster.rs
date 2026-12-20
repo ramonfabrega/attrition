@@ -457,6 +457,9 @@ impl Sim {
                 self.units[u].mana_burn,
                 self.units[u].cast_target
             );
+            if self.units.len() > 3602 {
+                eprintln!("P5423   s3602 health {} max {} owner {} index {} uid {}", self.units[3602].health, self.units[3602].max_health, self.units[3602].owner, self.units[3602].index, self.units[3602].uid);
+            }
         }
         let r = think_spellcaster_steps(&mut SimCaster {
             s: self,
