@@ -723,6 +723,8 @@ pub const MINTS: &[&str] = &[
     "trade",
     // B's pick (item 5417, §80.8).
     "attack_ground",
+    // A's pick on a group with no plane (item 5421, §80.9).
+    "launch_patrol",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
