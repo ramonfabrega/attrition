@@ -8280,15 +8280,12 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 | the diplomacy screen, `IFaceDiploBase::update_visibility@00801d00` | 2 | the diplomacy screen, F9 | (1), (2) |
 | **the game menu**, `MainMenuBase::exec@0059ac80` (`MainMenu::go@00599e20`, option 89) | 3 | the menu, Escape and F10 | (1), (3) |
 | the end window, `EndGameWin::exec@0083bcc0` (`Game::process_end_game@00591ce0`) | 2 | ~~no window: a banner~~ the end window, at the game's end (item 5416) | §81's (1), (2) |
-| ctrl Q's question, `Popup` 4 (`Options::exec@007188c0`, `BasePop::exec@0052d970`) | 2 | the question, ctrl Q (item 5428) | (1), §85 |
-| the rename box, `Popup` 6 (`Options::exec`, option `0x117`) | 2 | the line, with `renaming` (item 5428) | (1), §85 |
 
 **Over a game, and no window of ours**: the options (`OptionsWin::exec`), achievements (`AchieveWin`),
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
 call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
-(`BasePop::exec`, `Popup::on_modal_end`) ~~as a whole~~ other than ctrl Q's question and the rename box (the table's,
-item 5428, §85), the Resign among them, the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
+(`BasePop::exec`, `Popup::on_modal_end`) but the two in §85.1's rows, the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
 multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
 (`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
 editor and the script debugger (`IFaceEditorTypeEditor`, `TerrainWin`, `ScriptEditor`'s two, `ScriptLogWin`,
@@ -9101,6 +9098,15 @@ console flag set.
   computes `((popup_flags >> 21) & 1) | 2` when `popup_flags & 0x1000000` is set, else bit 21 alone. Both popups
   carry `0x1000000` and not bit 21, so both pass **2**: counted, no blocking loop, as the chat box (§77.8).
 - `Camera::check_scroll` then pans on no key and the edge still scrolls (§77.2's rows under a modal count of one).
+
+§77.9's table, continued: the two popups against ours' windows.
+
+| the original's window, opened over a game | its flag | ours | held by |
+|---|---|---|---|
+| ctrl Q's question, `Popup` 4 (`Options::exec@007188c0`, `BasePop::exec@0052d970`) | 2 | the question, ctrl Q | §77.9's (1) |
+| the rename box, `Popup` 6 (`Options::exec`, option `0x117`) | 2 | the line, with `renaming` | §77.9's (1) |
+
+Every other popup over a game (the Resign, `Popup` 3, among them) stays under §77.9's "no window of ours".
 
 ### 85.2 What is built
 
