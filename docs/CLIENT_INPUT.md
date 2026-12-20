@@ -8970,7 +8970,7 @@ Every run returned. The package is `group(1: 0)` and the `move_to`, the form byt
 - **Not played**: no capture holds both buttons. `form` is a field of the `move_to` the sim already reads. The
   recorded drags hold only forms 0 and 9 (§34.2), so no recording holds a cycled form 1 to 4 played back.
 
-## 83. The mouse thresholds a profile loads (item 5420, `docs/CLIENT_FIDELITY.md` F04)
+## 83. The mouse thresholds a profile loads (items 5420, 5422, `docs/CLIENT_FIDELITY.md` F04)
 
 *Item 5420, 2026-12-19. The loader was read at the address. Its value conversion and the move decision it feeds were
 run on run1164's packet with one field varied at a time, and ours was built to answer every row. Each part was red on
@@ -9036,15 +9036,37 @@ touched.*
 
 ### 83.4 What is not established
 
-- **The host's half.** `GetPrivateProfileStringW`'s lexing and `_wtoi`'s decimal rule are Wine's or Windows', and
-  neither was swept, so the cell is held at Provisional (DECISIONS 200 §5). The next comparison is one launch with a
-  `rise2.ini` that varies each key in a form ours parses (spaces, quotes, hex, a sign), read off its packet's
-  console `+0x1cf4`.
-- **An empty value is 0, not the fallback, by reading.** A key with no value (`ClickDragTiming=`) is present, so
-  the host gives an empty string and `_wtoi` answers 0; ours does the same, and no run has shown it.
+- ~~**The host's half.** `GetPrivateProfileStringW`'s lexing and `_wtoi`'s decimal rule are Wine's or Windows', and
+  neither was swept, so the cell is held at Provisional (DECISIONS 200 §5).~~ Run on the oracle host for one form of
+  each kind, §83.5 (item 5422). Wine's, not Windows': a Windows host is not run, and a form §83.5 did not write
+  (an inline `;`, a duplicate key, a key with no `=`) is ours by documentation alone.
+- ~~**An empty value is 0, not the fallback, by reading.**~~ Shown by run2817 (§83.5): `ClickDragHighSensitive=`
+  loads 0, and the host writes back an empty value.
 - **`ESCKeyGoesToMenu` and `cheat_keys`**, loaded beside these, are not mouse thresholds and are outside F04.
   `half_double_click_time`, which `on_left_up` tests, is the host's `GetDoubleClickTime() >> 1` (F08's suppression),
   not a profile field.
+
+### 83.5 One launch with a varied `rise2.ini` (item 5422, run2817)
+
+*Item 5422, 2026-12-20. F04 moves from Provisional to Verified (`COUNTS`). No `crates/sim` change.*
+
+- **The take.** `unattended_capture.py --rise2-lines tools/explore/rise2-clickdrag-5422.txt` wrote the four lines
+  verbatim in place of the lane's fallback lines: `ClickDragTiming=<tab>  -12   ` (white space either side and a
+  sign), `ClickDragLowSensitive="0x1E"` (double quotes around hex), `ClickDragHighSensitive=` (empty), and
+  `  clickdragrightsensitive = '+9'` (an indented key in lower case, spaces round the `=`, single quotes and a plus
+  sign). A fresh game on map 14, the packet at logger frame 2 (`docs/RUNS.md` run2817). The runner keeps the file
+  as the game left it, before the restore, as `rise2-after.ini`.
+- **The original's side.** `click_drag.py <install> <packet> --held` reads the console (`00e8d568`) at `+0x1cf4`:
+  **(−12, 30, 0, 9)**. The host's own lexing is the write-back, `Prefs::get`'s `WritePrivateProfileStringW` of the
+  string it read: `-12`, `0x1E`, an empty value and `+9`. Wine trims the value, strips one pair of either kind
+  of quote, matches the key without case, and keeps the file's own spelling of the key when it writes back.
+- **Ours.** `a_varied_rise2_loads_as_the_original_s_console_held` runs `ClickDrag::from_prefs` on the same lines
+  (`include_str!` of the take's file) and checks the four against the console and each `profile_string` against the
+  write-back. Both agree on every field. Red once: with `profile_string` stripping double quotes only, `right` reads
+  0 against the console's 9.
+- **What this does not show.** One form of each kind, on Wine. `_wtoi` on a value with a sign and no prefix
+  (`-12`, `+9`) and `hex` on `0x1E` are run here inside the original; the empty value through `_wtoi` gives 0, as
+  §83.4 read.
 
 ## 84. Reserved for the next item on the client track
 

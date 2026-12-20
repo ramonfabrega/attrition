@@ -10328,6 +10328,34 @@ pub(crate) mod tests {
         );
     }
 
+    /// **Run2817's `rise2.ini` lines** (item 5422, §83.5): each key in a form
+    /// the host's lexing and ours could part on, as `--rise2-lines` wrote
+    /// them into the lane's file in place of the fallbacks' lines.
+    const RUN2817_LINES: &str = include_str!("../../../tools/explore/rise2-clickdrag-5422.txt");
+    /// What the original's console held at `+0x1cf4` on run2817's packet
+    /// (logger frame 2, `click_drag.py --held`), timing, low, high, right.
+    const RUN2817_HELD: [i32; 4] = [-12, 30, 0, 9];
+    /// The strings the host wrote back for the four keys
+    /// (`rise2-after.ini`): `GetPrivateProfileStringW`'s answer, as
+    /// `Prefs::get` passed it to `WritePrivateProfileStringW`.
+    const RUN2817_WRITTEN_BACK: [&str; 4] = ["-12", "0x1E", "", "+9"];
+
+    /// F04 on the oracle host (§83.5): ours' loader, on the take's own
+    /// lines, gives the four the original's console held, and its lexing
+    /// gives each string the host wrote back.
+    #[test]
+    fn a_varied_rise2_loads_as_the_original_s_console_held() {
+        let text = format!("[RISE OF NATIONS]\r\nStartReveal=1\r\n{RUN2817_LINES}");
+        let ours = ClickDrag::from_prefs(&text);
+        assert_eq!(
+            [ours.timing, ours.low, ours.high, ours.right],
+            RUN2817_HELD,
+            "{RUN2817_LINES:?}"
+        );
+        let lexed = ClickDrag::KEYS.map(|k| profile_string(&text, ClickDrag::SECTION, k));
+        assert_eq!(lexed, RUN2817_WRITTEN_BACK.map(Some));
+    }
+
     /// The window's slop (§34.1): `vector_dist` of the screen legs past 6.
     #[test]
     fn a_right_press_drags_past_the_slop() {
