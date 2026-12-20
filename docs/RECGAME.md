@@ -16674,8 +16674,28 @@ nation 4 came whole.
 
 **Not established.** Why each of the seven parts: no leaf was read, and each is an item in the driver's mint. Whether a
 value parts on another page: one base was used, so a value whose effect needs a later age, other seats or a human's
-orders reads whole here. Whether the twelve lines fold every field a value moves. The human's 22 nations are unswept,
-and so is any value on two dimensions at once.
+orders reads whole here. Whether the twelve lines fold every field a value moves. ~~The human's 22 nations are unswept,~~
+(swept by item 5406, below) Any value on two dimensions at once is unswept.
+
+### 196.1 The human's 22 nations (item 5406)
+
+**`--nation SEAT=TRIBE`** (`crates/client/src/main.rs`, the `--page-of` arm) presses `Event::Nation` on a seat after
+the `--seat` additions, so seat 0, the human, takes a nation. Each of the 22 nations no game seats as the human is a
+value, 148 to 169 (`VALUE_HUMAN0`), on the base page with `--nation 0=<nation>`; `VALUE_LEFT_OUT` holds `GAME_RULES` 10
+alone. `the_value_sweep_s_files_carry_their_value` holds a human value's seat 0 to the base's `flags` and the value's
+nation. The old check, any active seat of the nation, could not fail on six of the 22, since the base page's computers hold
+7, 10, 12, 14, 20 and 21. A temporary home with value 0's file standing in for 148 and value 147's for 160 read
+red on both (`seat 0 reads flags 7 nation 4, not flags 7 nation 0`, `… not … nation 14`).
+
+**The score as found: 22 of 22 whole through state 254** (runs 2795 to 2816, one a nation in order, 2026-12-20,
+00:06 to 00:45 −05:00). Each take's `GAMEINFO` prints its value's nation on the first `PLAYER`, `flags` 7. **The score
+can fail**: value 148's file (human 0) against run2807's take (human 14) parts on state 0 (units, builds, guys,
+leaders, world 0; groups, cities 1; goods 87). The sweep's line is now `161 of 168 lobbies whole … · 168 of 170 taken, 2
+refused, 1 left out`.
+
+**Not established.** Everything a human of another nation changes past state 254 and on its orders: the base page gives
+no orders, so a nation's bonus that acts on a gather, a build or a research is never asked here. Six of the 22 (7, 10,
+12, 14, 20, 21) share a nation with a computer seat; those read whole too, and no other pairing is asked.
 
 ## 197. Reserved for the next item on the parity track
 

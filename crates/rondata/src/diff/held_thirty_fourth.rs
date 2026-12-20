@@ -405,28 +405,28 @@ pub(crate) const VALUE_FOUND: [Option<&str>; 170] = [
     Some("whole"), // 145: ECONWIN 7, run2748
     Some("whole"), // 146: ECONWIN 8, run2749
     Some("whole"), // 147: computer 4, run2750
-    None,          // 148: human 0, run2795
-    None,          // 149: human 1, run2796
-    None,          // 150: human 2, run2797
-    None,          // 151: human 3, run2798
-    None,          // 152: human 5, run2799
-    None,          // 153: human 6, run2800
-    None,          // 154: human 7, run2801
-    None,          // 155: human 8, run2802
-    None,          // 156: human 9, run2803
-    None,          // 157: human 10, run2804
-    None,          // 158: human 12, run2805
-    None,          // 159: human 13, run2806
-    None,          // 160: human 14, run2807
-    None,          // 161: human 15, run2808
-    None,          // 162: human 16, run2809
-    None,          // 163: human 17, run2810
-    None,          // 164: human 18, run2811
-    None,          // 165: human 19, run2812
-    None,          // 166: human 20, run2813
-    None,          // 167: human 21, run2814
-    None,          // 168: human 22, run2815
-    None,          // 169: human 23, run2816
+    Some("whole"), // 148: human 0, run2795
+    Some("whole"), // 149: human 1, run2796
+    Some("whole"), // 150: human 2, run2797
+    Some("whole"), // 151: human 3, run2798
+    Some("whole"), // 152: human 5, run2799
+    Some("whole"), // 153: human 6, run2800
+    Some("whole"), // 154: human 7, run2801
+    Some("whole"), // 155: human 8, run2802
+    Some("whole"), // 156: human 9, run2803
+    Some("whole"), // 157: human 10, run2804
+    Some("whole"), // 158: human 12, run2805
+    Some("whole"), // 159: human 13, run2806
+    Some("whole"), // 160: human 14, run2807
+    Some("whole"), // 161: human 15, run2808
+    Some("whole"), // 162: human 16, run2809
+    Some("whole"), // 163: human 17, run2810
+    Some("whole"), // 164: human 18, run2811
+    Some("whole"), // 165: human 19, run2812
+    Some("whole"), // 166: human 20, run2813
+    Some("whole"), // 167: human 21, run2814
+    Some("whole"), // 168: human 22, run2815
+    Some("whole"), // 169: human 23, run2816
 ];
 
 /// **A value's score now**, where a landing has moved it: `(k, score)` in
