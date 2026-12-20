@@ -1925,7 +1925,19 @@ pub(crate) const THIRTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             first: &[("units", (11925, Some(2641426447), 1977415679))],
             over: None,
         },
-        moved: None,
+        // Item 5432 (`docs/RECGAME.md` §197): a Bribe on a target killed
+        // earlier in its frame writes the pair before `do_cast`'s liveness
+        // kill. On 11,925 who 1's Spy (units record 261, TI 58) read
+        // `cavarch_o`/`cavarch_uid` 51/592 in ours and 57/570 in the
+        // original; ours now writes 57/570. Units agreeing 14,274 ->
+        // 14,402, first 11,925 -> none: the row whole to its close on
+        // 14,401.
+        moved: Some(super::held_out::Score {
+            states: 14402,
+            agreed: [14402; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2596: row 84
     Some(super::held_out::FirstScore {

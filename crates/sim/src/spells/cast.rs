@@ -893,7 +893,7 @@ impl Sim {
         // its paid Sniper on the Riflemen `1/57` when `1/58` dies on 4153.
         let mut target = order.target;
         if let Some(Obj::Unit(v)) = target
-            && !self.units[v].alive()
+            && !self.units[v].open()
         {
             let c = self.attack_target_captain(v);
             if c != v {
@@ -931,7 +931,7 @@ impl Sim {
                 cast.target = target;
             }
         }
-        let Some(t) = target.filter(|&t| self.obj_alive(t)) else {
+        let Some(t) = target else {
             self.kill_current_order(u);
             return;
         };
@@ -939,9 +939,21 @@ impl Sim {
             self.kill_current_order(u);
             return;
         }
+        // **The pair is written before the target's liveness is asked,
+        // and only a craft without `AREA` asks it** (item 5432,
+        // `docs/RECGAME.md` §197): `do_cast@005ebfe0:465`–`:475` writes
+        // `+0xa2`/`+0xa8`/`+0xa6` from the order's target, then
+        // `:478`–`:479` kills on the target's `flags & 1` clear inside the
+        // `+0x1c8 & 8` test. `is_valid_target@006763c0` asks no liveness.
+        // Row 79's Spy `1/261` holds `6/57` (uid 570) on 11,925, killed by
+        // `1/66` earlier in the tick.
         self.units[u].cast_target = Some(t);
         self.units[u].cavarch_who = self.owner_of(t) as i8;
         self.units[u].cavarch_uid = self.obj_uid(t);
+        if d.flags & craft::AREA == 0 && !self.slot_live(t) {
+            self.kill_current_order(u);
+            return;
+        }
         let (centre, radius) = if d.flags & craft::AREA == 0 {
             let radius = match t {
                 Obj::Building(b) => self.buildings[b].ty.map_or(0, |ty| {
