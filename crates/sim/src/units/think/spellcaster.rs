@@ -441,33 +441,12 @@ impl Sim {
         let mine = (0..self.units.len())
             .filter(|&i| self.units[i].owner == who)
             .collect();
-        let probe = std::env::var("RON_PROBE_5423").is_ok()
-            && who == 1
-            && (11900..=11930).contains(&self.frame);
-        if probe {
-            eprintln!(
-                "P5423 f{} tsc enter u{}/{} cloaked {} cast_b {} cast_c {} mana {} burn {} cast {:?}",
-                self.frame,
-                who,
-                self.units[u].index,
-                self.unit_is_cloaked(u),
-                self.spell_castable(crate::ids::spell::BRIBE, u),
-                self.spell_castable(crate::ids::spell::COUNTERINTEL, u),
-                self.mana_left(u),
-                self.units[u].mana_burn,
-                self.units[u].cast_target
-            );
-        }
-        let r = think_spellcaster_steps(&mut SimCaster {
+        think_spellcaster_steps(&mut SimCaster {
             s: self,
             u,
             mine,
             found: None,
-        });
-        if probe {
-            eprintln!("P5423 f{} tsc exit u{} -> {r} orders {:?}", self.frame, self.units[u].index, self.units[u].orders.iter().map(|o| o.index()).collect::<Vec<_>>());
-        }
-        r
+        })
     }
 
     /// `Search::valid_search@0067daa0(leader, mode, who)`: whether a
