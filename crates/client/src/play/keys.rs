@@ -868,25 +868,20 @@ mod tests {
         // spell rows, and B's 159 (item 5417): their keys and kinds.
         // The key is the one the reach reads (item 5445, reader C's
         // F-11), and the kinds are the layer's own constants.
-        use crate::input::{AIRPORT, CARRIER, RECALL_KEY, REPEAT_KEY};
+        use crate::input::{AIRPORT, CARRIER};
         assert_eq!(
-            AIR_KEY_ENTRIES.map(|(e, k)| (e, map[e].0, map[e].1, modes[e], options[e])),
+            AIR_KEY_ENTRIES.map(|(e, k)| {
+                let vk = virtual_key(k, false);
+                (e, map[e].0, vk, map[e].1, modes[e], options[e])
+            }),
             [
-                (162, virtual_key(RECALL_KEY, false), -5, 0, (45, -1)),
-                (165, virtual_key(RECALL_KEY, false), CARRIER, 0, (46, -1)),
-                (166, virtual_key(REPEAT_KEY, false), CARRIER, 0, (44, -1)),
-                (324, virtual_key(RECALL_KEY, false), AIRPORT, 0, (46, -1)),
-                (325, virtual_key(REPEAT_KEY, false), AIRPORT, 0, (44, -1)),
+                (162, 0x59, 0x59, -5, 0, (45, -1)),
+                (165, 0x59, 0x59, CARRIER, 0, (46, -1)),
+                (166, 0x45, 0x45, CARRIER, 0, (44, -1)),
+                (324, 0x59, 0x59, AIRPORT, 0, (46, -1)),
+                (325, 0x45, 0x45, AIRPORT, 0, (44, -1)),
             ],
             "return, carrier recall and repeat, airbase recall and repeat"
-        );
-        assert_eq!(
-            (
-                virtual_key(RECALL_KEY, false),
-                virtual_key(REPEAT_KEY, false)
-            ),
-            (0x59, 0x45),
-            "Y and E"
         );
         // The mode-0 entries ahead of each on its key (§90.1, §90.4):
         // none before 162 on Y, only 162 before 165, none before 166 on E,
