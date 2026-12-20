@@ -6,6 +6,8 @@
 //! slot 0's units selected: no event reaches `Input::event`, no order is
 //! issued, and the window's state is as it was.
 use super::*;
+use rondata::commands::Command;
+use sim::observe::ObjId;
 
 /// The press a whole key is: the logical key, the bare character, and the
 /// modifiers.
@@ -308,4 +310,125 @@ fn the_help_keys_set_the_help_s_level_here() {
         d.app.camera = before.camera;
     }
     assert_eq!(wrong, Vec::<usize>::new(), "the help keys' presses");
+}
+
+/// **`OPTION_ADVANCE` and `OPTION_ABOUT`** (item 5411,
+/// `docs/CLIENT_INPUT.md` §80.6): F (156), ctrl Up (157) and ctrl Down
+/// (169) through the window's own key path on a started game. On one of
+/// slot 0's units alone, a unit no group holds, each mints the arm's
+/// group and `move_to(x, y, QUEUE_NEW, 1, angle, ATTACK_TO, −1, −1, 0)`,
+/// the point the unit's own record stepped `0x480` ahead or `0xc0`
+/// behind along its heading, computed here from the record. F reaches
+/// the arm for every unit selection with the page shut (a citizen's too,
+/// where ours' Farm key stood), and not on a building or with the page
+/// open (the Farm, entry 195). Shift F is no unit entry's.
+#[test]
+fn the_advance_keys_step_the_selection_here() {
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let sim = d.app.world.runner.sim();
+    let units: Vec<(ObjId, usize, sim::Pos, i32, bool, Option<usize>)> = sim
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.owner == 0 && u.alive() && u.on_map)
+        .map(|(i, u)| {
+            let id = ObjId { who: 0, o: u.index };
+            let gathering = sim.worker_is_gathering(i);
+            (id, i, u.pos, u.movement.heading.0, gathering, u.ty)
+        })
+        .collect();
+    let citizen = units
+        .iter()
+        .find(|u| u.5 == Some(0))
+        .copied()
+        .expect("a citizen");
+    let mut wrong = Vec::new();
+    let press = |d: &mut Driver, sel: &[ObjId], key: Key, mods: input::Mods, page| {
+        d.app.input.selection = sel.to_vec();
+        d.app.input.building = false;
+        d.app.input.page = page;
+        d.app.input.placing = None;
+        d.app.input.mods = mods;
+        d.app.ctrl = mods.ctrl;
+        let n = d.app.minted.len();
+        d.key(key);
+        d.app.ctrl = false;
+        d.app.input.mods = input::Mods::default();
+        d.app.minted.get(n).map(|o| o.2.clone())
+    };
+    let ctrl = input::Mods {
+        ctrl: true,
+        ..input::Mods::default()
+    };
+    let step = |p: sim::Pos, h: i32, dist: i32| {
+        let a = sim::movement::Angle(h);
+        (
+            p.x + sim::movement::sin_component(a, dist),
+            p.y - sim::movement::cos_component(a, dist),
+        )
+    };
+    // The arm's `local_34`, read: `0x480` for 24, `0xffffff40` for 23
+    // (not `input::ADVANCE` and `ABOUT`, so a wrong constant parts here).
+    let presses = [
+        ("F", ch("f"), input::Mods::default(), 0x480),
+        ("ctrl Up", named(NamedKey::ArrowUp), ctrl, 0x480),
+        ("ctrl Down", named(NamedKey::ArrowDown), ctrl, -0xc0),
+    ];
+    for &(id, i, p, h, gathering, ty) in &units {
+        for (name, key, mods, dist) in presses.clone() {
+            let got = press(&mut d, &[id], key, mods, None);
+            let want = (!gathering).then(|| {
+                let (x, y) = step(p, h, dist);
+                (x, y, h)
+            });
+            let move_to = got.as_ref().and_then(|cmds| match cmds.last() {
+                Some(&Command::MoveTo {
+                    to_x,
+                    to_y,
+                    set_angle: 1,
+                    angle,
+                    orders,
+                    queued: 2,
+                    form: -1,
+                    width: -1,
+                    disembark: 0,
+                }) if orders == sim::ids::order::ATTACK_TO as i8 && cmds.len() == 2 => {
+                    Some((to_x, to_y, angle))
+                }
+                _ => None,
+            });
+            println!("{name} on unit {i} ({ty:?}, at {p:?}, heading {h:#x}): {got:?}");
+            if move_to != want {
+                wrong.push(format!("{name} on unit {i}: {move_to:?} for {want:?}"));
+            }
+        }
+    }
+    // The reach: a citizen with the page open takes the Farm (195), not
+    // the step; shift F is no unit's.
+    let got = press(
+        &mut d,
+        &[citizen.0],
+        ch("f"),
+        input::Mods::default(),
+        Some(0),
+    );
+    if got.is_some() || d.app.input.placing.is_none() {
+        wrong.push(format!(
+            "F, page open: {got:?}, placing {:?}",
+            d.app.input.placing
+        ));
+    }
+    let shift = input::Mods {
+        shift: true,
+        ..input::Mods::default()
+    };
+    if let Some(got) = press(&mut d, &[citizen.0], ch("F"), shift, None) {
+        wrong.push(format!("shift F: {got:?}"));
+    }
+    assert!(units.len() > 1, "slot 0's units");
+    assert_eq!(wrong, Vec::<String>::new(), "the advance keys");
 }

@@ -144,6 +144,14 @@ pub const HELP: [(usize, i32, i32); 4] = [
     (118, 0x60033, 3),
 ];
 
+/// **The arrows of `OPTION_ADVANCE` and `OPTION_ABOUT`** (item 5411,
+/// `docs/CLIENT_INPUT.md` §80.6), `(entry, key, back)`: `OPTION_FORWARD2`
+/// (157, ctrl Up, option 24) and `OPTION_DOWN` (169, ctrl Down, option
+/// 23). `exec_keymap`'s default arm plays `S_FEEDBACK` and runs
+/// `Options::exec@007188c0`, whose shared arm steps the selection
+/// ([`crate::input::Event::Advance`]). Plain F (156) is the layer's.
+pub const ADVANCE: [(usize, i32, bool); 2] = [(157, 0x20026, false), (169, 0x20028, true)];
+
 /// **`Options::exec`'s arm for `OPTION_TOGGLE_HELP`** (§80): with a
 /// negative object the level steps by one, four wrapping to none and none
 /// read as low, so a press walks low, medium, high, low; with an object it
@@ -193,6 +201,9 @@ pub enum Action {
     /// option cleared, the help's level set ([`next_verbosity`]) and the
     /// preference sound.
     Help { entry: usize, object: i32 },
+    /// An [`ADVANCE`] entry: the feedback sound, the armed option
+    /// cleared, and the selection's step, behind it for `back`.
+    Advance { back: bool },
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -278,8 +289,8 @@ fn char_vk(c: char) -> Option<i32> {
 }
 
 /// **What the window does with a whole key**: the first entry of
-/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`] or
-/// [`ACTS`] on it, as `lookup` walks them in enum order, by its action
+/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`],
+/// [`ADVANCE`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
 /// ([`Action::Nothing`] for the first two, [`Action::Cut`] for the third,
 /// [`Action::Default`] for the fourth, [`Action::Help`] for the fifth);
 /// else [`Action::Window`].
@@ -294,7 +305,16 @@ pub fn action(whole: i32) -> Action {
     let help = HELP
         .iter()
         .map(|&(e, k, object)| (e, k, Action::Help { entry: e, object }));
-    for (e, k, a) in nothing.chain(cut).chain(default).chain(help).chain(ACTS) {
+    let advance = ADVANCE
+        .iter()
+        .map(|&(e, k, back)| (e, k, Action::Advance { back }));
+    for (e, k, a) in nothing
+        .chain(cut)
+        .chain(default)
+        .chain(help)
+        .chain(advance)
+        .chain(ACTS)
+    {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {
             taken = Some((e, a));
         }

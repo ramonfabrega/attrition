@@ -57,7 +57,14 @@ fn the_menu_follows_the_selection_and_a_button_is_its_key() {
             .unwrap();
         assert_eq!(b.rect.centre(), px, "{key}'s button");
         let press = Event::Press { x: px.0, y: px.1 };
-        assert_eq!(route(&input, SIZE, press), Event::Key(key));
+        // A unit's build button places its type (item 5411: F is
+        // `OPTION_FORWARD`'s); a building's is its key.
+        let want = if input.building {
+            Event::Key(key)
+        } else {
+            Event::Place(b.ty)
+        };
+        assert_eq!(route(&input, SIZE, press), want);
         assert_eq!(route(&Input::new(0), SIZE, press), press, "no selection");
         let right = Event::RightPress { x: px.0, y: px.1 };
         assert_eq!(
@@ -88,6 +95,12 @@ fn button_events() -> Vec<Scripted> {
         .into_iter()
         .map(|(frame, at, ev)| match ev {
             Event::Key(k) => {
+                let (_, (x, y)) = BUTTONS_AT.iter().find(|(c, _)| *c == k).unwrap();
+                (frame, at, Event::Press { x: *x, y: *y })
+            }
+            // The Farm's button (item 5411), by its build row's key.
+            Event::Place(ty) => {
+                let &(k, _) = BUILD_KEYS.iter().find(|r| r.1 == ty).unwrap();
                 let (_, (x, y)) = BUTTONS_AT.iter().find(|(c, _)| *c == k).unwrap();
                 (frame, at, Event::Press { x: *x, y: *y })
             }

@@ -8592,7 +8592,8 @@ a second client. Both mint one `build` on the same frame, and the two recordings
 P21 moves **275 of 360 → 279 of 360**. The four bound entries of option 126 `OPTION_TOGGLE_HELP` are answered. They
 are 114 `OPTION_TOGGLE_HELP` (ctrl Z) and 116 to 118 `OPTIONS_HELP_LOW`, `_MEDIUM` and `_HIGH` (ctrl alt 1 to 3). The
 unanswered count falls from 85 to 81. Their groups now lead with the console's two, then 24, 34, 36 and 44 at two
-each. The three other groups with an option (24, 34, 36) are not begun.
+each. ~~The three other groups with an option (24, 34, 36) are not begun.~~ Option 24, and option 23's one entry, at
+§80.6 (item 5411): 282 of 360.
 
 ### 80.1 The arm, read
 
@@ -8678,6 +8679,55 @@ each. The three other groups with an option (24, 34, 36) are not begun.
   taken. The level is a preference no dump prints, and the press mints no order.
 - **Not established**: what the 21 types whose high help differs look like in the original's window, and what reaches
   `Options::exec`'s `0x7f` (a step down): no key entry was checked for it.
+
+### 80.6 `OPTION_ADVANCE` and `OPTION_ABOUT`: F, ctrl Up, ctrl Down (item 5411)
+
+P21 moves **279 of 360 → 282 of 360**: 156 `OPTION_FORWARD` (F) and 157 `OPTION_FORWARD2` (ctrl Up), option 24,
+and 169 `OPTION_DOWN` (ctrl Down), option 23, whose arm is the same. `UNANSWERED` is 78. **`crates/sim` is touched**:
+two public functions, no rule changed.
+
+**Which selections reach the entries** (`KeyMap::lookup@007d4780`, read). A kind of −3 matches a select group that
+holds no building (`+0x49`) and whose `SelectGroup::get_num` (vtable `+4`, by `vtables.txt`) is not zero; option
+34 adds the leader's `can_attack_ground`. −5 matches when the group's air units less its helicopters (`0x136`) are
+not zero. −6 matches a group with a land or sea unit, else one with a helicopter. A kind of −1 always matches. So on
+plain F, 156 is the first mode-0 entry for **every selection of units**, a citizen's included: no earlier entry
+binds plain F. With the page open, mode 1 is walked first and F is the Farm's (195). **Ours' F Farm key is
+retired**: F leaves `play::keys::OURS`; the HUD's Farm button stays, and a press on a unit's build button is now
+`Event::Place` rather than its key. On B, 159 reaches only a group whose leader attacks the ground (§73.1). On A,
+155 `OPTION_ATTACK_TO` (kind −6, option 10) is ahead of 160 for every group but one of planes alone. 163 (ctrl A)
+is the Carrier's (351).
+
+**The arm** (`Options::exec@007188c0`, `case 0x17`, `0x18`, read). It steps `0x480` for 24 and `−0xc0` for 23. It
+returns unless `Group::can_activate(1, −1)` holds, `get_num` is not zero and the group holds no building. The
+leader is `find_leader`. When the leader's `UnitData +0x80` (group) is not negative and
+`GroupData::equals_group_const` holds (one player, one count, the lists equal in order), the point and angle are
+`GroupData::get_loc@0070e030` and `GroupData::get_angle` of that group; else the leader's own `+0x10`,
+`+0x14` (each xor `0x63637`) and `+0x50` (`UnitData::angle`). `project` steps the point along the angle. The arm
+flashes the selection, copies it, drops each live unit that `is_worker` and `is_gathering` (`Group::kill`), plays
+`S_MOVE_ACK`, and with members left issues `issue_move_to(x, y, queue, 1, angle, ATTACK_TO, −1, −1, 0)`, the queue
+`QUEUE_LAST` under shift, else `QUEUE_FIRST` under alt, else `QUEUE_NEW`.
+
+**What is built.** `sim::Sim::group_advance_from` is the point and angle: `group_loc` and `group_leader_bearing`,
+which were already `get_loc` and `get_angle`, or the leader's `pos` and `movement.heading`.
+`sim::Sim::worker_is_gathering` is `is_worker` and `is_gathering`, and `gathering_non_flat` now calls it.
+`input::Event::Advance { back }` and `Input::advance` are the arm, with `input::ADVANCE` and `ABOUT`; F reaches it
+after the page's keys. `wholekey::ADVANCE` is ctrl Up and ctrl Down; the window plays `FEEDBACK`, then the event.
+
+**The test.** `driven::keys::the_advance_keys_step_the_selection_here` presses F, ctrl Up and ctrl Down on each of
+slot 0's units alone at 100 ms. The Scout mints the group and `MoveTo { to: (4479, 32475), set_angle: 1, angle:
+0x55555555, orders: ATTACK_TO, queued: QUEUE_NEW, form: −1, width: −1 }` from `(3480, 31896)` (ctrl Down:
+`(3313, 31800)`), the step computed in the test from the unit's own record. The five citizens are gathering and mint
+nothing. With the page open F arms the Farm; shift F mints nothing. The reds are in the item's journal.
+
+**Ours, not the original's.** The flash and `S_MOVE_ACK` are not played; F plays no `S_FEEDBACK` (ctrl Up and ctrl
+Down do). `can_activate` is read as the slot's own selection with a live member on the map: its pause gate and its
+air-unit alternative are not applied. `equals_group_const` compares the whole lists, where the original counts
+`get_num_const`.
+
+**Not established.** The order's values against the original's own: no packet ran the arm. The next word is
+`step4.py` on the arm, a lone unit and a moved group, with the Scout's two points above as the expected values.
+That a fresh unit's `+0x50` is ours' heading is the type record's name, not a diff. Options 34 and 36 are not
+begun: each needs a pick arm (`do_attack_ground`, `do_airstrike`) and its spot (`picked_spot`).
 
 ## 81. Reserved for the next item on the client track
 

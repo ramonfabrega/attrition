@@ -466,6 +466,26 @@ impl Sim {
         Some(Pos::new(pos.x - dest.x + o.x, pos.y - dest.y + o.y))
     }
 
+    /// **The point and angle `OPTION_ABOUT` and `OPTION_ADVANCE` step
+    /// from** (`Options::exec@007188c0`'s `case 0x17`/`0x18`,
+    /// `docs/CLIENT_INPUT.md` §80.6), for the select group `g`: its
+    /// `find_leader`; when the leader's group (`UnitData +0x80`) is not
+    /// negative and `GroupData::equals_group_const` holds for `g` against
+    /// it (one player, one count, one list in order), that group's
+    /// `get_loc` ([`Self::group_loc`]) and `get_angle`
+    /// ([`Self::group_leader_bearing`]); else the leader's own point and
+    /// `UnitData::angle` (`+0x50`, the heading).
+    pub fn group_advance_from(&self, g: &Group) -> Option<(Pos, Angle)> {
+        let u = self.group_find_leader(g)?;
+        if let Some(h) = self
+            .group_of(u)
+            .filter(|h| h.who == g.who && h.list == g.list)
+        {
+            return Some((self.group_loc(&h)?, self.group_leader_bearing(&h)?));
+        }
+        Some((self.units[u].pos, self.units[u].movement.heading))
+    }
+
     /// `GroupData::get_loc_to@0070c5d0` — the group's location for a
     /// **`QUEUE_LAST`** move, which is not where the leader stands but
     /// where it will *end up*: `UnitData::get_final_loc` walks the orders

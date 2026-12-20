@@ -583,7 +583,15 @@ fn route_beside(
         Event::Press { x, y } => menu_beside(input, scene, sim, size, cells)
             .into_iter()
             .find(|b| b.rect.contains(x, y))
-            .map_or(ev, |b| Event::Key(b.key)),
+            // A unit's build button places its type (item 5411, §80.6:
+            // F is `OPTION_FORWARD`'s); a building's is its train key.
+            .map_or(ev, |b| {
+                if input.building {
+                    Event::Key(b.key)
+                } else {
+                    Event::Place(b.ty)
+                }
+            }),
         _ => ev,
     }
 }

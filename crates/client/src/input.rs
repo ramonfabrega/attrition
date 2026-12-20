@@ -595,7 +595,20 @@ pub fn trained_as(sim: Option<&sim::Sim>, who: usize, ti: i32) -> i32 {
 }
 /// The keys that choose a building to place: the Farm (`TypeIndex` 417)
 /// and the Barracks (427, item 4195). Ours, not the original's hotkeys.
+///
+/// The HUD's two buttons are laid from it, labelled by the key. Since item
+/// 5411 (§80.6) F reaches `OPTION_FORWARD` first on every unit selection,
+/// so the Farm's row is the button's alone.
 pub const BUILD_KEYS: &[(char, i32)] = &[('f', 417), ('b', 427)];
+
+/// **How far `OPTION_ADVANCE` steps** (`Options::exec@007188c0`'s
+/// `case 0x18`, `local_34 = 0x480`; item 5411, §80.6): one and a half
+/// cells ahead.
+pub const ADVANCE: i32 = 0x480;
+
+/// **How far `OPTION_ABOUT` steps** (`case 0x17`, `0xffffff40`): a
+/// quarter cell behind.
+pub const ABOUT: i32 = -0xc0;
 
 /// How far the box test reaches past the dragged rectangle, in pixels: the
 /// original's own, `BoundingBox::around_bounding_volume@00544860`'s ±30
@@ -895,6 +908,14 @@ pub enum Event {
     /// §18). An untargeted craft issues at once; a targeted one waits for
     /// the next left press, the pick. The HUD's alone.
     Spell(i32),
+    /// **`OPTION_ADVANCE` and `OPTION_ABOUT`** (item 5411,
+    /// `docs/CLIENT_INPUT.md` §80.6): F and ctrl Up (entries 156, 157),
+    /// and ctrl Down (169, `back`), `Options::exec@007188c0`'s `case 0x18`
+    /// and `0x17`: an attack-move [`ADVANCE`] ahead of the selection's
+    /// leader, or [`ABOUT`] behind it, along its facing.
+    Advance {
+        back: bool,
+    },
     /// A press on one of a building's queue buttons, by the slot it
     /// stands for (`OPTION_QUEUE`, `IFaceSelected::on_button_clicked
     /// @00826e00`'s `Options::exec(OPTION_QUEUE, slot)`, whose 0xa6 arm
@@ -3865,6 +3886,67 @@ impl Input {
         self.page = None;
     }
 
+    /// **`Options::exec@007188c0`'s arm of `OPTION_ABOUT` and
+    /// `OPTION_ADVANCE`** (`case 0x17`, `0x18`; item 5411,
+    /// `docs/CLIENT_INPUT.md` §80.6). It returns unless
+    /// `Group::can_activate(1, −1)` holds (the slot's own selection, a
+    /// member on the map), the selection has members and holds no
+    /// building. The point and angle are
+    /// [`sim::Sim::group_advance_from`]'s, stepped [`ADVANCE`] or
+    /// [`ABOUT`] along the angle (`project`, `sim::ai::army::step_along`).
+    /// The copy drops each worker that gathers
+    /// ([`sim::Sim::worker_is_gathering`], `Group::kill`); a copy with
+    /// members issues `move_to(x, y, queue, 1, angle, ATTACK_TO, −1, −1,
+    /// 0)` under [`Self::map_queue`]'s queue.
+    fn advance(&mut self, frame: i32, back: bool, view: &View) -> Option<Order> {
+        // `Options::exec`'s common block (§80.1): the armed spot and
+        // placement cleared, whatever the arm does.
+        self.exec_no_option();
+        let sim = view.sim?;
+        if self.building || self.selection.iter().any(|id| id.who != self.player) {
+            return None;
+        }
+        let owner = self.player;
+        let index = |id: &ObjId| {
+            sim.units
+                .iter()
+                .rposition(|u| u.owner == owner && u.index == id.o)
+        };
+        let mut g = sim::groups::group::Group::stack(owner);
+        g.list = self.selection.iter().filter_map(index).collect();
+        if !g
+            .list
+            .iter()
+            .any(|&u| sim.units[u].alive() && sim.units[u].on_map)
+        {
+            return None;
+        }
+        let (from, angle) = sim.group_advance_from(&g)?;
+        let to = sim::ai::army::step_along(from, angle, if back { ABOUT } else { ADVANCE });
+        let kept: Vec<(i16, u16)> = self
+            .selection
+            .iter()
+            .filter(|id| index(id).is_none_or(|u| !sim.worker_is_gathering(u)))
+            .map(|&id| (id.o, uid_of(view.scene, id)))
+            .collect();
+        if kept.is_empty() {
+            return None;
+        }
+        let group = self.sent.add_group(self.player as i8, kept);
+        let cmd = Command::MoveTo {
+            to_x: to.x,
+            to_y: to.y,
+            set_angle: 1,
+            angle: angle.0,
+            orders: ATTACK_TO,
+            queued: self.map_queue() as i8,
+            form: -1,
+            width: -1,
+            disembark: 0,
+        };
+        Some((frame, i32::from(self.player), vec![group, cmd]))
+    }
+
     /// **The dispatch's queue** (item 4293, `docs/CLIENT_INPUT.md` §33.1):
     /// `Console::execute_at_cursor@007c6630` sets `QUEUE_NEW` and, with
     /// shift held, `alt ^ 1`: `QUEUE_LAST`, or `QUEUE_FIRST` with alt too.
@@ -5081,6 +5163,7 @@ impl Input {
                 self.garrisoning = true;
                 None
             }
+            Event::Advance { back } => self.advance(frame, back, view),
             Event::Spell(t) => {
                 // `do_spell`: a selection that can act, holding a caster of
                 // the craft; an untargeted one is `target_spell(t, −1, −1,
@@ -5518,6 +5601,13 @@ impl Input {
                         }
                         return None;
                     }
+                    // `OPTION_FORWARD` (item 5411, §80.6): entry 156, kind
+                    // −3, the first mode-0 entry on plain F for every
+                    // selection of units with members; ours' Farm key
+                    // stood here.
+                    if k == 'f' && self.mods == Mods::default() {
+                        return self.event(frame, Event::Advance { back: false }, view);
+                    }
                     // The spell keys (item 5372, §73): entries 377 to 386
                     // and 394 to 396, after the page's mode 1 and before
                     // the openers (388 to 391) but for To Arms and the
@@ -5779,7 +5869,8 @@ pub(crate) mod tests {
                     y: o(2).1,
                 },
             ),
-            (90, None, Event::Key('f')),
+            // The Farm's button (item 5411: F is `OPTION_FORWARD` now).
+            (90, None, Event::Place(417)),
             (
                 90,
                 cam(t1),
@@ -9906,10 +9997,12 @@ pub(crate) mod tests {
             (Some(427), None),
             "B is ours"
         );
+        // F with the page shut is `OPTION_FORWARD` (156, item 5411): no
+        // placement, no page.
         assert_eq!(
             press(None, 'f', false, false),
-            (Some(417), None),
-            "F is ours"
+            (None, None),
+            "F is the original's step"
         );
         // A page key with the page shut is mode 0's: K is no Barracks.
         assert_eq!(press(None, 'k', false, false), (None, None), "K shut");
@@ -18541,8 +18634,8 @@ pub(crate) mod tests {
     ];
 
     /// The arms' events: the picked script's, then on each arm's frame a
-    /// press on the citizen, one on the pick button (the Farm's key for
-    /// the placement) and one on the object or the ground ([`ARM_STAGE`]).
+    /// press on the citizen, one on the pick button (the Farm's button,
+    /// [`Event::Place`], for the placement) and one on the object or the ground ([`ARM_STAGE`]).
     fn arm_events() -> Vec<Scripted> {
         let mut e = pick_events();
         for (f, option, _, (ux, uy), button, _, (x, y)) in ARM_STAGE {
@@ -18551,7 +18644,7 @@ pub(crate) mod tests {
                 Some((bx, by)) => e.push((f, None, Event::Press { x: bx, y: by })),
                 None => {
                     assert_eq!(option, 0, "only the placement has no button");
-                    e.push((f, None, Event::Key('f')));
+                    e.push((f, None, Event::Place(417)));
                 }
             }
             e.push((f, None, Event::Press { x, y }));
