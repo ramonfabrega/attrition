@@ -1817,14 +1817,121 @@ pub(crate) const THIRTY_FOURTH_WARS: [Option<(usize, u64)>; 8] = [
 /// journal, "For the Loop").
 pub(crate) const THIRTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2592: row 22
-    None, // run2593: row 42
-    None, // run2594: row 64
-    None, // run2595: row 79
-    None, // run2596: row 84
-    None, // run2597: row 102
-    None, // run2598: row 134
-    None, // run2599: row 139
-    None,
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2593: row 42
+    Some(super::held_out::FirstScore {
+        last: Some(9177),
+        found: super::held_out::Score {
+            states: 9178,
+            agreed: [
+                5349, 5358, 9178, 5350, 5355, 5349, 5349, 5351, 5358, 5488, 5771, 5349,
+            ],
+            first: &[
+                ("units", (5349, Some(2281192047), 217199649)),
+                ("builds", (5358, Some(2416237839), 2237351834)),
+                ("ammo", (5350, Some(794454645), 3696716821)),
+                ("deaths", (5355, Some(2949983037), 2748464562)),
+                ("groups", (5349, Some(2380937895), 1132213755)),
+                ("guys", (5349, Some(383815207), 3476587703)),
+                ("leaders", (5351, Some(2067104128), 1189577741)),
+                ("cities", (5358, Some(1654342266), 2301837949)),
+                ("items", (5443, Some(112408938), 3945019722)),
+                ("goods", (5771, Some(919970940), 862299252)),
+                ("world", (5349, Some(1736333718), 3563936069)),
+            ],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2594: row 64
+    Some(super::held_out::FirstScore {
+        last: Some(5466),
+        found: super::held_out::Score {
+            states: 5467,
+            agreed: [
+                5467, 5467, 5467, 5467, 5467, 5467, 5467, 5467, 5467, 5467, 5467, 5467,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2595: row 79
+    Some(super::held_out::FirstScore {
+        last: Some(14401),
+        found: super::held_out::Score {
+            states: 14402,
+            agreed: [
+                14274, 14402, 14402, 14402, 14402, 14402, 14402, 14402, 14402, 14402, 14402, 14402,
+            ],
+            first: &[("units", (11925, Some(2641426447), 1977415679))],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2596: row 84
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2597: row 102
+    Some(super::held_out::FirstScore {
+        last: Some(9393),
+        found: super::held_out::Score {
+            states: 9394,
+            agreed: [
+                9394, 9394, 9394, 9394, 9394, 9394, 9394, 9394, 9394, 9394, 9394, 9394,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2598: row 134
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2599: row 139
+    Some(super::held_out::FirstScore {
+        last: None,
+        found: super::held_out::Score {
+            states: 24001,
+            agreed: [
+                24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001, 24001,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirty-fourth's line**: the games whole of those taken, and the

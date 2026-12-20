@@ -262,8 +262,14 @@
 /// (run2583), parted on 14317 now, is over in ours on 14902, the human
 /// defeated, where the original closes it on 14871 and ours was not over
 /// by then before: `ENDS` (0, 0, -1, -1) -> (0, 1, -1, 0).
+/// Item 5402, the thirty-fourth as found (runs 2592 to 2599; DECISIONS 198
+/// §4, `docs/RECGAME.md` §196.1): (131, 132) -> (134, 136). The original
+/// closes four of the eight. Rows 64 (run2594, 5466), 79 (run2595, 14401)
+/// and 102 (run2597, 9393) are over in ours on their ticks, the human
+/// defeated; row 79 parts on 11925 in `units` alone. Row 42 (run2593),
+/// parted on 5349, is not over in ours by the original's close on 9177.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (131, 132);
+pub(crate) const GAME_END: (usize, usize) = (134, 136);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -411,6 +417,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2583, 0, 1, -1, 0),
     (2586, 0, 1, -1, 0),
     (2588, 0, 1, -1, 0),
+    (2593, 0, 0, -1, -1),
+    (2594, 0, 1, -1, 0),
+    (2595, 0, 1, -1, 0),
+    (2597, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

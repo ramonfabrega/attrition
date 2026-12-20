@@ -21140,7 +21140,13 @@ pub(crate) mod tests {
     /// with rows 69 (age 2) and 109 (age 8), whole to 24,000, and 89 (age 3,
     /// ended on 10070), whole, and 29 (age 7, ended on 14871, parted on
     /// 14237).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(72, 102), (44, 106)];
+    /// Item 5402, the thirty-fourth (runs 2592 to 2599): first-age (72, 102)
+    /// -> (75, 105) with rows 22, 134 and 139, whole to 24,000; later-age
+    /// (44, 106) -> (47, 111) with row 84 (age 3), whole to 24,000, 64 (age
+    /// 2, ended on 5466) and 102 (age 6, ended on 9393), whole, 79 (age 4,
+    /// ended on 14401, parted on 11925) and 42 (age 3, ended on 9177, parted
+    /// on 5349).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(75, 105), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {
