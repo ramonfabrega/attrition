@@ -16620,10 +16620,12 @@ are §170's: the map, both ages, the difficulty, the 22 rules keys, the human's 
 over the 264 games the 33 batteries declare, against the entries the install's `rules.xml` offers (`Roster::entries`)
 or its 24 nations. **The end age's block byte is its entry plus one** (`Choices::entry`), so its values are bytes 1 to 8,
 and `--set` takes the byte less one. The page offers no entry for `SCENARIO_TYPE`, `SCRIPT_TYPE` or `MODS`. **171 values
-no game holds; 148 swept and 23 left out** (`VALUE_LEFT_OUT`): `GAME_RULES` 10 (Scenario), which stalls the original
-before frame 0, and 22 human nations. Every rule lobby on disk seats nation 4 or 11 as the human. Of every capture's
-start dump, only the 2017 sample's 18 seat another human (nation 15). The client's `--seat` adds a computer, and no flag
-presses `Event::Nation` on seat 0. Eighteen of the 22 rules keys hold one value across all 264 games.
+no game holds; ~~148 swept and 23 left out~~ 170 swept and 1 left out since item 5406** (`VALUE_LEFT_OUT`): `GAME_RULES`
+10 (Scenario), which stalls the original before frame 0. ~~and 22 human nations~~ Every rule lobby on disk seats nation 4
+or 11 as the human. Of every capture's start dump, only the 2017 sample's 18 seat another human (nation 15). The
+client's `--seat` adds a computer; ~~no flag presses `Event::Nation` on seat 0~~ **`--nation SEAT=TRIBE` sets a seat's
+nation after the added seats** (item 5406), so the 22 human nations are values 148 to 169, each the base page with
+`--nation 0=<nation>` (below). Eighteen of the 22 rules keys hold one value across all 264 games.
 
 **A value's lobby** is the start sweep's row 9 page (`gamelog-run1012`, whole through 254 as run2542) at the Huge size
 with the thirty-second's six added seats and four teams of two. The value's `--set` stands before `MAP_SIZE=5`: a
