@@ -54495,3 +54495,25 @@ The file: `~/ron-golden/recordings/item5402-row042-24000.rcx`, 62,321 bytes, SHA
 - In place, `~/ron-golden/run2819/map-7/`: `gamelog_p.txt`, 5,067 bytes, SHA-256 `be1c3426799897c7306095ad0687e406f5014131e12ea2ea2a9efefeb82d03f4`; `rontrace.ranges`, 1,058,225,016 bytes in 1 piece(s); `rontrace.log`, 99,846,144 bytes.
 
 **What it holds**: The leaf take of the thirty-fourth's row 42 (`docs/RECGAME.md` §198; item 5424): every line's ranges from state 5,345 to 5,599 of `item5402-row042-24000.rcx`, whose sums take is run2593. Equal to run2593 on every shared frame. On 5,349, 45 ranges differ: who 7's group 448 holds five members in ours and one in the original, which takes four of them (`o` 16, 155, 157, 158) into a group of its own, 451.
+
+## run2821 — parity held out, thirty-third, row 29's file to 14,325, a packet at logger frame 14317 (2026-12-20, item 5426, Opus 5.5)
+
+`docs/journal/2026-12-20-item-5426.md`, `docs/RECGAME.md` §199. **What the disk could not answer**: run2591's ranges show
+who 4's `o` 42 attacking who 7's building 2030 (uid 255) on 14,318 in ours and who 5's `o` 112 (uid 547) in the original,
+`near_o` 112 on both. No dump prints a search's scores or which call writes the order. The order is first printed on
+14,318, so the packet is logger frame 14317. The take: item 5203's line (`~/Library/Caches/attrition/gates/item-5426/take.sh`)
+on `~/ron-golden/recordings/item5377-row029-24000.rcx` with `--end-frame 14325 --log-window 14313 14321
+--tracer-def RON_IGNORE_BROKEN_REPLAY --tracer-def RON_STATE_FRAME=14317`, waited on with `waitrun.sh` in the background.
+`tools/gamelog/away.sh` exited 0 before the launch. Disk 124 GB free before.
+
+- **The run**: pool lane 1, launched 03:29:20 −05:00, `waitrun.sh` exit 0 at 03:47:24, `success` true, relaunched:
+  none, receipt `last_frame` 14325. Map 7.
+- **The packet**: snapshot frame 14317. `frame-snapshot.bin`, 1,023,878,908 bytes, SHA-256
+  `605f6e200730765db277bd0c6bf6796168a4f5792d3e715d213d14d7b825b5f8`. `gamelog_p.txt`, 5,064 bytes, SHA-256
+  `410b16327e4dbbb49706265b50cea362a13996c9f93e7e26f8f1642d8fb51b46`.
+- **Read off it**: `units.lists` puts `4/42` at `0x14bceaf4` (TI 272, `flags` 0x01), `5/112` at `0x1496511c` (TI 75)
+  and `7/2030` at `0x14986b34` (TI 442). `step4.py --entry 5f5a80 --this 14bceaf4` scores `7/2030` at 6002 and takes it,
+  as ours does. `step4.py --entry 65dce0 --poke 97fb30=31C0C3 --poke 704990=31C0C22C00 --poke 63c580=31C0C21800 --hook
+  5fffc0 --hook 7107d0 --hook 5e2cb0` shows `4/43`'s `think_attack` handing group 259 `5/112`, whose member walk asks
+  `4/42`: `Unit::target_opportunity` kills its order on the building (`+0x556`) and adds the attack on `5/112`.
+- Filed with `filerun.py run2821 heldout33-row029-packet-14317` (linked).
