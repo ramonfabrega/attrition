@@ -9578,13 +9578,14 @@ answers in `Sim::group_find_leader`'s voice, with `open()` asked again before it
 - An empty category falls back to the speaker's `MOVE_ACK` for a building as for a unit, as ours did for units
   before this item.
 
-## 90. Y and E on the air: options 44, 45 and 46, read and run (item 5439)
+## 90. Y and E on the air: options 44, 45 and 46, read, run and built (items 5439, 5442)
 
 Item 5439 took the head of the unanswered list (`play::keys::UNANSWERED`):
 options 44 (`OPTION_REPEAT`) and 46 (`OPTION_RECALL`), two entries each. This
-section is the first act, the reading and the oracle. **Nothing is built
+section is the first act, the reading and the oracle. ~~**Nothing is built
 yet**: the context passed 200 k before the build began (DECISIONS 134 §9).
-§90.4 is the build, specified for the next session.
+§90.4 is the build, specified for the next session.~~ Built by item 5442
+(§90.6).
 
 ### 90.1 The entries, from the install
 
@@ -9667,7 +9668,7 @@ The exec rows mint on every selection of the slot's own, whatever the key's
 reach. For example, the Artillery's exec 44 is `group` and `unitmask`. The
 key's reach is `lookup`'s alone.
 
-### 90.4 The build owed
+### 90.4 The build owed (built, §90.6)
 
 1. **The reach on units.** On plain Y with no modifier on a unit selection:
    - 162 takes the selection when its air units less its helicopters are not
@@ -9701,6 +9702,8 @@ key's reach is `lookup`'s alone.
 
 ### 90.5 What is not established
 
+The build (§90.6) stands on the same three:
+
 - **The Carrier's repeat bit is not carried by the sim.**
   `Sim::group_action_unitmask` carries `0x100` alone and returns 0 for
   `0x200000`. `Group::action_unitmask@006fcb90` toggles any other mask on
@@ -9711,6 +9714,73 @@ key's reach is `lookup`'s alone.
 - The two sounds and the flash are the console's and are not built.
 - No packet holds a Carrier with planes aboard, or a Carrier beside an
   Airport in one selection.
+- The Carrier's rows run on a scene of ours with no walk (run1484's
+  packet has no walk of ours behind it), so 165's and 166's lineage test
+  falls back to the type itself (`Input::counts_type`); no nation's
+  Carrier variant is pressed.
+- Shift E (180, `STANCE_DEFENSIVE`) on the Artillery and the citizen
+  mints no `stance` here, where `lookup` answers 180. The original's exec
+  of 180 on them was not run (item 5442's journal, 5442a).
+
+### 90.6 The build (item 5442)
+
+**P21 moves 287 of 360 → 292 of 360**, and `UNANSWERED` 73 → 68: options
+44 and 46 leave the top five, whose head is now `[(-1, 2), (0, 1), (6, 1),
+(8, 1), (9, 1)]` (`the_unanswered_entries_by_the_option_each_reaches`).
+The entries are `input::AIR_KEY_ENTRIES`: 162, 165 and 324 on Y (0x59),
+166 and 325 on E (0x45). `crates/sim` is not touched.
+
+- **The reach, `Input::air_key`.** Plain Y or E, no modifier. On units,
+  Y takes 162 where `Input::air_counts` (the live members' kinds, which
+  `airstrike_reach` now shares) counts an air unit that is no helicopter,
+  else 165 where `Input::counts_type(CARRIER)` holds (the lineage test,
+  lifted out of `spell_key`); E takes 166 on the Carrier. It runs after
+  the page's mode 1 (`page_key`, so 210 comes first) and ahead of the
+  spell rows and the opener 388. On buildings, Y takes 324 and E 325
+  where `holds_type(AIRPORT)` holds and the city does not; the typed rows
+  win by entry (`typed.is_none_or(|r| entry < r.0)`), and the Market's
+  rows come after.
+- **The arms.** `Input::arm_recall` (45, 46) and `Input::arm_air_repeat`
+  (44) each run `exec_no_option` first, then, on the slot's own selection
+  with members and no line open, mint `group` with `recall`, or with
+  `buildmask(0x80, 1)` on buildings and `unitmask(0x200000, 1)` on units.
+- **The spell walk's yield is retired.** `spell_key` now returns the
+  row's spell or none. `SPELL_KEYS_YIELD_TO` is gone. The keys test now
+  pins the mode-0 entries ahead of each air entry on its key: none before
+  162 and 166, 162 before 165, and on a building the city's 274 and 276
+  and the typed 185, 292 and 313.
+
+**The test, `y_and_e_on_the_air_against_the_original_s_packets`, agrees on
+77 of 77 (`RECALL_AGREED`).** It holds §90.3's 44 lookup rows (Y, shift Y,
+E and shift E on eleven selections) and 33 exec rows. A lookup row whose
+answer is one of the five agrees when ours' press mints the matching
+arm's package byte for byte. Any other row agrees when ours mints neither
+arm's package. An exec row agrees when the arm, run on the selection,
+mints the original's package. **Red first**: with `air_key` answering
+none, as on the base tree, it read 68 of 77. The nine rows that parted
+were 162 on five selections, 324, 325, 165 and 166, so each of the five
+entries was red.
+
+**The value diff** (run1164 frame 4528; run1484 frame 676), ours on the
+base tree against ours now, the original's beside it:
+
+| selection | key | the original | ours, base | ours, now |
+|---|---|---|---|---|
+| plane 45 | Y | `0001012d0023` | nothing | `0001012d0023` |
+| planes 45, 68, 105 | Y | `0003012d004400690023` | nothing | the same |
+| plane 45, heli 156 | Y | `0002012d009c0023` | nothing | the same |
+| plane 45, Artillery 88 (both orders) | Y | `0002012d00580023`, `00020158002d0023` | nothing | the same |
+| Airport 2022 | Y | `000101e60723` | nothing | the same |
+| Airport 2022 | E | `000101e607218000000001000000` | nothing | the same |
+| Carrier 18 | Y | `000101120023` | nothing | the same |
+| Carrier 18 | E | `0001011200200000200001000000` | nothing | the same |
+
+**One pin a walk read moved.** `driven::spells`' Y beside a Bomber, with
+the General: the base yielded and answered nothing. Ours now mints
+`group [general, bomber]` and `recall`, which is 162's answer, as the
+oracle's plane-and-Artillery rows give it.
+
+**Every frame**: nothing. The reach runs on a key press only.
 
 ## 91. Reserved for the next item on the client track
 

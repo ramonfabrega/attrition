@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (287, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (292, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -146,15 +146,9 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
     (249, 250, Some(251)),
 ];
 
-/// The entries a unit selection reaches ahead of a
-/// [`SPELL_KEYS`](crate::input::SPELL_KEYS) row on its key that the
-/// client does not build (item 5372, `docs/CLIENT_INPUT.md` §73.1):
-/// `OPTION_RETURN` (Y, kind −5) and `OPTION_CARRIER_RECALL` (Y, the
-/// Aircraft Carrier's). [`crate::input::Input::spell_key`] answers
-/// nothing wherever one of them may be the original's answer. 159,
-/// `OPTION_ATTACK_GROUND` on B, left the list at item 5417 (§80.8): it is
-/// answered, ahead of the spell rows, where the leader attacks the ground.
-pub const SPELL_KEYS_YIELD_TO: [usize; 2] = [162, 165];
+/// Y's and E's entries on the air (item 5442, `docs/CLIENT_INPUT.md` §90),
+/// beside the layer that answers them.
+pub use crate::input::{AIR_KEY_ENTRIES, CARRIER_RECALL_ENTRY, RETURN_ENTRY};
 
 /// The ctrl bit of a key in the map.
 pub const CTRL: i32 = 0x2_0000;
@@ -191,8 +185,9 @@ pub const CTRL: i32 = 0x2_0000;
 /// (ctrl A, the Carrier's) is option 36's one left. Since item 5427
 /// (§84.2) option 127's one, ctrl shift Z, the help's step down: 74.
 /// Since item 5433 (§88.2) option 3's one, V on a citizen: 73.
-pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 2), (44, 2), (46, 2), (0, 1), (6, 1)], 73);
+/// Since item 5442 (§90.4) options 44 and 46's two each and option 45's
+/// one, Y and E on the air: 68.
+pub const UNANSWERED: ([(i16, usize); 5], usize) = ([(-1, 2), (0, 1), (6, 1), (8, 1), (9, 1)], 68);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -651,6 +646,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, virtual_key(ATTACK_GROUND_KEY, false))))
         .chain([(AIRSTRIKE_ENTRY, virtual_key(AIRSTRIKE_KEY, false))])
         .chain([(REPAIR_ENTRY, virtual_key(REPAIR_KEY, false))])
+        .chain(AIR_KEY_ENTRIES)
         .chain(
             SPELL_KEYS
                 .iter()
@@ -835,7 +831,7 @@ mod tests {
         // the row's spell, the row's caster type. Every other entry a
         // unit selection can reach on the key before a row: another row,
         // a mode-1 page key (walked first, and only with a citizen's page
-        // open), or one of the three the walk yields to. A building
+        // open), or one answered ahead of the walk. A building
         // type's entry, or a buildings-only kind (−2, −4), no unit
         // selection counts.
         for &(entry, key, ty, spell) in &SPELL_KEYS {
@@ -859,7 +855,8 @@ mod tests {
                 .collect();
             for e in &ahead {
                 assert!(
-                    SPELL_KEYS_YIELD_TO.contains(e) || *e == ATTACK_GROUND_ENTRIES[0],
+                    [RETURN_ENTRY, CARRIER_RECALL_ENTRY].contains(e)
+                        || *e == ATTACK_GROUND_ENTRIES[0],
                     "entry {e} (mode {}, kind {}, option {:?}) is ahead of spell entry {entry}",
                     modes[*e],
                     map[*e].1,
@@ -867,13 +864,36 @@ mod tests {
                 );
             }
         }
-        // The two the walk yields to, and B's 159 answered ahead of it
-        // (item 5417): their keys and kinds.
+        // Y and E on the air (item 5442, §90.1), answered ahead of the
+        // spell rows, and B's 159 (item 5417): their keys and kinds.
         assert_eq!(
-            SPELL_KEYS_YIELD_TO.map(|e| (map[e].0, map[e].1, modes[e], options[e].0)),
-            [(0x59, -5, 0, 45), (0x59, 351, 0, 46)],
-            "return, carrier recall"
+            AIR_KEY_ENTRIES.map(|(e, k)| (e, map[e].0, k, map[e].1, modes[e], options[e])),
+            [
+                (162, 0x59, 0x59, -5, 0, (45, -1)),
+                (165, 0x59, 0x59, 351, 0, (46, -1)),
+                (166, 0x45, 0x45, 351, 0, (44, -1)),
+                (324, 0x59, 0x59, 0x1bf, 0, (46, -1)),
+                (325, 0x45, 0x45, 0x1bf, 0, (44, -1)),
+            ],
+            "return, carrier recall and repeat, airbase recall and repeat"
         );
+        // The mode-0 entries ahead of each on its key (§90.1, §90.4):
+        // none before 162 on Y, only 162 before 165, none before 166 on E,
+        // and on a building the city's (274, 276) and the typed rows (185,
+        // 292, 313), which the walk answers by entry.
+        for &(e, k) in &AIR_KEY_ENTRIES {
+            let ahead: Vec<(usize, i32)> = (0..e)
+                .filter(|&a| map[a].0 == k && modes[a] == 0)
+                .map(|a| (a, map[a].1))
+                .collect();
+            let want: &[(usize, i32)] = match e {
+                165 => &[(162, -5)],
+                324 => &[(162, -5), (165, 351), (274, 0x19e)],
+                325 => &[(166, 351), (185, 435), (276, 0x19e), (292, 427), (313, 432)],
+                _ => &[],
+            };
+            assert_eq!(ahead, want, "the mode-0 entries ahead of {e}");
+        }
         assert_eq!(
             ATTACK_GROUND_ENTRIES.map(|e| (map[e].0, map[e].1, modes[e], options[e])),
             [(0x42, -3, 0, (34, -1)), (0x42, 0x208, 0, (34, -1))],
