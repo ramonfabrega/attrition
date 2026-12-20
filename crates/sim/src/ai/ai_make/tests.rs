@@ -1389,6 +1389,15 @@ fn the_script_s_repair_order_swarms_a_pushed_record_of_each_citizen() {
     let us: Vec<usize> = (0..3)
         .map(|i| citizen(s, i, tile_pos(2 + i32::from(i), 2)))
         .collect();
+    // As run2625 stands on 51: each Citizen in a record of its own at
+    // `form` 9, the third pushed last.
+    for &u in &us {
+        let mut g = crate::groups::group::Group::stack(1);
+        s.group_add(&mut g, u);
+        assert!(s.push_group(&mut g, true));
+        let k = g.pushed.expect("primed");
+        s.orders.pushed[k].state.form = 9;
+    }
     let call = |s: &mut Sim, name: &str, args: &[i32]| {
         let args: Vec<Value> = args.iter().map(|&a| Value::Int(a)).collect();
         crate::ai::ai_host::ScriptHost { sim: s, who: 1 }
@@ -1396,7 +1405,8 @@ fn the_script_s_repair_order_swarms_a_pushed_record_of_each_citizen() {
             .unwrap()
     };
     let mut slots = Vec::new();
-    for &u in &us {
+    // Theirs' push order: 384, 386, 385 — the first, the third, the second.
+    for u in [us[0], us[2], us[1]] {
         let o = i32::from(s.units[u].index);
         assert_eq!(call(s, "citizen_repair_order", &[2, o, b]), Value::Int(1));
         let slot = s.units[u]
