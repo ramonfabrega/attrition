@@ -1624,12 +1624,12 @@ impl Sim {
     /// `Guy::set_new_location`'s `CollCheck::move_unit(from, to)`: the
     /// disc moves from where the occupancy last saw guy 0 to where guy 0
     /// now stands (`docs/COLLISION.md` §16). A unit off the map has no
-    /// `coll_at`, and [`Sim::coll_follow_off_map`] is its half.
+    /// `coll_at`, and [`Sim::coll_follow_off_map`] is its half. The slot's bit: §199.
     pub(crate) fn coll_follow(&mut self, u: usize) {
         let Some(from) = self.units[u].coll_at else {
             return;
         };
-        if !(self.units[u].alive() && self.units[u].on_map) {
+        if !(self.units[u].open() && self.units[u].on_map) {
             return;
         }
         let to = self.units[u].movement.body.pos;
@@ -2157,7 +2157,8 @@ impl Sim {
         // figure on its offset instead of leaving it to walk four more
         // frames and pay an arrival stand the original never pays.
         if from != to {
-            let on_map = self.units[u].on_map && self.units[u].alive();
+            // `is_on_map` and the slot's bit (item 5451, `docs/RECGAME.md` §199).
+            let on_map = self.units[u].on_map && self.units[u].open();
             let cell_change = on_map && from.cell() != to.cell();
             // **The forest cloak on a tile step** (`005f8d20:61-82`, item
             // 3958, `docs/AI.md` §402): a tile crossing inside one world
