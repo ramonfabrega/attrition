@@ -73,10 +73,11 @@ impl Sim {
         };
         // The plan is gated on the leader being active and on the map —
         // and on *nothing else*: the plane test the member loops make is
-        // not asked here (`706128` onwards).
+        // not asked here (`706128` onwards). Active is the slot's bit, the
+        // same vslot `+8` as the tail invert's (item 5444).
         let leader = self
             .group_find_leader(g)
-            .filter(|&u| self.units[u].alive() && self.units[u].on_map);
+            .filter(|&u| self.units[u].open() && self.units[u].on_map);
 
         // `local_50`: a move whose goal is already near enough plans no
         // route at all, so the stack is the goal and nothing else. It also
@@ -187,10 +188,14 @@ impl Sim {
         // waypoint loop asked: active, on the map, not a plane, and that is
         // all (`706909`–`7069a8`). A member the move stabled in a city, or
         // left shooting, has its own untouched stack turned over with
-        // everyone else's.
+        // everyone else's. **Active is the slot's bit** (item 5444,
+        // `docs/RECGAME.md` §199): vslot `+8` is `SubObjectData::is_active`,
+        // `flags & 1`, so a member open past its hits
+        // ([`crate::Unit::open`]) is turned over too. Row 29's `4/42`,
+        // `health` −10 on 14,573, kept its five legs goal-last here.
         for i in 0..g.list.len() {
             let u = g.list[i];
-            if self.units[u].alive() && self.units[u].on_map && !self.is_plane(u) {
+            if self.units[u].open() && self.units[u].on_map && !self.is_plane(u) {
                 self.units[u].path.reverse();
             }
         }
