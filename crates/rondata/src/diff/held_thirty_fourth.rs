@@ -218,6 +218,13 @@ pub(crate) const VALUE_LEFT_OUT: [(&str, u8, &str); 1] =
 /// Lakes, Dutch, `DIFFICULTY` 4), whole through state 254 (run2542).
 pub(crate) const VALUE_BASE_ROW: usize = 9;
 
+/// **The base page's own seats**, so the first seat the page adds is
+/// slot 2: the one a computer value's nation is written on
+/// ([`seat_args`]' `first`). The lister holds it against
+/// `own_seats(VALUE_BASE_ROW)` (item 5432, the pass of 2026-12-20's F2).
+#[cfg(test)]
+pub(crate) const VALUE_BASE_OWN: usize = 2;
+
 /// **The sweep's files close on state 254**, as the start sweep's.
 #[cfg(test)]
 pub(crate) const VALUE_LAST: i32 = 254;
@@ -2088,6 +2095,11 @@ pub(crate) mod tests {
         let all = counts(games.iter());
         let Some(d) = desk() else { return };
         let base = &d.lobbies[VALUE_BASE_ROW].captures[0];
+        assert_eq!(
+            own_seats(&d, VALUE_BASE_ROW),
+            VALUE_BASE_OWN,
+            "the base page's own seats, the carry check's computer seat"
+        );
 
         let mut values: Vec<(String, u8)> = Vec::new();
         let mut left: Vec<(String, u8, String)> = Vec::new();
@@ -2290,14 +2302,20 @@ pub(crate) mod tests {
                     }
                     None
                 }
+                // The computer is the first seat the page adds, by index
+                // and kind, and every other seat is the base's (item 5432,
+                // the pass's F2): the human of seat 0 is nation 4 too, so
+                // asking whether any seat holds the value passed on any file.
                 "computer" => {
-                    if !rec
-                        .slots
-                        .iter()
-                        .any(|s| s.active() && i32::from(s.tribe) == i32::from(*v))
-                    {
-                        wrong.push(format!("value {k}: no seat of nation {v}"));
+                    let (s, b) = (&rec.slots[VALUE_BASE_OWN], &base.slots[VALUE_BASE_OWN]);
+                    if (s.flags, s.tribe) != (b.flags, *v) {
+                        wrong.push(format!(
+                            "value {k}: seat {VALUE_BASE_OWN} reads flags {} nation {}, \
+                             not flags {} nation {v}",
+                            s.flags, s.tribe, b.flags
+                        ));
                     }
+                    wrong.extend(other_seats(k, &rec.slots, &base.slots, VALUE_BASE_OWN));
                     None
                 }
                 _ => {
@@ -2328,6 +2346,19 @@ pub(crate) mod tests {
             }
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Value `k`'s seats other than `swept` that differ from the base's.
+    fn other_seats(
+        k: usize,
+        rec: &[crate::recgame::Slot],
+        base: &[crate::recgame::Slot],
+        swept: usize,
+    ) -> Vec<String> {
+        (0..rec.len().max(base.len()))
+            .filter(|&i| i != swept && rec.get(i) != base.get(i))
+            .map(|i| format!("value {k}: seat {i} is not the base's"))
+            .collect()
     }
 
     /// Where value `k`'s file and take sit.
