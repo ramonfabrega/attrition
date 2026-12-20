@@ -2017,6 +2017,39 @@ fn a_wreck_touching_at_the_opposite_corner_is_hard() {
     assert_eq!(sim.units[x].collide_o, sim.units[y].index, "and recorded");
 }
 
+/// **A blocker open past its hits is still a corner** (item 5436,
+/// `docs/RECGAME.md` §199): `UnitData::is_corner@0060a040:14`–`:15` asks
+/// vslot `+0x8`, `SubObjectData::is_active` (`flags & 1`, the slot's bit),
+/// and `+0xbc`, never hit points, so a unit at or past its hits whose slot
+/// is still open answers its figure's corner. Row 29's `4/122` (coll size 2)
+/// steps on 14,345 to the hit cell `(620, 1281)`, its proposal's NW corner,
+/// which is the SE corner of `4/42` (coll size 3, `myhits` 200 under
+/// `damage` 210, on `(617, 1278)`); the original slips past (`collide_o`
+/// −1, `coll_x` 0) and ours, asking hit points, made it hard.
+#[test]
+fn a_blocker_open_past_its_hits_is_still_a_corner() {
+    let at = |c: (i32, i32)| Pos::new(c.0 * 0x30 + 0x18, c.1 * 0x30 + 0x18);
+    // The opposite-corner pair of the wreck test above: the mover's NE
+    // against the blocker's SW, `|3 − 7| = 4`.
+    let (a, b, into) = (at((29, 31)), at((32, 28)), at((30, 30)));
+    for past in [true, false] {
+        let (mut sim, x, y) = pair(a, b);
+        sim.units[y].health = -10;
+        sim.units[y].open_past_hits = past;
+        assert!(!sim.units[y].alive(), "at or past its hits");
+        assert_eq!(sim.units[y].open(), past, "the slot's bit");
+        let hit = sim.detect_unit_collision(x, into);
+        if past {
+            assert_eq!(hit, None, "open past its hits: the corners cancel");
+            assert_eq!(sim.units[x].collide_o, -1, "and nobody is named");
+        } else {
+            // A closed slot is no live node at all, and its type does
+            // not block while dead: the walk meets nothing.
+            assert_eq!(hit, None, "a closed slot is not on the walk");
+        }
+    }
+}
+
 /// §4.3's group arm again, from the **other seat**: two members of a
 /// **pushed** group pass through each other too
 /// (`docs/COLLISION.md` §11).
