@@ -2477,7 +2477,9 @@ impl Sim {
         // answers 1 for anything. So a wreck the walk reaches answers 0
         // here, and the corner rule makes it hard. A live candidate is
         // already alive and on the map at both callers.
-        if !self.units[o].alive() || !self.units[o].on_map {
+        // vslot `+8`, then `+0xbc` (`is_corner@0060a040:14`-`:15`; item
+        // 5431, the ledger's A-12).
+        if !self.units[o].open() || !self.units[o].on_map {
             return 0;
         }
         let size = self.coll_size(o);
@@ -3063,7 +3065,8 @@ impl Sim {
             let u = &self.units[o];
             Some(o) != exempt
                 && u.owner < 8
-                && u.alive()
+                // vslot `+8`, `00659890:63`-`:64` (item 5431, A-12).
+                && u.open()
                 && u.on_map
                 && crate::world::vector_dist(at.x - u.pos.x, at.y - u.pos.y)
                     <= self.profile(Obj::Unit(o)).big_radius + r_coll
@@ -3118,7 +3121,8 @@ impl Sim {
     ) -> bool {
         (0..self.units.len()).any(|o| {
             let u = &self.units[o];
-            if Some(o) == exempt || u.owner != who || !u.alive() {
+            // `+8 & 1`, `00658ef0:45` (item 5431, the ledger's A-12).
+            if Some(o) == exempt || u.owner != who || !u.open() {
                 return false;
             }
             // The seven `MoveOrder` kinds, which `orders::index` already

@@ -2526,7 +2526,12 @@ impl App {
             let tick = frame::left::graphic_tick(self.now_ms());
             if let Some(right) = &mut self.right_down {
                 right.move_right(at);
-            } else if let Some(left) = &mut self.left_down {
+            }
+            // Under `dragging` 3 the one `clicking` is the left's too
+            // (item 5430, §87.3).
+            if let Some(left) = &mut self.left_down
+                && (self.right_down.is_none() || left.anchored())
+            {
                 left.move_left(at, tick);
             }
         }
@@ -2743,10 +2748,16 @@ impl App {
                 self.minimap_held = false;
             }
             (MouseButton::Left, true) => {
-                self.left_down = Some(input::Stroke::under(
+                // Item 5430 (§87.3): a press the right drag did not cycle
+                // (`dragging` 3) is measured from the right press.
+                let held = self.right_down.filter(|r| {
+                    self.input.right_spoiled && self.minimap_point(r.origin.0, r.origin.1).is_none()
+                });
+                self.left_down = Some(input::Stroke::left_press(
                     self.cursor,
                     frame::left::graphic_tick(self.now_ms()),
                     self.click_drag,
+                    held.as_ref(),
                 ));
             }
             (MouseButton::Left, false) => {
@@ -2756,8 +2767,14 @@ impl App {
                     .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
                 let (x0, y0) = stroke.origin;
                 // An armed pick needs the release and press even for one pixel (§38).
+                let dragged = stroke.dragged;
+                let (x0, y0) = if dragged {
+                    stroke.box_origin()
+                } else {
+                    (x0, y0)
+                };
                 self.input(
-                    if stroke.dragged || (self.input.armed() && self.cursor != stroke.origin) {
+                    if dragged || (self.input.armed() && self.cursor != stroke.origin) {
                         input::Event::Drag {
                             x0,
                             y0,

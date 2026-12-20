@@ -336,6 +336,19 @@ impl Sim {
     }
 
     pub fn unit_by_o(&self, who: Player, o: i16) -> Option<usize> {
+        self.unit_by_o_where(who, o, Unit::alive)
+    }
+
+    /// [`Self::unit_by_o`] on the slot's bit, `+8 & 1` ([`Unit::open`]),
+    /// not hit points: `CommandPackage::process_group@0094a0c0`'s record
+    /// (`:195`), its replay's keep test (`:144`-`:146`) and the hot key
+    /// that rebuilds a selection (item 5431, the ledger's A-12). The other
+    /// callers of `unit_by_o` are left until each is read.
+    pub fn unit_by_o_open(&self, who: Player, o: i16) -> Option<usize> {
+        self.unit_by_o_where(who, o, Unit::open)
+    }
+
+    fn unit_by_o_where(&self, who: Player, o: i16, live: fn(&Unit) -> bool) -> Option<usize> {
         let slots = &self.roster.object_slots;
         if slots.in_tick
             && slots.ready
@@ -351,7 +364,7 @@ impl Sim {
                 .and_then(|row| row.get(o as usize).copied().flatten())
             {
                 let unit = &self.units[u];
-                if unit.owner == who && unit.index == o && unit.alive() {
+                if unit.owner == who && unit.index == o && live(unit) {
                     return Some(u);
                 }
             }
@@ -359,7 +372,7 @@ impl Sim {
         }
         self.units
             .iter()
-            .position(|u| u.owner == who && u.index == o && u.alive())
+            .position(|u| u.owner == who && u.index == o && live(u))
     }
 
     /// `objects[who][o]`: the object the original's table holds at that

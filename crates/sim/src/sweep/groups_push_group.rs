@@ -69,6 +69,7 @@ fn the_emulated_original_agrees_on_every_row() {
                 let u = &mut p[8 + member(k)];
                 u[0x80..0x82].copy_from_slice(&(slot as i16).to_le_bytes());
             },
+            |p| rd(&p[0], 0xc),
         );
         log.push(eq);
         log.push(copy);

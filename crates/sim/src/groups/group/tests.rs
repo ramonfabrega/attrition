@@ -7415,3 +7415,137 @@ fn a_guard_and_its_captain_count_take_a_unit_open_past_its_hits() {
     s.units[us[2]].health = 0;
     assert_eq!(s.seat_get_num_cap(seat), 3, "the open captain counts");
 }
+
+/// **A stack group's add prunes its closed members first** (item 5431,
+/// the ledger's A-12; `Group::add@00714350:15`-`:17`, vslot `+4`, which
+/// on a stack group is `Group::get_num@00714700:23`-`:59`: an id of −1
+/// skips the normalize arm, so every listed member whose slot's bit is
+/// clear is dropped, last to first). A closed captain appended by one add
+/// is gone at the head of the next; one open past its hits stays.
+#[test]
+fn a_stack_group_s_add_prunes_its_closed_members_at_its_head() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let p = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    s.units[c].health = 0;
+    s.units[p].health = -10;
+    s.units[p].open_past_hits = true;
+    let mut g = Group::stack(1);
+    s.group_add(&mut g, c);
+    assert_eq!(g.list, vec![c], "no liveness before the append");
+    s.group_add(&mut g, p);
+    s.group_add(&mut g, b);
+    assert_eq!(
+        g.list,
+        vec![p, b],
+        "the closed captain pruned, the open one kept"
+    );
+}
+
+/// **`push_group` prunes the stack group before it compares** (item
+/// 5431, A-12; `Groups::push_group@0070f9e0:36` →
+/// `Group::equals_group@00708000:19`-`:20`, `get_num` on both sides): a
+/// push of `[closed, open]` equal, once pruned, to the last slot's
+/// `[open]` reuses that slot.
+#[test]
+fn a_push_prunes_its_closed_members_before_the_equal_arm() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let mut first = group_of(1, &[a]);
+    assert!(s.push_group(&mut first, true));
+    let slot = s.units[a].group_ptr.expect("pushed");
+    s.units[c].health = 0;
+    let mut again = group_of(1, &[c, a]);
+    assert!(s.push_group(&mut again, true));
+    assert_eq!(s.units[a].group_ptr, Some(slot), "the last slot is reused");
+    assert_eq!(
+        again.list,
+        vec![a],
+        "and the pushed group lost its closed member"
+    );
+}
+
+/// **A group command records and replays a unit open past its hits**
+/// (item 5431, A-12; `CommandPackage::process_group@0094a0c0:195`
+/// records on the slot's bit, `:144`-`:146` keeps on it and the uid).
+#[test]
+fn a_group_command_records_and_replays_a_unit_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let p = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    s.units[p].health = -10;
+    s.units[p].open_past_hits = true;
+    let (oa, op) = (s.units[a].index, s.units[p].index);
+    let received = s.process_group_play(1, 3, &[oa, op]);
+    assert_eq!(received.len(), 2, "both recorded");
+    assert_eq!(s.units[p].play, 3);
+    let kept = s.process_group_play_repeat(1, 4, &received);
+    assert_eq!(kept, vec![oa, op], "both replayed");
+    s.units[p].open_past_hits = false;
+    let kept = s.process_group_play_repeat(1, 4, &received);
+    assert_eq!(kept, vec![oa], "closed, it is not");
+}
+
+/// **`push_group`'s member loop asks the slot's bit** (item 5431, A-12;
+/// `Groups::push_group@0070f9e0:49`-`:58`, vslot `+8`): a member open
+/// past its hits is pointed at the slot.
+#[test]
+fn a_push_points_a_member_open_past_its_hits_at_the_slot() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let p = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    s.units[p].health = -10;
+    s.units[p].open_past_hits = true;
+    let mut g = group_of(1, &[a, p]);
+    assert!(s.push_group(&mut g, true));
+    assert!(s.units[a].group_ptr.is_some());
+    assert_eq!(s.units[p].group_ptr, s.units[a].group_ptr);
+}
+
+/// **`Unit::set_group` walks down the figures open on the slot's bit**
+/// (item 5431, A-12; `Unit::set_group@00605220:13`-`:21`), and so does
+/// `Army::add_group`'s pointing walk (`push_group:49`-`:58`).
+#[test]
+fn set_group_points_a_figure_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let f = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    s.units[f].captain = false;
+    s.units[f].o_up = Some(c);
+    s.units[c].o_down = Some(f);
+    s.units[f].health = -10;
+    s.units[f].open_past_hits = true;
+    s.set_group(c, Some(5));
+    assert_eq!(s.units[f].group_ptr, Some(5));
+    s.army_add_group_get_num_cap(1, 0, &[c, f], 6);
+    assert_eq!(s.units[f].group_ptr, Some(6));
+}
+
+/// **`Group::kill` walks down the figures open on the slot's bit** (item
+/// 5431, A-12; `Group::kill@00714110:38`-`:43`): killing a captain from a
+/// seated group takes its figure open past its hits with it.
+#[test]
+fn a_seated_kill_takes_a_figure_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let c = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let f = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    s.units[f].captain = false;
+    s.units[f].o_up = Some(c);
+    s.units[c].o_down = Some(f);
+    let mut g = group_of(1, &[c, f, b]);
+    assert!(s.push_group(&mut g, true));
+    let seat = s.seat_of(c).expect("seated");
+    s.units[f].health = -10;
+    s.units[f].open_past_hits = true;
+    s.seat_kill(seat, c, false, false);
+    assert_eq!(s.seat_list(seat).clone(), vec![b]);
+}
