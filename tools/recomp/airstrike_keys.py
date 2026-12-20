@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """airstrike_keys.py — the original's A and ctrl A on a packet: the reach and the pick.
 
-    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier|target|war|repair]
+    python3 tools/recomp/airstrike_keys.py <install> <frame-snapshot.bin> <out.tsv> [lookup|pick|carrier|target|war|repair|recall]
 
 Item 5419's oracle (`docs/CLIENT_INPUT.md` §80.9). A reaches option 36,
 `OPTION_AIRSTRIKE`, by entry 160 (kind -5: a unit selection whose air units
@@ -32,7 +32,12 @@ widens it ±5 px), and `mouse_stroke_x`/`_y` is the object's position; the
 the same pick at each of slot 0's objects on the view (`WAR`), with the plane
 group and the Artillery's. `repair` runs V's reach
 (item 5433, §88): `lookup(0, 0x56, 0)` and shift V on [`REPAIR`]'s selections,
-the answer entry 392 (`OPTION_REPAIR`, kind 0x32) or another. Rows, one a case, a probe, a key or a point, and keys:
+the answer entry 392 (`OPTION_REPAIR`, kind 0x32) or another. `recall` (item
+5439, §90) runs Y's and E's reach, `lookup(0, 0x59, 0)` and `lookup(0, 0x45, 0)`,
+plain and shifted, on [`RECALL`]'s selections (with `carrier`, run1484's Carrier
+and nothing else), and then `Options::exec@0072c4b0` of options 44
+(`OPTION_REPEAT`, `set_air_repeat`), 45 and 46 (`OPTION_RETURN`,
+`OPTION_RECALL`, both `recall_aircraft`) on each, the package what they wrote. Rows, one a case, a probe, a key or a point, and keys:
 
     frame  who  case  probe  point  keys  members  answer  size  data  stop
 
@@ -78,6 +83,11 @@ KEY_V = 0x56
 TARGET_PICK = ["plane", "planes", "heli", "u88", "plane_u88"]
 # run1484's packet: slot 1's Aircraft Carrier 18, which holds nothing.
 CARRIER = [("carrier", 1, [18], 0)]
+# `recall`'s selections: `REACH`'s by name, and the plane with the Artillery
+# in both orders (`plane_u88` is `REACH`'s).
+RECALL = ["plane", "planes", "heli", "plane_heli", "u88", "citizen", "airport", "citizen0"]
+KEY_Y, KEY_E, SHIFT = 0x59, 0x45, 0x10000
+OPTION_REPEAT, OPTION_RETURN, OPTION_RECALL = 44, 45, 46
 
 
 def run(s, entry, this, args, who, members, buildings, keys, point=None):
@@ -136,6 +146,35 @@ def main(argv):
         return targets(s, install, out, options)
     if "war" in only:
         return targets(s, install, out, options, WAR, WAR_PICK, ("none",))
+    if "recall" in only:
+        if "carrier" in only:
+            cases = {name: (who, members, b) for name, who, members, b in CARRIER}
+            names = ["carrier"]
+        else:
+            cases = {name: (who, members, b) for name, who, members, b in REACH}
+            cases["u88_plane"] = (1, [88, 45], 0)
+            names = RECALL + ["plane_u88", "u88_plane"]
+        rows, bad = [], 0
+        for name in names:
+            who, members, b = cases[name]
+            mem = ','.join(str(m) for m in members)
+            for key, label in ((KEY_Y, "Y"), (KEY_Y | SHIFT, "shiftY"), (KEY_E, "E"), (KEY_E | SHIFT, "shiftE")):
+                answer, _, _, stop = run(s, LOOKUP, key_map, [0, key, 0], who, members, b, "none")
+                if not answer:
+                    bad += 1
+                rows.append(f"{s.snap.frame}\t{who}\t{name}\tlookup\t{label}\tnone\t{mem}\t{answer}\t\t\t# {stop}")
+                print(rows[-1], flush=True)
+            for option in (OPTION_REPEAT, OPTION_RETURN, OPTION_RECALL):
+                _, size, data, stop = run(s, EXEC, options, [option, -1, 0], who, members, b, "none")
+                if size is None or stop != RETURNED:
+                    bad += 1
+                rows.append(f"{s.snap.frame}\t{who}\t{name}\texec\t{option}\tnone\t{mem}\t\t{size}\t{data}\t# {stop}")
+                print(rows[-1], flush=True)
+        with open(out, "w") as f:
+            f.write("# frame\twho\tcase\tprobe\tpoint\tkeys\tmembers\tanswer\tsize\tdata\tstop\n")
+            f.write("\n".join(rows) + "\n")
+        print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+        return 1 if bad else 0
     if "repair" in only:
         cases = {name: (who, members, b) for name, who, members, b in REACH}
         cases["citizen_u88"] = (1, [1, 88], 0)
