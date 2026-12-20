@@ -9445,10 +9445,66 @@ P21 stays at **287 of 360**: this is the first act, with no build. `crates/sim` 
   reaches `issue_attack`. On 7 the target's vtable `+0x48` answers no, and the group takes the `S_INVALID_ORDER`
   arm: `issue_move_to(drag_x2, drag_y2, …, MOVE_TO, drag_form, drag_form_mod, 0)` to the stroke point.
   `AIRSTRIKE_WAR` holds the 42 rows. `AIRSTRIKE_WAR_AGREED` is **0 of 42** as found: ours patrols on every row.
-- **What is not established**: what `+0x48` asks of object 7 and not of 10 (both are citizens, `0x32`). Also which
-  object the box names for a given pixel: that is still `find_target_daemon`'s bounding-volume pick, and it is what
-  the build needs (§88.1). Ours' nearest anchor would name 6, 12, 13 and 2006 where the original names 7, 10, 2000
-  and 2000.
+- **What is not established**: ~~what `+0x48` asks of object 7 and not of 10 (both are citizens, `0x32`)~~ (§88.4:
+  `is_seen`, and slot 1 does not see 7). ~~Also which object the box names for a given pixel: that is still
+  `find_target_daemon`'s bounding-volume pick, and it is what the build needs (§88.1). Ours' nearest anchor would
+  name 6, 12, 13 and 2006 where the original names 7, 10, 2000 and 2000.~~ Built and diffed in §88.4.
+
+### 88.4 A's pick on an object, built (item 5437)
+
+P21 stays at **287 of 360**: A's entry was already counted, and this builds what its pick does on an object.
+`crates/sim` is not touched, and run2822 was not used: the packet that 5435 read answered every question.
+
+- **The search, read**: `Console::find_target@007cba20` widens the select box by ±5 px and hands its centre, with
+  `find_cam_vec`'s line of sight, to `find_target_daemon@007c5930`. Flags bit 0 set starts the classes at the units,
+  and bit 1 adds the buildings. Within a class the slots run from the seat's own (`(who + k) & 7`), each in index
+  order. A slot passes `Search::valid_search@0067daa0` (`SEARCH_ALL` any; `SEARCH_NON_FRIENDLY`, 6, any but the
+  seat's). An object passes when it is on the map (vslot `+0xbc`, `is_on_map`) and either `semaphore & 0x42` holds
+  or it `is_seen` (vslot `+0x48`) by the seat. It is scored as the left click scores it (§60, §62), and the least
+  wins: a tie keeps the first met. Player flags `0x100`/`0xd0` open the same gate; no row here has them.
+- **The gate, on the packet**: `gamec` (`0x00c061e8` → `0x00e37ec0`), `semaphore.ptr[0]` (`Game +0x820`) reads
+  `0x0a`, so `& 0x42` is 2: the pool lane's `StartReveal=1`. `info.flags` is 0, and `player[0..7].flags` is
+  `7, 1, 0, …`. So the box names 7, which slot 1 does not see.
+- **The arms, read** (`execute_at_cursor@007c6630(0, 2)`):
+  - **The plane arm** (`count(COUNT_DOMAIN, 4)`) takes `find_target(SEARCH_ALL, 3)`. An object of an ally (the
+    seat included) or an enemy takes `flight(ox, whom, 0, 0, 0, ATTACK)` with no queue, and shift changes nothing.
+    An ally's object falls to the patrol where the group counts `COUNT_MISSILES`. An object of neither is
+    `tell_no_war`, and nothing is issued.
+  - **The ground arm** takes `find_target(SEARCH_NON_FRIENDLY, 3 | 0x20)` first; the daemon never reads `0x10` or
+    `0x20`. On an enemy's object, the object's own `+0x48` is asked with no reveal gate: if seen,
+    `attack(ox, whom, 0, queue)`; if not, `S_INVALID_ORDER` and `move_to(x, y, queue, 0, 0, MOVE_TO, drag_form,
+    drag_form_mod, 0)`. Otherwise it takes `find_target(SEARCH_ALL, 1)`, units alone: an ally's unit gets
+    `guard(ox, whom, queue)` and another's `follow`. Else `launch_patrol`.
+- **Built**: `Input::find_target` (the daemon) and `UNITS_AND_BUILDINGS`, `UNITS_ONLY`; the two arms in
+  `Input::picked_airstrike`; `Input::counts_missile`; `View::seen`; and `Input::reveal`, which the window sets from
+  its fog (`World::fog` `None`, the pool lanes' reveal; `main.rs`, `App::new` and `forget_the_last_game`). The test
+  harness now carries the window's unit and building volumes, the seat's scene, and the packet's camera
+  (`run1164_camera`).
+- **The value diff** (`AIRSTRIKE_WAR`, `AIRSTRIKE_TARGET`, run1164's walk, frame 4528):
+  - `AIRSTRIKE_WAR_AGREED` goes **0 → 13 of 42**. On every pixel where the box names an object, ours now names the
+    same one (3 → 54, 5 → 31, 6 → 7, 12 → 10, 13 → 2000, 2002 → 54, 2006 → 2000). The rows go from ours' patrol
+    to the original's, for example `plane 0/6`: `0a 9e19… patrol` → `1c 07000000 00000000 … 0a000000`, and `u88 0/12`:
+    `0b … launch_patrol` → `04 0a000000 00000000 00000000 02000000`.
+  - `AIRSTRIKE_TARGET_AGREED` goes **0 → 20 of 60**: the ten rows on `0/5` (flight on 31, guard 31) and the ten on
+    `1/88` (flight on 98, guard 98).
+  - **The harness's camera was the first parting.** The rows' pixels are on the packet's camera, and the test
+    projected them on `pinned_camera`, about 3,600 world units off in `loc_x`. With the wrong camera, a build that
+    named the right object still read 0 of 42.
+- **What still parts: the point, and only the point.** All 63 distinct rows still parted, across both tables,
+  differ in the command's eight point bytes alone; their kind, group, queue and target agree. That includes
+  `u88 0/6`'s `move_to`, which is the unseen arm, built and agreeing in everything but `(x, y)`. The tool pokes
+  `mouse_stroke` with the object's position, and the pixel is that position projected at height 0. Ours reads
+  the ground under the pixel. On `0/0` that is the original's (5784, 31128) against ours' (6558, 31903), which
+  is the terrain's height along the view (§88.1). A press at the object's own pixel with its height, on both
+  sides, is the next act's (5437a).
+- **Seen red**: before the build, both counts were 0, and they stayed 0 under the wrong camera with the build in.
+- **Ours, not the original's**: the anchor fallback for an object that declares no volume (§62.3);
+  `MouseOver::is_over_enemy`, which the ground arm asks before its search (a hover record ours does not keep);
+  the ground arm's allied-building look (`find_target(SEARCH_ALLIED, 3)`, garrison), not built; a helicopter
+  alone that is not on the map (`bVar65`), which takes the plane block and is not built; and `is_map_unit`, taken
+  as true for every unit on the scene.
+- **What is not established**: the heli's one-member air branch (`has_air_units && one_member`) on an enemy; no
+  row has it. The player flags' `0x100`/`0xd0` gate. `GroupData::valid_target` on that branch.
 
 ## 89. Reserved for the next item on the client track
 
