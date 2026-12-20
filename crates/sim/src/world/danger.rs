@@ -89,12 +89,19 @@ impl crate::Sim {
     /// The unit pass: every **military** type (`role & 0x10000`) that is on
     /// the map, at half its `attack`, and only for a viewer it is at war
     /// with — the arm that can only ever *add*.
+    ///
+    /// **The liveness test is the slot's bit** (item 5440, `docs/RECGAME.md`
+    /// §199): `calc_danger@00732d10` asks vslot `+0x8`, which
+    /// `Unit::vftable @00b417d0` names `SubObjectData::is_active`, so a unit
+    /// open past its hits ([`crate::Unit::open`]) still weighs. Row 29's
+    /// `4/42`, `myhits` 200 under `damage` 210, is 220 at half-cell (19, 39)
+    /// on 14,400 in the original.
     fn danger_units(&mut self) {
         let viewers = self.danger_viewers();
         let rows: Vec<(usize, Player, i16, i32, i32)> = (0..self.units.len())
             .filter(|&i| {
                 let u = &self.units[i];
-                u.alive()
+                u.open()
                     && u.on_map
                     && u.owner < 8
                     && u.ty.is_some_and(|t| {
