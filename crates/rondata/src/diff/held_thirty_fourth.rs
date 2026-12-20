@@ -17,16 +17,17 @@
 //! nation and a computer's), each over the entries the install's
 //! `rules.xml` offers ([`Roster::entries`](crate::lobby::Roster::entries))
 //! or its nations. A computer's nation takes the first added seat. A
-//! human's nation takes a rule lobby on disk whose human seat holds it: the
-//! client sets no human's tribe (its `--seat` adds a computer), so a nation
-//! no captured page gives the human is left out and said.
+//! human's nation takes seat 0 of the same base page, by the client's
+//! `--nation 0=TRIBE` (item 5406; item 5383 left the 22 out, the client
+//! then having no flag that set the human's tribe).
 
 /// **The sweep's values**, in the lister's order (its dimensions as
 /// [`super::held_thirty_second`]'s `settings` names them, each value
 /// ascending): every value the page offers that none of the 264 games the
 /// 33 batteries declare holds, less [`VALUE_LEFT_OUT`]. The setting's
-/// `--set` name, or `human`/`computer` for a nation.
-pub(crate) const VALUE_SWEEP: [(&str, u8); 148] = [
+/// `--set` name, or `human`/`computer` for a nation. The 22 human nations
+/// from [`VALUE_HUMAN0`] are item 5406's.
+pub(crate) const VALUE_SWEEP: [(&str, u8); 170] = [
     ("MAP_STYLE", 0),
     ("MAP_STYLE", 1),
     ("MAP_STYLE", 2),
@@ -175,37 +176,39 @@ pub(crate) const VALUE_SWEEP: [(&str, u8); 148] = [
     ("ECONWIN", 7),
     ("ECONWIN", 8),
     ("computer", 4),
+    ("human", 0),
+    ("human", 1),
+    ("human", 2),
+    ("human", 3),
+    ("human", 5),
+    ("human", 6),
+    ("human", 7),
+    ("human", 8),
+    ("human", 9),
+    ("human", 10),
+    ("human", 12),
+    ("human", 13),
+    ("human", 14),
+    ("human", 15),
+    ("human", 16),
+    ("human", 17),
+    ("human", 18),
+    ("human", 19),
+    ("human", 20),
+    ("human", 21),
+    ("human", 22),
+    ("human", 23),
 ];
+
+/// **The first human nation's index** in [`VALUE_SWEEP`] (item 5406).
+pub(crate) const VALUE_HUMAN0: usize = 148;
 
 /// **The values the sweep leaves out, each with its reason**: `GAME_RULES`
 /// 10 (Scenario) stalls the original before frame 0 (the night survey's
-/// s029 and s114, `tools/survey.py`'s `STALLS`), and a human's nation no
-/// rule lobby on disk seats as the human.
-pub(crate) const VALUE_LEFT_OUT: [(&str, u8, &str); 23] = [
-    ("GAME_RULES", 10, "stalls the original before frame 0"),
-    ("human", 0, "no rule lobby on disk seats it as the human"),
-    ("human", 1, "no rule lobby on disk seats it as the human"),
-    ("human", 2, "no rule lobby on disk seats it as the human"),
-    ("human", 3, "no rule lobby on disk seats it as the human"),
-    ("human", 5, "no rule lobby on disk seats it as the human"),
-    ("human", 6, "no rule lobby on disk seats it as the human"),
-    ("human", 7, "no rule lobby on disk seats it as the human"),
-    ("human", 8, "no rule lobby on disk seats it as the human"),
-    ("human", 9, "no rule lobby on disk seats it as the human"),
-    ("human", 10, "no rule lobby on disk seats it as the human"),
-    ("human", 12, "no rule lobby on disk seats it as the human"),
-    ("human", 13, "no rule lobby on disk seats it as the human"),
-    ("human", 14, "no rule lobby on disk seats it as the human"),
-    ("human", 15, "no rule lobby on disk seats it as the human"),
-    ("human", 16, "no rule lobby on disk seats it as the human"),
-    ("human", 17, "no rule lobby on disk seats it as the human"),
-    ("human", 18, "no rule lobby on disk seats it as the human"),
-    ("human", 19, "no rule lobby on disk seats it as the human"),
-    ("human", 20, "no rule lobby on disk seats it as the human"),
-    ("human", 21, "no rule lobby on disk seats it as the human"),
-    ("human", 22, "no rule lobby on disk seats it as the human"),
-    ("human", 23, "no rule lobby on disk seats it as the human"),
-];
+/// s029 and s114, `tools/survey.py`'s `STALLS`). The 22 human nations
+/// item 5383 left out here are swept since item 5406.
+pub(crate) const VALUE_LEFT_OUT: [(&str, u8, &str); 1] =
+    [("GAME_RULES", 10, "stalls the original before frame 0")];
 
 /// **The base page**: the start sweep's row 9 (`gamelog-run1012`, Great
 /// Lakes, Dutch, `DIFFICULTY` 4), whole through state 254 (run2542).
@@ -220,6 +223,12 @@ pub(crate) const VALUE_LAST: i32 = 254;
 #[cfg(test)]
 pub(crate) const VALUE_RUN0: usize = 2603;
 
+/// **The human nations' first run** (item 5406): value
+/// [`VALUE_HUMAN0`]` + i` is taken as run `VALUE_HUMAN_RUN0 + i`, runs 2795
+/// to 2816, granted by the driver.
+#[cfg(test)]
+pub(crate) const VALUE_HUMAN_RUN0: usize = 2795;
+
 /// **A value retaken under another run** (`(k, run)`).
 #[cfg(test)]
 pub(crate) const VALUE_RETAKEN: [(usize, usize); 0] = [];
@@ -227,10 +236,14 @@ pub(crate) const VALUE_RETAKEN: [(usize, usize); 0] = [];
 /// Value `k`'s run.
 #[cfg(test)]
 pub(crate) fn value_run(k: usize) -> usize {
-    VALUE_RETAKEN
-        .iter()
-        .find(|(v, _)| *v == k)
-        .map_or(VALUE_RUN0 + k, |(_, run)| *run)
+    VALUE_RETAKEN.iter().find(|(v, _)| *v == k).map_or(
+        if k >= VALUE_HUMAN0 {
+            VALUE_HUMAN_RUN0 + k - VALUE_HUMAN0
+        } else {
+            VALUE_RUN0 + k
+        },
+        |(_, run)| *run,
+    )
 }
 
 /// **Each value's score as found**, row for row with [`VALUE_SWEEP`]: the
@@ -239,7 +252,7 @@ pub(crate) fn value_run(k: usize) -> usize {
 /// lobby, or `refused by the original: <words>` where its take never
 /// reached frame 0; `None` where the value has no take.
 #[cfg(test)]
-pub(crate) const VALUE_FOUND: [Option<&str>; 148] = [
+pub(crate) const VALUE_FOUND: [Option<&str>; 170] = [
     Some("whole"), // 000: MAP_STYLE 0, run2603
     Some("whole"), // 001: MAP_STYLE 1, run2604
     Some("whole"), // 002: MAP_STYLE 2, run2605
@@ -392,6 +405,28 @@ pub(crate) const VALUE_FOUND: [Option<&str>; 148] = [
     Some("whole"), // 145: ECONWIN 7, run2748
     Some("whole"), // 146: ECONWIN 8, run2749
     Some("whole"), // 147: computer 4, run2750
+    None,          // 148: human 0, run2795
+    None,          // 149: human 1, run2796
+    None,          // 150: human 2, run2797
+    None,          // 151: human 3, run2798
+    None,          // 152: human 5, run2799
+    None,          // 153: human 6, run2800
+    None,          // 154: human 7, run2801
+    None,          // 155: human 8, run2802
+    None,          // 156: human 9, run2803
+    None,          // 157: human 10, run2804
+    None,          // 158: human 12, run2805
+    None,          // 159: human 13, run2806
+    None,          // 160: human 14, run2807
+    None,          // 161: human 15, run2808
+    None,          // 162: human 16, run2809
+    None,          // 163: human 17, run2810
+    None,          // 164: human 18, run2811
+    None,          // 165: human 19, run2812
+    None,          // 166: human 20, run2813
+    None,          // 167: human 21, run2814
+    None,          // 168: human 22, run2815
+    None,          // 169: human 23, run2816
 ];
 
 /// **A value's score now**, where a landing has moved it: `(k, score)` in
@@ -437,9 +472,7 @@ pub(crate) mod tests {
     use crate::diff::held_out::BATTERIES;
     use crate::diff::held_sixteenth::tests::{Desk, desk};
     use crate::diff::held_thirty_second::THIRTY_SECOND_EIGHTS;
-    use crate::diff::held_thirty_second::tests::{
-        RULES, Setting, counts, read_declared, read_on_disk, settings,
-    };
+    use crate::diff::held_thirty_second::tests::{RULES, Setting, counts, read_declared, settings};
     use std::collections::BTreeSet;
 
     /// The lister's dimensions with a `--set` name: its own four, then
@@ -480,15 +513,6 @@ pub(crate) mod tests {
                 _ => format!("--seat {t}"),
             })
             .collect()
-    }
-
-    /// The human's nation on row `row`'s page (the seat whose `flags` is 7).
-    fn human_of(d: &Desk, row: usize) -> Option<String> {
-        read_on_disk(&d.lobbies[row].lines)
-            .seats
-            .iter()
-            .find(|s| s.get("flags").is_some_and(|f| f == "7"))
-            .and_then(|s| s.get("tribe").cloned())
     }
 
     /// **The lister** (item 5383's first act; DECISIONS 198 §4): every value
@@ -587,22 +611,15 @@ pub(crate) mod tests {
         lines.push(format!(
             "human ({nations} nations): no game holds {humans:?}"
         ));
+        // The human's nation on the base page's seat 0 (item 5406): no
+        // rule lobby on disk seats one of these as the human.
         for v in humans {
-            let page = (0..d.lobbies.len()).find(|&r| human_of(&d, r) == Some(v.to_string()));
-            let Some(row) = page else {
-                left.push((
-                    "human".into(),
-                    v,
-                    "no rule lobby on disk seats it as the human".into(),
-                ));
-                continue;
-            };
             let mut args = vec!["--set MAP_SIZE=5".to_string()];
-            args.extend(seat_args(&d, row, None));
+            args.extend(seat_args(&d, VALUE_BASE_ROW, None));
+            args.push(format!("--nation 0={v}"));
             drafts.push(format!(
-                "VALUE {:03} {} {}",
+                "VALUE {:03} {base} {}",
                 values.len(),
-                d.lobbies[row].captures[0],
                 args.join(" ")
             ));
             values.push(("human".into(), v));
@@ -704,7 +721,21 @@ pub(crate) mod tests {
                 wrong.push(format!("value {k}: not the Huge map with eight seats"));
             }
             let swept = match *key {
-                "computer" | "human" => {
+                // The human is seat 0, the base's own seat: its kind as the
+                // base's, and its nation the value (item 5406). A computer
+                // of the same nation elsewhere would hide a dropped flag
+                // from the check below.
+                "human" => {
+                    let (s0, b0) = (&rec.slots[0], &base.slots[0]);
+                    if (s0.flags, s0.tribe) != (b0.flags, *v) {
+                        wrong.push(format!(
+                            "value {k}: seat 0 reads flags {} nation {}, not flags {} nation {v}",
+                            s0.flags, s0.tribe, b0.flags
+                        ));
+                    }
+                    None
+                }
+                "computer" => {
                     if !rec
                         .slots
                         .iter()
