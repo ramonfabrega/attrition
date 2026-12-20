@@ -2602,7 +2602,7 @@ impl App {
                         y1: y,
                     }
                 } else if let Some((mx, my)) = self.minimap_point(x, y) {
-                    input::Event::MapRightPress { x: mx, y: my }
+                    input::Event::map_right_click(mx, my)
                 } else {
                     input::Event::RightPress { x, y }
                 });

@@ -1534,17 +1534,24 @@ pub(crate) const THIRTY_THIRD_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // `Army::add_unit` (num ours 9, original 8); the original's own near
         // search names who 5's `o` 112 (ours who 7's building 2030) and it
         // attacks, in group 259. Goods 14864 -> 14574 agreeing, first 14461.
+        // Item 5412 (`docs/RECGAME.md` §195.3): `Object::get_army`'s
+        // `GroupData::member(o, who, 1)` asks the slot's bit, so `o` 42 is
+        // still its army's and `add_to_army` returns at its head. Groups
+        // agreeing 14318 -> 14387 (first 14382); goods 14574 -> 14864
+        // agreeing. Units still part on 14318, one range: `o` 42's attack
+        // target, ours who 7's building 2030, original who 5's `o` 112, with
+        // `near_o` 112 on both: the search's scoring, not its nearest.
         moved: Some(super::held_out::Score {
             states: 14872,
             agreed: [
-                14318, 14357, 14872, 14346, 14355, 14318, 14346, 14347, 14395, 14872, 14574, 14346,
+                14318, 14357, 14872, 14346, 14355, 14387, 14346, 14347, 14395, 14872, 14864, 14346,
             ],
             first: &[
-                ("units", (14318, Some(2771869270), 3804054616)),
+                ("units", (14318, Some(1284523449), 3804054616)),
                 ("builds", (14357, Some(3406629525), 350423702)),
                 ("ammo", (14346, Some(1554132693), 3849858792)),
                 ("deaths", (14355, Some(740789007), 480807694)),
-                ("groups", (14318, Some(948230588), 1485101576)),
+                ("groups", (14382, Some(992417983), 1651054774)),
                 ("guys", (14346, Some(3946638048), 2870405818)),
                 ("leaders", (14347, Some(858184205), 2970737293)),
                 ("cities", (14362, Some(3151144182), 785032430)),

@@ -653,9 +653,9 @@ impl Sim {
     /// the dead object's (`Ammo::do_damage@00678060`), so `Object::do_damage`'s
     /// siege-charge arm asks this of a dead unit: row 132's MLRS `3/199`,
     /// dead on 7742, has a rocket land on city `5/2078` on the tick from
-    /// 7744, and the original's army 3/5 does not charge.
+    /// 7744, and the original's army 3/5 does not charge. The bit, not hits (item 5412, `docs/RECGAME.md` §195.3).
     pub fn army_of(&self, u: usize) -> Option<usize> {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return None;
         }
         let s = self.units[u].group_ptr?;
