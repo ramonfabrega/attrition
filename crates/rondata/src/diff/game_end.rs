@@ -268,8 +268,11 @@
 /// and 102 (run2597, 9393) are over in ours on their ticks, the human
 /// defeated; row 79 parts on 11925 in `units` alone. Row 42 (run2593),
 /// parted on 5349, is not over in ours by the original's close on 9177.
+/// Item 5452 (`docs/RECGAME.md` §199): (134, 136) -> (135, 136). Row 29
+/// (run2583), whole now, is over in ours on its tick, 14872, as the
+/// original closes it on 14871, the human defeated (14902 before).
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (134, 136);
+pub(crate) const GAME_END: (usize, usize) = (135, 136);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
