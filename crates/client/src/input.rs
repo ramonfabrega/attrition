@@ -733,7 +733,9 @@ pub fn convert_int(s: &str) -> i32 {
 /// `convert_int` calls at `a16002`), as the UCRT documents it: leading
 /// white space, one sign, the decimal digits to the first other character,
 /// 0 when there are none, `INT_MAX` or `INT_MIN` past the range. Ours, from
-/// the host's documentation, not a reading of the original (§83.3).
+/// the host's documentation, not a reading of the original (§83.3); the
+/// sign, the stop and `INT_MAX` run on the oracle host (§83.5, §87.1), the
+/// rest F39's.
 fn wtoi(s: &str) -> i32 {
     let s = s.trim_start_matches([' ', '\t', '\n', '\u{b}', '\u{c}', '\r']);
     let (negative, s) = match s.as_bytes().first() {

@@ -1797,6 +1797,14 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          off it; a client fidelity row's, not a checksum line's; no word walks it",
     ),
     (
+        "run2820",
+        2,
+        "a fresh game with a rise2.ini of the forms run2817 left and a packet at 2, F04 on the \
+         oracle host (item 5430): click_drag.py --held reads the console's ClickDrag fields \
+         (2147483647, 11, 40, 6) off it; a client fidelity row's, not a checksum line's; no \
+         word walks it",
+    ),
+    (
         "run2821",
         14317,
         "the thirty-third battery's row 29 with a packet at 14317, who 4's o 42's target \
@@ -1891,7 +1899,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5371: run2538's packet at 2 named, not held, (190, …, 80).
 // Item 5422: run2817's packet at 2 named, not held, (191, …, 81).
 // Item 5426: run2821's packet at 14317 named, not held, (192, …, 82).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (192, 87, 7, 12, 1, 3, 82);
+// Item 5430: run2820's packet at 2 named, not held, (193, …, 83).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (193, 87, 7, 12, 1, 3, 83);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
