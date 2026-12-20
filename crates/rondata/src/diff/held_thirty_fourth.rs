@@ -1933,7 +1933,17 @@ pub(crate) const THIRTY_FOURTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5453: `Army::process`'s merge walks the record at the army's
+        // index (run2824's packet at 5347). Who 7's army 0 shares 448 with
+        // army 3 and hands its five to army 1, whose full 451 lists none.
+        // The first parting 5349 (groups, guys, units, world) -> none:
+        // every line whole to 9178.
+        moved: Some(super::held_out::Score {
+            states: 9178,
+            agreed: [9178; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2594: row 64
     Some(super::held_out::FirstScore {
