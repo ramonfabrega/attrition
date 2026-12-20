@@ -8285,7 +8285,7 @@ call sites through `+0x3c0` in the export (a grep of `+ 0x3c0))`: 52 functions, 
 credits (`CreditsWin`) and workshop (`WorkshopWin`) windows, each flag 2 while `playing`; the objectives
 (`ObjectivesDlg`, 2), a pulldown (`PullDown::show`), the load window (`LoadWin::exec`, 0, and 3 by its direct
 call; `LoadWin::on_key_click`), the tip window (`IFaceTipWin`, 2), the report (`GameReportWin`, 2, off the end window), a popup
-(`BasePop::exec`, `Popup::on_modal_end`), the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
+(`BasePop::exec`, `Popup::on_modal_end`) but the two in §85.1's rows, the tutorial's two (`TutorialWin`, `TutorialPromptWin`) and the
 multiplayer drop (`DropControl::process_need_syncs`). **Never over a game**: the frontend and its loading
 (`SetupWin`, `TopMenuSelection`, `Game::run`'s two, `AboutBox`, `SkillTestWin`), Conquer the World (17), the
 editor and the script debugger (`IFaceEditorTypeEditor`, `TerrainWin`, `ScriptEditor`'s two, `ScriptLogWin`,
@@ -8864,6 +8864,8 @@ edge still scrolls.
 
 - Game Stats and View Playback are drawn disabled, so a press does nothing. This is F38's divergence.
 - Quit's frontend is ours' page (§77.9: the page stands for the frontend).
+- An open line is dropped when the window opens; the original's release sends it unless the last line was closed
+  with Escape (item 5428, §85.4).
 - The window's art: the element's numbers stand, but ours draws flat panels and text where the original draws
   `iface_resources2.tga`'s banner and trophy and the TEX_DIPLO buttons.
 - The window opens at the present's tick after the frames it stepped, where the original opens it at the tail of
@@ -9158,12 +9160,68 @@ stills are green, 50 of 50.
   driven test is ours against the reading. `KeyMap::lookup` on a packet (5417's line) would make it an oracle.
 - Whether the panel's advance button (`make_options:465`) reaches a building selection: not read.
 
-## 85. Reserved for the next item on the client track
+## 85. Ctrl Q's question holds the scroll (item 5428, `docs/CLIENT_FIDELITY.md` F15)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Reader D of the pass of 2026-12-20 (`pass-1226-reader-d.md` D1) found the popup row of §77.9's list filed under
+"no window of ours" while ours has two of it: ctrl Q's question and the rename box. The question was not counted,
+so a held arrow panned under it. The same reader's D3 rides here: the end window shut ours' line and left its
+console flag set.
+
+### 85.1 The two popups, read
+
+- **Ctrl Q's question**: `Options::exec@007188c0`, case `OPTION_QUIT`: `Popup::init(&popup, 0x1000040)`,
+  `popup_id = 4`, `BasePop::exec(&popup, 0, 0)`. **The rename box**: the same function's option `0x117` arm:
+  `Popup::init(&popup, 0x1000044)`, `BasePop::edit`, `popup_id = 6`, `BasePop::exec`. `Popup::init@007c1c10`
+  reaches `BasePop::init@0052c870`, which stores its argument as `popup_flags` and sets bit 1.
+- `BasePop::exec@0052d970` calls slot `+0x3c0` (`Window::set_modal`) when `(popup_flags & 0x4100) == 0` and
+  `work == this` (decompile line 614). Neither popup's flags hold `0x4100`.
+- **The flag it passes**, which the decompiler prints as `extraout_EDX`: the listing at `0x52e96c`–`0x52e9d4`
+  computes `((popup_flags >> 21) & 1) | 2` when `popup_flags & 0x1000000` is set, else bit 21 alone. Both popups
+  carry `0x1000000` and not bit 21, so both pass **2**: counted, no blocking loop, as the chat box (§77.8).
+- `Camera::check_scroll` then pans on no key and the edge still scrolls (§77.2's rows under a modal count of one).
+
+§77.9's table, continued: the two popups against ours' windows.
+
+| the original's window, opened over a game | its flag | ours | held by |
+|---|---|---|---|
+| ctrl Q's question, `Popup` 4 (`Options::exec@007188c0`, `BasePop::exec@0052d970`) | 2 | the question, ctrl Q | §77.9's (1) |
+| the rename box, `Popup` 6 (`Options::exec`, option `0x117`) | 2 | the line, with `renaming` | §77.9's (1) |
+
+Every other popup over a game (the Resign, `Popup` 3, among them) stays under §77.9's "no window of ours".
+
+### 85.2 What is built
+
+The present's gate counts `input.quitting` modal (`main.rs`, the `modal:` line). The rename box was counted
+already: ours draws it as the line, so `line.is_some()` holds it. `end_opened` now shuts the line whole: the
+console flag and the rename go with it.
+
+### 85.3 The tests, and their red
+
+- `driven::scroll::every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge` takes two windows more:
+  ctrl Q's question (opened by ctrl Q) and the rename box (option `0x117` on an own city building), 48 states.
+  **Red first** with ours as it stood: `2 of 40 states part`, the question's with ctrl and alt up (shift either
+  way), `the key panned true`. The rename's 8 agreed on ours as it stood.
+- `driven::endwin::the_end_window_shuts_the_console_s_line_whole`: `~` opens the console's line, the human
+  resigns, the end window opens and Escape examines the map; the console flag and the rename are clear, the first
+  Escape opens the menu, and the next Enter opens a line that is not the console's. **Red first**: `the end window
+  left the console's line set`.
+
+### 85.4 Ours, not the original's
+
+- The end window drops an open line. The original's release is not silent: `EndGameWin::exec` loops
+  `release_modal` (slot `+0x3c4`), which calls slot `+0x3cc`, `ChatBox::on_modal_end@0093d560`, and that sends the
+  edit box's text whenever `ChatBox::result` is 0 (`pass-1226-reader-d.md` D3). `result` is written only by
+  `ChatBox::on_key_click@0093d760` (Enter 0, Escape and F10 −1), so a line open at the game's end is sent if the
+  last line before it was closed with Enter. Ours sends nothing. This is F38's (§81.4).
+- The question's keys: ours answers Enter and Escape; the original's popup has its own buttons and keys, not read.
+
+### 85.5 Confidence, and what is not established
+
+That both popups raise the modal count is a reading of `Options::exec`'s two arms, of `BasePop::exec`'s
+predicate and of its listing for the flag; no packet holds either open. **Not established**: whether
+`work == this` holds for each (D1 read it for the question); `ChatBox::result`'s value before any line is
+closed, which decides whether a first-ever line is sent at the end; the original's Resign (`Popup` 3, the same
+flags), which ours does not have.
 
 ## 86. Reserved for the next item on the client track
 
