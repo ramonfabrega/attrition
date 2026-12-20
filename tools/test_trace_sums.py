@@ -10,7 +10,9 @@ file and the lister of what each test takes from a log.
 (c) the lister's rows sort each log: sums only, sums and the setup path
     (setup), a draws or functions row (whole), none (unread); a row naming
     the sums file counts for its log, and a file under two names takes the
-    stronger class of the two;
+    stronger class of the two; a log a test asked the fixture audit's door
+    for and no reader read (a `.tsv` request, no `.logs` row) is `asked`,
+    gets no sums file and is never in the freeze's plan (pass 1227);
 (d) `--write` writes only the sums and setup logs' files, one file beside
     every name of the log (item 5048), and leaves a log it serves alone;
 (e) a take's filing (`unattended_capture.file_sums`) writes every map's
@@ -18,10 +20,14 @@ file and the lister of what each test takes from a log.
 (f) `freeze.py --logs` (item 5051) takes a served or unread log under every
     name and never a whole one, refuses a log with a name the listing does
     not hold, a served log without its sums beside every name and a fresh
-    one, and its thaw brings back every name.
+    one, and its thaw brings back every name;
+(g) no crate opens a trace log raw beside its name: a raw open writes no
+    lister row (`RawOpens`, a pinned list that may only shrink).
 """
 import io
+import json
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -56,6 +62,12 @@ def pack(head, records):
 
 def row(kind, path, test):
     return f"{kind}\t{str(path).encode().hex()}\t{test.encode().hex()}\n"
+
+
+def ask(path, test, present=1):
+    """A fixture audit request row (`testenv::fixture_audit::append`):
+    present, the name the door handed out and the test, in hex."""
+    return f"{present}\t{str(path).encode().hex()}\t{test.encode().hex()}\n"
 
 
 class Sums(unittest.TestCase):
@@ -137,6 +149,60 @@ class Sums(unittest.TestCase):
         (audit / '1.logs').write_text(row('sums', self.log, 'a') + row('setup', twin, 'unnamed'))
         cls = sums.classes(sums.rows([audit]), [os.path.realpath(self.log)])
         self.assertEqual((cls[os.path.realpath(self.log)], cls[os.path.realpath(twin)]), ('setup', 'setup'))
+
+    def test_a_log_a_test_asks_the_door_for_is_never_unread(self):
+        # Pass 1227 (2026-12-20): `the_value_sweep_s_files_carry_their_value`
+        # asked `testenv::experiment` for run2691's take and read none of
+        # it (value 88's take stalled, so no scorer reads it). The request
+        # stood in the gate's `.tsv` rows, no reader wrote a `.logs` row, the
+        # listing called the log `unread`, the freeze took it with no sums
+        # file beside it, and the next whole gate read `1 missing fixtures`.
+        take = self.root / 'run2691/map-14/rontrace.log'
+        both = self.root / 'run2692/map-14/rontrace.log'
+        for p in (take, both):
+            p.parent.mkdir(parents=True)
+            p.write_bytes(pack(HEAD, RECORDS))
+        logs = self.root / 'Logs'
+        logs.mkdir()
+        filed = logs / 'rontrace-run7.log'  # the dump door's bare name
+        filed.write_bytes(pack(HEAD, RECORDS))
+        old = time.time() - 2 * 86400
+        for p in (self.log, take, both, filed):
+            os.utime(p, (old, old))
+        audit = self.root / 'audit'
+        audit.mkdir()
+        (audit / '1.logs').write_text(row('sums', self.log, 'a') + row('sums', both, 'b'))
+        (audit / '1.tsv').write_text(
+            ask(take, 'diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value')
+            + ask(f'{both}.sums', 'c') + ask('rontrace-run7.log', 'd')
+            + ask(self.root / 'recordings/item5383-v088-start254.rcx', 'e', present=0))
+        listing = self.root / 'listing.json'
+        saved, env = sums.ROOTS, os.environ.get('RON_GAMELOG_DIR')
+        sums.ROOTS = (str(self.root),)
+        os.environ['RON_GAMELOG_DIR'] = str(logs)
+        try:
+            with redirect_stdout(io.StringIO()):
+                sums.main(['--audit', str(audit), '--write'])
+                for p in (self.log, both):
+                    os.utime(p, (old, old))
+                sums.main(['--audit', str(audit), '--json', str(listing)])
+        finally:
+            sums.ROOTS = saved
+            if env is None:
+                os.environ.pop('RON_GAMELOG_DIR', None)
+            else:
+                os.environ['RON_GAMELOG_DIR'] = env
+        real = os.path.realpath
+        got = json.loads(listing.read_text())
+        self.assertEqual([got[real(p)]['class'] for p in (take, filed, both, self.log)],
+                         ['asked', 'asked', 'sums', 'sums'])
+        self.assertIn('diff::held_thirty_fourth::tests::the_value_sweep_s_files_carry_their_value',
+                      got[real(take)]['tests'])
+        # No sums file is written for a log only asked, and the freeze
+        # leaves it whole: the door hands out the log while it stands.
+        self.assertFalse(Path(f'{take}.sums').exists() or Path(f'{filed}.sums').exists())
+        plan, _ = freeze.log_plan(listing, 24)
+        self.assertEqual(sorted(real(p) for p, _, _, _ in plan), sorted([real(self.log), real(both)]))
 
     def test_write_takes_the_sums_and_setup_logs_alone(self):
         other = self.root / 'run2/map-14/rontrace.log'
@@ -253,6 +319,67 @@ class Sums(unittest.TestCase):
             freeze.main(['--thaw', str(setup)])
         self.assertEqual(setup.read_bytes(), body)
         self.assertTrue(os.path.samefile(setup, twin))
+
+
+REPO = Path(__file__).resolve().parent.parent
+RAW_OPEN = re.compile(
+    r'\b(?:File::open|fs::read|fs::read_to_string|BufReader::(?:new|with_capacity)'
+    r'|OpenOptions::new|Mmap::map)\s*\(')
+# A trace log's name: a string literal holding `rontrace` and `.log` (a
+# take's `rontrace.log`, the archive's `rontrace-<run>.log`, a `format!` of
+# either), or a constant that holds one.
+TRACE_NAME = re.compile(r'"[^"]*rontrace[^"]*\.log[^"]*"|\bLONG_TRACE\b|\bRUN\d+[a-z]?_TRACE\b')
+WINDOW = 12  # lines before a raw open, its own included
+# `(file, the open's line as written)` and why it is not a trace log's
+# read. The list may only shrink.
+RAW_OPENS_BESIDE_A_TRACE = {
+    ('crates/rondata/src/diff/checksum_frames.rs',
+     'let values = std::fs::read_to_string(format!("{dir}/{run}/values.tsv")).unwrap();'):
+        "a packet's values table; the take beside it is read by `hook`, through the door",
+}
+
+
+def raw_opens_beside_a_trace(text):
+    """`[(line, text)]`: every raw open in Rust `text` with a trace log's
+    name in the `WINDOW` lines up to it, comment lines aside."""
+    code = ['' if line.lstrip().startswith('//') else line for line in text.splitlines()]
+    return [(i + 1, line.strip()) for i, line in enumerate(code)
+            if RAW_OPEN.search(line)
+            and any(TRACE_NAME.search(w) for w in code[max(0, i + 1 - WINDOW):i + 1])]
+
+
+class RawOpens(unittest.TestCase):
+    """**No test reads a trace log but through `trace::Log`** (pass 1228):
+    `Log::read` writes the lister's row the freeze's listing classes a log
+    by, and reads a cold log as its sums file. A raw open of a trace log
+    writes no row, so its log reads `unread` and goes cold under it (the
+    class pass 1227's freeze fell into from the door's side; `Sums.test_a_log_a_test_asks_the_door_for_is_never_unread`).
+    `capture::readers` counts rondata's raw opens by file; this scans every
+    crate, `client`, `render` and `sim` too, for a raw open within a few
+    lines of a trace log's name. Seen red with a raw read of `golden`'s
+    take added under its `trace` path."""
+
+    def test_the_scan_finds_a_raw_read_of_a_take(self):
+        text = ('let t = format!("{dir}/{run}/map-14/rontrace.log");\n'
+                '// std::fs::read(&t) in a comment is not a read\n'
+                'let bytes = std::fs::read(&t)?;\n'
+                'let log = rondata::trace::Log::read(&t)?;\n')
+        self.assertEqual(raw_opens_beside_a_trace(text), [(3, 'let bytes = std::fs::read(&t)?;')])
+
+    def test_no_raw_open_sits_beside_a_trace_log_s_name(self):
+        found = {}
+        for path in sorted(REPO.glob('crates/*/**/*.rs')):
+            rel = str(path.relative_to(REPO))
+            for n, line in raw_opens_beside_a_trace(path.read_text()):
+                found[(rel, line)] = n
+        new = sorted(f'{f}:{n}  {line}' for (f, line), n in found.items()
+                     if (f, line) not in RAW_OPENS_BESIDE_A_TRACE)
+        stale = sorted(f'{f}  {line}' for f, line in RAW_OPENS_BESIDE_A_TRACE if (f, line) not in found)
+        self.assertEqual(new, [], 'a raw open beside a trace log\'s name: read the log through '
+                         '`rondata::trace::Log::read` (or `Trace::read`), which writes the lister\'s '
+                         'row the freeze classes it by; anything else names its reason in '
+                         'RAW_OPENS_BESIDE_A_TRACE')
+        self.assertEqual(stale, [], 'listed in RAW_OPENS_BESIDE_A_TRACE and gone: delete the entry')
 
 
 if __name__ == '__main__':

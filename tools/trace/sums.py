@@ -22,7 +22,22 @@ test and kind into `<RON_FIXTURE_AUDIT_DIR>/<pid>.logs`: `sums`, `draws` or
     the draws before the first `FRAME`, by the archive's `rontrace-<run>.log`
     name); a sums file does not serve them;
   * `whole`: a `draws` or `functions` row, so a reader needs the log;
-  * `unread`: no row (no test read it on the listing run).
+  * `asked`: no lister row, but a test asked the fixture audit's door for
+    it (`testenv::experiment` or `testenv::dump`: a `<pid>.tsv` request row
+    beside the lister's, naming the log or its sums file);
+  * `unread`: no row of either kind (no test asked for it or read it on
+    the listing run).
+
+**A log a test asks for is never `unread`** (pass 1228): at pass 1227
+(2026-12-20) `the_value_sweep_s_files_carry_their_value` asked
+the door for run2691's take and read none of it (its take stalled, so no
+scorer reads it). The lister had no row, the listing called it `unread`,
+the freeze took it with no sums file beside it, and the next whole gate
+read the door's request as `1 missing fixtures`. An `asked` log gets no
+sums file and `freeze.py` never takes it: the door hands out the log while
+it stands. The door's `dump` names a log by its bare `rontrace-<run>.log`,
+resolved here as `testenv::dump_dir` does (`RON_GAMELOG_DIR`, else the
+bottle's `Logs`).
 
 The **sums file** (`<log>.sums`) is the log in its own format with only the
 header and every `FRAME` (2), `INFO` (5) and checksum (13) record, in order;
@@ -205,9 +220,44 @@ def serves(cls, names):
     return cls == "sums" or has_head(files[0])
 
 
-def rows(dirs):
-    """`{log: {"kinds": {kind}, "tests": {test}}}` from the lister's rows."""
+LOGS_DIR = "~/ron-data/AppData/Roaming/Microsoft Games/Rise of Nations/Logs"
+
+
+def dump_dir():
+    """Where the dump door (`testenv::dump`) resolves a bare name."""
+    return os.environ.get("RON_GAMELOG_DIR") or os.path.expanduser(LOGS_DIR)
+
+
+def asked(dirs):
+    """`{log: {test}}`: every trace log a test asked the fixture audit's
+    door for, from its `<pid>.tsv` rows (present, name and test, the last
+    two in hex). A name of the log's sums file counts for the log."""
     out = {}
+    for d in dirs:
+        for f in sorted(Path(d).glob("*.tsv")):
+            for line in f.read_text().splitlines():
+                cells = line.split("\t")
+                if len(cells) != 3 or cells[0] not in ("0", "1"):
+                    raise SystemExit(f"{f}: not a fixture request row: {line!r}")
+                name = bytes.fromhex(cells[1]).decode()
+                if name.endswith(".sums"):
+                    name = name[: -len(".sums")]
+                if not is_log(os.path.basename(name)):
+                    continue
+                if not os.path.isabs(name):
+                    name = os.path.join(dump_dir(), name)
+                out.setdefault(os.path.realpath(name), set()).add(bytes.fromhex(cells[2]).decode())
+    return out
+
+
+def rows(dirs):
+    """`{log: {"kinds": {kind}, "tests": {test}}}` from the lister's rows,
+    with kind `asked` for a log the fixture audit's door handed out."""
+    out = {}
+    for log, tests in asked(dirs).items():
+        row = out.setdefault(log, {"kinds": set(), "tests": set()})
+        row["kinds"].add("asked")
+        row["tests"] |= tests
     for d in dirs:
         for f in sorted(Path(d).glob("*.logs")):
             for line in f.read_text().splitlines():
@@ -243,7 +293,7 @@ def allocated(path):
         return 0
 
 
-RANK = ("unread", "sums", "setup", "whole")
+RANK = ("unread", "asked", "sums", "setup", "whole")
 
 
 def inode(path):
@@ -262,8 +312,10 @@ def classes(listed, logs):
     own = {}
     for log in set(logs) | set(listed):
         kinds = listed.get(log, {}).get("kinds", set())
-        own[log] = ("unread" if not kinds else "sums" if kinds == {"sums"}
-                    else "setup" if kinds <= {"sums", "setup"} else "whole")
+        read = kinds - {"asked"}
+        own[log] = ("unread" if not kinds else "asked" if not read
+                    else "sums" if read == {"sums"}
+                    else "setup" if read <= {"sums", "setup"} else "whole")
     best = {}
     for log, c in own.items():
         k = inode(log)

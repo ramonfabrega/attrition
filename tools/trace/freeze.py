@@ -46,7 +46,10 @@ sums file was written beside (`sums.primary`), and its other names go
 after the read-back, written into the `.frozen` note so `--thaw` links
 them again. It is taken when the listing calls it `unread`, or `sums` or
 `setup` with a sums file serving every name (`sums.serves`); a `whole` log
-(a draws or functions reader) is never taken. It refuses, before anything
+(a draws or functions reader) is never taken, nor an `asked` one (a test
+asked the fixture audit's door for it and no reader wrote a row: the door
+would find neither the log nor a sums file once it went cold; pass 1227,
+2026-12-20, took run2691's so). It refuses, before anything
 is written: a log with a name the listing does not hold (`st_nlink`), a
 served class whose sums file does not stand beside every name, and a log
 any name of which changed in the last `--min-age` hours (24 by default: a
