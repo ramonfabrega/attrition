@@ -12,7 +12,7 @@
 //!        [--lobby] [--headless] [--page-still OUT.bmp] [--select O[,O…]] [--fog]
 //!        [--paused TICK]
 //!        [--debug-lines]
-//!        [--page-of CAPTURE] [--seat TRIBE]… [--team SEAT=TEAM]…
+//!        [--page-of CAPTURE] [--seat TRIBE]… [--nation SEAT=TRIBE]… [--team SEAT=TEAM]…
 //! client --read-trace SESSION.json
 //! ```
 //!
@@ -30,7 +30,9 @@
 //! and draws nothing (item 4413). `--seat TRIBE` adds a computer seat of
 //! that nation and `--team SEAT=TEAM` sets a seat's team, each by the
 //! page's own keys after the capture's lobby, seats first, in the order
-//! given (item 4527, the fifth battery's seats and team).
+//! given (item 4527, the fifth battery's seats and team). `--nation
+//! SEAT=TRIBE` sets a seat's nation after the seats are added, so seat 0,
+//! the human, takes one (item 5406, `docs/RECGAME.md` §196).
 //!
 //! `--still` draws one frame off-screen and writes it; otherwise a window
 //! opens (arrows pan, `+`/`-` and PageDown/PageUp zoom, space plays at the
@@ -243,6 +245,9 @@ struct Args {
     sets: Vec<(usize, u8)>,
     /// Seats added to the `--page-of` lobby, by nation (item 4527).
     seats: Vec<u8>,
+    /// Nations set on the `--page-of` lobby after its seats are added,
+    /// `(seat, tribe)`: seat 0 is the human's (item 5406).
+    nations: Vec<(usize, u8)>,
     /// Teams set on the `--page-of` lobby, `(seat, team)` (item 4527).
     teams: Vec<(usize, i32)>,
     /// Slot 0's objects selected before `--still` draws, with the HUD
@@ -305,6 +310,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         page_of: None,
         sets: Vec::new(),
         seats: Vec::new(),
+        nations: Vec::new(),
         teams: Vec::new(),
         fog: false,
         drive: None,
@@ -371,6 +377,14 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--seat" => a
                 .seats
                 .push(v()?.parse().map_err(|e| format!("--seat: {e}"))?),
+            "--nation" => {
+                let s = v()?;
+                let (seat, tribe) = s.split_once('=').ok_or("--nation SEAT=TRIBE")?;
+                a.nations.push((
+                    seat.parse().map_err(|e| format!("--nation: {e}"))?,
+                    tribe.parse().map_err(|e| format!("--nation: {e}"))?,
+                ));
+            }
             "--team" => {
                 let s = v()?;
                 let (seat, team) = s.split_once('=').ok_or("--team SEAT=TEAM")?;
@@ -419,8 +433,10 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             _ => return Err(format!("unknown argument {k}")),
         }
     }
-    if a.page_of.is_none() && !(a.seats.is_empty() && a.teams.is_empty() && a.sets.is_empty()) {
-        return Err("--set, --seat and --team add to a --page-of lobby".into());
+    if a.page_of.is_none()
+        && !(a.seats.is_empty() && a.nations.is_empty() && a.teams.is_empty() && a.sets.is_empty())
+    {
+        return Err("--set, --seat, --nation and --team add to a --page-of lobby".into());
     }
     if a.drive.is_some()
         && (a.still.is_some() || a.headless || a.silhouette.is_some() || a.page_still.is_some())
@@ -450,6 +466,26 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         recording::check_paths(path, &a.trace)?;
     }
     Ok(a)
+}
+
+/// **`--nation SEAT=TRIBE` reaches the page's seat** (item 5406): the
+/// flag parses to its pair and asks for a `--page-of` lobby, as `--seat`.
+#[cfg(test)]
+#[test]
+fn the_nation_flag_parses_and_asks_for_a_page() {
+    let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let a = parse_from(argv(&[
+        "--page-of",
+        "x.txt",
+        "--nation",
+        "0=17",
+        "--nation",
+        "3=2",
+    ]))
+    .expect("parses");
+    assert_eq!(a.nations, [(0, 17), (3, 2)]);
+    assert!(parse_from(argv(&["--nation", "0=17"])).is_err());
+    assert!(parse_from(argv(&["--page-of", "x.txt", "--nation", "17"])).is_err());
 }
 
 /// The scene's triangles at the client's state, the overlay with them.
@@ -3104,6 +3140,9 @@ fn main() {
                 for &tribe in &args.seats {
                     let seat = page.choices.seats.len();
                     page.press(&rondata::lobby::Event::AddSeat)?;
+                    page.press(&rondata::lobby::Event::Nation { seat, tribe })?;
+                }
+                for &(seat, tribe) in &args.nations {
                     page.press(&rondata::lobby::Event::Nation { seat, tribe })?;
                 }
                 for &(seat, team) in &args.teams {
