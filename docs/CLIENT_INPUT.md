@@ -8698,7 +8698,7 @@ is the Carrier's (351).
 returns unless `Group::can_activate(1, −1)` holds, `get_num` is not zero and the group holds no building. The
 leader is `find_leader`. When the leader's `UnitData +0x80` (group) is not negative and
 `GroupData::equals_group_const` holds (one player, one count, the lists equal in order), the point and angle are
-`GroupData::get_loc@0070e030` and `GroupData::get_angle@0070c560` of that group; else the leader's own `+0x10`,
+`GroupData::get_loc@0070e030` and `GroupData::get_angle` of that group; else the leader's own `+0x10`,
 `+0x14` (each xor `0x63637`) and `+0x50` (`UnitData::angle`). `project` steps the point along the angle. The arm
 flashes the selection, copies it, drops each live unit that `is_worker` and `is_gathering` (`Group::kill`), plays
 `S_MOVE_ACK`, and with members left issues `issue_move_to(x, y, queue, 1, angle, ATTACK_TO, −1, −1, 0)`, the queue
