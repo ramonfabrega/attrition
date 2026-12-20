@@ -559,9 +559,7 @@ impl Sim {
         let live = self.ai.armies[w].list[slot]
             .units
             .iter()
-            // The slot's bit, as the family's (item 5431, the ledger's
-            // A-12): `Army::add_unit@006f9f40:33` itself asks no liveness.
-            .any(|&m| self.units[m].open());
+            .any(|&m| self.units[m].open()); // the slot's bit (5431; parked 5431a)
         let group = &self.ai.armies[w].list[slot].group;
         let pool = if group.pool.is_none() || (!live && !group.unlinked) {
             // The stack group's `Group::add`: `captain, o_down, …`.
@@ -693,10 +691,7 @@ impl Sim {
     fn army_count(&self, who: Player, slot: usize, f: impl Fn(&Sim, usize) -> bool) -> i32 {
         self.army_members(who, slot)
             .into_iter()
-            // `GroupData::count@00711720:43`: the slot's bit skips the
-            // member ahead of every arm, and no hit points are read (item
-            // 5431, the ledger's A-12).
-            .filter(|&u| self.units[u].open() && f(self, u))
+            .filter(|&u| self.units[u].open() && f(self, u)) // `GroupData::count@00711720:43`, the slot's bit (5431)
             .count() as i32
     }
 
