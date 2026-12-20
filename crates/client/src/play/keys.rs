@@ -646,7 +646,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, virtual_key(ATTACK_GROUND_KEY, false))))
         .chain([(AIRSTRIKE_ENTRY, virtual_key(AIRSTRIKE_KEY, false))])
         .chain([(REPAIR_ENTRY, virtual_key(REPAIR_KEY, false))])
-        .chain(AIR_KEY_ENTRIES)
+        .chain(AIR_KEY_ENTRIES.map(|(e, k)| (e, virtual_key(k, false))))
         .chain(
             SPELL_KEYS
                 .iter()
@@ -866,22 +866,33 @@ mod tests {
         }
         // Y and E on the air (item 5442, §90.1), answered ahead of the
         // spell rows, and B's 159 (item 5417): their keys and kinds.
+        // The key is the one the reach reads (item 5445, reader C's
+        // F-11), and the kinds are the layer's own constants.
+        use crate::input::{AIRPORT, CARRIER, RECALL_KEY, REPEAT_KEY};
         assert_eq!(
-            AIR_KEY_ENTRIES.map(|(e, k)| (e, map[e].0, k, map[e].1, modes[e], options[e])),
+            AIR_KEY_ENTRIES.map(|(e, k)| (e, map[e].0, map[e].1, modes[e], options[e])),
             [
-                (162, 0x59, 0x59, -5, 0, (45, -1)),
-                (165, 0x59, 0x59, 351, 0, (46, -1)),
-                (166, 0x45, 0x45, 351, 0, (44, -1)),
-                (324, 0x59, 0x59, 0x1bf, 0, (46, -1)),
-                (325, 0x45, 0x45, 0x1bf, 0, (44, -1)),
+                (162, virtual_key(RECALL_KEY, false), -5, 0, (45, -1)),
+                (165, virtual_key(RECALL_KEY, false), CARRIER, 0, (46, -1)),
+                (166, virtual_key(REPEAT_KEY, false), CARRIER, 0, (44, -1)),
+                (324, virtual_key(RECALL_KEY, false), AIRPORT, 0, (46, -1)),
+                (325, virtual_key(REPEAT_KEY, false), AIRPORT, 0, (44, -1)),
             ],
             "return, carrier recall and repeat, airbase recall and repeat"
+        );
+        assert_eq!(
+            (
+                virtual_key(RECALL_KEY, false),
+                virtual_key(REPEAT_KEY, false)
+            ),
+            (0x59, 0x45),
+            "Y and E"
         );
         // The mode-0 entries ahead of each on its key (§90.1, §90.4):
         // none before 162 on Y, only 162 before 165, none before 166 on E,
         // and on a building the city's (274, 276) and the typed rows (185,
         // 292, 313), which the walk answers by entry.
-        for &(e, k) in &AIR_KEY_ENTRIES {
+        for (e, k) in AIR_KEY_ENTRIES.map(|(e, k)| (e, virtual_key(k, false))) {
             let ahead: Vec<(usize, i32)> = (0..e)
                 .filter(|&a| map[a].0 == k && modes[a] == 0)
                 .map(|a| (a, map[a].1))

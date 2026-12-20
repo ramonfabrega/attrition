@@ -3124,14 +3124,16 @@ pub const AIRBASE_RECALL_ENTRY: usize = 324;
 /// (§90).
 pub const AIRBASE_REPEAT_ENTRY: usize = 325;
 /// **The entries [`Input::air_key`] answers** (item 5442,
-/// §90.4), with their keys: Y (0x59) and E (0x45).
+/// §90.4), with the characters the reach reads: [`RECALL_KEY`] and
+/// [`REPEAT_KEY`]. The count takes `virtual_key` of them, and the keys
+/// test asserts that against the install (item 5445, reader C's F-11).
 #[cfg(test)]
-pub const AIR_KEY_ENTRIES: [(usize, i32); 5] = [
-    (RETURN_ENTRY, 0x59),
-    (CARRIER_RECALL_ENTRY, 0x59),
-    (CARRIER_REPEAT_ENTRY, 0x45),
-    (AIRBASE_RECALL_ENTRY, 0x59),
-    (AIRBASE_REPEAT_ENTRY, 0x45),
+pub const AIR_KEY_ENTRIES: [(usize, char); 5] = [
+    (RETURN_ENTRY, RECALL_KEY),
+    (CARRIER_RECALL_ENTRY, RECALL_KEY),
+    (CARRIER_REPEAT_ENTRY, REPEAT_KEY),
+    (AIRBASE_RECALL_ENTRY, RECALL_KEY),
+    (AIRBASE_REPEAT_ENTRY, REPEAT_KEY),
 ];
 /// `OPTION_AIRSTRIKE` (item 5421, `docs/CLIENT_INPUT.md` §80.9): A's
 /// option on a group of planes, entries 160 (plain A, kind −5) and 163
@@ -18426,7 +18428,12 @@ pub(crate) mod tests {
                 ..Input::new(who)
             };
             let &(_, exec) = RECALL_EXEC.iter().find(|e| e.0 == case).expect("a case");
-            let keys = [('y', false), ('y', true), ('e', false), ('e', true)];
+            let keys = [
+                (RECALL_KEY, false),
+                (RECALL_KEY, true),
+                (REPEAT_KEY, false),
+                (REPEAT_KEY, true),
+            ];
             for ((k, shift), answer) in keys.into_iter().zip(answers) {
                 let got = hex(fresh(shift).event(1, Event::Key(k), &v));
                 let ours_arm = got == exec[0] || got == exec[2];
@@ -18467,6 +18474,86 @@ pub(crate) mod tests {
             "the rows ours parts on: {parted:#?}"
         );
     }
+
+    /// **Shift E's reach and arm, the original's** (item 5445, §92.2):
+    /// `KeyMap::lookup@007d4780(0, 0x10045, 0)` and
+    /// `Options::exec@0072c4b0(0x11, 1, 0)` (`OPTION_STANCE`, entry 180's
+    /// param, `Options::do_stance@00721480(1)`) on run1164's packet (frame
+    /// 4528), `airstrike_keys.py`'s `stance` mode: `(case, who, members,
+    /// lookup's answer, the package after its size)`, −1 for none.
+    type StanceRow = (&'static str, u8, &'static [i16], i32, &'static str);
+    const STANCE_ROWS: [StanceRow; 11] = [
+        ("plane", 1, &[45], 180, "0001012d000201000000"),
+        (
+            "planes",
+            1,
+            &[45, 68, 105],
+            180,
+            "0003012d00440069000201000000",
+        ),
+        ("heli", 1, &[156], 180, "0001019c000201000000"),
+        ("plane_heli", 1, &[45, 156], 180, "0002012d009c000201000000"),
+        ("u88", 1, &[88], 180, ""),
+        ("citizen", 1, &[1], 180, ""),
+        ("airport", 1, &[2022], -1, ""),
+        ("citizen0", 0, &[1], 180, ""),
+        ("plane_u88", 1, &[45, 88], 180, ""),
+        ("u88_plane", 1, &[88, 45], 180, ""),
+        ("empty", 1, &[], -1, ""),
+    ];
+
+    /// **Shift E against the original's packet** (item 5445, §92.2): each
+    /// of [`STANCE_ROWS`]' selections, shift E pressed through
+    /// [`Event::Key`] on ours' walk of run1164's game, ours' package
+    /// against `do_stance(1)`'s. Where `lookup` answers −1 the original
+    /// runs no arm, so ours agrees by minting nothing. `do_stance`'s
+    /// `get_stance_type` test refuses the Artillery, the citizens and the
+    /// plane beside the Artillery, as ours' [`Input::stance_type`] does.
+    #[test]
+    fn shift_e_s_stance_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, answer, want) in STANCE_ROWS {
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building: members == [2022],
+                mods: Mods {
+                    shift: true,
+                    ..Mods::default()
+                },
+                ..Input::new(who)
+            };
+            let got = input
+                .event(1, Event::Key('E'), &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            let row = format!("{case}: lookup {answer}, the original {want:?}, ours {got:?}");
+            if got == want {
+                agreed.push(row);
+            } else {
+                parted.push(row);
+            }
+        }
+        println!("STANCE agreed: {agreed:#?}");
+        assert_eq!(
+            (agreed.len(), STANCE_ROWS.len()),
+            STANCE_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// [`STANCE_ROWS`] ours agrees on, of all (item 5445, §92.2).
+    const STANCE_AGREED: (usize, usize) = (11, 11);
 
     /// **A's pick against the original's packet** (item 5421, §80.9): each
     /// of [`AIRSTRIKE_PICK`]'s rows, the pick armed as

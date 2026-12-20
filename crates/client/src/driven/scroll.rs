@@ -211,9 +211,22 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
         d.tick(now);
     };
     let mut parted = Vec::new();
-    for window in ["none", "line", "diplomacy", "menu", "quit", "rename"] {
+    let windows = [
+        "none",
+        "line",
+        "console",
+        "diplomacy",
+        "menu",
+        "quit",
+        "rename",
+    ];
+    for window in windows {
         match window {
             "line" => d.key(named(NamedKey::Enter)),
+            // Ours' console line, `~` (item 5445, reader D's D1): it
+            // stands for `ConsoleWin`, which `ConsoleWin::show@007d6350`
+            // makes the key capture and never `set_modal`s.
+            "console" => d.key(ch("`")),
             "diplomacy" => d.key(named(NamedKey::F9)),
             "menu" => d.key(named(NamedKey::F10)),
             "quit" => {
@@ -247,7 +260,7 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
         assert_eq!(
             open,
             (
-                window == "line" || window == "rename",
+                matches!(window, "line" | "rename" | "console"),
                 window == "diplomacy",
                 window == "menu",
                 window == "quit",
@@ -281,8 +294,23 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
                 }
             }
         }
+        // The gate's two window terms as the present filed them: the
+        // chat box's line is modal and the capture (`ChatBox::exec`'s
+        // `set_modal(2)`), the console's the capture alone (D1).
+        let gate = d.app.feel.gate;
+        let want = match window {
+            "none" => (false, false),
+            "line" | "rename" => (true, true),
+            "console" => (false, true),
+            _ => (true, false),
+        };
+        assert_eq!(
+            (gate.modal, gate.captured),
+            want,
+            "{window}'s modal and capture"
+        );
         match window {
-            "line" | "menu" | "quit" | "rename" => d.key(named(NamedKey::Escape)),
+            "line" | "console" | "menu" | "quit" | "rename" => d.key(named(NamedKey::Escape)),
             "diplomacy" => d.key(named(NamedKey::F9)),
             _ => {}
         }
@@ -301,8 +329,9 @@ fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
     }
     assert!(
         parted.is_empty(),
-        "{} of 48 states part: {parted:#?}",
-        parted.len()
+        "{} of {} states part: {parted:#?}",
+        parted.len(),
+        windows.len() * 8
     );
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
