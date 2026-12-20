@@ -44,7 +44,7 @@ Lobby: the page sets 164 of 164 lobbies · starts 164 of 164, walked 600 frames 
 Hud: buttons mint the clicked file byte for byte, 2 of 2 keyed orders · the transport press 4 of 4 (4357) · the panel equals run1568's dump, 628 of 628 values · the bar equals the LEADERDATA record, 57,420 of 57,420 values · the clock reads the photographs' time, 3 of 3, and Game::tick on 109 of 109 packets · a wounded unit's panel equals run1571's dump, 840 of 840 values · the HUD draws the panels, 103 of 103 buildings and 36 of 36 citizens' pages, 2,711 of 2,711 buttons, paged as theirs, 468 of 468 states, the idle arms held on 3 packets, the standard panel 398 of 398 buttons, the picks 24 of 24 (4334 to 4349)
 Play: 27 of 28 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
-Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 193 · lines 1,053 of 1,053
+Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 194 · lines 1,053 of 1,053
 
 **Opener: the tranche (`commander`), off the pass of 2026-12-20, second (`steer` 8020f9a6), whose tip is not gated.** The pass's row passed its context ceiling before its gate (`gate exit 94`, 474 k against 450 k), so your first act after the reap is the whole gate on the tip: `zsh tools/gate_run.sh <the tip> ~/Library/Caches/attrition/gates/gate-pass-1227.log --require-fixtures`, then `python3 tools/archive_reap.py delete <that log>` and `python3 tools/handover.py push <that log>`. Seat the four seats from the lanes line on its green; the note is `~/Library/Caches/attrition/handover/opener-commander-1227.md`. The next mint is 5450, the next run 2824.
 
@@ -75,14 +75,12 @@ moved, so they are built red first after the first act. Its count is row 42's fi
 
 5449. **Value sweep: `STARTING_TOWN` 0, who 6's pool on 51, the build** (a rules item, scoped; the second parity seat;
 RECGAME §196; GOLDEN §148's 3447b; run2822 the packet; item 5443's journal). The writer is
-`ScenarioFuncSet::citizen_repair_order@009f85b0`, reached from who 6's `plan_strategy`: for each Citizen it pushes a
-stack group (`push_group(6, g, 1)`) and swarms the pushed record round building 2000 at `QUEUE_FIRST`/`BUILD_AT`.
-Run2822's packet, ticks 50 and 51 chained, ends on the original's state 52 field for field: 384 and 386 with `form`
-−1, `stamp` 51, `role` 262912; 385, pushed last, `role` 0 and speeds 0; `last_group[6]` 385. Ours
-(`ai_host.rs` `citizen_repair_order`) pushes no group and swarms the unit alone. The build: `unit_move_order`'s shape
-and `group_action_swarm_around` at `QueuePos::First`, red first on the three records' `role` `[262912, 0, 262912]` in
-push order 384, 386, 385. The ledger's A-13 pool rows stay 5424's; a build that must change one says so before it
-builds. Its count is the `Value sweep:` line's now.
+`ScenarioFuncSet::citizen_repair_order@009f85b0`: per Citizen, `push_group(6, g, 1)` and a swarm of the pushed record
+round building 2000 at `QUEUE_FIRST`. Run2822's packet, ticks 50 and 51 chained, ends on the original's state 52 field
+for field (384 and 386 `form` −1, `stamp` 51; 385, pushed last, `role` 0; `last_group[6]` 385); ours swarms the unit
+alone. The build: `unit_move_order`'s shape and `group_action_swarm_around` at `QueuePos::First`, red first on `role`
+`[262912, 0, 262912]` in push order 384, 386, 385. The ledger's A-13 pool rows stay 5424's. Its count is the `Value
+sweep:` line's now.
 
 5405. **Value sweep: `GAME_RULES` 8, Barbarians at the Gates!** (a rules item, scoped; a parity seat; RECGAME §196;
 run2791 the leaf's ranges, 0 to 40). Units, builds, leaders and world part on state 0. On state 1, 2,264 ranges differ:
