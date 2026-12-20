@@ -69,6 +69,48 @@ fn an_unpack_puts_a_trackless_crew_figure_on_its_leader() {
     );
 }
 
+/// **A pack and an unpack ask the slot's bit, not hit points** (item 5450,
+/// `docs/RECGAME.md` §199): `SpellType::cast_pack@00670be0` and
+/// `cast_unpack@006709c0` both open on vslot `+8`
+/// (`SubObjectData::is_active`, `flags & 1`) and `+0xbc`. Row 29's `4/42`
+/// (`TypeIndex` 272), open at −10, finishes its pack on 14,612 and the
+/// original prints `unit_masks` 856,074 (`+0x80000`) where ours printed
+/// 331,786. A unit at −10 whose slot is open packs and unpacks; the same
+/// unit with its slot closed does neither. Made to fail with `alive()` put
+/// back on either gate.
+#[test]
+fn a_unit_open_past_its_hits_packs_and_unpacks() {
+    for open in [true, false] {
+        let mut s = sim_at(1);
+        let ty = s.add_unit_type(UnitType {
+            hits: 100,
+            ..UnitType::default()
+        });
+        s.tables.unit_types[ty].combat.packs = true;
+        let at = Pos::new(0x4000, 0x4000);
+        let mut unit = Unit::new(1, 3, at, 100);
+        unit.ty = Some(ty);
+        unit.on_map = true;
+        let u = s.add_unit(unit);
+        s.units[u].guys = vec![Guy::fresh(-1)];
+        s.units[u].movement.body.pos = at;
+        s.units[u].health = -10;
+        s.units[u].open_past_hits = open;
+        s.units[u].combat.packed = false;
+        s.cast_pack(u);
+        assert_eq!(
+            s.units[u].combat.packed, open,
+            "the pack's gate is the slot's bit (open {open})"
+        );
+        s.units[u].combat.packed = true;
+        s.cast_unpack(u);
+        assert_eq!(
+            s.units[u].combat.packed, !open,
+            "the unpack's gate is the slot's bit (open {open})"
+        );
+    }
+}
+
 /// **A crew figure whose track is dropped without a re-seat keeps its
 /// point** (item 5193, `docs/RECGAME.md` §76): `Guy::update_gpiece@005d8530`
 /// writes `gpiece` and the track and no point, so the figure stands where

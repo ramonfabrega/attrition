@@ -9282,9 +9282,10 @@ marked a city in the scene, a hand-built row.
 
 ### 86.4 Ours, not the original's, and what is not established
 
-- A building with no volume (or an unfinished farm) is found by its anchor, as §62.3's left click; the
-  original's answer there is a miss, by the reading.
-- A tie goes to the lower id; the daemon keeps the first met, slots from the seat's on.
+- ~~A building with no volume (or an unfinished farm) is found by its anchor, as §62.3's left click; the
+  original's answer there is a miss, by the reading.~~ Built as the miss (item 5447, §94.3).
+- ~~A tie goes to the lower id; the daemon keeps the first met, slots from the seat's on.~~ Built as the first met
+  (item 5447, §94.3); the gate's reveal is built too.
 - `WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
   renderer culled can).
 - **Not established**: the search's other object class (`uVar10` 2: the daemon walks classes 1 and 2), which
@@ -10077,12 +10078,75 @@ What still parts, with the press (103 pixels):
 - the drawn-objects term and the observer arm (reader D's D10). Neither is switched off in the original's run here;
 - the 69 own-against-own pixels at seat 1.
 
-## 94. Reserved for the next item on the client track
+## 94. The trader's search through the daemon's own gate (item 5447, `docs/CLIENT_FIDELITY.md` F10)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5447, 2026-12-20. §86's `trade_pick` is rebuilt as `find_target_daemon@007c5930` walks: its gate, its
+first met, and no anchor. The ledger's A-13 trader row is built. F10 moves Divergent to Provisional. `crates/sim`
+is not touched.*
+
+### 94.1 The handler's arms, read
+
+Read from the decompile export of `find_target_daemon` and its two callers, both passing flags `0x802`:
+
+- **Classes**: from `~flags & 1` to `flags & 2`, so 1 and 2 under `0x802`. Within a class, the slots are
+  `(who + k) & 7` for k 0..7 (no `0x80`). Each slot needs a live leader (`list[slot] & 1`), and
+  `valid_search(who, SEARCH_NON_ENEMY, slot)` must pass when `who >= 0`. Within a slot, objects go in index order.
+- **The gate (:78 to :86)**: an object must have `+8 & 1` and vslot `+0xbc`. It then passes on any one of:
+  - `semaphore.ptr[0] & 0x42`, the display reveal;
+  - the observer arm: `player[play].flags & 0x100` or `& 0xd0`, with `semaphore & 4` or `info.flags & 0x80` clear;
+  - vslot `+0x48(who, 0)`, `is_seen`.
+- **The arm**: vslot `+0x1c` zero is the unit arm (flags `0x100`, `0x400`, `0x4000`, `0x8000`, and
+  `UnitOut::distance_to_bounding_volume` halved). Nonzero is the building arm: `0x800` `is_trade`, `0x1000`
+  `is_sea_trade`, then `WallOut::distance_to_bounding_volume`. A building whose distance is the `1e5` miss is
+  skipped (:180). Nothing falls back to an anchor.
+- **The keep**: the filter (`FILTER_ALL` for the first end, `FILTER_NOT_ME` for the second), then `d < best`,
+  strictly. The first met keeps a tie.
+
+### 94.2 The oracle: run1645's packet
+
+`tools/recomp/right_drag.py --search 450,150,1350,810,30` ran on run1645's packet (frame 1000, the console slot 1),
+713 pixels a map, with every run returning. `--semaphore B` (new) pokes the reveal byte. A grep of every held packet
+(212) found one where a non-enemy slot's city stands on the camera: run1645. Its slots 0 and 1 are allied
+(`diplos` 2), and slot 2 is at peace with both (`diplos` 1). The packet's semaphore byte is `0x0a`.
+
+| seat | slot 1 to it | semaphore | pixels naming slot 1's capital 2000 |
+|---|---|---|---|
+| 1 | its own | `0x0a` held | 56 |
+| 0 | ally | `0x0a` held | 56, the same pixels |
+| 2 | peace | `0x0a` held | 56, the same pixels |
+| 2 | peace | `0x08` (`0x42` cleared) | **0** |
+
+The maps are `~/ron-data/trade-search/run1645-*.map`. Seat 2 does not see slot 1's base, and the reveal admits the
+city there. The cleared map also rules out the observer arm on this seat (it would admit under `0x08`).
+
+### 94.3 What is built, each red first
+
+`Input::trade_pick` (`a_trader_s_search_through_the_daemon_s_gate`, seat 3, slots 1 and 5 not at war with it):
+
+- **The gate**: `reveal || id.who == who || seen`, as `find_target` (§88.4) has it. Red on the base: an unseen city
+  under the reveal named nothing, where run1645's seat 2 names 2000.
+- **The first met**: a tie keeps the lower `((id.who − who) & 7, id.o)`. Red on the base: slot 1's city, where the
+  daemon meets slot 5's first from seat 3.
+- **No volume, no find**: §86.4's anchor fallback is gone. Red on the base: a city with no key was found by its
+  anchor. `minted_a_plane_and_a_trader_drag_as_the_original` now keys its buildings with a box, as the window keys
+  every building with its pieces.
+
+`TRADE_SEARCH_AGREED` holds at `(939, 881, 939)`. No pixel of run1164's three maps crossed any of the three arms.
+
+### 94.4 The three questions (`docs/LOOP.md`, "The stop rule")
+
+1. **The readings**: the handler's arms (§94.1) and the strict keep. The gate is run on a packet (§94.2). The order
+   and the miss are each one reading, tested on a hand-built scene.
+2. **Not run**: ours' walk of run1645 at the packet's camera, so the 56 pixels are not counted on ours (5447a). Also
+   not run: the observer arm (ours seats no observer), class 2, and the second end on a packet (5429b).
+3. **Cut out**: nothing.
+
+### 94.5 What is not established
+
+- Ours' map on run1645: ours walks run1645 whole (`diff::diplomacy_take`), but the client has no walk of it yet
+  (5447a).
+- The observer arm, `flags & 0x1d0`: no client seat is an observer.
+- The class `uVar10` 2 (§86.4).
 
 ## 95. Reserved for the next item on the client track
 

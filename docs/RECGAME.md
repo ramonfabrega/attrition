@@ -16977,8 +16977,28 @@ turned over. The plan's leader gate (`706128` onwards, decompile `:913`–`:917`
 14,612, units and guys, on `4/42` again**: both sides finish the `PACK` cast that tick (orders 2 → 1, the group move
 left). The original sets `unit_masks` `0x80000` (856,074 against ours' 331,786; the packed bit), and `mylos` goes 16 → 4
 (`PACKED_LOS`) and `gpiece` 222 → 6558. Ours leaves the unit unpacked, so on 14,613 the original walks (`x` 29641) with
-`path.length` 1 and ours stands with 5. Whether ours' pack arm asks hit points where the original asks the bit, as the
-last four of this section's terms did, is the next word's question, not settled here.
+`path.length` 1 and ours stands with 5. ~~Whether ours' pack arm asks hit points where the original asks the bit, as the
+last four of this section's terms did, is the next word's question, not settled here.~~ It does: item 5450, below.
+
+**The pack asks the slot's bit (item 5450).** The one writer of `unit_masks` `0x80000` on a cast's end is
+`SpellType::cast_pack@00670be0`'s `+0x68 |= 0x80000`, behind two gates: vslot `+8` (`SubObjectData::is_active`,
+`flags & 1`), then `+0xbc` (on the map). The gates sit at the function's head, so the merchant arm, the bit, `update_los`,
+`update_seen(0)`, `update_gpiece` and the re-seat are all behind them. Ours' `Sim::cast_pack` (`ai/transport.rs`) asked
+`alive()`, so `4/42` (type 272, open at −10) finished the cast without the bit. `SpellType::cast_unpack@006709c0` opens
+on the same two gates (`:23`–`:24`), and ours' `cast_unpack` asked `alive()` there too. Both now ask `Unit::open`.
+`a_unit_open_past_its_hits_packs_and_unpacks` (`units/anim/tests.rs`) is the killer test. With `alive()` put back on
+either gate by `tools/mutate.py`, it fails (exit 101): at line 101 for the pack, at line 107 for the unpack. The
+unpack's gate rests on the reading and that test alone: no diff on this row reaches an unpack past its hits.
+
+**Diff-backed.** `print_ranges` on run2823 over 14,610–14,617, on the built tree: no range differs on 14,612 through
+14,615. On 14,612, `4/42` reads `unit_masks` 856,074, `mylos` 4 and `gpiece` 6558 on both sides. On 14,613 it reads
+`x` 29641 and `path.length` 1 on both sides. Row 29's units line goes from 14,612 to 14,616. Every other line moves too:
+builds 14,622 → 14,661, ammo 14,618 → 14,650, deaths 14,634 → 14,656, groups 14,627 → 14,657, guys 14,612 → 14,648,
+leaders 14,621 → 14,651, cities 14,630 → 14,669 and world 14,614 → 14,635. **The next parting is 14,616, units and
+world.** The original unlinks `4/42` from `4/43` (`up` 43 → −1) and puts `4/186` (type 140) under it (`down` 186,
+`down_who` 4; `4/186`'s `up` 42). Ours keeps `4/42` on `4/43`. On the same state, the world line parts at record 7238's
+`cell` byte 8 (ours `0xba`, the original `0x2a`) and its `block.body`. Which side made the link, and which writer, is
+not read.
 
 ## 200. Reserved for the next item on the parity track
 

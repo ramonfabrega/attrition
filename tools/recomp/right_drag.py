@@ -36,7 +36,11 @@ every pixel of the grid, or with `--second ID,SLOT` `find_second_target`
 with `FILTER_NOT_ME` of that first end. Its bounding volumes run on the
 packet; `_Init_thread_notify` is answered `ret` (below). The out file is a
 map: a `legend` line per object found (letter, slot, id), then one `map`
-line per grid row, `.` where the search answers −1.
+line per grid row, `.` where the search answers −1. `--semaphore B` (item
+5447) pokes `gamec->semaphore`'s first byte (`+0x814 + 0xc`) to `B` for
+every run: `find_target_daemon`'s gate admits any object on `B & 0x42`
+(the display reveal), so the packet's own byte against it with `0x42`
+cleared says which of the search's answers the reveal admitted.
 
 Rows, one a case:
 
@@ -84,6 +88,9 @@ SOUND_PLAY, SOUND_STUB = 0x97FB30, bytes([0x31, 0xC0, 0xC3])
 # the host's kernel32 the packet does not hold. No other thread waits on a
 # packet, and nothing the search reads is written there.
 INIT_THREAD_NOTIFY, RET = 0x55D3C1, bytes([0xC3])
+# `Game::semaphore`'s first byte (`BitMask<256>` at `+0x814`, its bits at
+# `+0xc`; `panels.SEMAPHORE_2_AT` is its third byte).
+SEMAPHORE_AT = 0x814 + 0xC
 DRAGGING, DRAG_FORM, DRAG_FORM_MOD, CLICKING = 0x2DC, 0x2E0, 0x2E4, 0x2F0
 DRAG_X, SELECT_X, SELECT_X2 = 0x308, 0x328, 0x330
 PLAYERS_AT, PLAYER_SIZE, FLAGS_AT, NET_PLAYER_AT = 0xC + 0x38, 0x8C, 0x30, 0x7C
@@ -152,6 +159,9 @@ class Seat:
         self.game = self.mem.u32(self.g["game"])
         self.package = self.g["command_manager"] + LOCAL_PACKAGE_AT
         self.groups = self.mem.u32(self.g["select_groups"] + SELECT_DATA_AT)
+        self.semaphore = self.game + SEMAPHORE_AT
+        self.held_semaphore = self.mem.u8(self.semaphore)
+        self.extra = []
 
     def seat(self, who):
         """The pokes that make slot `who` the console's seat."""
@@ -181,6 +191,7 @@ class Seat:
         out = self.console + 0x2EC  # dragged_stamp: the slot is written here
         at = SELECT_X if first is None else SELECT_X2
         pokes = self.seat(who) + [(self.console + at, struct.pack("<ii", *press)), (out, struct.pack("<i", -7))]
+        pokes += self.extra
         entry = FIND_FIRST_TARGET if first is None else FIND_SECOND_TARGET
         args = [out, SEARCH_NON_ENEMY, 0, 0, 0, 0, 0, 0, 0] if first is None else \
             [out, SEARCH_NON_ENEMY, 0, 0, first[0], first[1], 0, 0, 0]
@@ -237,8 +248,10 @@ def search_map(s, who, box, first, out):
             else:
                 row += legend.setdefault(a, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"[len(legend)])
         lines.append(f"map\t{y}\t{row}")
+    sem = next((v[0] for a, v in s.extra if a == s.semaphore), s.held_semaphore)
     head = [f"# frame {s.snap.frame}, seat {who}, {'find_second_target, first ' + str(first) if first else 'find_first_target'}"
-            f", SEARCH_NON_ENEMY; x {x0}..{x1}, y {y0}..{y1}, step {step}"]
+            f", SEARCH_NON_ENEMY; x {x0}..{x1}, y {y0}..{y1}, step {step}; semaphore {sem:#04x}"
+            f" (held {s.held_semaphore:#04x})"]
     head += [f"legend\t{c}\t{w}\t{o}" for (o, w), c in legend.items()]
     with open(out, "w") as f:
         f.write("\n".join(head + lines) + "\n")
@@ -253,6 +266,8 @@ def main(argv):
     install, packet, out = argv[:3]
     who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
     s = Seat(install, packet, who)
+    if "--semaphore" in argv:
+        s.extra.append((s.semaphore, bytes([int(argv[argv.index("--semaphore") + 1], 0)])))
     if "--search" in argv:
         box = tuple(int(v) for v in argv[argv.index("--search") + 1].split(","))
         first = tuple(int(v) for v in argv[argv.index("--second") + 1].split(",")) if "--second" in argv else None

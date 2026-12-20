@@ -4299,20 +4299,26 @@ impl Input {
     }
 
     /// **`Console::find_first_target@007c5870` and `find_second_target
-    /// @007c57b0`** (item 5429, `docs/CLIENT_INPUT.md` §86), the trader's
-    /// two searches: `find_target_daemon@007c5930` with
+    /// @007c57b0`** (items 5429, 5447; `docs/CLIENT_INPUT.md` §86, §94), the
+    /// trader's two searches: `find_target_daemon@007c5930` with
     /// `SEARCH_NON_ENEMY` and flags `0x802` along the pixel's line of
     /// sight. The `±5` px box both build is only ever read for its centre,
-    /// the pixel. Of the buildings the viewer sees whose slot
-    /// `Search::valid_search(7)` admits for `who` (its own, or one not at
-    /// war with it) and whose `is_trade` answers (flag `0x800`,
-    /// `WallData::is_trade@006424e0`: `is(VILLAGE)`, the scene's
-    /// `village`), and that are not `except` (the second's
-    /// `FILTER_NOT_ME`), the one whose [`building_score`] is least, as the
-    /// left click scores it (§62); failing one, of those that have no
-    /// [`BuildKey`], the anchor nearest the pixel within [`PICK_RADIUS`]
-    /// (ours, §62.3). A tie goes to the lower id (ours: the daemon keeps
-    /// the first met, slots from `who`'s on).
+    /// the pixel.
+    ///
+    /// - **The gate** (:78 to :86): a building the seat sees (vslot
+    ///   `+0x48`, `is_seen(who, 0)`, the scene's `seen`; its own always),
+    ///   or any under [`Input::reveal`] (`semaphore & 0x42`). The
+    ///   observer's flags are the third arm; ours seats no observer.
+    /// - **The slot**: `Search::valid_search(7)`, its own or one not at
+    ///   war with `who`.
+    /// - **The kind**: `is_trade` (flag `0x800`, `WallData::is_trade
+    ///   @006424e0`: `is(VILLAGE)`, the scene's `village`), and not
+    ///   `except` (the second's `FILTER_NOT_ME`).
+    /// - **The score**: [`building_score`], as the left click scores it
+    ///   (§62); the least wins and a tie keeps the first met
+    ///   (`fVar12 < local_28`), slots from `who`'s on (`(who + k) & 7`),
+    ///   each in index order. A building with no volume answers the miss
+    ///   (`1e5`) and is skipped: the daemon has no anchor to fall back on.
     pub fn trade_pick(
         &self,
         view: &View,
@@ -4333,34 +4339,22 @@ impl Input {
                 BuildKey::Construction(slot) => construction_box(*slot).is_some(),
             })
         };
-        let candidates = || {
-            view.scene.buildings.iter().filter(move |b| {
-                b.seen
+        let s = view.sight(x, y)?;
+        view.scene
+            .buildings
+            .iter()
+            .filter(|b| {
+                (self.reveal || b.id.who == who || b.seen)
                     && (b.village || TRADE_SEARCH_FLAGS & 0x800 == 0)
                     && Some(b.id) != except
                     && (b.owner == who || !enemies.contains(&b.owner))
             })
-        };
-        let scored = view.sight(x, y).and_then(|s| {
-            candidates()
-                .filter_map(|b| {
-                    let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
-                    Some((d, b.id))
-                })
-                .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
-                .map(|(_, id)| id)
-        });
-        scored.or_else(|| {
-            candidates()
-                .filter(|b| key(b.id).is_none())
-                .filter_map(|b| {
-                    let (ax, ay) = view.pixel(b.pos.x, b.pos.y, b.z);
-                    let d = i64::from(ax - x).pow(2) + i64::from(ay - y).pow(2);
-                    (d <= i64::from(PICK_RADIUS).pow(2)).then_some((d, b.id))
-                })
-                .min_by_key(|&(d, id)| (d, id))
-                .map(|(_, id)| id)
-        })
+            .filter_map(|b| {
+                let d = building_score(view, &s, b, key(b.id)?, &self.build_volumes, x, y)?;
+                Some((d, (b.id.who.wrapping_sub(who) & 7, b.id.o), b.id))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+            .map(|(.., id)| id)
     }
 
     /// **`Console::find_target@007cba20` into `find_target_daemon
@@ -10145,12 +10139,17 @@ pub(crate) mod tests {
             ..Scene::default()
         };
         let v = view(&c, &scene, &terrain);
+        // Each building keyed with a box (item 5447, §94): the search
+        // skips a building with no volume, as the daemon does.
         let drag = |v: &View, sel: i16, m: Mods, (x0, y0): (i32, i32), (x1, y1): (i32, i32)| {
             let mut input = Input {
                 selection: vec![ObjId { who: 0, o: sel }],
                 mods: m,
                 ..Input::new(0)
             };
+            for b in &v.scene.buildings {
+                input.buildings.insert(b.id, BuildKey::Construction(3));
+            }
             input.event(3, Event::RightDrag { x0, y0, x1, y1 }, v)
         };
         let none = Mods::default();
@@ -16668,6 +16667,90 @@ pub(crate) mod tests {
             }
         }
         Some(volumes)
+    }
+
+    /// **The trader's search through the daemon's own gate** (item 5447,
+    /// `docs/CLIENT_INPUT.md` §94): `find_target_daemon@007c5930` :78 to
+    /// :86 admits an object on the display reveal (`semaphore & 0x42`), on
+    /// the observer's flags, or on `is_seen(who, 0)`; it keeps the first
+    /// met along `(who + k) & 7` (`fVar12 < local_28`); and a building
+    /// whose `WallOut::distance_to_bounding_volume` answers the miss
+    /// (`1e5`) is skipped, with no anchor to fall back on. Each arm on a
+    /// hand-built scene of seat 3, with slots 1 and 5 not at war with it,
+    /// one city under the press. Red on the base, each: an unseen city
+    /// under the reveal not found; slot 1's city where slot 5's is met
+    /// first; a city with no volume found by its anchor. run1645's packet
+    /// answers the first from seat 2 (§94.2): slot 1's capital 2000 under
+    /// the held `0x0a`, nothing under `0x08`.
+    #[test]
+    fn a_trader_s_search_through_the_daemon_s_gate() {
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let bare = Scene::default();
+        let probe = view(&c, &bare, &terrain);
+        let (px, py) = (900, 500);
+        let at = ground_at(&probe, px, py).unwrap();
+        let city = |who: u8, o: i16, seen: bool| {
+            let mut b = city_building(who, o);
+            (b.pos, b.z, b.seen) = (at, 0, seen);
+            b
+        };
+        let scene = |buildings: Vec<sim::observe::BuildingScene>| Scene {
+            buildings,
+            leaders: vec![leader_scene(1), leader_scene(3), leader_scene(5)],
+            ..Scene::default()
+        };
+        let keyed = |s: &Scene, reveal: bool| {
+            let mut input = Input::new(3);
+            input.reveal = reveal;
+            for b in &s.buildings {
+                input.buildings.insert(b.id, BuildKey::Construction(3));
+            }
+            input
+        };
+        let id = |who: u8, o: i16| Some(ObjId { who, o });
+        let pick =
+            |s: &Scene, input: &Input| input.trade_pick(&view(&c, s, &terrain), 3, px, py, None);
+
+        // The box is under the press: a seen city of slot 5's is found.
+        let seen = scene(vec![city(5, 2000, true)]);
+        assert_eq!(
+            pick(&seen, &keyed(&seen, false)),
+            id(5, 2000),
+            "a seen city"
+        );
+
+        // The gate: unseen, it is found only under the reveal.
+        let unseen = scene(vec![city(5, 2000, false)]);
+        assert_eq!(
+            pick(&unseen, &keyed(&unseen, false)),
+            None,
+            "unseen, no reveal"
+        );
+        assert_eq!(
+            pick(&unseen, &keyed(&unseen, true)),
+            id(5, 2000),
+            "unseen under the reveal (run1645, seat 2: 2000 under 0x0a)"
+        );
+
+        // The order: one score, slots 1 and 5; from seat 3 the daemon meets
+        // 3, 4, 5, …, 0, 1, so slot 5's is the first met and kept.
+        let two = scene(vec![city(1, 2000, true), city(5, 2000, true)]);
+        assert_eq!(
+            pick(&two, &keyed(&two, false)),
+            id(5, 2000),
+            "the first met"
+        );
+        // Within a slot, index order: the lower index is met first.
+        let one_slot = scene(vec![city(5, 2001, true), city(5, 2000, true)]);
+        assert_eq!(
+            pick(&one_slot, &keyed(&one_slot, false)),
+            id(5, 2000),
+            "index order"
+        );
+
+        // No volume: the daemon skips the miss and has no anchor.
+        assert_eq!(pick(&seen, &Input::new(3)), None, "a city with no volume");
     }
 
     /// **The trader's search against the original's** (item 5429, §86):
