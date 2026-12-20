@@ -2,6 +2,7 @@
 """click_drag.py — the original's four mouse thresholds, varied one at a time, on a packet.
 
     uv run --locked --project tools/emu python tools/recomp/click_drag.py <install> <frame-snapshot.bin> <out.tsv>
+    uv run --locked --project tools/emu python tools/recomp/click_drag.py <install> <frame-snapshot.bin> --held
 
 Item 5420's oracle (`docs/CLIENT_INPUT.md` §83, `docs/CLIENT_FIDELITY.md`
 F04). `System::init@00599700` reads four keys of `rise2.ini`'s
@@ -37,6 +38,10 @@ first row the digit's bit 3 (`crates/client/src/input.rs`,
 `ORIGINAL_INT_ANSWERS` and `ORIGINAL_CLICK_DRAG`). A reading instrument:
 nothing here is a source, and neither the packet nor the TSV enters the
 repository.
+
+**`--held`** (item 5422, §83.5) prints only what the packet's console holds
+at `+0x1cf4`, the four as `System::init` loaded them from the take's own
+`rise2.ini`, one line `timing low high right`, and runs nothing.
 """
 import os
 import struct
@@ -141,6 +146,9 @@ def main(argv):
     stamp = struct.unpack("<i", uc.mem_read(console + DRAG_STAMP, 4))[0]
     page_in(game + GRAPHIC_TICK)
     print(f"packet frame {snap.frame}: console {console:08x} holds {held}, drag_stamp {stamp}", file=sys.stderr)
+    if out == "--held":
+        print(" ".join(map(str, held)))
+        return 0
 
     # `_wtoi` is the host's (`api-ms-win-crt-convert-l1-1-0.dll`, the IAT
     # slot `call`ed at `a16002`): answered here by `wtoi` below, so its

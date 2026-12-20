@@ -79,9 +79,15 @@ def agreements(log, run):
 
 def section(run, title, lead, holds, *, golden, who, take, takes_log=None):
     d = receipt(golden, run)
-    rec = d['recording']
-    rcx = rec['path']
-    size = f', {os.path.getsize(rcx):,} bytes' if os.path.isfile(rcx) else ''
+    # A take of a fresh game plays no file (item 5422's packet): its
+    # section names none rather than stopping.
+    rec = d.get('recording')
+    if rec:
+        rcx = rec['path']
+        size = f', {os.path.getsize(rcx):,} bytes' if os.path.isfile(rcx) else ''
+        played = f'The file: `{home(rcx)}`{size}, SHA-256 `{rec["sha256"]}`. '
+    else:
+        played = 'A fresh game, no file played. '
     defines = ', '.join(f'`{x}`' for x in d['staged']['tracer_defs'])
     launched, zone = clock(d['launched_at'])
     exited, _ = clock(d['exited_at'])
@@ -99,6 +105,9 @@ def section(run, title, lead, holds, *, golden, who, take, takes_log=None):
     if pieces:
         total = sum(os.path.getsize(p) for p in pieces)
         place.append(f'`rontrace.ranges`, {total:,} bytes in {len(pieces)} piece(s)')
+    packet = mapdir / 'frame-snapshot.bin'
+    if packet.is_file():
+        place.append(f'`{packet.name}`, {os.path.getsize(packet):,} bytes, SHA-256 `{sha(packet)}`')
     trace = mapdir / 'rontrace.log'
     if trace.is_file():
         place.append(f'`rontrace.log`, {os.path.getsize(trace):,} bytes')
@@ -107,7 +116,7 @@ def section(run, title, lead, holds, *, golden, who, take, takes_log=None):
         f'## {run} — {title} ({who})',
         '',
         (f'{lead} ' if lead and lead != '-' else '')
-        + f'The file: `{home(rcx)}`{size}, SHA-256 `{rec["sha256"]}`. The take: {take}, '
+        + f'{played}The take: {take}, '
         + f"`--end-frame {d['end_frame']}`, the defines {defines}, at the runner's "
         + f"{d['staged'].get('pace', 'real')} pace.",
         f"- **The run**: lane {d['lane']}, launched {launched} {zone}, exited {exited} "

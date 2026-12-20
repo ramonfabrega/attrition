@@ -325,6 +325,32 @@ class RunnerTest(unittest.TestCase):
         args=runner.parser().parse_args(['-','out','-','--rise2','StartReveal=0'])
         self.assertEqual(args.rise2,['StartReveal=0'])
 
+    def test_a_rise2_line_is_written_verbatim_in_place_of_its_key(self):
+        # Item 5422: the four ClickDrag keys the game writes back, each
+        # replaced by the given line byte for byte (spaces, quotes, case),
+        # since the host's lexing of it is what the take reads; the varied
+        # file the take used is the one checked here.
+        profile=self.root/'profile3';profile.mkdir()
+        rise2=profile/'rise2.ini'
+        original=('[RISE OF NATIONS]\nStartReveal=1\nClickDragTiming=5\nClickDragLowSensitive=20\n'
+                  'ClickDragHighSensitive=64\nClickDragRightSensitive=6\n')
+        rise2.write_text(original)
+        varied=Path(__file__).with_name('rise2-clickdrag-5422.txt')
+        lines=varied.read_text().split('\n')[:4]
+        self.assertEqual(runner.set_rise2_lines(profile,varied),lines)
+        self.assertEqual(rise2.read_text(),'[RISE OF NATIONS]\nStartReveal=1\n'+'\n'.join(lines)+'\n')
+        # A key outside the four, a key twice, or a key the file lacks is
+        # refused before a byte is written.
+        for bad in ('StartReveal=0\n','ClickDragTiming=1\nclickdragtiming=2\n','Seed=4\n'):
+            rise2.write_text(original)
+            f=self.root/'bad.txt';f.write_text(bad)
+            with self.assertRaises(ValueError):runner.set_rise2_lines(profile,f)
+            self.assertEqual(rise2.read_text(),original)
+        rise2.write_text('[RISE OF NATIONS]\nStartReveal=1\n')
+        with self.assertRaises(ValueError):runner.set_rise2_lines(profile,varied)
+        args=runner.parser().parse_args(['-','out','-','--rise2-lines',str(varied)])
+        self.assertEqual(args.rise2_lines,str(varied))
+
     def test_a_take_removes_only_the_saves_it_added(self):
         # Item 3492: `AutoSaveLoad`'s save lands in the launch's working
         # directory (run1115's `autosaveload.svx`); the runner removes what
