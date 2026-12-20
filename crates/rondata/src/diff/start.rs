@@ -1399,6 +1399,12 @@ pub fn from_lobby(
         seats[who] = Some(row_int(p, "tribe").unwrap_or(-1));
         let human = row_int(p, "flags").unwrap_or(0) & 4 != 0;
         sim.cities.nation[who].human = human;
+        // `get_team`, which the tree's starting age reads (item 5405).
+        sim.setup().set_team(
+            who as sim::Player,
+            row_int(p, "flags").unwrap_or(0) as u32,
+            row_int(p, "team").unwrap_or(8) as i32,
+        );
     }
     // `init_teams`' draws sit between the resources' and the tribes'.
     for _ in 0..team_draws {

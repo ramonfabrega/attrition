@@ -146,3 +146,53 @@ fn set_diplo_runs_this_leader_s_armies_on_every_level_and_only_on_a_change() {
     sim.declare_war(1, 2);
     assert_eq!(frames(&sim), (96, 99), "and a repeat is no change");
 }
+
+/// **Barbarians at the Gates reaches the tree, the team and the reveal**
+/// (item 5405, `docs/RECGAME.md` §196): with `GAME_RULES` 8 the lobby's
+/// rule set is the tree's, each seat's `get_team` is its row's team (a
+/// team of 8 is its own `who`), a defender (team 0) opens in
+/// `starting_technology + starting_technology2`, its objects reach every
+/// leader, and its starting goods are the other row's multiple of the
+/// unscaled amount the economy score subtracts.
+#[test]
+fn barbarians_at_the_gates_opens_the_defenders_one_age_up_and_revealed() {
+    let (mut sim, seats) = three([0, 1, 8]);
+    sim.ai.lobby.game_rules = 8;
+    sim.ai.lobby.starting_technology = 0;
+    sim.ai.lobby.starting_technology2 = 1;
+    sim.ai.lobby.ending_technology = 7;
+    sim.ai.lobby.starting_resources2 = 1;
+    sim.setup().sync_setup_from_lobby();
+    for s in &seats {
+        sim.set_team(s.who, s.flags, s.team);
+        sim.cities.nation[s.who as usize].human = false;
+    }
+    let teams: Vec<i32> = sim.tech.iter().map(|p| p.team).collect();
+    assert_eq!(teams, [0, 1, 2]);
+    let ages: Vec<i32> = (0..3)
+        .map(|w| {
+            sim.tables
+                .tech_tree
+                .starting_age(&sim.tables.setup, &sim.tech[w])
+        })
+        .collect();
+    assert_eq!(ages, [1, 0, 0]);
+    assert_eq!(sim.seen_ally_reach(0), 0b111);
+    assert_eq!(sim.seen_ally_reach(1), 0b010);
+    for g in 0..crate::economy::RESOURCES {
+        let base = sim.starting_good_unscaled(g);
+        assert_eq!(sim.starting_good(0, g), 2 * base, "good {g}");
+        assert_eq!(sim.starting_good(1, g), base, "good {g}");
+    }
+    assert!((0..crate::economy::RESOURCES).any(|g| sim.starting_good_unscaled(g) != 0));
+    // Under the standard rules nobody defends.
+    sim.ai.lobby.game_rules = 1;
+    sim.setup().sync_setup_from_lobby();
+    assert_eq!(
+        sim.tables
+            .tech_tree
+            .starting_age(&sim.tables.setup, &sim.tech[0]),
+        0
+    );
+    assert_eq!(sim.seen_ally_reach(0), 0b001);
+}

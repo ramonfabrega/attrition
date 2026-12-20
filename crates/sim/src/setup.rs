@@ -317,6 +317,11 @@ impl Setup<'_> {
         self.sim.load_scripts(roots, sources)
     }
 
+    /// [`Sim::set_team`] (`leaders/relations.rs`).
+    pub fn set_team(&mut self, who: Player, flags: u32, team: i32) {
+        self.sim.set_team(who, flags, team)
+    }
+
     /// [`Sim::start_techs`] (`tech/gain.rs`).
     pub fn start_techs(&mut self, who: Player) -> Vec<tech::Gained> {
         self.sim.start_techs(who)
