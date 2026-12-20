@@ -9578,14 +9578,148 @@ answers in `Sim::group_find_leader`'s voice, with `open()` asked again before it
 - An empty category falls back to the speaker's `MOVE_ACK` for a building as for a unit, as ours did for units
   before this item.
 
-## 90. Reserved for the next item on the client track
+## 90. Y and E on the air: options 44, 45 and 46, read and run (item 5439)
+
+Item 5439 took the head of the unanswered list (`play::keys::UNANSWERED`):
+options 44 (`OPTION_REPEAT`) and 46 (`OPTION_RECALL`), two entries each. This
+section is the first act, the reading and the oracle. **Nothing is built
+yet**: the context passed 200 k before the build began (DECISIONS 134 §9).
+§90.4 is the build, specified for the next session.
+
+### 90.1 The entries, from the install
+
+Every entry bound on 0x45 (E) and 0x59 (Y), read from the install's
+`default_keys`, `default_types`, `default_modes` and `keymap_options`. Kind is
+`default_types`. "Building" means a `TypeIndex` of `0x19e` and up.
+
+| entry | name | key | kind | mode | option |
+|---|---|---|---|---|---|
+| 162 | `OPTION_RETURN` | Y | −5 | 0 | 45 |
+| 165 | `OPTION_CARRIER_RECALL` | Y | 351 (Aircraft Carrier) | 0 | 46 |
+| 166 | `OPTION_CARRIER_REPEAT` | E | 351 | 0 | 44 |
+| 185 | `OPTION_LIBRARY_CIVIC` | E | 435 | 0 | 48 (research) |
+| 210 | `OPTION_BUILD_TEMPLE` | E | −1 | 1 | 0 |
+| 274 | `OPTION_VILLAGE_ALL_CLEAR` | Y | 414 (the city) | 0 | 29 |
+| 276 | `OPTION_VILLAGE_RENAME` | E | 414 | 0 | 279 |
+| 292, 313 | the Siege Factory's and the Dock's trains | E | 427, 432 | 0 | 47 |
+| 324 | `OPTION_AIRBASE_RECALL` | Y | 447 (`0x1bf`, the Airport) | 0 | 46 |
+| 325 | `OPTION_AIRBASE_REPEAT` | E | 447 | 0 | 44 |
+| 379, 382 | the Spy's and the General's spell | Y | 58, 54 | 0 | 4 |
+| 388 | an opener | Y | 50 | 0 | 1 |
+
+The shifted keys are 135 (shift Y, `OPTION_TOGGLE_ADVANCED`, kind −1) and
+180 (shift E, `STANCE_DEFENSIVE`, kind −3). Entry 162 is option 45, not 46.
+It is in the unanswered list's single-entry tail, but it shares 46's arm, so
+the build answers it too: five entries in all.
+
+### 90.2 The arms, read
+
+`Options::exec@007188c0`'s selection switch has `case 0x2c:
+set_air_repeat(this)` and `case 0x2d: case 0x2e: recall_aircraft(this)`.
+Each panel that adds these options adds them with `disable` 0:
+`UnitOut::make_options@00615fc0` for the Carrier and `OPTION_RETURN`, and
+`BuildOut::make_options@00629ed0` for the Airport. So the key's
+`Options::exec@0072c4b0` always runs the arm.
+
+- **`Options::recall_aircraft@0071c670`**: where `Group::can_activate(0, −1)`
+  holds and the semaphore's `0x10` bit is clear, the selection's `group` and
+  `recall` (0x23). The sound is `S_RECALL_AIRCRAFT_ACK` (0x9e) on a building
+  group (`GroupData::buildings`, `+0x49`; the listing's `cmpb $0x0,
+  0x49(%ecx,%eax)` at `0071c707`). Otherwise it is `S_RETURN_TO_BASE_ACK`
+  (0x9d).
+- **`Options::set_air_repeat@0071c740`**: where `can_activate(0, −1)`
+  holds, the leader's sound is `S_REPEAT_ORDERS_ON_ACK` or `_OFF_ACK`, by
+  vslot `0xf0` (`has_repeat_air`). It then flashes. A building group
+  (`+0x49`, `0071c813`) runs `GroupOut::issue_buildmask@00708820(0x80)`,
+  which writes `group` and `buildmask(0x80, set 1)`; `set` is the
+  function's own 1, never its argument. Any other group writes `group`
+  and `unitmask(0x200000, 1)`, 9 bytes.
+
+### 90.3 The oracle: run1164's and run1484's packets
+
+`tools/recomp/airstrike_keys.py … recall` (item 5439) runs
+`KeyMap::lookup@007d4780(0, key, 0)` on Y, shift Y, E and shift E. It then
+runs `Options::exec@0072c4b0` of 44, 45 and 46 on each selection. On
+run1164's packet (frame 4528) there were ten selections and 70 rows. On
+run1484's (frame 676, `… recall carrier`), the Carrier `1/18`, 7 rows. Every
+run returned (`0 run(s) that did not return`, exit 0 both times).
+
+| selection | Y | shift Y | E | shift E |
+|---|---|---|---|---|
+| Carrier 18 (run1484) | 165 | 135 | 166 | 180 |
+| plane 45; planes 45, 68, 105 | 162 | 135 | −1 | 180 |
+| plane with heli 45, 156; plane with Artillery, both orders | 162 | 135 | −1 | 180 |
+| heli 156; Artillery 88 | −1 | 135 | −1 | 180 |
+| citizen 1 (slot 1, slot 0) | 388 | 135 | −1 | 180 |
+| Airport 2022 | 324 | 135 | 325 | −1 |
+
+These are the packages after their size. 45 and 46 are byte-identical on
+every row:
+
+| selection | exec 44 | exec 45, 46 |
+|---|---|---|
+| Carrier 18 | `0001011200` `20 00002000 01000000` | `0001011200` `23` |
+| plane 45 | `0001012d00` `20 00002000 01000000` | `0001012d00` `23` |
+| planes 45, 68, 105 | `0003012d00440069 00` `20 00002000 01000000` | `0003012d0044006900` `23` |
+| Airport 2022 | `000101e607` `21 80000000 01000000` | `000101e607` `23` |
+
+The exec rows mint on every selection of the slot's own, whatever the key's
+reach. For example, the Artillery's exec 44 is `group` and `unitmask`. The
+key's reach is `lookup`'s alone.
+
+### 90.4 The build owed
+
+1. **The reach on units.** On plain Y with no modifier on a unit selection:
+   - 162 takes the selection when its air units less its helicopters are not
+     zero (`GroupData::count` over every live member, a plane in its Airport
+     included, as `Input::airstrike_reach` counts). There is no −6 entry
+     ahead of it on Y, so a mixed selection takes it too.
+   - Otherwise 165 takes it when the selection counts a Carrier
+     (`count(COUNT_TYPE, get_graft(351))`, the lineage test
+     `Input::spell_key` uses).
+   - Either answers `group` and `recall`, ahead of the spell rows. Today
+     `spell_key` yields to both and answers nothing. They are
+     `SPELL_KEYS_YIELD_TO`, which this build retires.
+
+   On plain E, 166 takes a selection counting a Carrier, and the answer is
+   `group` and `unitmask(0x200000, 1)`. A build page open (mode 1) is
+   walked first, so 210, the Temple's placement, comes ahead of 166.
+2. **The reach on buildings.** On plain Y, 324 takes a selection that
+   holds an Airport (`0x1bf`), unless the city (274) is held. On plain E,
+   325 takes it, unless the city (276) or a typed row ahead of it (185,
+   292, 313) is held. Each answers `recall`, or `buildmask(0x80, 1)`. Both
+   come ahead of the Market's rows (353 and up).
+3. **The arm's common block** (`Input::exec_no_option`) runs first, as
+   for V (§88.2).
+4. **The count.** `ORIGINAL_KEYS` goes from 287 to 292, and `UNANSWERED`
+   goes from 73 to 68. The head becomes `[(-1, 2), (0, 1), (6, 1), (8,
+   1), (9, 1)]` by `unanswered_by_option`'s order, which the test prints.
+5. **The test.** §90.3's rows are pressed through `Event::Key` on ours'
+   walk of run1164 (`run1164_walk`), and the Carrier on a hand-built scene.
+   Each row is red first on the base tree: 162, 165 and 324 answer
+   nothing there, and 166 and 325 answer nothing or another entry.
+
+### 90.5 What is not established
+
+- **The Carrier's repeat bit is not carried by the sim.**
+  `Sim::group_action_unitmask` carries `0x100` alone and returns 0 for
+  `0x200000`. `Group::action_unitmask@006fcb90` toggles any other mask on
+  every active member by the first member's bit, with no plane skip
+  (`Unit::unit_masks`, `UnitData::has_repeat_air@0046cec0`). The order
+  will be minted as the original mints it, but ours' walk will not apply
+  it. That needs a `crates/sim` change, which is not booked.
+- The two sounds and the flash are the console's and are not built.
+- No packet holds a Carrier with planes aboard, or a Carrier beside an
+  Airport in one selection.
+
+## 91. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 91. Reserved for the next item on the client track
+## 92. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
