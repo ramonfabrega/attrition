@@ -8869,7 +8869,7 @@ capture is taken, and `crates/sim` is not touched.*
   nonzero; `Group::can_activate(group, 1, −1)`; and `clicking` is 0 (the drag has passed
   `click_drag_right_sensitive`) or `cursors.cursor` is −1.
 - **The width is kept.** Only the mouse wheel moves `drag_form_mod`, ±5 in 0..100, under the same gate
-  (`Console::on_mouse_wheel@007ccfa0`). `Console::on_key_down@007cc210` asks the gate too. Neither is F09's.
+  (the console's wheel handler, not traced and not cited here by address). `Console::on_key_down@007cc210` asks the gate too. Neither is F09's.
 - **The left release** (`Console::on_left_up@007cde90`) returns at once on `dragging` 2. After the right release has
   cleared `dragging` to 0, it returns at `LAB_007ce2ba`. Either way, a press that cycled selects nothing.
 - **The right release** (`on_right_up`, §34.1) mints `drag_form` in its `move_to`. With `clicking` still set it is
