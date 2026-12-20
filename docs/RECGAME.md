@@ -16899,6 +16899,21 @@ passed. With `alive()` put back by `tools/mutate.py`, that test fails (exit 101)
 14,346, is `4/122` (type 283) at `collide_o` 42 / `collide_who` 4 in ours and −1 / −1 in the original, with its `x`/`y`
 16 apart. `4/42` agrees there whole. Three more ranges part on that state: `3/258`'s anim and two air units' `cruising_alt`.
 
+**The collider on 14,346 (item 5436; the gate is item 5431's).** On 14,345, `4/122` (collision size 2, moving, group
+259) steps to the hit cell `(620, 1281)`, its proposal's NW corner. That cell is the SE corner of `4/42` (size 3, on
+`(617, 1278)`, `myhits` 200 under `damage` 210, open). `UnitData::is_corner@0060a040:14`–`:15` asks vslot `+8`
+(`SubObjectData::is_active`, the slot's bit) and `+0xbc`, never hit points, so the original answers 5 against the
+mover's 1, `|1 − 5| = 4`, and slips past. Ours' `guy_corner` asked `alive()`, answered 0, and made the hit hard. A probe
+at `record_hit` named it. Item 5431 built `open()` there under ledger A-12.
+`a_blocker_open_past_its_hits_is_still_a_corner` (`movement/collide/tests.rs`) is the corner rule's own killer: it is red on
+the base and green on the gate.
+
+**Diff-backed.** On the merged tree, row 29's units agree 14,346 → 14,573 and goods is whole. On 14,346 `4/122`'s
+`collide_o`/`collide_who` read −1 / −1 and `coll_x`/`coll_y` 0 / 0 on both sides, and no range of the state differs.
+**The new first parting is `world` alone, on 14,401**: the `danger` records 0 to 3 at byte 7096 (ours `0x84`, the
+original `0xf2`), and records 5 and 7 at bytes 7096–7097 (ours `0x04ab`, the original `0x0587`). Units part next on
+14,573, past run2591's ranges (to 14,487).
+
 ## 200. Reserved for the next item on the parity track
 
 A stub the pass lands so two rows' sections never touch adjacent lines
