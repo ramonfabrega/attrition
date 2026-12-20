@@ -927,6 +927,8 @@ pub const MINTS: &[&str] = &[
     "attack_ground",
     // A's pick on a group with no plane (item 5421, §80.9).
     "launch_patrol",
+    // A's pick on an object with a plane (item 5437, §88.4).
+    "flight",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
