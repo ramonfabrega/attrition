@@ -1796,6 +1796,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          (item 5422): click_drag.py --held reads the console's ClickDrag fields (-12, 30, 0, 9) \
          off it; a client fidelity row's, not a checksum line's; no word walks it",
     ),
+    (
+        "run2821",
+        14317,
+        "the thirty-third battery's row 29 with a packet at 14317, who 4's o 42's target \
+         (item 5426): step4.py on Objects::process_all names 4/43's Group::target_opportunity \
+         asking 4/42 on the slot's bit, its search agreeing with ours; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1883,7 +1890,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5259: run2468's packet at 5610 named, not held, (189, …, 79).
 // Item 5371: run2538's packet at 2 named, not held, (190, …, 80).
 // Item 5422: run2817's packet at 2 named, not held, (191, …, 81).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (191, 87, 7, 12, 1, 3, 81);
+// Item 5426: run2821's packet at 14317 named, not held, (192, …, 82).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (192, 87, 7, 12, 1, 3, 82);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.
