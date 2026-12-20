@@ -16556,6 +16556,59 @@ attack is on the unit near it; ours re-took the building.
 siege loops' two** are held by the row's pin alone. **A reading alone**: the other 63 `groups/` sites of the mask,
 which move nothing here (parked 5393d stands for them).
 
+### 195.2 Sixteen more readers of the slot's bit, at their addresses (item 5401)
+
+*Item 5401, 2026-12-19. Row 29 (run2583 the score's take, run2591 its ranges), from 14,318.*
+
+**The sites, each read at its address** (the pass's ledger row A-11, the reader's A1 to A4 and A11, and four more the
+build met). On a unit vslot `+8` is `SubObjectData::is_active@0046cda0`, `flags & 1` (`vtables.txt`, `Unit::vftable`
+`+0x8`). None reads hit points; each now reads `open()`:
+
+| ours | original | its test |
+|---|---|---|
+| `group_find_leader_slot`, `group_is_on_map`, `group_num_valid`, `group_find_role` (`groups/group/query.rs`) | `GroupData::find_leader@0070ccb0:28`, `is_on_map@0070c450:24`, `num_valid@0070d7e0:21`, `Group::find_role@007081f0:16` | vslot `+8` / `+8 & 1` |
+| `group_normalize`, `groups_process`' pushed list | `Group::normalize@00711540:50` | `+8 & 1` |
+| `group_add_keeping`'s and `seat_add`'s squad walk and role, `seat_get_num_cap` | `Group::add@00714350:80`-`:95`, `get_num_cap@007145c0:34` | vslot `+8`, the figure's `+8 & 1` |
+| the siege loops' supply, hero and anchor (`groups/group/actions.rs`) | `action_siege_attack_to@0070d830:106`, `:139`, `:193` | vslot `+8`, `+0xbc` |
+| `group_action_guard`'s target, members and captain count | `Group::action_guard@006fcd30:70`, `:187`, `:232` | vslot `+8`, `+0xbc`; `get_num_cap` |
+| `army_add_unit`, the centre of gravity, `army_is_engaged` (`ai/army.rs`) | `Army::add_unit@006f9f40:25`, `center_of_gravity@006f8a20:25`, `is_engaged@006f56d0:30` | vslot `+8` (`+0xbc`) |
+| `find_ordered_collision`'s group pass, `chain_hit_size` (`movement/collide.rs`) | `Objects::find_ordered_collision@0065b440:112`, `find_collision@0065b1b0:64` | `+8 & 1` / vslot `+8` |
+
+**`Group::add` tests no liveness before its append** (`:25`-`:79`; the reader's A1): a closed member is appended, and
+`normalize` drops it. Its head filter is gone. Built alone that took row 29 to 4,201 (groups): the recorded command's
+group listed who 0's `o` 0, closed at `health` −129, on 4,200. The test is the caller's:
+`CommandPackage::process_group@0094a0c0:144` (the replayed list, with the uid) and `:195` (a new list) add a listed
+object only on its `+8 & 1`. The harness's twenty group commands and its hot-key replay ask it there
+(`rondata::input::listed_unit`).
+
+**The value diff, 14,318** (`print_ranges` 14,317..14,318, the built tree): the row parts where it did. Who 4's `o` 42,
+idle with no order on 14,317 on both sides, runs its `work` into `add_to_army` and `Army::add_unit` now takes it, as
+`:25` does: group 256 (who 4) `num` ours 9, original 8, `stamp` ours 14,317, original 13,865; group 259 `num` ours 87,
+original 88. `near_o` ours who 7's building 2030, original who 5's `o` 112, and the original's `o` 42 attacks `o` 112
+(uid 547). **The direction**: the original's idle unit found a unit to attack before any join; ours found the building
+and joined. The parting is the near search, upstream of every site here.
+
+**Diff-backed**: none of the twenty moves row 29's first parting; built, the row reads 14,318 as before with ours' sums
+moved, and goods agreeing 14,864 → 14,574 (first 14,461). Each site has a unit test on a member open past its hits,
+and each of 23 mutations (one a site, the head filter put back) fails one (item 5401's journal). The `process_group`
+test is held by row 29's pin (4,201 without it). **A reading alone**: the twenty, beyond their unit tests.
+
+~~**Not established**: which predicate makes `o` 42's near search name `o` 112 in the original and building 2030 in ours.~~
+No predicate of the search: ours' unit joined an army first, and the joined search's word refused `o` 112 (§195.3).
+
+### 195.3 `get_army` asks the slot's bit (item 5412)
+
+*Row 29 (run2583, run2591), 14,318; the probe and the story are item 5412's journal.* Who 4's `o` 42 (open past its
+hits, idle in army group 259) reaches `Unit::add_to_army@005f7740` from `think_attack`'s head on both sides (its type
+is neither foot nor mounted). The original's returns at `:17`-`:20` with `Object::get_army@00649d70`'s answer, whose
+`GroupData::member(o, who, 1)@0070f8f0` reads `flags & 1` (`:12`-`:16`) and no hits. Ours' `army_of` read `alive()`,
+so the unit joined army 4/3, and the joined search's word refused `o` 112. `army_of` now asks `Unit::open`.
+
+**The value diff, 14,318** (built tree): one range, `o` 42's `order.target`, ours `ox` 2030 / `whom` 7 / `uid` 255,
+original `ox` 112 / `whom` 5 / `uid` 547; `near_o` 112 and `group` 259 agree. **Diff-backed**: groups 14,318 →
+14,382, goods agreeing 14,574 → 14,864. **Not established**: why the search's scoring takes the building in ours and
+the unit in the original, the nearest agreeing.
+
 ## 196. Parity held out, thirty-fourth: the sweep of the setting values no declared game holds (item 5383, the first act)
 
 **The rule** (DECISIONS 198 §4): the thirty-fourth opens on every setting value no declared game holds, one lobby a

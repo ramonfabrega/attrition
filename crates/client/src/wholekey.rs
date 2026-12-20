@@ -127,6 +127,46 @@ pub const DEFAULT: [(usize, i32); 6] = [
     (460, 0x600dd),
 ];
 
+/// **The help keys, option 126** (`OPTION_TOGGLE_HELP`, item 5400,
+/// `docs/CLIENT_INPUT.md` §80), `(entry, key, object)`: `OPTION_TOGGLE_HELP`
+/// (114, ctrl Z) and `OPTIONS_HELP_LOW`, `_MEDIUM`, `_HIGH` (116 to 118,
+/// ctrl alt 1 to 3), each with the object `keymap_options` gives it.
+/// `exec_keymap`'s default arm plays `S_FEEDBACK` and runs
+/// `Options::exec@007188c0` with the option and the object
+/// (`LeaderData::get_key_type` returns a negative object as it is, and
+/// passes 1 to 3, no type, through): its common block clears the armed
+/// spot and placement, and its arm for 126 sets `prefs.verbosity`
+/// ([`next_verbosity`]), says the level and plays `S_PREF_CHANGE`.
+pub const HELP: [(usize, i32, i32); 4] = [
+    (114, 0x2005a, -1),
+    (116, 0x60031, 1),
+    (117, 0x60032, 2),
+    (118, 0x60033, 3),
+];
+
+/// **The arrows of `OPTION_ADVANCE` and `OPTION_ABOUT`** (item 5411,
+/// `docs/CLIENT_INPUT.md` §80.6), `(entry, key, back)`: `OPTION_FORWARD2`
+/// (157, ctrl Up, option 24) and `OPTION_DOWN` (169, ctrl Down, option
+/// 23). `exec_keymap`'s default arm plays `S_FEEDBACK` and runs
+/// `Options::exec@007188c0`, whose shared arm steps the selection
+/// ([`crate::input::Event::Advance`]). Plain F (156) is the layer's.
+pub const ADVANCE: [(usize, i32, bool); 2] = [(157, 0x20026, false), (169, 0x20028, true)];
+
+/// **`Options::exec`'s arm for `OPTION_TOGGLE_HELP`** (§80): with a
+/// negative object the level steps by one, four wrapping to none and none
+/// read as low, so a press walks low, medium, high, low; with an object it
+/// is that level, high at most.
+pub fn next_verbosity(verbosity: i32, object: i32) -> i32 {
+    if object < 0 {
+        match (verbosity + 1) % 4 {
+            0 => 1,
+            v => v,
+        }
+    } else {
+        object.min(3)
+    }
+}
+
 /// **The acting arms that open a screen v1 cuts** (item 5376, §75;
 /// CLAUDE.md, "Cut from v1"), `(entry, key)`: `SYSTEM_TOGGLE_MP_STAT_WIN`
 /// (5, the multiplayer stats window, `mp_stat_win`), `SYSTEM_SCRIPT_EDITOR`
@@ -157,6 +197,13 @@ pub enum Action {
     /// A [`DEFAULT`] entry: the feedback sound, and the armed option
     /// cleared.
     Default(usize),
+    /// A [`HELP`] entry, with its object: the feedback sound, the armed
+    /// option cleared, the help's level set ([`next_verbosity`]) and the
+    /// preference sound.
+    Help { entry: usize, object: i32 },
+    /// An [`ADVANCE`] entry: the feedback sound, the armed option
+    /// cleared, and the selection's step, behind it for `back`.
+    Advance { back: bool },
     /// The window's own arms answer the key, by its logical key.
     Window,
 }
@@ -242,10 +289,11 @@ fn char_vk(c: char) -> Option<i32> {
 }
 
 /// **What the window does with a whole key**: the first entry of
-/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`] or [`ACTS`] on it,
-/// as `lookup` walks them in enum order, by its action ([`Action::Nothing`]
-/// for the first two, [`Action::Cut`] for the third, [`Action::Default`]
-/// for the fourth); else [`Action::Window`].
+/// [`DOES_NOTHING`], [`CHEAT_OFF`], [`CUT`], [`DEFAULT`], [`HELP`],
+/// [`ADVANCE`] or [`ACTS`] on it, as `lookup` walks them in enum order, by its action
+/// ([`Action::Nothing`] for the first two, [`Action::Cut`] for the third,
+/// [`Action::Default`] for the fourth, [`Action::Help`] for the fifth);
+/// else [`Action::Window`].
 pub fn action(whole: i32) -> Action {
     let mut taken: Option<(usize, Action)> = None;
     let nothing = DOES_NOTHING
@@ -254,7 +302,19 @@ pub fn action(whole: i32) -> Action {
         .map(|&(e, k)| (e, k, Action::Nothing(e)));
     let cut = CUT.iter().map(|&(e, k)| (e, k, Action::Cut(e)));
     let default = DEFAULT.iter().map(|&(e, k)| (e, k, Action::Default(e)));
-    for (e, k, a) in nothing.chain(cut).chain(default).chain(ACTS) {
+    let help = HELP
+        .iter()
+        .map(|&(e, k, object)| (e, k, Action::Help { entry: e, object }));
+    let advance = ADVANCE
+        .iter()
+        .map(|&(e, k, back)| (e, k, Action::Advance { back }));
+    for (e, k, a) in nothing
+        .chain(cut)
+        .chain(default)
+        .chain(help)
+        .chain(advance)
+        .chain(ACTS)
+    {
         if k == whole && taken.is_none_or(|(t, _)| e < t) {
             taken = Some((e, a));
         }

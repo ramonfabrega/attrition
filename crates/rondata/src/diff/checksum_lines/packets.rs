@@ -1789,6 +1789,13 @@ pub(super) const NOT_HELD: &[(&str, i64, &str)] = &[
          (item 5371): step4.py on Build::update_max_gatherers writes 0 for it and 5 for seat \
          1's, total_gather_access 0 of 58 tiles, every cell seat 6's; no word walks it",
     ),
+    (
+        "run2817",
+        2,
+        "a fresh game with a varied rise2.ini and a packet at 2, F04 on the oracle host \
+         (item 5422): click_drag.py --held reads the console's ClickDrag fields (-12, 30, 0, 9) \
+         off it; a client fidelity row's, not a checksum line's; no word walks it",
+    ),
 ];
 
 /// **The takes' packets** (item 4159, step VII-b2): held by a take's walk
@@ -1875,7 +1882,8 @@ pub(super) const TAKES_HELD: &[(&str, i64, &str, i64)] = &[
 // Item 5224: run2423's packet at 6582 named, not held, (188, …, 78).
 // Item 5259: run2468's packet at 5610 named, not held, (189, …, 79).
 // Item 5371: run2538's packet at 2 named, not held, (190, …, 80).
-const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (190, 87, 7, 12, 1, 3, 80);
+// Item 5422: run2817's packet at 2 named, not held, (191, …, 81).
+const CENSUS: (usize, usize, usize, usize, usize, usize, usize) = (191, 87, 7, 12, 1, 3, 81);
 
 /// Every held packet's `(run, logger frame, game, the length its walk is
 /// whole to)`: a word's, a chapter's and the minted one.

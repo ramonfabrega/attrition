@@ -3659,3 +3659,48 @@ fn the_enemy_ladder_reads_the_action_s_target_not_the_copy() {
     );
     assert!(!walking(&sim, f));
 }
+
+/// **The collision walks ask the slot's bit** (item 5401,
+/// `docs/RECGAME.md` §195.2): `Objects::find_collision@0065b1b0:64`-`:69`
+/// and `Objects::find_ordered_collision@0065b440:66`-`:69` ask each chain
+/// unit's vslot `+8` and `+0xbc`, and the ordered walk's group pass (`:112`)
+/// each member's `+8 & 1` and `+0x82`. None reads hit points: a unit open
+/// past its hits stands in the way, and a member open past its hits holds
+/// the spot it is walking to.
+#[test]
+fn a_unit_open_past_its_hits_blocks_both_collision_walks() {
+    let a = Pos::new(20 * 0x30 + 0x18, 20 * 0x30 + 0x18);
+    let b = Pos::new(21 * 0x30 + 0x18, 20 * 0x30 + 0x18);
+    let (mut sim, x, y) = pair(a, b);
+    for u in [x, y] {
+        sim.units[u].on_map = true;
+    }
+    sim.units[y].health = -10;
+    sim.units[y].open_past_hits = true;
+    assert!(
+        sim.find_collision_forced(x, b),
+        "the chain walk meets the open unit"
+    );
+    // The group pass: `y` far off, ordered to the spot `x` asks.
+    // `y` in world cell 0, the spot in cell 8: the chain walk's nine
+    // cells round the spot do not reach it.
+    let (mut sim, x, y) = pair(a, Pos::new(0x18, 0x18));
+    for u in [x, y] {
+        sim.units[u].on_map = true;
+    }
+    let mut g = crate::groups::group::Group {
+        who: 0,
+        army: None,
+        pushed: None,
+        list: vec![x, y],
+    };
+    assert!(sim.push_group(&mut g, true));
+    sim.units[y].health = -10;
+    sim.units[y].open_past_hits = true;
+    let spot = Pos::new(8 * 0x300 + 0x18, 8 * 0x300 + 0x18);
+    sim.units[y].orders_pos = spot;
+    assert!(
+        sim.find_ordered_collision(x, spot),
+        "the group pass meets the open member's ordered spot"
+    );
+}

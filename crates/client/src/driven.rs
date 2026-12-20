@@ -542,7 +542,7 @@ fn two_clicks_on_a_button_select_nothing_more() {
     assert_eq!(d.app.input.selection, [u]);
     d.tick(10_000);
     let size = d.app.size().unwrap();
-    let cells = frame::bar_cells(&d.app.world, 0, d.app.input.bar_selection(), size);
+    let cells = frame::laid_cells(&d.app.world, &d.app.input, size);
     // A cell whose press leaves the selection as it was.
     let mut tried = 0;
     for c in &cells {
@@ -1439,7 +1439,10 @@ fn the_tick_s_listener_is_the_window_s_camera() {
 
 mod acts;
 mod controls;
+mod drag_form;
+mod endwin;
 mod keys;
+mod map_right;
 mod scroll;
 mod spells;
 mod windows;

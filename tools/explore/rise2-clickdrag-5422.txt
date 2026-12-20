@@ -1,0 +1,4 @@
+ClickDragTiming=	  -12   
+ClickDragLowSensitive="0x1E"
+ClickDragHighSensitive=
+  clickdragrightsensitive = '+9'

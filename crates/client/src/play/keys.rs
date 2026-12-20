@@ -27,9 +27,9 @@
 //! entry's key).
 
 use crate::input::{
-    DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS,
-    PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES,
-    TYPED_TRAINS,
+    ATTACK_GROUND_ENTRIES, DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM,
+    OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS,
+    TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (275, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (285, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -149,11 +149,12 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
 /// The entries a unit selection reaches ahead of a
 /// [`SPELL_KEYS`](crate::input::SPELL_KEYS) row on its key that the
 /// client does not build (item 5372, `docs/CLIENT_INPUT.md` §73.1):
-/// `OPTION_ATTACK_GROUND` (B, units, the leader's `can_attack_ground`),
 /// `OPTION_RETURN` (Y, kind −5) and `OPTION_CARRIER_RECALL` (Y, the
 /// Aircraft Carrier's). [`crate::input::Input::spell_key`] answers
-/// nothing wherever one of them may be the original's answer.
-pub const SPELL_KEYS_YIELD_TO: [usize; 3] = [159, 162, 165];
+/// nothing wherever one of them may be the original's answer. 159,
+/// `OPTION_ATTACK_GROUND` on B, left the list at item 5417 (§80.8): it is
+/// answered, ahead of the spell rows, where the leader attacks the ground.
+pub const SPELL_KEYS_YIELD_TO: [usize; 2] = [162, 165];
 
 /// The ctrl bit of a key in the map.
 pub const CTRL: i32 = 0x2_0000;
@@ -182,9 +183,29 @@ pub const CTRL: i32 = 0x2_0000;
 /// neither count ([`LEFT_OUT`]): option −1 holds 8, the default arm's six
 /// and the console's two, and 91 in all. Since item 5397 (§76.6) the
 /// default arm's six ([`crate::wholekey::DEFAULT`]): option −1 holds the
-/// console's two, and 85 in all.
+/// console's two, and 85 in all. Since item 5400 (§80) the help keys,
+/// option 126's four ([`crate::wholekey::HELP`]): 81. Since item 5411
+/// (§80.6) option 24's two and option 23's one: 78. Since item 5417
+/// (§80.8) option 34's two, B on units and on the Missile Silo: 76.
+/// Since item 5421 (§80.9) option 36's 160, A on planes: 75, and 163
+/// (ctrl A, the Carrier's) is option 36's one left.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(126, 4), (-1, 2), (24, 2), (34, 2), (36, 2)], 85);
+    ([(-1, 2), (44, 2), (46, 2), (0, 1), (3, 1)], 75);
+
+/// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
+/// layer answers it for every selection of units
+/// ([`crate::input::Event::Advance`]).
+pub const OPTION_FORWARD_ENTRY: usize = 156;
+
+/// `KEYMAP_OPTION_AIRSTRIKE`, plain A, option 36 (item 5421, §80.9): the
+/// layer answers it for a unit selection whose air members less its
+/// helicopters are not zero, once entry 155 (`OPTION_ATTACK_TO`, kind −6)
+/// has failed (`crate::input::Input::airstrike_reach`).
+pub const AIRSTRIKE_ENTRY: usize = 160;
+
+/// `OptionIndex`'s `OPTION_TOGGLE_HELP` (the PDB's enumerator): the option
+/// of [`crate::wholekey::HELP`]'s entries.
+pub const OPTION_TOGGLE_HELP: i16 = 126;
 
 /// The entries the window answers outside [`KEYMAP_DEFAULTS`], with the
 /// virtual key it answers them on and where: `KEYMAP_OPTION_CANCEL` on
@@ -220,14 +241,13 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
-/// build keys (`docs/CLIENT_INPUT.md` §8: `b` and `f`), F3 for the pause, the arrows for
-/// the camera and `~` for the console. One of them (`f`) is also the
-/// original's on an entry scoped to a selection kind the client answers as
-/// the original does. The train keys `c`, `a` and `s` are no longer ours
+/// build key (`docs/CLIENT_INPUT.md` §8: `b`), F3 for the pause, the arrows for
+/// the camera and `~` for the console. F is no longer ours (item 5411,
+/// §80.6): `OPTION_FORWARD` (156) takes it for every unit selection. The train keys `c`, `a` and `s` are no longer ours
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
-pub const OURS: [i32; 6] = [0x42, 0x46, 0x72, 0x25, 0x27, 0xc0];
+pub const OURS: [i32; 5] = [0x42, 0x72, 0x25, 0x27, 0xc0];
 
 /// The key of [`OURS`] the console opens on, `` ` `` (`VK_OEM_3`): the
 /// original's `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and
@@ -618,6 +638,11 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::CHEAT_OFF)
         .chain(crate::wholekey::ACTS.iter().map(|&(e, k, _)| (e, k)))
         .chain(crate::wholekey::DEFAULT)
+        .chain(crate::wholekey::HELP.iter().map(|&(e, k, _)| (e, k)))
+        .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, _)| (e, k)))
+        .chain([(OPTION_FORWARD_ENTRY, 0x46)])
+        .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, 0x42)))
+        .chain([(AIRSTRIKE_ENTRY, 0x41)])
         .chain(
             SPELL_KEYS
                 .iter()
@@ -826,7 +851,7 @@ mod tests {
                 .collect();
             for e in &ahead {
                 assert!(
-                    SPELL_KEYS_YIELD_TO.contains(e),
+                    SPELL_KEYS_YIELD_TO.contains(e) || *e == ATTACK_GROUND_ENTRIES[0],
                     "entry {e} (mode {}, kind {}, option {:?}) is ahead of spell entry {entry}",
                     modes[*e],
                     map[*e].1,
@@ -834,11 +859,24 @@ mod tests {
                 );
             }
         }
-        // The three the walk yields to: their keys and kinds.
+        // The two the walk yields to, and B's 159 answered ahead of it
+        // (item 5417): their keys and kinds.
         assert_eq!(
             SPELL_KEYS_YIELD_TO.map(|e| (map[e].0, map[e].1, modes[e], options[e].0)),
-            [(0x42, -3, 0, 34), (0x59, -5, 0, 45), (0x59, 351, 0, 46)],
-            "attack ground, return, carrier recall"
+            [(0x59, -5, 0, 45), (0x59, 351, 0, 46)],
+            "return, carrier recall"
+        );
+        assert_eq!(
+            ATTACK_GROUND_ENTRIES.map(|e| (map[e].0, map[e].1, modes[e], options[e])),
+            [(0x42, -3, 0, (34, -1)), (0x42, 0x208, 0, (34, -1))],
+            "attack ground on units, on the Missile Silo"
+        );
+        // A on planes (item 5421, §80.9): 160 is kind −5, mode 0,
+        // option 36; 155 (kind −6, option 10) comes before it on A.
+        assert_eq!(
+            [155, AIRSTRIKE_ENTRY].map(|e| (map[e].0, map[e].1, modes[e], options[e])),
+            [(0x41, -6, 0, (10, -1)), (0x41, -5, 0, (36, -1))],
+            "attack-to and airstrike on A"
         );
         // The Market's keys (item 5376, §75): each row's key, kind (the
         // Market, `0x1b4`), mode 0 and `(option, good)` the install's; and
@@ -1045,6 +1083,66 @@ mod tests {
         );
         let top: Vec<(i16, usize)> = groups.iter().take(5).map(|(o, e)| (*o, e.len())).collect();
         assert_eq!((top, total), (UNANSWERED.0.to_vec(), UNANSWERED.1));
+    }
+
+    /// **The help keys, by `exec_keymap`'s arm** (item 5400,
+    /// `docs/CLIENT_INPUT.md` §80): the bound entries of option
+    /// `OPTION_TOGGLE_HELP` are [`crate::wholekey::HELP`] entry for entry,
+    /// on the install's keys and with `keymap_options`' objects; each takes
+    /// the switch's default, is the first mode-0 entry on its key with no
+    /// entry of another mode a game reaches there, is the window's
+    /// `Action::Help` with its object, and is answered once. The two
+    /// sounds are the PDB's `SoundGlobalCat` slots the window plays by
+    /// name (`dynamic_initializer_for_'sound_global_cat_names'@00410fc0`
+    /// writes `FEEDBACK` at 0x25 and `PREF_CHANGE` at 0x60).
+    #[test]
+    fn the_help_keys_by_exec_keymap_s_arm() {
+        let (map, options) = match default_tables(&install()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let modes = default_modes(&install()).expect("default_modes reads");
+        let arms = exec_keymap_arms(&install(), &modes).expect("exec_keymap reads");
+        let pdb = rondata::pdb::Types::open(&install().join("sbl/rise.pdb")).expect("rise.pdb");
+        let named = |e: &str, n: &str| {
+            pdb.enumerators(e)
+                .and_then(|v| v.into_iter().find(|(m, _)| m == n))
+                .map(|v| v.1)
+        };
+        assert_eq!(
+            named("OptionIndex", "OPTION_TOGGLE_HELP"),
+            Some(i64::from(OPTION_TOGGLE_HELP))
+        );
+        assert_eq!(named("SoundGlobalCat", "S_FEEDBACK"), Some(0x25));
+        assert_eq!(named("SoundGlobalCat", "S_PREF_CHANGE"), Some(0x60));
+        let help: Vec<(usize, i32, i32)> = (0..ENTRIES)
+            .filter(|&e| options[e].0 == OPTION_TOGGLE_HELP && pressable(map[e].0))
+            .map(|e| (e, map[e].0, i32::from(options[e].1)))
+            .collect();
+        assert_eq!(help, crate::wholekey::HELP.to_vec(), "option 126's entries");
+        for &(e, k, object) in &crate::wholekey::HELP {
+            assert_eq!(arms[e], Arm::Default, "entry {e}'s arm");
+            let first = (0..ENTRIES).find(|&f| modes[f] == 0 && map[f].0 == k);
+            assert_eq!(first, Some(e), "entry {e} is first on {k:#x}");
+            for f in (0..ENTRIES).filter(|&f| map[f].0 == k && f != e) {
+                assert!(
+                    modes[f] == 0 || modes[f] == SCRIPT_IDE_OPTIONS,
+                    "entry {f} of mode {} is on entry {e}'s key {k:#x}",
+                    modes[f]
+                );
+            }
+            assert_eq!(
+                crate::wholekey::action(k),
+                crate::wholekey::Action::Help { entry: e, object }
+            );
+            assert!(
+                answered().iter().filter(|x| x.1 == k).count() == 1,
+                "the window answers one entry on entry {e}'s key {k:#x}"
+            );
+        }
     }
 
     /// **The 114 no-option entries, by what `exec_keymap` does with

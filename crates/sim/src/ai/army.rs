@@ -533,7 +533,7 @@ impl Sim {
     /// counts move as the original's do, `num_units` by the list's change
     /// and `num_captains` by one.
     pub fn army_add_unit(&mut self, who: Player, slot: usize, u: usize) {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return;
         }
         let w = who as usize;
@@ -653,9 +653,9 @@ impl Sim {
     /// the dead object's (`Ammo::do_damage@00678060`), so `Object::do_damage`'s
     /// siege-charge arm asks this of a dead unit: row 132's MLRS `3/199`,
     /// dead on 7742, has a rocket land on city `5/2078` on the tick from
-    /// 7744, and the original's army 3/5 does not charge.
+    /// 7744, and the original's army 3/5 does not charge. The bit, not hits (item 5412, `docs/RECGAME.md` §195.3).
     pub fn army_of(&self, u: usize) -> Option<usize> {
-        if !self.units[u].alive() {
+        if !self.units[u].open() {
             return None;
         }
         let s = self.units[u].group_ptr?;
@@ -1602,7 +1602,7 @@ impl Sim {
         let mut sx = 0;
         let mut sy = 0;
         for &u in &self.army_counted(who, slot, a.units.clone()) {
-            if self.units[u].alive() && self.units[u].on_map {
+            if self.units[u].open() && self.units[u].on_map {
                 let c = self.units[u].pos.cell();
                 sx += c.x;
                 sy += c.y;
@@ -1643,7 +1643,7 @@ impl Sim {
         let mut count = 0;
         for u in units {
             let unit = &self.units[u];
-            if !unit.alive() || !unit.on_map {
+            if !unit.open() || !unit.on_map {
                 continue;
             }
             // `get_action()`, not the front order: the test at `6f5207`

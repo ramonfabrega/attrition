@@ -986,7 +986,7 @@ const HOIST_TOLERANCE: u8 = 48;
 /// The made-to-fail's pose (item 4768): the boom swung in over the tower.
 const HOIST_WRONG_MS: u32 = 8000;
 
-/// The cells [`super::bar_cells`] lays for the capital `0/2000` on
+/// The cells [`super::laid_cells`] lays for the capital `0/2000` on
 /// run1814b's 3295 (item 4845, §6.28), as `(option, type, disable, grid)`.
 /// Seen red pinned empty.
 const RUN1814B_3295_CELLS: [(i32, i32, i32, (i32, i32)); 5] = [
@@ -1057,7 +1057,7 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     let frame = 3295;
     let sel = crate::minimap::blips::tests::capital_selected(&world);
     let size = crate::minimap::QUAD_FRAME;
-    let cells = super::bar_cells(&world, crate::world::CONSOLE, &sel, size);
+    let cells = super::laid_cells(&world, &selecting(crate::world::CONSOLE, &sel), size);
     let laid: Vec<_> = cells
         .iter()
         .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
@@ -1088,10 +1088,11 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
     );
     let capital = super::selected_panel(&world, &sel).expect("the capital");
     assert!(!capital.disband, "no skull on the capital");
-    let market: Vec<_> = super::bar_cells(&world, crate::world::CONSOLE, &[id(2006)], size)
-        .iter()
-        .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
-        .collect();
+    let market: Vec<_> =
+        super::laid_cells(&world, &selecting(crate::world::CONSOLE, &[id(2006)]), size)
+            .iter()
+            .map(|c| (c.slot.option, c.slot.ty, c.slot.disable, c.slot.grid))
+            .collect();
     assert_eq!(
         market,
         [
@@ -1104,6 +1105,9 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
             (60, 1, 0, (2, 2)),
             (57, 0, 0, (1, 3)),
             (57, 1, 0, (2, 3)),
+            // Pass reader F6 (item 5409): and the skull the window lays
+            // with them (item 4952), which the test-only twin left out.
+            (super::slots::OPTION_DISBAND, -1, 0, (-1, -1)),
         ]
     );
     // Item 4961: the sales as `IFaceMarket::on_button_redraw` draws them,
@@ -1419,8 +1423,10 @@ fn the_cells_take_the_boxes_press_on_run1814b() {
         None,
         "no skull on the capital"
     );
-    let mut market_cells = super::bar_cells(&world, crate::world::CONSOLE, &market_sel, size);
-    market_cells.push(skull);
+    // Pass reader F6 (item 5409): the window's cells, the skull among them.
+    let market_cells =
+        super::laid_cells(&world, &selecting(crate::world::CONSOLE, &market_sel), size);
+    assert_eq!(market_cells.last(), Some(&skull), "the skull is laid last");
     let market_art = view(&market_cells);
     let at_market = || {
         let mut i = fresh();
@@ -1539,7 +1545,7 @@ fn a_citizen_lays_its_standard_cells() {
     };
 
     let input = input_of(c);
-    let cells = super::bar_cells(&world, who, input.bar_selection(), size);
+    let cells = super::laid_cells(&world, &input, size);
     let mut laid: Vec<_> = cells.iter().map(|x| (x.slot.option, x.slot.grid)).collect();
     laid.sort_unstable();
     println!("CITIZEN_CELLS {laid:?}");
@@ -1714,7 +1720,7 @@ fn a_citizen_lays_its_standard_cells() {
     let input = input_of(other);
     // Item 4901: a unit that is no citizen lays its own standard cells
     // (`input::other_unit_adds`), and no build page among them.
-    let laid = super::bar_cells(&world, who, input.bar_selection(), size);
+    let laid = super::laid_cells(&world, &input, size);
     let options: Vec<i32> = laid.iter().map(|c| c.slot.option).collect();
     let mut want: Vec<i32> = crate::input::other_unit_adds(sim, who, other)
         .iter()
@@ -1786,7 +1792,26 @@ fn a_citizen_lays_its_standard_cells() {
         page: Some(OPTION_BUILD),
         ..input_of(c)
     };
-    assert!(super::bar_cells(&world, who, paged.bar_selection(), size).is_empty());
+    // Pass reader F6 (item 5409): the window lays the citizen's build
+    // page in this state (item 5392), and the test asks the window's own
+    // `laid_cells`. Seen red as the old `is_empty()` asserted on it.
+    let art = world
+        .frame_art
+        .as_ref()
+        .and_then(|a| a.slot_art.clone())
+        .expect("the slots' art");
+    let page: Vec<_> = super::slots::page_arm(sim, &world.names.roster, &art, who, OPTION_BUILD)
+        .iter()
+        .map(|s| (s.option, s.ty, s.grid))
+        .collect();
+    let laid: Vec<_> = super::laid_cells(&world, &paged, size)
+        .iter()
+        .filter(|c| c.slot.option != super::slots::OPTION_DISBAND)
+        .map(|c| (c.slot.option, c.slot.ty, c.slot.grid))
+        .collect();
+    println!("CITIZEN_PAGE {laid:?}");
+    assert!(!laid.is_empty(), "the window lays the build page");
+    assert_eq!(laid, page, "the page's cells are page_arm's");
 }
 
 /// **Run1936's five Citizens' health bars** (item 4936), each
@@ -2594,7 +2619,7 @@ fn a_group_s_dropped_add_lays_no_box() {
     let mut input = Input::new(who);
     input.roster = world.names.roster.clone();
     input.selection = vec![others[0], citizens[0], citizens[1]];
-    let cells = super::bar_cells(&world, who, input.bar_selection(), size);
+    let cells = super::laid_cells(&world, &input, size);
     let laid: Vec<_> = cells
         .iter()
         .map(|x| (x.slot.option, x.slot.ty, x.slot.grid))
@@ -2879,4 +2904,13 @@ fn an_unfinished_building_draws_its_progress_line_and_bar() {
     println!("PROGRESS_4986: bar0 {same} of {n} texels 1:1; line box {differ} of {box_n} changed");
     assert_eq!(same, n, "the filled half is progress_bar0's");
     assert!(differ > 0, "the line is written");
+}
+
+/// **An input selecting `sel` for `who`** (pass reader F6, item 5409):
+/// what the window holds when `sel` is selected and no page is open, the
+/// input [`super::laid_cells`] reads.
+fn selecting(who: sim::Player, sel: &[sim::observe::ObjId]) -> crate::input::Input {
+    let mut i = crate::input::Input::new(who);
+    i.selection = sel.to_vec();
+    i
 }

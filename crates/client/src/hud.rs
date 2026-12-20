@@ -94,14 +94,21 @@ pub struct Names {
     /// key `Scene::set_help_type` builds, at a new profile's verbosity
     /// ([`help_by_type`]). Empty when loaded from tables alone.
     pub help: std::sync::Arc<std::collections::HashMap<i32, Vec<String>>>,
+    /// **The same at verbosity 3** (item 5400, `docs/CLIENT_INPUT.md`
+    /// §80): `load_help_key`'s third read takes the high suffix there.
+    pub help_high: std::sync::Arc<std::collections::HashMap<i32, Vec<String>>>,
 }
 
 /// **The original's help for every typed button** (item 5305): each unit
 /// and building record keyed by its `GRAPH` (its `help_name`, `TypeData
 /// +0x9c`), each technology by its index, read through
-/// [`rondata::help::Help`] at [`rondata::help::DEFAULT_VERBOSITY`]. A type
-/// whose key names no entry is absent.
-pub fn help_by_type(install: &std::path::Path) -> std::collections::HashMap<i32, Vec<String>> {
+/// [`rondata::help::Help`] at `verbosity` ([`rondata::help::DEFAULT_VERBOSITY`]
+/// for [`Names::help`], 3 for [`Names::help_high`]). A type whose key names
+/// no entry is absent.
+pub fn help_by_type(
+    install: &std::path::Path,
+    verbosity: i32,
+) -> std::collections::HashMap<i32, Vec<String>> {
     use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
     let mut out = std::collections::HashMap::new();
     let Some(help) = rondata::help::Help::load(install) else {
@@ -110,7 +117,7 @@ pub fn help_by_type(install: &std::path::Path) -> std::collections::HashMap<i32,
     let tables = rondata::Install::new(install);
     let mut put = |ty: i32, graph: &str| {
         if let Some(key) = help.type_key(ty, graph) {
-            let lines = help.lines(&key, rondata::help::DEFAULT_VERBOSITY);
+            let lines = help.lines(&key, verbosity);
             if !lines.is_empty() {
                 out.insert(ty, lines);
             }
@@ -157,10 +164,30 @@ impl Names {
                 loaded
                     .install_root
                     .as_deref()
-                    .map(help_by_type)
+                    .map(|i| help_by_type(i, rondata::help::DEFAULT_VERBOSITY))
+                    .unwrap_or_default(),
+            ),
+            help_high: std::sync::Arc::new(
+                loaded
+                    .install_root
+                    .as_deref()
+                    .map(|i| help_by_type(i, 3))
                     .unwrap_or_default(),
             ),
         }
+    }
+
+    /// **A typed button's help at the help's level** (item 5400,
+    /// `docs/CLIENT_INPUT.md` §80): none under 2, where
+    /// `Scene::set_help_type@008be140` returns before it reads a line;
+    /// [`Names::help`] at 2; [`Names::help_high`] at 3.
+    pub fn help_at(&self, ty: i32, verbosity: i32) -> Vec<String> {
+        let table = match verbosity {
+            ..2 => return Vec::new(),
+            2 => &self.help,
+            _ => &self.help_high,
+        };
+        table.get(&ty).cloned().unwrap_or_default()
     }
 
     /// The tree id `Sim::type_price` takes for a `TypeIndex`, when it names
@@ -237,7 +264,7 @@ pub struct Button {
 
 /// **One of the bar's cells** (item 4845, `docs/RENDERER.md` §6.28): the
 /// slot [`crate::frame::bar_slots`] lays and the screen rectangle its
-/// button stands in ([`crate::frame::bar_cells`]). The art draws it; a
+/// button stands in ([`crate::frame::laid_cells`]). The art draws it; a
 /// press inside it is [`Cell::event`], before any of the plain boxes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Cell {
@@ -556,7 +583,15 @@ fn route_beside(
         Event::Press { x, y } => menu_beside(input, scene, sim, size, cells)
             .into_iter()
             .find(|b| b.rect.contains(x, y))
-            .map_or(ev, |b| Event::Key(b.key)),
+            // A unit's build button places its type (item 5411, §80.6:
+            // F is `OPTION_FORWARD`'s); a building's is its train key.
+            .map_or(ev, |b| {
+                if input.building {
+                    Event::Key(b.key)
+                } else {
+                    Event::Place(b.ty)
+                }
+            }),
         _ => ev,
     }
 }

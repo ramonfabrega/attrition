@@ -3185,7 +3185,9 @@ impl Sim {
                 (c.x, c.y)
             },
             |o| {
-                if !self.units[o].alive() || !self.units[o].on_map {
+                // `0065b440:112`: `+8 & 1` and `+0x82`, the slot's bit
+                // (item 5401, `docs/RECGAME.md` §195.2).
+                if !self.units[o].open() || !self.units[o].on_map {
                     return None;
                 }
                 let r = self.coll_size(o);
@@ -3229,9 +3231,11 @@ impl Sim {
                 if Some(o) == me || self.units[o].owner >= 8 {
                     return None;
                 }
-                // The dying host of a `kill_contents` is still active and
-                // on the map ([`MovementState::closing_host`], item 4836).
-                let live = self.units[o].alive() || self.movement.closing_host == Some(o);
+                // `0065b1b0:64`-`:69` and `0065b440:66`-`:69`: vslot `+8`,
+                // the slot's bit (item 5401, `docs/RECGAME.md` §195.2). The
+                // dying host of a `kill_contents` is still active and on
+                // the map ([`MovementState::closing_host`], item 4836).
+                let live = self.units[o].open() || self.movement.closing_host == Some(o);
                 if !live || !self.units[o].on_map {
                     return None;
                 }

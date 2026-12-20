@@ -61,7 +61,8 @@ impl Sim {
                 // `angles` entries leave with it.
                 for k in (0..self.orders.pushed[i].list.len()).rev() {
                     let u = self.orders.pushed[i].list[k];
-                    if self.units[u].alive() && self.units[u].group_ptr == Some(s) {
+                    // The slot's bit, as the army's list above (item 5401).
+                    if self.units[u].open() && self.units[u].group_ptr == Some(s) {
                         continue;
                     }
                     let p = &mut self.orders.pushed[i];
@@ -119,7 +120,9 @@ impl Sim {
         for on_map_only in [true, false] {
             let mut best: Option<(usize, usize, usize)> = None;
             for (i, &u) in g.list.iter().enumerate() {
-                if !self.units[u].alive() || !self.units[u].captain {
+                // `0070ccb0:28`-`:36`: vslot `+8`, the slot's bit, never
+                // hit points (item 5401, `docs/RECGAME.md` §195.2).
+                if !self.units[u].open() || !self.units[u].captain {
                     continue;
                 }
                 if on_map_only && !self.units[u].on_map {
@@ -141,21 +144,26 @@ impl Sim {
         None
     }
 
-    /// `GroupData::is_on_map`: at least one active on-map captain.
+    /// `GroupData::is_on_map@0070c450`: at least one active on-map captain,
+    /// active by vslot `+8`, the slot's bit (`:24`-`:35`; item 5401,
+    /// `docs/RECGAME.md` §195.2).
     pub fn group_is_on_map(&self, g: &Group) -> bool {
         !g.list.is_empty()
             && g.list
                 .iter()
-                .any(|&u| self.units[u].alive() && self.units[u].captain && self.units[u].on_map)
+                .any(|&u| self.units[u].open() && self.units[u].captain && self.units[u].on_map)
     }
 
-    /// `GroupData::num_valid`: members whose object is valid.
+    /// `GroupData::num_valid@0070d7e0`: members whose slot's bit is set
+    /// (`:21`, `+8 & 1`; item 5401, `docs/RECGAME.md` §195.2).
     pub fn group_num_valid(&self, g: &Group) -> i32 {
-        g.list.iter().filter(|&&u| self.units[u].alive()).count() as i32
+        g.list.iter().filter(|&&u| self.units[u].open()).count() as i32
     } // twin of GroupData::num_valid
 
-    /// `Group::normalize@00711540` (§4.3): drop the dead, last to first,
-    /// and then **recompute the group's speed from its leader**.
+    /// `Group::normalize@00711540` (§4.3): drop the closed, last to first,
+    /// and then **recompute the group's speed from its leader**. Closed is
+    /// the slot's bit (`:50`, `+8 & 1`; item 5401, `docs/RECGAME.md`
+    /// §195.2), so a member open past its hits stays.
     ///
     /// The tail is the second half of §18: `find_role`, then
     /// [`Sim::group_compute_speed`] written into both halves of the pair.
@@ -163,7 +171,7 @@ impl Sim {
     /// `Army::find_target` normalizes the remaining army (ARMY §12).
     pub fn group_normalize(&mut self, g: &mut Group) {
         g.list
-            .retain(|&u| u < self.units.len() && self.units[u].alive());
+            .retain(|&u| u < self.units.len() && self.units[u].open());
         self.group_set_speed(g);
     }
 
@@ -186,12 +194,13 @@ impl Sim {
     }
 
     /// `Group::find_role@007081f0` over a group of units: the OR of every
-    /// in-use member's type `role` (`UnitType +0x2c8`), from zero
+    /// in-use member's type `role` (`UnitType +0x2c8`), from zero; in use
+    /// is vslot `+8`, the slot's bit (`:16`-`:19`; item 5401, §195.2)
     /// ([`GroupState::role`]). A building group answers 0 — `find_role`
     /// tests `buildings` (`+0x49`) first — so its callers pass no list.
     pub(crate) fn group_find_role(&self, list: &[usize]) -> u32 {
         list.iter()
-            .filter(|&&u| u < self.units.len() && self.units[u].alive())
+            .filter(|&&u| u < self.units.len() && self.units[u].open())
             .filter_map(|&u| self.units[u].ty)
             .fold(0, |r, t| r | self.tables.unit_types[t].cols.role)
     }
@@ -455,6 +464,26 @@ impl Sim {
             return Some(pos);
         }
         Some(Pos::new(pos.x - dest.x + o.x, pos.y - dest.y + o.y))
+    }
+
+    /// **The point and angle `OPTION_ABOUT` and `OPTION_ADVANCE` step
+    /// from** (`Options::exec@007188c0`'s `case 0x17`/`0x18`,
+    /// `docs/CLIENT_INPUT.md` §80.6), for the select group `g`: its
+    /// `find_leader`; when the leader's group (`UnitData +0x80`) is not
+    /// negative and `GroupData::equals_group_const` holds for `g` against
+    /// it (one player, one count, one list in order), that group's
+    /// `get_loc` ([`Self::group_loc`]) and `get_angle`
+    /// ([`Self::group_leader_bearing`]); else the leader's own point and
+    /// `UnitData::angle` (`+0x50`, the heading).
+    pub fn group_advance_from(&self, g: &Group) -> Option<(Pos, Angle)> {
+        let u = self.group_find_leader(g)?;
+        if let Some(h) = self
+            .group_of(u)
+            .filter(|h| h.who == g.who && h.list == g.list)
+        {
+            return Some((self.group_loc(&h)?, self.group_leader_bearing(&h)?));
+        }
+        Some((self.units[u].pos, self.units[u].movement.heading))
     }
 
     /// `GroupData::get_loc_to@0070c5d0` — the group's location for a

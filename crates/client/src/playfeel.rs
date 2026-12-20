@@ -542,8 +542,8 @@ pub struct Tooltip {
     pub affordable: bool,
     pub anchor: hud::Rect,
     /// **The original's help for the button** (`docs/PLAY.md` P23): the
-    /// lines `Scene::load_help_key` reads for its type
-    /// ([`hud::help_by_type`]), empty for a button with none.
+    /// lines `Scene::load_help_key` reads for its type at the help's level
+    /// ([`hud::Names::help_at`]), empty for a button with none.
     pub help: Vec<String>,
 }
 
@@ -603,6 +603,7 @@ pub fn tooltip_for_hover(
     scene: &Scene,
     sim: &sim::Sim,
     player: sim::Player,
+    verbosity: i32,
 ) -> Option<Tooltip> {
     let (hx, hy) = hover?;
     let cell = cells.iter().find(|c| c.rect.contains(hx, hy))?;
@@ -632,7 +633,7 @@ pub fn tooltip_for_hover(
         }
     }
     let help = if cell.slot.ty >= 0 {
-        names.help.get(&cell.slot.ty).cloned().unwrap_or_default()
+        names.help_at(cell.slot.ty, verbosity)
     } else {
         Vec::new()
     };
@@ -792,28 +793,6 @@ pub fn endgame_headline(sim: &sim::Sim, player: sim::Player) -> Option<(&'static
     } else {
         ("GAME OVER", overlay::INK)
     })
-}
-
-/// Draw a centred Victory / Defeat banner when the match has ended.
-pub fn paint_endgame(p: &mut Painter, sim: &sim::Sim, player: sim::Player, screen: (i32, i32)) {
-    let Some((headline, accent)) = endgame_headline(sim, player) else {
-        return;
-    };
-    let sub = format!("{}  -  ESC MENU  Q QUITS", hud::clock(sim.frame));
-    let scale = hud::SCALE;
-    let cw = overlay::advance(scale);
-    let lh = overlay::line_height(scale);
-    let w = (headline.len().max(sub.len()) as i32) * cw + 8 * scale;
-    let h = 2 * lh + 6 * scale;
-    let x = (screen.0 - w) / 2;
-    let y = hud::MARGIN + 3 * lh;
-    p.rect(x, y, w, h, overlay::PANEL);
-    p.rect(x, y, w, 2 * scale, accent);
-    p.rect(x, y + h - scale, w, scale, accent);
-    let hx = x + (w - headline.len() as i32 * cw) / 2;
-    let sx = x + (w - sub.len() as i32 * cw) / 2;
-    p.text(hx, y + 2 * scale, headline, scale, accent);
-    p.text(sx, y + 3 * scale + lh, &sub, scale, overlay::INK);
 }
 
 /// A mouse button as the host's messages name it: its `WM_*BUTTONDOWN`.
@@ -2331,18 +2310,6 @@ mod tests {
     }
 
     #[test]
-    fn endgame_banner_paints_only_when_game_ended() {
-        let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 1);
-        let mut p = Painter::new((1920, 1080));
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(p.pos.is_empty(), "silent while match is live");
-
-        sim.victory(0, 1);
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(!p.pos.is_empty(), "victory banner painted once won");
-    }
-
-    #[test]
     fn escape_menu_layout_hits_all_four_actions_and_paints() {
         let size = (1920, 1080);
         let buttons = escape_menu_buttons(size, false);
@@ -2737,6 +2704,80 @@ mod tests {
     /// button ended the client and a unit's showed another unit's price.
     /// Every `TypeIndex` of the three tables is hovered on the harness's
     /// lobby; a unit's line is its own record's price.
+    /// **A hover's help is read at the help's level** (item 5400,
+    /// `docs/CLIENT_INPUT.md` §80): every `TypeIndex` of the three tables
+    /// hovered at each level the help keys set. Low shows no help, as
+    /// `Scene::set_help_type@008be140` returns under verbosity 2 before it
+    /// reads a line; medium and high show `load_help_key`'s three reads at
+    /// that level; and high differs from medium on the types whose third
+    /// entry has a high suffix of its own.
+    #[test]
+    fn a_hover_s_help_is_read_at_the_help_s_level() {
+        use rondata::load::{BASE_TECHTYPES, BASE_UNITTYPES};
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
+            Ok(w) => w,
+            Err(e) => {
+                println!("skipping: {e}");
+                return;
+            }
+        };
+        let sim = world.runner.sim();
+        let scene = world.runner.scene(Some(0));
+        let help = |ti: i32, verbosity: i32| {
+            let cell = Cell {
+                slot: crate::frame::slots::Slot {
+                    option: 0,
+                    ty: ti,
+                    disable: 0,
+                    grid: (0, 0),
+                },
+                rect: hud::Rect {
+                    x: 0,
+                    y: 0,
+                    w: 8,
+                    h: 8,
+                },
+            };
+            tooltip_for_hover(
+                Some((1, 1)),
+                &[cell],
+                &world.names,
+                &scene,
+                sim,
+                0,
+                verbosity,
+            )
+            .expect("a cell under the hover has a tooltip")
+            .help
+        };
+        let medium = hud::help_by_type(&root, 2);
+        let high = hud::help_by_type(&root, 3);
+        let (mut hovered, mut with_help, mut differ) = (0, 0, 0);
+        for ti in BASE_UNITTYPES..BASE_TECHTYPES + 512 {
+            if world.names.tree_id_of_type_index(ti).is_none() {
+                continue;
+            }
+            hovered += 1;
+            assert_eq!(
+                help(ti, 1),
+                Vec::<String>::new(),
+                "type index {ti:#x} at low"
+            );
+            let want = medium.get(&ti).cloned().unwrap_or_default();
+            assert_eq!(help(ti, 2), want, "type index {ti:#x} at medium");
+            let want_high = high.get(&ti).cloned().unwrap_or_default();
+            assert_eq!(help(ti, 3), want_high, "type index {ti:#x} at high");
+            with_help += usize::from(!want.is_empty());
+            differ += usize::from(want != want_high);
+        }
+        println!("hovered {hovered}: help at medium on {with_help}, high differs on {differ}");
+        assert!(with_help > 0, "no type has help at medium");
+        assert!(differ > 0, "high reads as medium on every type");
+    }
+
     #[test]
     fn a_hover_prices_every_type_by_its_tree_id() {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
@@ -2767,7 +2808,15 @@ mod tests {
                     h: 8,
                 },
             };
-            tooltip_for_hover(Some((1, 1)), &[cell], &world.names, &scene, sim, 0)
+            tooltip_for_hover(
+                Some((1, 1)),
+                &[cell],
+                &world.names,
+                &scene,
+                sim,
+                0,
+                rondata::help::DEFAULT_VERBOSITY,
+            )
         };
         let (mut units, mut builds, mut techs) = (0, 0, 0);
         for ti in BASE_UNITTYPES..BASE_TECHTYPES + 512 {
@@ -3010,19 +3059,20 @@ mod tests {
     }
 
     /// **P17, the end of a game is said**: nothing while it is live,
-    /// VICTORY to the winner, DEFEAT to the defeated, and the banner drawn
-    /// in the headline's colour.
+    /// VICTORY to the winner, DEFEAT to the defeated, and the end window
+    /// (item 5416, `crate::endwin`) drawn in the headline's colour once
+    /// the game's end opens it.
     #[test]
     fn the_end_of_a_game_is_said_to_each_side() {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
         assert_eq!(endgame_headline(&sim, 0), None);
-        let mut p = Painter::new((1920, 1080));
-        paint_endgame(&mut p, &sim, 0, (1920, 1080));
-        assert!(p.pos.is_empty());
+        let mut end = crate::endwin::EndWin::default();
+        assert!(!end.watch(sim.game_over()), "opened on a live game");
         sim.leaders.endgame[1].defeated_by = 0;
         let (said, colour) = endgame_headline(&sim, 1).expect("defeat");
         assert_eq!(said, "DEFEAT");
-        paint_endgame(&mut p, &sim, 1, (1920, 1080));
+        let mut p = Painter::new((1920, 1080));
+        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None);
         assert!(p.col.contains(&colour), "drawn in its colour");
         sim.victory(0, 1);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));

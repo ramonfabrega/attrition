@@ -794,7 +794,7 @@ mod tests {
             [2000],
             "the press selects the city"
         );
-        let cell = frame::bar_cells(&b.app.world, 0, b.app.input.bar_selection(), size)
+        let cell = frame::laid_cells(&b.app.world, &b.app.input, size)
             .into_iter()
             .find(|c| matches!(c.event(), Some(input::Event::Train(_))))
             .expect("the city's bar has a cell that trains");
@@ -1004,7 +1004,14 @@ mod tests {
             "key Up\nkey Enter\nmove 960 700\ntick 1000\n".into(),
         );
         let (citizen, (x, y)) = on_screen(&d, "Citizen");
-        go(&mut d, format!("click left {x} {y}\nkey f\n"));
+        // The Build cell opens the page, where F is the Farm's (entry
+        // 195; plain F with the page shut is `OPTION_FORWARD`'s, item 5411).
+        go(&mut d, format!("click left {x} {y}\n"));
+        let build = cell_at(&d, (0, 1));
+        go(
+            &mut d,
+            format!("click left {} {}\nkey f\n", build.0, build.1),
+        );
         assert_eq!(
             d.app.input.selection,
             [citizen],
@@ -1132,9 +1139,13 @@ mod tests {
         let Some(mut by_key) = citizen_selected(&out) else {
             return;
         };
+        let build = cell_at(&by_key, (0, 1));
         run(
             &mut by_key.app,
-            "key f\nclick left 1100 620\ntick 500\n",
+            &format!(
+                "click left {} {}\nkey f\nclick left 1100 620\ntick 500\n",
+                build.0, build.1
+            ),
             &out,
         )
         .expect("the key");
@@ -1217,7 +1228,12 @@ mod tests {
         let who = usize::from(d.app.input.player);
         let sim = d.app.world.runner.sim_mut_for_a_test();
         let held = std::mem::take(&mut sim.economy.ledgers[who].bucket);
-        run(&mut d.app, "key f\nclick left 1100 620\n", &out).expect("the drive");
+        let build = cell_at(&d, (0, 1));
+        let drive = format!(
+            "click left {} {}\nkey f\nclick left 1100 620\n",
+            build.0, build.1
+        );
+        run(&mut d.app, &drive, &out).expect("the drive");
         assert_eq!(
             &d.app.minted[..],
             &[],

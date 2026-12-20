@@ -7200,8 +7200,218 @@ fn a_member_open_past_its_hits_is_normalized_added_laid_out_and_ordered() {
         list: Vec::new(),
     };
     s.group_add_keeping(&mut g, b, false);
+    // `Group::add@00714350` tests no liveness before the append (`:60`-
+    // `:79`): the closed captain is listed too (item 5401, the reader's
+    // A1), and `normalize` is what drops it.
     s.group_add_keeping(&mut g, c, false);
-    assert_eq!(g.list, vec![b]);
+    assert_eq!(g.list, vec![b, c]);
     s.army_normalize(1, slot);
     assert_eq!(s.ai.armies[1].list[slot].units, vec![a, b]);
+}
+
+/// **The group's readers ask the slot's bit** (item 5401, `docs/RECGAME.md`
+/// §195.2): `GroupData::find_leader@0070ccb0:28`-`:36` (vslot `+8`, then
+/// `+0xe8` and `+0xbc`), `GroupData::is_on_map@0070c450:24`-`:35` (vslot
+/// `+8`, then the captain and `+0xbc`), `GroupData::num_valid@0070d7e0:21`
+/// (`+8 & 1`), `Group::normalize@00711540:50` (`+8 & 1`) and
+/// `Group::find_role@007081f0:16`-`:19` (vslot `+8`). On a unit vslot `+8`
+/// is `SubObjectData::is_active@0046cda0`, `flags & 1`. None reads hit
+/// points: a captain open past its hits leads, is on the map, counts, stays
+/// and gives its role; a closed one does none of them.
+#[test]
+fn the_group_s_readers_take_a_captain_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let c = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    s.units[b].health = -10;
+    s.units[b].open_past_hits = true;
+    s.units[c].health = 0;
+    let open = group_of(1, &[b]);
+    assert_eq!(s.group_find_leader(&open), Some(b), "find_leader takes it");
+    assert!(s.group_is_on_map(&open), "is_on_map counts it");
+    assert_eq!(
+        s.group_find_role(&[b]),
+        s.tables.unit_types[t].cols.role,
+        "find_role ORs its role"
+    );
+    let closed = group_of(1, &[c]);
+    assert_eq!(s.group_find_leader(&closed), None);
+    assert!(!s.group_is_on_map(&closed));
+    assert_eq!(s.group_find_role(&[c]), 0);
+    let mut g = group_of(1, &[a, b, c]);
+    assert_eq!(s.group_num_valid(&g), 2, "num_valid counts the open two");
+    s.group_normalize(&mut g);
+    assert_eq!(g.list, vec![a, b], "normalize keeps the open two");
+    // `Groups::process`'s pushed list is the same line of `normalize`.
+    let d = spawn(&mut s, 1, t, Pos::new(0x2000, 0x2000));
+    let e = spawn(&mut s, 1, t, Pos::new(0x2100, 0x2000));
+    let mut h = group_of(1, &[d, e]);
+    assert!(s.push_group(&mut h, true));
+    let i = h.pushed.expect("a pushed seat");
+    s.units[e].health = -10;
+    s.units[e].open_past_hits = true;
+    let f = i64::from(s.orders.pushed[i].state.pool.expect("a slot"));
+    s.groups_process(f);
+    assert_eq!(
+        s.orders.pushed[i].list,
+        vec![d, e],
+        "the pass keeps the open member"
+    );
+}
+
+/// **`Group::add`'s squad walk asks the slot's bit** (item 5401,
+/// `docs/RECGAME.md` §195.2): `Group::add@00714350:80`-`:95` asks the
+/// member's vslot `+8` after the append, and the next figure's `+8 & 1`
+/// before it adds it. A figure open past its hits joins behind its
+/// captain, on a local group and on a seat alike; a closed captain is
+/// appended (no test before `:60`) and walks no figure, and a closed
+/// figure still climbs to its captain (`:25`-`:46` asks vslot `+0x18`,
+/// which a unit answers 1).
+#[test]
+fn a_figure_open_past_its_hits_joins_behind_its_captain() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let squad = |s: &mut Sim, n: i32| {
+        let c = spawn(s, 1, t, Pos::new(0x1000 + n * 0x80, 0x1000));
+        let f1 = spawn(s, 1, t, Pos::new(0x1000 + n * 0x80, 0x1000));
+        let f2 = spawn(s, 1, t, Pos::new(0x1000 + n * 0x80, 0x1000));
+        for f in [f1, f2] {
+            s.units[f].captain = false;
+            s.units[f].o_up = Some(c);
+        }
+        s.units[c].o_down = Some(f1);
+        s.units[f1].o_down = Some(f2);
+        (c, f1, f2)
+    };
+    let (c0, a0, b0) = squad(&mut s, 0);
+    s.units[a0].health = -10;
+    s.units[a0].open_past_hits = true;
+    let mut g = Group::stack(1);
+    s.group_add(&mut g, c0);
+    assert_eq!(g.list, vec![c0, a0, b0], "the open figure walks on");
+    // A closed captain is listed, and its figures are not walked.
+    let (c1, a1, _) = squad(&mut s, 1);
+    s.units[c1].health = 0;
+    let mut h = Group::stack(1);
+    s.group_add(&mut h, a1);
+    assert_eq!(h.list, vec![c1], "the closed figure climbs, the walk stops");
+    // The seat's twin, `seat_add`: the role is ORed and the walk taken
+    // for an open captain past its hits.
+    let (c2, a2, b2) = squad(&mut s, 2);
+    let x = spawn(&mut s, 1, t, Pos::new(0x3000, 0x3000));
+    let y = spawn(&mut s, 1, t, Pos::new(0x3100, 0x3000));
+    let mut p = group_of(1, &[x, y]);
+    assert!(s.push_group(&mut p, true));
+    let seat = Seat::Pushed(p.pushed.expect("a pushed seat"));
+    s.units[c2].health = -10;
+    s.units[c2].open_past_hits = true;
+    s.units[a2].health = -10;
+    s.units[a2].open_past_hits = true;
+    s.orders.pushed[p.pushed.unwrap()].state.role = 0;
+    s.seat_add(seat, c2, false, true);
+    let list = &s.orders.pushed[p.pushed.unwrap()].list;
+    assert_eq!(&list[2..], &[c2, a2, b2], "both open, both walked");
+    assert_eq!(
+        s.orders.pushed[p.pushed.unwrap()].state.role & s.tables.unit_types[t].cols.role,
+        s.tables.unit_types[t].cols.role,
+        "the open captain's role is ORed"
+    );
+}
+
+/// **`action_siege_attack_to`'s supply, hero and anchor loops ask the
+/// slot's bit** (item 5401, `docs/RECGAME.md` §195.2):
+/// `Group::action_siege_attack_to@0070d830:106`, `:139` and `:193` each
+/// ask vslot `+8` and `+0xbc`, never hit points. A wagon or a hero open
+/// past its hits is the sub-group, and a crowd open past its hits pulls
+/// the anchor.
+#[test]
+fn the_siege_loops_take_a_member_open_past_its_hits() {
+    let mut s = sim();
+    let foot = fighter(&mut s);
+    let wagon = wagon_type(&mut s);
+    let a = spawn(&mut s, 1, foot, Pos::new(0x1000, 0x1000));
+    let w = spawn(&mut s, 1, wagon, Pos::new(0x1400, 0x1400));
+    s.units[w].health = -10;
+    s.units[w].open_past_hits = true;
+    let g = group_of(1, &[a, w]);
+    s.group_action_siege_attack_to(&g, Pos::new(0x4000, 0x4000), Angle(0));
+    assert_eq!(s.order_type(w), index::ATTACK_TO, "the open wagon walks in");
+    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| o.body) else {
+        panic!("{a} does not guard: {:?}", s.units[a].orders);
+    };
+    assert_eq!(
+        o.target, w,
+        "the open wagon is the sub-group the rest guard"
+    );
+    let hero = s.add_unit_type(UnitType {
+        hits: 100,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: uflags2::FLAG2_GENERAL,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..UnitType::default()
+    });
+    let b = spawn(&mut s, 1, foot, Pos::new(0x2000, 0x2000));
+    let h = spawn(&mut s, 1, hero, Pos::new(0x2400, 0x2400));
+    s.units[h].health = -10;
+    s.units[h].open_past_hits = true;
+    let g = group_of(1, &[b, h]);
+    s.group_action_siege_attack_to(&g, Pos::new(0x4000, 0x4000), Angle(0));
+    assert_eq!(s.order_type(h), index::ATTACK_TO, "the open hero walks in");
+    let Some(Body::Guard(o)) = s.units[b].orders.front().map(|o| o.body) else {
+        panic!("{b} does not guard: {:?}", s.units[b].orders);
+    };
+    assert_eq!(o.target, h, "the open hero is the sub-group the rest guard");
+    // The anchor: a crowd by `far`, open past its hits, outweighs the
+    // escort by `near`.
+    let siege = siege_type(&mut s);
+    let near = spawn(&mut s, 1, siege, Pos::new(0x1000, 0x1000));
+    let far = spawn(&mut s, 1, siege, Pos::new(0x8000, 0x1000));
+    let escort = spawn(&mut s, 1, foot, Pos::new(0x1040, 0x1000));
+    let mut list = vec![near, far, escort];
+    for k in 0..6 {
+        let u = spawn(&mut s, 1, foot, Pos::new(0x8000 + k * 0x40, 0x1000));
+        s.units[u].health = -10;
+        s.units[u].open_past_hits = true;
+        list.push(u);
+    }
+    let g = group_of(1, &list);
+    let sub = group_of(1, &[near, far]);
+    assert_eq!(s.siege_anchor(&g, &sub), Some(far), "the open crowd counts");
+}
+
+/// **`action_guard` and `get_num_cap` ask the slot's bit** (item 5401,
+/// `docs/RECGAME.md` §195.2): `Group::action_guard@006fcd30:70` asks the
+/// target's vslot `+8` and `+0xbc`, `:187` each member's, and `:232`
+/// `Group::get_num_cap@007145c0`, which counts the captains whose `+8 & 1`
+/// is set. A target and an escort open past their hits guard and are
+/// guarded; a seat's captain open past its hits is counted.
+#[test]
+fn a_guard_and_its_captain_count_take_a_unit_open_past_its_hits() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let w = spawn(&mut s, 1, t, Pos::new(0x1400, 0x1400));
+    for u in [a, w] {
+        s.units[u].health = -10;
+        s.units[u].open_past_hits = true;
+    }
+    let g = group_of(1, &[a]);
+    s.group_action_guard(&g, w, QueuePos::New, true);
+    let Some(Body::Guard(o)) = s.units[a].orders.front().map(|o| o.body) else {
+        panic!("{a} does not guard: {:?}", s.units[a].orders);
+    };
+    assert_eq!(o.target, w, "the open escort guards the open target");
+    let us: Vec<usize> = (0..4)
+        .map(|k| spawn(&mut s, 1, t, Pos::new(0x2000 + 0x100 * k, 0x2000)))
+        .collect();
+    let mut p = group_of(1, &us);
+    assert!(s.push_group(&mut p, true));
+    let seat = Seat::Pushed(p.pushed.expect("a pushed seat"));
+    s.units[us[1]].health = -10;
+    s.units[us[1]].open_past_hits = true;
+    s.units[us[2]].health = 0;
+    assert_eq!(s.seat_get_num_cap(seat), 3, "the open captain counts");
 }

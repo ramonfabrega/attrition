@@ -847,34 +847,12 @@ pub fn bar_sales(
 
 /// **Whether the bar's art is laid for `who`** (item 4910,
 /// `docs/RENDERER.md` §6.28): the console's frame and its slot art, the
-/// two [`bar_cells`] asks. With it, the cells are the original's whole
+/// two [`laid_cells`] asks. With it, the cells are the original's whole
 /// panel: a selection they lay nothing for is one the original's
 /// `make_options` adds nothing to (the Woodcutter's Camp under the fresh
 /// profile), not one whose boxes must stand in.
 pub fn bar_laid(world: &crate::world::World, who: sim::Player) -> bool {
     console_frame(world, who).is_some_and(|f| f.slot_art.is_some())
-}
-
-/// **The bar's cells on a `size` window** (item 4845, `docs/RENDERER.md`
-/// §6.28): each slot [`bar_slots`] lays, at the screen rectangle its
-/// button stands in, the console frame's `bar_origin` plus the left
-/// window's span for its grid cell ([`slots::draw`]'s). Empty without the
-/// frame's art, where the window draws no bar. The tests' own since item
-/// 5392: the window asks [`laid_cells`].
-#[cfg(test)]
-pub fn bar_cells(
-    world: &crate::world::World,
-    who: sim::Player,
-    sel: &[sim::observe::ObjId],
-    size: (i32, i32),
-) -> Vec<crate::hud::Cell> {
-    let Some(frame) = console_frame(world, who) else {
-        return Vec::new();
-    };
-    let Some(art) = &frame.slot_art else {
-        return Vec::new();
-    };
-    cells_of(&frame, art, bar_slots(world, who, sel), size)
 }
 
 /// **The slots the window lays for `input`** (item 5392,
@@ -892,7 +870,12 @@ pub fn laid_slots(world: &crate::world::World, input: &crate::input::Input) -> V
 
 /// **The cells the window lays for `input` on a `size` window** (item
 /// 5392): [`laid_slots`] at their rectangles, and the skull's
-/// ([`disband_cell`]). What the window draws, presses and hovers.
+/// ([`disband_cell`]). What the window draws, presses and hovers. A
+/// slot's rectangle is the console frame's `bar_origin` plus the left
+/// window's span for its grid cell ([`slots::draw`]'s; item 4845); empty
+/// without the frame's art, where the window draws no bar. The tests ask
+/// it too since the pass reader's F6 (item 5409): its test-only twin,
+/// `bar_cells`, never saw a build page.
 pub fn laid_cells(
     world: &crate::world::World,
     input: &crate::input::Input,
