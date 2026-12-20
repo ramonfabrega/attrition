@@ -1496,7 +1496,7 @@ impl Sim {
     /// plays without rush rules), a `max_range` (`+0x1fc`), neither of
     /// `unit_flags & 0x102000`, and then any of `obj_masks` EXPLOSIVE,
     /// SIEGE, NAVAL or BOMBARD, or the machine-gun lineage.
-    pub(crate) fn can_attack_ground(&self, u: usize) -> bool {
+    pub fn can_attack_ground(&self, u: usize) -> bool {
         let Some(t) = self.units[u].ty else {
             return false;
         };

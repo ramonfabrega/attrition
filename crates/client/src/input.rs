@@ -333,10 +333,6 @@ pub const SPELL_KEYS: [(usize, char, i32, i32); 13] = [
 /// units less the helicopters.
 const HELICOPTER: usize = 0x136;
 
-/// `is(0x7b, 0)`, the lineage `UnitTypeData::can_attack_ground@0061db20`
-/// takes beside its four object masks.
-const ATTACKS_GROUND_LINE: usize = 0x7b;
-
 /// **The Market's keys** (item 5376, `docs/CLIENT_INPUT.md` §75):
 /// `OPTION_SELL_FOOD` to `OPTION_BUY_OIL`, entries 353 to 360, `(entry,
 /// key, shift, good, buy)`. Each is kind `0x1b4` (the Market), option 60
@@ -725,6 +721,8 @@ pub const MINTS: &[&str] = &[
     // A plane's and a trader's right drag (item 5373, §74).
     "patrol",
     "trade",
+    // B's pick (item 5417, §80.8).
+    "attack_ground",
 ];
 
 /// **The auto-explore button's mask and set** (item 4288,
@@ -2811,6 +2809,15 @@ pub const OPTION_HALT: i32 = 25;
 pub const OPTION_GARRISON: i32 = 26;
 pub const OPTION_ALARM_PEASANT: i32 = 27;
 pub const OPTION_AUTO_EXPLORE: i32 = 33;
+/// `OPTION_ATTACK_GROUND` (item 5417, `docs/CLIENT_INPUT.md` §80.8): B's
+/// option, entries 159 (a unit selection) and 330 (the Missile Silo's).
+pub const OPTION_ATTACK_GROUND: i32 = 34;
+/// The Missile Silo's `TypeIndex` (`0x208`), entry 330's kind and the type
+/// `picked_spot`'s silo arm counts.
+pub const MISSILE_SILO: i32 = 0x208;
+/// `KEYMAP_OPTION_ATTACK_GROUND` and `KEYMAP_OPTION_SILO_GROUND`, B on units
+/// and on the Missile Silo, both option 34 (§80.8).
+pub const ATTACK_GROUND_ENTRIES: [usize; 2] = [159, 330];
 
 /// **A citizen's standard panel** (item 4346, §32.9): `UnitOut::make_options
 /// @00615fc0` in `STANDARD_OPTIONS` mode for unit `u` of slot `who`, each
@@ -3886,6 +3893,158 @@ impl Input {
         self.page = None;
     }
 
+    /// **B's reach, `KeyMap::lookup@007d4780`** (item 5417,
+    /// `docs/CLIENT_INPUT.md` §80.8): plain B with no ctrl, alt or shift. On
+    /// units, entry 159 (kind −3) is the first mode-0 entry on B, and its
+    /// option-34 test asks the select group's `find_leader` member's type
+    /// `UnitTypeData::can_attack_ground@0061db20`. On buildings, the typed
+    /// entries on B walk in enum order, and 330 is the Missile Silo's
+    /// (`count(COUNT_TYPE, get_graft(0x208))`, no leader test); 302, 307
+    /// and 320 come before it, the typed walk's. `typed` is the first
+    /// typed row the selection holds on B, as the walk found it.
+    fn attack_ground_reach(&self, k: char, view: &View, typed: Option<usize>) -> bool {
+        if k != 'b' || self.mods != Mods::default() || self.selection.is_empty() {
+            return false;
+        }
+        if self.building {
+            return typed.is_none_or(|e| e > ATTACK_GROUND_ENTRIES[1])
+                && holds_type(view.scene, &self.selection, MISSILE_SILO);
+        }
+        let Some(sim) = view.sim else {
+            return false;
+        };
+        let who = self.selection[0].who;
+        let mut g = sim::groups::group::Group::stack(who);
+        g.list = self
+            .selection
+            .iter()
+            .filter_map(|id| {
+                sim.units
+                    .iter()
+                    .rposition(|u| u.owner == id.who && u.index == id.o)
+            })
+            .collect();
+        sim.group_find_leader(&g)
+            .is_some_and(|u| sim.can_attack_ground(u))
+    }
+
+    /// **`Options::do_attack_ground` with `param` 0**, the key's
+    /// arm (item 5417, §80.8): `Options::exec`'s common block, then, where
+    /// `Group::can_activate(0, −1)` holds (the slot's own selection, with
+    /// members), the pick: `selecting_spot` 1 under option 34.
+    fn arm_attack_ground(&mut self) {
+        self.exec_no_option();
+        if !self.selection.is_empty() && self.selection.iter().all(|id| id.who == self.player) {
+            self.picking = Some(OPTION_ATTACK_GROUND);
+        }
+    }
+
+    /// **`Options::picked_spot@00721c40`'s `OPTION_ATTACK_GROUND` arm**
+    /// (item 5417, `docs/CLIENT_INPUT.md` §80.8), at the release's point.
+    ///
+    /// - The head's `Group::can_activate(1, −1)`: the slot's own
+    ///   selection with a member alive on the map or of the air
+    ///   ([`sim::Sim::unit_is_air`]); else nothing, and the pick stands.
+    /// - `WorldData::is_valid@0043f360`: the point inside `tile_xs ·
+    ///   0xc0` by `tile_ys · 0xc0`; else nothing, and the pick stands.
+    /// - `reset`: the pick is spent, shift or not.
+    /// - **The silo arm**: when every member is a Missile Silo or a unit
+    ///   whose type has `unit_flags & 0x8000000` (`COUNT_TYPE` 0x208 and
+    ///   `COUNT_MISSILES`), the point's cell owner, when it is a player
+    ///   other than the seat, refuses where it holds
+    ///   `MISSILE_DEFENSE_BONUS` ([`sim::Sim::missile_defense_held`]) or
+    ///   where the seat is at peace with it.
+    /// - **`GroupOut::issue_attack_ground`**: the cell's owner, a
+    ///   player other than the group's at peace with it, refuses; else
+    ///   command 9, `attack_ground(x, y, queue)` with the minimap's queue
+    ///   ([`Self::map_queue`]), behind `CommandPackage::add_group`'s group
+    ///   (the members alive, a unit only as its squad's captain).
+    fn picked_attack_ground(
+        &mut self,
+        frame: i32,
+        view: &View,
+        (x, y): (i32, i32),
+    ) -> Option<Order> {
+        let sim = view.sim?;
+        let who = self.player;
+        if self.selection.is_empty() || self.selection.iter().any(|id| id.who != who) {
+            return None;
+        }
+        let unit = |id: &ObjId| {
+            sim.units
+                .iter()
+                .rposition(|u| u.owner == id.who && u.index == id.o)
+        };
+        let building = |id: &ObjId| {
+            sim.buildings
+                .iter()
+                .rposition(|b| b.owner == id.who && b.index == id.o)
+        };
+        let activates = self.selection.iter().any(|id| {
+            if self.building {
+                building(id).is_some_and(|b| sim.buildings[b].alive)
+            } else {
+                unit(id).is_some_and(|u| {
+                    sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
+                })
+            }
+        });
+        if !activates {
+            return None;
+        }
+        let at = ground_at(view, x, y)?;
+        let (tw, th) = sim.world.tile_dims();
+        if at.x < 0 || at.y < 0 || at.x >= tw * 0xc0 || at.y >= th * 0xc0 {
+            return None;
+        }
+        self.picking = None;
+        let owner = sim.world.owner_at(at).player().filter(|&o| o != who);
+        let silo = self.selection.iter().all(|id| {
+            if self.building {
+                building(id).is_some_and(|b| {
+                    sim.buildings[b]
+                        .ty
+                        .map(|t| t as i32 + rondata::load::BASE_BUILDTYPES)
+                        == Some(MISSILE_SILO)
+                })
+            } else {
+                unit(id).is_some_and(|u| {
+                    sim.units[u]
+                        .ty
+                        .is_some_and(|t| sim.tables.unit_types[t].cols.flag(0x800_0000))
+                })
+            }
+        });
+        if silo && owner.is_some_and(|o| sim.missile_defense_held(o)) {
+            return None;
+        }
+        if owner.is_some_and(|o| sim.is_peace(who, o)) {
+            return None;
+        }
+        let kept: Vec<(i16, u16)> = self
+            .selection
+            .iter()
+            .filter(|id| {
+                if self.building {
+                    building(id).is_none_or(|b| sim.buildings[b].alive)
+                } else {
+                    unit(id).is_none_or(|u| sim.units[u].alive() && sim.units[u].captain)
+                }
+            })
+            .map(|&id| (id.o, uid_of(view.scene, id)))
+            .collect();
+        if kept.is_empty() {
+            return None;
+        }
+        let group = self.sent.add_group(who as i8, kept);
+        let cmd = Command::AttackGround {
+            to_x: at.x,
+            to_y: at.y,
+            queued: self.map_queue() as i8,
+        };
+        Some((frame, i32::from(who), vec![group, cmd]))
+    }
+
     /// **`Options::exec@007188c0`'s arm of `OPTION_ABOUT` and
     /// `OPTION_ADVANCE`** (`case 0x17`, `0x18`; item 5411,
     /// `docs/CLIENT_INPUT.md` §80.6). It returns unless
@@ -4427,6 +4586,9 @@ impl Input {
         if option == OPTION_GATHER {
             return self.picked_gather(frame, view, (x, y));
         }
+        if option == OPTION_ATTACK_GROUND {
+            return self.picked_attack_ground(frame, view, (x, y));
+        }
         if option == OPTION_REPAIR {
             if !(self.mods.ctrl || self.mods.shift) {
                 self.picking = None;
@@ -4744,13 +4906,6 @@ impl Input {
             Some((sim, i, sim.tables.unit_types.get(t)?.combat))
         };
         let before = match k {
-            'b' => own.iter().any(|u| {
-                use sim::combat::mask::{BOMBARD, EXPLOSIVE, NAVAL, SIEGE};
-                profile(u).is_some_and(|(sim, i, p)| {
-                    p.obj_masks & (EXPLOSIVE | SIEGE | NAVAL | BOMBARD) != 0
-                        || sim.unit_cycle_is(i, ATTACKS_GROUND_LINE)
-                })
-            }),
             'y' => {
                 own.iter().any(|u| {
                     profile(u).is_some_and(|(sim, i, p)| {
@@ -5573,6 +5728,12 @@ impl Input {
                     {
                         return self.market_press(frame, good, buy, view);
                     }
+                    // The Missile Silo's B (entry 330, item 5417, §80.8),
+                    // after the typed entries on B before it.
+                    if self.attack_ground_reach(k, view, typed.map(|r| r.0)) {
+                        self.arm_attack_ground();
+                        return None;
+                    }
                     let (.., option, param) = typed?;
                     // `get_key_type`'s object; `issue_queue_up` issues
                     // nothing on `TYPE_NONE`.
@@ -5605,6 +5766,14 @@ impl Input {
                             self.picking = None;
                             self.placing = Some(ty);
                         }
+                        return None;
+                    }
+                    // `OPTION_ATTACK_GROUND` (item 5417, §80.8): entry 159,
+                    // the first mode-0 entry on plain B, where the leader
+                    // attacks the ground; ahead of the spell rows and ours'
+                    // Barracks key.
+                    if self.attack_ground_reach(k, view, None) {
+                        self.arm_attack_ground();
                         return None;
                     }
                     // `OPTION_FORWARD` (item 5411, §80.6): entry 156, kind
@@ -15285,6 +15454,435 @@ pub(crate) mod tests {
         assert_eq!(
             (agreed.len(), ADVANCE_PACKET.len()),
             ADVANCE_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **The points B's pick is pressed at** (item 5417, §80.8): `(name,
+    /// the camera's centre or the pinned camera's, the pixel, its ground
+    /// point)`, each point ours' [`ground_at`] for the pixel on ours' walk
+    /// of run1164's game, and the point `tools/recomp/attack_ground_keys.py`
+    /// pokes into the original's `mouse_stroke_x`/`_y`: slot 0's land, slot
+    /// 1's, no one's, and off the map.
+    type PickPoint = (&'static str, Option<(f32, f32)>, (i32, i32), (i32, i32));
+    const ATTACK_GROUND_POINTS: [PickPoint; 4] = [
+        ("enemy", None, (1140, 520), (3176, 30742)),
+        ("own", Some((38208.0, 16000.0)), (960, 540), (38484, 16276)),
+        (
+            "neutral",
+            Some((20000.0, 30000.0)),
+            (960, 540),
+            (20735, 30738),
+        ),
+        ("offmap", None, (100, 100), (-3436, 30749)),
+    ];
+
+    /// An [`ATTACK_GROUND_REACH`] row: the case, the slot, the selection,
+    /// whether it is of buildings, and `KeyMap::lookup@007d4780(0, B, 0)`'s
+    /// entry on run1164's packet (−1, none).
+    type ReachRow = (&'static str, u8, &'static [i16], bool, i32);
+    /// An [`ATTACK_GROUND_PICK`] row: the case, the slot, the selection,
+    /// whether it is of buildings, the point, the keys, and the package
+    /// after its size from `Options::exec@0072c4b0(34, −1, 1)` (the pick at
+    /// the point); empty where it issues nothing.
+    type PickRow = (
+        &'static str,
+        u8,
+        &'static [i16],
+        bool,
+        &'static str,
+        &'static str,
+        &'static str,
+    );
+    /// Group 64 on run1164's packet, in its list's order: the moved army,
+    /// its squads' figures among its captains.
+    const ARMY_64: &[i16] = &[
+        16, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 44, 47, 48, 49, 51, 52, 53, 54, 55,
+        56, 57, 58, 59, 60, 61, 62, 63, 65, 66, 67, 69, 71, 72, 73, 76, 77, 78, 79, 86, 87, 88, 90,
+        91, 92, 95, 96, 97, 98, 99, 102, 103, 104, 107, 108, 109, 110, 111, 113, 80, 114, 118, 120,
+        121, 122, 123, 124, 125, 128, 19, 20, 22, 23,
+    ];
+    const ATTACK_GROUND_REACH: [ReachRow; 22] = [
+        ("u88", 1, &[88], false, 159),
+        ("u113", 1, &[113], false, 159),
+        ("u120", 1, &[120], false, 159),
+        ("u19", 1, &[19], false, 159),
+        ("u86", 1, &[86], false, -1),
+        ("u34", 1, &[34], false, -1),
+        ("u80", 1, &[80], false, -1),
+        ("u76", 1, &[76], false, -1),
+        ("u47", 1, &[47], false, -1),
+        ("u16", 1, &[16], false, 383),
+        ("plane", 1, &[45], false, 159),
+        ("heli", 1, &[156], false, -1),
+        ("spy", 1, &[165], false, 377),
+        ("general", 1, &[167], false, 383),
+        ("citizen", 1, &[1], false, 387),
+        ("silo", 1, &[2020], true, 330),
+        ("silos", 1, &[2020, 2032], true, 330),
+        ("pair86_88", 1, &[86, 88], false, -1),
+        ("pair88_86", 1, &[88, 86], false, 159),
+        ("pair88_citizen", 1, &[88, 1], false, 159),
+        ("citizen0", 0, &[1], false, 387),
+        ("army", 1, ARMY_64, false, 383),
+    ];
+    const ATTACK_GROUND_PICK: [PickRow; 30] = [
+        (
+            "u88",
+            1,
+            &[88],
+            false,
+            "enemy",
+            "none",
+            "000101580009680c00001678000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            false,
+            "enemy",
+            "shift",
+            "000101580009680c00001678000001",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            false,
+            "enemy",
+            "alt",
+            "000101580009680c00001678000000",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            false,
+            "own",
+            "none",
+            "00010158000954960000943f000002",
+        ),
+        (
+            "u88",
+            1,
+            &[88],
+            false,
+            "neutral",
+            "none",
+            "000101580009ff5000001278000002",
+        ),
+        ("u88", 1, &[88], false, "offmap", "none", ""),
+        (
+            "plane",
+            1,
+            &[45],
+            false,
+            "enemy",
+            "none",
+            "0001012d0009680c00001678000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            false,
+            "enemy",
+            "shift",
+            "0001012d0009680c00001678000001",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            false,
+            "enemy",
+            "alt",
+            "0001012d0009680c00001678000000",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            false,
+            "own",
+            "none",
+            "0001012d000954960000943f000002",
+        ),
+        (
+            "plane",
+            1,
+            &[45],
+            false,
+            "neutral",
+            "none",
+            "0001012d0009ff5000001278000002",
+        ),
+        ("plane", 1, &[45], false, "offmap", "none", ""),
+        (
+            "silo",
+            1,
+            &[2020],
+            true,
+            "enemy",
+            "none",
+            "000101e40709680c00001678000002",
+        ),
+        (
+            "silo",
+            1,
+            &[2020],
+            true,
+            "enemy",
+            "shift",
+            "000101e40709680c00001678000001",
+        ),
+        (
+            "silo",
+            1,
+            &[2020],
+            true,
+            "enemy",
+            "alt",
+            "000101e40709680c00001678000000",
+        ),
+        (
+            "silo",
+            1,
+            &[2020],
+            true,
+            "own",
+            "none",
+            "000101e4070954960000943f000002",
+        ),
+        (
+            "silo",
+            1,
+            &[2020],
+            true,
+            "neutral",
+            "none",
+            "000101e40709ff5000001278000002",
+        ),
+        ("silo", 1, &[2020], true, "offmap", "none", ""),
+        (
+            "army",
+            1,
+            ARMY_64,
+            false,
+            "enemy",
+            "none",
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160009680c00001678000002",
+        ),
+        (
+            "army",
+            1,
+            ARMY_64,
+            false,
+            "enemy",
+            "shift",
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160009680c00001678000001",
+        ),
+        (
+            "army",
+            1,
+            ARMY_64,
+            false,
+            "enemy",
+            "alt",
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160009680c00001678000000",
+        ),
+        (
+            "army",
+            1,
+            ARMY_64,
+            false,
+            "own",
+            "none",
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d008000130016000954960000943f000002",
+        ),
+        (
+            "army",
+            1,
+            ARMY_64,
+            false,
+            "neutral",
+            "none",
+            "00280110001c001f002200250028002c002f003300360037003a003d004100450047004c004d005600570058005a005f006200630066006b006c006f007100500072007600780079007c007d0080001300160009ff5000001278000002",
+        ),
+        ("army", 1, ARMY_64, false, "offmap", "none", ""),
+        (
+            "pair88_citizen",
+            1,
+            &[88, 1],
+            false,
+            "enemy",
+            "none",
+            "0002015800010009680c00001678000002",
+        ),
+        (
+            "pair88_citizen",
+            1,
+            &[88, 1],
+            false,
+            "enemy",
+            "shift",
+            "0002015800010009680c00001678000001",
+        ),
+        (
+            "pair88_citizen",
+            1,
+            &[88, 1],
+            false,
+            "enemy",
+            "alt",
+            "0002015800010009680c00001678000000",
+        ),
+        (
+            "pair88_citizen",
+            1,
+            &[88, 1],
+            false,
+            "own",
+            "none",
+            "000201580001000954960000943f000002",
+        ),
+        (
+            "pair88_citizen",
+            1,
+            &[88, 1],
+            false,
+            "neutral",
+            "none",
+            "0002015800010009ff5000001278000002",
+        ),
+        ("pair88_citizen", 1, &[88, 1], false, "offmap", "none", ""),
+    ];
+
+    /// **`ATTACK_GROUND_REACH_AGREED`**: of [`ATTACK_GROUND_REACH`]'s rows,
+    /// those where plain B arms ours' attack-ground pick exactly where the
+    /// original's `lookup` answers 159 or 330.
+    const ATTACK_GROUND_REACH_AGREED: (usize, usize) = (22, 22);
+
+    /// **`ATTACK_GROUND_AGREED`**: of [`ATTACK_GROUND_PICK`]'s rows, those
+    /// ours mints byte for byte from the armed pick and a press at the
+    /// point's pixel.
+    const ATTACK_GROUND_AGREED: (usize, usize) = (30, 30);
+
+    /// **B's reach against the original's packet** (item 5417, §80.8):
+    /// each of [`ATTACK_GROUND_REACH`]'s selections, B pressed through
+    /// [`Event::Key`] on ours' walk of run1164's game.
+    #[test]
+    fn b_reaches_the_attack_ground_pick_where_the_original_s_lookup_does() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let c = crate::pinned_camera();
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, building, answer) in ATTACK_GROUND_REACH {
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building,
+                ..Input::new(who)
+            };
+            let minted = input.event(1, Event::Key('b'), &v);
+            let armed = input.picking == Some(OPTION_ATTACK_GROUND);
+            let want = answer >= 0 && ATTACK_GROUND_ENTRIES.contains(&(answer as usize));
+            let row = format!(
+                "{case}: lookup {answer}, ours armed {armed} (casting {:?}, placing {:?}, minted {})",
+                input.casting,
+                input.placing,
+                minted.is_some()
+            );
+            // 383 (Entrench) is an untargeted craft: it mints at once.
+            if armed == want && !(want && minted.is_some()) {
+                agreed.push(row);
+            } else {
+                parted.push(row);
+            }
+        }
+        println!("ATTACK GROUND REACH agreed: {agreed:#?}");
+        assert_eq!(
+            (agreed.len(), ATTACK_GROUND_REACH.len()),
+            ATTACK_GROUND_REACH_AGREED,
+            "the rows ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **B's pick against the original's packet** (item 5417, §80.8): each
+    /// of [`ATTACK_GROUND_PICK`]'s rows, the pick armed as
+    /// `Options::do_attack_ground` arms it and pressed at the point's pixel
+    /// ([`ATTACK_GROUND_POINTS`]) through [`Event::Press`], the keys held.
+    #[test]
+    fn the_attack_ground_pick_against_the_original_s_packet() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let scene = r.scene(None);
+        let cam = |at: Option<(f32, f32)>| match at {
+            None => crate::pinned_camera(),
+            Some((loc_x, loc_y)) => render::Camera {
+                loc_x,
+                loc_y,
+                ..crate::pinned_camera()
+            },
+        };
+        // Stage 0: each pixel's ground point is the one the original was
+        // handed.
+        for (name, at, (px, py), point) in ATTACK_GROUND_POINTS {
+            let c = cam(at);
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let g = ground_at(&v, px, py).map(|g| (g.x, g.y));
+            assert_eq!(g, Some(point), "{name}: the pixel's ground point");
+        }
+        let (mut agreed, mut parted) = (Vec::new(), Vec::new());
+        for (case, who, members, building, point, keys, want) in ATTACK_GROUND_PICK {
+            let &(_, at, (x, y), _) = ATTACK_GROUND_POINTS
+                .iter()
+                .find(|p| p.0 == point)
+                .expect("a named point");
+            let c = cam(at);
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let mut input = Input {
+                selection: members.iter().map(|&o| ObjId { who, o }).collect(),
+                building,
+                ..Input::new(who)
+            };
+            input.arm_attack_ground();
+            input.mods = Mods {
+                shift: keys.contains("shift"),
+                ctrl: false,
+                alt: keys.contains("alt"),
+            };
+            let got = input
+                .event(1, Event::Press { x, y }, &v)
+                .map(|o| rondata::commands::encode(&o.2))
+                .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
+                .unwrap_or_default();
+            let row = format!("{case} {point} {keys}");
+            if got == want {
+                agreed.push(row);
+            } else {
+                parted.push(format!("{row}: the original {want:?}, ours {got:?}"));
+            }
+        }
+        println!("ATTACK GROUND PICK agreed: {agreed:?}");
+        assert_eq!(
+            (agreed.len(), ATTACK_GROUND_PICK.len()),
+            ATTACK_GROUND_AGREED,
             "the rows ours parts on: {parted:#?}"
         );
     }

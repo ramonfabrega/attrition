@@ -125,15 +125,34 @@ fn the_original_s_spell_keys_cast_here() {
     let shifted = press(&mut d, &[general], 'q');
     d.app.input.mods.shift = false;
     assert_eq!(shifted, (None, None), "shift Q cast Forced March");
-    // The yields: a Catapult beside the General may lead an attack on the
-    // ground (159, B); a Bomber is an air unit's return (162, Y).
+    // B is 159's, `OPTION_ATTACK_GROUND`, where the select group's
+    // `find_leader` member attacks the ground (item 5417, §80.8): the
+    // Catapult alone arms the pick; beside the General, the General leads
+    // (the lower formation category) and B is the Entrench (383). A Bomber
+    // is an air unit's return (162, Y), which the walk yields to.
     let catapult = place(&mut d, sim::ids::ty::CATAPULT as i32, at);
     let bomber = place(&mut d, sim::ids::ty::BOMBER as i32, at);
     d.tick(300);
     assert_eq!(
-        press(&mut d, &[general, catapult], 'b'),
+        press(&mut d, &[catapult], 'b'),
         (None, None),
-        "B beside a Catapult"
+        "B on a Catapult"
+    );
+    assert_eq!(
+        d.app.input.picking,
+        Some(input::OPTION_ATTACK_GROUND),
+        "B on a Catapult arms the attack-ground pick"
+    );
+    d.app.input.picking = None;
+    let led = press(&mut d, &[general, catapult], 'b');
+    assert_eq!(
+        led.0.as_ref().and_then(|c| c.last().cloned()),
+        Some(spell(0x27d, -1, -1, sim::Pos { x: 0, y: 0 })),
+        "B on a General beside a Catapult: the General leads, the Entrench"
+    );
+    assert_eq!(
+        d.app.input.picking, None,
+        "B beside the General armed the pick"
     );
     assert_eq!(
         press(&mut d, &[general, bomber], 'y'),

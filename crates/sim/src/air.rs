@@ -1397,7 +1397,7 @@ impl Sim {
     /// player holds the bonus's one prerequisite, Missile Shield
     /// (`crate::tech::Roles::missile_defense_preq`). A tree without the
     /// role holds no shield.
-    pub(crate) fn missile_defense_held(&self, who: crate::Player) -> bool {
+    pub fn missile_defense_held(&self, who: crate::Player) -> bool {
         (who as usize) < self.tech.len()
             && self
                 .tables
@@ -1944,7 +1944,7 @@ impl Sim {
 
     /// `LeaderData::is_peace@006e1200`: two players, a treaty each way,
     /// and not an alliance both ways.
-    pub(crate) fn is_peace(&self, a: crate::Player, b: crate::Player) -> bool {
+    pub fn is_peace(&self, a: crate::Player, b: crate::Player) -> bool {
         a != b && !self.is_enemy(a, b) && !self.is_ally(a, b)
     }
 

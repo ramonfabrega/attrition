@@ -27,9 +27,9 @@
 //! entry's key).
 
 use crate::input::{
-    DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM, OPTION_STANCE, PAGE_KEYS,
-    PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS, TYPED_RESEARCHES,
-    TYPED_TRAINS,
+    ATTACK_GROUND_ENTRIES, DELETE, FORM_KEYS, KEYMAP_DEFAULTS, MARKET_KEYS, OPTION_FORM,
+    OPTION_STANCE, PAGE_KEYS, PAGE_OPENERS, SPELL_KEYS, STANCE_KEYS, TRAIN_KEY_TYPES, TRAIN_KEYS,
+    TYPED_RESEARCHES, TYPED_TRAINS,
 };
 use crate::playfeel::{
     CYCLE_KEYS, GENERAL_CYCLES, MILITARY_CYCLES, OPTION_CYCLE_ALL, OPTION_CYCLE_BUILDTYPE,
@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (282, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (284, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -149,11 +149,12 @@ pub const CYCLE_ENTRIES: [(usize, usize, Option<usize>); 11] = [
 /// The entries a unit selection reaches ahead of a
 /// [`SPELL_KEYS`](crate::input::SPELL_KEYS) row on its key that the
 /// client does not build (item 5372, `docs/CLIENT_INPUT.md` §73.1):
-/// `OPTION_ATTACK_GROUND` (B, units, the leader's `can_attack_ground`),
 /// `OPTION_RETURN` (Y, kind −5) and `OPTION_CARRIER_RECALL` (Y, the
 /// Aircraft Carrier's). [`crate::input::Input::spell_key`] answers
-/// nothing wherever one of them may be the original's answer.
-pub const SPELL_KEYS_YIELD_TO: [usize; 3] = [159, 162, 165];
+/// nothing wherever one of them may be the original's answer. 159,
+/// `OPTION_ATTACK_GROUND` on B, left the list at item 5417 (§80.8): it is
+/// answered, ahead of the spell rows, where the leader attacks the ground.
+pub const SPELL_KEYS_YIELD_TO: [usize; 2] = [162, 165];
 
 /// The ctrl bit of a key in the map.
 pub const CTRL: i32 = 0x2_0000;
@@ -184,9 +185,10 @@ pub const CTRL: i32 = 0x2_0000;
 /// default arm's six ([`crate::wholekey::DEFAULT`]): option −1 holds the
 /// console's two, and 85 in all. Since item 5400 (§80) the help keys,
 /// option 126's four ([`crate::wholekey::HELP`]): 81. Since item 5411
-/// (§80.6) option 24's two and option 23's one: 78.
+/// (§80.6) option 24's two and option 23's one: 78. Since item 5417
+/// (§80.8) option 34's two, B on units and on the Missile Silo: 76.
 pub const UNANSWERED: ([(i16, usize); 5], usize) =
-    ([(-1, 2), (34, 2), (36, 2), (44, 2), (46, 2)], 78);
+    ([(-1, 2), (36, 2), (44, 2), (46, 2), (0, 1)], 76);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -631,6 +633,7 @@ pub fn answered() -> Vec<(usize, i32)> {
         .chain(crate::wholekey::HELP.iter().map(|&(e, k, _)| (e, k)))
         .chain(crate::wholekey::ADVANCE.iter().map(|&(e, k, _)| (e, k)))
         .chain([(OPTION_FORWARD_ENTRY, 0x46)])
+        .chain(ATTACK_GROUND_ENTRIES.map(|e| (e, 0x42)))
         .chain(
             SPELL_KEYS
                 .iter()
@@ -839,7 +842,7 @@ mod tests {
                 .collect();
             for e in &ahead {
                 assert!(
-                    SPELL_KEYS_YIELD_TO.contains(e),
+                    SPELL_KEYS_YIELD_TO.contains(e) || *e == ATTACK_GROUND_ENTRIES[0],
                     "entry {e} (mode {}, kind {}, option {:?}) is ahead of spell entry {entry}",
                     modes[*e],
                     map[*e].1,
@@ -847,11 +850,17 @@ mod tests {
                 );
             }
         }
-        // The three the walk yields to: their keys and kinds.
+        // The two the walk yields to, and B's 159 answered ahead of it
+        // (item 5417): their keys and kinds.
         assert_eq!(
             SPELL_KEYS_YIELD_TO.map(|e| (map[e].0, map[e].1, modes[e], options[e].0)),
-            [(0x42, -3, 0, 34), (0x59, -5, 0, 45), (0x59, 351, 0, 46)],
-            "attack ground, return, carrier recall"
+            [(0x59, -5, 0, 45), (0x59, 351, 0, 46)],
+            "return, carrier recall"
+        );
+        assert_eq!(
+            ATTACK_GROUND_ENTRIES.map(|e| (map[e].0, map[e].1, modes[e], options[e])),
+            [(0x42, -3, 0, (34, -1)), (0x42, 0x208, 0, (34, -1))],
+            "attack ground on units, on the Missile Silo"
         );
         // The Market's keys (item 5376, §75): each row's key, kind (the
         // Market, `0x1b4`), mode 0 and `(option, good)` the install's; and
