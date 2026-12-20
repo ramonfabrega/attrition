@@ -457,7 +457,16 @@ pub(crate) const VALUE_FOUND_DIGESTS: [(usize, u64); 2] =
 /// 144 §2, 200 §2): a worker adds its row here, the score test reads this
 /// column first, and the driver writes the queue's `Value sweep:` line.
 #[cfg(test)]
-pub(crate) const VALUE_MOVED: [(usize, &str); 6] = [
+pub(crate) const VALUE_MOVED: [(usize, &str); 7] = [
+    // Item 5405: `GAME_RULES` 8 reaches the tree (`Setup::rules`), each
+    // seat's `get_team@006ec040` reaches `PlayerTech::team`,
+    // `update_seen_ally@006537a0`'s defender arm and the economy score's
+    // unscaled start (`docs/RECGAME.md` §196). Value 19 on state 1: who 0
+    // and 2's Citizens `myhits` 40 → 50 and `mylos` 2 → 4, Scouts `mylos`
+    // 4 → 6; who 0's city `ever_seen` 5 → 255 and its cells' `+0x14` 0x05
+    // → 0xff; every seat's `treaties` to the defenders 0 → 1; the
+    // defenders' `score_economy` 6 → 41 (0x06 → 0x29), as the original's.
+    (19, "whole"),
     // Item 5449: `ScenarioFuncSet::citizen_repair_order@009f85b0` pushes
     // each Citizen and swarms the pool record at `QUEUE_FIRST` (item 5443's
     // packet, `docs/RECGAME.md` §196). Value 22's who 6 records 384, 386 and

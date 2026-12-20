@@ -733,6 +733,22 @@ pub enum Rules {
     InfoDeathmatch,
 }
 
+impl Rules {
+    /// The lobby's `game_rules` byte as the tree's readers compare it:
+    /// `== 8` (`LeaderData::starting_age@006d7320`, `all_techs@006d7370`,
+    /// `TypeData::get_preq@00668700`, `techs_per_age@006d7280`), and `4`
+    /// or `11` (`Leader::init@006e3930:503`); every other value is none of
+    /// them (item 5405, `docs/RECGAME.md` §196).
+    pub fn from_game_rules(game_rules: i32) -> Rules {
+        match game_rules {
+            4 => Rules::Deathmatch,
+            8 => Rules::BarbariansAtTheGates,
+            11 => Rules::InfoDeathmatch,
+            _ => Rules::Standard,
+        }
+    }
+}
+
 /// The lobby settings the tree reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Setup {

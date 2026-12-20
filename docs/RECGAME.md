@@ -16668,7 +16668,7 @@ first parting, each equal to its value's sums take on every shared frame; `print
 | 40, 42 | run2793, 131 to 160 | on 135 the capital's (`builds` record 2005, every seat's) `queue[k].job_counter` is 13,400 in ours and 13,333 in the original; on 136 the original's head is type 565 at 0 and ours holds type 551 at 13,500 |
 | 43, 45, 47 | run2794, 198 to 230 | on 202 ours' head is type 565 at 0 with `queued` 1, and the original's is type 551 at 20,100 with `queued` 2; 20,200 on 203 |
 | 22 | run2792, 48 to 110 | on 52 groups 384, 385 and 386 read `form` −1, `stamp` 51 and zeroed `ox`, `oy`, `role` and speeds in the original, and `form` 9, `stamp` 0 in ours as on 51; `last_group[0]` 386 against 385. Group 385 is who 6's, `num` 1, `army` −1. **The writer is the script's `citizen_repair_order@009f85b0`** on tick 51, pushing each Citizen into a record of its own (item 5443, run2822's packet). **Built by item 5449**: whole to 254; run2792's 51 to 53 differ on no range (its journal holds the values) |
-| 19 | run2791, 0 to 40 | on state 1, 2,264 ranges differ: units record 0 `mylos` 4 in ours and 6 in the original, records 1 and 2 `myhits` 40 against 50 and `mylos` 2 against 4; 3,645 unit ranges in ours and 3,648 in the original |
+| 19 | run2791, 0 to 40 | team 0's units Classical in the original on 1. **Built by item 5405** (`Setup::rules`, `get_team`, the seen-ally and score arms): whole to 254 |
 
 The original's research runs shorter than ours under `TECH_COST` 0 and 2 and longer under 4, 6 and 8; ~~no mechanism is
 read~~ the mechanism is `train_time`'s Tech Cost term, built by item 5403 (§196.3), and all five are whole. Items 5403 (`TECH_COST`), 5404 (`STARTING_TOWN` 0, the Nomad start) and 5405 (`GAME_RULES` 8) open on these.
@@ -16977,8 +16977,28 @@ turned over. The plan's leader gate (`706128` onwards, decompile `:913`–`:917`
 14,612, units and guys, on `4/42` again**: both sides finish the `PACK` cast that tick (orders 2 → 1, the group move
 left). The original sets `unit_masks` `0x80000` (856,074 against ours' 331,786; the packed bit), and `mylos` goes 16 → 4
 (`PACKED_LOS`) and `gpiece` 222 → 6558. Ours leaves the unit unpacked, so on 14,613 the original walks (`x` 29641) with
-`path.length` 1 and ours stands with 5. Whether ours' pack arm asks hit points where the original asks the bit, as the
-last four of this section's terms did, is the next word's question, not settled here.
+`path.length` 1 and ours stands with 5. ~~Whether ours' pack arm asks hit points where the original asks the bit, as the
+last four of this section's terms did, is the next word's question, not settled here.~~ It does: item 5450, below.
+
+**The pack asks the slot's bit (item 5450).** The one writer of `unit_masks` `0x80000` on a cast's end is
+`SpellType::cast_pack@00670be0`'s `+0x68 |= 0x80000`, behind two gates: vslot `+8` (`SubObjectData::is_active`,
+`flags & 1`), then `+0xbc` (on the map). The gates sit at the function's head, so the merchant arm, the bit, `update_los`,
+`update_seen(0)`, `update_gpiece` and the re-seat are all behind them. Ours' `Sim::cast_pack` (`ai/transport.rs`) asked
+`alive()`, so `4/42` (type 272, open at −10) finished the cast without the bit. `SpellType::cast_unpack@006709c0` opens
+on the same two gates (`:23`–`:24`), and ours' `cast_unpack` asked `alive()` there too. Both now ask `Unit::open`.
+`a_unit_open_past_its_hits_packs_and_unpacks` (`units/anim/tests.rs`) is the killer test. With `alive()` put back on
+either gate by `tools/mutate.py`, it fails (exit 101): at line 101 for the pack, at line 107 for the unpack. The
+unpack's gate rests on the reading and that test alone: no diff on this row reaches an unpack past its hits.
+
+**Diff-backed.** `print_ranges` on run2823 over 14,610–14,617, on the built tree: no range differs on 14,612 through
+14,615. On 14,612, `4/42` reads `unit_masks` 856,074, `mylos` 4 and `gpiece` 6558 on both sides. On 14,613 it reads
+`x` 29641 and `path.length` 1 on both sides. Row 29's units line goes from 14,612 to 14,616. Every other line moves too:
+builds 14,622 → 14,661, ammo 14,618 → 14,650, deaths 14,634 → 14,656, groups 14,627 → 14,657, guys 14,612 → 14,648,
+leaders 14,621 → 14,651, cities 14,630 → 14,669 and world 14,614 → 14,635. **The next parting is 14,616, units and
+world.** The original unlinks `4/42` from `4/43` (`up` 43 → −1) and puts `4/186` (type 140) under it (`down` 186,
+`down_who` 4; `4/186`'s `up` 42). Ours keeps `4/42` on `4/43`. On the same state, the world line parts at record 7238's
+`cell` byte 8 (ours `0xba`, the original `0x2a`) and its `block.body`. Which side made the link, and which writer, is
+not read.
 
 ## 200. Reserved for the next item on the parity track
 
