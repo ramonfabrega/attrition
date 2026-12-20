@@ -457,7 +457,14 @@ pub(crate) const VALUE_FOUND_DIGESTS: [(usize, u64); 2] =
 /// 144 §2, 200 §2): a worker adds its row here, the score test reads this
 /// column first, and the driver writes the queue's `Value sweep:` line.
 #[cfg(test)]
-pub(crate) const VALUE_MOVED: [(usize, &str); 5] = [
+pub(crate) const VALUE_MOVED: [(usize, &str); 6] = [
+    // Item 5449: `ScenarioFuncSet::citizen_repair_order@009f85b0` pushes
+    // each Citizen and swarms the pool record at `QUEUE_FIRST` (item 5443's
+    // packet, `docs/RECGAME.md` §196). Value 22's who 6 records 384, 386 and
+    // 385 on 52: `form` 9 → −1, `stamp` 0 → 51, `ox`/`oy`/`o_angle` to 0,
+    // 385's `role` 262912 → 0 and speeds 25 → 0, `last_group[6]` 386 → 385,
+    // each as the original's; `units 102` closed with them.
+    (22, "whole"),
     // Item 5403: `train_time@006508c0`'s Tech Cost term (×2/3 at 0 and 2,
     // ×3/2 at 4, 6 and 8, `docs/RECGAME.md` §196.3). Value 40's capital
     // (`builds` 2005) closed its head at 20,000 against the original's
