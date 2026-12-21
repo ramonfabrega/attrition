@@ -11027,9 +11027,91 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 108. Reserved for the next item on the client track
+## 108. The end window's focus, and Space on its button (item 5475, `docs/CLIENT_FIDELITY.md` F38)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5475, 2026-12-21. Reader C's C-8 (pass 1229): under a modal window Space clicks the focused button, and
+`tools/recomp/key_window.py` (§98.2) set `Window::focus` to 0, so it could not see that. This item runs the end
+window's own opening on a packet and builds the focus as the original's field (DECISIONS 205 §5). F38 stays
+**Divergent**: C-5, Enter on the console's empty line, is item 5470's and decides who holds the next key.*
+
+### 108.1 The focus, read
+
+- **The opening sets it.** `EndGameWin::exec@0083bcc0` ends `set_modal(2)` (`+0x3c0`). `Window::set_modal@00a55460`
+  :57–59 calls `set_focus(this, default_focus, 0)` when the focus is not already inside the window. No caller sets
+  the end window's `default_focus`: `set_default_focus` is called only by `Window::close` and `SetupWin::exec`.
+  With 0, `Window::set_focus@00a53ac0` :11–34 takes the first shown, enabled child whose style has `0x10000` and
+  not `0x800`. Reader C's own C-7 note says no button takes the focus, and its C-8 says one does. The run settles
+  it for C-8.
+- **The children are the four buttons.** `GraphicWinXML::process_element@005145a0` builds a `BUTTON` as a plain
+  `Button`. `Button::init@00524e60` gives it style `0x90120`, which has `0x10000`. The element's
+  other entries (`IFACERECT`, `IFACETEX`, `IFACEBORDER`) are descriptors, not windows (a reading of
+  `process_element`). The order is the element's: Examine Map, Game Stats, View Playback, Quit.
+- **The enabled set.** `exec` disables Game Stats under `semaphore[2] & 0x88`. `EndGameWin::update_visibility`
+  enables View Playback only under the profile's `record_games` (`prefs & 0x1000000`).
+- **Space.** `get_key_window@00a4f5b0` :17–18 returns `focus` under a modal window when no capture holds the keys.
+  `on_char` → `key_click_event@00a509d0` → `Button::on_key_click@00525400` :11 (a modal window and `0x20`) → the
+  parent's `+0x2ac` with the button's `id_string` (`leal 0x10(%esi)` at `5254f6`): `EndGameWin::on_button_clicked`
+  with the button's name.
+- **Tab.** `key_click_event` :36–44 calls `pass_focus(this, 0)` on 9, and `pass_focus(this, 1)` on `0x10009`
+  (shift is `0x10000` on the key, `SysMessageHandler::OnKey@00549450`). `Window::pass_focus@00a52240` takes the
+  next shown, enabled child with `0x10000`. Past the last one, the end window is the modal window, so it calls
+  `set_focus(this, 0, back)` and starts again from the first (going back, from the last).
+- **Enter and Escape** are declined by the button's `on_key_click` and bubble up to `EndGameWin::on_key_click`:
+  Quit and Examine Map from any focus, as §81.1 has it.
+
+### 108.2 The run: `tools/recomp/end_focus.py` on run1164's packet
+
+`uv run --locked --project tools/emu python tools/recomp/end_focus.py <install>
+~/ron-golden/run1164/map-7/frame-snapshot.bin ~/ron-data/end-focus/run1164.tsv` exited 0 with 45 rows. No packet
+holds the end window laid out, and step4 has no disk to lay it out with. So the run builds the window as `exec`'s
+layout leaves it: `flags` 4 (`Window::init@00a52f70`'s last write: created, not shown), and four `Button`s as
+`process_element` builds them, created and shown, as its `children` (`+0xa0` the count, `+0xac` the list, from the
+listing). It then runs `set_modal(2, {}, 0)` whole, with `modal` and `modal_count` 0 and `focus`, `default_focus`
+and `mouse_capture` as the packet holds them (all 0). `Window::show` runs inside it. `flush_input`,
+`Window::update_cursor`, `SoundGlobal::play` and `EndGameWin::on_button_clicked` are answered and recorded. The
+button's arm is named by the address it hands over, or by the `int_str_array` offset `on_key_click` passes. The
+first take named no focus and no arm, because a never-created window does not show; the created bit was the fix.
+The pin: one code a row, the focus after the opening and after each key, then the arm:
+
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xsqq=q xsqxx=x xsqxss=s xqq=q xqss=s xsxx=x xss=q xss=x
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xspp=p xspqq=q xspqxx=x xqq=q xqpp=p xsxx=x xss=q xss=x
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xqq=q xqxx=x xqxqq=q xqxqxx=x xqq=q xqxx=x xqxx=x xqq=q xqq=x
+
+The three lines are `record_games` off, on, and Game Stats off. The fifteen sequences on each line are: Space,
+Enter, Escape, A, F1 Space, A Space, Tab Space, Tab ×2 Space, Tab ×3 Space, Tab ×4 Space, shift Tab Space, shift
+Tab ×2 Space, Tab shift Tab Space, Tab Enter, Tab Escape. It is `ORIGINAL_END_FOCUS` in `endwin::tests`. The
+value diff against ours as found: ours had no focus (`-` where the original has `x`), and Space, Tab and shift Tab
+reached nothing. On the first line, Space reached nothing where the original's reaches Examine Map, and Tab Tab
+Space reached nothing where the original's reaches Quit.
+
+### 108.3 What is built, and its red
+
+- `endwin.rs`: `EndWin::focus`, set at the opening (`opened`) to the first focusable button. `EndKey`, and
+  `EndWin::arm`: Enter is Quit's and Escape is Examine Map's from any focus, Space is the focused button's, and Tab
+  and shift Tab walk with a wrap. `Button::focusable` uses the original's enabled set with `RECORD_GAMES` false.
+- `main.rs`, `App::key`'s end-window arm: Space, Tab and shift Tab are handed to `EndWin::key`.
+- `endwin::tests::the_focus_and_space_walk_as_the_original_s` stands each of the 45 rows. **Red on ours as
+  found**: 45 of 45 part (a probe putting back no focus and no Space or Tab arm).
+- `driven::endwin::space_clicks_the_end_window_s_focused_button`: through the app, Space examines the map, Tab Tab
+  Space leaves for the page, and Space on Game Stats leaves the window open (F40).
+
+### 108.4 The three questions (DECISIONS 201 §5)
+
+1. **What in the cell is a reading?** That the end window's windowed children are the four buttons alone
+   (`process_element`'s descriptors), and that their order is the element's. That no caller sets the
+   `default_focus`, from a grep of `set_default_focus`'s callers. The run builds the window and does not lay it
+   out.
+2. **Which of ours' windows, arms or forms inside the question does no comparison run?** The console over the
+   end window with the focus set: `get_key_window` asks the capture first, and the focus wins only as the
+   capture's descendant, so §98's rows stand, but the run did not take them again. A press that moves the focus
+   (`Button::on_left_down`). The focus box drawn on the button. Space under ctrl or alt.
+3. **What was cut, and which row took it?** Game Stats' and View Playback's acts (F40). Enter on the console's
+   empty line (C-5) is item 5470's, under F42, and F38 waits on it.
+
+### 108.5 What is not established
+
+- The default of `record_games` in a new profile, which decides whether View Playback is in Tab's walk. Ours
+  takes it as off (`RECORD_GAMES`; "Ours, not the original's").
+- Whether a mouse press on a button takes the focus, so that Space after a click on Game Stats would press it.
+- What `semaphore[2] & 0x88` is. Ours never disables Game Stats.
+- How the original draws the focus. Ours draws none.
