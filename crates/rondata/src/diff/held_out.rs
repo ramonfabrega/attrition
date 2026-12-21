@@ -21161,7 +21161,12 @@ pub(crate) mod tests {
     /// base page's first age: (75, 105) -> (81, 113) with rows 1021, 1100,
     /// 1111 and 1112 (ended on 17052), 1035 (10322) and 1087 (14512), whole,
     /// 1059 (parted on 7719) and 1169 (ended on 18594, parted on 18410).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(81, 113), (47, 111)];
+    /// The pass of 2026-12-21, second, the thirty-sixth (runs 2841 to 2848),
+    /// every page on the base page's first age: (81, 113) -> (89, 121), all
+    /// eight whole to the original's close (5316, 13500, 13500, 1800, 1800,
+    /// 20453, 17052, 8481); ours is over on two of those closes
+    /// (`game_end::GAME_END`).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(89, 121), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {

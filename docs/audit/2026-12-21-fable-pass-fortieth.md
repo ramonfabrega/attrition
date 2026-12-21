@@ -58,7 +58,8 @@ The pass before it is `2026-12-21-fable-pass-thirty-ninth.md`.*
 | the inventory (`inventory.txt`) | exit 1: the project 226.9 GiB of 220 with the builders' trees; the archives 129.5 of 140; 147.9 GB free against a floor of 100 |
 | the look (`look/look.log`) | 13 stills, each the last pass's to the byte; uploaded by hand, `share` being off the script's path since the restart |
 | the windows (`lore limits`) | the week 34 % and Fable's 20 at 13:06; 37 and 23 at 13:54 |
-| the pass's gate (`gates/gate-pass-1230.log`) | whole, with `--require-fixtures`, on the commit that holds this line; its verdict is the log's last line, and the handover's push refuses a red |
+| the pass's first gate (`gates/gate-pass-1230.log`) | red on one pin the pass had not moved, the batteries' games whole as found by start age, (81, 113) → (89, 121); 8 of 9 steps, 27.1 minutes; `Host creations: 90,931 over 1,623 s, 56/s`, the first real gate to print the line |
+| the pass's gate (`gates/gate-pass-1230-2.log`) | whole, with `--require-fixtures`, on the commit that holds this line; its verdict is the log's last line, and the handover's push refuses a red |
 
 ## The readers
 
