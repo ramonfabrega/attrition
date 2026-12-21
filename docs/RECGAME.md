@@ -17228,12 +17228,52 @@ reaches, or on an X row's own field; the readers name the input in their notes. 
 not diffed. None of the 237 rests on a diff: the flip moved no score, so the sweep is one reading, ratified at three
 rows. Reader A's F2 (`get_team` a snapshot) is not a caller of `alive()` and is parked (item 5454's journal, 5454a).
 
-## 202. Reserved for the next item on the parity track
+## 202. Row 1169 from 18,410: a bribe's copy of a dead figure is a closed slot with hits left (item 5459, the leaf)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**How it was established.** run2835 (`docs/RUNS.md`), every line's ranges from 18,406 to the original's close on
+18,594, read by `print_ranges … item5425-row1169-24000.rcx run2835/map-14 18407 18410` with `--rec units:-1 --all` and
+the records keyed by `(who, uid)`, never by slot. 18,407 to 18,409 agree record for record: 954, 953, 953 units on
+each side, every uid in the same slot. **On 18,410 ours holds 952 and the original 950.**
+
+**The record one side alone holds.** Ours alone: who 5's `o` 111 (uid 276) and `o` 112 (uid 277), `TypeIndex` 98
+(Arquebusiers, `unitrules.xml` record 48, land), `myhits` 132, `damage` 110, at (59037, 28606) and (58938, 28752).
+On both sides the same frame removes who 2's `o` 42 (uid 233, `TypeIndex` 84, Elite Javelineers, `myhits` 110) at
+(58872, 28584), and adds who 5's `o` 108 (uid 275, `TypeIndex` 98) at that same point. Theirs' trace on frame 18,409
+enters `SpellType::cast_bribe@00672d00` and `Unit::swap_team@006118d0` for the first time in the game (`report.py …
+coverage 18409`) and draws three `Guy::init_real` under `Objects::init_unit`. **Who acted**: who 5 (the French, tribe
+10) bribes who 2's squad, whose captain is `2/42`. The copy squad is born with three figures. Ours copies all three
+(275 to 277): the old squad's chain held three figures, two of them already closed, and their copies take `damage`
+110, the old type's whole hits.
+
+**The term.** `Unit::swap_team@006118d0` copies the old figure's `damage` (`+0x24`, `:54`) and its `flags` byte
+(`+0x8`, all but `0x40`, `:63`) onto the copy, and a copy whose `flags & 1` is clear takes `Object::remove_from_world`
+(`:73`). The copy of a closed figure is a closed slot, whatever its hits read against the new type. Here they read
+132 − 110 = 22. Ours (`spells/bribe.rs`, `copy_figure`) writes `health = max_health − damage` = 22 and `open_past_hits
+= active && health <= 0`, which is false. `Unit::open` is `health > 0 || open_past_hits`, so the copy reads open. The
+units line's writer asks `open()` (`checksum/units.rs:270`), so both copies are written. **Ours has no closed slot with
+hits left**: it is the converse of `open_past_hits` (item 5247, §126), and it arises only where the new type has
+more hits than the old. Item 4769's (§12.3) Riflemen were bribed into a type of equal hits, so their copies read 0
+and closed.
+
+**The other lines on 18,410 are the same two figures.** In `groups`, ours' record 322 (the copy squad's) lists 108,
+111 and 112 (`num` 3, `form_num` 3) where theirs lists 108 alone. Ours' record 320 reads `num` 22 against 20, with
+111 and 112 appended. In `guys`, ours writes figures for `o` 111 and 112 that theirs never writes (6,991 ranges
+against 6,977). In `world`, one block's `body` differs (record 3406).
+
+**Not established.** Two more `units` differences on 18,410 were not read. Theirs drops who 5's `o` 117 (Citizen, uid
+209) and `o` 120 (Horse Grenadier, `TypeIndex` 237, uid 266), and ours keeps both. Ours drops who 6's `o` 5 and `o` 8
+(Citizens, uids 11 and 15), and theirs keeps both. These may be downstream of the open copies inside the same frame,
+or a second event. Also not read: whether the original's closed copies hold a seat in the group record until a
+prune, or never join one.
+
+**What the build owes** (the next item's): a slot bit ours can hold clear with hits left. It is set by `copy_figure`
+from the old figure's `open()`, and `Unit::open` answers it before hit points. It must not double as 5454's
+`alive()`-to-the-bit flip, which changes which sites ask the bit and not what the bit is. The test that must fail
+first: a squad with a closed figure, bribed into a type with more hits, whose copy is not `open()` and is not written
+to the units line.
+
+**Diff-backed**: the four records and their fields above (run2835's ranges). **One reading**: the term's three lines
+of `swap_team`, read at the address, beside ours' `copy_figure`.
 
 ## 203. Reserved for the next item on the parity track
 
