@@ -11127,7 +11127,7 @@ The send is not built yet: F41 stays **Divergent**, now on a comparison.*
 - `Window::release_modal@00a552c0` calls the released window's `on_modal_end` (slot `+0x3cc`) only when that window
   is the top of the stack. A window lower down is taken out in silence.
 - Two functions empty the whole stack from the top: `EndGameWin::exec@0083bcc0`'s loop at `0x83bd40`–`0x83bd75`,
-  and `Console::on_sys_close@007d0080`'s loop, which runs once `quit` is set. With `quit` 0, `on_sys_close` opens
+  and `Console::on_sys_close`'s loop, which runs once `quit` is set. With `quit` 0, `on_sys_close` opens
   the quit popup (`Popup` 5) instead. Its yes (`Popup::on_modal_end@007c13f0` case 5) sets `quit` and asks the
   console again. Those are the only two loops over `Window::modal` with slot `+0x3c4` in the export.
   `Window::set_modal` releases only its own window, and `Window::hide` only a hidden window that is `modal`.
