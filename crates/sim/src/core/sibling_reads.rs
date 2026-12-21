@@ -1250,8 +1250,9 @@ const READ_AT_ADDRESS: (usize, usize) = (368, 373);
 /// original, of the family's 237. 0 at the lister's first act, with
 /// `Unit::alive` asking hit points where the readers found the original
 /// asking the slot's bit at 169, nothing at 41, the map at 11 and another
-/// field at 5 (11 have no counterpart).
-const ALIVE_AGREE: (usize, usize) = (0, 237);
+/// field at 5 (11 have no counterpart). 169 with the flip: `Unit::alive`
+/// answers the slot's bit, and every B row is built.
+const ALIVE_AGREE: (usize, usize) = (169, 237);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1263,8 +1264,9 @@ const ALIVE_AGREE: (usize, usize) = (0, 237);
 /// 5200's `group_action_attack_slot`, A18 built for `finish_insert`'s
 /// case 10 alone; 115 with item 5203's `do_move` captain retarget, `near`
 /// read by its number; 116 with item 5432's `do_cast_targeted`, the
-/// liveness kill on the slot's bit after the pair.
-const AGREE: (usize, usize) = (116, 373);
+/// liveness kill on the slot's bit after the pair; 285 of 373 with item
+/// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip.
+const AGREE: (usize, usize) = (285, 373);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.

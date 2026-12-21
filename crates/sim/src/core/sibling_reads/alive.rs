@@ -41,9 +41,9 @@ const fn a(
     }
 }
 
-/// The original asks the slot's bit; ours asks hit points (`Unit::alive`
-/// is `health > 0`). The two part on a unit open at or under 0 hits.
-const B: Verdict = Differs("B: the original asks the slot's bit, ours hit points");
+/// The original asks the slot's bit, and `Unit::alive` answers it (item
+/// 5454: `Unit::alive` is `Unit::open`).
+const B: Verdict = Built("5454 the slot's bit");
 /// The original asks no liveness at the site.
 const N: Verdict = Differs("N: the original asks no liveness here");
 /// The original asks the map alone.

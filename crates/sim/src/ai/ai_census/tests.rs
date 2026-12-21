@@ -1151,7 +1151,7 @@ fn an_open_boat_past_its_hits_is_counted_by_the_census() {
         assert!(!f.sim.region_is_land(r), "a sea region");
         f.sim.units[u].health = 0;
         f.sim.units[u].open_past_hits = open;
-        assert!(!f.sim.units[u].alive(), "past its hits");
+        assert!(!f.sim.units[u].has_hits(), "past its hits");
         f.sim.census(1);
         let c = &f.sim.ai.ai[1].census;
         (c.active, c.naval, c.sea_combat, c.fishermen)
