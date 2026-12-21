@@ -2110,30 +2110,89 @@ impl View<'_> {
     /// issuing slot sees unless `own` (item 5365, §69): the candidate
     /// test of `Console::on_left_up@007cde90`'s walk, `is_seen` (vslot
     /// `+0x48`) by the console's slot, as the scene's `seen` carries it.
+    /// The drag passes `own` for its own slot and under the display
+    /// reveal (`semaphore & 0x42`, item 5457, §97).
+    ///
+    /// With the walk at hand (`View::sim`; item 5457, §97):
+    ///
+    /// - **The stealth gate** of `UnitOut::around_bounding_volume
+    ///   @00608a30` stands under the reveal too: a cloaked or idle
+    ///   stealthy unit of another slot that `viewer` has not detected is
+    ///   not taken ([`sim::Sim::unit_stealth_hides`]).
+    /// - **A squad is taken whole** (`SelectGroup::add@00716c10`): a
+    ///   figure's add is its captain's (`o_up`, up to the captain), and a
+    ///   captain's add pulls in its `o_down` chain, each member whose
+    ///   slot's bit is set (`+8 & 1`), wherever it stands.
     pub fn boxed_seen(
         &self,
         who: u8,
         own: bool,
+        viewer: u8,
         (x0, y0): (i32, i32),
         (x1, y1): (i32, i32),
         volumes: Volumes,
     ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
-        let mut inside: Vec<_> = self
+        let index = |id: ObjId| self.sim.and_then(|s| s.unit_by_o_open(id.who, id.o));
+        let mut taken: Vec<_> = self
             .scene
             .units
             .iter()
             .filter(|u| u.id.who == who && (own || u.seen))
+            .filter(|u| {
+                !index(u.id)
+                    .is_some_and(|i| self.sim.is_some_and(|s| s.unit_stealth_hides(i, viewer)))
+            })
             .filter(|u| {
                 unit_around(self, u, volumes.units, (x0, y0), (x1, y1)).unwrap_or_else(|| {
                     let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
                     l < ax && ax < r && t < ay && ay < b
                 })
             })
-            .map(|u| (u.id, u.type_index))
+            .map(|u| u.id)
             .collect();
-        inside.sort_by_key(|&(id, _)| id.o);
+        taken.sort_by_key(|id| id.o);
+        // Each taken unit adds its squad, captain first, in the walk's
+        // order; a squad already in is not added again.
+        let mut added: Vec<ObjId> = Vec::new();
+        for id in taken {
+            let squad = match (self.sim, index(id)) {
+                (Some(s), Some(mut i)) => {
+                    while let Some(up) = s.units[i].o_up {
+                        i = up;
+                    }
+                    let mut chain = vec![i];
+                    while let Some(down) = s.units[*chain.last().unwrap()].o_down {
+                        if !s.units[down].open() || chain.contains(&down) {
+                            break;
+                        }
+                        chain.push(down);
+                    }
+                    chain
+                        .iter()
+                        .map(|&i| ObjId {
+                            who: s.units[i].owner,
+                            o: s.units[i].index,
+                        })
+                        .collect()
+                }
+                _ => vec![id],
+            };
+            for m in squad {
+                if !added.contains(&m) {
+                    added.push(m);
+                }
+            }
+        }
+        let type_of = |id: ObjId| {
+            self.scene
+                .units
+                .iter()
+                .find(|u| u.id == id)
+                .map_or(0, |u| u.type_index)
+        };
+        let mut inside: Vec<_> = added.into_iter().map(|id| (id, type_of(id))).collect();
         inside.truncate(SELECT_CAP);
         inside.sort_by_key(|&(_, ti)| ti);
         let workers = inside.iter().filter(|(_, ti)| is_worker(*ti)).count();
@@ -6260,10 +6319,21 @@ impl Input {
                 };
                 // Each kind walks the slots from the console's own, and
                 // the first slot the box takes anything of fills it
-                // (§69, §64.1's walk).
+                // (§69, §64.1's walk). The candidate test admits an object
+                // the seat does not see under the display reveal
+                // (`semaphore & 0x42`, [`Input::reveal`]; item 5457, §97).
                 let slots = || (0..8u8).map(|i| (self.player + i) & 7);
                 self.selection = slots()
-                    .map(|w| view.boxed_seen(w, w == self.player, (x0, y0), (x1, y1), volumes))
+                    .map(|w| {
+                        view.boxed_seen(
+                            w,
+                            w == self.player || self.reveal,
+                            self.player,
+                            (x0, y0),
+                            (x1, y1),
+                            volumes,
+                        )
+                    })
                     .find(|s| !s.is_empty())
                     .unwrap_or_default();
                 self.building = false;
@@ -6273,7 +6343,7 @@ impl Input {
                         .map(|w| {
                             view.boxed_buildings_seen(
                                 w,
-                                w == self.player,
+                                w == self.player || self.reveal,
                                 (x0, y0),
                                 (x1, y1),
                                 volumes,
@@ -7535,7 +7605,7 @@ pub(crate) mod tests {
         assert_eq!(nearest, BOX_NEAREST_OUT, "the nearest unit left out");
         assert!(grown(nearest.1) < 0, "outside the grown box");
         let ids: Vec<i16> = v
-            .boxed_seen(0, true, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
+            .boxed_seen(0, true, 0, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
             .iter()
             .map(|id| id.o)
             .collect();
@@ -11208,7 +11278,7 @@ pub(crate) mod tests {
                 px.iter().map(|p| p.1).max().unwrap(),
             );
             let ids: Vec<i16> = v
-                .boxed_seen(0, true, (l, t), (r, b), no_volumes())
+                .boxed_seen(0, true, 0, (l, t), (r, b), no_volumes())
                 .iter()
                 .map(|id| id.o)
                 .collect();
@@ -17320,6 +17390,122 @@ pub(crate) mod tests {
             scored.into_iter().collect::<Vec<_>>(),
             RUN1164_ON_SCREEN.to_vec(),
             "the buildings ours scores on the screen, against the packet's `on_screen` set"
+        );
+    }
+
+    /// **The original's box on run1164's packet** (item 5457, §97):
+    /// `Console::on_left_up@007cde90`'s box arm run under `step4.py` by
+    /// `tools/recomp/box_walk.py` from seat 0 and seat 1, stopped where the
+    /// cull's path and the no-cull path meet (`0x7cea13`), the select
+    /// group dumped. One row a box that took something: the seat, the
+    /// corners, the group's owner and its members in its order. Every
+    /// other box of [`BOX_WALK_GRIDS`] took nothing.
+    const BOX_WALK_RUN1164: &str = include_str!("box_walk_run1164.tsv");
+
+    /// **`BOX_WALK_AGREED`**: of [`BOX_WALK_GRIDS`]' boxes from seats 0
+    /// and 1, those where ours' drag leaves the original's group, members
+    /// and order; then the boxes in all. Item 5457 found 2,650 before its
+    /// build (§97.2): the display reveal not read (seat 1 over slot 0's
+    /// units), and a squad taken by its figures in the box alone.
+    const BOX_WALK_AGREED: (usize, usize) = (3010, 3010);
+
+    /// The grids `box_walk.py --boxes` ran: `(x0, y0, x1, y1, step, w, h)`.
+    const BOX_WALK_GRIDS: [(i32, i32, i32, i32, i32, i32, i32); 2] = [
+        (0, 0, 1880, 1040, 40, 80, 80),
+        (0, 0, 1800, 1000, 100, 240, 160),
+    ];
+
+    /// **The box against the original's walk** (item 5457, §97,
+    /// `docs/CLIENT_FIDELITY.md` F06): at every box of [`BOX_WALK_GRIDS`]
+    /// from seats 0 and 1, the selection ours' [`Event::Drag`] leaves
+    /// beside the group [`BOX_WALK_RUN1164`] records, on ours' walk of
+    /// run1164's game at the packet's frame and camera.
+    #[test]
+    fn a_box_s_take_against_the_original_s_walk() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
+        let mut want = std::collections::BTreeMap::new();
+        for line in BOX_WALK_RUN1164.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |i: usize| f[i].parse::<i32>().expect("a number");
+            let owner = u8::try_from(n(5)).expect("a slot");
+            let members: Vec<ObjId> = f[6]
+                .split(',')
+                .map(|o| ObjId {
+                    who: owner,
+                    o: o.parse().expect("an object"),
+                })
+                .collect();
+            want.insert((n(0) as u8, n(1), n(2), n(3), n(4)), members);
+        }
+        let (mut agreed, mut same_set, mut all) = (0, 0, 0);
+        let mut kinds = std::collections::BTreeMap::<String, usize>::new();
+        let mut parted = Vec::new();
+        for seat in [0u8, 1] {
+            let scene = r.scene(Some(seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            // The packet's display reveal (`semaphore` 0x02, §88.4).
+            let mut input = Input {
+                volumes: unit_volumes.clone(),
+                reveal: true,
+                ..keyed_input(&scene, seat).expect("the install's volumes")
+            };
+            for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
+                for y0 in (gy0..=gy1).step_by(step as usize) {
+                    for x0 in (gx0..=gx1).step_by(step as usize) {
+                        let (x1, y1) = (x0 + w, y0 + h);
+                        let expect = want
+                            .get(&(seat, x0, y0, x1, y1))
+                            .cloned()
+                            .unwrap_or_default();
+                        input.event(1, Event::Drag { x0, y0, x1, y1 }, &v);
+                        let got = input.selection.clone();
+                        all += 1;
+                        if got == expect {
+                            agreed += 1;
+                            same_set += 1;
+                            continue;
+                        }
+                        let (mut a, mut b) = (got.clone(), expect.clone());
+                        a.sort_by_key(|id| (id.who, id.o));
+                        b.sort_by_key(|id| (id.who, id.o));
+                        if a == b {
+                            same_set += 1;
+                        }
+                        let extra: Vec<_> = got.iter().filter(|id| !expect.contains(id)).collect();
+                        let lack: Vec<_> = expect.iter().filter(|id| !got.contains(id)).collect();
+                        let kind = format!(
+                            "seat {seat}: ours adds {:?}, lacks {:?}",
+                            extra
+                                .iter()
+                                .map(|id| id.who)
+                                .collect::<std::collections::BTreeSet<_>>(),
+                            lack.iter()
+                                .map(|id| id.who)
+                                .collect::<std::collections::BTreeSet<_>>()
+                        );
+                        *kinds.entry(kind).or_default() += 1;
+                        parted.push(format!(
+                            "seat {seat} ({x0}, {y0})-({x1}, {y1}): the original {expect:?}, ours {got:?}"
+                        ));
+                    }
+                }
+            }
+        }
+        println!("BOX WALK: {agreed} of {all} in order, {same_set} as sets");
+        println!("BOX WALK parted by kind: {kinds:#?}");
+        println!("BOX WALK parted: {parted:#?}");
+        assert_eq!(
+            (agreed, all),
+            BOX_WALK_AGREED,
+            "the boxes ours parts on, by kind: {kinds:#?}"
         );
     }
 
