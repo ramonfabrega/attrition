@@ -11046,7 +11046,7 @@ window's own opening on a packet and builds the focus as the original's field (D
   `Button`. `Button::init@00524e60` gives it style `0x90120`, which has `0x10000`. The element's
   other entries (`IFACERECT`, `IFACETEX`, `IFACEBORDER`) are descriptors, not windows (a reading of
   `process_element`). The order is the element's: Examine Map, Game Stats, View Playback, Quit.
-- **The enabled set.** `exec` disables Game Stats under `semaphore[2] & 0x88`. `EndGameWin::update_visibility@0083abb0`
+- **The enabled set.** `exec` disables Game Stats under `semaphore[2] & 0x88`. `EndGameWin::update_visibility`
   enables View Playback only under the profile's `record_games` (`prefs & 0x1000000`).
 - **Space.** `get_key_window@00a4f5b0` :17–18 returns `focus` under a modal window when no capture holds the keys.
   `on_char` → `key_click_event@00a509d0` → `Button::on_key_click@00525400` :11 (a modal window and `0x20`) → the
