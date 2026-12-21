@@ -9286,8 +9286,9 @@ marked a city in the scene, a hand-built row.
   original's answer there is a miss, by the reading.~~ Built as the miss (item 5447, §94.3).
 - ~~A tie goes to the lower id; the daemon keeps the first met, slots from the seat's on.~~ Built as the first met
   (item 5447, §94.3); the gate's reveal is built too.
-- `WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
-  renderer culled can).
+- ~~`WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
+  renderer culled can).~~ Read (item 5456, §96.1). The byte is `sort_all`'s drawn-and-explored cell set. On
+  run1164's view it parts on no building. On another view it is open (5456b).
 - **Not established**: the search's other object class (`uVar10` 2: the daemon walks classes 1 and 2), which
   no pixel on this camera named; the second end found on a packet (one city of one slot is on this camera:
   reader D's D7, parked 5429b); whether a class overrides `is_trade` (only `WallData`'s is in the export).
@@ -10192,12 +10193,87 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 96. Reserved for the next item on the client track
+## 96. The building score's gate on the screen, read on the packet; the click's terms pinned (item 5456, `docs/CLIENT_FIDELITY.md` F10, F05)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` does not move: F05 stays **Divergent**, F10 **Provisional**. No count moved:
+`LEFT_CLICK_AGREED` holds at 4,940 of 5,043. `crates/sim` is not touched, and no run number was used.
+
+### 96.1 The gate is a byte the render's sort writes, and on run1164 it parts nothing
+
+The ledger's A-14 row C9 named `BuildTypeData::is_on_screen@00636600` as the gate. That function is not the
+score's. Its one caller that draws is `BuildTypeOut::draw@00634060` :38, which draws a build *type* at a point
+(the placement preview), not a building. The score's gate, read at the address:
+
+- `WallOut::distance_to_bounding_volume@0063dab0` asks vslot `+0x70`, `SubObjectOut::is_on_screen@00662670`,
+  which returns the byte `on_screen` (`SubObjectOut +0x1c`, the type record). When it is 0, the score is `1e5`,
+  and both `left_click@007c3bc0` (:199-:200) and `find_target_daemon@007c5930` skip it (listing `63dad1`-`63daff`,
+  reader C's first clause, agreed).
+- **The byte's one writer is `ObjectsOut::sort_all@00657320`** (grep of the export for `+ 0x1c) = `). Each
+  frame it clears the byte on every object it set the frame before. Then it walks the cells of
+  `TerrainData::terrain_fog_x`/`terrain_fog_y` (the list `TerrainOut::render@008558b0` fills), each cell's object
+  list (`World +0x134`), and sets the byte to 1 on what it inserts. In its sections pass it also tests a building's
+  anchor cell `(x >> 8) / 3, (y >> 8) / 3` against bit 0 of `TerrainOut +0x47e8`.
+- **That map** is per-cell, `worldc` wide. `TerrainOut::render` clears it each frame, then writes each cell its
+  walk draws: 3 when `was_seen_wcoord(who)` or the reveal or observer arm admits it, else 2 (`| 4`). Only the
+  3 cells enter `terrain_fog_x`. So bit 0 means *drawn this frame, and explored or revealed*.
+  `BuildTypeData::is_on_screen` reads the same bit over a footprint, which is why reader C met it.
+
+**The first act, run on the packet** (`~/ron-golden/run1164/map-7/frame-snapshot.bin`, frame 4528; a scratch
+read of the packet's memory, no emulation needed, because the byte and the map are data the last render left):
+
+| what | the packet |
+|---|---|
+| the map `TerrainOut +0x47e8` (60 × 60 cells) | 228 cells hold 3, 3,372 hold 0, none hold 2: a screen diamond, cells x 0..18, y 30..50, cut by the map's west edge; every drawn cell is explored or revealed (`semaphore & 0x42` is 2) |
+| buildings | 58 live (`objscan.walk`): slot 0's 2000 and 2001, and slot 1's 2000 to 2055 |
+| `on_screen` 1 | **0/2000** (cell 8, 39) and **0/2001** (cell 5, 36), both on a 3 cell |
+| `on_screen` 0 | all 56 of slot 1's, every anchor cell at x ≥ 35, outside the diamond |
+
+**Ours, beside it**: `the_buildings_ours_scores_on_screen_are_the_packet_s_on_screen_set` scores every one of
+ours' 58 buildings (the packet's 58) at each pixel of the 1920 × 1080 screen (step 20) at run1164's camera. Ours scores 0/2000
+and 0/2001 and no other, the set pinned as `RUN1164_ON_SCREEN`. It was seen red with 0/2001 dropped from the pin.
+**So on this view the parting set is empty.** No building ours scores has its byte clear, so no pixel of
+`LEFT_CLICK_MAPS` or `TRADE_SEARCH` can move on the term, and the term is not built (§96.4).
+
+### 96.2 The right release's two leaves (reader C's C3), read
+
+`Console::on_right_up@007cd3c0` :84-:87, on the `dragging` 2 release: it leaves when `semaphore[0] & 0x40`, and
+when the console player's flags have `& 1` clear, or `0x100`, or any of `0xd0`. These are the flags the daemon's
+observer arm reads (`find_target_daemon` :81-:83), so **the observer arm is unreachable through the trader's
+search**: whenever it would admit, the release has already left. F10's cell is amended. Ours has neither leave.
+Building them needs a seat's player flags and the semaphore's `0x40` bit in `Input`, which only the window
+(`main.rs`, item 5455's) can set. Not built (5456a).
+
+### 96.3 The click's terms, pinned (reader C's C4)
+
+`LEFT_CLICK_TERMS` pins item 5446's per-map counts (§93.3), re-measured on this tree and unchanged:
+
+| map | neither | reveal alone | owner alone | both |
+|---|---|---|---|---|
+| seat 0, `who` 0 | 1,661 | 1,478 | 1,674 | 1,503 |
+| seat 1, `who` 0 | 1,593 | 1,604 | 1,601 | 1,612 |
+| seat 1, `who` 1 | 1,665 | 1,670 | 1,665 | 1,673 |
+
+The reveal costs **152** against the press as built (owner on: 4,940 → 4,788). The 167 that §93 and the cell
+quoted is its cost against neither term (4,919 → 4,752). Both comments and F05's cell now say 152. The pin was
+seen red with one count moved by one.
+
+### 96.4 The three questions
+
+1. **Readings**: the byte's writer and the map's values (above), each at the address. The sort's cell walk
+   decides which buildings are set. The run reads its result and does not run it.
+2. **Not run**: a view where a building's box reaches the screen while its anchor cell is outside the drawn
+   diamond, or where its cell is drawn but unexplored. Such a view is the only kind on which the term can part.
+   Ours has no drawn-cell set to ask: our terrain draw is not `TerrainOut::render`'s walk, whose row and column
+   bounds (`local_a4`, `local_a8`, `local_14`) come from the camera and are not read. The reveal and observer
+   arms of the map's 3, and `sort_all`'s per-unit `+0x48(who, 1)` gate, are not run either.
+3. **Cut out**: nothing. The term stays inside F10's and F05's questions, named here and in both cells.
+
+### 96.5 What is not established
+
+- `TerrainOut::render`'s drawn-cell bounds as a function of the camera, and so the term on any other view (5456b).
+- Whether a building is linked into one cell's list (its anchor) or every footprint cell. The sections pass tests
+  the anchor; the main walk's lists are not read.
+- `semaphore[0] & 0x40`'s meaning (one leave of §96.2).
 
 ## 97. Reserved for the next item on the client track
 
