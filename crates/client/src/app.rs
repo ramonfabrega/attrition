@@ -17,7 +17,7 @@
 //!
 //! The bundle itself is assembled by `tools/build_app.py`.
 
-use super::{Args, parse_from};
+use super::{Args, kept, parse_from};
 use std::path::{Path, PathBuf};
 
 /// The environment variable a test hands a drive file through
@@ -296,6 +296,8 @@ pub fn args(home: &Path) -> Result<Args, String> {
         path(&logs),
         "--saves".into(),
         path(&support.join("saves")),
+        "--kept".into(),
+        path(&kept::beside(&support.join("saves"))),
         "--screenshots".into(),
         path(&support.join("ScreenShots")),
         "--trace".into(),

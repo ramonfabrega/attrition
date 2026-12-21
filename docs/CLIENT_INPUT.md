@@ -11810,12 +11810,74 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 114. Reserved for the next item on the client track
+## 114. A person's game is kept (item 5500, `docs/PLAY.md` P31)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Every game the window starts has a file of its own, written while it runs and closed at whichever end it comes to.
+Before this item `Recording` had a path only under `--record`: the app's game was gone at its end, and a crash lost
+it whatever was pressed. The menu's SAVE GAME was the only file a person's game could leave.
+
+### 114.1 The original's, read
+
+- **What turns it on.** `Game::run@00584590:257-271`: the game is no playback (`semaphore[0] & 0x10` clear), the
+  profile's `prefs & 0x1000000` is set (`RECORD_GAMES`, on in a new profile: `rondata::prefs::DEFAULT_PREFS`),
+  `semaphore[1] & 8` is clear and `semaphore[2] & 10` is clear. It then sets `semaphore[0] & 8` and calls
+  `RecordGame::init_record@009537a0`, at once for a new game and after the load for a loaded one (`:608`, not a
+  scenario). So a loaded game is recorded too, as a new file.
+- **Where.** `PlayerProfile::get_record_game_directory@005c9470`: a directory the profile names, else the Documents
+  folder (`SHGetFolderPathW`, 5) and `\My Games`, `\Rise of Nations`, `\Recorded Games`; without a Documents folder
+  `.\Recorded Games`. Each is made if it is missing. A networked game adds `\Multi`.
+- **The name.** `init_record`: the directory, `\`, `Playback - `, `String::time_stamp@00a1c6c0`'s stamp, `.rcx`. The
+  stamp has every part (−1) with `.` and `'` between them: `YYYY.MM.DD HH'MM'SS (Ddd)`, local time. The strings are
+  `internal_strings.xml` 2788, 2789, 993, 5372 and 5373 and `translated_strings.xml` 3076, 3079 and 3086 to 3088.
+  Files of the original's own on this machine read so: `Playback - 2026.08.26 10'03'41 (Wed).rcx`.
+- **How.** The header goes down at the start, then each package as it is processed (`write_package@00952fb0`), into
+  one open file, uncompressed and never flushed on purpose. `finalize@00952b40`, from `RecordGame::close` at the end
+  of the game, compresses it through `recordgame.tmp` and a rename; a game with no package is removed.
+
+### 114.2 Ours
+
+`client::kept`, fed by `Recording::snapshot`:
+
+- **On** for every game the window starts or loads, under the profile's `RECORD_GAMES`, as the original's is. Ours'
+  profile is a new one's (`DEFAULT_PREFS`), where the bit is set, and nothing in the window clears it.
+- **The name is the original's.** The local time is `/bin/date`'s, asked once a game.
+- **The directory is ours**: `Recorded Games` beside the saves (`kept::beside`), for the app
+  `~/Library/Application Support/Attrition/Recorded Games`. `--kept DIR` names another. A `--drive` from a terminal
+  and a test keep nothing without it.
+- **Written at the start, then every 200 frames** (`kept::EVERY`: 13 s of play at Normal, 40 s at the slowest speed),
+  on a thread of its own. The frame's thread copies the orders and goes on. A write still under way puts the next off.
+- **Always whole.** The bytes go to a hidden file beside it, are synced, and take the final name by a hard link the
+  first time and by a rename over this game's own file after that. The hard link refuses a name that stands, so an
+  earlier game is never written over; a second game in one second is `… 2.rcx`.
+- **Closed on the game's last frame at every end** (`App::close_recording`): RETURN TO LOBBY, ctrl Q answered, the
+  end window's Quit, LOAD GAME over a live game, and the loop's own end. That last one is `exiting`, and it has to
+  be: after the system's Quit (Cmd Q, a logout) winit calls it and the process ends, and `run_app` never returns to
+  `main`, where `--record`'s file was saved before this item. So Cmd Q lost a `--record` game too.
+- **A failed write stops nothing and raises nothing.** It is a line in the log, and the next write tries again. The
+  page's note after a game says `GAME KEPT: <name>` or `GAME NOT KEPT: <why>`.
+- **LOAD GAME is not changed**: it reads `saves/game-NNNN.rcx`, and the kept games are in another directory under
+  another name.
+
+- **What it costs**: at 60,000 frames with 30,000 orders of a group and a stance, 1.2 ms on the frame's thread and
+  32 ms on the writer's, for 207,719 bytes.
+
+### 114.3 What holds it
+
+- `a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed` (`crates/client/tests/app.rs`, P31): the built
+  bundle, a game played and ended, then a second killed by SIGKILL after 90 s of play. Seen red on no file.
+- `every_end_closes_the_game_s_file`, `the_running_file_is_never_a_minute_behind`,
+  `a_name_that_stands_is_left_alone_and_the_profile_s_bit_is_asked`, `a_game_is_named_as_the_original_names_it` and
+  `a_long_game_s_write_costs_the_frame_little` (`client::kept`).
+
+### 114.4 What is not established
+
+- **No Cmd Q has been pressed on a live game.** That `exiting` is reached is one reading of winit's source
+  (`will_terminate`, `internal_exit`), and the test calls the close it makes. A try by synthetic keys met a locked
+  screen.
+- A panic in the client leaves the running file, up to 200 frames behind, and so without the order that raised it
+  (the journal's 5500a).
+- What `semaphore[1] & 8` and `semaphore[2] & 10` are over ours' own games is not read (§111.6 asks the second too).
+- The original's own directory under a profile that names one is not followed: ours reads no such key.
 
 ## 115. Reserved for the next item on the client track
 
