@@ -145,6 +145,13 @@ pub struct Loaded {
     /// `GameInfo.popwin` indexes: the territory victory's share of the
     /// world's land, in percent (`GameDaemon::process_victory`).
     pub pop_wins: Vec<i32>,
+    /// rules.xml's `scores` category rows' `DATA` in file order, which
+    /// `GameInfo.score_goal` indexes: the score victory's goal.
+    pub scores: Vec<i32>,
+    /// rules.xml's `econwins` category rows' `DATA` in file order, which
+    /// `GameInfo.econwin` indexes: the income victory's goal, in whole
+    /// goods.
+    pub econ_wins: Vec<i32>,
     /// rules.xml's `rushrules` category rows' `DATA` in file order, 0 for
     /// a row with none: the minutes of peace a "Peace for first N
     /// minutes" row holds, which `Game::war_allowed@00594670` reads as
@@ -2398,17 +2405,7 @@ pub fn load_tables(
                     .collect()
             })
             .unwrap_or_default(),
-        wonder_wins: rules
-            .categories
-            .iter()
-            .find(|(id, _)| id == "wonderwins")
-            .map(|(_, t)| {
-                t.records
-                    .iter()
-                    .map(|r| int(r, "DATA").unwrap_or(0))
-                    .collect()
-            })
-            .unwrap_or_default(),
+        wonder_wins: category_data(rules, "wonderwins"),
         starting_resources: rules
             .categories
             .iter()
@@ -2426,39 +2423,11 @@ pub fn load_tables(
                     .collect()
             })
             .unwrap_or_default(),
-        pop_wins: rules
-            .categories
-            .iter()
-            .find(|(id, _)| id == "popwins")
-            .map(|(_, t)| {
-                t.records
-                    .iter()
-                    .map(|r| int(r, "DATA").unwrap_or(0))
-                    .collect()
-            })
-            .unwrap_or_default(),
-        rush_minutes: rules
-            .categories
-            .iter()
-            .find(|(id, _)| id == "rushrules")
-            .map(|(_, t)| {
-                t.records
-                    .iter()
-                    .map(|r| int(r, "DATA").unwrap_or(0))
-                    .collect()
-            })
-            .unwrap_or_default(),
-        cannon_times: rules
-            .categories
-            .iter()
-            .find(|(id, _)| id == "cannontimes")
-            .map(|(_, t)| {
-                t.records
-                    .iter()
-                    .map(|r| int(r, "DATA").unwrap_or(0))
-                    .collect()
-            })
-            .unwrap_or_default(),
+        pop_wins: category_data(rules, "popwins"),
+        scores: category_data(rules, "scores"),
+        econ_wins: category_data(rules, "econwins"),
+        rush_minutes: category_data(rules, "rushrules"),
+        cannon_times: category_data(rules, "cannontimes"),
         scripts: Vec::new(),
         gaia_lengths: Default::default(),
         gaia_variants: Default::default(),
@@ -2814,6 +2783,24 @@ fn range_of(text: Option<&str>) -> (i32, i32) {
 
 fn int(r: &Record, tag: &str) -> Option<i32> {
     r.text(tag).and_then(Scalar::parse).map(Scalar::written_int)
+}
+
+/// The first `DATA` of every row of rules.xml's category `id`, in file
+/// order, 0 for a row with none: `Category.data[0]` (`+0x3c`) as
+/// `Categories::init@006f21d0` loads it. Empty when the file has no such
+/// category.
+fn category_data(rules: &Rules, id: &str) -> Vec<i32> {
+    rules
+        .categories
+        .iter()
+        .find(|(name, _)| name == id)
+        .map(|(_, t)| {
+            t.records
+                .iter()
+                .map(|r| int(r, "DATA").unwrap_or(0))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn domain_of(text: Option<&str>) -> Domain {
@@ -3299,6 +3286,8 @@ mod tests {
             wonder_wins: vec![],
             starting_resources: vec![],
             pop_wins: vec![],
+            scores: vec![],
+            econ_wins: vec![],
             rush_minutes: vec![],
             cannon_times: vec![],
             scripts: vec![],

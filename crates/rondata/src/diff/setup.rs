@@ -216,15 +216,7 @@ pub(crate) fn pos_of(p: LogPos) -> Pos {
 /// The lobby, from the dump's `GAMEINFO` block — every `GameInfo` option
 /// field is logged under its own upper-case name (`docs/AI.md` §12.1). A
 /// field the block lacks keeps the run7 default.
-pub fn lobby_of(
-    game_info: &[(&str, &str)],
-    map_styles: &[String],
-    wonder_wins: &[i32],
-    starting_resources: &[(i32, i32)],
-    pop_wins: &[i32],
-    rush_minutes: &[i32],
-    cannon_times: &[i32],
-) -> sim::ai::Lobby {
+pub fn lobby_of(game_info: &[(&str, &str)], loaded: &crate::load::Loaded) -> sim::ai::Lobby {
     let mut l = sim::ai::Lobby::default();
     let int = |key: &str| -> Option<i32> {
         game_info
@@ -239,7 +231,10 @@ pub fn lobby_of(
     l.seed = int("(int)seed");
     if let Some(v) = int("MAP_STYLE") {
         l.map_style = v;
-        if let Some(name) = usize::try_from(v).ok().and_then(|i| map_styles.get(i)) {
+        if let Some(name) = usize::try_from(v)
+            .ok()
+            .and_then(|i| loaded.map_styles.get(i))
+        {
             l.map_style_name = name.clone();
         }
     }
@@ -255,7 +250,7 @@ pub fn lobby_of(
         // past the table keeps the Standard row.
         if let Some(&row) = usize::try_from(v)
             .ok()
-            .and_then(|i| starting_resources.get(i))
+            .and_then(|i| loaded.starting_resources.get(i))
         {
             l.starting_resources_row = row;
         }
@@ -280,7 +275,10 @@ pub fn lobby_of(
     }
     if let Some(v) = int("RUSH_RULES") {
         l.rush_rules = v;
-        if let Some(&m) = usize::try_from(v).ok().and_then(|i| rush_minutes.get(i)) {
+        if let Some(&m) = usize::try_from(v)
+            .ok()
+            .and_then(|i| loaded.rush_minutes.get(i))
+        {
             l.rush_minutes = m;
         }
     }
@@ -292,16 +290,23 @@ pub fn lobby_of(
     }
     if let Some(&v) = int("WONDERWIN")
         .and_then(|v| usize::try_from(v).ok())
-        .and_then(|i| wonder_wins.get(i))
+        .and_then(|i| loaded.wonder_wins.get(i))
     {
         l.wonder_win_points = v;
     }
     if let Some(&v) = int("POPWIN")
         .and_then(|v| usize::try_from(v).ok())
-        .and_then(|i| pop_wins.get(i))
+        .and_then(|i| loaded.pop_wins.get(i))
     {
         l.pop_win_percent = v;
     }
+    // The entry a setting names in one of rules.xml's categories.
+    let entry = |key: &str, rows: &[i32]| -> Option<i32> {
+        let i = usize::try_from(int(key)?).ok()?;
+        rows.get(i).copied()
+    };
+    l.score_goal = entry("SCORE_GOAL", &loaded.scores);
+    l.income_goal = entry("ECONWIN", &loaded.econ_wins);
     if let Some(v) = int("REVEAL_MAP") {
         l.reveal_map = v;
     }
@@ -313,7 +318,7 @@ pub fn lobby_of(
     // §16.2). A setting past the table keeps the default 0.
     if let Some(&v) = int("CANNON_TIMES")
         .and_then(|v| usize::try_from(v).ok())
-        .and_then(|i| cannon_times.get(i))
+        .and_then(|i| loaded.cannon_times.get(i))
     {
         l.cannon_time = v;
     }
@@ -752,15 +757,7 @@ pub fn build_sim(loaded: &Loaded, init: &Initial, tuning: Tuning) -> Built {
     // sim's own draws are lined up against the trace's sites with
     // (`docs/SYNC.md` §4.2). Everything else leaves it off.
     sim.trace.trace_phases = true;
-    sim.ai.lobby = lobby_of(
-        &init.game_info,
-        &loaded.map_styles,
-        &loaded.wonder_wins,
-        &loaded.starting_resources,
-        &loaded.pop_wins,
-        &loaded.rush_minutes,
-        &loaded.cannon_times,
-    );
+    sim.ai.lobby = lobby_of(&init.game_info, loaded);
     // `info.flags & 4` is asked of two layers — the AI's host function
     // `get_is_no_nation_powers` reads the lobby, `has_tribe_bonus` reads the
     // tech tree's `Setup` — and it is one bit, so they are kept the same.

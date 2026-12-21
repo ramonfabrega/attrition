@@ -213,6 +213,7 @@ ENDPOINT_RS = 'crates/rondata/src/diff/endpoint.rs'
 SCRIPT_RS = 'crates/rondata/src/script.rs'
 CLOCK_RS = 'crates/render/src/clock.rs'
 PLAY_RS = 'crates/client/src/play.rs'
+GAME_END_RS = 'crates/rondata/src/diff/game_end.rs'
 FIDELITY_RS = 'crates/client/src/play/fidelity.rs'
 FIDELITY_MD = 'docs/CLIENT_FIDELITY.md'
 
@@ -853,6 +854,12 @@ def play_line(pin, said=None):
     return want, lambda line: read(line) == (held, rows)
 
 
+def game_end_line(pin, said=None):
+    """`game_end::the_handoff_s_game_end_line_is_the_pin`: `GAME_END`."""
+    whole, closed = pin(GAME_END_RS, 'GAME_END')
+    return f"Game end: {whole} of {closed} closed games end on the original's tick", None
+
+
 # The scoreboard lines a booking is held to: each one's prefix, the
 # rendering its Rust guard compares it against, and how the guard finds it
 # (`first`: the first line that starts with the prefix, its end trimmed;
@@ -878,6 +885,7 @@ SCORE_LINES = (
     ('Clock:', clock_line, 'first'),
     ('Hud: ', hud_line, 'first'),
     ('Play: ', play_line, 'first'),
+    ('Game end:', game_end_line, 'first'),
 )
 
 

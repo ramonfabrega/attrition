@@ -16632,6 +16632,36 @@ fn the_age_catch_up_reads_the_queued_ages() {
     );
 }
 
+/// **The catch-up terms ask `is_team`, not `is_ally`** (item 5484;
+/// `ObjectData::train_time@006508c0:396` and `:439`, `is_team(who, 0)`):
+/// under team style 7 a seat on team 8 is nobody's teammate, so an ally
+/// ahead counts 2 as a rival does; under another style it counts 1.
+#[test]
+fn the_catch_up_terms_count_a_teamless_ally_as_a_rival_under_team_style_seven() {
+    let mut sim = world_sim();
+    let mut tree = tech::TechTree::new();
+    let classical = tree.add(tech::TypeDef::age("Classical Age", 1));
+    let city_state = tree.add(tech::TypeDef::epoch("City State", tech::Line::Civic, 0));
+    for t in [classical, city_state] {
+        tree.types[t].job_time = 4000;
+    }
+    sim.set_tech_tree(tree);
+    sim.frame = 100;
+    let plain = [classical, city_state].map(|t| sim.tech_time(0, t));
+    let nations = 2 * sim.territory.players.len() as i32;
+    let caught = |n: i32| plain.map(|t| t * (nations - n + 2) / (nations + 2));
+    assert_ne!(caught(1), caught(2));
+    sim.tech[1].ages = 4;
+    sim.leaders.allied[0][1] = true;
+    sim.leaders.allied[1][0] = true;
+    sim.leaders.team[1] = 8;
+    let times = |sim: &Sim| [classical, city_state].map(|t| sim.tech_time(0, t));
+    sim.ai.lobby.team_style = 0;
+    assert_eq!(times(&sim), caught(1), "an ally");
+    sim.ai.lobby.team_style = 7;
+    assert_eq!(times(&sim), caught(2), "nobody's teammate");
+}
+
 /// **A dock asks its ring, not its own cell** (item 3992, `docs/GOLDEN.md`
 /// §185): `Wall::process@00640450:209`–`:219` takes
 /// `BuildTypeData::check_enemy_adjacent@00638d70`'s owner for a dock. The

@@ -1525,10 +1525,7 @@ impl Sim {
     fn leaders_precomp(&self) -> LeadersPrecomp {
         let bases = self.type_index_bases();
         let players = self.leader_seats();
-        let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
-        let is_team =
-            |a: usize, b: usize| a == b || ((0..4).contains(&team(a)) && team(a) == team(b));
-        let teams = (0..players).any(|i| (0..players).filter(|&j| is_team(i, j)).count() > 1);
+        let teams = self.is_team_game();
         let coop = matches!(self.ai.lobby.team_style, 8..=10);
 
         // Cities: `city_num` and `city_mark` for all leaders in one pass.

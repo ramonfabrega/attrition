@@ -846,6 +846,10 @@ pub const TRACES: &[&str] = &[
     // Item 4646: the sample factory’s trainee joins hot-key slot 55 on 9601.
     // Its live HIT at 007160c0 covers the hot-key group’s virtual member count.
     "rontrace-run1826.log",
+    // Item 5484: row 2007's take (`docs/RUNS.md` run2848), the one trace
+    // here under `VICTORY` 8. It enters `LeaderData::get_team_economic` and
+    // `LeaderData::get_economic`, the income goal's value, from frame 0.
+    "rontrace-run2848.log",
 ];
 
 /// **Off [`NEVER`], and entered only by the instrument** (item 934; parked
@@ -1637,6 +1641,9 @@ pub const ENTERED_BY_THE_DLL_ONLY: &[(u32, &str)] = &[
 /// **372 → 373** with item 5490: `docs/CLIENT_INPUT.md` §110 cites `CommandPackage::process_resign`,
 /// read to map the order in the pump; no trace enters it (no coverage capture resigns, and no key of
 /// the client mints the order yet). It is open: a run that resigns takes it off.
+/// **373 → 372** with item 5484: run2848's trace joins [`TRACES`]. It enters the two functions
+/// `docs/RECGAME.md` §209 cites, and `ScenarioFuncSet::find_idle_citizen` with them, open since
+/// item 5139; open 36 → 35.
 #[rustfmt::skip]
 pub const NEVER: &[u32] = &[
     0x0045_2730, 0x0046_cef0, 0x0046_ed60, 0x0046_ed70, 0x0046_f370, 0x0047_03f0, 0x0047_0430,
@@ -1668,7 +1675,7 @@ pub const NEVER: &[u32] = &[
     0x0094_9050, 0x0094_95c0, 0x0094_c1c0, 0x0095_4c60, 0x0095_63d0, 0x0095_6470, 0x0095_67d0, 0x0095_6ac0, 0x0095_6b90, 0x0095_6bf0, 0x0095_9110, 0x0095_9500, 0x0096_2c70, 0x0099_6ac0, 0x0099_bc20, 0x0099_c750,
     0x009a_0950, 0x009a_1380, 0x009a_3f30, 0x009a_adc0, 0x009a_b9c0, 0x009a_df40, 0x009b_1430, 0x009b_2e40, 0x009b_32f0, 0x009b_3320, 0x009b_3340, 0x009b_3590,
     0x009b_37a0, 0x009b_39e0, 0x009b_4820, 0x009b_4930, 0x009b_4da0, 0x009b_59f0, 0x009b_5d20, 0x009b_5e00, 0x009b_5ec0, 0x009b_5f20, 0x009b_6de0, 0x009b_6fa0,
-    0x009b_7060, 0x009b_71c0, 0x009b_7d30, 0x009b_7de0, 0x009b_8ac0, 0x009e_ad70, 0x009f_71a0, 0x009f_b2d0, 0x00a4_2590, 0x00a4_26b0, 0x00a4_69f0,
+    0x009b_7060, 0x009b_71c0, 0x009b_7d30, 0x009b_7de0, 0x009b_8ac0, 0x009f_71a0, 0x009f_b2d0, 0x00a4_2590, 0x00a4_26b0, 0x00a4_69f0,
 ];
 
 /// The blind list's accepted residue: functions on [`NEVER`] that no

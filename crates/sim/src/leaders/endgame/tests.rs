@@ -247,3 +247,136 @@ fn armageddon_defeats_every_seat_by_type_eight_and_nobody_wins() {
     let sc = s.leader_score(1);
     assert_eq!((sc.score, sc.combat, sc.units_2), (0, 0, 77));
 }
+
+/// Four seats, scored `[700, 999, 300, 500]`, under `VICTORY` 3 to 1000.
+fn four_scored() -> Sim {
+    let mut s = Sim::new(crate::Tuning::RON, World::new(60, 60), 4);
+    s.frame = 5316;
+    s.ai.lobby.victory = 3;
+    s.ai.lobby.score_goal = Some(1000);
+    for (i, v) in [700, 999, 300, 500].into_iter().enumerate() {
+        s.leaders.score[i].score = v;
+    }
+    s
+}
+
+fn ally(s: &mut Sim, a: usize, b: usize) {
+    s.leaders.allied[a][b] = true;
+    s.leaders.allied[b][a] = true;
+}
+
+/// **The score goal's arm** (item 5484, `docs/RECGAME.md` §209;
+/// `0x73199e` is `cmp best, goal; jl`): nothing one short of the goal, the
+/// win on the goal itself, type 4, and the rest defeated by the cascade.
+#[test]
+fn the_score_goal_is_won_on_the_goal_and_not_one_short() {
+    let mut s = four_scored();
+    s.process_victory_score();
+    assert!(!s.leader_endgame(1).won, "999 of 1000");
+    s.leaders.score[1].score = 1000;
+    s.process_victory_score();
+    let e = s.leader_endgame(1);
+    assert_eq!((e.won, e.victory_type), (true, VICTORY_SCORE));
+    assert_eq!(s.leader_endgame(0).defeat_type, DEFEAT_CASCADE);
+    assert!(s.game_over());
+}
+
+/// The arm is `VICTORY` 3's alone, reads a goal a lobby gave it, keeps the
+/// lowest slot on a tie (`0x731979`'s `jle`) and passes over a defeated
+/// leader (`& 3 == 3`), whatever its score.
+#[test]
+fn the_score_goal_s_gate_its_tie_and_its_live_slots() {
+    let mut s = four_scored();
+    s.leaders.score[1].score = 2000;
+    s.ai.lobby.victory = 0;
+    s.process_victory_score();
+    s.ai.lobby.victory = 3;
+    s.ai.lobby.score_goal = None;
+    s.process_victory_score();
+    assert!(!s.game_over(), "another VICTORY, then no goal");
+    s.ai.lobby.score_goal = Some(1000);
+    s.leaders.defeated[1] = true;
+    s.process_victory_score();
+    assert!(!s.game_over(), "a defeated leader's 2000");
+    s.leaders.score[2].score = 1500;
+    s.leaders.score[3].score = 1500;
+    s.process_victory_score();
+    assert!(s.leader_endgame(2).won && !s.leader_endgame(3).won);
+}
+
+/// **`get_team_score`**: a leader's own score while no two seats share a
+/// lobby team 0 to 3, allies or not; once two do, the mean over its allies
+/// in play, truncated, a defeated one counted.
+#[test]
+fn a_team_s_score_is_its_mean_only_in_a_team_game() {
+    let mut s = four_scored();
+    ally(&mut s, 0, 1);
+    s.leaders.team = vec![8, 8, 8, 8];
+    assert!(!s.is_team_game(), "two seats on no team");
+    assert_eq!(s.team_score(0), 700, "an ally in a game without teams");
+    s.leaders.team = vec![0, 0, 1, 2];
+    assert!(s.is_team_game());
+    assert_eq!((s.team_score(0), s.team_score(1)), (849, 849));
+    assert_eq!(s.team_score(2), 300);
+    // Team style 7: a seat on team 8 is nobody's teammate, allied or not.
+    ally(&mut s, 2, 3);
+    assert_eq!(s.team_score(2), 400);
+    s.leaders.team[3] = 8;
+    s.ai.lobby.team_style = 7;
+    assert_eq!((s.team_score(2), s.team_score(0)), (300, 849));
+    s.leaders.defeated[1] = true;
+    assert_eq!(s.team_score(0), 849, "a defeated teammate counts");
+    s.leaders.allied[1][0] = false;
+    assert_eq!(s.team_score(0), 700, "in play a team is its alliance");
+}
+
+/// **`get_economic`**: whole goods, each `/ 16`, over five — Knowledge
+/// passed over, an unavailable good a zero that still counts — rounded up.
+#[test]
+fn a_leader_s_income_is_five_goods_mean_rounded_up() {
+    let mut s = four_scored();
+    // Food, Timber, Wealth, Knowledge, Metal, Oil, in sixteenths.
+    s.economy.ledgers[0].income = [1615, 1600, 1600, 99_999, 1600, 16];
+    s.economy.holdings[0].available = [true; 6];
+    // 100 + 100 + 100 + 100 + 1 = 401, over 5, up.
+    assert_eq!(s.team_income(0), 81);
+    s.economy.holdings[0].available[5] = false;
+    assert_eq!(s.team_income(0), 80, "no Oil: 400 over 5 still");
+}
+
+/// **The income goal's arm** (`0x731f61`): under `VICTORY` 8 alone, on the
+/// goal and not one short, type 5. `get_team_economic` asks no team bit, so
+/// an ally counts in a game without teams, and the pair wins together.
+#[test]
+fn the_income_goal_is_won_on_the_goal_and_an_ally_s_income_counts() {
+    let mut s = four_scored();
+    s.ai.lobby.victory = 8;
+    s.ai.lobby.score_goal = None;
+    s.ai.lobby.income_goal = Some(100);
+    let flat = |s: &mut Sim, i: usize, goods: i32| {
+        s.economy.holdings[i].available = [true; 6];
+        s.economy.ledgers[i].income = [goods * 16; 6];
+    };
+    for i in 0..4 {
+        flat(&mut s, i, 10);
+    }
+    flat(&mut s, 2, 99);
+    s.process_victory_income();
+    assert!(!s.game_over(), "99 of 100");
+    flat(&mut s, 2, 100);
+    s.ai.lobby.victory = 3;
+    s.process_victory_income();
+    assert!(!s.game_over(), "another VICTORY");
+    s.ai.lobby.victory = 8;
+    ally(&mut s, 1, 2);
+    s.leaders.team = vec![8, 8, 8, 8];
+    assert_eq!(s.team_income(2), 55);
+    s.process_victory_income();
+    assert!(!s.game_over(), "the ally's 10 brings the mean to 55");
+    flat(&mut s, 1, 100);
+    s.process_victory_income();
+    let e = s.leader_endgame(1);
+    assert_eq!((e.won, e.victory_type), (true, VICTORY_INCOME));
+    assert!(s.leader_endgame(2).won, "the ally wins with it");
+    assert!(s.leaders.defeated[0] && s.leaders.defeated[3]);
+}

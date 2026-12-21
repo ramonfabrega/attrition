@@ -2919,7 +2919,8 @@ new winner can be defeated, since `defeat` tests only `0x40`. Pair
 Type by caller: 0 conquest (`Game::check_victory (005926b0)`,
 `Leader::set_diplo (006ec6a0)`, `TurnControl::toggle_pause (00957ab0)`),
 1 wonder, 2 territory, 3 `gain_tech` under VICTORY 9, 4–6 the other arms
-of `process_victory`.
+of `process_victory`: 4 the score goal and 5 the income goal, both built by
+item 5484 (`docs/RECGAME.md` §209).
 
 **`check_victory`'s gate.** Return if `semaphore[0] & 0x40`. Count seated
 humans and live humans (`flags & 0x43 == 3`). If a human lives, or there
@@ -5190,7 +5191,8 @@ twice. The scan's census, and `last_spoke`'s (§7.2), is the item's journal.
 - **Combat**: the redirect's head on a boat of several squads (the crate
   takes the first `inside_unit`); whether the computer casts sabotage or
   counterintelligence.
-- **Rest**: `get_team_score` past its head; the three non-latch bit-6
+- **Rest**: ~~`get_team_score` past its head~~ (`Sim::team_score`, item
+  5484, `docs/RECGAME.md` §209); the three non-latch bit-6
   setters' contexts; `LeaderData::walk_data (006d6750)` on load (off the
   frame path).
 - ~~**`score` in the record diff**~~ (closed: on the line since 4159r15a, §18.5) (item 4159's tenth residue): it still parts
