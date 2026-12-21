@@ -271,6 +271,19 @@ struct Args {
     /// §83): a `rise2.ini` whose mouse thresholds the strokes are tested
     /// against ([`input::ClickDrag::load`]); none, the loader's fallbacks.
     prefs: Option<PathBuf>,
+    /// **Ours' `Console::cheat_keys`** (item 5472, `docs/CLIENT_INPUT.md`
+    /// §106; DECISIONS 205 §4): `` ` `` and shift `` ` `` (entries 2 and 3,
+    /// `SYSTEM_TOGGLE_DEBUG_CONSOLE`) toggle the console only under it, as
+    /// the original's `Console::exec_keymap@007c2ce0` case 2 to 4 does; a
+    /// retail game holds it at 0. `--cheat-keys`, or `CheatKeys=1` in the
+    /// app's settings file ([`app::SETTINGS`]); off by default.
+    cheat_keys: bool,
+    /// **Ours' `StartConsole`** (item 5472, §106): the console's line opens
+    /// when a game starts, as `Game::solo_checks@00588110` shows the
+    /// original's console window at game start under `StartConsole=1`.
+    /// `--start-console`, or `StartConsole=1` in the app's settings file;
+    /// off by default.
+    start_console: bool,
 }
 
 /// The arguments `args` as the command line gives them (item 5292: the
@@ -315,6 +328,8 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         drive: None,
         drive_out: None,
         prefs: std::env::var_os("RON_PREFS").map(PathBuf::from),
+        cheat_keys: false,
+        start_console: false,
         select: Vec::new(),
         paused: None,
         audio: true,
@@ -400,6 +415,8 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             }
             "--paused" => a.paused = Some(v()?.parse().map_err(|e| format!("--paused: {e}"))?),
             "--no-audio" => a.audio = false,
+            "--cheat-keys" => a.cheat_keys = true,
+            "--start-console" => a.start_console = true,
             "--silhouette" => a.silhouette = Some(v()?.into()),
             "--zoom" => a.zoom = v()?.parse().map_err(|e| format!("--zoom: {e}"))?,
             "--look" => {
@@ -1259,6 +1276,8 @@ impl App {
         let roster = world.names.roster.clone();
         let volumes = world.volumes.clone();
         let build_volumes = world.build_volumes.clone();
+        let good_volumes = world.good_volumes.clone();
+        let item_volumes = world.item_volumes.clone();
         let reveal = world.fog.is_none();
         let click_drag = args
             .prefs
@@ -1288,6 +1307,8 @@ impl App {
                 roster,
                 volumes,
                 build_volumes,
+                good_volumes,
+                item_volumes,
                 reveal,
                 ..input::Input::new(0)
             },
@@ -1332,6 +1353,8 @@ impl App {
             roster: self.world.names.roster.clone(),
             volumes: self.world.volumes.clone(),
             build_volumes: self.world.build_volumes.clone(),
+            good_volumes: self.world.good_volumes.clone(),
+            item_volumes: self.world.item_volumes.clone(),
             // The display reveal (item 5437, §88.4): no fog drawn is
             // `semaphore & 0x42`, under which A's search sees all.
             reveal: self.world.fog.is_none(),
@@ -1549,6 +1572,12 @@ impl App {
         self.running = false;
         self.input.menu = false;
         self.page = None;
+        // Ours' `StartConsole` (item 5472, §106): `Game::solo_checks`
+        // shows the console window at the game's start.
+        if self.args.start_console {
+            self.input.line = Some(String::new());
+            self.input.console = true;
+        }
     }
 
     /// **The menu's SAVE GAME** (item 5318, `docs/CLIENT_INPUT.md` §46): the
@@ -1839,6 +1868,14 @@ impl App {
         // window's events. A stopped viewer's Space starts it (ours).
         if let Some(vk) = wholekey::virtual_key(key, self.bare_key) {
             match wholekey::action(wholekey::whole(vk, self.input.mods)) {
+                // Option −1's two (item 5472, §106): the console under
+                // ours' `cheat_keys`, nothing at 0, the retail default.
+                wholekey::Action::Nothing(e) if wholekey::CONSOLE.contains(&e) => {
+                    if self.args.cheat_keys {
+                        self.input(input::Event::Console);
+                    }
+                    return;
+                }
                 wholekey::Action::Nothing(_) => return,
                 wholekey::Action::Hilite { up } => {
                     let selection = self.input.selection.clone();
@@ -2066,10 +2103,14 @@ impl App {
                     self.input.building,
                 );
             }
-            // The console (item 4283, `docs/CLIENT_INPUT.md` §28): ours,
-            // the `~` key, as the original's `StartConsole` console.
+            // The console (item 4283, `docs/CLIENT_INPUT.md` §28) on a `~`
+            // with no bare key (the whole key above takes one with it):
+            // only under ours' `cheat_keys` (item 5472, §106), and nothing
+            // at 0, as the original's `SYSTEM_TOGGLE_DEBUG_CONSOLE`.
             Key::Character(c) if c.as_str() == "~" || c.as_str() == "`" => {
-                self.input(input::Event::Console)
+                if self.args.cheat_keys {
+                    self.input(input::Event::Console)
+                }
             }
             // The building cycles (item 5309, `docs/CLIENT_INPUT.md` §43):
             // `KEYMAP_OPTION_CYCLE_*` win in every selection in the panel's

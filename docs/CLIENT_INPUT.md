@@ -121,6 +121,8 @@ the original played in lockstep. The stage 0 projections are the original's own 
 
 - the console's clipboard: the system's through `pbcopy` and `pbpaste` on macOS, the window's own text under test
   (§104.3);
+- the two switches' road: `--cheat-keys` and `--start-console`, or `CheatKeys` and `StartConsole` in the app's
+  `settings.ini` (§106.3);
 - the pick: the nearest anchor within 24 px, ~~for every object~~ for buildings and for units with no sphere (§60.3);
 - the keys `c` and `f`;
 - the inverse's rounding;
@@ -2899,7 +2901,7 @@ The reading is one reader's, from the decompile.
   `Scene::ai_off` copies the flag, because the console's `on` and `off` read it before they issue.
 - **The walk** (`crates/rondata/src/input.rs`). `cheat_ai_toggle` calls the door. It used to be skipped as "not
   mapped". No walk on disk carries one: the four recorded toggles sit in files that no take pairs with a dump.
-- **The console line.** `Event::Console` (ours: the `~` key) opens the entry line as the console's, which the HUD
+- **The console line.** `Event::Console` (the `~` key, under ours' `cheat_keys` since item 5472, §106) opens the entry line as the console's, which the HUD
   draws as `>` and the text. Return runs `Input::console_line`. It mints `cheat_ai_toggle` alone for `ai`, for
   `ai on` with the scene's flag set, and for `ai off` with it clear. Every other line mints nothing: the debug arm,
   an unknown argument, and every other console word. Escape closes the line. `cheat_ai_toggle` is added to `MINTS`.
@@ -2985,7 +2987,8 @@ shows them only through what the AI would have done in that span.
 
 **Ours, not the original's:**
 
-- the `~` key, the `>` prompt, and the console opening only while no line is open;
+- ~~the `~` key~~ (the original's entries 2 and 3 under ours' `cheat_keys` since item 5472, §106), the `>`
+  prompt, and the console opening only while no line is open;
 - the word and its argument compared without ASCII case and split on spaces; the original's tokenizer
   (`TokenString`) and `String::operator==`'s case rule are not read;
 - the line's limit, which is the chat box's `0x80`; the console's own edit limit is not read;
@@ -7624,7 +7627,8 @@ nothing. They are not counted in K, and the window gives them nothing of their o
 - **Not established**: `prefs2_get`'s key name for `cheat_keys`. It is the `String` at `+0x1eff0` of the object at
   `0xc06378`'s `+0x10`, which no dump prints. Also whether `d3dgl.dll`'s `window_proc` takes any of the 55 first.
   The keypad's keys are not told apart (winit's logical key; §67.4), and no entry of the 55 is on one.
-- **Ours, not the original's**: entries 2 and 3's key opens ours' console. ~~The 11 that act, the default arm's 6
+- **Ours, not the original's**: ~~entries 2 and 3's key opens ours' console~~ (behind ours' `cheat_keys` since
+  item 5472, §106). ~~The 11 that act, the default arm's 6
   (the feedback sound) and entries 2 and 3 stay unanswered, 59 with the script editor's 40, at 163 in all.~~ Five
   of the 11 answered by item 5369 (§71): 54 with the script editor's 40, 158 in all.
 
@@ -9958,8 +9962,9 @@ game the key does nothing; the console comes only from `StartConsole=1`
 at launch (`Game::solo_checks`, `docs/ORACLE.md`), and once open,
 `ConsoleWin::on_key_down` takes 0xc0 itself.
 
-**Not built.** Ours opens its console on the key, and §70.4 lists that
-as ours, not the original's. Answering 2 and 3 means ours' console moves
+~~**Not built.** Ours opens its console on the key, and §70.4 lists that
+as ours, not the original's.~~ Built by item 5472 (§106), on DECISIONS
+205 §4's ruling. Answering 2 and 3 means ours' console moves
 behind a switch of ours, as the original's sits behind `cheat_keys` and
 `StartConsole`. That reverses a recorded choice of ours' interface, so it
 is the driver's word, not this item's.
@@ -10041,6 +10046,7 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
   row selects one.
 - That `StartConsole` and `cheat_keys` are the original's only roads to
   its console in a game (§70.4: `prefs2_get`'s key name is not read).
+  Ours builds those two and no other (§106).
 - The fogged pick (F-4, above).
 
 ## 93. The click's owner byte, built; the reveal, measured and not taken (item 5446, `docs/CLIENT_FIDELITY.md` F05)
@@ -11070,12 +11076,68 @@ is known to put a slot 8 animal with an available herd good under a box.
 - `goody_items`' order against `items` for any box but 6, 7 and 50.
 - The herd walk (§105.4), and the 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.
 
-## 106. Reserved for the next item on the client track
+## 106. Option −1's two behind the original's two switches (item 5472; DECISIONS 205 §4)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5472, 2026-12-21. **P21 292 → 294 of 360**; `UNANSWERED` 68 → 66, option −1 holds none. No capture is
+taken and `crates/sim` is not touched.*
+
+### 106.1 What the original does (§92.1, read again)
+
+`Console::exec_keymap@007c2ce0`'s case 2, 3 and 4 shows or hides `console_win` only where `Console::cheat_keys` is
+not 0 and `semaphore[0] & 4` is clear; at 0 the case breaks and the key does nothing. A retail game holds 0 (§70.1:
+`System::init@00599700` reads it over the default 0). The window comes otherwise from `Game::solo_checks@00588110`,
+which, outside a scenario test (`semaphore[0] & 4` clear), reads `StartConsole` from `rise2.ini` and calls the
+window's show slot (`+0x18`) when it is not 0. Once the window is open, `ConsoleWin::on_key_down` takes `` ` ``
+itself (§102, §104).
+
+### 106.2 What was built
+
+- **`Args::cheat_keys`**, ours' `Console::cheat_keys`. Entries 2 and 3 (`` ` `` `0xc0`, shift `` ` `` `0x100c0`)
+  join `wholekey::CHEAT_OFF`, now all 21 of the Cheat arm, and `wholekey::CONSOLE` names the two. `App::game_key`
+  opens the console's line on them under the switch, and does nothing at 0. The logical `~` arm, a `~` with no
+  bare key, takes the same switch. `play::keys::OURS` drops `0xc0`, four keys.
+- **`Args::start_console`**, ours' `StartConsole`. `App::play_from`, where a game starts from the page or a load,
+  opens the console's line under it.
+- **The roads**: `--cheat-keys` and `--start-console` on the command line; the app's start reads
+  `~/Library/Application Support/Attrition/settings.ini` (`app::SETTINGS`), where `CheatKeys` and `StartConsole`
+  at a value not 0 turn each on. Both are off in the app.
+- **The drives that type a console line pass `--cheat-keys`** (`driven::Driver::game_with`): P5's arrow under the
+  console, the end window's console line, and the scroll test's console row. No `tools/drives/*.drive` file types
+  one.
+- **Item 5465a rides**: `World` reads the goods' and the goody box's volumes (`rondata::artdata::good_volumes`,
+  `item_volumes`), and `App::new` and `forget_the_last_game` hand them to `Input`, as `build_volumes`. Ours'
+  window could select no good and no item before.
+
+### 106.3 The tests, and their red
+
+- `driven::keys::option_minus_one_s_two_answer_only_under_cheat_keys`: `` ` `` and shift `` ` `` through the
+  window's key path with the bare key, and `` ` `` and `~` with none, on a started game. At 0 nothing changes; at 1
+  each opens the console's line. **Red first**, with the two out of `CHEAT_OFF` and no switch: `` ` `` at 0 acted,
+  `fed, line`.
+- `driven::keys::start_console_opens_the_console_at_the_game_s_start`: the page's Start opens on the console's
+  line under `--start-console`, and on no line without it.
+- `app::tests::the_settings_file_turns_the_switches_on`: the file's two keys to the flags, and both off with none.
+- `driven::keys::the_window_loads_the_good_and_item_volumes` (5465a). **Red first** without `main.rs`'s lines:
+  `(true, true)`, both empty on the page's `Input`.
+- `the_original_s_empty_keys_change_nothing_here` presses all 57, the console's two among them, with no switch.
+- `the_no_option_entries_by_exec_keymap_s_arm` holds the Cheat arm whole to `CHEAT_OFF` and the two on the console's
+  key to `CONSOLE`.
+
+### 106.4 Ours, not the original's
+
+- **The switches' road.** The original reads both from its profile (`prefs2_get`, `Prefs::get` on `rise2.ini`).
+  Ours reads a flag, or the app's `settings.ini`. `StartConsole` is the original's key name; `CheatKeys` is ours,
+  as the original's is not established (§70.4).
+- **The other 19 of the Cheat arm do nothing under ours' switch too.** Their acts are not built; under the
+  original's `cheat_keys` 1 they act.
+- **The scenario test's guard** (`semaphore[0] & 4`): ours has no scenario test, and takes it as clear.
+- **`StartConsole` on a load**: ours opens the line at every `play_from`, a load among them. Whether the original's
+  `solo_checks` runs on a load is not read.
+
+### 106.5 What is not established
+
+- Whether `solo_checks` runs on a loaded game, and on a game started from the multiplayer lobby.
+- §70.4's key name for `cheat_keys`, still unread.
 
 ## 107. Reserved for the next item on the client track
 

@@ -29,6 +29,34 @@ pub const DRIVE_ENV: &str = "ATTRITION_DRIVE";
 /// The file under [`support_dir`] that remembers the install's path.
 pub const REMEMBERED: &str = "install.txt";
 
+/// **The app's settings file** under [`support_dir`] (item 5472,
+/// `docs/CLIENT_INPUT.md` §106): `KEY=VALUE` lines, as the original's
+/// `rise2.ini` keeps its switches. Two keys are read: `StartConsole`, the
+/// original's own name, and `CheatKeys`, ours for `Console::cheat_keys`
+/// (the original's key name is not established, §70.4). Each is on at a
+/// value that is not 0; absent, missing or unreadable, both are off.
+pub const SETTINGS: &str = "settings.ini";
+
+/// The command line's flags [`SETTINGS`]' text turns on: `--cheat-keys`
+/// and `--start-console`.
+pub fn settings_flags(text: &str) -> Vec<String> {
+    let on = |key: &str| {
+        text.lines().any(|l| {
+            l.split_once('=').is_some_and(|(k, v)| {
+                k.trim().eq_ignore_ascii_case(key) && v.trim().parse::<i64>().is_ok_and(|n| n != 0)
+            })
+        })
+    };
+    [
+        ("CheatKeys", "--cheat-keys"),
+        ("StartConsole", "--start-console"),
+    ]
+    .into_iter()
+    .filter(|(k, _)| on(k))
+    .map(|(_, f)| f.to_string())
+    .collect()
+}
+
 /// Where an install was found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
@@ -273,6 +301,8 @@ pub fn args(home: &Path) -> Result<Args, String> {
         "--trace".into(),
         path(&logs.join("session.json")),
     ];
+    let settings = std::fs::read_to_string(support.join(SETTINGS)).unwrap_or_default();
+    argv.extend(settings_flags(&settings));
     if let Some(d) = drive {
         argv.push("--drive".into());
         argv.push(path(&d));
@@ -379,6 +409,36 @@ mod tests {
         let text = no_install_text(&h, Some(&half));
         assert!(text.contains("riseofnations.exe") && text.contains("holds no"));
         let _ = std::fs::remove_dir_all(&h);
+    }
+
+    /// **The settings file turns the two switches on** (item 5472, §106):
+    /// a value not 0 is on, 0 or a word is off, the key's case is free, and
+    /// an empty file turns on nothing.
+    #[test]
+    fn the_settings_file_turns_the_switches_on() {
+        assert_eq!(settings_flags(""), Vec::<String>::new());
+        assert_eq!(
+            settings_flags("StartConsole=1\nCheatKeys = 1\n"),
+            ["--cheat-keys", "--start-console"]
+        );
+        assert_eq!(
+            settings_flags("cheatkeys=2\nStartConsole=0"),
+            ["--cheat-keys"]
+        );
+        assert_eq!(
+            settings_flags("CheatKeys=yes\nStartConsole"),
+            Vec::<String>::new()
+        );
+        let flags = settings_flags("CheatKeys=1\nStartConsole=1");
+        let mut argv = vec!["--lobby".to_string()];
+        argv.extend(flags);
+        let a = parse_from(argv).expect("the flags parse");
+        assert!(a.cheat_keys && a.start_console);
+        let a = parse_from(vec!["--lobby".to_string()]).expect("no flag parses");
+        assert!(
+            !a.cheat_keys && !a.start_console,
+            "the switches are off by default"
+        );
     }
 
     /// **No argument is the app's start**, and the Finder's `-psn_` is no

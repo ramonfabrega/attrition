@@ -47,7 +47,7 @@ pub const SHIFT: i32 = 0x1_0000;
 /// map whose key the client answers as the original does, of every bound
 /// entry. The row's cell in `docs/PLAY.md` is this, K of M. M was 403 to
 /// item 5379, which took [`LEFT_OUT`]'s 43 out of it (DECISIONS 198 §5).
-pub const ORIGINAL_KEYS: (usize, usize) = (292, 360);
+pub const ORIGINAL_KEYS: (usize, usize) = (294, 360);
 
 /// **The bound entries that leave M** (item 5379, `docs/CLIENT_INPUT.md`
 /// §76; DECISIONS 198 §5), `(the script editor's, the cut screens')`:
@@ -186,8 +186,9 @@ pub const CTRL: i32 = 0x2_0000;
 /// (§84.2) option 127's one, ctrl shift Z, the help's step down: 74.
 /// Since item 5433 (§88.2) option 3's one, V on a citizen: 73.
 /// Since item 5442 (§90.4) options 44 and 46's two each and option 45's
-/// one, Y and E on the air: 68.
-pub const UNANSWERED: ([(i16, usize); 5], usize) = ([(-1, 2), (0, 1), (6, 1), (8, 1), (9, 1)], 68);
+/// one, Y and E on the air: 68. Since item 5472 (§106) option −1's two,
+/// the console's key under ours' `cheat_keys`: option −1 holds none, 66.
+pub const UNANSWERED: ([(i16, usize); 5], usize) = ([(0, 1), (6, 1), (8, 1), (9, 1), (10, 1)], 66);
 
 /// `KEYMAP_OPTION_FORWARD`, plain F, option 24 (item 5411, §80.6): the
 /// layer answers it for every selection of units
@@ -244,16 +245,18 @@ pub const WINDOW_ENTRIES: [(usize, i32); 14] = [
 /// **The keys that are ours**, each a virtual key the client answers with a
 /// meaning the original gives it no entry for, or another entry's: the
 /// build key (`docs/CLIENT_INPUT.md` §8: `b`), F3 for the pause, the arrows for
-/// the camera and `~` for the console. F is no longer ours (item 5411,
+/// the camera. `~` is no longer ours (item 5472, §106): the original's
+/// entries 2 and 3, behind ours' `cheat_keys`. F is no longer ours (item 5411,
 /// §80.6): `OPTION_FORWARD` (156) takes it for every unit selection. The train keys `c`, `a` and `s` are no longer ours
 /// (item 5307): the original's are V, W and G, typed. Q is no longer ours (item 5298): it quits nothing;
 /// nor `=`, `-` and Home (item 5299): the speed and `_ALL_CURRENT`; nor
 /// Space (item 5369): `OPTION_NEXT_MESSAGE`, but in a stopped viewer.
-pub const OURS: [i32; 5] = [0x42, 0x72, 0x25, 0x27, 0xc0];
+pub const OURS: [i32; 4] = [0x42, 0x72, 0x25, 0x27];
 
-/// The key of [`OURS`] the console opens on, `` ` `` (`VK_OEM_3`): the
-/// original's `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and
-/// shift), behind its cheat switch (item 5366, §70).
+/// The key the console opens on, `` ` `` (`VK_OEM_3`): the original's
+/// `SYSTEM_TOGGLE_DEBUG_CONSOLE` (entries 2 and 3, plain and shift), behind
+/// its cheat switch (item 5366, §70); ours' since item 5472 (§106), and no
+/// longer in [`OURS`].
 pub const CONSOLE_KEY: i32 = 0xc0;
 
 /// The virtual key of a [`KEYMAP_DEFAULTS`] key: a letter's capital,
@@ -1293,8 +1296,8 @@ mod tests {
             .find(|g| g.0 == -1)
             .map(|g| g.1)
             .unwrap_or_default();
-        let no_option = UNANSWERED.0.iter().find(|g| g.0 == -1).map(|g| g.1);
-        assert_eq!(Some(left.len()), no_option);
+        let no_option = UNANSWERED.0.iter().find(|g| g.0 == -1).map_or(0, |g| g.1);
+        assert_eq!(left.len(), no_option);
         // The entries out of M that hold a key (item 5379, §76): each a
         // no-option entry, so the 114 item 5358 found are these, the
         // answered and what is left.
@@ -1364,8 +1367,8 @@ mod tests {
         assert_eq!(counts, NO_OPTION_ARMS.to_vec());
         assert_eq!(none.len(), NO_OPTION_ENTRIES);
         // Item 5379 (§76): the exclusion by mode is the script editor's arm,
-        // entry for entry; what stays unanswered with no option is the
-        // default arm's six and the two on ours' console key; and the
+        // entry for entry; what stayed unanswered with no option was the
+        // default arm's six and the two on the console's key; and the
         // executable reaches `Options::set_mode` from the sites the reading
         // of the mode's callers covered, no more.
         let ide_gone: Vec<usize> = script_ide(&modes)
@@ -1374,8 +1377,9 @@ mod tests {
             .collect();
         assert_eq!(by[&Arm::ScriptIde], ide_gone, "the script editor's entries");
         // Item 5397 (§76.6): the default arm's six are answered, so what
-        // stays is the console's two.
-        assert_eq!(left, vec![2, 3], "the console's two");
+        // stayed was the console's two; item 5472 (§106) answers those
+        // behind ours' `cheat_keys`, and none stays.
+        assert_eq!(left, Vec::<usize>::new(), "no option's entries unanswered");
         let pe = rondata::pe::Pe::open(&install().join("riseofnations.exe").to_string_lossy())
             .expect("riseofnations.exe");
         let map_text = std::fs::read(install().join("sbl/rise_z.map")).expect("rise_z.map");
@@ -1390,18 +1394,25 @@ mod tests {
             "the sites that reach Options::set_mode"
         );
         // Item 5366 (§70): the window's whole key answers the Nothing arm's
-        // entries and the Cheat arm's but the two on ours' console key,
-        // each on the install's key; and each key's first entry in
-        // `lookup`'s walk is one of them, in every mode a game reaches.
+        // entries and the Cheat arm's, each on the install's key; and each
+        // key's first entry in `lookup`'s walk is one of them, in every
+        // mode a game reaches. Since item 5472 (§106) the Cheat arm's 21,
+        // the two on the console's key among them, under ours' switch.
         let keyed =
             |arm: Arm| -> Vec<(usize, i32)> { by[&arm].iter().map(|&e| (e, map[e].0)).collect() };
         assert_eq!(keyed(Arm::Nothing), crate::wholekey::DOES_NOTHING.to_vec());
         let cheat = keyed(Arm::Cheat);
-        let (console, off): (Vec<_>, Vec<_>) = cheat
+        assert_eq!(cheat, crate::wholekey::CHEAT_OFF.to_vec());
+        let console: Vec<(usize, i32)> = cheat
             .into_iter()
-            .partition(|&(_, k)| k & 0xffff == CONSOLE_KEY);
-        assert_eq!(off, crate::wholekey::CHEAT_OFF.to_vec());
-        assert_eq!(console, vec![(2, 0xc0), (3, 0x100c0)], "ours' console key");
+            .filter(|&(_, k)| k & 0xffff == CONSOLE_KEY)
+            .collect();
+        assert_eq!(
+            console.iter().map(|c| c.0).collect::<Vec<_>>(),
+            crate::wholekey::CONSOLE.to_vec(),
+            "the console's key"
+        );
+        assert_eq!(console, vec![(2, 0xc0), (3, 0x100c0)], "the console's key");
         // The acting arms built (item 5369, §71): each of the install's
         // Acts arm on its key, and the first mode-0 entry there.
         let acts = keyed(Arm::Acts);

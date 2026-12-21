@@ -108,6 +108,15 @@ impl Driver {
         Some(d)
     }
 
+    /// [`Driver::game`] under the command line's `extra`: a drive that
+    /// types a console line passes `--cheat-keys` (item 5472, §106), as the
+    /// console's key answers only under ours' switch.
+    pub fn game_with(extra: &[&str]) -> Option<Driver> {
+        let mut d = Driver::page_with(extra)?;
+        d.start();
+        Some(d)
+    }
+
     /// Start from the page: Up to its last row, Enter.
     pub fn start(&mut self) {
         assert!(self.app.page.is_some(), "no page to start from");
@@ -205,7 +214,7 @@ fn the_driver_starts_steps_and_quits() {
 /// opens the console's line, Right let go: the camera no longer pans.
 #[test]
 fn an_arrow_let_go_under_the_console_stops() {
-    let Some(mut d) = Driver::game() else {
+    let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
         return;
     };
     d.down(named(NamedKey::ArrowRight));
