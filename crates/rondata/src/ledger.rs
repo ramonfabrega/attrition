@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/twins.rs",
+        "the twins (item 5473): every declared take digested off its sums file and the equal ones held to a constant; it compares the original's takes with each other, never a field of ours with theirs",
+    ),
+    (
         "diff/survey_mint.rs",
         "the night survey's mint (tools/survey.py, 2026-12-18): drafts minted idle or with a fighting human for a sample taken outside the gate; it reads no dumped record's fields",
     ),

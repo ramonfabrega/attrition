@@ -119,6 +119,8 @@ the original played in lockstep. The stage 0 projections are the original's own 
 
 **Ours, not the original's.** These rest on no reading:
 
+- the console's clipboard: the system's through `pbcopy` and `pbpaste` on macOS, the window's own text under test
+  (§104.3);
 - the pick: the nearest anchor within 24 px, ~~for every object~~ for buildings and for units with no sphere (§60.3);
 - the keys `c` and `f`;
 - the inverse's rounding;
@@ -10856,6 +10858,8 @@ clipboard, and what each forward does in the game.
 
 ### 102.3 What the next item builds
 
+*Built by item 5470, §104.*
+
 Each arm in place, its rows off the pin: Enter keeps the line open (rows 3, 4), the history and its cap (6,
 7), F2 and `previous` (8), the forwards to ours' game keys (12 to 15), the clipboard (9 to 11). Ours'
 clipboard is an interface choice (the system's, or the client's own) and is listed under "Ours, not the
@@ -10937,12 +10941,65 @@ item's point and `find_data_z`); and the herd walk after it. Each is built red f
 - The herd walk's hit: no packet on disk is known to put a herd animal under a box.
 - `type_avail` of the goody box (`0x21f`), still unread (§99.5).
 
-## 104. Reserved for the next item on the client track
+## 104. The console window's keys, built against the packet's table (item 5470, `docs/CLIENT_FIDELITY.md` F42)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5470, 2026-12-21. Every arm of §102.1 built in `crate::console` (ours' `ConsoleWin`), and all 29 rows
+item 5467 pinned as parting came off at once: `PARTING_AS_FOUND` 29 → 0, 38 of 38 rows agree. F42 Divergent →
+Provisional. No capture is taken and `crates/sim` is not touched.*
+
+### 104.1 What was built
+
+`App::console_key` (`crates/client/src/main.rs`) hands each key on the `~` console's line to
+`ConsoleWin::key` as the original's `on_key_click(ch, key)` takes it: the character the key types (Space,
+Enter, Backspace, Tab and Escape their codes; ctrl and a letter its control code; a key with no character 0)
+and the whole virtual key (`wholekey::whole`, the modifier bits of §98.1 row 12). The arms run in the
+decompile's order: past `0x71`, ctrl C, X and V and `~`; at `0x71`, F2; under it Backspace, Enter, Escape, Up
+and Down; every other key the default arm, which appends a character, or forwards Space on an empty line, a
+control character and alt with any character.
+
+- **Enter** on a line that is not empty stores the line in the history's head node (a first node made when the
+  history is empty), adds a new empty head, drops the oldest past 20 nodes, and stands the history on the new
+  head. It then writes `previous` (below), and the caller runs the line through `Input::console_line` and opens
+  a new empty line. **The console stays open.** Enter on an empty line does nothing.
+- **Up and Down** step the history's circular list, Up from the head to the newest, Down from the head to the
+  oldest, each wrapping; with no history the line is left.
+- **F2** sets the line to `previous`. `previous` is written when a line starts with `?` or its first token
+  equals one of ours' words without case (`console::WORDS`, `ai` alone), the whole line kept.
+- **The forwards** are ours' game keys (`App::game_key`, the arms with no line open), run with the line held
+  aside and put back after, so a game key that opens or edits a line never reaches the console's.
+- **The line has no limit** (row 1): `CHAT_LIMIT` is the chat line's alone.
+- **The clipboard**: ctrl C copies the line, ctrl X copies and empties it, ctrl V appends the clipboard's text.
+
+### 104.2 The comparison
+
+`driven::console::the_console_window_s_keys_row_by_row`: each row starts on a fresh window, as the run's undo
+log restores the packet between rows, and the `paste` row starts on ours' clipboard holding `xy`, as the
+original's did. **Red**: with the arms built and the pin still 29, the test failed with none parting. The pin
+is now empty. `console::tests` pins what the line cannot show: the history keeps its head and the 19 newest
+(Down from the head after 22 words is `w03`, red with the cap off: 23 nodes against 20), `previous` across an
+unknown word, the clipboard's three keys, and a line past `CHAT_LIMIT`.
+
+### 104.3 Ours, not the original's
+
+- **The clipboard's mechanism.** The original's is the system's (`Clipboard::copy@00a426b0`,
+  `Clipboard::paste@00a42590`: `CF_UNICODETEXT`, else `CF_OEMTEXT` on a paste, the text whole). Ours reaches
+  the system's through `pbcopy` and `pbpaste` on macOS and keeps the window's own text elsewhere and under test
+  (`console::Clipboard`).
+- **The character of a key under ctrl**: ours takes a letter's control code, as Windows' `WM_CHAR` gives it,
+  and gives a ctrl key that is not a letter no character, so it is forwarded.
+- **`previous` before any matched line**: ours' is empty; the packet's was a constant string of 6 characters.
+- **The console's line after a forward that opened another line** (the chat line under shift Enter's game key,
+  say): ours keeps the console's line and drops the other.
+
+### 104.4 What is not established
+
+- What each forwarded key does in the original's `Console::on_key_down`: ours' game keys answer for it, and
+  their fidelity is their own rows'.
+- Keys no row ran: ctrl Enter, shift Space on a line, alt Space, shift Escape, a character with no virtual key.
+  Each takes the arm the decompile gives it.
+- Whether the history and `previous` outlive a hide and a show in the original: ours keeps them in the window,
+  which outlives its lines.
+- §102.4's four still stand.
 
 ## 105. The empty box's item walk, 2,754 of 2,754 on run2538 (item 5471, `docs/CLIENT_FIDELITY.md` F06)
 
@@ -11027,7 +11084,131 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 108. Reserved for the next item on the client track
+## 108. The end window's focus, and Space on its button (item 5475, `docs/CLIENT_FIDELITY.md` F38)
+
+*Item 5475, 2026-12-21. Reader C's C-8 (pass 1229): under a modal window Space clicks the focused button, and
+`tools/recomp/key_window.py` (§98.2) set `Window::focus` to 0, so it could not see that. This item runs the end
+window's own opening on a packet and builds the focus as the original's field (DECISIONS 205 §5). F38 stays
+**Divergent**: C-5, Enter on the console's empty line, is item 5470's and decides who holds the next key.*
+
+### 108.1 The focus, read
+
+- **The opening sets it.** `EndGameWin::exec@0083bcc0` ends `set_modal(2)` (`+0x3c0`). `Window::set_modal@00a55460`
+  :57–59 calls `set_focus(this, default_focus, 0)` when the focus is not already inside the window. No caller sets
+  the end window's `default_focus`: `set_default_focus` is called only by `Window::close` and `SetupWin::exec`.
+  With 0, `Window::set_focus@00a53ac0` :11–34 takes the first shown, enabled child whose style has `0x10000` and
+  not `0x800`. Reader C's own C-7 note says no button takes the focus, and its C-8 says one does. The run settles
+  it for C-8.
+- **The children are the four buttons.** `GraphicWinXML::process_element@005145a0` builds a `BUTTON` as a plain
+  `Button`. `Button::init@00524e60` gives it style `0x90120`, which has `0x10000`. The element's
+  other entries (`IFACERECT`, `IFACETEX`, `IFACEBORDER`) are descriptors, not windows (a reading of
+  `process_element`). The order is the element's: Examine Map, Game Stats, View Playback, Quit.
+- **The enabled set.** `exec` disables Game Stats under `semaphore[2] & 0x88`. `EndGameWin::update_visibility`
+  enables View Playback only under the profile's `record_games` (`prefs & 0x1000000`).
+- **Space.** `get_key_window@00a4f5b0` :17–18 returns `focus` under a modal window when no capture holds the keys.
+  `on_char` → `key_click_event@00a509d0` → `Button::on_key_click@00525400` :11 (a modal window and `0x20`) → the
+  parent's `+0x2ac` with the button's `id_string` (`leal 0x10(%esi)` at `5254f6`): `EndGameWin::on_button_clicked`
+  with the button's name.
+- **Tab.** `key_click_event` :36–44 calls `pass_focus(this, 0)` on 9, and `pass_focus(this, 1)` on `0x10009`
+  (shift is `0x10000` on the key, `SysMessageHandler::OnKey@00549450`). `Window::pass_focus@00a52240` takes the
+  next shown, enabled child with `0x10000`. Past the last one, the end window is the modal window, so it calls
+  `set_focus(this, 0, back)` and starts again from the first (going back, from the last).
+- **Enter and Escape** are declined by the button's `on_key_click` and bubble up to `EndGameWin::on_key_click`:
+  Quit and Examine Map from any focus, as §81.1 has it.
+
+### 108.2 The run: `tools/recomp/end_focus.py` on run1164's packet
+
+`uv run --locked --project tools/emu python tools/recomp/end_focus.py <install>
+~/ron-golden/run1164/map-7/frame-snapshot.bin ~/ron-data/end-focus/run1164.tsv` exited 0 with 45 rows. No packet
+holds the end window laid out, and step4 has no disk to lay it out with. So the run builds the window as `exec`'s
+layout leaves it: `flags` 4 (`Window::init@00a52f70`'s last write: created, not shown), and four `Button`s as
+`process_element` builds them, created and shown, as its `children` (`+0xa0` the count, `+0xac` the list, from the
+listing). It then runs `set_modal(2, {}, 0)` whole, with `modal` and `modal_count` 0 and `focus`, `default_focus`
+and `mouse_capture` as the packet holds them (all 0). `Window::show` runs inside it. `flush_input`,
+`Window::update_cursor`, `SoundGlobal::play` and `EndGameWin::on_button_clicked` are answered and recorded. The
+button's arm is named by the address it hands over, or by the `int_str_array` offset `on_key_click` passes. The
+first take named no focus and no arm, because a never-created window does not show; the created bit was the fix.
+The pin: one code a row, the focus after the opening and after each key, then the arm:
+
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xsqq=q xsqxx=x xsqxss=s xqq=q xqss=s xsxx=x xss=q xss=x
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xspp=p xspqq=q xspqxx=x xqq=q xqpp=p xsxx=x xss=q xss=x
+    xx=x xx=q xx=x xx=0 xxx=x xxx=x xqq=q xqxx=x xqxqq=q xqxqxx=x xqq=q xqxx=x xqxx=x xqq=q xqq=x
+
+The three lines are `record_games` off, on, and Game Stats off. The fifteen sequences on each line are: Space,
+Enter, Escape, A, F1 Space, A Space, Tab Space, Tab ×2 Space, Tab ×3 Space, Tab ×4 Space, shift Tab Space, shift
+Tab ×2 Space, Tab shift Tab Space, Tab Enter, Tab Escape. It is `ORIGINAL_END_FOCUS` in `endwin::tests`. The
+value diff against ours as found: ours had no focus (`-` where the original has `x`), and Space, Tab and shift Tab
+reached nothing. On the first line, Space reached nothing where the original's reaches Examine Map, and Tab Tab
+Space reached nothing where the original's reaches Quit.
+
+### 108.3 What is built, and its red
+
+- `endwin.rs`: `EndWin::focus`, set at the opening (`opened`) to the first focusable button. `EndKey`, and
+  `EndWin::arm`: Enter is Quit's and Escape is Examine Map's from any focus, Space is the focused button's, and Tab
+  and shift Tab walk with a wrap. `Button::focusable` uses the original's enabled set with `RECORD_GAMES` false.
+- `main.rs`, `App::key`'s end-window arm: Space, Tab and shift Tab are handed to `EndWin::key`.
+- `endwin::tests::the_focus_and_space_walk_as_the_original_s` stands each of the 45 rows. **Red on ours as
+  found**: 45 of 45 part (a probe putting back no focus and no Space or Tab arm).
+- `driven::endwin::space_clicks_the_end_window_s_focused_button`: through the app, Space examines the map, Tab Tab
+  Space leaves for the page, and Space on Game Stats leaves the window open (F40).
+
+### 108.4 The three questions (DECISIONS 201 §5)
+
+1. **What in the cell is a reading?** That the end window's windowed children are the four buttons alone
+   (`process_element`'s descriptors), and that their order is the element's. That no caller sets the
+   `default_focus`, from a grep of `set_default_focus`'s callers. The run builds the window and does not lay it
+   out.
+2. **Which of ours' windows, arms or forms inside the question does no comparison run?** The console over the
+   end window with the focus set: `get_key_window` asks the capture first, and the focus wins only as the
+   capture's descendant, so §98's rows stand, but the run did not take them again. A press that moves the focus
+   (`Button::on_left_down`). The focus box drawn on the button. Space under ctrl or alt.
+3. **What was cut, and which row took it?** Game Stats' and View Playback's acts (F40). Enter on the console's
+   empty line (C-5) is item 5470's, under F42, and F38 waits on it.
+
+### 108.5 What is not established
+
+- The default of `record_games` in a new profile, which decides whether View Playback is in Tab's walk. Ours
+  takes it as off (`RECORD_GAMES`; "Ours, not the original's").
+- Whether a mouse press on a button takes the focus, so that Space after a click on Game Stats would press it.
+- What `semaphore[2] & 0x88` is. Ours never disables Game Stats.
+- How the original draws the focus. Ours draws none.
+
+## 109. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 110. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 111. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 112. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 113. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 114. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's

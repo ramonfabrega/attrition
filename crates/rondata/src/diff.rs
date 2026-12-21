@@ -375,6 +375,9 @@ mod turkish_enlightenment_pair;
 mod turkish_information_pair;
 #[cfg(test)]
 mod turkish_word;
+/// The declared games whose takes are one (item 5473).
+#[cfg(test)]
+mod twins;
 mod unit;
 #[cfg(test)]
 mod walk_coverage;

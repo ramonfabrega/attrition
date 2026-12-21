@@ -27,7 +27,12 @@
 //!   and `game->playing = 0`: the game ends for the frontend. Enter is here.
 //!
 //! Every other key is the window's and does nothing (`on_key_click`
-//! answers 1). **Ours, not the original's**: Game Stats and View Playback
+//! answers 1). **The focus** (item 5475, §108): `set_modal`'s
+//! `set_focus(this, default_focus, 0)` with no default focus takes the
+//! first shown, enabled child with style `0x10000`, Examine Map; Space
+//! clicks the focused button (`Button::on_key_click@00525400`), and Tab and
+//! shift Tab walk the enabled buttons (`Window::pass_focus@00a52240`),
+//! wrapping at the modal window. **Ours, not the original's**: Game Stats and View Playback
 //! open no window here, ours having neither the statistics window nor a
 //! viewer; both are drawn and disabled. Quit's frontend is ours' page.
 use crate::hud::{self, Rect};
@@ -68,11 +73,38 @@ impl Button {
         }
     }
 
+    /// Whether the original's button is enabled, so the focus can rest on
+    /// it: `update_visibility` enables View Playback only under the
+    /// profile's `record_games` ([`RECORD_GAMES`]); Game Stats is enabled
+    /// but under `semaphore[2] & 0x88`, which ours never sets.
+    pub fn focusable(self) -> bool {
+        self != Button::ViewPlayback || RECORD_GAMES
+    }
+
     /// Whether a press acts. Ours has no statistics window and no
     /// playback viewer, so those two are drawn and do nothing.
     pub fn enabled(self) -> bool {
         matches!(self, Button::ExamineMap | Button::Quit)
     }
+}
+
+/// **Ours, not the original's**: the profile's `record_games`, which
+/// decides whether View Playback is enabled and in Tab's walk. Ours has no
+/// profile; its default in the original's is not established (§81.5).
+pub const RECORD_GAMES: bool = false;
+
+/// A key as the window's routing tells keys apart: Enter and Escape reach
+/// `EndGameWin::on_key_click` from any focus, Space the focused button's
+/// `on_key_click`, Tab and shift Tab `Window::key_click_event`'s
+/// `pass_focus`; every other key is taken and does nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EndKey {
+    Enter,
+    Escape,
+    Space,
+    Tab,
+    ShiftTab,
+    Other,
 }
 
 /// What a press or a key on the window asks of the app.
@@ -91,6 +123,11 @@ pub struct EndWin {
     pub open: bool,
     /// `process_end_game` has run on this game: the bit it clears.
     shown: bool,
+    /// `Window::focus` while the window is open: the button Space clicks.
+    pub focus: Option<Button>,
+    /// Which buttons are enabled, so the focus can rest on them, in
+    /// [`Button::ALL`]'s order.
+    focusable: [bool; 4],
 }
 
 impl EndWin {
@@ -100,22 +137,70 @@ impl EndWin {
     pub fn watch(&mut self, game_over: bool) -> bool {
         if game_over && !self.shown {
             self.shown = true;
-            self.open = true;
+            self.opened(Button::ALL.map(Button::focusable));
             return true;
         }
         false
     }
 
-    /// A key on the open window (`EndGameWin::on_key_click@0083ac10`):
-    /// Enter is Quit's, Escape is Examine Map's, and the rest is taken.
-    pub fn key(&mut self, enter: bool, escape: bool) -> Option<Act> {
-        if enter {
-            self.press(Button::Quit)
-        } else if escape {
-            self.press(Button::ExamineMap)
-        } else {
-            None
+    /// `set_modal`'s focus (`Window::set_modal@00a55460` :57–59): the
+    /// window has no default focus, so `Window::set_focus@00a53ac0` takes
+    /// the first enabled button.
+    pub fn opened(&mut self, focusable: [bool; 4]) {
+        self.open = true;
+        self.focusable = focusable;
+        self.focus = None;
+        self.walk(false);
+    }
+
+    /// Tab's walk (`Window::pass_focus@00a52240`): the next enabled
+    /// button after the focus, or before it on shift Tab; past the last,
+    /// the end window is the modal window and `set_focus` starts again
+    /// from the first (the last, going back).
+    fn walk(&mut self, back: bool) {
+        let n = Button::ALL.len();
+        let at = self
+            .focus
+            .and_then(|f| Button::ALL.iter().position(|&b| b == f));
+        for k in 1..=n {
+            let i = match (at, back) {
+                (None, false) => k - 1,
+                (None, true) => n - k,
+                (Some(a), false) => (a + k) % n,
+                (Some(a), true) => (a + n - k) % n,
+            };
+            if self.focusable[i] {
+                self.focus = Some(Button::ALL[i]);
+                return;
+            }
         }
+        self.focus = None;
+    }
+
+    /// The button whose arm of `EndGameWin::on_button_clicked` a key
+    /// reaches, walking the focus first on Tab: Enter is Quit's and Escape
+    /// Examine Map's (`EndGameWin::on_key_click@0083ac10`, from any focus,
+    /// since the button declines both and they bubble), Space the focused
+    /// button's (`Button::on_key_click@00525400` :11 under a modal window).
+    pub fn arm(&mut self, k: EndKey) -> Option<Button> {
+        if !self.open {
+            return None;
+        }
+        match k {
+            EndKey::Enter => Some(Button::Quit),
+            EndKey::Escape => Some(Button::ExamineMap),
+            EndKey::Space => self.focus,
+            EndKey::Tab | EndKey::ShiftTab => {
+                self.walk(k == EndKey::ShiftTab);
+                None
+            }
+            EndKey::Other => None,
+        }
+    }
+
+    /// A key on the open window: the arm it reaches, pressed.
+    pub fn key(&mut self, k: EndKey) -> Option<Act> {
+        self.arm(k).and_then(|b| self.press(b))
     }
 
     /// A button pressed (`EndGameWin::on_button_clicked@0083ac70`).
@@ -219,18 +304,133 @@ mod tests {
         let mut w = EndWin::default();
         assert!(!w.watch(false) && !w.open);
         assert!(w.watch(true) && w.open);
-        assert_eq!(w.key(false, false), None, "a key acts");
+        assert_eq!(w.key(EndKey::Other), None, "a key acts");
         assert!(w.open);
         assert_eq!(w.press(Button::GameStats), None);
         assert_eq!(w.press(Button::ViewPlayback), None);
         assert!(w.open, "a disabled button shut the window");
-        assert_eq!(w.key(false, true), Some(Act::Close), "Escape");
+        assert_eq!(w.key(EndKey::Escape), Some(Act::Close), "Escape");
         assert!(!w.open);
         assert!(!w.watch(true), "the window opened twice on one game");
         assert_eq!(w.press(Button::Quit), None, "a shut window acted");
         let mut w = EndWin::default();
         w.watch(true);
-        assert_eq!(w.key(true, false), Some(Act::Leave), "Enter");
+        assert_eq!(w.key(EndKey::Enter), Some(Act::Leave), "Enter");
+    }
+
+    /// What `tools/recomp/end_focus.py` printed on run1164's packet (item
+    /// 5475, `docs/CLIENT_INPUT.md` §108.2): `Window::set_modal(2)` run
+    /// whole on the end window, then each row's keys through
+    /// `get_key_window`, `on_key` and `on_char`. One code a row: the
+    /// focused button after the opening and after each key (`x` Examine
+    /// Map, `s` Game Stats, `p` View Playback, `q` Quit), then `=` and the
+    /// arm of `EndGameWin::on_button_clicked` reached (`0` none). The rows
+    /// are [`END_FOCUS_SEQUENCES`] under each of [`END_FOCUS_ENABLED`].
+    const ORIGINAL_END_FOCUS: &str = "xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xsqq=q xsqxx=x \
+        xsqxss=s xqq=q xqss=s xsxx=x xss=q xss=x \
+        xx=x xx=q xx=x xx=0 xxx=x xxx=x xss=s xspp=p xspqq=q xspqxx=x xqq=q xqpp=p xsxx=x \
+        xss=q xss=x \
+        xx=x xx=q xx=x xx=0 xxx=x xxx=x xqq=q xqxx=x xqxqq=q xqxqxx=x xqq=q xqxx=x xqxx=x \
+        xqq=q xqq=x";
+
+    /// The run's key sequences, in its order (`end_focus.py`'s `SEQUENCES`).
+    const END_FOCUS_SEQUENCES: [&str; 15] = [
+        "space",
+        "enter",
+        "escape",
+        "a",
+        "f1 space",
+        "a space",
+        "tab space",
+        "tab tab space",
+        "tab tab tab space",
+        "tab tab tab tab space",
+        "shift_tab space",
+        "shift_tab shift_tab space",
+        "tab shift_tab space",
+        "tab enter",
+        "tab escape",
+    ];
+
+    /// The run's enabled sets (Game Stats, View Playback): `record_games`
+    /// off, on, and Game Stats off under `semaphore[2] & 0x88`.
+    const END_FOCUS_ENABLED: [(bool, bool); 3] = [(true, false), (true, true), (false, false)];
+
+    fn letter(b: Option<Button>) -> char {
+        match b {
+            Some(Button::ExamineMap) => 'x',
+            Some(Button::GameStats) => 's',
+            Some(Button::ViewPlayback) => 'p',
+            Some(Button::Quit) => 'q',
+            None => '-',
+        }
+    }
+
+    /// **The end window's focus and Space on its button** (item 5475,
+    /// F38; reader C's C-8). Each of the run's 45 rows stood in ours: the
+    /// focus the opening sets, the focus after each key, and the arm the
+    /// key reaches. Seen red on ours as found (no focus, Space reaching no
+    /// arm, Tab walking nothing): 45 of 45 rows part.
+    #[test]
+    fn the_focus_and_space_walk_as_the_original_s() {
+        let codes: Vec<&str> = ORIGINAL_END_FOCUS.split_whitespace().collect();
+        assert_eq!(codes.len(), 45, "the pin's rows");
+        let mut rows = codes.iter();
+        let mut parted = Vec::new();
+        for (stats, playback) in END_FOCUS_ENABLED {
+            for seq in END_FOCUS_SEQUENCES {
+                let want = rows.next().expect("a row");
+                let mut w = EndWin::default();
+                w.opened([true, stats, playback, true]);
+                let mut trail = String::from(letter(w.focus));
+                let mut arm = None;
+                for key in seq.split_whitespace() {
+                    let k = match key {
+                        "space" => EndKey::Space,
+                        "enter" => EndKey::Enter,
+                        "escape" => EndKey::Escape,
+                        "tab" => EndKey::Tab,
+                        "shift_tab" => EndKey::ShiftTab,
+                        _ => EndKey::Other,
+                    };
+                    arm = w.arm(k);
+                    trail.push(letter(w.focus));
+                    if arm.is_some() {
+                        break;
+                    }
+                }
+                let got = format!("{trail}={}", arm.map_or('0', |b| letter(Some(b))));
+                if got != *want {
+                    parted.push(format!(
+                        "{stats}/{playback} {seq}: ours {got}, the original's {want}"
+                    ));
+                }
+            }
+        }
+        assert!(
+            parted.is_empty(),
+            "{} of 45 rows part: {parted:#?}",
+            parted.len()
+        );
+    }
+
+    /// Ours' default enabled set is the run's first: `record_games` off.
+    #[test]
+    fn the_window_opens_on_examine_map_and_tab_skips_view_playback() {
+        let mut w = EndWin::default();
+        assert!(w.watch(true));
+        assert_eq!(w.focus, Some(Button::ExamineMap));
+        assert_eq!(w.key(EndKey::Tab), None);
+        assert_eq!(w.focus, Some(Button::GameStats));
+        assert_eq!(
+            w.key(EndKey::Space),
+            None,
+            "Game Stats is F40's: ours has no window"
+        );
+        assert!(w.open);
+        assert_eq!(w.key(EndKey::Tab), None);
+        assert_eq!(w.focus, Some(Button::Quit));
+        assert_eq!(w.key(EndKey::Space), Some(Act::Leave));
     }
 
     /// The layout: centred, the four buttons 35 apart from 168.

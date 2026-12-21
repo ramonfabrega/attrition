@@ -18,12 +18,19 @@ pinned row's `moved` and never touches `found`.
 
 It refuses, and writes nothing: a log with no `HELD OUT row` line (exit 2);
 a line whose row is not an untaken entry under its own run's comment (exit
-1), which is also what a second run of one log meets. Tests:
-`tools/test_pin_found.py`.
+1), which is also what a second run of one log meets; **and a row whose take
+equals an earlier declared game's on every frame that `diff::twins::TWINS`
+does not name** (exit 1; item 5473, DECISIONS 205 §3): the twin is named,
+with its digest, before its row is pinned, so the headline's count by games
+never meets it as a new game. `tools/twins.py` prints the line to write.
+Tests: `tools/test_pin_found.py`.
 """
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import twins  # noqa: E402
 
 LINE = re.compile(r'HELD OUT row (\d+) run(\d+): states (\d+) agreed (\[[^\]]*\]) first \[(.*)\] over '
                   r'(None|Some\(\d+\))$')
@@ -64,6 +71,17 @@ def pin(text, log):
     return text, notes
 
 
+def pinned_rows(log):
+    """`[(row, run)]` of every `HELD OUT row` line of the log."""
+    return [(int(m.group(1)), int(m.group(2))) for m in map(LINE.match, (l.strip() for l in log.splitlines()))
+            if m]
+
+
+# The twin check, `twins.unnamed` (a test replaces it: the real one reads
+# every declared take under `~/ron-golden`).
+UNNAMED = twins.unnamed
+
+
 def main(argv):
     if len(argv) != 2:
         print(__doc__.split('\n\n')[1], file=sys.stderr)
@@ -76,6 +94,13 @@ def main(argv):
         return 2
     except ValueError as e:
         print(f'pin_found: {e}; nothing written', file=sys.stderr)
+        return 1
+    named_not = UNNAMED(pinned_rows(log.read_text()))
+    if named_not:
+        for row, run, of_row, of_run in named_not:
+            print(f'pin_found: row {row} run{run} is row {of_row} run{of_run} on every frame, and '
+                  'diff::twins::TWINS does not name it (`python3 tools/twins.py`); nothing written',
+                  file=sys.stderr)
         return 1
     module.write_text(text)
     print('\n'.join(notes))

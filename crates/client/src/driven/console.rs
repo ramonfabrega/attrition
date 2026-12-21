@@ -69,40 +69,11 @@ fn history_cap() -> String {
     keys.join(" ")
 }
 
-/// **Ours as found** (item 5467's first act): the rows whose line or
-/// capture parts from the original's. Each arm the next item builds takes
-/// its rows off this list; an empty list is F42's comparison whole.
-const PARTING_AS_FOUND: [&str; 29] = [
-    "shift_back",
-    "enter_empty",
-    "enter",
-    "enter_unknown",
-    "enter_upper",
-    "enter_arg",
-    "enter_spaced",
-    "enter_query",
-    "shift_enter",
-    "up",
-    "up_up",
-    "up_three",
-    "up_over_typed",
-    "down",
-    "up_down",
-    "up_enter",
-    "shift_up",
-    "f2",
-    "f2_unknown",
-    "f2_over_typed",
-    "ctrl_f2",
-    "copy",
-    "cut",
-    "paste",
-    "paste_empty",
-    "ctrl_other",
-    "alt_letter",
-    "space_empty",
-    "history_cap",
-];
+/// **Ours as found** (item 5467's first act: 29 rows): the rows whose
+/// line or capture parts from the original's. Item 5470 built every arm
+/// (`crate::console`, §104) and took all 29 off at once; the list is
+/// empty, F42's comparison whole.
+const PARTING_AS_FOUND: [&str; 0] = [];
 
 /// The modifiers as the window delivers them.
 fn mods(d: &mut Driver, ctrl: bool, alt: bool, shift: bool) {
@@ -161,11 +132,14 @@ fn press(d: &mut Driver, name: &str) {
 /// the run's rows typed into ours' `~` line from the same start (the line
 /// open and empty, nothing selected), and ours' line after compared with
 /// the original's entry line, and ours' line open with the original's
-/// capture. The original's `paste` row starts on a clipboard holding `xy`;
-/// ours has no clipboard. What ours cannot show — the history's nodes, what a forward
-/// does in the game, the reply lines — is in the TSV and §102.1, not here.
-/// **Red first**: 29 of 38 rows part, pinned as found
-/// ([`PARTING_AS_FOUND`]); the next item's arms take them off.
+/// capture. Each row starts on a fresh window, as the run's undo log
+/// restores the packet; the original's `paste` row starts on a clipboard
+/// holding `xy`, and ours' on its own clipboard holding the same (§104.3).
+/// What ours cannot show here (what a forward does in the game, the reply
+/// lines) is in the TSV and §102.1; the history's nodes and `previous` are
+/// `console::tests`'. **Red first**: 29 of 38 rows parted, pinned as found
+/// ([`PARTING_AS_FOUND`]); item 5470's arms took them all off (seen red:
+/// none part against the pin's 29).
 #[test]
 fn the_console_window_s_keys_row_by_row() {
     let Some(mut d) = Driver::game() else {
@@ -185,6 +159,13 @@ fn the_console_window_s_keys_row_by_row() {
         d.app.input.selection.clear();
         d.app.input.line = Some(String::new());
         d.app.input.console = true;
+        // The run's undo log puts the packet back between rows: each row
+        // starts on a fresh window, and `paste` on a clipboard holding
+        // `xy` (ours' own clipboard, §104.3).
+        d.app.console_win = crate::console::ConsoleWin::new();
+        if row == "paste" {
+            d.app.console_win.clipboard = crate::console::Clipboard::Own("xy".into());
+        }
         for k in keys.split_whitespace() {
             press(&mut d, k);
         }
