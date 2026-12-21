@@ -1723,9 +1723,16 @@ impl App {
         // capture (item 5458, §98).
         let console = self.input.console && self.input.line.is_some();
         if self.end.open && !console {
-            let enter = matches!(key, Key::Named(NamedKey::Enter));
-            let escape = matches!(key, Key::Named(NamedKey::Escape));
-            if let Some(act) = self.end.key(enter, escape) {
+            // Space and Tab reach the focused button (item 5475, §108).
+            let k = match key {
+                Key::Named(NamedKey::Enter) => endwin::EndKey::Enter,
+                Key::Named(NamedKey::Escape) => endwin::EndKey::Escape,
+                Key::Named(NamedKey::Space) => endwin::EndKey::Space,
+                Key::Named(NamedKey::Tab) if self.input.mods.shift => endwin::EndKey::ShiftTab,
+                Key::Named(NamedKey::Tab) => endwin::EndKey::Tab,
+                _ => endwin::EndKey::Other,
+            };
+            if let Some(act) = self.end.key(k) {
                 self.end_act(act);
             }
             return;

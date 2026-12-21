@@ -354,3 +354,46 @@ fn the_end_window_holds_the_keys_under_every_modifier_and_no_edge() {
         parted.len()
     );
 }
+
+/// **Space clicks the end window's focused button** (item 5475,
+/// `docs/CLIENT_INPUT.md` §108; reader C's C-8). The opening focuses
+/// Examine Map, so Space examines the map; on a second game Tab, Tab walks
+/// to Quit past Game Stats (View Playback is not enabled, `RECORD_GAMES`),
+/// shift Tab and Tab walk back and forth, and Space leaves for the page.
+/// Red on the base: Space left the window open.
+#[test]
+fn space_clicks_the_end_window_s_focused_button() {
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    assert!(d.app.end.open);
+    assert_eq!(d.app.end.focus, Some(crate::endwin::Button::ExamineMap));
+    d.key(named(NamedKey::Space));
+    assert!(!d.app.end.open, "Space did not examine the map");
+    assert!(d.app.page.is_none(), "Space left the game");
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    d.key(named(NamedKey::Tab));
+    assert_eq!(d.app.end.focus, Some(crate::endwin::Button::GameStats));
+    d.key(named(NamedKey::Space));
+    assert!(
+        d.app.end.open,
+        "Game Stats shut the window (F40: ours has none)"
+    );
+    d.key(named(NamedKey::Tab));
+    mods(&mut d, false, false, true);
+    d.key(named(NamedKey::Tab));
+    mods(&mut d, false, false, false);
+    assert_eq!(
+        d.app.end.focus,
+        Some(crate::endwin::Button::GameStats),
+        "shift Tab"
+    );
+    d.key(named(NamedKey::Tab));
+    assert_eq!(d.app.end.focus, Some(crate::endwin::Button::Quit));
+    d.key(named(NamedKey::Space));
+    assert!(d.app.page.is_some(), "Space on Quit did not leave the game");
+}
