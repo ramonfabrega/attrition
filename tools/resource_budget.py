@@ -343,20 +343,68 @@ def sample_rss(root, directory):
     return rss_for_roots(table, {root}), rss_for_roots(table, roots)
 
 
+PGREP = '/usr/bin/pgrep'
+
+
 def stop_group(child):
-    # macOS may deny killpg even for a session created by this process. Select
-    # only our child's new process group, then signal its individual members,
-    # as the established memcap does. Never signal by executable name.
-    found = subprocess.run(['pgrep', '-g', str(child.pid)], capture_output=True, text=True)
-    if found.returncode not in (0, 1):
-        raise RuntimeError('cannot enumerate owned process group')
-    members = [int(pid) for pid in found.stdout.split()]
-    for pid in members:
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+    """Kill what is left of the child's own process group, and reap the child.
+
+    macOS may deny killpg even for a session created by this process. Select
+    only our child's new process group, then signal its individual members,
+    as the established memcap does. Never signal by executable name.
+
+    **When the group cannot be enumerated** (the host outage of 2026-12-21:
+    `pgrep` answered "sysmond service not found" to every caller once the
+    kernel's creation counter neared 2^31), this says so on one line and
+    never raises. It raised before, and `main` turned that into 125 over a
+    child that had already exited by itself: item 5480's lane gate
+    (`gate-20261221T110301-53152`) had its client binary's 101 and its
+    doctests' 0 both read as 125, so the release step's exit was not the
+    tests' and the gate printed no `Lane verdict:`. A failed enumeration is
+    the instrument failing, not the workload, so:
+
+    * a child that **had exited** keeps its own exit: the line says so;
+    * a child **still alive** — the supervisor is ending it for a reason it
+      has already printed (a timeout, a memory ceiling, a cancel), and that
+      exit is the run's — is killed by its pid, which needs no enumeration.
+
+    Either way `killpg` is tried once as the fallback for descendants (it
+    may be denied, as the comment above says, and then the line says that
+    they may outlive the run): a raise could not reach them either, and it
+    would hide the reason the run ended behind a 125.
+    """
+    exited = child.poll() is not None
+    try:
+        found = subprocess.run([PGREP, '-g', str(child.pid)], capture_output=True, text=True)
+        why = None if found.returncode in (0, 1) else (
+            f'pgrep exit {found.returncode}: {(found.stderr or "").strip() or "no message"}')
+    except (OSError, subprocess.SubprocessError) as error:
+        found, why = None, f'pgrep did not run: {error}'
+    if why is None:
+        for pid in (int(pid) for pid in found.stdout.split()):
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                print(f'resource budget: process {pid} of group {child.pid} could not be signalled '
+                      '(EPERM); it may outlive this run', file=sys.stderr)
+        child.wait()
+        return
+    if not exited:
+        child.kill()
+    try:
+        os.killpg(child.pid, signal.SIGKILL)
+        fallback = 'killpg sent to the group'
+    except ProcessLookupError:
+        fallback = 'the group has no members left'
+    except PermissionError:
+        fallback = 'killpg denied, so a descendant may outlive this run'
     child.wait()
+    print(f'resource budget: cannot enumerate process group {child.pid} ({why}); '
+          + (f'the child had exited by itself and its own exit stands ({child.returncode})' if exited
+             else 'the child was still running and was killed by its pid; the supervisor\'s exit stands')
+          + f'; {fallback}', file=sys.stderr)
 
 
 def append_ledger(directory, record):

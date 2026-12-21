@@ -442,6 +442,56 @@ class Admission(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(2**30, 2**30)):
             self.assertEqual(budget.supervise([sys.executable, '-c', 'import time; time.sleep(5)'], directory=d, memory_mib=128), 137)
 
+    @staticmethod
+    def pgrep_refused(real=subprocess.run):
+        # The host outage of 2026-12-21: `pgrep` said "sysmond service not
+        # found" to every caller (the kernel's creation counter near 2^31).
+        def run(argv, *args, **kwargs):
+            if Path(argv[0]).name == 'pgrep':
+                return subprocess.CompletedProcess(argv, 3, '', 'pgrep: sysmond service not found\n')
+            return real(argv, *args, **kwargs)
+        return run
+
+    def test_a_child_that_exited_keeps_its_exit_when_its_group_cannot_be_enumerated(self):
+        # gate-20261221T110301-53152 (item 5480's lane gate): the client
+        # binary exited 101 by itself, `pgrep -g` failed under the outage,
+        # `stop_group` raised over it and the supervisor exited 125, so the
+        # release step exited 125 and the gate printed no `Lane verdict:`.
+        # Red first: supervise raised `cannot enumerate owned process group`,
+        # which `main` turns into 125.
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(1, 1)), \
+                patch.object(budget.subprocess, 'run', side_effect=self.pgrep_refused()), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(budget.supervise(
+                [sys.executable, '-c', 'raise SystemExit(101)'], directory=d), 101)
+        said = err.getvalue()
+        self.assertIn('cannot enumerate process group', said)
+        self.assertIn('sysmond service not found', said)
+        self.assertIn('its own exit stands', said)
+
+    def test_a_live_child_whose_group_cannot_be_enumerated_is_killed_by_its_pid(self):
+        # The supervisor ends a live child only for a reason it has already
+        # said (a timeout, a memory ceiling, a cancel); that exit stands, the
+        # child is killed by its pid, and the line says its group may outlive it.
+        err = io.StringIO()
+        spawned = []
+        real_popen = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            spawned.append(real_popen(*args, **kwargs))
+            return spawned[-1]
+        with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(1, 1)), \
+                patch.object(budget.subprocess, 'run', side_effect=self.pgrep_refused()), \
+                patch.object(budget.subprocess, 'Popen', side_effect=popen), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(budget.supervise(
+                [sys.executable, '-c', 'import time; time.sleep(30)'], directory=d, timeout=.02), 124)
+        self.assertIsNotNone(spawned[0].poll())
+        said = err.getvalue()
+        self.assertIn('cannot enumerate process group', said)
+        self.assertIn('killed by its pid', said)
+
     def test_six_independent_suites_share_cpu_capacity(self):
         with tempfile.TemporaryDirectory() as d:
             processes = []
