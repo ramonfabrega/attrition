@@ -440,6 +440,15 @@ fn refreshed_z(world: &crate::World, at: crate::world::Pos) -> i32 {
 }
 
 impl Sim {
+    /// **A good's or an item's `z`** (item 5465, `docs/CLIENT_INPUT.md`
+    /// §101): the height `Terrain::refresh_good_z@00850b60` last wrote at
+    /// `at` ([`refreshed_z`]), the `z` the checksums' goods and items lines
+    /// carry and `GoodOut::around_bounding_volume@0066dba0` places the
+    /// good's piece at.
+    pub fn good_z(&self, at: crate::world::Pos) -> i32 {
+        refreshed_z(&self.world, at)
+    }
+
     /// **The items line** (`CheckSums::check_items@00937790`,
     /// `docs/CHECKSUM.md` §8 and §11): per live goody box, in the items
     /// array's order, five ranges and 22 bytes —

@@ -10583,8 +10583,9 @@ is empty (vslot `+4`), runs three walks. Each walk stops at its first hit: `Sele
 
 The box arm's own `SelectGroup::clear` writes `hilited`, `good_ox` and `item_ox` −1 first, so a box that takes nothing
 leaves both −1. A good's and an item's volumes are `effects_graphics.xml`'s: `GraphicPieces::init_good_data@008efa60`
-finds the `<GOOD>` whose `name` is the type's name, and `init_bounding_volumes` multiplies each attribute by 3. Every
-`<GOOD>` of the install declares one sphere at the origin, `rad="120"`. The goody box's `<ITEM>` declares one box,
+finds the `<GOOD>` whose `name` is the type's name, and `init_bounding_volumes` multiplies each attribute by 3. ~~Every
+`<GOOD>` of the install declares one sphere at the origin, `rad="120"`.~~ 44 of the 50 do; six do not
+(§101.2). The goody box's `<ITEM>` declares one box,
 `x="15" y="9" z="0"`.
 
 ### 99.2 The oracle: `box_walk.py --walks --donor`
@@ -10723,12 +10724,71 @@ start never asks for a folder and never raises an alert.
   Whether the Mac Steam client can install the Windows depot at all is not read, and the page does not claim it can.
 - The Air has not been tried.
 
-## 101. Reserved for the next item on the client track
+## 101. The empty box's good walk, 42 of 42 (item 5465, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` does not move: F06 stays **Divergent**, now on the item and herd walks alone (§101.3). A new count,
+`BOX_GOODS_AGREED`, stands at 42 of 42 rows and 3,010 of 3,010 boxes. `crates/sim` gains one public door
+(`Sim::good_z`); no rule of the simulation changes, and no run number was used.
+
+### 101.1 The test, red first
+
+`an_empty_box_s_good_against_the_original_s_walk` drags ours (`Event::Drag`, no modifier, under the packet's display
+reveal) at every box of `BOX_WALK_GRIDS` from seats 0 and 1, on ours' walk of run1164's game at the packet's frame and
+camera, and reads `Input::good` beside the `good_ox` of `box_walk_goods_run1164.tsv` (§99.3; −1 for a box the table does
+not list). It asserts that no row sets `item_ox`, as §99.3 found. Before the build ours had no good selection: **0 of 42
+rows, 2,968 of 3,010 boxes**.
+
+### 101.2 The build
+
+- **`rondata::artdata::good_volumes`**: each good type's `<BOUNDINGVOLUMES>`, keyed by its `TypeIndex` (its record in
+  `resourcerules.xml`). `GraphicPieces::init_good_data@008efa60` matches the `<GOOD>` of `<GOODS>` whose `name` equals the
+  type's name (`String::operator==` against `types +0x60`), and `init_bounding_volumes` reads it as a unit's is read (×3).
+  **§99.1's "every `<GOOD>` declares one sphere at the origin, radius 120" is not the install's whole**: of the 50
+  types, five declare a sphere off the origin (Papyrus `(30, 0, 50)` r 170, Salt `(25, 10, 0)` r 130, Rubber
+  `(10, 0, 30)` r 130, Cotton `(15, 10, 0)` r 135, Uranium `(30, 0, 15)` r 160), and Knowledge declares none (no entry;
+  its good is never taken). The two goods on the packet's screen, Oil and Gems, are spheres at the origin, so the
+  offsets ride on `packet_around`'s reading (§64.1) and on no count here.
+- **`Input::good`** (`good_ox`, `+0x9e0`) and **`Input::good_volumes`**. The drag's own clear, a click
+  (`press_select_at`) and Esc's clear write `None`, as `SelectGroup::clear` writes −1.
+- **`View::boxed_good`**, run by the drag after the units and buildings when the group is empty and shift, ctrl and alt
+  are up: the first good in `World::goods`' order (the original's `goods` array, its index the `good_ox`) that is live,
+  admitted (the reveal, or `Sim::good_is_seen`, the sweep-backed `GoodData::is_seen@0066e4c0`), `type_avail != 0`
+  (`LeaderData::type_avail(type, 1)`, the walk's own test, not `== 4`), not a herd good (`GoodTypeData::is_herd_type`,
+  `sim::mapgen::herd_of_good`), and whose volumes, at the good's `(x, y)` and `Sim::good_z` (the `z`
+  `Terrain::refresh_good_z@00850b60` writes, the one the checksums' goods line diffs), are `packet_around` the box. The
+  angle (270) does not enter: `packet_around` reads each volume's centre unturned (§64.1).
+
+**42 of 42 rows, 3,010 of 3,010 boxes**, pinned as `BOX_GOODS_AGREED`. With the walk's call switched off, 0 of 42 and 2,968 of 3,010 (the red). The
+z at 0 rather than `good_z`: 24 of 42, 2,944. **The reveal off in the test's input still gives 42 of 42**: ours'
+`Sim::good_is_seen` admits Oil and Gems from both seats on this frame, so the packet cannot tell the reveal arm from
+`is_seen`, and neither arm is held by this count (§101.3).
+
+### 101.3 The three questions (DECISIONS 201 §5)
+
+1. **Readings inside the cell**: the `is_seen` arm with the reveal off (ours is `Sim::good_is_seen`, its arms
+   sweep-backed, but no box of this packet runs it with the reveal off: 5462b); `Player::is_over` and the tournament; the
+   herd-type gate (no herd good, Fish or Whale, is on the packet's screen); a good whose `type_avail` is 0.
+2. **Arms of ours inside the question that the comparison does not run**: a held shift, ctrl or alt (the walk is skipped
+   and `good` stays `None`); a good under a box that also takes a unit (the walk's empty-group gate, met on no box of the
+   packet as §99.3 found); a type with no `<GOOD>` volume.
+3. **Cut out, and the row that took it**: **the item walk** (the goody box, `item_ox`) and **the herd walk** (slot 8's
+   animals, the herd's good into `good_ox`) are not built. No packet ours can walk holds either on its screen (5462a), so
+   either would be a reading with no count. They hold F06 Divergent. The live window does not yet load
+   `Input::good_volumes` (5465a), so ours' game selects no good until it does; the test sets it from the install.
+
+**Ours, not the original's:** the good walk asks no on-screen byte (`+0x1c`), as the unit walk asks none (§96.1). A good
+just off the screen's edge whose centre lies within `BOX_MARGIN` of a box at that edge would be taken by ours and not by
+the original. No box of the grids met one. The editor's `semaphore[1] & 8` is not ours.
+
+### 101.4 What is not established
+
+- The item walk and the herd walk, unrun and unported (5462a).
+- `GoodData::is_seen` with the reveal off on a box (5462b): the sweep holds its arms, and no packet runs the walk without
+  the reveal.
+- The on-screen byte against ours' margin at the screen's edge (§101.3).
+- Whether `String::operator==` in `init_good_data` is case-sensitive. Each of the 50 `resourcerules.xml` names has a
+  `<GOOD>` of exactly that spelling, so either reading gives the same table on this install.
+- The five off-origin spheres (§101.2) on a box: no good of those types is on a packet's screen.
 
 ## 102. Reserved for the next item on the client track
 
