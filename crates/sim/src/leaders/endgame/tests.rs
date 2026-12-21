@@ -462,6 +462,11 @@ fn the_barbarians_time_limit_gives_team_zero_the_game() {
     s.leaders.defeated[1] = true;
     assert!(winners(&mut s, 13_500).is_empty());
     assert!(!s.leaders.defeated[0]);
+    // A fallen defender is passed over for the one still standing.
+    let mut s = limited([0, 1, 0], [90, 90, 1]);
+    s.ai.lobby.game_rules = 8;
+    s.leaders.defeated[0] = true;
+    assert_eq!(winners(&mut s, 13_500), [2]);
 }
 
 /// **`get_team` of a seat on no team** (`006ec040`): 8 in a game with
