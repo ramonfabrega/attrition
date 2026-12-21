@@ -21151,7 +21151,11 @@ pub(crate) mod tests {
     /// 2, ended on 5466) and 102 (age 6, ended on 9393), whole, 79 (age 4,
     /// ended on 14401, parted on 11925) and 42 (age 3, ended on 9177, parted
     /// on 5349).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(75, 105), (47, 111)];
+    /// Item 5425, the thirty-fifth (runs 2825 to 2832), every value on the
+    /// base page's first age: (75, 105) -> (81, 113) with rows 1021, 1100,
+    /// 1111 and 1112 (ended on 17052), 1035 (10322) and 1087 (14512), whole,
+    /// 1059 (parted on 7719) and 1169 (ended on 18594, parted on 18410).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(81, 113), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {
