@@ -1,4 +1,4 @@
-# The original's box on run1164's packet (frame 4528), tools/recomp/box_walk.py, item 5457: seat, x0, y0, x1, y1, the group's owner, its members in the group's order. Boxes of the grids 0,0..1880,1040 step 40 (80 x 80) and 0,0..1800,1000 step 100 (240 x 160) not listed took nothing.
+# box_walk.py's print: run1164/map-7, frame 4528, --boxes 0,0,1880,1040,40,80,80;0,0,1800,1000,100,240,160 --who 0,1, to 0x7cea13: seat, x0, y0, x1, y1, owner, members. A box not listed took nothing.
 0	960	0	1040	80	0	2,6
 0	1000	0	1080	80	0	2,6
 0	1040	0	1120	80	0	2,6
