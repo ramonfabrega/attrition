@@ -1398,6 +1398,40 @@ fn a_figure_under_an_attack_ground_order_bears_on_its_point() {
     );
 }
 
+/// **`set_attack` turns toward a target open on the slot's bit and on the
+/// map** (item 5479, the ledger's A-14; `Unit::set_attack@005fce70:27`-
+/// `:31`): the pivot arm runs when the target's vslot `+8` (the bit) and
+/// `+0xbc` (on the map) both answer, or its `+0x1c`, which a unit's table
+/// folds to a function answering 0. A target just garrisoned is off the
+/// map: the answer is 0 and the unit turns.
+///
+/// Made to fail first on the base, which asked `alive()` alone and ran the
+/// pivots on the garrisoned target.
+#[test]
+fn set_attack_on_a_target_off_the_map_runs_no_pivots() {
+    let (mut sim, ty) = at_war();
+    sim.roster.art.pivots.insert(
+        sim.tables.unit_types[ty].type_index,
+        [(4, (-180, 180))].into_iter().collect(),
+    );
+    sim.tables.unit_types[ty].combat.max_range = 8;
+    let here = Pos::new(3000, 3000);
+    let me = put(&mut sim, 0, ty, here);
+    sim.units[me].guys = vec![anim::Guy::fresh(-1)];
+    let foe = put(&mut sim, 1, ty, Pos::new(3000 + 768, 3000));
+    sim.units[me].movement.facing = find_angle(768, 0);
+    assert!(
+        sim.set_attack(me, Obj::Unit(foe)),
+        "on the map: the pivots bear"
+    );
+    sim.units[foe].on_map = false;
+    assert!(sim.units[foe].open(), "still open on the slot's bit");
+    assert!(
+        !sim.set_attack(me, Obj::Unit(foe)),
+        "off the map: no pivots, the unit turns"
+    );
+}
+
 /// `ObjectData::valid_target_const@006472c0`'s first line, `7 < who`,
 /// which runs *before* the diplomacy question. To show that it is the
 /// leader bound doing the work and not the sim's short table, the table

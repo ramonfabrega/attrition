@@ -41362,7 +41362,9 @@ pseudocode):
   pressed `TypeIndex` is a unit type (`0x32..0x19e`) whose domain is air
   (`+0x218 == 2`): per member, active and on the map,
   `is_castable(BUILDAIR 0x295)`, `num_queued < 10`, `num_aircraft_here(0) <
-  num_aircraft_limit` (`MAX_AIRCRAFT_PER_CARRIER`, 7, a new tuning row); then
+  num_aircraft_limit` (`MAX_AIRCRAFT_PER_CARRIER`, 7, a new tuning row) — the
+  owner's planes on the slot's bit homed on the carrier **plus its `+0xa0`**
+  (`00645330:56`-`:57`, item 5479); then
   `t = current_upgrade(FIGHTERBOMBER)` whatever plane was pressed;
   `can_pay_cost(who, −1, −1, 1)` else the whole call returns (listing
   `6fe74b`..`6fe75f`); `pay_cost(who, −1, −1, 1, 0)`, escrowed (`6fe76a`..
@@ -41431,6 +41433,9 @@ The `cant_reach` tally of the window is 4 (607 and 742, rows of
 - The pop cap's hold and its message, `ai_speed` above 1, and the trainer's
   President clause: no capture reaches them.
 - `go_inside`'s selection and cast branches, beyond `Sim::board`.
+- A plane flying off a carrier, homed on it by its air order (item 5479):
+  this crate's air orders hold a building home alone, so the count takes a
+  carrier's planes riding it and its queue. No game on disk flies one.
 
 **Coverage.** Diff-backed on run1066: the arm's increment and its trigger
 (614, 616), the cancel's decrement and its kept clock (622), the tick's
