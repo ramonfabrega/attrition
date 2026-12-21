@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """box_walk.py — which objects the original's box takes, on a packet.
 
-    python3 tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --boxes X0,Y0,X1,Y1,STEP,W,H[;...] [--who N] [--walks [--donor <packet>]]
+    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --boxes X0,Y0,X1,Y1,STEP,W,H[;...] [--who N[,N]] [--walks [--donor <packet>]] [--table]
+    uv run tools/recomp/box_walk.py <install> <frame-snapshot.bin> <out> --cases <file> [--walks] [--live] [--on-screen]
 
 Item 5457's oracle (`docs/CLIENT_INPUT.md` §97, `docs/CLIENT_FIDELITY.md`
 F06). A drag's release runs `Console::on_left_up@007cde90(x, y)`; with
@@ -26,8 +27,31 @@ lists the packet's:
   short each, the owner's slot).
 
 `_Init_thread_notify@0055d3c1` is answered `ret`, and the sound play is
-stubbed, as `right_drag.py` does. `GetKeyState` answers 0 under
-`step4.py`: no modifier.
+stubbed, as `right_drag.py` does. `GetKeyState` answers 0: no modifier, but
+for a `--cases` row's.
+
+**One machine a process** (item 5493, §112.2). The packet is loaded once
+and each box's writes are undone after it (every store the run makes, and
+every store an import's stub makes, is put back), so a box costs its own
+instructions and not the packet's load. `step4.py` is not launched; its
+machine, its import stubs and its stop line are what run.
+
+**`--cases <file>`** (item 5493, §112): one run a line, its fields
+
+    seat  keys  held  x0  y0  x1  y1
+
+`keys` the modifiers held (`s` shift, `c` ctrl, `a` alt, `-` none), `held`
+the seat's select group before the release, `who:o,o,...` in its order
+(`-` empty, poked so: the packet's own group may hold what its player had
+selected, run1992's its capital, and shift keeps it; `buildings` `+0x49` is 1 where the first is 2000 or over). A
+table the tool printed from cases is itself such a file: its answers, past
+the seventh field, are not read.
+**`--live`** clears the playback bit (`semaphore[0] & 0x10`) for the run:
+under it `SelectGroup::add` switches the console's seat on another seat's
+unit (A-16's fourth row, not this tool's). **`--on-screen`** sets every
+building's on-screen byte (`+0x1c`), so a box off the packet's own view
+walks the buildings the renderer's cull left out of that view;
+`UnitOut::around_bounding_volume` asks no such byte.
 
 **`--walks`** (item 5462, §99): the run goes on past the meet, through
 `SelectGroup::selection_sound@007162c0` (answered `ret`), and, with no
@@ -54,18 +78,25 @@ reads nothing else of the piece.
 
 Each line of the out file is one box: `box x0 y0 x1 y1 <tab> owner <tab>
 o,o,...` (`-` where it took nothing, `?` where the run did not reach the
-stop). A reading instrument: nothing here is a source, and neither the
-packet nor the table enters the repository.
+stop). With `--table`, or from `--cases`, the file is the committed table
+itself, byte for byte: the seat first, both seats in one file, the header
+naming the packet and the arguments, and a grid's boxes that took nothing
+left out. A reading instrument: nothing here is a source, and no packet
+enters the repository; its tables do, under `crates/client/src/`.
 """
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["unicorn==2.1.4", "capstone==5.0.3"]
+# ///
 import os
 import struct
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "emu"))
 from right_drag import (CLICKING, DRAGGING, INIT_THREAD_NOTIFY, RET, SELECT_X, SOUND_PLAY,  # noqa: E402
-                        SOUND_STUB, Seat)
+                        SOUND_STUB, Seat, objects_of)
 from panels import GROUP_SIZE  # noqa: E402
 
 ON_LEFT_UP = 0x7CDE90
@@ -80,6 +111,9 @@ WALKS_END = 0x7CEE34
 SELECTION_SOUND, SOUND_GLOBAL_PLAY = 0x7162C0, 0x97F770
 RET4 = bytes([0xC2, 4, 0])
 ITEM_OX_AT, GOOD_OX_AT = 0x9DC, 0x9E0
+BUILDINGS_AT = 0x49  # `GroupData::buildings`, its owner byte after it
+ON_SCREEN_AT = 0x1C  # `SubObjectOut::is_on_screen@+0x70`'s byte
+KEYS = {"s": "10", "c": "11", "a": "12"}  # `shift_key`, `ctrl_key`, `alt_key`'s virtual keys
 # `--donor`: `MiscAccess::graphic_pieces`, its `data_pieces` (`+0x718`, a
 # `PtrArray`: `num` `+4`, `list` `+0x10`) and `first_good_piece` (`+0xd58`);
 # `RData::packets` (`+8`, 24 pointers, the volumes' at `[0x14]`), and the
@@ -135,10 +169,87 @@ def graft(s, donor):
     return pokes, types
 
 
-def take(s, who, x0, y0, x1, y1, walks=False, extra=()):
+class Rig:
+    """The packet on one machine, each run's writes undone after it."""
+
+    def __init__(self, s):
+        import callfn
+        import step4
+        from difftest import EmuMachine, load_into_unicorn
+        from image import Image
+        from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
+
+        self.s, self.step4 = s, step4
+        exe = os.path.join(s.install, "riseofnations.exe")
+        self.m = EmuMachine(callfn.Image(exe), Image(exe).imports())
+        load_into_unicorn(self.m, callfn.Image(exe), s.snap)
+        self.m.patch_iat()
+        self.uc = uc = self.m.uc
+        (teb, _, _), _ = step4.find_teb(s.snap, s.snap.thread)
+        step4.set_fs(uc, teb)
+        uc.hook_del(self.m.stub_hook)
+        uc.mem_map(step4.FRAME_STACK, step4.FRAME_STACK_SIZE)
+        self.undo, self.stop = [], None
+        write = uc.mem_write
+
+        def logged(at, data):
+            self.undo.append((at, bytes(uc.mem_read(at, len(data)))))
+            write(at, bytes(data))
+
+        self.write, uc.mem_write = write, logged
+        stubs = step4.Stubs(uc)
+
+        def on_import(uc, a, _s, _):
+            n = self.m.stubs.get(a, "?")
+            if not stubs.handle(n):
+                self.stop = f"import not stubbed: {n}"
+                uc.emu_stop()
+
+        def on_store(uc, _access, at, size, _value, _):
+            self.undo.append((at, bytes(uc.mem_read(at, size))))
+
+        uc.hook_add(UC_HOOK_CODE, on_import, begin=step4.STUBS, end=step4.STUBS + 0xFFF)
+        uc.hook_add(UC_HOOK_MEM_WRITE, on_store)
+
+    def run(self, entry, this, args, pokes, dump, keys=""):
+        """`(stop line, the dumped bytes)`; the machine is the packet's again after."""
+        from unicorn import UcError
+        from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EIP, UC_X86_REG_ESP
+        st, uc = self.step4, self.uc
+        os.environ["STEP4_KEYS"] = ",".join(KEYS[k] for k in keys)
+        self.undo.clear()
+        self.stop = None
+        self.m.fault = None
+        for va, v in pokes:
+            uc.mem_write(va, v)
+        esp = st.FRAME_STACK + st.FRAME_STACK_SIZE - 0x100
+        uc.mem_write(esp, struct.pack("<I", st.SENTINEL) + b"".join(struct.pack("<I", a & 0xFFFFFFFF) for a in args))
+        uc.reg_write(UC_X86_REG_ESP, esp)
+        uc.reg_write(UC_X86_REG_ECX, this)
+        # A poke into code the machine has already translated is seen only
+        # once its translation is dropped.
+        uc.ctl_flush_tb()
+        try:
+            uc.emu_start(entry, st.SENTINEL, count=60_000_000)
+            eip = uc.reg_read(UC_X86_REG_EIP)
+            if self.stop is None:
+                self.stop = "the frame returned" if eip == st.SENTINEL else f"instruction cap at eip {eip:08x}"
+        except UcError as e:
+            f = self.m.fault
+            self.stop = f"{e}" if f is None else f"{e}: access {f[0]} at {f[1]:08x} from eip {f[3]:08x}"
+        raw = bytes(uc.mem_read(*dump))
+        for at, old in reversed(self.undo):
+            self.write(at, old)
+        return f"stopped: {self.stop}", raw
+
+
+def take(rig, who, x0, y0, x1, y1, walks=False, extra=(), keys="", held=None):
     """`(owner, [o, ...])` the box `(x0, y0)`-`(x1, y1)` leaves in `who`'s
     select group, or `(None, stop)` where the run did not reach [`MEET`].
-    With `walks`, `(owner, [o, ...], item_ox, good_ox)` at [`WALKS_END`]."""
+    With `walks`, `(owner, [o, ...], item_ox, good_ox)` at [`WALKS_END`].
+    `keys` the modifiers held, `held` `(owner, [o, ...])` the group before,
+    `None` the packet's own (a shift box adds to it)."""
+    s = rig.s
     group = s.groups + who * GROUP_SIZE
     pokes = s.seat(who) + [
         (s.console + DRAGGING, struct.pack("<I", 1)),
@@ -148,19 +259,16 @@ def take(s, who, x0, y0, x1, y1, walks=False, extra=()):
         (INIT_THREAD_NOTIFY, RET),
         (SOUND_PLAY, SOUND_STUB),
     ] + ([(SELECTION_SOUND, RET), (SOUND_GLOBAL_PLAY, RET4), (WALKS_END, EPILOGUE)] if walks else [(MEET, EPILOGUE)])
+    if held is not None:
+        owner, members = held
+        pokes += [(group + 0xC, struct.pack("<i", len(members))),
+                  (group + BUILDINGS_AT, bytes([1 if members and members[0] >= 2000 else 0, owner])),
+                  (group + MEMBERS_AT, struct.pack(f"<{len(members)}h", *members)),
+                  (group + ITEM_OX_AT, struct.pack("<ii", -1, -1))]
     pokes += list(extra)
-    exe = os.path.join(s.install, "riseofnations.exe")
-    cmd = ["uv", "run", os.path.join(HERE, "step4.py"), exe, s.packet, "--entry", f"{ON_LEFT_UP:x}",
-           "--this", f"{s.console:x}", "--args", f"{x1},{y1}", "--max-insns", "60000000",
-           "--dump", f"{group:x}+0:{GROUP_SIZE}"]
-    for va, v in pokes:
-        cmd += ["--poke", f"{va:x}={v.hex()}"]
-    out = subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()
-    stop = next((ln for ln in out if ln.startswith("stopped:")), "stopped: no stop line")
+    stop, raw = rig.run(ON_LEFT_UP, s.console, (x1, y1), pokes, (group, GROUP_SIZE), keys)
     if "the frame returned" not in stop:
         return None, stop
-    at = next(i for i, ln in enumerate(out) if ln.startswith(f"dump {group:08x}"))
-    raw = b"".join(bytes.fromhex(ln.split()[1]) for ln in out[at + 1:at + 1 + (GROUP_SIZE + 15) // 16])
     num = struct.unpack_from("<i", raw, 0xC)[0]
     owner = raw[0x4A]
     members = [struct.unpack_from("<h", raw, MEMBERS_AT + 2 * k)[0] for k in range(max(num, 0))]
@@ -178,34 +286,93 @@ def boxes(spec):
                 yield (x, y, x + w, y + h)
 
 
+def cases(path):
+    """`(seat, keys, held, box)` a line of the `--cases` file."""
+    for line in open(path):
+        if line.startswith("#") or not line.strip():
+            continue
+        seat, keys, held, *box = line.split()
+        owner, _, members = held.partition(":")
+        yield (int(seat), "" if keys == "-" else keys,
+               (0, []) if held == "-" else (int(owner), [int(o) for o in members.split(",")]), tuple(int(v) for v in box[:4]))
+
+
+def worker(job):
+    """One process's share of the rows, on one machine: `[(row, answer, stop), ...]`."""
+    install, packet, donor, walks, live, on_screen, rows = job
+    s = Seat(install, packet, 0)
+    extra, grafted = graft(s, donor) if donor else ([], [])
+    if live:
+        extra = extra + [(s.semaphore, bytes([s.held_semaphore & ~0x10]))]
+    if on_screen:
+        extra = extra + [(p + ON_SCREEN_AT, b"\x01") for who in range(8)
+                         for o, _t, p, _x, _y in objects_of(s.mem, s.g["objects"], who) if o >= 2000]
+    rig = Rig(s)
+    out = []
+    for k, (who, keys, held, b) in rows:
+        a, stop = take(rig, who, *b, walks=walks, extra=extra, keys=keys, held=held)
+        out.append((k, a, stop))
+    return s.snap.frame, grafted, out
+
+
 def main(argv):
-    if len(argv) < 3 or "--boxes" not in argv:
+    def opt(name):
+        return argv[argv.index(name) + 1] if name in argv else None
+
+    if len(argv) < 3 or ("--boxes" not in argv) == ("--cases" not in argv):
         sys.exit(__doc__)
     install, packet, out = argv[:3]
-    who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 0
-    walks = "--walks" in argv
-    s = Seat(install, packet, who)
-    extra, grafted = graft(s, argv[argv.index("--donor") + 1]) if "--donor" in argv else ([], [])
-    if grafted:
-        print(f"grafted the good pieces of types {grafted} from {argv[argv.index('--donor') + 1]}")
-    from concurrent.futures import ThreadPoolExecutor
-    todo = list(boxes(argv[argv.index("--boxes") + 1]))
-    # Eight `step4.py` at most, from the host budget (the pass of 2026-12-21):
-    # two seats side by side share its slots rather than add.
+    seats = [int(w) for w in (opt("--who") or "0").split(",")]
+    walks, by_case = "--walks" in argv, "--cases" in argv
+    table = by_case or "--table" in argv
+    if len(seats) > 1 and not table:
+        sys.exit("box_walk.py: two seats in one file is --table's form")
+    todo = list(cases(opt("--cases"))) if by_case else \
+        [(who, "", None, b) for who in seats for b in boxes(opt("--boxes"))]
+    from concurrent.futures import ProcessPoolExecutor
+    # Eight machines at most, from the host budget (the pass of 2026-12-21);
+    # each holds the packet whole.
     sys.path.append(os.path.dirname(HERE))
     import resource_budget
-    with resource_budget.fanout(8, label=f"box_walk seat {who} {packet}") as width, ThreadPoolExecutor(width) as ex:
-        got = list(ex.map(lambda b: take(s, who, *b, walks=walks, extra=extra), todo))
+    with resource_budget.fanout(min(8, 1 + len(todo) // 8), label=f"box_walk {packet}", memory_mib_each=3072) as width:
+        numbered = list(enumerate(todo))
+        jobs = [(install, packet, opt("--donor"), walks, "--live" in argv, "--on-screen" in argv, numbered[k::width])
+                for k in range(width)]
+        with ProcessPoolExecutor(width) as ex:
+            shares = list(ex.map(worker, jobs))
+    frame, grafted, _ = shares[0]
+    got = {k: (a, stop) for _, _, share in shares for k, a, stop in share}
+    if grafted:
+        print(f"grafted the good pieces of types {grafted} from {opt('--donor')}")
     stop_at = WALKS_END if walks else MEET
-    lines, bad, stops = [f"# frame {s.snap.frame}, seat {who}, Console::on_left_up to {stop_at:#x}, {len(todo)} boxes" + (f", good pieces {grafted} grafted" if grafted else "")], 0, set()
-    for b, (a, stop) in zip(todo, got):
+    bad, stops, rows = 0, set(), []
+    for k, (who, keys, held, b) in enumerate(todo):
+        a, stop = got[k]
         if a is None or "the frame returned" not in stop:
             bad += 1
             stops.add(stop)
-            lines.append(f"box\t{b[0]}\t{b[1]}\t{b[2]}\t{b[3]}\t?\t?" + ("\t?\t?" if walks else ""))
+            answer = ["?"] * (4 if walks else 2)
         else:
-            tail = f"\t{a[2]}\t{a[3]}" if walks else ""
-            lines.append(f"box\t{b[0]}\t{b[1]}\t{b[2]}\t{b[3]}\t{a[0]}\t{','.join(map(str, a[1])) or '-'}" + tail)
+            answer = [str(a[0]), ",".join(map(str, a[1])) or "-"] + [str(v) for v in a[2:]]
+        box = [str(v) for v in b]
+        if by_case:
+            was = "-" if not held[1] else f"{held[0]}:{','.join(map(str, held[1]))}"
+            rows.append([str(who), keys or "-", was] + box + answer)
+        elif not table:
+            rows.append(["box"] + box + answer)
+        elif a is None or a[1] or any(v != -1 for v in a[2:]):
+            rows.append([str(who)] + box + answer)
+    flags = " ".join(f for f in ("--walks", "--live", "--on-screen") if f in argv)
+    if table:
+        head = (f"# box_walk.py's print: {'/'.join(os.path.abspath(packet).split('/')[-3:-1])}, frame {frame}, "
+                + (f"--cases {flags}".rstrip() if by_case else f"--boxes {opt('--boxes')} --who {opt('--who') or 0} {flags}".rstrip())
+                + (f", good pieces {grafted} grafted" if grafted else "") + f", to {stop_at:#x}: seat"
+                + (", keys, held" if by_case else "") + ", x0, y0, x1, y1, owner, members"
+                + (", item_ox, good_ox" if walks else "") + ("" if by_case else ". A box not listed took nothing") + ".")
+    else:
+        head = f"# frame {frame}, seat {seats[0]}, Console::on_left_up to {stop_at:#x}, {len(todo)} boxes" + (
+            f", good pieces {grafted} grafted" if grafted else "")
+    lines = [head] + ["\t".join(r) for r in rows]
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines[:40]))
