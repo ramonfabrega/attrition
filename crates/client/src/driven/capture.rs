@@ -21,7 +21,15 @@ use input::Event;
 /// `+` press or `-` release, its receiver (`c` the console, `m` the
 /// minimap), its calls (`cam` the minimap's camera, `click` the console's
 /// click) and the holder after it; then `dragging/bytes`.
-const CHAINS: [(&str, bool, &[(&str, At)], &str); 10] = [
+/// One chain: its name, whether a unit is selected, its events, its pin.
+type Chain = (
+    &'static str,
+    bool,
+    &'static [(&'static str, At)],
+    &'static str,
+);
+
+const CHAINS: [Chain; 10] = [
     (
         "cycle_release_on_map",
         true,
@@ -152,7 +160,10 @@ fn code(w: Option<MouseWindow>) -> &'static str {
 /// The harness game with a minimap laid, as `map_right`'s; the selection
 /// one of slot 0's units, the main view's pixel bare ground, the
 /// minimap's its middle.
-fn game() -> Option<(Driver, sim::observe::ObjId, [(i32, i32); 4])> {
+/// The instrument's four pixels, as ours lays them, in [`At`]'s order.
+type Pixels = [(i32, i32); 4];
+
+fn game() -> Option<(Driver, sim::observe::ObjId, Pixels)> {
     let mut d = Driver::game()?;
     let t = d.app.world.runner.terrain();
     let extent = (
@@ -188,11 +199,11 @@ fn game() -> Option<(Driver, sim::observe::ObjId, [(i32, i32); 4])> {
 fn run(
     d: &mut Driver,
     unit: sim::observe::ObjId,
-    at: &[(i32, i32); 4],
+    at: &Pixels,
     counted: bool,
     events: &[(&str, At)],
 ) -> String {
-    let camera = d.app.camera.clone();
+    let camera = d.app.camera;
     let a = &mut d.app;
     a.mouse_capture = None;
     a.internal_capture = None;
