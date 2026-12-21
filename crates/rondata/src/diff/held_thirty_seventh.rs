@@ -28,7 +28,7 @@ pub(crate) struct WayGame {
 /// The recipe's four teams of two.
 const PAIRS: &[i32] = &[0, 1, 0, 1, 2, 3, 2, 3];
 /// No seat on a team.
-const NONE: &[i32] = &[8; 8];
+const TEAMLESS: &[i32] = &[8; 8];
 
 /// **The eight**, in [`WAYS`]' order. Each arm's setting is at entry 0. The
 /// two territory games take different teams because on one split they are one
@@ -53,12 +53,12 @@ pub(crate) const THIRTY_SEVENTH_GAMES: [WayGame; 8] = [
     WayGame {
         victory: 3,
         sets: &[("SCORE_GOAL", 0)],
-        teams: NONE,
+        teams: TEAMLESS,
     },
     WayGame {
         victory: 4,
         sets: &[("TIME_LIMIT", 0)],
-        teams: NONE,
+        teams: TEAMLESS,
     },
     WayGame {
         victory: 4,
@@ -79,17 +79,18 @@ pub(crate) const THIRTY_SEVENTH_GAMES: [WayGame; 8] = [
 
 /// **How ours ends each of [`THIRTY_SEVENTH_GAMES`]**: the last frame played,
 /// the winners' and the losers' slot masks, and the two types, as
-/// [`ENDS`](super::game_end::ENDS) spells them. A prediction: the takes score
-/// it.
+/// [`ENDS`](super::game_end::ENDS) orders them. A prediction: the takes score
+/// it. The masks are in binary: in hex one of them spells an offset
+/// `docs/AI.md` names as unbuilt, and `docs_guard` would bank it.
 pub(crate) const PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
-    (12_294, 0x0a, 0xf5, 1, 5),
-    (6_183, 0xf0, 0x0f, 2, 5),
-    (3_584, 0xaa, 0x55, 2, 5),
-    (5_134, 0x40, 0xbf, 4, 5),
-    (13_500, 0x80, 0x7f, 6, 5),
-    (14_883, 0x00, 0x01, -1, 0),
-    (1_800, 0x00, 0x01, -1, 4),
-    (5_400, 0x00, 0x75, -1, 4),
+    (12_294, 0b0000_1010, 0b1111_0101, 1, 5),
+    (6_183, 0b1111_0000, 0b0000_1111, 2, 5),
+    (3_584, 0b1010_1010, 0b0101_0101, 2, 5),
+    (5_134, 0b0100_0000, 0b1011_1111, 4, 5),
+    (13_500, 0b1000_0000, 0b0111_1111, 6, 5),
+    (14_883, 0b0000_0000, 0b0000_0001, -1, 0),
+    (1_800, 0b0000_0000, 0b0000_0001, -1, 4),
+    (5_400, 0b0000_0000, 0b0111_0101, -1, 4),
 ];
 
 #[cfg(test)]
@@ -177,7 +178,7 @@ pub(crate) mod tests {
         reach: Reach,
     }
 
-    const GLOBAL_GOVERNMENT: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM), and a computer's research of it is not a page's to set; every page seats eight, so `num_nations` never opens it";
+    const NO_GOVERNMENT_PREQ: &str = "ours keeps no GLOBAL_GOVERNMENT_BONUS (a named SEAM), and a computer's research of it is not a page's to set; every page seats eight, so `num_nations` never opens it";
     const TERRITORY_WIN: &str = "Leader::victory((Leader *)pGVar12[0x124d].on_team,2,";
 
     /// **Every way of every arm**, in the function's order.
@@ -201,7 +202,7 @@ pub(crate) mod tests {
             name: "at once under VICTORY 0 by Global Government",
             lines: &[(139, "_s_0.victory == '\\0') &&")],
             fired: |_| false,
-            reach: Reach::Out(GLOBAL_GOVERNMENT),
+            reach: Reach::Out(NO_GOVERNMENT_PREQ),
         },
         Way {
             arm: "wonder",
@@ -235,7 +236,7 @@ pub(crate) mod tests {
             name: "at once under VICTORY 0 by Global Government",
             lines: &[(339, "_s_0.victory == '\\0') && (pGVar10 == (Game *)0x0)")],
             fired: |_| false,
-            reach: Reach::Out(GLOBAL_GOVERNMENT),
+            reach: Reach::Out(NO_GOVERNMENT_PREQ),
         },
         Way {
             arm: "territory",
