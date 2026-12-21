@@ -1587,16 +1587,19 @@ impl App {
 
     /// **The end window opened** (item 5416, §81): `process_end_game`
     /// hides the game menu and the other windows, and `EndGameWin::exec`
-    /// releases every modal window before its own: the line, the diplomacy
-    /// screen and ctrl Q's question. The line is shut whole, its console
-    /// flag and rename with it (item 5428, §85.2); what the original's
-    /// release sends of it is §85.3's.
+    /// releases every modal window before its own: the chat line, the
+    /// rename box, the diplomacy screen and ctrl Q's question. The chat
+    /// line is dropped (item 5428, §85.4: the original's release may send
+    /// it, F41). The `~` console's line stays (item 5458, §98): it is
+    /// `ConsoleWin`, a key capture and never modal, and nothing on the end
+    /// window's path writes `Window::key_capture`.
     fn end_opened(&mut self) {
         self.input.menu = false;
         self.input.quitting = false;
-        self.input.line = None;
-        self.input.console = false;
-        self.input.renaming = None;
+        if !self.input.console {
+            self.input.line = None;
+            self.input.renaming = None;
+        }
         self.diplomacy.close();
     }
 
@@ -1717,8 +1720,12 @@ impl App {
         if self.page.is_some() {
             return self.page_key(key);
         }
-        // The end window takes every key (item 5416, §81).
-        if self.end.open {
+        // The end window takes every key (item 5416, §81) but the console's:
+        // `Window::get_key_window@00a4f5b0` asks `key_capture` ahead of
+        // the modal window, and the `~` console's line is `ConsoleWin`'s
+        // capture (item 5458, §98).
+        let console = self.input.console && self.input.line.is_some();
+        if self.end.open && !console {
             let enter = matches!(key, Key::Named(NamedKey::Enter));
             let escape = matches!(key, Key::Named(NamedKey::Escape));
             if let Some(act) = self.end.key(enter, escape) {
@@ -1729,6 +1736,18 @@ impl App {
         // The chat entry line (item 4250, `docs/CLIENT_INPUT.md` §12): open,
         // it takes every typed key, Return sends it and Escape closes it.
         if self.input.line.is_some() {
+            // `ConsoleWin::on_key_down@007d5f50`: `~` and shift `~`
+            // (`0xc0`, `0x100c0`) hide the console; with ctrl or alt the
+            // key is not its (item 5458, §98).
+            if console
+                && matches!(key, Key::Character(c) if c.as_str() == "~" || c.as_str() == "`")
+                && !self.input.mods.ctrl
+                && !self.input.mods.alt
+            {
+                self.input.line = None;
+                self.input.console = false;
+                return;
+            }
             let ev = match key {
                 Key::Named(NamedKey::Enter) => Some(input::Event::Enter),
                 Key::Named(NamedKey::Escape) => Some(input::Event::Escape),

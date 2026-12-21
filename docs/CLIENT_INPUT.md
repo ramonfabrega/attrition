@@ -8865,10 +8865,11 @@ edge still scrolls.
 
 ### 81.4 Ours, not the original's
 
-- Game Stats and View Playback are drawn disabled, so a press does nothing. This is F38's divergence.
+- Game Stats and View Playback are drawn disabled, so a press does nothing. ~~This is F38's divergence.~~ F40's, cut
+  from F38 by item 5458 (§98.4).
 - Quit's frontend is ours' page (§77.9: the page stands for the frontend).
 - An open line is dropped when the window opens; the original's release sends it unless the last line was closed
-  with Escape (item 5428, §85.4).
+  with Escape (item 5428, §85.4). F41's, cut from F38 by item 5458. The `~` console's line is not dropped (§98).
 - The window's art: the element's numbers stand, but ours draws flat panels and text where the original draws
   `iface_resources2.tga`'s banner and trophy and the TEX_DIPLO buttons.
 - The window opens at the present's tick after the frames it stepped, where the original opens it at the tail of
@@ -9198,7 +9199,7 @@ Every other popup over a game (the Resign, `Popup` 3, among them) stays under §
 
 The present's gate counts `input.quitting` modal (`main.rs`, the `modal:` line). The rename box was counted
 already: ours draws it as the line, so `line.is_some()` holds it. `end_opened` now shuts the line whole: the
-console flag and the rename go with it.
+console flag and the rename go with it. ~~The console's line too~~: item 5458 keeps it, the original's capture (§98).
 
 ### 85.3 The tests, and their red
 
@@ -9206,7 +9207,8 @@ console flag and the rename go with it.
   ctrl Q's question (opened by ctrl Q) and the rename box (option `0x117` on an own city building), 48 states.
   **Red first** with ours as it stood: `2 of 40 states part`, the question's with ctrl and alt up (shift either
   way), `the key panned true`. The rename's 8 agreed on ours as it stood.
-- `driven::endwin::the_end_window_shuts_the_console_s_line_whole`: `~` opens the console's line, the human
+- ~~`driven::endwin::the_end_window_shuts_the_console_s_line_whole`~~ (replaced by item 5458's
+  `the_game_s_end_leaves_the_console_s_line_open`, §98.3): `~` opens the console's line, the human
   resigns, the end window opens and Escape examines the map; the console flag and the rename are clear, the first
   Escape opens the menu, and the next Enter opens a line that is not the console's. **Red first**: `the end window
   left the console's line set`.
@@ -9217,7 +9219,7 @@ console flag and the rename go with it.
   `release_modal` (slot `+0x3c4`), which calls slot `+0x3cc`, `ChatBox::on_modal_end@0093d560`, and that sends the
   edit box's text whenever `ChatBox::result` is 0 (`pass-1226-reader-d.md` D3). `result` is written only by
   `ChatBox::on_key_click@0093d760` (Enter 0, Escape and F10 −1), so a line open at the game's end is sent if the
-  last line before it was closed with Enter. Ours sends nothing. This is F38's (§81.4).
+  last line before it was closed with Enter. Ours sends nothing. ~~This is F38's (§81.4).~~ F41's (item 5458, §98.4).
 - The question's keys: ours answers Enter and Escape; the original's popup has its own buttons and keys, not read.
 
 ### 85.5 Confidence, and what is not established
@@ -10011,9 +10013,9 @@ Artillery both ways). So 5442a was ours agreeing. No value moved.
     (`end_opened`). `ConsoleWin` is a key capture, and neither
     `EndGameWin::exec@0083bcc0`'s release of the modal stack nor
     `Game::process_end_game@00591ce0`'s hides shut it, so the original's
-    keeps the keyboard over the end window. What the dispatch does with an
-    Escape the console declines is not traced. The test's comment now
-    calls ours' shut ours.
+    keeps the keyboard over the end window. ~~What the dispatch does with an
+    Escape the console declines is not traced.~~ The console takes Escape
+    itself and hides (item 5458, §98.1 row 8), and ours is built so.
   - D7 (F39): not run, an absent key for the timing, low and high
     thresholds (`System::init@00599700`'s fallbacks, listing
     `599807`–`5998ab`; run2820 ran only `right`'s), and a repeated
@@ -10395,12 +10397,106 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 98. Reserved for the next item on the client track
+## 98. The console keeps the keys over the end window (item 5458, `docs/CLIENT_FIDELITY.md` F38, F40–F42)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5458, 2026-12-20. Pass 1227's reader D (D1, D3) read that the console window is a key capture the end window
+never releases. The routing was run on run1164's packet, ours was built to answer each row, and each was red on
+the base first. F38 moves from Divergent to Provisional. Three parts of its question are cut to rows of their own.
+No capture is taken, and `crates/sim` is not touched.*
+
+### 98.1 What the end window releases, and where a key goes, ours beside each
+
+`run` marks a row the packet ran (§98.2); `listing` one read at the instructions; the rest are read in the
+decompile.
+
+| # | the original | how known | ours, as found | ours, built |
+|---|---|---|---|---|
+| 1 | `EndGameWin::exec@0083bcc0` l.70–74 loops `release_modal` (`+0x3c4`) and `hide` (`+0x1c`) over `Window::modal` until it is empty | read | shuts the menu, ctrl Q's question, the rename box, the chat line and the diplomacy screen | the same, except the console's line |
+| 2 | `exec` hides `objectives_menu`, clears the help box, closes `AchieveWin` if shown, and ends `set_modal(2)` (`+0x3c0`) | read | the gate counts it modal | the same |
+| 3 | `Game::process_end_game@00591ce0` l.74–88 hides the main menu and the load, options and tip windows and the popup | read | the menu shut | the same |
+| 4 | No function on that path writes `Window::key_capture`. Its writers in the export are `ConsoleWin::show`, `on_key_down` and `hide`, `Game::close_console` and `close`, `TerrainWin::exec`, the options and workshop panes, `get_key_window` (a disabled capture) and `Window::release_key_capture`, which `Window::hide` calls for the hidden window alone | read (grep) | the console's line shut | **kept** (`end_opened`) |
+| 5 | `ConsoleWin::init@007e6550` passes no parent to `GraphicWin::init`, so no hide above reaches it, and `Window::is_enabled@0042a390` reads only its own flags | read | — | — |
+| 6 | `Window::get_key_window@00a4f5b0` names a shown, enabled `key_capture` ahead of `modal`, `focus` and `BasePop::current_popup`; `focus` wins only as a descendant of the capture | **run** | the end window first | **the console's line first** (`key`) |
+| 7 | `SysMessageHandler::OnKey@00549450` calls the key window's `on_key` (`+0x3ec`); `SysMessageHandler::OnChar@00549510` asks `get_key_window` again and calls its `on_char` (`+0x3f0`) | read; the second ask **run** | — | — |
+| 8 | Escape: `ConsoleWin::on_key_down` declines `0x1b` and the console has no parent; `on_char` reaches `ConsoleWin::on_key_click@007d5fb0`, case `0x1b`, which calls its own `hide`: the capture is released, and the end window hears nothing | **run** | Examine Map | **the line shut; the end window open**; a second Escape examines the map |
+| 9 | Enter: case `0xd` runs `parse_cmd` and opens a new line; the console stays | **run** to the arm; the arm read | Quit | the line's word; ours' line shuts (F42) |
+| 10 | A letter: appended | **run** to the arm | the end window's | typed in the line |
+| 11 | `~` (`0xc0`, and `0x100c0` shifted): `on_key_down` hides the console; the character then falls to the end window, which answers it and does nothing | **run** | the end window's | **the line shut** (`key`); ctrl or alt `~` is not the console's |
+| 12 | A key with no character (F1, F10, Right): `key_down_event` asks `key_click_event` first; `on_key_click` declines it and forwards it to `MiscAccess::console`'s `on_key_down` (listing `7d6281`–`7d628a`, ESI the virtual key), which answers 1 on every path (its one `ret` follows `movl $0x1, %eax` at `7cc758`). F1 never reaches `on_key_down`'s `0x70` arm | **run**; listing | the end window's | dropped by the line (F42) |
+| 13 | A press: `set_modal` releases `mouse_capture`; the capture holds keys alone, so a press goes to the end window | read | the end window's | the same (not run) |
+| 14 | The scroll gate: the modal count 1 and the capture the console: no key pans, every edge scrolls | packet, §77.2 | modal and captured | the same |
+| 15 | The console shut, `get_key_window` names `modal`: `EndGameWin::on_key_click` sends Enter to Quit and Escape to Examine Map | **run** to the handler; its arms §81.1 | the same | the same |
+
+### 98.2 The run: `tools/recomp/key_window.py` on run1164's packet
+
+`uv run --locked --project tools/emu python tools/recomp/key_window.py <install>
+~/ron-golden/run1164/map-7/frame-snapshot.bin ~/ron-data/key-window/run1164.tsv` exited 0, 28 rows: four states
+(no window, the console, the end window, both: `key_capture` and `Window::modal` poked, each window's shown bit
+set or cleared) over Escape, Enter, A, `~`, F1, F10 and Right. It runs `get_key_window`, then `Window::on_key` on
+the window named, then the second ask and `Window::on_char`, which is the dispatch's own order. These are answered
+and recorded, never run: `EndGameWin::on_key_click`, the game console's two handlers, `Window::hide`,
+`ConsoleWin::parse_cmd`, and `ConsoleWin::on_key_click` for Enter and A (their arms reach an allocator).
+`MapVirtualKeyW` answers each key's character. The console window's bytes are restored before every row. The pin,
+one code a row (the window each ask named, then the capture after):
+
+    gg0 gg0 gg0 gg0 g00 g00 g00 cc0 ccc ccc cg0 c0c c0c c0c ee0 ee0 ee0 ee0 e00 e00 e00 cc0 ccc ccc ce0 c0c c0c c0c
+
+It is `ORIGINAL_KEY_WINDOW` in `driven::endwin`. The value diff against ours as found, under both windows (the
+original's first, ours' second):
+- Escape: the console's `hide`, the capture `0`, against the end window's Examine Map with the line open.
+- Enter: the console's case `0xd`, against the end window's Quit.
+- `~`: the console's `hide`, then `EndGameWin::on_key_click(0x60, 0xc0)`, against the end window's, with the
+  line open.
+- Under the console alone, `~`: the console hid, the capture `0`, against ours' line open with a `~` typed.
+
+The first faults were the run's own: `fs:0` (page 0, which `hooks.py` maps) and Enter's allocation, each named
+by the fault's address.
+
+### 98.3 What is built, and its red
+
+- `main.rs`:
+  - `end_opened` keeps an open console line. A chat line and the rename box are still released.
+  - `key` asks the console's line ahead of the end window.
+  - `~` and shift `~` on the console's line shut it.
+- `driven::endwin::the_console_s_line_keeps_the_keys_over_the_end_window` stands each of the 28 rows in ours. The
+  end window must act where the original's row reaches `EndGameWin::on_key_click` with Escape or Enter, and ours'
+  console line must be open after where the original's capture is the console. Two kinds of row are excepted:
+  Enter on the console (F42), and the seven rows the game's own stubbed handler takes. **Red on the base**: 5 of
+  28, the four above and Enter under both windows (the end window acted).
+- `driven::endwin::the_game_s_end_leaves_the_console_s_line_open` runs `~`, then the resign, then A, then Escape
+  twice, then Enter. **Red on the base**: `the end window shut the console's line`. It replaces
+  `the_end_window_shuts_the_console_s_line_whole` (§85.3), which pinned ours'.
+
+### 98.4 The three questions (`docs/LOOP.md`, "The stop rule")
+
+1. **What in F38's cell is a reading?**
+   - That `exec` raises the modal count (its last call).
+   - When it opens.
+   - The release loop and the hides (no packet holds the end window or a modal window open).
+   - The buttons' acts (§81.1).
+   - The list of the capture's writers (a grep of the export).
+
+   F38 is **Provisional**, not Verified.
+2. **Which window, arm or form of ours inside the question does no comparison run?**
+   - A press under the console and the end window together (row 13).
+   - The routing keys under ctrl, alt or shift.
+   - The rename box open at the game's end.
+   - What the end window does with a character it is handed but has no arm for (row 11; its `on_key_click` is
+     answered, not run).
+3. **What was cut out, and which row took it?**
+   - Game Stats and View Playback: F40, Missing.
+   - The chat line's release, which the original may send (§85.4): F41, Divergent.
+   - The console window's own keys: F42, Divergent. These are rows 9 and 12, the history on Up, Down and F2, and
+     ctrl C, V and X.
+
+### 98.5 What is not established
+
+- Whether `ConsoleWin::parse_cmd` hides the console for any word, which would decide row 9 for that word.
+- What the game console's `on_key_down` does with F10 under the end window: its keymap's `exec_keymap` is not
+  traced past the forward.
+- Whether the original's game console reopens the console on the `~` character that follows its `hide` without
+  the end window (row 11): its `on_key_click` was answered in the run. Ours drops that character.
+- The `~` key's opener in the original: §92.4.
 
 ## 99. Reserved for the next item on the client track
 
