@@ -10448,8 +10448,8 @@ all, which is a scene built by hand (ours: the script's box and the tests that e
 
 ### 97.4 The three questions (DECISIONS 201 §5)
 
-1. **Readings inside the cell**: the walk's `is_seen` arm (vslot `+0x48`) with the reveal off, which the packet does not
-   run (ours' scene `seen` stands for it); the modifiers' culls and shift's add; an ally's unit (`is_ally` in the stealth
+1. **Readings inside the cell**: ~~the walk's `is_seen` arm (vslot `+0x48`) with the reveal off~~ (run since, §112.7);
+   the modifiers' culls and shift's add; an ally's unit (`is_ally` in the stealth
    gate; the packet's two slots are at war); `Player::is_over` and the tournament; the volume-less arm (§97.3).
 2. **Arms of ours inside the question that the comparison does not run**: a held shift, ctrl or alt; a previous group
    kept by shift (the walk's `+0x4a` condition); the buildings walk after a group that holds units.
@@ -10649,7 +10649,7 @@ Each piece below was built red first in `input.rs` against the table:
   run2538's (frame 2, a goody box and three goods, every piece loaded) is the nearest, but ours' walk of row 19's game and
   that packet's camera are not built (5462a).
 - **`type_avail` of the goody box** (`0x21f`, which ours' tree has no entry for, `ids.rs`) is not read.
-- **`GoodData::is_seen` and `ItemData::is_seen` with the reveal off.** The packet runs under the reveal (5462b, as 5457b).
+- ~~**`GoodData::is_seen` and `ItemData::is_seen` with the reveal off**~~ (5462b, as 5457b): run with it poked off, §112.7.
 - **Whether every good's `RData` agrees with its `<GOOD>`.** Two were read (Oil from the donor, Gems in place), both
   one sphere of radius 360 at the origin. The other types rest on the XML.
 - **Whether the graft is the load.** The live game would load Oil's piece on this box. The graft is the same install's
@@ -11048,7 +11048,7 @@ question). `BOX_WALK_RUN2538_AGREED` moves from `(2754, 2676, 2754, 2676, 2754, 
 The item taken on each of the 78 is the original's: goody box 6 on 9 boxes a seat, 7 on 15 and 50 on 15. So
 `goody_items`' order is the original's `items` index on these three (§103.6's first question, for them). With the
 reveal off, ours' `item_is_seen` admits none of the three on frame 2, and `good_is_seen` drops the 16 goods rows. The
-packet runs under the reveal, so it cannot say whether the original's `is_seen` would admit them (5462b).
+original's `is_seen` admits none of them either, run with the reveal poked off (5462b, §112.7).
 
 ### 105.3 The three questions (DECISIONS 201 §5)
 
@@ -11073,8 +11073,7 @@ is known to put a slot 8 animal with an available herd good under a box.
 ### 105.5 What is not established
 
 - `type_avail` of the goody box (`0x21f`) beyond the packet's two seats on frame 2 (§105.3).
-- `ItemData::is_seen` with the reveal off on a box (5462b, 5471a): ours' port is one reading, and on run2538's
-  frame 2 it admits none of the three.
+- ~~`ItemData::is_seen` with the reveal off on a box~~ (5462b, 5471a): none of the three on frame 2, on both sides (§112.7).
 - `goody_items`' order against `items` for any box but 6, 7 and 50.
 - The herd walk (§105.4). ~~The 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.~~
   The playback's seat switch (§112.5, item 5493).
@@ -11644,10 +11643,10 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 - Whether Windows gives ctrl Tab, alt Space or alt Enter a character, or keeps the key for itself. Each row holds
   either way: the window does nothing with the key.
 
-## 112. The box's one cull, its traders, and shift, ctrl and alt: the first act (item 5493, `docs/CLIENT_FIDELITY.md` F06)
+## 112. The box's one cull, its traders, and shift, ctrl and alt (items 5493 and 5501, `docs/CLIENT_FIDELITY.md` F06)
 
-*Item 5493, 2026-12-21. The reading, the oracle and ours' red; **nothing of ours' box is built yet**. Ours leaves the
-original's group on 311 of 992 rows on run1992 and 49 of 80 on run1164 (`BOX_MODS_AGREED`). No capture was taken.*
+*2026-12-21. Item 5493 read it, ran the original and pinned ours' red, 311 of 992 rows on run1992 and 49 of 80 on run1164
+(`BOX_MODS_AGREED`); **item 5501 built it, 992 of 992 and 80 of 80** (§112.7). No capture was taken.*
 
 ### 112.1 What the original does, read
 
@@ -11708,7 +11707,7 @@ group before it. §112.1's modes, applied to that group from the packet's own ty
 **904 of 904** rows of run1992 and run1164 under the other seven combinations, the 204 with a group held among them; and
 shift keeps the held group, its slot and its kind on 68 of 68. The script is `~/Library/Caches/attrition/gates/item-5493/rule.py`, run once, exit 0.
 
-### 112.3 The value diff
+### 112.3 The value diff, before the build
 
 Rows where ours leaves the original's group, members and order:
 
@@ -11732,7 +11731,7 @@ The 25 rows with no key that part are A-16's first two rows and nothing else:
 | seat 1, (2250, −2230)–(2450, −1600): the Fleet `1/185` beside a building | the Fleet | the building |
 | seat 2, (4862, −305)–(5022, −145): a Dutch Merchant alone | the Merchant | nothing |
 
-### 112.4 What the build owes (the next word)
+### 112.4 What the build owed (built, §112.7)
 
 All in `crates/client/src/input.rs`; `Sim` needs no new door (`TechTree::is`, `Sim::attack_of`, `Sim::cargo_chain` and
 the type's `cols` are public).
@@ -11760,11 +11759,49 @@ is not read.
 
 ### 112.6 What is not established
 
+- **`is_force_construction`**: read, and held by one building's 12 boxes; not built (5501a, §112.7).
 - Mode 5's transport arm and `COUNT_WORKERS`'s second count: no transport on either packet carries a worker. One reading.
-- Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear: both packets have the bit set.
+- ~~Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear~~: run with the bit poked clear, §112.7.
 - A box that takes a wall (kind 2), and a unit entering or leaving a building, which `SelectGroup::add` refuses.
 - The item and good walks after a cull that emptied the group: the rows stop at `0x7cea13`, before them.
+- `SelectGroup::add`'s refusal at `0x80` members, and a cull that empties a held group: no row reaches either.
 - **The boxes off the view.** `--on-screen` stands for a camera that sees them; ours asks no such byte (§105.3).
+
+### 112.7 Built (item 5501)
+
+`View::boxed` (`crates/client/src/input.rs`) is the walk of §112.1 into one group and `View::cull` its one cull;
+`View::boxed_seen` and `boxed_buildings_seen` now only say which objects of a slot the box is around, and `View::squad`
+is the squad both the add and the removal take. The filter bit is `Input::prefs`'. The good, the item and the group's
+owner byte are cleared where the original's `add` or `clear` runs, so a shift box that adds nothing leaves them.
+
+| rows | before | now |
+|---|---|---|
+| run1992, the eight combinations, with and without a group held | 311 of 992 | 992 of 992 |
+| run1164's aircraft, the eight | 49 of 80 | 80 of 80 |
+| run1992 with `prefs & 0x200000` poked clear, no key and ctrl (`box_unfiltered_run1992.tsv`) | not run | 180 of 180 |
+| run1164's two grids with the reveal poked off (`box_walk_fog_run1164.tsv`) | not run | 3,010 of 3,010 |
+| run2538's, the group, the item and the good, the reveal off (`box_walk_fog_run2538.tsv`) | not run | **2,998 of 3,010** |
+
+- **The filter bit clear** moves 73 of the 180 rows: no key keeps everything and ctrl drops the civilians.
+- **The reveal off** (`box_walk.py --fog`, `semaphore[0] & 0x42` cleared) is a lobby's game with fog, where the walk asks
+  `is_seen` of what is not the seat's. Seat 1 loses 11 of its 104 boxes over slot 0. Ours fed the reveal there leaves
+  2,985 of 3,010. On the cases' 1,072 rows the reveal moves nothing. On run2538 the original
+  takes none of the 78 items and 16 goods it takes under the reveal, and ours takes none (5462b; no unseen good or item
+  that a seat does see has been boxed).
+- **The 12 boxes that part are one building's, and an arm ours has not** (parked 5501a). `6/2005`'s point, `z` and piece
+  are equal on both sides, and slot 0 has seen it (`ever_seen` `0x41`) but never finished (`ever_seen_completed` `0x50`).
+  `WallOut::is_force_construction@0063e220` then answers 1, and the walk uses the construction piece's volume, centre 25
+  over the ground, where ours uses the finished piece's: the original takes it on 9 boxes ours leaves, and leaves 3 ours
+  takes. With that volume put in by hand ours agrees on 3,010 of 3,010 (the test's second half). The arm answers 0 under
+  the reveal, for a building the seat sees now (vslot `+0x17c`) or has seen finished. The same function stands in the
+  press's score (`WallOut::distance_to_bounding_volume@0063dab0`) and in the drawing (`WallOut::draw@00641930`).
+- **Which rows are the add's and not the cull's**: 904 of the 1,072 are §112.2's culled ones; the other 168 are shift
+  alone, 100 with nothing held and 68 with a group, and they rest on the walk, the add's order and the kept kind.
+- **The tests' inputs are the window's now**: the unit volumes come from `World`'s own loader (`world::unit_volumes`),
+  the box tests' building keys off `scene(None)` as `World::placed_buildings` takes them, and the reveal is run both ways.
+
+Two arms have no counterpart: a slot's leader in use (every slot the sim carries is seated) and kind 2, the walls.
+Without a walk at hand (a scene built by hand) the cull judges by the type's index alone.
 
 ## 113. Reserved for the next item on the client track
 

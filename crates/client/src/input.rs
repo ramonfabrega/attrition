@@ -14,7 +14,7 @@
 //!   (its point at its own height, through `world_to_screen`) is nearest
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
-//! - **A drag selects a box** ([`View::boxed_seen`], item 4180,
+//! - **A drag selects a box** ([`View::boxed`], item 4180,
 //!   `docs/CLIENT_INPUT.md` §7, §64, §69): every unit of the first slot,
 //!   from the issuing slot's own, that it holds a seen unit of, one of
 //!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
@@ -18005,14 +18005,14 @@ pub(crate) mod tests {
         box_walk_agrees(BOX_WALK_RUN1164, true);
     }
 
-    /// **The same boxes with the display reveal off** (item 5501, §113.3),
+    /// **The same boxes with the display reveal off** (item 5501, §112.7),
     /// a lobby's game as the window opens it ([`Input::reveal`] false):
     /// `box_walk.py --live --fog`, the walk asking `is_seen` of every
     /// object that is not the seat's.
     const BOX_WALK_FOG_RUN1164: &str = include_str!("box_walk_fog_run1164.tsv");
 
     /// **The box in a game with fog, against the original's walk** (item
-    /// 5501, §113.3): [`a_box_s_take_against_the_original_s_walk`]'s boxes
+    /// 5501, §112.7): [`a_box_s_take_against_the_original_s_walk`]'s boxes
     /// on [`BOX_WALK_FOG_RUN1164`], where seat 1 loses the objects of slot
     /// 0 it does not see.
     #[test]
@@ -18306,6 +18306,39 @@ pub(crate) mod tests {
     /// under the packet's display reveal, no modifier held.
     #[test]
     fn a_box_s_three_walks_against_the_original_s_on_run2538() {
+        box_walks_agree(BOX_WALK_RUN2538, true, None, BOX_WALK_RUN2538_AGREED);
+    }
+
+    /// **The same boxes with the display reveal off** (item 5501, §112.7):
+    /// `box_walk.py --walks --live --fog`. No item and no good is taken: the seat
+    /// sees none of the 78 and 16 the reveal admits on frame 2.
+    const BOX_WALK_FOG_RUN2538: &str = include_str!("box_walk_fog_run2538.tsv");
+
+    /// **The empty box's walks in a game with fog, against the
+    /// original's** (item 5501, §112.7). The 12 boxes that part are one
+    /// building's, `6/2005`, which slot 0 has seen under construction and
+    /// never finished (`ever_seen` `0x41`, `ever_seen_completed` `0x50`):
+    /// `WallOut::is_force_construction@0063e220` gives it its construction
+    /// piece's volume, and ours has no such arm (parked 5501a). With that
+    /// volume put in by hand every box agrees.
+    #[test]
+    fn a_box_s_three_walks_in_fog_against_the_original_s_on_run2538() {
+        let all = 3010;
+        let red = (2998, all, all, 2998, all, 0);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, false, None, red);
+        let forced = Some((ObjId { who: 6, o: 2005 }, BuildKey::Construction(0)));
+        let green = (all, all, all, all, all, 0);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, false, forced, green);
+    }
+
+    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`,
+    /// counted as [`BOX_WALK_RUN2538_AGREED`] says.
+    fn box_walks_agree(
+        table: &str,
+        reveal: bool,
+        forced: Option<(ObjId, BuildKey)>,
+        agreed: (usize, usize, usize, usize, usize, usize),
+    ) {
         let Some(r) = run2538_walk() else {
             return;
         };
@@ -18318,7 +18351,7 @@ pub(crate) mod tests {
         type Want = (Vec<ObjId>, i32, i32);
         let mut want = std::collections::BTreeMap::<(u8, i32, i32, i32, i32), Want>::new();
         let mut unrun = std::collections::BTreeSet::new();
-        for line in BOX_WALK_RUN2538.lines().filter(|l| !l.starts_with('#')) {
+        for line in table.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split('\t').collect();
             let n = |i: usize| f[i].parse::<i32>().expect("a number");
             if f[5] == "?" {
@@ -18349,9 +18382,10 @@ pub(crate) mod tests {
                 volumes: unit_volumes.clone(),
                 good_volumes: good_volumes.clone(),
                 item_volumes: item_volumes.clone(),
-                reveal: true,
+                reveal,
                 ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
+            input.buildings.extend(forced);
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
                 for y0 in (gy0..=gy1).step_by(step as usize) {
                     for x0 in (gx0..=gx1).step_by(step as usize) {
@@ -18396,7 +18430,7 @@ pub(crate) mod tests {
         println!("BOX RUN2538 parted: {parted:#?}");
         assert_eq!(
             (group, item, good, whole, all, unrun.len()),
-            BOX_WALK_RUN2538_AGREED,
+            agreed,
             "the boxes ours parts on, by kind: {kinds:#?}"
         );
     }
@@ -18541,7 +18575,7 @@ pub(crate) mod tests {
         );
         assert_eq!(got, BOX_MODS_AGREED[0], "run1992's rows");
         // The same with the profile's `0x200000` clear (item 5501,
-        // §113.2): no key keeps everything, and ctrl drops the civilians.
+        // §112.7): no key keeps everything, and ctrl drops the civilians.
         let clear = rondata::prefs::DEFAULT_PREFS & !0x20_0000;
         let got = box_cases_agree(BOX_UNFILTERED_RUN1992, clear, &r, &run1992_camera());
         assert_eq!(got, (180, 180), "run1992's rows, the filter off");
