@@ -280,8 +280,15 @@ impl Sim {
                 // A figure's own angle (item 5201,
                 // [`crate::units::anim::Guy::own_angle`]).
                 let facing = guy.own_angle.unwrap_or(m.facing);
+                // A figure's own quarter (item 5469,
+                // [`crate::units::anim::Guy::own_avg`]).
+                let avg_speed = guy.own_avg.unwrap_or(m.body.avg_speed);
                 (
-                    crate::movement::Body { pos: at, ..m.body },
+                    crate::movement::Body {
+                        pos: at,
+                        avg_speed,
+                        ..m.body
+                    },
                     facing,
                     des,
                     if open { m.heading } else { facing },

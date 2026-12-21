@@ -181,6 +181,75 @@ fn a_crew_figure_whose_track_is_dropped_keeps_its_point() {
     assert_eq!(s.units[u].guys[1].parked, None, "on its leader again");
 }
 
+/// **A crew figure whose track is dropped keeps its own `avg_speed`**
+/// (item 5469, `docs/RECGAME.md` §206): `Guy::update_gpiece@005d8530`
+/// zeroes the track and leaves the figure's `GuyData`, a re-seat onto guy
+/// 0 writes no speed, and from there the figure's own `Guy::move` folds
+/// its own quarter of the same step guy 0 takes. Row 1059's who 3 Caravan
+/// `119` (TI 61) guy 1 on 21,876: 22 in theirs, ours 20, guy 0's. Made to
+/// fail with the print reading guy 0's quarter.
+#[test]
+fn a_crew_figure_whose_track_is_dropped_keeps_its_own_average() {
+    let mut s = sim_at(1);
+    let ty = s.add_unit_type(UnitType {
+        hits: 100,
+        ..UnitType::default()
+    });
+    s.tables.unit_types[ty].combat.packs = true;
+    s.tables.unit_types[ty].combat.crew_size = 1;
+    s.tables.unit_types[ty].type_index = 0x7f;
+    let piece = |guy: i32, gender: bool| {
+        0x7f - 0x32
+            + FIRST_UNIT_PIECE
+            + PIECES_PER_CREW * guy
+            + if gender { PIECES_PER_GENDER } else { 0 }
+    };
+    for guy in 0..2 {
+        for gender in [false, true] {
+            s.roster
+                .art
+                .insert_piece_lengths(piece(guy, gender), BTreeMap::new());
+        }
+    }
+    s.roster.art.tracks.insert(piece(1, true), (-96, 144));
+    let at = Pos::new(0x4000, 0x4000);
+    let mut unit = Unit::new(1, 3, at, 100);
+    unit.ty = Some(ty);
+    unit.on_map = true;
+    let u = s.add_unit(unit);
+    s.units[u].guys = vec![Guy::fresh(-1), Guy::fresh(-1)];
+    s.units[u].movement.body.pos = at;
+    s.units[u].combat.packed = true;
+    s.update_gpiece(u);
+    s.set_new_location(u, at, true);
+    s.units[u].movement.body.last_speed = 22;
+    s.units[u].movement.body.avg_speed = 20;
+    if let Some(f) = s.units[u].guys[1].follow.as_mut() {
+        f.body.last_speed = 22;
+        f.body.avg_speed = 22;
+    }
+    // The piece swaps, and a placement puts the figure on guy 0.
+    s.units[u].combat.packed = false;
+    s.update_gpiece(u);
+    s.set_new_location(u, at, true);
+    let guy = s.units[u].guys[1];
+    assert_eq!((guy.follow, guy.parked), (None, None), "on its leader");
+    assert_eq!(guy.own_avg, Some(22), "its own quarter, kept");
+    let avg = |s: &Sim, g: usize| {
+        let record = s.guy_record(u, g);
+        i32::from_le_bytes(record[0x84 - 8..0x84 - 4].try_into().unwrap())
+    };
+    assert_eq!((avg(&s, 0), avg(&s, 1)), (20, 22), "the guys line, +0x84");
+    // A standing frame: both take a zero step, each into its own quarter.
+    s.process_movement_on(u, &[0, 1]);
+    assert_eq!(s.units[u].movement.body.avg_speed, 15, "(20·3 + 0) / 4");
+    assert_eq!(avg(&s, 1), 16, "(22·3 + 0) / 4");
+    // Equal quarters on guy 0's point are guy 0's again.
+    s.units[u].guys[1].own_avg = Some(15);
+    s.process_movement_on(u, &[0, 1]);
+    assert_eq!(s.units[u].guys[1].own_avg, None, "guy 0's again");
+}
+
 /// **The unpack's re-seat** (`cast_unpack@006709c0:60`–`:63`, item
 /// 1608): a crew figure whose unpacked piece still tracks, at another
 /// offset, is put on the new offset the frame it unpacks rather than
@@ -306,6 +375,7 @@ fn animal(s: &mut Sim, who: Player, o: i16, piece: i32, anim: i8, cur: u32, end:
         follow: None,
         parked: None,
         own_angle: None,
+        own_avg: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -906,6 +976,7 @@ fn the_mirror() {
         follow: None,
         parked: None,
         own_angle: None,
+        own_avg: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -1064,6 +1135,7 @@ fn a_wander_onto_an_occupied_cell_is_not_ordered() {
             follow: None,
             parked: None,
             own_angle: None,
+            own_avg: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1150,6 +1222,7 @@ fn university(anims: &[i8]) -> (Sim, usize, Vec<usize>) {
             follow: None,
             parked: None,
             own_angle: None,
+            own_avg: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
