@@ -54654,3 +54654,23 @@ Item 5460's first act: the ranges of the lines row 1059 first parted on (`RNG_MA
 - In place, `~/ron-golden/run2836/map-14/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `f9c80744ac1291a4d44b796c9682b34b2bc7292dd7518edb5d5ee05a0f002686`; `rontrace.ranges`, 21,473,833,956 bytes in 20 piece(s); `rontrace.log`, 150,521,344 bytes.
 
 **What it holds**: Read by `print_ranges` on 7,716 to 7,720 (`docs/RECGAME.md` §203): seat 5's ghost `5/2026` disbanded by `Wall::process` in the original alone.
+## run2835 — parity held out, thirty-fifth, row 1169's file to the original's close with every line's ranges from 18,406 (2026-12-20, item 5459, `att-5459`)
+
+`docs/journal/2026-12-20-item-5459.md`, `docs/RECGAME.md` §202. **What the disk could not answer**: run2832 holds row
+1169's sums alone, and it parts on units, groups, guys and world on 18,410, where the driver's solve fits no byte, drop
+or revert (`~/Library/Caches/attrition/gates/book-5425/solve-35-row1169-run2832.txt`). The take: item 5252's line
+(`~/Library/Caches/attrition/gates/item-5459/take.sh`) on `item5425-row1169-24000.rcx` with `RON_CHECKSUMS`,
+`RON_IGNORE_BROKEN_REPLAY`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=18406`, `--end-frame 24000 --allow-early-end
+--cover cover=1 --stall-seconds 600`, `RON_LANE_WAIT=3600`; `away.sh` exit 0 at once.
+- **The run**: pool lane 1, launched 21:35:58 −05:00, the wait's exit 21:41:41, `success` true, one relaunch (a page
+  fault in Wine 7.8 s in, `wine-fault-1.log`). 18,595 frames, closed by the original on 18,594, as run2832. Map 14.
+  Disk 107 GB free before, 105 after.
+- Filed with `filerun.py run2835 heldout35-row1169-ranges18406` (linked). `rontrace.log` 103,084,288 bytes, its sums
+  file 21,950,304. `rontrace.ranges` 559,394,952 bytes, SHA-256
+  `fcdbfbe623ebddd86798897e8ee9211b716d9d0cb7c42ee1cefc1a13c4f9e6f9`, 68 MB on disk after `archive_compress.py`.
+- **Printed** (`print_ranges … item5425-row1169-24000.rcx run2835/map-14 18407 18410`): 18,407 to 18,409 agree. On
+  18,410 ours holds two `units` records the original has not, who 5's `o` 111 and 112 (uids 276 and 277, `TypeIndex`
+  98, Arquebusiers, land, `damage` 110 of 132): the copies of two dead figures in the squad who 5 bribes, `2/42`'s.
+
+**What it holds**: row 1169's first leaf, item 5459's (`docs/RECGAME.md` §202), and every line's ranges from 18,406 to
+the close.
