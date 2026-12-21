@@ -179,6 +179,8 @@ item numbers are taken.
 
 **Three things reach Ramon at once**: the kill rule tripped, a
 permission-shaped block, and a gate still red after its second commit.
+**A gate's `Host creations:` line that says `STORM` or `RESTART` is the
+second kind** (DECISIONS 206 §2).
 
 **`origin/main` is the trunk, and it is always a gated tip.** The driver's
 branch is `worktree-replan-pdb` for history's sake. After every green gate
@@ -515,7 +517,9 @@ original's is built as that field, never a latch a counterexample**
 arms beside the one its item had mended). **An instrument's setting that
 decides an arm is named in the row's cell as not run, and an instrument
 of a row that turns on which window holds the mouse or the keys runs the
-window's routing, never one handler** (DECISIONS 205 §5).
+window's routing, never one handler** (DECISIONS 205 §5). **A fidelity
+row moves up at the pass that read its landing, never at a booking**
+(DECISIONS 206 §3): the item's count is the ledger's rows it strikes.
 
 ### The seats
 
@@ -645,6 +649,9 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
 
 ### Takes
 
+- **The launch line holds the display awake for the game's life**
+  (DECISIONS 206 §2; `winelaunch.sh`): the original stalls before frame 0
+  while the display sleeps.
 - **Nothing is launched while a person is at the console** (Ramon,
   DECISIONS 174 §1, 175 §3): a lane asks `zsh tools/gamelog/away.sh`
   first, and waits or parks its take on exit 1. **A capture that is
@@ -845,8 +852,8 @@ reason, 168 §3):
    200 §4): Opus readers by crate, a charter each, reading only, their
    reports beside the gate logs. A code-changing row the pass has read
    again at the address goes on the ledger as `RATIFIED`, a `FABLE:` row
-   as written, and a test fix-after rides the next landing of its crate,
-   named on the queue's lanes line. Such landings count against the
+   as written, and a test fix-after is written into the item that will
+   touch its file, never onto the queue's lanes line (DECISIONS 206 §5). Such landings count against the
    backstop's twenty.
 
 **It never moves what is the user's**: the roster, the worker count, the

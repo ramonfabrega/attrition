@@ -24424,3 +24424,36 @@ gates, and an emulator's fan-out reserves from the host budget.
 The six agents were Opus 5.5: four readers and two builders.
 Record: `docs/audit/2026-12-21-fable-pass-thirty-ninth.md`; entry 205.
 
+## 2026-12-21, second — the pass: six games ours never ends, and a display that slept (Fable 5.2, steering)
+
+The handoff put the host first. The outage that morning was a sampler:
+every headless driver the client's tests built started a thread that
+ran `ps` ten times a second and nothing ever stopped it, so one run of
+the tests made a million processes and the machine ran out of them. A
+builder ended it at the source, red first, and a second gave every gate
+a line that says how fast the host is making processes and how much of
+its counter is gone.
+
+Then the battery's first two launches sat for twenty minutes and died.
+The machine had been restarted; whatever kept the display on before was
+gone, and it had gone dark twenty minutes after. A third launch sat on
+the same log line until the display was woken, and then ran its whole
+game in under a minute. The launch line now wakes the display and holds
+it.
+
+The eight games came back whole on every line, and that was the wrong
+thing to believe. Each is a game the original ends on one condition,
+and the checksum score stops where the original stops. The test that
+asks whether ours is over on that tick says two of eight. For the score
+goal, the time limit, musical chairs and the income, ours has no code
+and plays on for thousands of frames. So the headline reads 296 of 296
+and the game's end reads 145 of 151, and the next three items build
+the arms.
+
+Three client rows the tranche had moved up came down again, each on an
+arm beside the one its item built. That is ten in three tranches. A
+booking no longer moves a row; the pass that reads the landing does.
+
+The pass built none of the arms, ran no capture through the new launch
+line, and left the freeze and the blind list's scan unrun.
+

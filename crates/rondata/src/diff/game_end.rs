@@ -281,8 +281,20 @@
 /// rows 1021, 1100, 1111 and 1112 (runs 2825, 2829, 2830, 2831) on 17052,
 /// 1035 (run2826) on 10322, 1087 (run2828) on 14512, and 1169 (run2832,
 /// parted on 18410) on 18594. None ends on its value's victory.
+/// The pass of 2026-12-21, second, the thirty-sixth (runs 2841 to 2848,
+/// `docs/DECISIONS.md` entry 206 §4): (143, 143) -> (145, 151). The
+/// original closes all eight, each a game set to end on one arm of
+/// `GameDaemon::process_victory`, and every one agrees on the twelve lines
+/// to its close. Ours is over on the tick of two: row 2005 (run2846) on
+/// 20454, the wonder arm, slots 5 and 7 the winners; row 2006 (run2847) on
+/// 17053, the human defeated, its territory arm never firing (a twin of
+/// row 9). **Ours is not over on six**: row 2000 (run2841, the score goal,
+/// closed on 5316), rows 2001 and 2002 (run2842, run2843, the time limit,
+/// 13500), rows 2003 and 2004 (run2844, run2845, the chairs' first round,
+/// 1800) and row 2007 (run2848, the income, 8481): ours has none of those
+/// four arms, and the checksum score ends where the original does.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (143, 143);
+pub(crate) const GAME_END: (usize, usize) = (145, 151);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -441,6 +453,14 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2830, 0, 1, -1, 0),
     (2831, 0, 1, -1, 0),
     (2832, 0, 1, -1, 0),
+    (2841, 0, 0, -1, -1),
+    (2842, 0, 0, -1, -1),
+    (2843, 0, 0, -1, -1),
+    (2844, 0, 0, -1, -1),
+    (2845, 0, 0, -1, -1),
+    (2846, 160, 95, 1, 5),
+    (2847, 0, 1, -1, 0),
+    (2848, 0, 0, -1, -1),
 ];
 
 #[cfg(test)]

@@ -24182,8 +24182,12 @@ pub(crate) const SPENT: &[&Battery] = &[
 /// loses. It stays off [`SPENT`]: nothing was read off it, and its found
 /// column is the estimate entry 150 §1 keeps. A battery is on one list or
 /// the other, never both (`a_battery_whole_as_found_folds_at_its_last_pin`).
+/// The thirty-sixth joined it at the pass of 2026-12-21, second: eight of
+/// eight on the twelve lines to each game's close, with ours not over on
+/// six of the eight closes (`game_end::GAME_END`, entry 206 §4).
 #[cfg(test)]
-pub(crate) const WHOLE_AS_FOUND: &[&Battery] = &[&FIFTEENTH];
+pub(crate) const WHOLE_AS_FOUND: &[&Battery] =
+    &[&FIFTEENTH, &super::held_thirty_sixth::THIRTY_SIXTH];
 
 /// **The batteries the headline folds**: [`SPENT`], then
 /// [`WHOLE_AS_FOUND`] (DECISIONS 150 §1, 176 §2).

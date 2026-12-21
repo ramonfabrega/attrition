@@ -230,6 +230,10 @@ is append-only and amended in place, as it always was.
 - 204 standing — Ramon's word on the `commander` row: the client is packaged as `Attrition.app`, which he installs and runs with no terminal, finding his install (a Steam copy, or a guide to one) itself (item 5463); option −1's two are the pass's to settle, ours keeping the console on the key meanwhile
 - 205 standing — the pass of 2026-12-21: a swept value is declared under the setting that reads it, and the thirty-sixth is each end condition under its own `VICTORY`; a declared game equal to an earlier one on every frame is a twin and no new game (three of the thirty-fifth's are the thirty-third's row 9); the census reads no lister, port 761 to 747; option −1's two go behind the original's two switches; F09 and F38 are Divergent on the mouse's capture and the focused button
 
+## Index, 206 on
+
+- 206 standing — the pass of 2026-12-21, second: the thirty-sixth folds 8 of 8 and ours ends two of its eight games (`GAME_END` 145 of 151); a fidelity row moves up at a pass; the client tests' process storm ended, `Host creations:` on every gate; a launch holds the display awake; a fix-after is written into an item
+
 ## 1. Fidelity before divergence
 
 **Chosen:** reimplement toward the original, reaching parity before changing
@@ -25322,3 +25326,110 @@ reports the pass did not read again: the minimap's own handler taking
 the right release, the focus on the first child, the box's trade count
 and its cull, a playback's seat switch. Whether a defeated leader's age
 or war has parted any game: the leaders line of row 1059 is whole.
+
+## 206. A battery's score is the game's end where the original ends it, a fidelity row moves up at a pass, and the host's two faults (2026-12-21)
+
+*The pass of 2026-12-21, second, the `steer` row (af15ec67) on Fable 5.2,
+off the tranche of 2026-12-21 (`commander` ee81f277, Opus 5.5, fifteen
+landings), drained whole at `96e087954` (`gate-drain-1230-2.log`). The
+record is `docs/audit/2026-12-21-fable-pass-fortieth.md`. Ramon was not
+on the row.*
+
+**§1. The tranche, measured.** Fifteen landings on four seats in 8.6
+hours, an outage and a restart inside them, 76.58 USD at list, 5.11 a
+landing (`gates/tranche-1230-landings.txt`). `Parity:` 287 to 288 of 288
+and 284 of 284 by games; the thirty-sixth declared; the ledger 8 to 1;
+`Client fidelity:` 6, 10, 10, 13, 3 to 6, 13, 7, 13, 3 by the tranche and
+back to 6, 10, 10, 13, 3 after the pass (§3). Thirteen gates, four red,
+none a lane's code.
+
+**§2. The host.**
+
+- **The process storm was a sampler no test ever stopped.** Every
+  headless driver started a session whose thread ran `ps` each 100 ms
+  until the binary exited, and a bare name through the spawn's path
+  search cost about 17 creations here. Item 5483, landed in the pass: a
+  test's session runs no sampler, a sampler stops with its last handle,
+  `ps` is spawned by its path. One run of the client's tests: 1,092,302
+  creations before, 5,155 after.
+- **Ruled: every gate prints `Host creations:`**, the rate and the
+  per-boot counter against its ceiling, and the driver reads it at each
+  gate. A rate past 1,000 a second or a counter past 75 % goes to Ramon
+  at once: a restart is his.
+- **The original stalls before frame 0 while the display sleeps.** One
+  intervention in one run: a launch sat 170 s, the display was woken,
+  and the game ran. **Ruled: the launch line wakes the display and holds
+  it for the game's life**, and a stall's receipt says what the display
+  was doing. The mechanism is not established.
+- A process group that cannot be listed is said on a line and never
+  raised over the child's own exit; a lane gate whose release step ran
+  its tests prints a verdict whatever the step's exit.
+
+**§3. A fidelity row moves up at a pass, never at a booking.**
+
+- **Three rows the tranche moved to Provisional came down**, each on a
+  row a reader found and a fork of the pass read again at the address,
+  inside the row's own question: F09 (the fourth pass running), F41 and
+  F42. Ten rows moved up in three tranches have now been taken down by
+  the pass that read them.
+- **Why it recurs**: a landing builds the arm its instrument runs, and
+  the row's question holds arms no instrument was pointed at. The
+  reader makes its table of the original's arms before it reads the
+  landing's; the lane cannot, having written both.
+- **Ruled**: a fidelity item's count is the ledger's rows it strikes,
+  each built red first against the original's own answer. Its landing
+  leaves the row's state and `COUNTS` alone. The pass that reads the
+  landing moves the row, and the `Client fidelity:` line changes at a
+  pass.
+
+**§4. The thirty-sixth, as found.**
+
+- **All eight agree on the twelve lines to the original's close**, so
+  the battery folds on `WHOLE_AS_FOUND` (entry 176 §2) and `Parity:`
+  reads 296 of 296, held out 288 of 288.
+- **Ours does not end six of them.** The checksum score ends where the
+  original does and cannot see an ending. `game_end::GAME_END` asks
+  whether ours is over on the tick the original stops on: 143 of 143
+  before, 145 of 151 now. Over: row 2005 on the wonder arm, row 2006 on
+  the human's defeat. Never over: the score goal (row 2000, closed on
+  5,316), the time limit (2001 and 2002, 13,500), the chairs (2003 and
+  2004, 1,800) and the income (2007, 8,481).
+- **Ruled: a battery the original closes is scored on the game's end
+  beside its lines**, and the headline says both. Item 5484's booking
+  adds the `Game end:` line, held by a test. The finish line's own count
+  is Ramon's and is not moved here.
+- **Row 2006 is a twin of row 9** (run2847 equals run2582 on 17,053
+  frames): the page's territory goal is read and never reached before
+  the human's defeat. 296 declared games are 291.
+- **Row 2004 is re-described, not re-minted.** Its page puts the seats
+  on teams 0 to 7; the original counts teams 0 to 3 and deals the seat
+  on team 5 a team. The take stands, and which way of the chairs it
+  takes is read off the arm. Row 2002 is the Barbarians' rules from
+  frame 0.
+- **The thirty-seventh is the ways no game has fired** (item 5487): the
+  territory arm, the chairs past a first round, the time limit's third
+  way, `VICTORY` 1's immediate wins.
+
+**§5. A fix-after is written into an item.** The lists two passes put on
+the queue's lanes line stood unbuilt through fifteen landings, eight of
+them in the client's crate: a lane reads its item and its brief, and
+never that line. Ruled: a pass writes a test fix-after into the item
+that will touch its file, or mints the crate's as an item counted by
+the list, and the lanes line carries none.
+
+**§6. The ledger.** Nineteen rows RATIFIED as A-16; the eight rows the
+last pass left unsettled are settled in place (one refuted on the tip,
+seven carried into A-16); the Space row is struck to item 5475. One
+finding stays unsettled: whether a default key reaches the chat box's
+second writer with the box open.
+
+**§7. The booking check** holds the runs the queue names and sixteen
+scoreboard lines, each of the tranche's two slips replayed red from
+git; replaying every booking found a third, the fidelity counts left a
+row behind at item 5480's booking.
+
+**Not established.** That a sleeping display stalls the original by the
+mechanism one would guess. Whether the live turn pump drops the orders
+a scout read it dropping. How much of the client step's slowness under
+concurrent gates the sampler caused. Everything in the readers' reports
+the fork did not read again.

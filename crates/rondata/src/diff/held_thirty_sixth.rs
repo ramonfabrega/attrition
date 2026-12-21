@@ -1626,14 +1626,109 @@ pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [
 /// `pin_found.py` and `repin_held.py` key on.
 pub(crate) const THIRTY_SIXTH_SCORES: [Option<super::held_out::FirstScore>; 8] = [
     // run2841: row 2000
-    None, // run2842: row 2001
-    None, // run2843: row 2002
-    None, // run2844: row 2003
-    None, // run2845: row 2004
-    None, // run2846: row 2005
-    None, // run2847: row 2006
-    None, // run2848: row 2007
-    None,
+    Some(super::held_out::FirstScore {
+        last: Some(5316),
+        found: super::held_out::Score {
+            states: 5317,
+            agreed: [
+                5317, 5317, 5317, 5317, 5317, 5317, 5317, 5317, 5317, 5317, 5317, 5317,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2842: row 2001
+    Some(super::held_out::FirstScore {
+        last: Some(13500),
+        found: super::held_out::Score {
+            states: 13501,
+            agreed: [
+                13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2843: row 2002
+    Some(super::held_out::FirstScore {
+        last: Some(13500),
+        found: super::held_out::Score {
+            states: 13501,
+            agreed: [
+                13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501, 13501,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2844: row 2003
+    Some(super::held_out::FirstScore {
+        last: Some(1800),
+        found: super::held_out::Score {
+            states: 1801,
+            agreed: [
+                1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2845: row 2004
+    Some(super::held_out::FirstScore {
+        last: Some(1800),
+        found: super::held_out::Score {
+            states: 1801,
+            agreed: [
+                1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801, 1801,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2846: row 2005
+    Some(super::held_out::FirstScore {
+        last: Some(20453),
+        found: super::held_out::Score {
+            states: 20454,
+            agreed: [
+                20454, 20454, 20454, 20454, 20454, 20454, 20454, 20454, 20454, 20454, 20454, 20454,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2847: row 2006
+    Some(super::held_out::FirstScore {
+        last: Some(17052),
+        found: super::held_out::Score {
+            states: 17053,
+            agreed: [
+                17053, 17053, 17053, 17053, 17053, 17053, 17053, 17053, 17053, 17053, 17053, 17053,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
+    // run2848: row 2007
+    Some(super::held_out::FirstScore {
+        last: Some(8481),
+        found: super::held_out::Score {
+            states: 8482,
+            agreed: [
+                8482, 8482, 8482, 8482, 8482, 8482, 8482, 8482, 8482, 8482, 8482, 8482,
+            ],
+            first: &[],
+            over: None,
+        },
+        moved: None,
+    }),
 ];
 
 /// **The thirty-sixth's line**: the games whole of those taken, and the
