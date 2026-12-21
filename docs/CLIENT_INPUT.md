@@ -10460,12 +10460,93 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 99. Reserved for the next item on the client track
+## 99. The empty box's item, good and herd walks: the oracle on run1164 (item 5462, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+No score moves: the first act landed alone (DECISIONS 134 §9), and F06 stays **Divergent** on this arm. The oracle is
+built and run, and its table is on disk for the build (§99.4).
+
+### 99.1 What the original does after the walk
+
+`Console::on_left_up@007cde90`, past `SelectGroup::selection_sound`, when ctrl, shift and alt are all up and the group
+is empty (vslot `+4`), runs three walks. Each walk stops at its first hit: `SelectGroup::clear(-1)`, the field, and a sound.
+
+1. **The items** (`items`, `PtrArray<Item>` at `0xc0a100`): live (`+8 & 1`), on screen (`+0x1c`), admitted (the display
+   reveal `semaphore & 0x42`, or `Player::is_over` and not a tournament, or `ItemData::is_seen(who, 0)`, vslot `+0x48`),
+   `type_avail(who, type, 1)`, **the cell's `WData.flags & 0x8000` still set** (the `short < 0` at `worldc +0x134`, the goody
+   bit), and `ItemOut::around_bounding_volume@00677260`: the piece `first_item_piece − 0x21f + type` at the item's point,
+   its z `TerrainOut::find_data_z` there. The hit writes `item_ox` (`SelectGroup +0x9dc`, the store at `7cebe2`) and plays
+   `S_GOODY_BOX_SELECT`.
+2. **The goods** (`goods` at `0xc0a0e0`, the count `0xc0acc4`): live, on screen, admitted as the items are (with
+   `GoodData::is_seen@0066e4c0`) **or the editor's `semaphore[1] & 8`**, `type_avail` or the editor, and
+   `GoodOut::around_bounding_volume@0066dba0`: false for a herd type (`GoodTypeData::is_herd_type`); otherwise the piece
+   `first_good_piece + type` at the good's own `(x, y, z)` (`+0x10`, `+0x14`, `+0xc`), angle 270. The hit writes `good_ox`
+   (`+0x9e0`, the store at `7cee29`) and plays `S_RARE_RESOURCE_SELECT`.
+3. **The herds' animals** (slot 8's units, `units +0xf0`, the count `0xc0acec`): on the map, on screen, admitted, and
+   `UnitOut::around_bounding_volume`, with a herd (`+0x86` ≠ −1) whose good (`HerdData +0x14`) is not −1 and is
+   `type_avail` (or the editor). The hit writes **the herd's good** into `good_ox`.
+
+The box arm's own `SelectGroup::clear` writes `hilited`, `good_ox` and `item_ox` −1 first, so a box that takes nothing
+leaves both −1. A good's and an item's volumes are `effects_graphics.xml`'s: `GraphicPieces::init_good_data@008efa60`
+finds the `<GOOD>` whose `name` is the type's name, and `init_bounding_volumes` multiplies each attribute by 3. Every
+`<GOOD>` of the install declares one sphere at the origin, `rad="120"`. The goody box's `<ITEM>` declares one box,
+`x="15" y="9" z="0"`.
+
+### 99.2 The oracle: `box_walk.py --walks --donor`
+
+`--walks` runs the box arm on to `0x7cee34`, where the three walks' ends and `SoundGlobal::play@0097f770` meet before
+`Options::reset`. `selection_sound@007162c0` is answered `ret` and `SoundGlobal::play` `ret 4`, the same epilogue is poked
+in, and `item_ox` and `good_ox` are dumped with the group.
+
+**The stop it met, and the way round.** A good's piece is loaded the first time something asks for it
+(`get_rdata@00907740` → `verify_load`, which reads the XML from disk). run1164's packet never drew its Oil (type 5;
+`data_pieces[first_good_piece + 5]` is null, the billboard draws by another path, `docs/RENDERER.md` §3.24). So every
+empty box's run stopped in `XMLNode::get_element@00a28090` (an unmapped read at `7887af14`), since the walk asks every
+seen, available good on the screen. `--donor <packet>` grafts each good piece the packet lacks from another packet of the
+same install. The graft is an `RData` shell whose `packets[0x14]` is a copy of the donor's `BoundingVolumePacket` and its
+volumes. It sits at `0x7d000100`, the foot of `step4.py`'s stack, which no run reaches. `GoodOut::around_bounding_volume`
+reads nothing else of the piece. Donor run1165 (frame 3719) gives Oil one `BoundingSphere` (`vftable 0xb67788`) at
+`(0, 0, 0)`, radius 360.0. That is the XML's `rad="120"` × 3, and the same shape as run1164's own loaded Gems
+(`0x32842034`: one sphere, origin, 360.0).
+
+### 99.3 The run, and the value diff
+
+Both seats ran the 5457 grids (`--boxes '0,0,1880,1040,40,80,80;0,0,1800,1000,100,240,160'`), 1,505 boxes each. Both exited
+0 with `0 run(s) that did not reach the stop 0x7cee34`. **Every group agreed with `box_walk_run1164.tsv`**, all 3,010. On the
+packet's screen are two goods, good 1 (Oil, `(1152, 29568, 511)`) and good 11 (Gems, `(3456, 31872, 525)`). There is no
+live item (15 live of 22, none with `+0x1c`) and no slot 8 unit (8, none on screen). So only the goods walk is run:
+
+| seat | boxes | the original | ours |
+|---|---|---|---|
+| 0 | 6, e.g. (320, 0)–(400, 80) | `good_ox` 1 (Oil) | nothing: no good selection |
+| 0 | 15, e.g. (320, 280)–(400, 360) | `good_ox` 11 (Gems) | nothing |
+| 1 | the same 6 and 15 | 1 and 11 | nothing |
+
+No box that took a good also took a unit or a building, as the walk's empty-group gate requires. The 42 rows are
+`crates/client/src/box_walk_goods_run1164.tsv`. Ours has no `item_ox` or `good_ox` (`Input` keeps `selection` alone), so
+ours parts on all 42 and agrees on the other 2,968 only by taking nothing.
+
+### 99.4 What the build owes (item 5462's next word)
+
+Each piece below was built red first in `input.rs` against the table:
+
+- `Input`'s `item` and `good` (`item_ox`, `good_ox`), cleared by every box and click that clears the group.
+- The drag's three walks after an empty units-then-buildings walk, with no modifier held. The goods walk reads
+  `sim::Sim::world`'s goods in the original's order (`World::goods`, which is the original's index). `Sim::type_avail(who,
+  t)` serves a good's `TypeIndex` (the tree is in `TypeIndex` order for goods, `ids.rs`). The volume is the `<GOOD>`'s
+  sphere through `packet_around`, at the good's own z.
+- A loader for the `<GOOD>` and `<ITEM>` volumes in `rondata::artdata`, keyed by the goods' names.
+
+### 99.5 What is not established
+
+- **The item walk and the herd walk are unrun.** No packet ours can walk holds a goody box or a herd animal on its screen.
+  run2538's (frame 2, a goody box and three goods, every piece loaded) is the nearest, but ours' walk of row 19's game and
+  that packet's camera are not built (5462a).
+- **`type_avail` of the goody box** (`0x21f`, which ours' tree has no entry for, `ids.rs`) is not read.
+- **`GoodData::is_seen` and `ItemData::is_seen` with the reveal off.** The packet runs under the reveal (5462b, as 5457b).
+- **Whether every good's `RData` agrees with its `<GOOD>`.** Two were read (Oil from the donor, Gems in place), both
+  one sphere of radius 360 at the origin. The other types rest on the XML.
+- **Whether the graft is the load.** The live game would load Oil's piece on this box. The graft is the same install's
+  loaded piece from another game, and the loader takes no game state.
 
 ## 100. Reserved for the next item on the client track
 
