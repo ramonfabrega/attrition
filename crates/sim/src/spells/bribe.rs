@@ -147,6 +147,11 @@ impl Sim {
         // hits, so an active figure's copy at or under zero health is an
         // open slot ([`crate::Unit::open_past_hits`]).
         n.open_past_hits = active && n.health <= 0;
+        // **A closed figure's copy is closed with hits left** (item 5464,
+        // `docs/RECGAME.md` §204): the same `flags` byte, its bit clear, on
+        // a copy whose new owner's hits outlast the copied `damage` (row
+        // 1169's 18,410: 132 − 110 = 22) ([`crate::Unit::closed_with_hits`]).
+        n.closed_with_hits = !active && n.health > 0;
         n.damage_frac = frac;
         n.movement.facing = facing;
         // The copy is no `Guy::do_turn`: `guy_flags` (`+0x9a`) is outside
