@@ -260,8 +260,9 @@ impl Sim {
         // group too, past its `who` test (`:10`): a stack group loses its
         // closed members before the lists are compared and before
         // `copy_group` copies it (item 5431, the ledger's A-12). The
-        // record's `who` reads 0 only on an emptied record `clear` wrote
-        // ([`GroupState::who_zero`]).
+        // record's `who` reads 0 on an emptied record `clear` wrote
+        // ([`GroupState::who_zero`]) and on a slot no seat holds, which
+        // nothing has named since `Groups::clear` (item 5478, A-13).
         if self.last_record_who(g.who, last) == g.who {
             g.list
                 .retain(|&m| m < self.units.len() && self.units[m].open());
@@ -1704,17 +1705,17 @@ impl Sim {
         }
     }
 
-    /// **`Group::equals_group@00708000`'s side effects on the last pushed
-    /// slot** (`docs/GROUPS.md` §36.2), which every `Groups::push_group`
-    /// runs before it chooses a slot, equal or not: `normalize` (its `id`
-    /// is never −1), then vslot `+0x4`, `Group::get_num@00714700`, whose
-    /// empty arm zeroes `num`, `ox` and `oy`. Every caller of `push_group`
-    /// takes it: a selection's push ([`Sim::push_group_slot`]), a
-    /// building group's ([`Sim::push_buildings_group`]) and
-    /// `Army::add_unit@006f9f40:37`'s stack group (item 4473).
     /// The `+0x4a who` of the record `last_group[who]` names, as
     /// `Group::equals_group@00708000:10` reads it: 0 on a record
     /// `Group::clear` emptied and nothing has named since, else `who`.
+    ///
+    /// **A slot no seat holds reads 0** (item 5478, the ledger's A-13):
+    /// `Groups::clear@00713f20` runs `Group::clear@00713e80` on every
+    /// record, whose `:14` writes `who` 0, and only `copy_group` and
+    /// `Group::add` write it back; this crate seats a record at its first
+    /// copy or add and moves it rather than drop it, so a seatless slot is
+    /// one nothing has named since the game began. A player's first push
+    /// meets it on `last_group`'s initial slot 0.
     fn last_record_who(&self, who: Player, last: u8) -> Player {
         let zero = match self.pool_seat(who, last) {
             Some(Seat::Army(w, a)) => {
@@ -1725,12 +1726,28 @@ impl Sim {
                 let x = &self.orders.pushed[i];
                 x.list.is_empty() && x.state.who_zero
             }
-            None => false,
+            None => true,
         };
         if zero { 0 } else { who }
     }
 
+    /// **`Group::equals_group@00708000`'s side effects on the last pushed
+    /// slot** (`docs/GROUPS.md` §36.2), which every `Groups::push_group`
+    /// runs before it chooses a slot, equal or not: `normalize` (its `id`
+    /// is never −1), then vslot `+0x4`, `Group::get_num@00714700`, whose
+    /// empty arm zeroes `num`, `ox` and `oy`. Every caller of `push_group`
+    /// takes it: a selection's push ([`Sim::push_group_slot`]), a
+    /// building group's ([`Sim::push_buildings_group`]) and
+    /// `Army::add_unit@006f9f40:37`'s stack group (item 4473).
+    ///
+    /// **Behind `equals_group`'s `who` test** (item 5478, the ledger's
+    /// A-13): `:10` returns 0 on a `+0x4a` mismatch ahead of both
+    /// `normalize` calls and both `get_num`, so a last record that reads
+    /// another player's `who` is neither normalized nor counted.
     pub(crate) fn push_equals_last(&mut self, who: Player, last: u8) {
+        if self.last_record_who(who, last) != who {
+            return;
+        }
         if let Some(seat) = self.pool_seat(who, last) {
             self.seat_normalize(seat);
             self.seat_get_num(seat);
