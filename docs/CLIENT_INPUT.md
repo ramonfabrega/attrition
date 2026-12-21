@@ -11556,6 +11556,8 @@ walk, ctrl keys doing nothing, the refused press, and the map examined, six stil
 
 ### 111.6 What is not established
 
+- The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
+  one who resigned (one reading of `EndGameWin::exec@0083bcc0`; the journal's 5492a).
 - Whether a mouse press on a button takes the focus (item 5475's 5475a).
 - What `semaphore[2] & 10` and `(semaphore[0] & 0x44) == 4` are over ours' own games: ours enables View Playback on
   the profile's bit alone.
