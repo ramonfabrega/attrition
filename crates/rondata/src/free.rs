@@ -158,6 +158,14 @@ impl FreeRunner {
         &mut self.built.sim
     }
 
+    /// A copy of the game with its id maps, for a test that puts a package
+    /// through [`Stream::apply`] itself and reads the
+    /// [`crate::input::Applied`] that [`Self::step`] drops (item 5498).
+    #[doc(hidden)]
+    pub fn built_for_a_test(&self) -> Built {
+        self.built.clone()
+    }
+
     /// A person's order, issued now: one package of the script's
     /// vocabulary (`recgame::Order`) for the frame about to be stepped,
     /// handed to the turn pump ([`Stream::pump`]) as a recording's package
