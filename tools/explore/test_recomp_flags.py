@@ -79,7 +79,6 @@ class ACountAsksTheStopLine(unittest.TestCase):
         'attack_ground_keys.py': ['if not answer:', 'if size is None:'],
         'minimap_right.py': ['if size is None:', 'if size is None:'],
         'panels.py': ['if after is None:', 'if not accepted or at is None:'],
-        'right_drag.py': ['if not ok:', 'if size is None:', 'if size is None:', 'if size is None:'],
     }
     # `difftest.py` compares two machines' registers; it counts no run by a read-back.
     EXEMPT = {'difftest.py'}

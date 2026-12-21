@@ -139,6 +139,8 @@ def step4(install, packet, entry, this, args, pokes, dump=None):
 
 
 FIND_SECOND_TARGET = 0x7C57B0
+# `step4.py`'s stop line for a run that is an answer.
+RETURNED = "stopped: the frame returned"
 VALID_SEARCH = 0x67DAA0
 
 
@@ -179,8 +181,10 @@ class Seat:
         pokes = self.seat(who) + [(self.console + SELECT_X, struct.pack("<ii", *press))]
         _, stop, eax = step4(self.install, self.packet, FIND_FIRST_TARGET, self.console,
                              [out, SEARCH_NON_ENEMY, 0, 0, 0, 0, 0, 0, 0], pokes)
-        got = int(eax.split("(")[1].rstrip(")")) if "(" in eax else None
-        return got == oid, got, stop
+        # A run that did not return names nothing, whatever `eax` held at
+        # its fault (the pass of 2026-12-19's reader B F2, item 5455).
+        got = int(eax.split("(")[1].rstrip(")")) if stop == RETURNED and "(" in eax else None
+        return got is not None and got == oid, got, stop
 
     def search(self, who, press, first=None):
         """`find_first_target(SEARCH_NON_ENEMY)` at `press` from `who`'s
@@ -219,7 +223,8 @@ class Seat:
         lines, stop, _ = step4(self.install, self.packet, ON_RIGHT_UP, self.console, list(release), pokes,
                                (self.package + 0x10, 64))
         at = next((i for i, ln in enumerate(lines) if ln.startswith(f"dump {self.package + 0x10:08x}+64")), None)
-        if at is None:
+        # A faulted release reads as no package, never as size 0 (item 5455).
+        if at is None or stop != RETURNED:
             return None, "", stop
         raw = bytes.fromhex("".join(ln.split()[1] for ln in lines[at + 1:at + 5] if len(ln.split()) > 1))
         size = struct.unpack("<h", raw[:2])[0]
@@ -292,14 +297,14 @@ def main(argv):
         mid, mtype, _, mx, my = member
         tid, _, _, tx, ty = target
         press = pixel(machine, tx, ty)
-        ok, got, stop = s.names(owner, press, tid) if owner is not None else (True, None, "")
-        if not ok:
+        ok, got, stop = s.names(owner, press, tid) if owner is not None else (True, None, RETURNED)
+        if not ok or stop != RETURNED:
             bad += 1
             rows.append(f"{s.snap.frame}\t{who}\t{name}\t{mid}\t{mtype}\t{press}\t\t-1\t\t# unproved: {got} {stop}")
             return
         release = (press[0] + 40, press[1] + 25)
         size, data, stop = s.drag(mid, press, release, (tx, ty))
-        if size is None:
+        if size is None or stop != RETURNED:
             bad += 1
         rows.append(f"{s.snap.frame}\t{who}\t{name}\t{mid}\t{mtype}\t{press[0]},{press[1]}\t"
                     f"{release[0]},{release[1]}\t{size}\t{data}\t# target {tid} at ({tx},{ty}); {stop}")
@@ -312,7 +317,7 @@ def main(argv):
         press, release = (500, 400), (540, 425)
         ground = (mx + 2000, my + 1000)
         size, data, stop = s.drag(mid, press, release, ground)
-        if size is None:
+        if size is None or stop != RETURNED:
             bad += 1
         rows.append(f"{s.snap.frame}\t{who}\tplane\t{mid}\t{mtype}\t500,400\t540,425\t{size}\t{data}\t"
                     f"# ground ({ground[0]},{ground[1]}); {stop}")
@@ -330,7 +335,7 @@ def main(argv):
             rows.append(f"{s.snap.frame}\t{who}\t{name}\t-1\t-1\t\t\t-1\t\t# not on this packet")
             continue
         size, data, stop = s.drag(caravan[0], (500, 400), (540, 425), (caravan[3] + 2000, caravan[4] + 1000), first)
-        if size is None:
+        if size is None or stop != RETURNED:
             bad += 1
         rows.append(f"{s.snap.frame}\t{who}\t{name}\t{caravan[0]}\t{caravan[1]}\t500,400\t540,425\t{size}\t"
                     f"{data}\t# first {first}; ground ({caravan[3] + 2000},{caravan[4] + 1000}); {stop}")
@@ -340,6 +345,7 @@ def main(argv):
     for w in range(8):
         if objects_of(s.mem, s.g["objects"], w):
             _, stop, eax = step4(install, packet, VALID_SEARCH, who, [SEARCH_NON_ENEMY, w, 0], s.seat(who))
+            bad += stop != RETURNED
             rows.append(f"{s.snap.frame}\t{who}\tvalid_search\t{w}\t\t\t\t\t{eax}\t# {stop}")
             print(rows[-1], flush=True)
     with open(out, "w") as f:

@@ -796,9 +796,11 @@ pub struct Stroke {
     start_tick: i64,
     pub dragged: bool,
     drag: ClickDrag,
-    /// A left stroke pressed under a held right drag that did not cycle
-    /// the formation (`dragging` 3): the right press's pixel, from which
-    /// the move is measured under the right threshold (§87.3).
+    /// A left stroke under `dragging` 3: `select_x`, from which the move
+    /// is measured under the right threshold and the box runs. The right
+    /// press's pixel when the left press came under a held right drag
+    /// that did not cycle the formation (§87.3); the left press's own
+    /// when a right press came under it ([`Stroke::rearm_right`], §95).
     anchor: Option<(i32, i32)>,
 }
 
@@ -837,9 +839,15 @@ impl Stroke {
         }
     }
 
-    /// Pressed under `dragging` 3: a held right drag's moves are its own.
-    pub fn anchored(&self) -> bool {
-        self.anchor.is_some()
+    /// **A right press over a counted group under this held left stroke**
+    /// (item 5455, `docs/CLIENT_INPUT.md` §95.1 rows 5, 9, 31):
+    /// `Console::down@007cd8f0` ORs 2 into the left's 1 and sets
+    /// `clicking` 1 again, leaving `select_x` at the left press, so the
+    /// stroke is undragged and measured from its own press under the
+    /// right threshold.
+    pub fn rearm_right(&mut self) {
+        self.dragged = false;
+        self.anchor = Some(self.origin);
     }
 
     /// Where a crossed left stroke's box starts: the right press's pixel
@@ -1034,6 +1042,18 @@ pub enum Event {
         x: i32,
         y: i32,
     },
+    /// **A left click whose two pixels part** (item 5455,
+    /// `docs/CLIENT_INPUT.md` §95): `Console::on_left_up@007cde90`'s
+    /// `clicking` arm into `left_click@007c3bc0`, whose line of sight is
+    /// at `select_x2` (the cursor, `(x, y)`) and whose 2-D point is
+    /// `(select_x + select_x2) >> 1` (`(px, py)`, :141-144); both reach
+    /// every walk's score. [`Event::Press`] is the click whose two are one.
+    Click {
+        x: i32,
+        y: i32,
+        px: i32,
+        py: i32,
+    },
     /// A classified box, or a moved armed pick (which needs both points
     /// even below the box threshold). No distance test at release.
     Drag {
@@ -1061,9 +1081,11 @@ pub enum Event {
     /// 5418, `docs/CLIENT_INPUT.md` §82): `Console::down@007cd8f0` with
     /// `param_3` 0 and `dragging` 2. `dragged` is whether the right
     /// stroke has passed the slop (`clicking` cleared), `cursor` the
-    /// number the pointer shows (`cursors.cursor`). It mints nothing:
-    /// [`Input::cycles_form`] either cycles the formation the release
-    /// mints or leaves `dragging` 3, which the release refuses.
+    /// number the pointer shows (`cursors.cursor`). It mints nothing and
+    /// cycles the formation the release mints; the window feeds it only
+    /// for a press [`Input::cycles_form`] answers, and any other leaves
+    /// the window's `dragging` 3, which the release refuses (item 5455,
+    /// §95).
     FormPress {
         dragged: bool,
         cursor: i32,
@@ -2924,11 +2946,6 @@ pub struct Input {
     /// (item 5418, §82): `Console::down@007cd8f0`'s `(drag_form + 1) % 5`
     /// each, applied by [`Input::press_form`] at the release.
     pub form_presses: u32,
-    /// A left press during the right drag that did not cycle (item 5418,
-    /// §82): `Console::down` left `dragging` 3, so
-    /// `Console::on_right_up@007cd3c0`'s `dragging != 2` refuses the
-    /// release, a press or a drag, whatever it would have minted.
-    pub right_spoiled: bool,
     /// Whether the open entry line is the console's (item 4283): its
     /// Return runs a console word instead of sending a chat.
     pub console: bool,
@@ -3948,10 +3965,28 @@ impl Input {
     /// `buildings` byte `+0x49` 0, its count nonzero, `can_activate`), and
     /// the drag past the slop (`clicking` 0) or the pointer showing −1
     /// (`cursors.cursor`). The editor's test is not ours.
-    pub fn cycles_form(&self, dragged: bool, cursor: i32) -> bool {
+    ///
+    /// `Group::can_activate@00708290(1, −1)` (item 5455, §95.1 row 12):
+    /// the group's `who` byte the console's (listing `708331`; another
+    /// slot's, or a team's, answers 0), and not every member off the map
+    /// with none of the air (`COUNT_ON_MAP`, `COUNT_DOMAIN` 2), read as
+    /// [`Input::picked_attack_ground`] reads it. Without a simulation the
+    /// members are taken as on the map. `semaphore[0] & 0x40` is not ours.
+    pub fn cycles_form(&self, dragged: bool, cursor: i32, sim: Option<&sim::Sim>) -> bool {
         self.prefs.prefs & 0x400 == 0
             && !self.selection.is_empty()
             && !self.building
+            && !self.foreign()
+            && sim.is_none_or(|sim| {
+                self.selection.iter().any(|id| {
+                    sim.units
+                        .iter()
+                        .rposition(|u| u.owner == id.who && u.index == id.o)
+                        .is_some_and(|u| {
+                            sim.units[u].alive() && (sim.units[u].on_map || sim.unit_is_air(u))
+                        })
+                })
+            })
             && (dragged || cursor == crate::cursor::MAIN)
     }
 
@@ -4188,12 +4223,29 @@ impl Input {
     /// [`Input::press_select`] takes before its anchor fallback. `reveal`
     /// admits every object, as `find_target` does under [`Input::reveal`];
     /// `owner` keeps the owner condition. The press takes `(false, true)`:
-    /// the reveal, built and measured, loses 167 pixels (§93.3).
+    /// the reveal, built and measured, loses 152 pixels against the press
+    /// as built and 167 against neither term (§93.3, pinned per map as
+    /// `LEFT_CLICK_TERMS`, §96.3).
+    #[cfg(test)]
     fn walk_pick(
         &self,
         view: &View,
         x: i32,
         y: i32,
+        reveal: bool,
+        owner: bool,
+    ) -> Option<(ObjId, bool)> {
+        self.walk_pick_at(view, (x, y), (x, y), reveal, owner)
+    }
+
+    /// [`Input::walk_pick`] with the line of sight at `(rx, ry)` and the
+    /// 2-D point every score reads at `(x, y)` (`left_click@007c3bc0`
+    /// :141-144; item 5455, §95.1 row 24).
+    fn walk_pick_at(
+        &self,
+        view: &View,
+        (rx, ry): (i32, i32),
+        (x, y): (i32, i32),
         reveal: bool,
         owner: bool,
     ) -> Option<(ObjId, bool)> {
@@ -4206,7 +4258,7 @@ impl Input {
         };
         // The gate (§93.1): its own, a seen object, or any under `reveal`.
         let admit = |who: u8, seen: bool| who == self.player || seen || reveal;
-        view.sight(x, y).and_then(|s| {
+        view.sight(rx, ry).and_then(|s| {
             // The walks (§93.2): the buildings in the render tree's order
             // (`x + y`, `ObjectsOut::sort_all@00657320`; a tie to the lower
             // id, ours), then the units by row, `y` then `x` then the lower
@@ -4258,6 +4310,13 @@ impl Input {
     /// objects that declare none, the object whose anchor is nearest the
     /// pixel within [`PICK_RADIUS`] (ours, §62.3); or none, which clears it.
     fn press_select(&mut self, view: &View, x: i32, y: i32) {
+        self.press_select_at(view, (x, y), (x, y));
+    }
+
+    /// [`Input::press_select`] with the line of sight at `ray` and the 2-D
+    /// point at `(x, y)` ([`Event::Click`]); ours' anchor fallback reads
+    /// the point.
+    fn press_select_at(&mut self, view: &View, ray: (i32, i32), (x, y): (i32, i32)) {
         let units = &view.scene.units;
         let key = |id: ObjId| {
             self.buildings.get(&id).copied().filter(|k| match k {
@@ -4265,7 +4324,7 @@ impl Input {
                 BuildKey::Construction(slot) => construction_box(*slot).is_some(),
             })
         };
-        let figure = self.walk_pick(view, x, y, false, true);
+        let figure = self.walk_pick_at(view, ray, (x, y), false, true);
         let anchored = |id: ObjId, b: bool| {
             if b {
                 key(id).is_none()
@@ -6241,6 +6300,13 @@ impl Input {
                 self.press_select(view, x, y);
                 None
             }
+            Event::Click { x, y, px, py } => {
+                if let Some(o) = self.picked_spot(frame, view, (x, y), (x, y)) {
+                    return o;
+                }
+                self.press_select_at(view, (x, y), (px, py));
+                None
+            }
             Event::Drag { x0, y0, x1, y1 } => {
                 // `Console::on_left_up@007cde90`: an armed pick takes the
                 // release before the box, `picked_spot` at the release with
@@ -6287,12 +6353,6 @@ impl Input {
                 None
             }
             Event::RightPress { x, y } => {
-                // A left press that did not cycle left `dragging` 3:
-                // `on_right_up` issues nothing (item 5418, §82).
-                if std::mem::take(&mut self.right_spoiled) {
-                    self.form_presses = 0;
-                    return None;
-                }
                 self.casting = None;
                 self.garrisoning = false;
                 self.picking = None;
@@ -6405,10 +6465,6 @@ impl Input {
                 ))
             }
             Event::RightDrag { x0, y0, x1, y1 } => {
-                if std::mem::take(&mut self.right_spoiled) {
-                    self.form_presses = 0;
-                    return None;
-                }
                 self.casting = None;
                 self.garrisoning = false;
                 self.picking = None;
@@ -6491,16 +6547,11 @@ impl Input {
             }
             Event::FormPress { dragged, cursor } => {
                 // `Console::down@007cd8f0`, `param_3` 0, `dragging` 2: a
-                // press that cycles returns before `dragging |= 1`; any
-                // other leaves `dragging` 3 (item 5418, §82). With 3 it
-                // asks nothing more: `this_02 == 2` fails.
-                if !self.right_spoiled {
-                    if self.cycles_form(dragged, cursor) {
-                        self.form_presses += 1;
-                    } else {
-                        self.right_spoiled = true;
-                    }
-                }
+                // press that cycles returns before `dragging |= 1` (item
+                // 5418, §82). The window holds `dragging` and feeds only a
+                // press [`Input::cycles_form`] answers (item 5455, §95).
+                let _ = (dragged, cursor);
+                self.form_presses += 1;
                 None
             }
             Event::MapRightPress { x0, y0, x, y } => {
@@ -9966,12 +10017,25 @@ pub(crate) mod tests {
             if pref {
                 input.prefs.prefs |= 0x400;
             }
+            // The window feeds a press `cycles_form` answers, and a press
+            // that does not leaves `dragging` 3: the release refuses, and
+            // no later press of the stroke asks (item 5455, §95).
+            let mut spoiled = false;
             for _ in 0..presses {
+                if spoiled || !input.cycles_form(dragged, cursor, None) {
+                    spoiled = true;
+                    continue;
+                }
                 assert_eq!(
                     input.event(3, Event::FormPress { dragged, cursor }, &v),
                     None,
                     "{case}"
                 );
+            }
+            if spoiled {
+                input.form_presses = 0;
+                got.push(None);
+                continue;
             }
             let ev = if dragged {
                 Event::RightDrag {
@@ -9997,11 +10061,7 @@ pub(crate) mod tests {
             });
             got.push(minted);
             // Spent: the next right release mints the press's formation.
-            assert_eq!(
-                (input.form_presses, input.right_spoiled),
-                (0, false),
-                "{case}"
-            );
+            assert_eq!(input.form_presses, 0, "{case}");
         }
         let want: Vec<_> = DRAG_FORM_ROWS.iter().map(|r| r.6).collect();
         assert_eq!(got, want);
@@ -17143,8 +17203,22 @@ pub(crate) mod tests {
     /// the packet's frame and camera; then the pixels in all. Item 5441
     /// found 4,919 (§91.3). Item 5446 (§93.3) built the owner condition
     /// with the units walked by row: 4,940. The reveal, also built and
-    /// measured, lost 167, and the press does not take it.
+    /// measured, lost 152 against the press as built (167 against
+    /// neither term), and the press does not take it.
     const LEFT_CLICK_AGREED: (usize, usize) = (4940, 5043);
+
+    /// **`LEFT_CLICK_TERMS`**: per map of [`LEFT_CLICK_MAPS`], in its
+    /// order, the pixels ours' scored walk agrees on with each term alone
+    /// and both: (neither, the reveal, the owner condition, both). Item
+    /// 5446 measured them and printed them (§93.3); item 5456 pins them
+    /// (reader C's C4, §96.3), so the reveal's cost against the press as
+    /// built (owner on: 1,674 + 1,601 + 1,665 against 1,503 + 1,612 +
+    /// 1,673, −152) and the owner condition's gain (+21) can go red.
+    const LEFT_CLICK_TERMS: [[usize; 4]; 3] = [
+        [1661, 1478, 1674, 1503],
+        [1593, 1604, 1601, 1612],
+        [1665, 1670, 1665, 1673],
+    ];
 
     /// **The left click's pick against the original's** (item 5441, §91):
     /// at every pixel of [`LEFT_CLICK_MAPS`], the object ours' press selects
@@ -17166,6 +17240,7 @@ pub(crate) mod tests {
         let mut terms = [0usize; 4];
         let mut kinds = std::collections::BTreeMap::<String, usize>::new();
         let mut parted = Vec::new();
+        let mut by_map = Vec::new();
         for map in &LEFT_CLICK_MAPS {
             let scene = r.scene(Some(map.seat));
             let v = View {
@@ -17228,6 +17303,7 @@ pub(crate) mod tests {
             }
             // Each map is its own history (§93.3): scored apart.
             let by_term: Vec<usize> = terms.iter().zip(&terms0).map(|(t, t0)| t - t0).collect();
+            by_map.push([by_term[0], by_term[1], by_term[2], by_term[3]]);
             println!(
                 "LEFT CLICK seat {} who {}: {} of {}; by term {by_term:?}",
                 map.seat,
@@ -17243,6 +17319,65 @@ pub(crate) mod tests {
             (agreed, all),
             LEFT_CLICK_AGREED,
             "the pixels ours parts on, by kind: {kinds:#?}"
+        );
+        assert_eq!(
+            by_map,
+            LEFT_CLICK_TERMS.to_vec(),
+            "each map's count by term (neither, reveal, owner, both)"
+        );
+    }
+
+    /// **The buildings whose `on_screen` byte is set on run1164's
+    /// packet** (item 5456, §96.1): `SubObjectOut +0x1c`, which
+    /// `WallOut::distance_to_bounding_volume@0063dab0` asks before it
+    /// scores (`63dad1`–`63daff`, `1e5` when clear), as
+    /// `ObjectsOut::sort_all@00657320` left it at frame 4528. 2 of the
+    /// packet's 58 buildings; the other 56 are slot 1's, its anchor cell
+    /// outside the lit cells (`TerrainOut +0x47e8`).
+    const RUN1164_ON_SCREEN: [ObjId; 2] = [ObjId { who: 0, o: 2000 }, ObjId { who: 0, o: 2001 }];
+
+    /// **The on-screen gate against ours' cull** (item 5456, §96.1, the
+    /// ledger's A-14 C9): the buildings ours' [`building_score`] scores
+    /// at some pixel of the 1920 × 1080 screen (step 20) at run1164's
+    /// camera, beside [`RUN1164_ON_SCREEN`]. Ours asks no `on_screen`,
+    /// so equal sets say the term parts on no pixel of this view; a
+    /// building ours scores whose byte is clear would be a pixel where
+    /// the original finds nothing.
+    #[test]
+    fn the_buildings_ours_scores_on_screen_are_the_packet_s_on_screen_set() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let scene = r.scene(Some(0));
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let input = keyed_input(&scene, 0).expect("the install's volumes");
+        let mut scored = std::collections::BTreeSet::new();
+        for y in (0..1080).step_by(20) {
+            for x in (0..1920).step_by(20) {
+                let Some(s) = v.sight(x, y) else { continue };
+                for b in &scene.buildings {
+                    let Some(&k) = input.buildings.get(&b.id) else {
+                        continue;
+                    };
+                    if building_score(&v, &s, b, k, &input.build_volumes, x, y).is_some() {
+                        scored.insert(b.id);
+                    }
+                }
+            }
+        }
+        println!(
+            "ON SCREEN: ours scores {scored:?} of {} buildings",
+            scene.buildings.len()
+        );
+        assert_eq!(
+            scored.into_iter().collect::<Vec<_>>(),
+            RUN1164_ON_SCREEN.to_vec(),
+            "the buildings ours scores on the screen, against the packet's `on_screen` set"
         );
     }
 
@@ -18695,13 +18830,23 @@ pub(crate) mod tests {
                 },
                 ..Input::new(who)
             };
+            // Ours' reach of entry 180 beside `lookup`'s answer (reader
+            // C's C8, item 5456): on the rows whose package is empty on
+            // both sides it is the only column that can part.
+            let reach = if input.stance_key('E').is_some() {
+                180
+            } else {
+                -1
+            };
             let got = input
                 .event(1, Event::Key('E'), &v)
                 .map(|o| rondata::commands::encode(&o.2))
                 .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
                 .unwrap_or_default();
-            let row = format!("{case}: lookup {answer}, the original {want:?}, ours {got:?}");
-            if got == want {
+            let row = format!(
+                "{case}: lookup {answer}, ours {reach}; the original {want:?}, ours {got:?}"
+            );
+            if got == want && reach == answer {
                 agreed.push(row);
             } else {
                 parted.push(row);

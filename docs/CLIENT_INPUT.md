@@ -9286,8 +9286,9 @@ marked a city in the scene, a hand-built row.
   original's answer there is a miss, by the reading.~~ Built as the miss (item 5447, §94.3).
 - ~~A tie goes to the lower id; the daemon keeps the first met, slots from the seat's on.~~ Built as the first met
   (item 5447, §94.3); the gate's reveal is built too.
-- `WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
-  renderer culled can).
+- ~~`WallOut`'s `is_on_screen` is not read (an off-screen box cannot hold an on-screen pixel, but a building the
+  renderer culled can).~~ Read (item 5456, §96.1). The byte is `sort_all`'s drawn-and-explored cell set. On
+  run1164's view it parts on no building. On another view it is open (5456b).
 - **Not established**: the search's other object class (`uVar10` 2: the daemon walks classes 1 and 2), which
   no pixel on this camera named; the second end found on a packet (one city of one slot is on this camera:
   reader D's D7, parked 5429b); whether a class overrides `is_trade` (only `WallData`'s is in the export).
@@ -9352,8 +9353,9 @@ F39 (`COUNTS`). Reader D's D12 is run and built. No `crates/sim` change.*
   at the right press's (500, 400) and `drag_x`/`drag_y` at its ground point (4035, 31849).
 - **One reading**: that `on_left_up@007cde90` boxes from `drag_x`/`drag_y`, which ours takes as the right press's pixel
   under an unmoved camera. F09's cell names it.
-- **Not established**: a second left press under the same right drag (ours anchors it too); a left press
-  before the right (ours measures only the right, as before).
+- ~~**Not established**: a second left press under the same right drag (ours anchors it too); a left press
+  before the right (ours measures only the right, as before).~~ Each was a line of the handler: §95.1 rows 7
+  and 5, 9, 14, 21, 31, built in §95.2 (item 5455).
 - **A right press over an empty selection starts no drag** (item 5448, the ledger's A-13; F09 from Divergent).
   `Console::down@007cd8f0`'s arms, in order:
   1. a left or right press with no `mouse_capture` takes it;
@@ -10185,19 +10187,206 @@ city there. The cleared map also rules out the observer arm on this seat (it wou
 - The observer arm, `flags & 0x1d0`: no client seat is an observer.
 - The class `uVar10` 2 (§86.4).
 
-## 95. Reserved for the next item on the client track
+## 95. The window holds `dragging` as the original's two bits (item 5455, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+DECISIONS 203 §3: a row whose question is one field of the original's is built as that field. `Console::dragging`
+is bits 1 (the left) and 2 (the right) for the main view, 4 for the ping's spline, 8 and `0x10` for the editor. Ours
+held it as three latches (`Input::right_spoiled`, the window's `right_idle` and `left_swallowed`); reader C found
+four arms where they part (`gates/pass-1228-reader-c.md` C1, C2, C6, C7). This section is the table first, read at
+the address on the export, then the build.
 
-## 96. Reserved for the next item on the client track
+### 95.1 Every arm that reads or writes `dragging`, ours beside it
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+"As found" is the base `376056f7`; "built" is this item's window. **Parts** is a counterexample inside F09's
+question; **out** is another row's or cut from v1 (the editor, the scenario, CtW's own `dragging` fields).
+
+| # | the original's arm (line of the export) | as found | built |
+| --- | --- | --- | --- |
+| 1 | `down@007cd8f0` :40-53: `param_3` 3, or a left press under `OPTION_PING` with `selecting_spot`: 4, the ping's spline | out (F26) | out |
+| 2 | `down` :65-68: a right press over a select group whose count is 0, outside the editor: returns, `dragging` untouched | `right_idle` (run, §87.3) | the field untouched |
+| 3 | `down` :69-83: from 0, `select_x`/`select_x2` and `drag_x`/`drag_x2` at the press | the stroke's origin; under 3 the anchor (run) | the same |
+| 4 | `down` :85-88: from 0, `drag_stamp` the graphic tick | the stroke's tick | the same |
+| 5 | `down` :89-90: a right press ORs 2 (0 → 2, 1 → 3) | 0 → 2; **1 → 3 parts** (C1): ours never read the held left, and its release moved | 1 → 3; the release issues nothing |
+| 6 | `down` :103-107: a left press on exactly 2 that `is_dragging_formation` answers: the cycle, return (2 kept, `clicking` untouched) | `FormPress` through `cycles_form` | the same, the window asking `cycles_form` |
+| 7 | `down` :109: any other left press ORs 1 (0 → 1, 2 → 3) | 0 → 1, 2 → 3 anchored (§87.3); **after a first non-cycling left's release parts** (C2): `right_spoiled` still stood, so the second was anchored | the first release wrote 0, so the second is 0 → 1, the left's own |
+| 8 | `down` :114-145: the editor's grab, bits 8 and `0x10` | out (editor) | out |
+| 9 | `down` :150: `clicking` 1 after every body that did not return | a new stroke undragged; **under a held left the right press re-arms it: parts** (C1) | the held left is re-armed, measured from its own press under the right threshold |
+| 10 | `is_dragging_formation@007c62c0` :13-16: `dragging` exactly 2, the editor off, `prefs & 0x400` clear | asked only under a counted right press | the same |
+| 11 | `is_dragging_formation` :17-19: the group's `+0x49` 0 and its count not 0 | `!building`, non-empty | the same |
+| 12 | `is_dragging_formation` :21, `Group::can_activate@00708290(1, −1)`: the group's `+0x4a` the console's `who` (listing `708331`, else 0 after `is_team`), `semaphore[0] & 0x40` clear, the count, and not every member off the map with none of domain 2 | **parts** (C6): none asked | the selection the slot's own (`Input::foreign`), and a member alive on the map or of the air, as ours' `picked_attack_ground` reads `can_activate(1, −1)`; `0x40` not ours (F10's C3) |
+| 13 | `is_dragging_formation` :23: `clicking` 0, or `cursors.cursor` −1 | `dragged`, or the pointer `MAIN` (run, §82) | the same |
+| 14 | `on_right_up@007cd3c0` :84: `dragging` not 2 (or `semaphore[0] & 0x40`): the clear, nothing | 3 from the right, and 0 or 1 over an empty group, refused; **3 from the left issued: parts** (C1) | every value but 2 issues nothing |
+| 15 | `on_right_up` :87: the player's flags `& 1`, `0x100`, `0xd0` | none | none (F10's C3, not this field's) |
+| 16 | `on_right_up` :90-92: `can_activate(1, who)` | `Input::event` drops a foreign group's order | the same |
+| 17 | `on_right_up` :100-103: `clicking`: `right_click`; else the drag's arms | `RightPress` or `RightDrag` by the right stroke (F02, §82) | the same |
+| 18 | `on_right_up` :211-213: 0, and `clicking` 0, on every path | the latches taken; a held left's release lost (`left_swallowed`) | the field 0; a held left stroke dropped |
+| 19 | `on_left_up@007cde90` :118: 2: returns, 2 kept | `left_swallowed` after a cycling press (run, §82) | the field 2 |
+| 20 | `on_left_up` :126-136: `suppress_click` inside half the double-click time: to the end, 0 | out (`left_click` :124 writes it; the double click's row) | out |
+| 21 | `on_left_up` :138-143: 0: returns | `left_swallowed` from the right release; **from a left-first 3 not set: parts** (C1) | the field 0 |
+| 22 | `on_left_up` :144-150: `mouse_selection_disabled`: the clear, 0 | out (scenario) | out |
+| 23 | `on_left_up` :162-169: 4: the ping's spot, 0 | out (F26) | out |
+| 24 | `on_left_up` :171-177: `clicking`: 0, then `left_click`, whose ray is at `select_x2` and whose 2-D point is `(select_x + select_x2) >> 1` (`left_click@007c3bc0` :141-144, passed to every walk's score at :191, :237, :314, :337, :390) | `Press` at the stroke's origin, ray and point; **under 3 from the right the point is the midpoint with the right press: parts** (C7) | `Event::Click`: the ray at the cursor, the point the midpoint of the stroke's `select_x` and the cursor |
+| 25 | `on_left_up` :195-238: the cheat's `set_view` under scene flag `0x10` | out | out |
+| 26 | `on_left_up` :241-253: `selecting_spot`: 2 resets and returns (the field kept), else `picked_spot` and 0 | the armed pick (§38) at the release | the same; the field 0 (2's kept field not run) |
+| 27 | `on_left_up` :254-700: the box from `select_x`, then 0 | `Drag` from `box_origin` | the same |
+| 28 | `on_mouse_move@007cef20` :104-110: 0: `select_x` follows the cursor; `select_x2` always | no stroke measured; a press's origin its own pixel | the same |
+| 29 | `on_mouse_move` :111-115: 4, the spline | out (F26) | out |
+| 30 | `on_mouse_move` :117-134: bits 8 and `0x10` | out (editor) | out |
+| 31 | `on_mouse_move` :142-167: not 0: the right threshold under bit 2, else the left's by `drag_stamp`; past it, `clicking` 0 | 1 the left's (F01, F04), 2 the right's (F02), 3 from the right anchored (156 rows, §87.3); **3 from the left froze the left stroke: parts** (C1) | the stroke bit 1 owns moves while bit 1 stands |
+| 32 | `on_mouse_move` :169-181: bit 1 clear and (`0x400` clear or alt): `execute_at_cursor`; else the cursor −1 | `pointer_number` | the same (row 13 reads it only under 2 with `0x400` clear, where both are the target's) |
+| 33 | `on_mouse_move` :338-341: not 0: returns before the mouseover | the hover follows the cursor | the same; not this row's (the mouseover's) |
+| 34 | `Camera::check_scroll@008440f0` :86, :118, :126: under not 0 the left and right edges pass at once; the top and bottom ask nothing of it | every edge held off under a left stroke (`allow_edge`) | the same: F12's (D2, §92.3), named in its cell |
+| 35 | `Camera::update_transforms@008430a0` :73: under `& 3`, outside a spot, `drag_x` projected back to the screen as the camera moves | the box's origin a pixel | the same; not run (the camera under a stroke) |
+| 36 | `MouseOver::describe@007d09b0` :124, :148: 1: the drag's tip after 15 ticks; 2: the editor's | none | none; the mouseover's row |
+| 37 | `Options::mouse_move@007238c0` :60, `Options::picked_spot@00721c40` :308, :316: a spot's drag, the editor, the ping | the armed pick | the same |
+
+The four that part are C1 (rows 5, 9, 14, 21, 31), C2 (row 7), C6 (row 12) and C7 (row 24). No arm reads bit 1
+and bit 2 apart except row 31's threshold and row 6's exact 2.
+
+### 95.2 Run on the packet: C1 and C6
+
+`drag_form.py --empty` gains four cases on run1164's packet (frame 4528, slot 1, the words poked to sentinels as
+in §87.3), and every row is now pinned in the tool (`EMPTY_ROWS`): a row that parts from its pin is counted bad and
+the exit is 1. Seen red once: with `foreign_right_left` pinned at 2, that row parted and the exit was 1. Eleven
+rows, all returned, exit 0 (`~/ron-data/drag-form/empty-1164.tsv`):
+
+| case | chain | `dragging` | `clicking` | `drag_x`, `drag_y` | `select_x`, `select_y` | package |
+| --- | --- | --- | --- | --- | --- | --- |
+| counted, left, right | left press (620, 470), right press (500, 400), group 1 | 3 | 1 | 4920, 31970 | 620, 470 | none |
+| counted, left, right, release | then `on_right_up` | 0 | 0 | 4920, 31970 | 620, 470 | none |
+| counted, right, left | right press, left press, `0x400` clear, the slot's own group | 2 | 1 | 4035, 31849 | 500, 400 | none |
+| another slot's, right, left | the same, the group's `+0x4a` slot 0 | 3 | 1 | 4035, 31849 | 500, 400 | none |
+
+So C1 is a run: under a held left a right press over a counted group leaves 3 with `select_x` at the left press,
+and its release writes 0 and no package. C6 is a run: the one byte turns the cycle (2 kept) into `dragging` 3.
+
+### 95.3 The build (item 5455)
+
+- **One field.** `App::dragging` (`main.rs`) holds bits 1 and 2 in place of `Input::right_spoiled` and the window's
+  `right_idle` and `left_swallowed`. The four handlers write it as the table's rows do:
+  - A right press on the main view, or under the console's capture, ORs 2 over a non-empty selection. Over a held
+    left it calls `Stroke::rearm_right`: undragged, measured from its own press under the right threshold.
+  - A left press on exactly 2 asks `Input::cycles_form` in the window and feeds `FormPress` only when it cycles.
+    Any other left press ORs 1, anchored to the right press when the field was 2.
+  - A left release returns on 0 and 2 and writes 0 on every other path.
+  - A right release issues `RightPress` or `RightDrag` only from 2, writes 0 on every path, and drops a held left
+    stroke. A press that began on the minimap with bit 2 clear is `WorldMap`'s, as before.
+  - The left stroke is measured while bit 1 stands.
+- **`cycles_form`** asks `can_activate(1, −1)`: not another slot's selection (`Input::foreign`), and a member alive
+  on the map or of the air, read as `picked_attack_ground` reads it.
+- **The click's two pixels.** `Event::Click { x, y, px, py }` is `left_click`'s ray at the cursor and its 2-D point
+  at `(select_x + cursor) >> 1`, `select_x` being `Stroke::box_origin`. `Input::walk_pick_at` and `press_select_at`
+  take both. An unmoved plain click, whose two are one, is still `Event::Press`. A plain click that moved under the
+  threshold now carries the midpoint too, which is F05's term 1 (the original's own, `left_click` :143).
+- **Seen red** on the base, each of `driven::drag_form`'s four:
+  - C1 `a_right_press_under_a_held_left_issues_nothing`: the right release minted a move (1 against 0).
+  - C2 `a_second_left_press_after_one_that_did_not_cycle_is_the_left_s_own`: the first release fed `Press` at the
+    left pixel, not the midpoint.
+  - C6 `another_slot_s_selection_does_not_cycle_the_formation`: `FormPress`, and the release swallowed.
+  - C7 `an_unmoved_click_under_dragging_3_picks_at_the_midpoint`: `Press { 320, 230 }` against the midpoint (260, 215).
+  - C6's test also holds a member off the map, and the slot's own on the map as the control that cycles.
+- **The layer's test** (`a_left_press_in_a_right_drag_cycles_the_formation_as_the_original`) feeds `FormPress` only
+  where `cycles_form` answers, as the window does. The §82, §83 and 5448 driven tests now name the `Click` their
+  sub-threshold moves feed.
+- The drawn marquee runs from `box_origin`, as the box does.
+
+### 95.4 The three questions (`docs/LOOP.md`, "The stop rule"), and what is not established
+
+- **A reading** inside F09's cell:
+  - The left release writes 0 on every path but 2's (`on_left_up` :166, :174, :250, :699). That makes C2 a reading
+    of four writers; the release faults on the packet (§87.3).
+  - `left_click`'s 2-D point is the midpoint (C7, :143). The same fault holds it.
+  - `can_activate`'s arm for a group wholly off the map, and the box from `select_x` (:261-262) under 3.
+- **Not run** (ours' windows inside the question that no comparison runs):
+  - A press over the minimap under the console's capture: ours gives it to the minimap.
+  - A press while a minimap right stroke holds `WorldMap`'s capture: ours gives it to the console.
+  - The menu's release clearing its button's bit.
+  - `selecting_spot` 2's release, which keeps the field.
+  - The camera moving under a stroke (row 35).
+- **Cut out**: the edges under `dragging` (row 34, D2) go to F12, named in its cell; the mouseover (row 33, 36) and
+  the ping (rows 1, 23, 29) are not this row's question.
+
+## 96. The building score's gate on the screen, read on the packet; the click's terms pinned (item 5456, `docs/CLIENT_FIDELITY.md` F10, F05)
+
+`Client fidelity:` does not move: F05 stays **Divergent**, F10 **Provisional**. No count moved:
+`LEFT_CLICK_AGREED` holds at 4,940 of 5,043. `crates/sim` is not touched, and no run number was used.
+
+### 96.1 The gate is a byte the render's sort writes, and on run1164 it parts nothing
+
+The ledger's A-14 row C9 named `BuildTypeData::is_on_screen@00636600` as the gate. That function is not the
+score's. Its one caller that draws is `BuildTypeOut::draw@00634060` :38, which draws a build *type* at a point
+(the placement preview), not a building. The score's gate, read at the address:
+
+- `WallOut::distance_to_bounding_volume@0063dab0` asks vslot `+0x70`, `SubObjectOut::is_on_screen@00662670`,
+  which returns the byte `on_screen` (`SubObjectOut +0x1c`, the type record). When it is 0, the score is `1e5`,
+  and both `left_click@007c3bc0` (:199-:200) and `find_target_daemon@007c5930` skip it (listing `63dad1`-`63daff`,
+  reader C's first clause, agreed).
+- **The byte's one writer is `ObjectsOut::sort_all@00657320`** (grep of the export for `+ 0x1c) = `). Each
+  frame it clears the byte on every object it set the frame before. Then it walks the cells of
+  `TerrainData::terrain_fog_x`/`terrain_fog_y` (the list `TerrainOut::render@008558b0` fills), each cell's object
+  list (`World +0x134`), and sets the byte to 1 on what it inserts. In its sections pass it also tests a building's
+  anchor cell `(x >> 8) / 3, (y >> 8) / 3` against bit 0 of `TerrainOut +0x47e8`.
+- **That map** is per-cell, `worldc` wide. `TerrainOut::render` clears it each frame, then writes each cell its
+  walk draws: 3 when `was_seen_wcoord(who)` or the reveal or observer arm admits it, else 2 (`| 4`). Only the
+  3 cells enter `terrain_fog_x`. So bit 0 means *drawn this frame, and explored or revealed*.
+  `BuildTypeData::is_on_screen` reads the same bit over a footprint, which is why reader C met it.
+
+**The first act, run on the packet** (`~/ron-golden/run1164/map-7/frame-snapshot.bin`, frame 4528; a scratch
+read of the packet's memory, no emulation needed, because the byte and the map are data the last render left):
+
+| what | the packet |
+|---|---|
+| the map `TerrainOut +0x47e8` (60 × 60 cells) | 228 cells hold 3, 3,372 hold 0, none hold 2: a screen diamond, cells x 0..18, y 30..50, cut by the map's west edge; every drawn cell is explored or revealed (`semaphore & 0x42` is 2) |
+| buildings | 58 live (`objscan.walk`): slot 0's 2000 and 2001, and slot 1's 2000 to 2055 |
+| `on_screen` 1 | **0/2000** (cell 8, 39) and **0/2001** (cell 5, 36), both on a 3 cell |
+| `on_screen` 0 | all 56 of slot 1's, every anchor cell at x ≥ 35, outside the diamond |
+
+**Ours, beside it**: `the_buildings_ours_scores_on_screen_are_the_packet_s_on_screen_set` scores every one of
+ours' 58 buildings (the packet's 58) at each pixel of the 1920 × 1080 screen (step 20) at run1164's camera. Ours scores 0/2000
+and 0/2001 and no other, the set pinned as `RUN1164_ON_SCREEN`. It was seen red with 0/2001 dropped from the pin.
+**So on this view the parting set is empty.** No building ours scores has its byte clear, so no pixel of
+`LEFT_CLICK_MAPS` or `TRADE_SEARCH` can move on the term, and the term is not built (§96.4).
+
+### 96.2 The right release's two leaves (reader C's C3), read
+
+`Console::on_right_up@007cd3c0` :84-:87, on the `dragging` 2 release: it leaves when `semaphore[0] & 0x40`, and
+when the console player's flags have `& 1` clear, or `0x100`, or any of `0xd0`. These are the flags the daemon's
+observer arm reads (`find_target_daemon` :81-:83), so **the observer arm is unreachable through the trader's
+search**: whenever it would admit, the release has already left. F10's cell is amended. Ours has neither leave.
+Building them needs a seat's player flags and the semaphore's `0x40` bit in `Input`, which only the window
+(`main.rs`, item 5455's) can set. Not built (5456a).
+
+### 96.3 The click's terms, pinned (reader C's C4)
+
+`LEFT_CLICK_TERMS` pins item 5446's per-map counts (§93.3), re-measured on this tree and unchanged:
+
+| map | neither | reveal alone | owner alone | both |
+|---|---|---|---|---|
+| seat 0, `who` 0 | 1,661 | 1,478 | 1,674 | 1,503 |
+| seat 1, `who` 0 | 1,593 | 1,604 | 1,601 | 1,612 |
+| seat 1, `who` 1 | 1,665 | 1,670 | 1,665 | 1,673 |
+
+The reveal costs **152** against the press as built (owner on: 4,940 → 4,788). The 167 that §93 and the cell
+quoted is its cost against neither term (4,919 → 4,752). Both comments and F05's cell now say 152. The pin was
+seen red with one count moved by one.
+
+### 96.4 The three questions
+
+1. **Readings**: the byte's writer and the map's values (above), each at the address. The sort's cell walk
+   decides which buildings are set. The run reads its result and does not run it.
+2. **Not run**: a view where a building's box reaches the screen while its anchor cell is outside the drawn
+   diamond, or where its cell is drawn but unexplored. Such a view is the only kind on which the term can part.
+   Ours has no drawn-cell set to ask: our terrain draw is not `TerrainOut::render`'s walk, whose row and column
+   bounds (`local_a4`, `local_a8`, `local_14`) come from the camera and are not read. The reveal and observer
+   arms of the map's 3, and `sort_all`'s per-unit `+0x48(who, 1)` gate, are not run either.
+3. **Cut out**: nothing. The term stays inside F10's and F05's questions, named here and in both cells.
+
+### 96.5 What is not established
+
+- `TerrainOut::render`'s drawn-cell bounds as a function of the camera, and so the term on any other view (5456b).
+- Whether a building is linked into one cell's list (its anchor) or every footprint cell. The sections pass tests
+  the anchor; the main walk's lists are not read.
+- `semaphore[0] & 0x40`'s meaning (one leave of §96.2).
 
 ## 97. Reserved for the next item on the client track
 
@@ -10207,6 +10396,34 @@ own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
 ## 98. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 99. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 100. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 101. Reserved for the next item on the client track
+
+A stub the pass lands so two client items' sections never touch adjacent
+lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
+own words and edits nothing here; the item's worker renames the heading
+and writes the section in the stub's place.
+
+## 102. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
 lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
