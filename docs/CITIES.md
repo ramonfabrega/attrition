@@ -2332,7 +2332,10 @@ on block 683, and its `job_counter` rises by one frame's work, so the
 attrition flag costs no progress (`docs/COMBAT.md` §7.2 step 5). The
 chapter's widening holds that exemption: removing it moves the widening
 (683, `job_counter`) and leaves the walk's word where it stands.
-Not reached: the rush-rules phase and a ghost's `disband`. **A dock's ring
+~~Not reached: the rush-rules phase and a ghost's `disband`.~~ **Both
+diff-backed since run2836** (item 5460, `docs/RECGAME.md` §203): a ghost on
+ground a rival's border took is disbanded on the 16-mod-32 step while the
+rush rules bar war, and the crate's 32-only gate kept it. **A dock's ring
 is diff-backed since run1550** (item 3992, `docs/GOLDEN.md` §185): a who=1
 Dock on who=0's water with one unowned shore tile in its ring never bleeds,
 and its control, ringed by who=0's land, bleeds 8 every 32 frames; the

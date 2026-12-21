@@ -57,6 +57,7 @@
 //! The simulation stays headless: this crate depends on `sim`, `rondata`
 //! and `render`, and none of them on it (`tests::the_sim_takes_no_graphics`).
 
+mod app;
 mod audio;
 mod borders;
 mod cursor;
@@ -268,10 +269,6 @@ struct Args {
     /// §83): a `rise2.ini` whose mouse thresholds the strokes are tested
     /// against ([`input::ClickDrag::load`]); none, the loader's fallbacks.
     prefs: Option<PathBuf>,
-}
-
-fn parse() -> Result<Args, String> {
-    parse_from(std::env::args().skip(1))
 }
 
 /// The arguments `args` as the command line gives them (item 5292: the
@@ -3222,8 +3219,21 @@ impl App {
 
 fn main() {
     let session = Session::start();
-    let args = match parse() {
+    // **No argument is the app's start** (item 5463, `app`): the install
+    // found or asked for, and the window opened on the lobby page.
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let app_start = app::is_app_start(&argv);
+    let parsed = if app_start {
+        app::args(&app::home())
+    } else {
+        parse_from(argv)
+    };
+    let args = match parsed {
         Ok(a) => a,
+        Err(e) if app_start => {
+            app::alert(&e);
+            std::process::exit(1);
+        }
         Err(e) => {
             eprintln!("client: {e}");
             std::process::exit(64);
@@ -3261,7 +3271,11 @@ fn main() {
         match made {
             Ok(p) => Some(p),
             Err(e) => {
-                eprintln!("client: the lobby page: {e}");
+                if app_start {
+                    app::alert(&format!("the lobby page: {e}"));
+                } else {
+                    eprintln!("client: the lobby page: {e}");
+                }
                 std::process::exit(1);
             }
         }

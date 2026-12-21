@@ -54647,6 +54647,13 @@ Item 5425 declared eight of the value sweep's values at the Huge size with their
 
 **What it holds**: Scored by `held_thirty_fifth::`, pinned as found by item 5425 (`docs/DECISIONS.md` entry 201 §4).
 
+## run2836 — parity held out, thirty-fifth, row 1059 (`RUSH_RULES` 5): the ranges take from state 7,715, lines builds, leaders and world, to the 20 GiB cap (2026-12-20, item 5460)
+
+Item 5460's first act: the ranges of the lines row 1059 first parted on (`RNG_MASK=0x882`, `RNG_FROM=7715`, DECISIONS 173 §4, 180 §7), off the file run2827 played (`item5425-row1059-24000.rcx`), the game run on to 24,000. The file: `~/ron-golden/recordings/item5425-row1059-24000.rcx`, 62,157 bytes, SHA-256 `5ec68444c60370905aa6510c729841dd05b9b70acec6477238990230ca48a2c1`. The take: launched through `viadriver.sh golden_capture.sh` with `RON_LANE_WAIT=3600`, `away.sh` idle, filed by `filerun.py`, `--end-frame 24000`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0x882u`, `RNG_FROM=7715`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 23:01:08 −05:00, exited 23:08:09 (421 s launch to exit, 57.0 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 24,001 frames, last frame 24,000, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- In place, `~/ron-golden/run2836/map-14/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `f9c80744ac1291a4d44b796c9682b34b2bc7292dd7518edb5d5ee05a0f002686`; `rontrace.ranges`, 21,473,833,956 bytes in 20 piece(s); `rontrace.log`, 150,521,344 bytes.
+
+**What it holds**: Read by `print_ranges` on 7,716 to 7,720 (`docs/RECGAME.md` §203): seat 5's ghost `5/2026` disbanded by `Wall::process` in the original alone.
 ## run2835 — parity held out, thirty-fifth, row 1169's file to the original's close with every line's ranges from 18,406 (2026-12-20, item 5459, `att-5459`)
 
 `docs/journal/2026-12-20-item-5459.md`, `docs/RECGAME.md` §202. **What the disk could not answer**: run2832 holds row

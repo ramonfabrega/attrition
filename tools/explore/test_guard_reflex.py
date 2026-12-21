@@ -98,15 +98,16 @@ class TheReflex(unittest.TestCase):
         # The pass of 2026-12-17: the play list's pin reads the queue's
         # `Play:` line from the client's crate, which the scan above never
         # opened and the script never built; a booking gate found it at
-        # its release step, 34 minutes in.
+        # its release step, 34 minutes in. Item 5463 split the line's half
+        # out as `the_handoff_s_play_line_is_the_pin`, the driver's.
         readers = queue_readers(ROOT / 'crates/client/src')
-        self.assertIn('the_play_list_is_as_pinned', readers)
+        self.assertIn('the_handoff_s_play_line_is_the_pin', readers)
         filters = reflex_filters(crate='client')
         missed = sorted(n for n, f in readers.items() if not covered(n, f, filters))
         self.assertEqual(missed, [], 'tools/guard.sh runs none of these client tests, and each reads docs/QUEUE.md')
         script = '\n'.join(l for l in GUARD.read_text().splitlines() if '-p client' not in l)
         self.assertEqual([n for n, f in readers.items() if not covered(n, f, reflex_filters(script, 'client'))],
-                         ['the_play_list_is_as_pinned'])
+                         ['the_handoff_s_play_line_is_the_pin'])
 
     def test_a_filter_dropped_from_the_script_is_named(self):
         script = GUARD.read_text().replace(' successor', '')

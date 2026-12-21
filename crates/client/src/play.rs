@@ -9,7 +9,7 @@
 pub mod keys;
 
 /// `(held, rows)` of `docs/PLAY.md` §2, and the queue's `Play:` line.
-pub const PLAY_ROWS: (usize, usize) = (27, 28);
+pub const PLAY_ROWS: (usize, usize) = (28, 29);
 
 /// One row of the table: its number, its state and the test that holds it.
 #[derive(Debug, PartialEq, Eq)]
@@ -83,7 +83,7 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
 
-    /// Every `fn <name>(` in the client's sources.
+    /// Every `fn <name>(` in the client's sources and integration tests.
     fn declared(name: &str) -> bool {
         fn walk(dir: &Path, needle: &str) -> bool {
             std::fs::read_dir(dir).is_ok_and(|entries| {
@@ -98,15 +98,17 @@ mod tests {
                 })
             })
         }
-        walk(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-            &format!("fn {name}("),
-        )
+        // `src` and `tests`: P29's test starts the built bundle, so it is
+        // an integration test, the binary's path its own (item 5463).
+        let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+        ["src", "tests"]
+            .iter()
+            .any(|d| walk(&crate_dir.join(d), &format!("fn {name}(")))
     }
 
-    /// **The play list is as pinned**: `docs/PLAY.md`'s table, the pin and
-    /// the queue's line say one count, and every held row names a test the
-    /// crate declares.
+    /// **The play list is as pinned**: `docs/PLAY.md`'s table and the pin
+    /// say one count, and every held row names a test the crate declares.
+    /// The queue's line is [`the_handoff_s_play_line_is_the_pin`].
     #[test]
     fn the_play_list_is_as_pinned() {
         let text = std::fs::read_to_string(repo().join("docs/PLAY.md")).expect("docs/PLAY.md");
@@ -120,11 +122,19 @@ mod tests {
         for row in rows.iter().filter(|r| r.held) {
             assert!(
                 declared(&row.test),
-                "P{} is held by `{}`, which no file under crates/client/src declares",
+                "P{} is held by `{}`, which no file under crates/client/src or tests declares",
                 row.number,
                 row.test
             );
         }
+    }
+
+    /// **The queue's `Play:` line is the pin**: the driver's half of the
+    /// count, split from [`the_play_list_is_as_pinned`] (the worker's) so a
+    /// lane that holds a row gates green on its own lines and leaves this
+    /// one to the booking (item 5463; item 5312's For the Loop).
+    #[test]
+    fn the_handoff_s_play_line_is_the_pin() {
         let queue = std::fs::read_to_string(repo().join("docs/QUEUE.md")).expect("docs/QUEUE.md");
         assert_eq!(
             queue_line(&queue),
