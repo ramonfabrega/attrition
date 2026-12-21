@@ -1505,6 +1505,44 @@ pub fn build_volumes(install: &Install) -> BTreeMap<i32, Vec<Volume>> {
     out
 }
 
+/// **Each good type's `<BOUNDINGVOLUMES>`** (item 5465,
+/// `docs/CLIENT_INPUT.md` §101), keyed by the good's `TypeIndex` (its
+/// record in `resourcerules.xml`, [`Install::resources`]): what
+/// `GoodOut::around_bounding_volume@0066dba0` tests a box against, as
+/// `GraphicPieces::init_good_data@008efa60` finds the `<GOOD>` of
+/// `effects_graphics.xml`'s `<GOODS>` whose `name` equals the type's own
+/// name (`String::operator==` against `types +0x60`) and hands it to
+/// `init_bounding_volumes@00904380`. A type whose `<GOOD>` declares none
+/// (Knowledge) is absent.
+pub fn good_volumes(install: &Install) -> BTreeMap<i32, Vec<Volume>> {
+    let mut out = BTreeMap::new();
+    let path = install.data("effects_graphics.xml");
+    let Ok(text) = crate::read(&path) else {
+        return out;
+    };
+    let Ok(doc) = crate::parse(&path, &text) else {
+        return out;
+    };
+    let Ok(rules) = install.resources() else {
+        return out;
+    };
+    let goods: Vec<(String, Vec<Volume>)> = doc
+        .descendants()
+        .filter(|n| n.has_tag_name("GOODS"))
+        .flat_map(|g| g.children().filter(|n| n.has_tag_name("GOOD")))
+        .filter_map(|n| Some((n.attribute("name")?.trim().to_string(), volumes(n))))
+        .collect();
+    for (ty, r) in rules.records.iter().enumerate() {
+        let name = r.text("NAME").unwrap_or_default().trim().to_string();
+        if let Some((_, v)) = goods.iter().find(|(n, _)| *n == name)
+            && !v.is_empty()
+        {
+            out.insert(ty as i32, v.clone());
+        }
+    }
+    out
+}
+
 /// `effects_graphics.xml`'s `<SHADOWS>`: each `<SHADOW>`'s `name` and
 /// `file`, in the file's order (item 4182) — the list `init_unit_data`
 /// matches a `shadowtype` against (`shadow_names`).

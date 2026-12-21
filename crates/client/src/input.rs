@@ -2237,6 +2237,50 @@ impl View<'_> {
             .collect()
     }
 
+    /// **The empty box's good** (`Console::on_left_up@007cde90`'s goods
+    /// walk, item 5465, `docs/CLIENT_INPUT.md` §101): the first good, in
+    /// [`sim::World::goods`]' order (the original's `goods` array, its
+    /// index `good_ox`), that is live, admitted — under the display reveal
+    /// (`semaphore & 0x42`, `reveal`) or by `GoodData::is_seen@0066e4c0`
+    /// ([`sim::Sim::good_is_seen`]) for `who` — available to `who`
+    /// (`LeaderData::type_avail(type, 1) != 0`), and around the box:
+    /// `GoodOut::around_bounding_volume@0066dba0`, false for a herd good
+    /// (`GoodTypeData::is_herd_type`, [`sim::mapgen::herd_of_good`]),
+    /// otherwise the good type's `<GOOD>` volumes ([`Input::good_volumes`])
+    /// at the good's own point and `z` ([`sim::Sim::good_z`]), through
+    /// [`packet_around`]. `None` without the walk.
+    ///
+    /// Not ours: the on-screen byte (`+0x1c`; ours asks no `on_screen`, as
+    /// for units, §96.1), `Player::is_over`'s arm and the editor's
+    /// `semaphore[1] & 8`.
+    pub fn boxed_good(
+        &self,
+        who: u8,
+        reveal: bool,
+        p0: (i32, i32),
+        p1: (i32, i32),
+        volumes: &std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>,
+    ) -> Option<usize> {
+        let sim = self.sim?;
+        let types = sim.tables.tech_tree.types.len();
+        sim.world
+            .goods()
+            .iter()
+            .enumerate()
+            .find(|&(gi, g)| {
+                g.alive
+                    && (reveal || sim.good_is_seen(gi, who))
+                    && g.ty < types
+                    && sim.type_avail(who, g.ty) != sim::tech::NOT_AVAILABLE
+                    && sim::mapgen::herd_of_good(g.ty as i32).is_none()
+                    && volumes.get(&(g.ty as i32)).is_some_and(|v| {
+                        let point = [g.pos.x, g.pos.y, sim.good_z(g.pos)].map(f64::from);
+                        packet_around(self, point, v, p0, p1)
+                    })
+            })
+            .map(|(gi, _)| gi)
+    }
+
     /// **The box's buildings** (`Console::on_left_up@007cde90`, §7.1's
     /// second step; item 4318): walked only when the box took no unit.
     /// The issuing slot's buildings whose volume centre is within
@@ -3037,6 +3081,18 @@ pub struct Input {
     /// the window sets it.
     pub build_volumes:
         std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **Each good type's bounding volumes** (item 5465,
+    /// `docs/CLIENT_INPUT.md` §101, [`rondata::artdata::good_volumes`]),
+    /// keyed by the good's `TypeIndex`: what an empty box's good walk
+    /// tests a good against. Empty until the window sets it, and then no
+    /// good is taken.
+    pub good_volumes:
+        std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **The selected good** (item 5465, §101): `SelectGroup::good_ox`
+    /// (`+0x9e0`), the index in [`sim::World::goods`] an empty box's good
+    /// walk took. Every box and click that clears the group clears it
+    /// (`SelectGroup::clear` writes −1).
+    pub good: Option<usize>,
     /// Each building's [`BuildKey`] on the frame a press is read on,
     /// [`Input::set_buildings`]: a building with none is picked by its
     /// anchor (ours, §62.3).
@@ -4408,6 +4464,8 @@ impl Input {
                 .min_by_key(|(d, id, _)| (*d, *id))
                 .map(|(_, id, b)| (id, b))
         });
+        // The click's `SelectGroup::clear` writes `good_ox` −1 (§101).
+        self.good = None;
         match hit {
             Some((id, b)) => {
                 self.selection = vec![id];
@@ -6036,6 +6094,7 @@ impl Input {
                     self.selection.clear();
                     self.building = false;
                     self.group_who = 0;
+                    self.good = None;
                 }
                 None
             }
@@ -6426,6 +6485,24 @@ impl Input {
                 // `Group::add` leaves the slot it last added; an empty box
                 // leaves the clear's 0 (§93.1).
                 self.group_who = self.selection.last().map_or(0, |id| id.who);
+                // The box arm's `SelectGroup::clear` writes `good_ox` −1;
+                // with no modifier held and the group still empty, the
+                // goods are walked (item 5465, §101). The items' walk
+                // before it and the herds' after it are not ours (§101.3).
+                self.good = None;
+                if self.selection.is_empty()
+                    && !self.mods.shift
+                    && !self.mods.ctrl
+                    && !self.mods.alt
+                {
+                    self.good = view.boxed_good(
+                        self.player,
+                        self.reveal,
+                        (x0, y0),
+                        (x1, y1),
+                        &self.good_volumes,
+                    );
+                }
                 None
             }
             Event::RightPress { x, y } => {
@@ -17599,6 +17676,105 @@ pub(crate) mod tests {
             (agreed, all),
             BOX_WALK_AGREED,
             "the boxes ours parts on, by kind: {kinds:#?}"
+        );
+    }
+
+    /// **The original's empty box's good walk on run1164's packet** (item
+    /// 5462, §99): `box_walk.py --walks --donor` past the unit walk to
+    /// `0x7cee34`, one row a box that left `item_ox` or `good_ox` set: the
+    /// seat, the corners, `item_ox`, `good_ox`. Every other box of
+    /// [`BOX_WALK_GRIDS`] left both −1.
+    const BOX_WALK_GOODS_RUN1164: &str = include_str!("box_walk_goods_run1164.tsv");
+
+    /// **`BOX_GOODS_AGREED`** (item 5465, §101): of
+    /// [`BOX_WALK_GOODS_RUN1164`]'s rows, those where ours' drag leaves the
+    /// original's `good_ox` ([`Input::good`]); then of [`BOX_WALK_GRIDS`]'
+    /// boxes from seats 0 and 1, those where it does (−1 for a box the
+    /// table does not list); then the rows and the boxes. Before the
+    /// build: 0 of 42, 2,968 of 3,010.
+    const BOX_GOODS_AGREED: (usize, usize, usize, usize) = (42, 3010, 42, 3010);
+
+    /// **Ours' good volumes from the install** (item 5465), keyed by the
+    /// good's `TypeIndex` ([`rondata::artdata::good_volumes`]).
+    fn good_volumes() -> std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        rondata::artdata::good_volumes(&rondata::Install::new(&root))
+    }
+
+    /// **The empty box's good walk against the original's** (item 5465,
+    /// §101, `docs/CLIENT_FIDELITY.md` F06): at every box of
+    /// [`BOX_WALK_GRIDS`] from seats 0 and 1, the good ours' [`Event::Drag`]
+    /// selects beside the `good_ox` [`BOX_WALK_GOODS_RUN1164`] records, on
+    /// ours' walk of run1164's game at the packet's frame and camera,
+    /// under the packet's display reveal, no modifier held. The group
+    /// itself is [`a_box_s_take_against_the_original_s_walk`]'s.
+    #[test]
+    fn an_empty_box_s_good_against_the_original_s_walk() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
+        let good_volumes = std::sync::Arc::new(good_volumes());
+        assert!(!good_volumes.is_empty(), "the install's `<GOOD>` volumes");
+        let mut want = std::collections::BTreeMap::new();
+        for line in BOX_WALK_GOODS_RUN1164
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+        {
+            let f: Vec<i32> = line
+                .split('\t')
+                .map(|v| v.parse().expect("a number"))
+                .collect();
+            assert_eq!(f[5], -1, "no item on the packet's screen (§99.3)");
+            want.insert((f[0] as u8, f[1], f[2], f[3], f[4]), f[6]);
+        }
+        let (mut rows, mut agreed, mut all) = (0, 0, 0);
+        let mut parted = Vec::new();
+        for seat in [0u8, 1] {
+            let scene = r.scene(Some(seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let mut input = Input {
+                volumes: unit_volumes.clone(),
+                good_volumes: good_volumes.clone(),
+                reveal: true,
+                ..keyed_input(&scene, seat).expect("the install's volumes")
+            };
+            for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
+                for y0 in (gy0..=gy1).step_by(step as usize) {
+                    for x0 in (gx0..=gx1).step_by(step as usize) {
+                        let (x1, y1) = (x0 + w, y0 + h);
+                        let expect = want.get(&(seat, x0, y0, x1, y1)).copied();
+                        input.event(1, Event::Drag { x0, y0, x1, y1 }, &v);
+                        let got = input.good.map_or(-1, |g| g as i32);
+                        all += 1;
+                        if got == expect.unwrap_or(-1) {
+                            agreed += 1;
+                            rows += usize::from(expect.is_some());
+                        } else {
+                            parted.push(format!(
+                                "seat {seat} ({x0}, {y0})-({x1}, {y1}): the original {expect:?}, ours {got}"
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        println!(
+            "BOX GOODS: rows {rows} of {}, boxes {agreed} of {all}",
+            want.len()
+        );
+        println!("BOX GOODS parted: {parted:#?}");
+        assert_eq!(
+            (rows, agreed, want.len(), all),
+            BOX_GOODS_AGREED,
+            "the boxes ours parts on: {parted:#?}"
         );
     }
 
