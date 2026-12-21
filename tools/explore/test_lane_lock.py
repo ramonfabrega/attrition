@@ -28,6 +28,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / 'tools/gamelog/winelaunch.sh'
+# The launch line wakes the display and holds it awake for the game's life
+# (2026-12-21); no test may touch the real display, so every launch here is
+# pointed at a caffeinate that is not there, or at `DisplayHold`'s stub.
+NO_CAFFEINATE = '/nonexistent/caffeinate'
 
 
 def alive(pid):
@@ -56,7 +60,7 @@ class LockFixture(unittest.TestCase):
 
     @contextmanager
     def taken_lane(self):
-        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root),
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_CAFFEINATE=NO_CAFFEINATE, RON_WINEPREFIX=str(self.root),
                    RON_LANES_ROOT=str(self.root), RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='the first lane')
         command = ['zsh', '-c', f'source {SCRIPT}; ron_lane_take; echo taken; sleep 20']
         with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True) as holder:
@@ -86,7 +90,7 @@ class LockFixture(unittest.TestCase):
         return self.lock.read_text().split('\n')[0]
 
     def launch(self, **extra):
-        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_CAFFEINATE=NO_CAFFEINATE, RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
                    RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test')
         env.pop('RON_LANE_WAIT', None)
         env.pop('RON_LANE_FORCE', None)
@@ -127,7 +131,7 @@ class LaneLock(LockFixture):
         # script (the booking gate of item 4890, load 50 on 16 cores: rc 0
         # and no `waiting` line, one red gate).
         pid = self.hold(300)
-        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root),
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_CAFFEINATE=NO_CAFFEINATE, RON_WINEPREFIX=str(self.root),
                    RON_LANES_ROOT=str(self.root), RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test',
                    RON_LANE_WAIT=wait)
         env.pop('RON_LANE_FORCE', None)
@@ -166,7 +170,7 @@ class LaneLock(LockFixture):
 
 class TakeFirst(LockFixture):
     def shell(self, body, **extra):
-        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_CAFFEINATE=NO_CAFFEINATE, RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
                    RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test')
         env.pop('RON_LANE_WAIT', None)
         env.pop('RON_LANE_FORCE', None)
@@ -229,7 +233,7 @@ class Liveness(LockFixture):
     tranche: `ron_lane_state` says which it is."""
 
     def shell(self, body, **extra):
-        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
+        env = dict(os.environ, RON_WINE_BIN='/usr/bin/true', RON_CAFFEINATE=NO_CAFFEINATE, RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
                    RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test')
         env.pop('RON_LANE_WAIT', None)
         env.pop('RON_LANE_FORCE', None)
@@ -330,6 +334,138 @@ class Liveness(LockFixture):
         self.assertTrue(run.stdout.startswith('held'), run.stdout + run.stderr)
         self.assertIn(f'pid {pid}', run.stdout)
         self.assertIn('test since now', run.stdout)
+
+
+STUB = """#!/bin/zsh
+# A stand-in for /usr/bin/caffeinate: one line per call, `<pid> <args>`, into
+# the file beside it; `-w <pid>` lives while that pid does, as the real one.
+print -r -- "$$ $*" >> "${0:A:h}/caffeinate.calls"
+while (( $# )); do
+  if [[ "$1" == -w ]]; then
+    while kill -0 "$2" 2>/dev/null; do sleep 0.05; done
+    exit 0
+  fi
+  shift
+done
+"""
+
+
+class DisplayHold(LockFixture):
+    """The launch wakes the display and holds it awake for the game's life
+    (2026-12-21). After the host's reboot at 11:30 nothing kept the display
+    awake; it slept at 11:50:52, and the 13:05 captures on both pool lanes
+    each stalled before frame 0 twice, 600 s each, their logs ending on
+    DXVK's `Using 10 compiler threads`. A third launch sat 170 s on that
+    line until `caffeinate -u -t 5` woke the display at 13:31:08, and then
+    ran 5,317 frames to `success`. One intervention within one run is the
+    evidence. `ron_wine` now wakes the display before the game and holds it
+    with `caffeinate -d -w <the game's pid>`, which cannot outlive the
+    game; these run it against a stub caffeinate and a `sleep` for a game,
+    and never the real display."""
+
+    def setUp(self):
+        super().setUp()
+        self.stub = self.root / 'caffeinate'
+        self.stub.write_text(STUB)
+        self.stub.chmod(0o755)
+        self.calls = self.root / 'caffeinate.calls'
+
+    def shell(self, body, **extra):
+        env = dict(os.environ, RON_WINE_BIN='/bin/sleep', RON_CAFFEINATE=str(self.stub),
+                   RON_WINEPREFIX=str(self.root), RON_LANES_ROOT=str(self.root),
+                   RON_LANE_LOCK=str(self.lock), RON_LANE_HOLDER='test')
+        env.pop('RON_LANE_WAIT', None)
+        env.pop('RON_LANE_FORCE', None)
+        env.pop('RON_DISPLAY_HOLD_PID', None)
+        env.update(extra)
+        return subprocess.run(['zsh', '-c', f'source {SCRIPT}; {body}'],
+                              env=env, capture_output=True, text=True, timeout=60)
+
+    def call_lines(self, want, seconds=10):
+        """The stub's calls, once `want` of them have landed (the wake and
+        the hold are started in the background)."""
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            lines = self.calls.read_text().splitlines() if self.calls.exists() else []
+            if len(lines) >= want:
+                return [l.split(' ', 1) for l in lines]
+            time.sleep(0.05)
+        return [l.split(' ', 1) for l in (self.calls.read_text().splitlines() if self.calls.exists() else [])]
+
+    def gone(self, pid, seconds=10):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if not alive(pid):
+                return True
+            time.sleep(0.05)
+        return False
+
+    def test_the_launch_wakes_the_display_and_holds_it_for_the_games_life(self):
+        run = self.shell(f'ron_wine {self.log} 1; print -r -- "game=$RON_WINE_PID hold=$RON_DISPLAY_HOLD_PID"')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        said = dict(w.split('=', 1) for w in run.stdout.split())
+        game = int(said['game'])
+        self.holders.append(game)
+        calls = self.call_lines(2)
+        args = sorted(a for _, a in calls)
+        self.assertEqual(args, sorted(['-u -t 5', f'-d -w {game}']), run.stderr)
+        hold = next(int(p) for p, a in calls if a.startswith('-d -w'))
+        self.assertEqual(said['hold'], str(hold), 'the shell names its hold')
+        self.assertIn(f'pid {hold}', run.stderr, 'the launch says the display is held, and by whom')
+        # It does not outlive the game: the one-second game ends, and the
+        # hold with it.
+        self.assertTrue(self.gone(game), 'the stand-in game ran on')
+        self.assertTrue(self.gone(hold), 'the hold outlived the game')
+
+    def test_a_relaunch_from_one_shell_does_not_stack_holders(self):
+        # The second launch waits for the first hold to be seen, or it can
+        # be let go before the stub has written its line.
+        run = self.shell(f'ron_wine {self.log} 30; a=$RON_WINE_PID; '
+                         f'for i in {{1..200}}; do grep -q -- "-d -w" {self.calls} 2>/dev/null && break; sleep 0.05; done; '
+                         f'RON_LANE_FORCE=1 ron_wine {self.log} 30; print -r -- "$a $RON_WINE_PID"')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        games = [int(p) for p in run.stdout.split()]
+        self.holders.extend(games)
+        calls = self.call_lines(4)
+        holds = [int(p) for p, a in calls if a.startswith('-d -w')]
+        self.assertEqual(len(holds), 2, calls)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and sum(map(alive, holds)) > 1:
+            time.sleep(0.05)
+        self.assertEqual([alive(h) for h in holds], [False, True],
+                         'the first game still lives, and its hold was let go for the second')
+        for g in games:
+            os.kill(g, 9)
+        self.assertTrue(self.gone(holds[1]))
+
+    def test_no_caffeinate_is_a_clear_no_op(self):
+        run = self.shell(f'ron_wine {self.log} 0; echo "rc=$?"', RON_CAFFEINATE=str(self.root / 'absent'))
+        self.assertIn('rc=0', run.stdout, run.stderr)
+        self.assertIn('no caffeinate at', run.stderr)
+        self.assertIn(str(self.root / 'absent'), run.stderr)
+        self.assertTrue(self.lock.read_text().split('\n')[0].isdigit(), 'the game launched regardless')
+        self.assertFalse(self.calls.exists())
+
+    def test_the_default_is_the_absolute_path(self):
+        # A bare name through `posix_spawnp` cost up to 17 process creations
+        # on this host (2026-12-21).
+        self.assertRegex(SCRIPT.read_text(), r'RON_CAFFEINATE=\$\{RON_CAFFEINATE-/usr/bin/caffeinate\}')
+
+
+class NoTestWakesTheDisplay(unittest.TestCase):
+    """Every test that runs the launch line points `RON_CAFFEINATE` away
+    from the real one: the launch now wakes the display, and a test that
+    forgot would wake the host's on every gate."""
+
+    def test_every_launching_test_names_its_caffeinate(self):
+        launches = re.compile(r'ron_wine \{|runner\.LAUNCH\b')
+        bare = []
+        for path in sorted((ROOT / 'tools').rglob('test_*.py')):
+            text = path.read_text()
+            if launches.search(text) and 'RON_CAFFEINATE' not in text:
+                bare.append(str(path.relative_to(ROOT)))
+        self.assertEqual(bare, [])
+        self.assertIn('RON_CAFFEINATE', (ROOT / 'tools/explore/test_unattended_capture.py').read_text())
 
 
 WRITES = re.compile(

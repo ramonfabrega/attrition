@@ -2207,6 +2207,29 @@ parked 762, DXVK's device setup stalled twice), and its receipt refuses a
 capture that asked for `GROUPS` and printed no `GROUPDATA`
 (`groupdata_blocks`; parked 735, the pool lost silently twice).
 
+**A sleeping display stalls a launch before frame 0** (2026-12-21). The host
+was rebooted at 11:30 and nothing held the display awake after it (`pmset -g
+assertions`: `PreventUserIdleDisplaySleep 0`, `displaysleep 10`); `pmset -g
+log` has it off at 11:50:52. The 13:05 captures on both pool lanes each
+stalled twice, 600 s each (`~/ron-golden/stalled-run2841-1305`,
+`stalled-run2845-1305`), every `wine-stalled*.log` ending on DXVK's `Using 10
+compiler threads` just after the first swap chain, where a good run's goes on
+at once to a second. A third launch, alone on a quiet host, sat 170 s on that
+line; `caffeinate -u -t 5` at 13:31:08 woke the display, and the game ran
+5,317 frames to `success` by 13:31:58, the screen locked throughout — so a
+locked screen with the display awake does not block it. That is **one
+intervention within one run**: it is the evidence, and it is all of it. That
+the Metal layer cannot acquire a drawable while the display sleeps is an
+inference, not established; nor is whether a stall in parked 762's two runs
+had this cause. Since then `ron_wine` wakes the display before the game and
+holds it with `caffeinate -d -w <the game's pid>`, ending with the game
+(`RON_CAFFEINATE`, `tools/explore/test_lane_lock.py` `DisplayHold`), and a
+stall's receipt carries what the display was doing — pmset's last `Display is
+turned` line and the `PreventUserIdleDisplaySleep` count, per relaunch and in
+`display_at_give_up` — and names it in the give-up's sentence. The wake does
+not move `tools/gamelog/away.sh`'s HID idle reading: it read 5165 right after
+the 13:31:08 wake.
+
 ### What runs, established by running it
 
 - **The prefix boots and the paths need no re-plumbing.**

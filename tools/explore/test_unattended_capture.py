@@ -108,6 +108,8 @@ class RunnerTest(unittest.TestCase):
         # here the prefix is the temporary directory, never `~/wine-ron`.
         env=patch.dict(os.environ,{'RON_WINEPREFIX':str(self.root),'RON_LANE_LOCK':str(self.root/'.lane.lock'),
                                    'RON_WINE_BIN':'/usr/bin/true','RON_LANE_HOLDER':'unattended_capture',
+                                   # The launch line wakes the display (2026-12-21); never here.
+                                   'RON_CAFFEINATE':'/nonexistent/caffeinate',
                                    'RON_LANES_ROOT':str(self.root)})
         env.start();self.addCleanup(env.stop)
         os.environ.pop('RON_LANE_TAKEN',None)
@@ -836,7 +838,7 @@ class RunnerTest(unittest.TestCase):
             for g in games:g.killed=True
         return popen,killpg
 
-    def run_takes(self,takes):
+    def run_takes(self,takes,display=None):
         output=self.root/'faults';output.mkdir()
         args=SimpleNamespace(install=self.root,profile=self.root,end_frame=36,seed=12345,timeout=100000,
                              stall_seconds=300)
@@ -861,8 +863,86 @@ class RunnerTest(unittest.TestCase):
              patch.dict(runner.HELD,{'lane':2,'prefix':str(self.root/'wine-ron-2')}):
             (self.root/'rise.ini').write_text('Seed (0 for random)=1\n')
             (self.root/'rise2.ini').write_text('StartReveal=1\n')
-            with self.assertRaises(Exception) as raised:runner.capture(args,output,7,run=wineserver)
+            # The display's reader is the test's: none reads the live host.
+            display=display or (lambda:{'display':'on','last_display_event':None,'prevent_display_sleep':1,
+                                        'display_sleep_holders':[]})
+            with self.assertRaises(Exception) as raised:runner.capture(args,output,7,run=wineserver,display=display)
         return output,json.loads((output/'receipt.json').read_text()),killed,raised.exception
+
+    # 2026-12-21: pmset's own words for the 13:05 stalls' host, trimmed.
+    PMSET_LOG=('2026-12-21 11:33:15 -0500 Notification        \tDisplay is turned on      \t\n'
+               '2026-12-21 11:40:02 -0500 Sleep               \tEntering Sleep state due to \'Idle\'\n'
+               '2026-12-21 11:50:52 -0500 Notification        \tDisplay is turned off     \t\n'
+               '2026-12-21 12:10:00 -0500 Assertions          \tPID 1(launchd) Released Something\n')
+    PMSET_ASSERTIONS=('2026-12-21 13:34:43 -0500 \nAssertion status system-wide:\n'
+                      '   BackgroundTask                 0\n   UserIsActive                   1\n'
+                      '   PreventUserIdleDisplaySleep    0\n   PreventUserIdleSystemSleep     1\n'
+                      'Listed by owning process:\n'
+                      '   pid 356(powerd): [0x0000165600018b25] 00:03:34 PreventUserIdleSystemSleep named: '
+                      '"Powerd - Prevent sleep while display is on"  \n')
+
+    def pmset(self,log=None,assertions=None):
+        calls=[]
+        def run(command,**kwargs):
+            calls.append(command)
+            if command[-1]=='log':
+                if isinstance(log,Exception):raise log
+                return SimpleNamespace(returncode=0,stdout=self.PMSET_LOG if log is None else log,stderr='')
+            if isinstance(assertions,Exception):raise assertions
+            return SimpleNamespace(returncode=0,stdout=self.PMSET_ASSERTIONS if assertions is None else assertions,
+                                   stderr='')
+        return run,calls
+
+    def test_the_display_state_is_pmsets_last_display_event_and_its_assertion(self):
+        # 2026-12-21: the captures stalled before frame 0 while the display
+        # slept, and ran when it woke. The reading is pmset's, by its
+        # absolute path, never the live host's in a test.
+        run,calls=self.pmset()
+        state=runner.display_state(run=run)
+        self.assertEqual([c[0] for c in calls],['/usr/bin/pmset']*2)
+        self.assertEqual(state['display'],'off')
+        self.assertIn('11:50:52',state['last_display_event'])
+        self.assertEqual(state['prevent_display_sleep'],0)
+        self.assertEqual(state['display_sleep_holders'],[])
+        held=self.PMSET_ASSERTIONS.replace('PreventUserIdleDisplaySleep    0','PreventUserIdleDisplaySleep    1')+(
+            '   pid 34240(caffeinate): [0x0000165b00058b2e] 00:03:29 PreventUserIdleDisplaySleep named: '
+            '"caffeinate command-line tool"  \n\tDetails: caffeinate asserting for 2400 secs\n')
+        run,_=self.pmset(log=self.PMSET_LOG+'2026-12-21 13:31:08 -0500 Notification \tDisplay is turned on \t\n',
+                         assertions=held)
+        state=runner.display_state(run=run)
+        self.assertEqual((state['display'],state['prevent_display_sleep']),('on',1))
+        self.assertEqual(len(state['display_sleep_holders']),1)
+        self.assertIn('pid 34240(caffeinate)',state['display_sleep_holders'][0])
+
+    def test_a_display_reading_that_fails_is_recorded_and_never_raised(self):
+        run,_=self.pmset(log=subprocess.TimeoutExpired('pmset',60),assertions=FileNotFoundError('/usr/bin/pmset'))
+        state=runner.display_state(run=run)
+        self.assertIsNone(state['display'])
+        self.assertIn('TimeoutExpired',state['log_error'])
+        self.assertIn('FileNotFoundError',state['assertions_error'])
+        self.assertIn('unread',runner.display_phrase(state))
+
+    def test_a_second_stall_names_what_the_display_was_doing(self):
+        # The 13:05 stalls' sentence said "a permission prompt or a dead
+        # device" and nothing of the display, which was asleep throughout.
+        run,_=self.pmset()
+        output,receipt,_,exc=self.run_takes([('silent',None),('silent',None)],
+                                            display=lambda:runner.display_state(run=run))
+        self.assertIn('stalled before frame 0 twice',str(exc))
+        self.assertIn('the display was off',str(exc))
+        self.assertIn('11:50:52',str(exc))
+        self.assertIn('no PreventUserIdleDisplaySleep',str(exc))
+        self.assertEqual(receipt['display_at_give_up']['display'],'off')
+        self.assertEqual(receipt['relaunches'][0]['display']['display'],'off','the first stall reads it too')
+        self.assertIn('the display was off',receipt['error'])
+
+    def test_a_display_reader_that_raises_leaves_the_stall_verdict_alone(self):
+        def broken():raise RuntimeError('no pmset here')
+        output,receipt,_,exc=self.run_takes([('silent',None),('silent',None)],display=broken)
+        self.assertIn('stalled before frame 0 twice',str(exc))
+        self.assertIn('a permission prompt or a dead device',str(exc))
+        self.assertEqual([r['reason'] for r in receipt['relaunches']],['stall'])
+        self.assertIn('RuntimeError',receipt['display_at_give_up']['error'])
 
     def test_run1419s_fault_then_stall_still_has_a_try_left(self):
         # Loop 3741 (lane 3740, run1419): the fault, then a silent stall, and
