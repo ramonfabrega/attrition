@@ -380,3 +380,127 @@ fn the_income_goal_is_won_on_the_goal_and_an_ally_s_income_counts() {
     assert!(s.leader_endgame(2).won, "the ally wins with it");
     assert!(s.leaders.defeated[0] && s.leaders.defeated[3]);
 }
+
+/// Three seats under `VICTORY` 4 and a 15-minute limit, each on its own
+/// `teams` entry, scored `scores`; teammates (0 to 3) are allied both ways.
+fn limited(teams: [i32; 3], scores: [i32; 3]) -> Sim {
+    let mut s = Sim::new(crate::Tuning::RON, World::new(60, 60), 3);
+    s.ai.lobby.victory = 4;
+    s.ai.lobby.time_limit = Some(15);
+    s.leaders.team = teams.to_vec();
+    for a in 0..3 {
+        s.leaders.score[a].score = scores[a];
+        for b in 0..3 {
+            s.leaders.allied[a][b] = a != b && teams[a] < 4 && teams[a] == teams[b];
+        }
+    }
+    s
+}
+
+/// The winners after one ask of the time arm on `frame`.
+fn winners(s: &mut Sim, frame: i64) -> Vec<usize> {
+    s.frame = frame;
+    s.process_victory_time();
+    (0..3).filter(|&j| s.leaders.endgame[j].won).collect()
+}
+
+/// **The limit falls on the frame `tick` reaches it** (item 5485,
+/// `docs/RECGAME.md` §210; run2842 and run2843 close on 13,500): 15 minutes
+/// are 900 ticks of 15 frames. The best score wins with no threshold, by
+/// `victory_type` 6, and the rest fall to the cascade. No other `VICTORY`
+/// reads the clock.
+#[test]
+fn the_time_limit_gives_the_best_score_the_game_on_its_frame() {
+    let mut s = limited([8, 8, 8], [40, 90, 70]);
+    assert!(winners(&mut s, 13_499).is_empty(), "tick 899");
+    assert_eq!(winners(&mut s, 13_500), [1]);
+    assert_eq!(s.leader_endgame(1).victory_type, VICTORY_TIME);
+    assert_eq!(s.leader_endgame(0).defeat_type, DEFEAT_CASCADE);
+    assert_eq!(s.leader_endgame(2).defeat_stamp, 13_500);
+    let mut s = limited([8, 8, 8], [40, 90, 70]);
+    s.ai.lobby.victory = 0;
+    assert!(winners(&mut s, 20_000).is_empty());
+}
+
+/// **The first of a tie, slot 0 when nobody scored, and never a defeated
+/// seat** (`:549`–`:566`: `best < score` from 0, over `flags & 3 == 3`).
+#[test]
+fn the_time_limit_keeps_the_first_of_a_tie_and_skips_the_defeated() {
+    assert_eq!(winners(&mut limited([8; 3], [40, 90, 90]), 13_500), [1]);
+    assert_eq!(winners(&mut limited([8; 3], [0, 0, -5]), 13_500), [0]);
+    let mut s = limited([8; 3], [40, 90, 70]);
+    s.leaders.defeated[1] = true;
+    assert_eq!(winners(&mut s, 13_500), [2]);
+}
+
+/// **A team's score is its mean, a defeated member in it** (`006d6520`):
+/// the pair of 90 and 10 reads 50 and loses to the lone 60, which its best
+/// member beats; with no pair on a team the scores stand alone. The
+/// winner's team wins with it.
+#[test]
+fn the_time_limit_compares_the_teams_means() {
+    let mut s = limited([0, 1, 0], [90, 60, 10]);
+    assert!(s.is_team_game());
+    let of = |s: &Sim| (0..3).map(|j| s.team_score(j)).collect::<Vec<_>>();
+    assert_eq!(of(&s), [50, 60, 50]);
+    s.leaders.defeated[2] = true;
+    assert_eq!(of(&s), [50, 60, 50], "the defeated member still counts");
+    assert_eq!(winners(&mut s, 13_500), [1]);
+    let alone = limited([0, 1, 2], [90, 60, 10]);
+    assert!(!alone.is_team_game());
+    assert_eq!(of(&alone), [90, 60, 10]);
+    let mut pair = limited([1, 1, 0], [90, 60, 10]);
+    assert_eq!(winners(&mut pair, 13_500), [0, 1], "an ally wins beside it");
+}
+
+/// **Under `GAME_RULES` 8 the defenders win at the limit, whatever the
+/// scores** (`:536`–`:547`; run2843): the first live seat whose `get_team`
+/// is 0. With no defender living nobody wins and the game plays on.
+#[test]
+fn the_barbarians_time_limit_gives_team_zero_the_game() {
+    let mut s = limited([1, 0, 1], [90, 1, 90]);
+    s.ai.lobby.game_rules = 8;
+    assert!(winners(&mut s, 13_499).is_empty());
+    assert_eq!(winners(&mut s, 13_500), [1]);
+    assert_eq!(s.leader_endgame(1).victory_type, VICTORY_TIME);
+    let mut s = limited([1, 0, 1], [90, 1, 90]);
+    s.ai.lobby.game_rules = 8;
+    s.leaders.defeated[1] = true;
+    assert!(winners(&mut s, 13_500).is_empty());
+    assert!(!s.leaders.defeated[0]);
+    // The first defender alone, where the two are no longer allied.
+    let mut s = limited([0, 1, 0], [1, 90, 90]);
+    s.ai.lobby.game_rules = 8;
+    s.leaders.allied[0][2] = false;
+    assert_eq!(winners(&mut s, 13_500), [0]);
+    // A fallen defender is passed over for the one still standing.
+    let mut s = limited([0, 1, 0], [90, 90, 1]);
+    s.ai.lobby.game_rules = 8;
+    s.leaders.defeated[0] = true;
+    assert_eq!(winners(&mut s, 13_500), [2]);
+}
+
+/// **`get_team` of a seat on no team** (`006ec040`): 8 in a game with
+/// teams, so it is no defender though it is slot 0; in a game with none,
+/// the lowest leader it is allied with, itself among them.
+#[test]
+fn a_seat_on_no_team_reads_its_own_slot_only_where_nobody_has_one() {
+    let of = |s: &Sim| (0..3).map(|j| s.get_team(j)).collect::<Vec<_>>();
+    assert_eq!(of(&limited([8, 1, 1], [0; 3])), [8, 1, 1]);
+    let mut s = limited([8, 8, 8], [0; 3]);
+    assert_eq!(of(&s), [0, 1, 2]);
+    s.leaders.allied[1][2] = true;
+    s.leaders.allied[2][1] = true;
+    assert_eq!(of(&s), [0, 1, 2], "frame 0 asks the lobby's teams");
+    s.frame = 1;
+    assert_eq!(of(&s), [0, 1, 1]);
+}
+
+/// **The custom scenario's limit is refused** (item 5487): a setting that
+/// names no row ends nothing, however late.
+#[test]
+fn a_custom_time_limit_ends_nothing_here() {
+    let mut s = limited([8; 3], [40, 90, 70]);
+    s.ai.lobby.time_limit = None;
+    assert!(winners(&mut s, 1_000_000).is_empty());
+}

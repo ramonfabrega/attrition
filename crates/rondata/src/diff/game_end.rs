@@ -300,8 +300,14 @@
 /// mean 99 then 100 of 100. Slot 6's own 1029 and slot 5's own 106 stood
 /// past the goal before it. Four are left, the time limit's two and the
 /// chairs' two.
+/// Item 5485 (`docs/RECGAME.md` §210), the time limit's arm:
+/// (147, 151) -> (149, 151). Rows 2001 and 2002 (run2842, run2843) are over
+/// on 13501, the tick after the original's close on 13500, by type 6 and
+/// the cascade: row 2001 won by slots 1 and 3, team 1's mean score the best
+/// (3755 to 3729), row 2002 by slots 0 and 2, the defenders. The chairs'
+/// two are left.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (147, 151);
+pub(crate) const GAME_END: (usize, usize) = (149, 151);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -461,8 +467,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2831, 0, 1, -1, 0),
     (2832, 0, 1, -1, 0),
     (2841, 0x50, 0xaf, 4, 5),
-    (2842, 0, 0, -1, -1),
-    (2843, 0, 0, -1, -1),
+    // Item 5485: the time limit, team 1's best score; then team 0 under
+    // `GAME_RULES` 8.
+    (2842, 10, 245, 6, 5),
+    (2843, 5, 250, 6, 5),
     (2844, 0, 0, -1, -1),
     (2845, 0, 0, -1, -1),
     (2846, 160, 95, 1, 5),

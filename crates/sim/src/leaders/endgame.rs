@@ -46,6 +46,13 @@ pub const VICTORY_TERRITORY: i32 = 2;
 pub const VICTORY_SCORE: i32 = 4;
 /// `victory_type` of the income goal's arm (`docs/RECGAME.md` §209).
 pub const VICTORY_INCOME: i32 = 5;
+/// `victory_type` of the time limit's arm, both ways (`:542`, `:566`;
+/// `docs/RECGAME.md` §210).
+pub const VICTORY_TIME: i32 = 6;
+
+/// `GameInfo.time_limit` from which the arm reads the custom scenario's
+/// limit in place of a `timelimits` row (`:463`).
+pub const CUSTOM_TIME_LIMIT: usize = 8;
 
 /// One leader's §10 and §11 words.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -514,6 +521,53 @@ impl Sim {
         let (who, best) = self.best_live(|p| self.team_score(p));
         if self.ai.lobby.score_goal.is_some_and(|goal| goal <= best) {
             self.victory(who, VICTORY_SCORE);
+        }
+    }
+
+    /// `Game::tick`: the game's seconds. `Game::do_frame@00591ef0:294`–`:298`
+    /// steps `frame` at its tail and then `tick` on every fifteenth, so all
+    /// through a frame it is the frame over fifteen.
+    pub(crate) fn game_tick(&self) -> i64 {
+        self.frame / crate::ai::ai_host::FRAMES_PER_TICK
+    }
+
+    /// **The time limit's arm of `GameDaemon::process_victory@00730ef0`**
+    /// (`:461`–`:569`, `docs/RECGAME.md` §210), every frame under `VICTORY`
+    /// 4. Short of `minutes × 60` ticks it changes nothing. At the limit:
+    ///
+    /// - under `GAME_RULES` 8 (Barbarians at the Gates) the first live seat
+    ///   whose [`Sim::get_team`] is 0 wins, the defenders having held. With
+    ///   none living nobody does, and the game plays on;
+    /// - else the holder of the best [`Sim::team_score`] wins, with no
+    ///   threshold: slot 0 where no score is positive.
+    ///
+    /// SEAM: entry [`CUSTOM_TIME_LIMIT`] and past reads
+    /// `ScenarioData::custom_time_limit` under `semaphore[1] & 0x10` or
+    /// `semaphore[2] & 2`, and is −1 without either, a limit already past on
+    /// frame 0. Neither is built: the arm refuses (item 5487). The warnings
+    /// at 600, 300 and 120 seconds left are the window's, a message and a
+    /// sound with no state.
+    pub(crate) fn process_victory_time(&mut self) {
+        if self.ai.lobby.victory != 4 {
+            return;
+        }
+        let Some(minutes) = self.ai.lobby.time_limit else {
+            crate::seam!("custom_time_limit");
+            return;
+        };
+        if self.game_tick() < i64::from(minutes) * 60 {
+            return;
+        }
+        let winner = if self.ai.lobby.game_rules == 8 {
+            (0..self.leaders.endgame.len().min(8))
+                .filter(|&j| !self.leaders.defeated.get(j).copied().unwrap_or(true))
+                .map(|j| j as Player)
+                .find(|&p| self.get_team(p) == 0)
+        } else {
+            Some(self.best_live(|p| self.team_score(p)).0)
+        };
+        if let Some(p) = winner {
+            self.victory(p, VICTORY_TIME);
         }
     }
 
