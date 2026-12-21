@@ -684,6 +684,7 @@ fn build_live(
                     input.player,
                     screen,
                     input.hover,
+                    input.prefs.prefs,
                 );
             }
             if !live.diplomacy.is_empty() {
@@ -1691,11 +1692,15 @@ impl App {
     }
 
     /// What the end window's button or key asks: Examine Map shuts it,
-    /// Quit leaves the game for the page.
+    /// Quit leaves the game for the page, and View Playback is refused by
+    /// name (F40).
     fn end_act(&mut self, act: endwin::Act) {
         match act {
             endwin::Act::Close => {}
             endwin::Act::Leave => self.return_to_lobby(),
+            endwin::Act::NoViewer => {
+                println!("END refused View Playback: no viewer of the game just played yet");
+            }
         }
     }
 
@@ -1812,16 +1817,16 @@ impl App {
         // the modal window, and the `~` console's line is `ConsoleWin`'s
         // capture (item 5458, §98).
         let console = self.input.console && self.input.line.is_some();
+        if self.end.open && console {
+            // A key the capture takes clears `Window::focus` (item 5492,
+            // §111).
+            self.end.captured_key();
+        }
         if self.end.open && !console {
-            // Space and Tab reach the focused button (item 5475, §108).
-            let k = match key {
-                Key::Named(NamedKey::Enter) => endwin::EndKey::Enter,
-                Key::Named(NamedKey::Escape) => endwin::EndKey::Escape,
-                Key::Named(NamedKey::Space) => endwin::EndKey::Space,
-                Key::Named(NamedKey::Tab) if self.input.mods.shift => endwin::EndKey::ShiftTab,
-                Key::Named(NamedKey::Tab) => endwin::EndKey::Tab,
-                _ => endwin::EndKey::Other,
-            };
+            // Space and Tab reach the focused button (item 5475, §108),
+            // each key compared whole (item 5492, §111).
+            let vk = wholekey::virtual_key(key, self.bare_key).unwrap_or(0);
+            let k = endwin::EndKey::of(wholekey::whole(vk, self.input.mods));
             if let Some(act) = self.end.key(k) {
                 self.end_act(act);
             }
@@ -2792,7 +2797,11 @@ impl App {
                 listener,
             );
         }
-        if self.page.is_none() && self.end.watch(self.world.runner.sim().game_over()) {
+        if self.page.is_none()
+            && self
+                .end
+                .watch(self.world.runner.sim().game_over(), self.input.prefs.prefs)
+        {
             self.end_opened();
         }
         if self.page.is_none()

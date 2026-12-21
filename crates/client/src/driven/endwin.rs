@@ -251,10 +251,9 @@ fn key_rows() -> [(&'static str, Key); 7] {
 /// (Examine Map or Quit) exactly where the original's row reaches
 /// `EndGameWin::on_key_click` with Escape or Enter, and ours' console line
 /// is open after exactly where the original's capture is the console.
-/// Enter on the console is F42's (the original's console stays open on a
-/// new line; ours' line runs the word and shuts), and so is what the
-/// console forwards to the game (F10, F1 and Right reach
-/// `Console::on_key_down`; ours' line drops them). With neither window
+/// Enter on the console keeps it open on a new line in both (item 5470,
+/// §104). What the console forwards to the game (F10, F1 and Right reach
+/// `Console::on_key_down`) is F42's. With neither window
 /// open the game's own handler takes the key, stubbed in the run, so
 /// those seven rows compare only that the end window does not act.
 #[test]
@@ -295,7 +294,7 @@ fn the_console_s_line_keeps_the_keys_over_the_end_window() {
             // A row the game's input window takes first ran the game's
             // handler stubbed (`Console::on_key_down` answered, never
             // run): its capture after is not this question.
-            let compared = code[0] != b'g' && !(console && name == "enter");
+            let compared = code[0] != b'g';
             if compared && captured != (code[2] == b'c') {
                 parted.push(format!(
                     "{row}: the console's line open after {captured}, the original's capture {}",
@@ -363,7 +362,8 @@ fn the_game_s_end_leaves_the_console_s_line_open() {
 }
 
 /// **The four buttons, pressed** (`EndGameWin::on_button_clicked`): Game
-/// Stats and View Playback are drawn and act on nothing of ours'; Examine
+/// Stats acts on nothing of ours' and View Playback is refused by name
+/// (F40), the window kept; Examine
 /// Map shuts the window and the held arrow pans again; on a second game,
 /// Quit and Enter leave the game for the page.
 #[test]
@@ -467,9 +467,9 @@ fn the_end_window_holds_the_keys_under_every_modifier_and_no_edge() {
 
 /// **Space clicks the end window's focused button** (item 5475,
 /// `docs/CLIENT_INPUT.md` §108; reader C's C-8). The opening focuses
-/// Examine Map, so Space examines the map; on a second game Tab, Tab walks
-/// to Quit past Game Stats (View Playback is not enabled, `RECORD_GAMES`),
-/// shift Tab and Tab walk back and forth, and Space leaves for the page.
+/// Examine Map, so Space examines the map; on a second game Tab walks to
+/// Game Stats, View Playback (enabled in a new profile, item 5492) and
+/// Quit, shift Tab walks back, and Space on Quit leaves for the page.
 /// Red on the base: Space left the window open.
 #[test]
 fn space_clicks_the_end_window_s_focused_button() {
@@ -503,7 +503,159 @@ fn space_clicks_the_end_window_s_focused_button() {
         "shift Tab"
     );
     d.key(named(NamedKey::Tab));
+    assert_eq!(d.app.end.focus, Some(crate::endwin::Button::ViewPlayback));
+    d.key(named(NamedKey::Space));
+    assert!(
+        d.app.end.open && d.app.page.is_none(),
+        "View Playback acted (F40)"
+    );
+    d.key(named(NamedKey::Tab));
     assert_eq!(d.app.end.focus, Some(crate::endwin::Button::Quit));
     d.key(named(NamedKey::Space));
     assert!(d.app.page.is_some(), "Space on Quit did not leave the game");
+}
+
+/// What `tools/recomp/end_focus.py` printed on run1164's packet for the
+/// default profile (Game Stats and View Playback enabled), a code a row:
+/// the focus after the opening and after each key, then `=` and the arm
+/// (`x` Examine Map, `s` Game Stats, `p` View Playback, `q` Quit, `-` and
+/// `0` none). First the fifteen of §108.2's second line, then item 5492's
+/// (`docs/CLIENT_INPUT.md` §111.2): thirteen whole keys, and ten with the
+/// console's line holding the keys as the window opens.
+const ORIGINAL_WHOLE_KEYS: [(bool, &str, &str); 38] = [
+    (false, "space", "xx=x"),
+    (false, "enter", "xx=q"),
+    (false, "escape", "xx=x"),
+    (false, "a", "xx=0"),
+    (false, "f1 space", "xxx=x"),
+    (false, "a space", "xxx=x"),
+    (false, "tab space", "xss=s"),
+    (false, "tab tab space", "xspp=p"),
+    (false, "tab tab tab space", "xspqq=q"),
+    (false, "tab tab tab tab space", "xspqxx=x"),
+    (false, "shift_tab space", "xqq=q"),
+    (false, "shift_tab shift_tab space", "xqpp=p"),
+    (false, "tab shift_tab space", "xsxx=x"),
+    (false, "tab enter", "xss=q"),
+    (false, "tab escape", "xss=x"),
+    (false, "shift_space space", "xxx=x"),
+    (false, "ctrl_space space", "xxx=x"),
+    (false, "alt_space space", "xxx=x"),
+    (false, "ctrl_tab space", "xxx=x"),
+    (false, "alt_tab space", "xxx=x"),
+    (false, "ctrl_shift_tab space", "xxx=x"),
+    (false, "tab ctrl_tab space", "xsss=s"),
+    (false, "shift_enter space", "xxx=x"),
+    (false, "ctrl_enter space", "xxx=x"),
+    (false, "alt_enter space", "xxx=x"),
+    (false, "shift_escape space", "xxx=x"),
+    (false, "ctrl_escape space", "xxx=x"),
+    (false, "alt_escape space", "xxx=x"),
+    (true, "escape space", "x--=0"),
+    (true, "escape tab space", "x---=0"),
+    (true, "escape shift_tab space", "x---=0"),
+    (true, "escape shift_space", "x--=0"),
+    (true, "escape ctrl_tab space", "x---=0"),
+    (true, "escape enter", "x--=q"),
+    (true, "escape escape", "x--=x"),
+    (true, "tilde space", "x--=0"),
+    (true, "f1 escape space", "x---=0"),
+    (true, "escape f1 tab tab space", "x-----=0"),
+];
+
+/// **A key the console takes clears the end window's focus, and the
+/// window's keys are whole keys** (item 5492, `docs/CLIENT_INPUT.md` §111,
+/// F38; A-16's two rows). Each of the run's 38 rows through the app's own
+/// routing: the game ends, the window opens by its own watch (over the
+/// console's line opened by `~` on its rows), each key is delivered with
+/// its modifiers, and the focus is read after each. An arm is what the app
+/// did: Examine Map shut the window, Quit left for the page, and Game
+/// Stats and View Playback leave it open (F40), so their rows compare the
+/// trail and that the window stays.
+#[test]
+fn the_end_window_s_whole_keys_and_the_console_s_clear_walk_as_the_original_s() {
+    use crate::endwin::Button;
+    let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    let mut now = 100;
+    let mut parted = Vec::new();
+    for (console, seq, want) in ORIGINAL_WHOLE_KEYS {
+        if d.app.page.is_some() {
+            d.start();
+        }
+        if !d.app.world.runner.sim().game_over() {
+            d.app.world.runner.sim_mut_for_a_test().resign(0);
+        }
+        d.app.input.line = None;
+        d.app.input.console = false;
+        d.app.input.menu = false;
+        d.app.diplomacy.close();
+        d.app.end = crate::endwin::EndWin::default();
+        if console {
+            d.key(ch("~"));
+            assert!(d.app.input.line.is_some() && d.app.input.console, "{seq}");
+        }
+        now += 100;
+        d.tick(now);
+        assert!(d.app.end.open, "{seq}: the game's end opened no window");
+        let letter = |d: &Driver| match d.app.end.focus {
+            Some(Button::ExamineMap) => 'x',
+            Some(Button::GameStats) => 's',
+            Some(Button::ViewPlayback) => 'p',
+            Some(Button::Quit) => 'q',
+            None => '-',
+        };
+        let mut trail = String::from(letter(&d));
+        let mut arm = '0';
+        for whole in seq.split_whitespace() {
+            let (mut ctrl, mut alt, mut shift) = (false, false, false);
+            let mut name = "";
+            for part in whole.split('_') {
+                match part {
+                    "ctrl" => ctrl = true,
+                    "alt" => alt = true,
+                    "shift" => shift = true,
+                    _ => name = part,
+                }
+            }
+            let key = match name {
+                "space" => named(NamedKey::Space),
+                "enter" => named(NamedKey::Enter),
+                "escape" => named(NamedKey::Escape),
+                "tab" => named(NamedKey::Tab),
+                "f1" => named(NamedKey::F1),
+                "tilde" => ch("~"),
+                _ => ch(name),
+            };
+            mods(&mut d, ctrl, alt, shift);
+            d.key(key);
+            mods(&mut d, false, false, false);
+            trail.push(letter(&d));
+            if d.app.page.is_some() {
+                arm = 'q';
+            } else if !d.app.end.open {
+                arm = 'x';
+            }
+            if arm != '0' {
+                break;
+            }
+        }
+        let got = format!("{trail}={arm}");
+        // Ours opens nothing on these two (F40): the trail is compared.
+        let want = want.replace("=s", "=0").replace("=p", "=0");
+        if got != want {
+            parted.push(format!(
+                "console {console} {seq}: ours {got}, the original's {want}"
+            ));
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of {} rows part: {parted:#?}",
+        parted.len(),
+        ORIGINAL_WHOLE_KEYS.len()
+    );
 }

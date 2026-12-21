@@ -32,9 +32,15 @@
 //! first shown, enabled child with style `0x10000`, Examine Map; Space
 //! clicks the focused button (`Button::on_key_click@00525400`), and Tab and
 //! shift Tab walk the enabled buttons (`Window::pass_focus@00a52240`),
-//! wrapping at the modal window. **Ours, not the original's**: Game Stats and View Playback
-//! open no window here, ours having neither the statistics window nor a
-//! viewer; both are drawn and disabled. Quit's frontend is ours' page.
+//! wrapping at the modal window. Each key is the whole key (item 5492,
+//! §111): ctrl Space, ctrl Tab or shift Enter is taken and does nothing.
+//! A key the `~` console takes over the window clears the focus
+//! (`Window::get_key_window@00a4f5b0` with a capture), and nothing sets it
+//! again: Space and Tab then do nothing, Enter and Escape still act.
+//! **Ours, not the original's**: Game Stats opens no window here and is
+//! drawn disabled; View Playback is enabled as the original's is and its
+//! press is refused by name ([`Act::NoViewer`]), ours having no viewer of
+//! the game just played yet. Quit's frontend is ours' page.
 use crate::hud::{self, Rect};
 use crate::overlay::{self, Painter};
 
@@ -73,25 +79,26 @@ impl Button {
         }
     }
 
-    /// Whether the original's button is enabled, so the focus can rest on
-    /// it: `update_visibility` enables View Playback only under the
-    /// profile's `record_games` ([`RECORD_GAMES`]); Game Stats is enabled
+    /// Whether the original's button is enabled under the profile's
+    /// `prefs`, so the focus can rest on it: `update_visibility` enables
+    /// View Playback only under [`RECORD_GAMES`]; Game Stats is enabled
     /// but under `semaphore[2] & 0x88`, which ours never sets.
-    pub fn focusable(self) -> bool {
-        self != Button::ViewPlayback || RECORD_GAMES
+    pub fn focusable(self, prefs: u32) -> bool {
+        self != Button::ViewPlayback || prefs & RECORD_GAMES != 0
     }
 
-    /// Whether a press acts. Ours has no statistics window and no
-    /// playback viewer, so those two are drawn and do nothing.
-    pub fn enabled(self) -> bool {
-        matches!(self, Button::ExamineMap | Button::Quit)
+    /// Whether ours draws the button enabled: the original's set, less
+    /// Game Stats, whose window ours has not (F40).
+    pub fn drawn_enabled(self, prefs: u32) -> bool {
+        self != Button::GameStats && self.focusable(prefs)
     }
 }
 
-/// **Ours, not the original's**: the profile's `record_games`, which
-/// decides whether View Playback is enabled and in Tab's walk. Ours has no
-/// profile; its default in the original's is not established (§81.5).
-pub const RECORD_GAMES: bool = false;
+/// **The profile's `record_games`**, a bit of `player_profile.prefs`
+/// (`EndGameWin::update_visibility@0083abb0`): it decides whether View
+/// Playback is enabled and in Tab's walk. A new profile has it on
+/// ([`rondata::prefs::DEFAULT_PREFS`]).
+pub const RECORD_GAMES: u32 = 0x100_0000;
 
 /// A key as the window's routing tells keys apart: Enter and Escape reach
 /// `EndGameWin::on_key_click` from any focus, Space the focused button's
@@ -107,6 +114,22 @@ pub enum EndKey {
     Other,
 }
 
+impl EndKey {
+    /// The key of a whole virtual key ([`crate::wholekey::whole`]), which
+    /// is what each handler compares: Tab alone has a second form, shift's
+    /// (`Window::key_click_event@00a509d0` :37 to :44, `9` and `0x10009`).
+    pub fn of(whole: i32) -> EndKey {
+        match whole {
+            0x0d => EndKey::Enter,
+            0x1b => EndKey::Escape,
+            0x20 => EndKey::Space,
+            0x09 => EndKey::Tab,
+            0x1_0009 => EndKey::ShiftTab,
+            _ => EndKey::Other,
+        }
+    }
+}
+
 /// What a press or a key on the window asks of the app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -114,6 +137,9 @@ pub enum Act {
     Close,
     /// Quit: the game left for the page.
     Leave,
+    /// View Playback: ours replays no game just played yet (F40, item
+    /// 5497), so the press is refused by name and the window stays.
+    NoViewer,
 }
 
 /// The window's state over one game.
@@ -124,6 +150,7 @@ pub struct EndWin {
     /// `process_end_game` has run on this game: the bit it clears.
     shown: bool,
     /// `Window::focus` while the window is open: the button Space clicks.
+    /// `None` once a capture has taken a key ([`EndWin::captured_key`]).
     pub focus: Option<Button>,
     /// Which buttons are enabled, so the focus can rest on them, in
     /// [`Button::ALL`]'s order.
@@ -133,11 +160,12 @@ pub struct EndWin {
 impl EndWin {
     /// `Game::do_frame`'s tail: the game over and the window not yet
     /// shown, it opens. True when it opened now, for the caller to shut
-    /// every other window, as `process_end_game` and `exec` do.
-    pub fn watch(&mut self, game_over: bool) -> bool {
+    /// every other window, as `process_end_game` and `exec` do. `prefs` is
+    /// the profile's, which `update_visibility` reads as the window opens.
+    pub fn watch(&mut self, game_over: bool, prefs: u32) -> bool {
         if game_over && !self.shown {
             self.shown = true;
-            self.opened(Button::ALL.map(Button::focusable));
+            self.opened(Button::ALL.map(|b| b.focusable(prefs)));
             return true;
         }
         false
@@ -151,6 +179,15 @@ impl EndWin {
         self.focusable = focusable;
         self.focus = None;
         self.walk(false);
+    }
+
+    /// **A key a capture takes while the window is open** (item 5492,
+    /// §111): `Window::get_key_window@00a4f5b0` :28 to :34 names the
+    /// capture and writes `focus = 0`, the focused button being no
+    /// descendant of it. Nothing sets the focus again: Tab walks only
+    /// from a window that has it (`Window::has_focus`).
+    pub fn captured_key(&mut self) {
+        self.focus = None;
     }
 
     /// Tab's walk (`Window::pass_focus@00a52240`): the next enabled
@@ -191,7 +228,9 @@ impl EndWin {
             EndKey::Escape => Some(Button::ExamineMap),
             EndKey::Space => self.focus,
             EndKey::Tab | EndKey::ShiftTab => {
-                self.walk(k == EndKey::ShiftTab);
+                if self.focus.is_some() {
+                    self.walk(k == EndKey::ShiftTab);
+                }
                 None
             }
             EndKey::Other => None,
@@ -205,14 +244,18 @@ impl EndWin {
 
     /// A button pressed (`EndGameWin::on_button_clicked@0083ac70`).
     pub fn press(&mut self, b: Button) -> Option<Act> {
-        if !self.open || !b.enabled() {
+        if !self.open {
             return None;
         }
-        self.open = false;
-        Some(match b {
+        let act = match b {
+            Button::ExamineMap => Act::Close,
             Button::Quit => Act::Leave,
-            _ => Act::Close,
-        })
+            // `focusable`'s third is View Playback's, in `ALL`'s order.
+            Button::ViewPlayback if self.focusable[2] => return Some(Act::NoViewer),
+            Button::ViewPlayback | Button::GameStats => return None,
+        };
+        self.open = false;
+        Some(act)
     }
 }
 
@@ -252,13 +295,15 @@ pub fn hit(size: (i32, i32), x: i32, y: i32) -> Option<Button> {
 }
 
 /// Draw the window: its title (`title_victory`, `title_defeat`,
-/// `title_arma` by `exec`'s mode), the game's time, and the four buttons.
+/// `title_arma` by `exec`'s mode), the game's time, and the four buttons,
+/// enabled as the profile's `prefs` have them.
 pub fn paint(
     p: &mut Painter,
     sim: &sim::Sim,
     player: sim::Player,
     size: (i32, i32),
     hover: Option<(i32, i32)>,
+    prefs: u32,
 ) {
     let (headline, accent) =
         crate::playfeel::endgame_headline(sim, player).unwrap_or(("GAME OVER", overlay::INK));
@@ -273,8 +318,9 @@ pub fn paint(
     let time = hud::clock(sim.frame);
     p.text(f.x + 134, f.y + 103, &time, s, overlay::INK);
     for (b, r) in buttons(size) {
-        let hovered = b.enabled() && hover.is_some_and(|(hx, hy)| r.contains(hx, hy));
-        let (bg, ink) = match (b.enabled(), hovered) {
+        let enabled = b.drawn_enabled(prefs);
+        let hovered = enabled && hover.is_some_and(|(hx, hy)| r.contains(hx, hy));
+        let (bg, ink) = match (enabled, hovered) {
             (false, _) => ([0.08, 0.08, 0.10], [0.40, 0.40, 0.42]),
             (true, true) => ([0.24, 0.28, 0.36], overlay::INK),
             (true, false) => ([0.12, 0.14, 0.18], overlay::INK),
@@ -296,25 +342,29 @@ pub fn paint(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rondata::prefs::DEFAULT_PREFS;
 
     /// The window opens once on the game's end, and its keys and buttons
     /// act as `on_key_click` and `on_button_clicked` route them.
     #[test]
     fn the_window_opens_once_and_routes_its_keys_and_buttons() {
         let mut w = EndWin::default();
-        assert!(!w.watch(false) && !w.open);
-        assert!(w.watch(true) && w.open);
+        assert!(!w.watch(false, DEFAULT_PREFS) && !w.open);
+        assert!(w.watch(true, DEFAULT_PREFS) && w.open);
         assert_eq!(w.key(EndKey::Other), None, "a key acts");
         assert!(w.open);
         assert_eq!(w.press(Button::GameStats), None);
-        assert_eq!(w.press(Button::ViewPlayback), None);
-        assert!(w.open, "a disabled button shut the window");
+        assert_eq!(w.press(Button::ViewPlayback), Some(Act::NoViewer));
+        assert!(w.open, "a button with no window of ours shut the window");
         assert_eq!(w.key(EndKey::Escape), Some(Act::Close), "Escape");
         assert!(!w.open);
-        assert!(!w.watch(true), "the window opened twice on one game");
+        assert!(
+            !w.watch(true, DEFAULT_PREFS),
+            "the window opened twice on one game"
+        );
         assert_eq!(w.press(Button::Quit), None, "a shut window acted");
         let mut w = EndWin::default();
-        w.watch(true);
+        w.watch(true, DEFAULT_PREFS);
         assert_eq!(w.key(EndKey::Enter), Some(Act::Leave), "Enter");
     }
 
@@ -414,11 +464,21 @@ mod tests {
         );
     }
 
-    /// Ours' default enabled set is the run's first: `record_games` off.
+    /// The new profile's enabled set is the run's second, `record_games`
+    /// on: Tab stops at View Playback and Space there is refused by name.
+    /// With the bit clear it is the first: Tab skips the button.
     #[test]
-    fn the_window_opens_on_examine_map_and_tab_skips_view_playback() {
+    fn tab_stops_at_view_playback_as_the_profile_has_it() {
         let mut w = EndWin::default();
-        assert!(w.watch(true));
+        assert!(w.watch(true, DEFAULT_PREFS));
+        assert_eq!(w.key(EndKey::Tab), None);
+        assert_eq!(w.key(EndKey::Tab), None);
+        assert_eq!(w.focus, Some(Button::ViewPlayback));
+        assert_eq!(w.key(EndKey::Space), Some(Act::NoViewer));
+        assert!(w.open, "a refused press shut the window");
+        let mut w = EndWin::default();
+        assert!(w.watch(true, DEFAULT_PREFS & !RECORD_GAMES));
+        assert_eq!(w.press(Button::ViewPlayback), None, "a disabled button");
         assert_eq!(w.focus, Some(Button::ExamineMap));
         assert_eq!(w.key(EndKey::Tab), None);
         assert_eq!(w.focus, Some(Button::GameStats));
