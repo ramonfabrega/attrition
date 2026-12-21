@@ -73,7 +73,7 @@ def take(s, who, x0, y0, x1, y1):
         cmd += ["--poke", f"{va:x}={v.hex()}"]
     out = subprocess.run(cmd, capture_output=True, text=True).stdout.splitlines()
     stop = next((ln for ln in out if ln.startswith("stopped:")), "stopped: no stop line")
-    if "returned" not in stop:
+    if "the frame returned" not in stop:
         return None, stop
     at = next(i for i, ln in enumerate(out) if ln.startswith(f"dump {group:08x}"))
     raw = b"".join(bytes.fromhex(ln.split()[1]) for ln in out[at + 1:at + 1 + (GROUP_SIZE + 15) // 16])
@@ -103,7 +103,7 @@ def main(argv):
         got = list(ex.map(lambda b: take(s, who, *b), todo))
     lines, bad, stops = [f"# frame {s.snap.frame}, seat {who}, Console::on_left_up to {MEET:#x}, {len(todo)} boxes"], 0, set()
     for b, (a, stop) in zip(todo, got):
-        if a is None:
+        if a is None or "the frame returned" not in stop:
             bad += 1
             stops.add(stop)
             lines.append(f"box\t{b[0]}\t{b[1]}\t{b[2]}\t{b[3]}\t?\t?")
