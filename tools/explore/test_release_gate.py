@@ -1164,7 +1164,8 @@ garbage
             root/'crates/rondata/src/diff/held_thirty_fourth.rs',
             root/'crates/rondata/src/diff/sample.rs',
             root/'crates/rondata/src/census.rs',
-            root/'crates/sim/src/docs_guard.rs'])
+            root/'crates/sim/src/docs_guard.rs',
+            root/'crates/client/src/play.rs'])
         for name in gate.COMMANDERS_LINES:
             self.assertIn(f'fn {name}()', source, name)
         guard=(root/'tools/guard.sh').read_text()

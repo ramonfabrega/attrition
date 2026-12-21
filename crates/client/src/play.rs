@@ -106,9 +106,9 @@ mod tests {
             .any(|d| walk(&crate_dir.join(d), &format!("fn {name}(")))
     }
 
-    /// **The play list is as pinned**: `docs/PLAY.md`'s table, the pin and
-    /// the queue's line say one count, and every held row names a test the
-    /// crate declares.
+    /// **The play list is as pinned**: `docs/PLAY.md`'s table and the pin
+    /// say one count, and every held row names a test the crate declares.
+    /// The queue's line is [`the_handoff_s_play_line_is_the_pin`].
     #[test]
     fn the_play_list_is_as_pinned() {
         let text = std::fs::read_to_string(repo().join("docs/PLAY.md")).expect("docs/PLAY.md");
@@ -127,6 +127,14 @@ mod tests {
                 row.test
             );
         }
+    }
+
+    /// **The queue's `Play:` line is the pin**: the driver's half of the
+    /// count, split from [`the_play_list_is_as_pinned`] (the worker's) so a
+    /// lane that holds a row gates green on its own lines and leaves this
+    /// one to the booking (item 5463; item 5312's For the Loop).
+    #[test]
+    fn the_handoff_s_play_line_is_the_pin() {
         let queue = std::fs::read_to_string(repo().join("docs/QUEUE.md")).expect("docs/QUEUE.md");
         assert_eq!(
             queue_line(&queue),

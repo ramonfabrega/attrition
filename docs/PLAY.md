@@ -28,7 +28,9 @@ file is the count.
   does a reader, and a pass that looks. A row that turns out wrong is struck
   with its reason and keeps its number.
 - **The line is `Play:` in `docs/QUEUE.md`**, held to this table and to
-  `play::PLAY_ROWS` by `the_play_list_is_as_pinned` in the client crate. A
+  `play::PLAY_ROWS` by `the_play_list_is_as_pinned` (the table, the
+  worker's) and `the_handoff_s_play_line_is_the_pin` (the line, the
+  driver's) in the client crate. A
   landing that holds a row moves all three.
 
 What the list is not: a parity score. Nothing here is diffed against the
