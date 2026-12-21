@@ -472,7 +472,7 @@ class Admission(unittest.TestCase):
 
     def test_a_live_child_whose_group_cannot_be_enumerated_is_killed_by_its_pid(self):
         # The supervisor ends a live child only for a reason it has already
-        # said (a timeout, a memory ceiling, a cancel); that exit stands, the
+        # said (a memory ceiling here; a timeout, a cancel); that exit stands, the
         # child is killed by its pid, and the line says its group may outlive it.
         err = io.StringIO()
         spawned = []
@@ -481,12 +481,14 @@ class Admission(unittest.TestCase):
         def popen(*args, **kwargs):
             spawned.append(real_popen(*args, **kwargs))
             return spawned[-1]
-        with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(1, 1)), \
+        # Ended by the memory ceiling (the first sample reads 1 GiB), not a
+        # timeout: no verdict here rides on the wall clock.
+        with tempfile.TemporaryDirectory() as d, patch.object(budget, 'sample_rss', return_value=(2**30, 2**30)), \
                 patch.object(budget.subprocess, 'run', side_effect=self.pgrep_refused()), \
                 patch.object(budget.subprocess, 'Popen', side_effect=popen), \
                 contextlib.redirect_stderr(err):
             self.assertEqual(budget.supervise(
-                [sys.executable, '-c', 'import time; time.sleep(30)'], directory=d, timeout=.02), 124)
+                [sys.executable, '-c', 'import time; time.sleep(30)'], directory=d, memory_mib=128), 137)
         self.assertIsNotNone(spawned[0].poll())
         said = err.getvalue()
         self.assertIn('cannot enumerate process group', said)
