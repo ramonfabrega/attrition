@@ -3063,6 +3063,13 @@ pub struct Input {
     pub page: Option<i32>,
     /// The chat entry line, open with what it holds, or closed (item 4250).
     pub line: Option<String>,
+    /// **`ChatBox::result`** (`+0x590`, item 5480, `docs/CLIENT_INPUT.md`
+    /// §109): how the chat line last closed. `ChatBox::on_key_click
+    /// @0093d760` is its only writer, 0 on Enter and −1 on Escape; the
+    /// constructor and `ChatBox::exec` leave it alone, so it is 0 before
+    /// any line closes (§109.1). The rename popup and the `~` console are
+    /// other windows and never write it. [`Input::release`] reads it.
+    pub chat_result: i32,
     /// Whether the slot's own pause stands (item 4252): the turn control's
     /// bit, as the layer last set it. While it stands the window steps no
     /// frame, and every order is minted on the frame it stopped on.
@@ -5493,6 +5500,24 @@ impl Input {
         Some((frame, i32::from(self.player), vec![cmd]))
     }
 
+    /// **The chat line released by the end window** (item 5480,
+    /// `docs/CLIENT_INPUT.md` §109.5): `EndGameWin::exec@0083bcc0` releases
+    /// every modal window from the top, and the line's `on_modal_end` sends
+    /// what it holds unless [`Input::chat_result`] says the last line
+    /// closed with Escape. The line, the rename box and their state shut;
+    /// the `~` console's line is not modal and stays (item 5458, §98).
+    pub fn release(&mut self, frame: i32, view: &View) -> Option<Order> {
+        if self.console {
+            return None;
+        }
+        let line = self.line.take();
+        let renaming = self.renaming.take();
+        match (line, renaming) {
+            (Some(line), None) if self.chat_result == 0 => self.chat(frame, &line, view),
+            _ => None,
+        }
+    }
+
     /// **The console's line, sent** (item 4283, `docs/CLIENT_INPUT.md`
     /// §28): `ConsoleWin::parse_cmd@007d6470` matches the line's first
     /// token against the command table and hands the rest to `run_cmd
@@ -6098,7 +6123,11 @@ impl Input {
                 (Some(line), None) if std::mem::take(&mut self.console) => {
                     self.console_line(frame, &line, view)
                 }
-                (Some(line), None) => self.chat(frame, &line, view),
+                (Some(line), None) => {
+                    // `ChatBox::on_key_click`: Enter writes `result` 0.
+                    self.chat_result = 0;
+                    self.chat(frame, &line, view)
+                }
             },
             Event::Console => {
                 // Ours: the key opens the console's line when no line is
@@ -6119,6 +6148,11 @@ impl Input {
             Event::Escape => {
                 // An open line closes and sends nothing (item 4250).
                 if self.line.is_some() || self.renaming.is_some() || self.console {
+                    // `ChatBox::on_key_click`: Escape writes `result` −1,
+                    // on the chat line alone (item 5480, §109.1).
+                    if self.line.is_some() && self.renaming.is_none() && !self.console {
+                        self.chat_result = -1;
+                    }
                     self.line = None;
                     self.renaming = None;
                     self.console = false;
@@ -10125,6 +10159,131 @@ pub(crate) mod tests {
         // Closed, Return opens the line and nothing else changes.
         let (got, input) = send(&two, &[Event::Enter]);
         assert_eq!((got, input.line.as_deref()), (None, Some("")));
+    }
+
+    /// What `tools/recomp/chat_release.py` printed on run1164's packet
+    /// (item 5477, `docs/CLIENT_INPUT.md` §109.2), one line a releasing
+    /// window: the end window's loop, the line's own Enter, its Escape.
+    /// Each group of three is one earlier line (none, `a` closed with
+    /// Enter, `a` closed with Escape) and each code one text (`hi`, the
+    /// empty line, `cheat hi`): `c` a chat, `k` the cheat arm, `0` none.
+    const INPUT_RELEASE: [(&str, &str); 3] = [
+        ("end", "c0k c0k 000"),
+        ("enter", "c0k c0k c0k"),
+        ("escape", "000 000 000"),
+    ];
+
+    /// **The end window's opening sends the open chat line** (item 5480,
+    /// §109.5), red first: each of [`INPUT_RELEASE`]'s 27 rows stood in
+    /// ours, the earlier line typed and closed, the row's text typed, and
+    /// the row's window releasing it. The code ours mints must be the
+    /// original's, the text the line's trimmed, and the line shut after.
+    #[test]
+    fn minted_chat_line_released_by_the_end_window() {
+        let leader = |who| sim::observe::LeaderScene {
+            who,
+            tribe: 0,
+            nation: String::new(),
+            ages: 0,
+            bucket: [0; 6],
+            income: [0; 6],
+            over_cap: [false; 6],
+            control: 0,
+            pop_cap: 0,
+            market: [None; 6],
+            enemies: vec![],
+            available: [false; 6],
+        };
+        let terrain = TerrainScene::default();
+        let c = crate::pinned_camera();
+        let two = Scene {
+            leaders: vec![leader(0), leader(1)],
+            ..Scene::default()
+        };
+        let v = view(&c, &two, &terrain);
+        let typed = |s: &str| s.chars().map(Event::Key).collect::<Vec<_>>();
+        let mut parted = Vec::new();
+        let mut rows = 0;
+        for (release, pin) in INPUT_RELEASE {
+            let codes: Vec<u8> = pin.bytes().filter(|b| *b != b' ').collect();
+            assert_eq!(codes.len(), 9, "{release}: the pin's rows");
+            let mut code = codes.iter();
+            for earlier in [None, Some(Event::Enter), Some(Event::Escape)] {
+                for text in ["hi", "", "cheat hi"] {
+                    let want = *code.next().expect("a code a row");
+                    rows += 1;
+                    let mut input = Input::new(1);
+                    if let Some(close) = earlier {
+                        let mut evs = vec![Event::Enter];
+                        evs.extend(typed("a"));
+                        evs.push(close);
+                        for ev in evs {
+                            let _ = input.event(7, ev, &v);
+                        }
+                    }
+                    assert_eq!(input.event(7, Event::Enter, &v), None);
+                    for ev in typed(text) {
+                        assert_eq!(input.event(7, ev, &v), None, "{text:?} typed");
+                    }
+                    let got = match release {
+                        "end" => input.release(7, &v),
+                        "enter" => input.event(7, Event::Enter, &v),
+                        _ => input.event(7, Event::Escape, &v),
+                    };
+                    let ours = match &got {
+                        None => b'0',
+                        Some((7, 1, cmds)) => match cmds.as_slice() {
+                            [
+                                Command::Chat {
+                                    taunt: 0,
+                                    bits: 2,
+                                    text,
+                                    ..
+                                },
+                            ] if text.as_str() == text.trim() && *text == "cheat hi" => b'k',
+                            [
+                                Command::Chat {
+                                    taunt: -1,
+                                    bits: 3,
+                                    text,
+                                    ..
+                                },
+                            ] if text == "hi" => b'c',
+                            _ => b'?',
+                        },
+                        Some(_) => b'?',
+                    };
+                    let row = format!("{release} / {earlier:?} / {text:?}");
+                    if ours != want {
+                        parted.push(format!(
+                            "{row}: ours {} {got:?}, the original's {}",
+                            ours as char, want as char
+                        ));
+                    }
+                    assert_eq!(input.line, None, "{row}: the line stayed open");
+                    let closed = match release {
+                        "escape" => -1,
+                        "enter" => 0,
+                        _ => match earlier {
+                            Some(Event::Escape) => -1,
+                            _ => 0,
+                        },
+                    };
+                    if input.chat_result != closed {
+                        parted.push(format!(
+                            "{row}: `result` after {}, the original's {closed}",
+                            input.chat_result
+                        ));
+                    }
+                }
+            }
+        }
+        println!("RELEASED {} of {rows} rows part", parted.len());
+        assert!(
+            parted.is_empty(),
+            "{} of {rows} rows part: {parted:#?}",
+            parted.len()
+        );
     }
 
     /// A unit for the walk-free box tests: slot `who`'s `o` of type `ti`,
