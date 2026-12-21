@@ -1346,8 +1346,20 @@ pub(crate) const THIRTY_FIFTH_HUMANS: [Builds; 8] = [
 /// [`THIRTY_FIFTH_ROWS`]: the packages the file holds beyond its building
 /// human's (the toggle pair's included), as `(count, war_digest)`
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the
-/// mint's walk and held against each file. `None` until the mint.
-pub(crate) const THIRTY_FIFTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+/// mint's walk (item 5425's drafts of 2026-12-20) and held against each
+/// file. Rows 1021, 1100, 1111 and 1112 walk one war: our walk reads none
+/// of their four values before its last march. Row 1059 (`RUSH_RULES` 5)
+/// marches never; its war is levies, the research and the placements.
+pub(crate) const THIRTY_FIFTH_WARS: [Option<(usize, u64)>; 8] = [
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 1021
+    Some((109, 0xa624e78896e58d3e)), // row 1035
+    Some((102, 0xd74ab8aed69573a2)), // row 1059
+    Some((68, 0x36d5b02cc0a44773)),  // row 1087
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 1100
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 1111
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 1112
+    Some((101, 0x03be6ba5a4690a3a)), // row 1169
+];
 
 /// **The thirty-fifth's pins**, row for row with [`THIRTY_FIFTH_ROWS`]:
 /// `None` while a row is untaken (item 5425's declaration). The
