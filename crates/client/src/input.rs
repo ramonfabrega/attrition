@@ -3093,6 +3093,12 @@ pub struct Input {
     /// walk took. Every box and click that clears the group clears it
     /// (`SelectGroup::clear` writes −1).
     pub good: Option<usize>,
+    /// **The selected item** (item 5468, §103): `SelectGroup::item_ox`
+    /// (`+0x9dc`), the index in the goody boxes
+    /// (`sim::Sim::gaia.goody_items`, the original's `items` order) an
+    /// empty box's item walk took. Cleared with [`Input::good`]
+    /// (`SelectGroup::clear` writes both −1).
+    pub item: Option<usize>,
     /// Each building's [`BuildKey`] on the frame a press is read on,
     /// [`Input::set_buildings`]: a building with none is picked by its
     /// anchor (ours, §62.3).
@@ -4464,8 +4470,10 @@ impl Input {
                 .min_by_key(|(d, id, _)| (*d, *id))
                 .map(|(_, id, b)| (id, b))
         });
-        // The click's `SelectGroup::clear` writes `good_ox` −1 (§101).
+        // The click's `SelectGroup::clear` writes `good_ox` and `item_ox`
+        // −1 (§101, §103).
         self.good = None;
+        self.item = None;
         match hit {
             Some((id, b)) => {
                 self.selection = vec![id];
@@ -6095,6 +6103,7 @@ impl Input {
                     self.building = false;
                     self.group_who = 0;
                     self.good = None;
+                    self.item = None;
                 }
                 None
             }
@@ -6490,6 +6499,7 @@ impl Input {
                 // goods are walked (item 5465, §101). The items' walk
                 // before it and the herds' after it are not ours (§101.3).
                 self.good = None;
+                self.item = None;
                 if self.selection.is_empty()
                     && !self.mods.shift
                     && !self.mods.ctrl
@@ -17775,6 +17785,176 @@ pub(crate) mod tests {
             (rows, agreed, want.len(), all),
             BOX_GOODS_AGREED,
             "the boxes ours parts on: {parted:#?}"
+        );
+    }
+
+    /// **The frame run2538's packet was taken on** (`RON_STATE_FRAME`,
+    /// `docs/RUNS.md` run2538): row 19's held-out game of the
+    /// thirty-second (item 5350's file), map 15.
+    const RUN2538_PACKET_FRAME: i64 = 2;
+
+    /// **Row 19's file of the thirty-second** (`docs/RUNS.md` run2538's
+    /// `input.rcx`).
+    const ROW19_RCX: &str = "ron-golden/recordings/item5350-row019-24000.rcx";
+
+    /// **Ours' walk of run2538's game** (item 5468, §103): row 19's file
+    /// opened as the client opens a saved game — its header as the page's
+    /// choices ([`crate::recording::choices_of`]), the start built from
+    /// them ([`FreeRunner::from_choices`]) — and its packages pumped, to
+    /// the packet's frame. The held-out harness walks the same file from
+    /// the same header (`checksum::playback::recording_start`) whole to its
+    /// pin. `None` when the file or the install is not on this machine.
+    pub(crate) fn run2538_walk() -> Option<FreeRunner> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        let install = rondata::Install::new(&root);
+        let home = std::env::var_os("HOME").unwrap_or_default();
+        let path = std::path::Path::new(&home).join(ROW19_RCX);
+        if !install.looks_valid() || !path.is_file() {
+            println!("skipping: no install or no {}", path.display());
+            return None;
+        }
+        let rec = rondata::recgame::read(&path.to_string_lossy()).ok()?;
+        let roster = rondata::lobby::Roster::read(&root).ok()?;
+        let choices = crate::recording::choices_of(&rec, &roster).ok()?;
+        let loaded = rondata::load::load(&install).ok()?;
+        let (r, _) = FreeRunner::from_choices(&loaded, &choices, sim::Tuning::RON);
+        let mut r = r.with_stream(rondata::input::Stream::pump(&rec));
+        r.run_to(RUN2538_PACKET_FRAME, None, |_| {});
+        Some(r)
+    }
+
+    /// **run2538's packet's camera** (item 5468): `MiscAccess::camera` at
+    /// frame 2, every field [`crate::pinned_camera`]'s (`far_plane`
+    /// `0x470da61b` the pinned one's own) but the point it looks at,
+    /// `loc_x`/`loc_y` `0x473a6000`/`0x469cc000` (47712, 20064), and the
+    /// two adjustments, +0.0 where the pinned camera holds −0.0.
+    fn run2538_camera() -> render::Camera {
+        render::Camera {
+            loc_x: f32::from_bits(0x473a_6000),
+            loc_y: f32::from_bits(0x469c_c000),
+            loc_x_adjust: 0.0,
+            loc_y_adjust: 0.0,
+            ..crate::pinned_camera()
+        }
+    }
+
+    /// **The original's box on run2538's packet** (item 5468, §103):
+    /// `tools/recomp/box_walk.py --walks` from seats 0 and 1 on run2538's
+    /// packet (frame 2), every run to `0x7cee34`. One row a box that took
+    /// something: the seat, the corners, the group's owner, its members in
+    /// the group's order (`-` for none), `item_ox` and `good_ox`. Every
+    /// other box of [`BOX_WALK_GRIDS`] took nothing and left both −1.
+    const BOX_WALK_RUN2538: &str = include_str!("box_walk_run2538.tsv");
+
+    /// **`BOX_WALK_RUN2538_AGREED`** (item 5468, §103): of
+    /// [`BOX_WALK_GRIDS`]' boxes from seats 0 and 1 on ours' walk of
+    /// run2538's game at the packet's frame and camera, those where ours'
+    /// drag leaves the original's group in order, its `item_ox`
+    /// ([`Input::item`]), its `good_ox` ([`Input::good`]), and all three;
+    /// then the boxes run in all, and the boxes whose run stopped short
+    /// (the table's `?` rows, compared on nothing).
+    const BOX_WALK_RUN2538_AGREED: (usize, usize, usize, usize, usize, usize) =
+        (2754, 2676, 2754, 2676, 2754, 256);
+
+    /// **The box and the empty box's three walks against the original's,
+    /// on run2538** (item 5468, §103, `docs/CLIENT_FIDELITY.md` F06): at
+    /// every box of [`BOX_WALK_GRIDS`] from seats 0 and 1, the group,
+    /// the item and the good ours' [`Event::Drag`] leaves beside
+    /// [`BOX_WALK_RUN2538`]'s, on [`run2538_walk`] at [`run2538_camera`],
+    /// under the packet's display reveal, no modifier held.
+    #[test]
+    fn a_box_s_three_walks_against_the_original_s_on_run2538() {
+        let Some(r) = run2538_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run2538_camera();
+        let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
+        let good_volumes = std::sync::Arc::new(good_volumes());
+        type Want = (Vec<ObjId>, i32, i32);
+        let mut want = std::collections::BTreeMap::<(u8, i32, i32, i32, i32), Want>::new();
+        let mut unrun = std::collections::BTreeSet::new();
+        for line in BOX_WALK_RUN2538.lines().filter(|l| !l.starts_with('#')) {
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |i: usize| f[i].parse::<i32>().expect("a number");
+            if f[5] == "?" {
+                unrun.insert((n(0) as u8, n(1), n(2), n(3), n(4)));
+                continue;
+            }
+            let owner = u8::try_from(n(5)).expect("a slot");
+            let members: Vec<ObjId> = f[6]
+                .split(',')
+                .filter(|o| *o != "-")
+                .map(|o| ObjId {
+                    who: owner,
+                    o: o.parse().expect("an object"),
+                })
+                .collect();
+            want.insert((n(0) as u8, n(1), n(2), n(3), n(4)), (members, n(7), n(8)));
+        }
+        let (mut group, mut item, mut good, mut whole, mut all) = (0, 0, 0, 0, 0);
+        let mut kinds = std::collections::BTreeMap::<String, usize>::new();
+        let mut parted = Vec::new();
+        for seat in [0u8, 1] {
+            let scene = r.scene(Some(seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(&c, &scene, &terrain)
+            };
+            let mut input = Input {
+                volumes: unit_volumes.clone(),
+                good_volumes: good_volumes.clone(),
+                reveal: true,
+                ..keyed_input(&scene, seat).expect("the install's volumes")
+            };
+            for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
+                for y0 in (gy0..=gy1).step_by(step as usize) {
+                    for x0 in (gx0..=gx1).step_by(step as usize) {
+                        let (x1, y1) = (x0 + w, y0 + h);
+                        if unrun.contains(&(seat, x0, y0, x1, y1)) {
+                            continue;
+                        }
+                        let (members, item_ox, good_ox) = want
+                            .get(&(seat, x0, y0, x1, y1))
+                            .cloned()
+                            .unwrap_or((Vec::new(), -1, -1));
+                        input.event(1, Event::Drag { x0, y0, x1, y1 }, &v);
+                        let got_item = input.item.map_or(-1, |i| i as i32);
+                        let got_good = input.good.map_or(-1, |g| g as i32);
+                        all += 1;
+                        let g = input.selection == members;
+                        let (i, d) = (got_item == item_ox, got_good == good_ox);
+                        group += usize::from(g);
+                        item += usize::from(i);
+                        good += usize::from(d);
+                        whole += usize::from(g && i && d);
+                        if !(g && i && d) {
+                            let kind = format!(
+                                "seat {seat}: group {}, item {item_ox} ours {got_item}, good {good_ox} ours {got_good}",
+                                if g { "agrees" } else { "parts" }
+                            );
+                            *kinds.entry(kind).or_default() += 1;
+                            parted.push(format!(
+                                "seat {seat} ({x0}, {y0})-({x1}, {y1}): the original {members:?} {item_ox} {good_ox}, ours {:?} {got_item} {got_good}",
+                                input.selection
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        println!(
+            "BOX RUN2538: group {group}, item {item}, good {good}, whole {whole} of {all}, {} unrun",
+            unrun.len()
+        );
+        println!("BOX RUN2538 parted by kind: {kinds:#?}");
+        println!("BOX RUN2538 parted: {parted:#?}");
+        assert_eq!(
+            (group, item, good, whole, all, unrun.len()),
+            BOX_WALK_RUN2538_AGREED,
+            "the boxes ours parts on, by kind: {kinds:#?}"
         );
     }
 

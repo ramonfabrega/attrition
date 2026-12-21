@@ -10797,12 +10797,71 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 103. Reserved for the next item on the client track
+## 103. The empty box's item and herd walks on run2538: the first act (item 5468, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+No score moves: the first act landed alone (DECISIONS 134 §9), and F06 stays **Divergent**, now on the item walk
+alone as measured. A new count, `BOX_WALK_RUN2538_AGREED`, pins the oracle and ours side by side. No run number was
+used, and `crates/sim` is not touched.
+
+### 103.1 The two takes
+
+- **Ours** (`input::tests::run2538_walk`): row 19's file (`item5350-row019-24000.rcx`, the run's `input.rcx`) opened
+  as the client opens a saved game. Its header goes through `recording::choices_of` to `FreeRunner::from_choices`, its
+  packages are pumped, and the walk runs to frame 2. The held-out harness walks the same file from the same header,
+  whole to its pin. The camera (`run2538_camera`) is `MiscAccess::camera` read off the packet. Every field is the
+  pinned camera's, `far_plane` `0x470da61b` included, except `loc_x`/`loc_y`, `0x473a6000`/`0x469cc000`
+  (47712, 20064), and the two adjustments, which are +0.0 where the pinned camera holds −0.0. The same reader gives
+  run1164's pinned `run1164_camera` bit for bit.
+- **The original**: `box_walk.py --walks --who 0|1` on run2538's packet (frame 2), the 5457 grids, 1,505 boxes a
+  seat, with no donor: every piece the walks ask for is loaded. The table is `crates/client/src/box_walk_run2538.tsv`.
+
+### 103.2 The value diff
+
+`a_box_s_three_walks_against_the_original_s_on_run2538`, under the packet's display reveal, with no modifier held:
+
+| | boxes | the original | ours |
+|---|---|---|---|
+| the group | 2,754 of 2,754 run | slot 0's units and buildings from seat 0 | the same, in order |
+| the goods walk | 16 (8 a seat) | `good_ox` 32 (6 a seat), 26 (2 a seat) | the same |
+| **the item walk** | **78 (39 a seat)** | `item_ox` 6 (9), 7 (15), 50 (15) | −1: no item walk |
+| the herd walk | every empty box the item and goods walks miss | no hit | no walk; no hit |
+| unrun | 256 (52 both seats, 204 seat 1 alone) | stopped: an unmapped fetch at `7beae394` | not compared |
+
+`BOX_WALK_RUN2538_AGREED` `(2754, 2676, 2754, 2676, 2754, 256)`: the group, the item, the good, all three, the boxes
+run, and the boxes unrun. **The red is the item walk's 78 boxes.**
+
+### 103.3 Which arms a box reaches
+
+- **The item walk** is reached by every empty box with no modifier, and it takes on 78. That is the first packet to
+  run it. Its terms (`Item` live, on screen, admitted, `type_avail(who, 0x21f, 1)`, the cell's `WData.flags & 0x8000`,
+  `ItemOut::around_bounding_volume`) are read in §99.1. Ours holds the boxes in `Sim::gaia.goody_items`, in the start's
+  order (`diff::start`, sorted by `down_who`). Whether that order is the original's `items` index is not established.
+  Items 6, 7 and 50 name it.
+- **The herd walk** is reached by every empty box the item and goods walks miss, and it takes on none. Neither good
+  this packet takes is a herd's, since ours takes both through the goods walk, which refuses a herd good. So no box
+  reaches the herd's good arm. Whether any slot 8 animal is on this screen is not read.
+- **Arms no box reaches**: the herd hit (`HerdData +0x14` ≠ −1 and available); the item walk with the reveal off
+  (`ItemData::is_seen`, 5462b); an item whose cell has lost `0x8000` (a box taken); a held modifier.
+
+### 103.4 The stop
+
+Seat 1's run stops on every box where seat 0's took slot 0's objects: a box that takes another slot's group. The 52
+both seats stop on are not read. run1164's packet stopped on none (§99.3). The fetch at `7beae394` is in no image
+the packet maps (5468a).
+
+### 103.5 What the build owes (the next word)
+
+`Input::item` exists and is cleared wherever `Input::good` is, but nothing writes it yet. Still owed: the `<ITEM>`
+volume (`effects_graphics.xml`, one box `x="15" y="9" z="0"`, ×3, §99.1) in `rondata::artdata`; a walk
+`View::boxed_item` before `boxed_good`, over `goody_items` (live, admitted, the cell's goody flag, the volume at the
+item's point and `find_data_z`); and the herd walk after it. Each is built red first against this table.
+
+### 103.6 What is not established
+
+- Whether `goody_items`' order is the original's `items` index (§103.3).
+- The 256 unrun boxes, and what stops them (5468a).
+- The herd walk's hit: no packet on disk is known to put a herd animal under a box.
+- `type_avail` of the goody box (`0x21f`), still unread (§99.5).
 
 ## 104. Reserved for the next item on the client track
 
