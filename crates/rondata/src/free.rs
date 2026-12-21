@@ -158,15 +158,6 @@ impl FreeRunner {
         &mut self.built.sim
     }
 
-    /// **`who` resigns now**, between two steps: the simulation's own
-    /// ([`sim::Sim::resign`], `Leader::defeat` and its `check_victory`),
-    /// for a drive's `resign` line (item 5492, `docs/CLIENT_INPUT.md`
-    /// §111.4). No package is pushed, so a recording of the game does not
-    /// carry it.
-    pub fn resign(&mut self, who: sim::Player) {
-        self.built.sim.command().resign(who);
-    }
-
     /// A person's order, issued now: one package of the script's
     /// vocabulary (`recgame::Order`) for the frame about to be stepped,
     /// handed to the turn pump ([`Stream::pump`]) as a recording's package

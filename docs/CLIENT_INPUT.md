@@ -11591,12 +11591,12 @@ original's `xspp=p`).
 
 ### 111.4 A drive ends a game: `resign`
 
-`resign` (§78.1) calls `Sim::resign` on the seat's player between two steps, which is `Leader::defeat` and its
-`check_victory`. No flag is set by hand, and the end window opens by its own watch at the next present. **Ours, not
-the original's**: no key or button of the client mints a resignation, and the live turn pump takes no `resign`
-order (item 5490's question), so a recording of a driven game does not carry this one. The line is refused on the page. `where` names the window's
-four buttons and the focused one. `tools/drives/end-window.drive` is the pass's: the window as it opens, Tab's
-walk, ctrl keys doing nothing, the refused press, and the map examined, six stills.
+`resign` (§78.1) issues the seat's player's `resign` order as a key's order is issued (`App::issue_minted`), so the
+recording carries it and the turn pump hands it to `Sim::resign` (§110), which is `Leader::defeat` and its
+`check_victory`. No flag is set by hand, and the end window opens by its own watch once a frame has stepped. **Ours,
+not the original's**: no key or button of the client mints a resignation yet. The line is refused on the page.
+`where` names the window's four buttons and the focused one. `tools/drives/end-window.drive` is the pass's: the
+window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and the map examined, six stills.
 
 ### 111.5 The three questions (DECISIONS 201 §5)
 

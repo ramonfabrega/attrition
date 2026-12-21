@@ -29,8 +29,8 @@
 //! resize W H         the window's inner size
 //! focus on|off       enter              leave             (the pointer)
 //! tick MS            the clock on by MS ms, a present each 16 ms
-//! resign             the seat's player resigns, by the simulation's own
-//!                    resignation; the end window opens at the next present
+//! resign             the seat's player's `resign` order, issued as a key's
+//!                    is; the end window opens once a frame has stepped
 //! still NAME         a present at the clock as it stands, and its frame
 //!                    written as NAME.bmp
 //! where              print what stands where (the page's rows, the units,
@@ -56,7 +56,7 @@ pub enum Act {
     Tick(u64),
     /// A present, and its frame written under this name.
     Still(String),
-    /// The seat's player resigns ([`rondata::free`]'s `resign`).
+    /// The seat's player's `resign`, an order like a key's.
     Resign,
     /// What stands where, printed.
     Where,
@@ -478,16 +478,10 @@ pub fn run(app: &mut App, text: &str, out: &Path) -> Result<Vec<PathBuf>, String
                     if app.page.is_some() {
                         return Err(format!("line {n}: no game to resign, the page is up"));
                     }
-                    app.world.runner.resign(app.input.player);
-                    println!(
-                        "RESIGN player {}: the game is {}",
-                        app.input.player,
-                        if app.world.runner.sim().game_over() {
-                            "over"
-                        } else {
-                            "played on"
-                        }
-                    );
+                    let play = i32::from(app.input.player);
+                    let order = rondata::commands::Command::Resign { play };
+                    let frame = app.world.runner.frame() as i32;
+                    app.issue_minted((frame, play, vec![order]));
                 }
                 Act::Where => {
                     for l in whereabouts(app) {
@@ -1293,9 +1287,10 @@ mod tests {
 
     /// **`resign` ends a game by its own resignation** (item 5492,
     /// `docs/CLIENT_INPUT.md` §111.4): on the harness game the end window
-    /// is shut before the line and open at the next present, a still with
-    /// it is another picture, `where` names its buttons, and Tab and Space
-    /// walk it as a window's keys do; on the page the line is refused.
+    /// is shut before the line and open once a frame has stepped, the
+    /// game's recording carries the `resign`, a still with the window is
+    /// another picture, `where` names its buttons, and Tab and Space walk
+    /// it as a window's keys do; on the page the line is refused.
     #[test]
     fn a_drive_s_resign_opens_the_end_window() {
         let out = scratch("resign");
@@ -1306,9 +1301,21 @@ mod tests {
         run(&mut d.app, "tick 100\n", &out).expect("the drive");
         assert!(!d.app.world.runner.sim().game_over() && !d.app.end.open);
         let (before, _) = frame(&mut d.app).expect("a still");
-        run(&mut d.app, "resign\ntick 16\n", &out).expect("the drive");
+        run(&mut d.app, "resign\ntick 200\n", &out).expect("the drive");
         assert!(d.app.world.runner.sim().game_over(), "the game went on");
         assert!(d.app.end.open, "the end window did not open");
+        let bytes = recorded(&d, "resign-file");
+        let path = out.join("resign-read.rec");
+        std::fs::write(&path, bytes).expect("the file");
+        let rec = rondata::recgame::read(path.to_str().unwrap()).expect("it reads back");
+        let carried = rec.packages.iter().any(|p| {
+            rondata::commands::decode(&p.data).is_ok_and(|c| {
+                c.contains(&rondata::commands::Command::Resign {
+                    play: i32::from(d.app.input.player),
+                })
+            })
+        });
+        assert!(carried, "the recording carries no resign");
         let (after, _) = frame(&mut d.app).expect("a still");
         assert!(before != after, "the still shows no window");
         let named: Vec<String> = whereabouts(&d.app)
