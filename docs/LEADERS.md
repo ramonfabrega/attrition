@@ -1222,7 +1222,8 @@ exists for any of them beyond those named below.
   rush_rules[r].minutes·900` (row +0x3c, stride 0x58) and `team_style ∉ {0,
   8, 11}` (after `Leaders::process_all`, before `Objects::process_all`; it
   then declares war); `gain_tech` when a tech reaches the age-based rush end
-  (rules 1..8) while war is barred and `Game::teams_locked`.
+  (rules 1..8) while war is barred and `Game::teams_locked`, and then
+  declares war the same way (built by item 5466, `docs/RECGAME.md` §205).
 - **Readers**: its own gate and `say_no_war`'s `stamp == 0` (5e14f9,
   5e1710), `log_data`. No decision.
 
