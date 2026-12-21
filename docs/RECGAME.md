@@ -17083,12 +17083,71 @@ false`. Past step 1 the resolver now reads `Sim::collide_slot`, the slot whateve
 the built tree: 0 ranges differ, and on 14,618 `4/187` reads `unit_masks` 262,221 and `order.move.dest` 1 on both
 sides.
 
-## 200. Reserved for the next item on the parity track
+## 200. Parity held out, thirty-fifth: eight swept values to 24,000, declared with its mint (item 5425)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+**The rule** (DECISIONS 201 §4): the value sweep (§196) reads each value on one base page to state 254, so a value
+whose effect comes later reads whole there: an end condition, a cap, a rush timer, a nation's powers. The thirty-fifth
+takes eight of them the whole game. The candidates are the sweep's values whole as found (`VALUE_FOUND`, 161). The
+choice reads no score.
+
+**The lister** is `held_thirty_fifth::tests::the_thirty_fifth_s_eight_are_the_values_farthest_from_every_held_one`,
+over the 272 games the 34 batteries before it declare, on the sweep's dimensions (§170's, `Roster::entries` or the
+install's 24 nations). It counts each dimension's values no game holds, and it takes the eight dimensions with the most,
+most first, ties in the dimensions' order. The eighth must count more than the ninth, or the rule names no eight. From
+each dimension it takes the candidate farthest from every held value (its distance to the nearest), ties to the higher.
+**It was red on a placeholder** before the pin. Its print, beside the item's by-hand eight:
+
+| pick | dimension | no game holds | held | farthest | picked (by hand) | value `k` | row |
+|---|---|---|---|---|---|---|---|
+| 1 | the human's nation | 22 | 4, 11 | 23 | 23 (23) | 169 | 1169 |
+| 2 | `RUSH_RULES` | 13 | 0, 10 | 5 | 5 (5) | 59 | 1059 |
+| 3 | `WONDERWIN` | 12 | 5 | 12 | 12 (12) | 100 | 1100 |
+| 4 | `POPWIN` | 12 | 8 | 0 | 0 (0) | 112 | 1112 |
+| 5 | `STARTING_RESOURCES` | 11 | 1, 7 | 12 | 12 (12) | 35 | 1035 |
+| 6 | `SCORE_GOAL` | 11 | 4 | 11 | 11 (11) | 111 | 1111 |
+| 7 | `GAME_RULES` | 10 | 0, 1 | 11 | 11 (11) | 21 | 1021 |
+| 8 | `VICTORY` | 10 | 0 | 10 | **9** (10) | 87 | 1087 |
+
+The ninth and tenth count 8 (`TECH_COST`, `TIME_LIMIT`, `ECONWIN`). **The two disagreements are the lister's to
+explain.** `VICTORY` 10 (Scenario Victory) is no candidate: the original stalled on it before frame 0 twice (run2691).
+Its dimension gives way to 9. `GAME_RULES` counts 10 values no game holds, 2 to 11, where the pass counted 8: 10 is
+left out of the sweep, and 8 parted as found. Either count keeps it in the eight. No value was refused by the recipe
+(`VALUE_REFUSED` is empty).
+
+**A value game's row is 1000 plus its value's place in `VALUE_SWEEP`** (`VALUE_ROW0`). Every game stands on the one
+base page, so its lobby row (9) names none of them. The row is what names a game's file, its take's tag and its pin,
+and what the row rule's `replayed` keys on. No rule lobby's row reaches 1000, and `repin_held.py` gives such a row no
+residue.
+
+**Declared on the thirty-first's recipe**, as §196.2: each value's page as the client builds it (the base row's events,
+the value's `--set` before `MAP_SIZE=5`, the eighteenth's six seats, a human value's `--nation 0=`, the teams),
+eight seats on four teams of two, to 24,000, the human fighting from round 1 (`WAR_FROM_START`), the `ai off` toggle a
+pair. Every value seats a human at 90 by 90. The tables are the crate's print (`RON_HELD_OUT_PRINT=35`); row `i` is
+`run2825 + i`. **The carry test holds each file's option bytes and active slots to its value's sweep file**
+(`item5383-v<KKK>-start254.rcx`), an independent mint of the same page, as well as to the declaration.
+
+**Declared with its mint** (DECISIONS 197 §4): `~/ron-golden/recordings/item5425-row<RRRR>-24000.rcx` (`cmp` equal),
+`THIRTY_FIFTH_WARS` pinned off the mint's walk in the same commit. The carry test was red on row 1059's count perturbed
+(102 → 101).
+
+**The war, measured on the drafts** (our walk alone):
+
+| row | value | packages | levies | placed | marches | soldiers, largest | first to last march | our walk ends |
+|---|---|---|---|---|---|---|---|---|
+| 1021 | `GAME_RULES` 11 | 85 | 63 | 5 | 16 | 98, 15 | 5,420 to 15,620 | 17,053 |
+| 1035 | `STARTING_RESOURCES` 12 | 109 | 87 | 2 | 19 | 253, 24 | 2,420 to 18,620 | 10,323 |
+| 1059 | `RUSH_RULES` 5 | 102 | 96 | 5 | 0 | 0 | none | 24,000 |
+| 1087 | `VICTORY` 9 | 68 | 51 | 5 | 11 | 120, 18 | 5,420 to 12,620 | 14,513 |
+| 1100 | `WONDERWIN` 12 | 85 | 63 | 5 | 16 | 98, 15 | 5,420 to 15,620 | 17,053 |
+| 1111 | `SCORE_GOAL` 11 | 85 | 63 | 5 | 16 | 98, 15 | 5,420 to 15,620 | 17,053 |
+| 1112 | `POPWIN` 0 | 85 | 63 | 5 | 16 | 98, 15 | 5,420 to 15,620 | 17,053 |
+| 1169 | human 23 | 101 | 72 | 5 | 23 | 181, 15 | 4,820 to 18,620 | 18,595 |
+
+**Four rows walk one war** (1021, 1100, 1111, 1112: one digest): our walk reads none of their four values before its
+last march, so they differ in the original's play alone. **Row 1059 never marches**: every one of its 39 march slots
+sends nothing. Every march is sent with the AI on.
+
+TAKES
 
 ## 201. Reserved for the next item on the parity track
 
