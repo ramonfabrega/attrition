@@ -3551,10 +3551,13 @@ fn a_thin_army_on_a_shared_index_merges_the_record_s_members() {
 /// `Army::process@006f93d0`'s merge arm tests each record member's vslot
 /// `+8` (`flags & 1`) before `add_unit`. The record of the test above, with
 /// one wagon closed and one open past its hits: the closed one stays where
-/// it was, the open one is handed on. Made to fail with the slot test
+/// it was, the open one is handed on. `tick`'s `normalize` drops a closed
+/// member before the arm on every path `army_process` takes, so the walk is
+/// held through the view's own `merge_into`. Made to fail with the slot test
 /// dropped from `merge_into`, and with it asking hit points.
 #[test]
 fn the_merge_hands_on_a_member_by_its_slot_bit() {
+    use crate::ai::army::army_process_view::ArmyProcessView;
     let (mut sim, c) = sim_with_city();
     let soldier = soldier_type(&mut sim);
     let wagon = sim.add_unit_type(crate::UnitType {
@@ -3572,10 +3575,8 @@ fn the_merge_hands_on_a_member_by_its_slot_bit() {
         sim.army_add_unit(1, strong, f);
     }
     let (bare, lister, _) = shared_index(&mut sim, c, wagon);
-    // Four wagons, so the record stays thin with one closed: one soldier
-    // under half of five captains.
     let mut wagons = Vec::new();
-    for _ in 0..4 {
+    for _ in 0..2 {
         let w = put(&mut sim, 1, wagon, here);
         sim.army_add_unit(1, lister, w);
         wagons.push(w);
@@ -3586,12 +3587,13 @@ fn the_merge_hands_on_a_member_by_its_slot_bit() {
     sim.units[past].health = -3;
     sim.units[past].open_past_hits = true;
     let was = sim.units[closed].group_ptr;
-    let a = &mut sim.ai.armies[1].list[strong];
-    a.num_captains = 5;
-    a.num_standard = 5;
     let into = sim.ai.armies[1].list[strong].group.pool;
-    sim.army_process(1, bare, true);
-    assert!(!sim.ai.armies[1].list[bare].valid, "bare merged and closed");
+    SimProcess {
+        s: &mut sim,
+        who: 1,
+        slot: bare,
+    }
+    .merge_into(strong);
     let listed = |sim: &Sim, u: usize| sim.ai.armies[1].list[strong].units.contains(&u);
     assert!(
         sim.units[past].group_ptr == into && listed(&sim, past),
