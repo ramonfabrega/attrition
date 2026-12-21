@@ -68,6 +68,24 @@ ours' `Unit::open` as the export's (`873445d6a`). So it also holds:
   the guard; where the export is not on the machine it says so on every run
   and refuses nothing, as the guard skips.
 
+**And every scoreboard line it can render from source, and the runs**
+(pass 1230, of 2026-12-21). The same tranche committed two more slips
+these let by: the lanes line named "run2841 to run2848 reserved", which
+leaves run2841 named as made with no section in `docs/RUNS.md`
+(`ae8ee6582` mended it after the booking gate's pins step), and book 5479
+moved the `Census:` line's port to 748 and left its layout at 711 over a
+merged tree's 710 (`e893e8bb2`, after a whole red booking gate). So it
+also holds:
+
+- `queueledger.py`'s run rule, by its own `named_runs` and `unfiled_runs`
+  compiled from the tree's source against the tree's `docs/RUNS.md`;
+- the `Census:`, `Client fidelity:` (one line, and `COUNTS` against
+  `docs/CLIENT_FIDELITY.md`'s table, `fidelity_inventory_matches_the_queue`'s
+  two halves), `Rubric:`, `Blind:`, `Held-out:`, `Scoreboard:`, `Mapgen:`,
+  `Endpoint`, `Clock:`, `Hud:` and `Play:` lines, each as its Rust guard
+  reads it: compared whole, or parsed where the guard parses (`Scoreboard:`,
+  `Mapgen:`, `Endpoint`, `Play:`, and `Hud:` by its clauses' prefixes).
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
 never copied here, and every guard's word from the guard's own source; one
 that cannot be read refuses the booking rather than falling back to a
@@ -75,15 +93,22 @@ number, so a tree from before a guard existed (the merge pins' before
 `ff9817cc6`) is refused as unreadable. `--check` holds the queue as it
 stands to the same without booking (`--rev <commit>` reads the queue and
 the tree at a commit: `python3 tools/book.py --check --rev ec15b46e0^`
-replays the first slip, `--rev 62368cc8f^` the merge pins). What it does
-not hold: `QUEUE_SECTIONS`' line pins, the handoff's length, the batteries'
-and the floors' lines, a section the queue lacks, the documents'
-`name@address` citations (`every_cited_address_names_its_function`), the
-other guards that read `docs/DECISIONS.md` or the specifications, and the
-capture ledger's keys, which are this port's own (each checked to stand in
-the guard); the guards still read those. A slip written somewhere other
-than the queue or `docs/DECISIONS.md` (a lane's brief, a journal: `View::
-boxed_item` stood in no committed queue) is not its to see.
+replays the first slip, `--rev 62368cc8f^` the merge pins, `--rev
+e893e8bb2^` the census). What it does not hold: `QUEUE_SECTIONS`' line
+pins, the handoff's length, a section or a scoreboard line the queue lacks
+(each guard fails on a missing line; this skips it), the lines rendered
+from what source alone does not give (the AI track's words, `Long
+captures:` to `Third map:` and the default map, are paths into a hundred
+modules and closings; `Golden:` is `GOLDEN_WORDS`' verdict; `Parity:`,
+the `Parity held out` lines and `Value sweep:` are computed from the
+batteries' scores by functions; `Orders parity:` and `Recording:` no guard
+reads), the documents' `name@address` citations
+(`every_cited_address_names_its_function`), the other guards that read
+`docs/DECISIONS.md` or the specifications, and the capture ledger's keys,
+which are this port's own (each checked to stand in the guard); the guards
+still read those. A slip written somewhere other than the queue,
+`docs/DECISIONS.md` or the fidelity table (a lane's brief, a journal:
+`View::boxed_item` stood in no committed queue) is not its to see.
 
 It does not commit, mint a number, or know the seats' order: the guard
 (`the_handoff_s_unseated_rows_stand_in_the_seats_order`) and
@@ -181,10 +206,20 @@ AGES_RS = 'crates/rondata/src/free/ages.rs'
 ARTDATA_RS = 'crates/rondata/src/artdata.rs'
 START_RS = 'crates/rondata/src/diff/start.rs'
 LOBBY_RS = 'crates/rondata/src/lobby.rs'
+CENSUS_RS = 'crates/rondata/src/census.rs'
+BLIND_RS = 'crates/rondata/src/blind.rs'
+BATTERY_RS = 'crates/rondata/src/diff/battery.rs'
+ENDPOINT_RS = 'crates/rondata/src/diff/endpoint.rs'
+SCRIPT_RS = 'crates/rondata/src/script.rs'
+CLOCK_RS = 'crates/render/src/clock.rs'
+PLAY_RS = 'crates/client/src/play.rs'
+FIDELITY_RS = 'crates/client/src/play/fidelity.rs'
+FIDELITY_MD = 'docs/CLIENT_FIDELITY.md'
 
+INT_SUFFIX = r'(?:usize|isize|[iu](?:8|16|32|64|128))?'
 TOKEN = re.compile(r'(?P<skip>\s+|//[^\n]*|/\*.*?\*/)|(?P<str>"(?:\\.|[^"\\])*")'
-                   r'|(?P<int>\d[\d_]*(?:usize|isize|[iu](?:8|16|32|64|128))?)'
-                   r'|(?P<name>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)|(?P<punct>[()\[\],+\-*.&;])', re.S)
+                   r'|(?P<int>0x[0-9a-fA-F_]+' + INT_SUFFIX + r'|\d[\d_]*' + INT_SUFFIX + r')'
+                   r'|(?P<name>[A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)|(?P<punct>[()\[\]{},:+\-*.&;])', re.S)
 ESCAPE = re.compile(r'\\(u\{[0-9a-fA-F]+\}|x[0-9a-fA-F]{2}|\n\s*|.)', re.S)
 SIMPLE = {'n': '\n', 't': '\t', 'r': '\r', '0': '\0', '\\': '\\', '"': '"', "'": "'"}
 
@@ -204,11 +239,36 @@ def unescape(body):
     return ESCAPE.sub(one, body)
 
 
+class Unread:
+    """A struct field `Expr` could not read: an error only when a rendering
+    reads it, so a row's `setup: SOME_PATH` does not refuse its `off`."""
+
+    def __init__(self, why):
+        self.why = why
+
+
+class Struct(dict):
+    """A struct literal's fields, `{name: value or Unread}`."""
+
+    def __init__(self, kind, fields):
+        super().__init__(fields)
+        self.kind = kind
+
+    def __getitem__(self, name):
+        if name not in self:
+            raise Refused(f'`{self.kind}` has no field `{name}`')
+        v = dict.__getitem__(self, name)
+        if isinstance(v, Unread):
+            raise Refused(f'`{self.kind}.{name}` cannot be read: {v.why}')
+        return v
+
+
 class Expr:
-    """A Rust constant expression of literals, tuples, arrays, `&`, `+ - *`,
-    `.N`, `.len()`, `Some`/`None` and the names of the same file's
-    constants. Anything else raises `ValueError`: a pin it cannot read is
-    refused, never guessed."""
+    """A Rust constant expression of literals (decimal and hex), tuples,
+    arrays, struct literals, `&`, `+ - *`, `.N`, `.len()`, `.field`,
+    `Some`/`None` and the names of the same file's constants. Anything else
+    raises `ValueError`: a pin it cannot read is refused, never guessed. A
+    struct field it cannot read is `Unread`, refused when it is read."""
 
     def __init__(self, toks, lookup):
         self.t, self.i, self.lookup = toks, 0, lookup
@@ -264,6 +324,8 @@ class Expr:
                 self.take('(')
                 self.take(')')
                 v = len(v)
+            elif kind == 'name' and isinstance(v, Struct):
+                v = v[t]
             else:
                 raise ValueError(f'`.{t}` it does not read')
         return v
@@ -271,6 +333,8 @@ class Expr:
     def primary(self):
         kind, t = self.next()
         if kind == 'int':
+            if t.startswith('0x'):
+                return int(re.match(r'0x[0-9a-fA-F_]+', t).group()[2:].replace('_', ''), 16)
             return int(re.match(r'[\d_]+', t).group().replace('_', ''))
         if kind == 'str':
             return unescape(t[1:-1])
@@ -286,6 +350,8 @@ class Expr:
             return items[0] if len(items) == 1 and not trailing else tuple(items)
         if t == '[':
             return self.seq(']')[0]
+        if kind == 'name' and self.peek() == '{':
+            return self.struct(t)
         if kind == 'name':
             if t == 'None':
                 return None
@@ -300,6 +366,29 @@ class Expr:
                 raise ValueError(f'`{t}` is a path, and it follows none')
             return self.lookup(t)
         raise ValueError(f'`{t}` it does not read')
+
+    def struct(self, kind):
+        """`Kind { field: expr, … }`: each field's tokens read on their own,
+        so one it cannot read is `Unread` and the rest stand."""
+        self.take('{')
+        fields = {}
+        while self.peek() != '}':
+            k, name = self.next()
+            if k != 'name' or '::' in name or self.peek() != ':':
+                raise ValueError(f'`{kind} {{ {name}` is not a field it reads')
+            self.take(':')
+            start, depth = self.i, 0
+            while self.i < len(self.t) and not (depth == 0 and self.peek() in (',', '}')):
+                depth += {'(': 1, '[': 1, '{': 1, ')': -1, ']': -1, '}': -1}.get(self.peek(), 0)
+                self.i += 1
+            try:
+                fields[name] = Expr(self.t[start:self.i], self.lookup).parse()
+            except (ValueError, IndexError, TypeError, Refused) as e:
+                fields[name] = Unread(str(e))
+            if self.peek() == ',':
+                self.next()
+        self.take('}')
+        return Struct(kind, fields)
 
     def seq(self, close):
         items, trailing = [], False
@@ -365,9 +454,9 @@ class Tree:
                 kind, tok = m.lastgroup, m.group()
                 if kind == 'skip':
                     continue
-                if kind == 'punct' and tok in '([':
+                if kind == 'punct' and tok in '([{':
                     depth += 1
-                elif kind == 'punct' and tok in ')]':
+                elif kind == 'punct' and tok in ')]}':
                     depth -= 1
                 elif tok == ';' and depth == 0:
                     break
@@ -510,7 +599,7 @@ def tenths_k(n):
     return f'{tenths // 10}k' if tenths % 10 == 0 else f'{tenths // 10}.{tenths % 10}k'
 
 
-def checksum_line(pin):
+def checksum_line(pin, said=None):
     """`rondata::diff::floors::checksum_line`."""
     lines, of_lines = pin(CHECKSUM_RS, 'CHECKSUM_REPRODUCED')
     run, frame, _ = pin(CHECKSUM_RS, 'CHECKSUM_PACKET')
@@ -522,7 +611,7 @@ def checksum_line(pin):
             f'of {counted:,}'), None
 
 
-def structure_line(pin):
+def structure_line(pin, said=None):
     """`rondata::diff::floors::structure_line` of `STRUCTURE`, and
     `STRUCTURE_LINE_BEFORE_SHAPE` while it is `Some`."""
     parts = [f'{key} {tenths_k(n)}' if key in ('test-tails', 'sweep-lines') else f'{key} {n}'
@@ -530,7 +619,7 @@ def structure_line(pin):
     return 'Structure: ' + ' \u00b7 '.join(parts), pin(FLOORS_RS, 'STRUCTURE_LINE_BEFORE_SHAPE')
 
 
-def renderer_line(pin):
+def renderer_line(pin, said=None):
     """`rondata::diff::floors::renderer_line`."""
     k, m = pin(FREE_TESTS_RS, 'RENDER_K'), pin(FREE_TESTS_RS, 'RENDER_M')
     frames, of_frames = pin(FREE_TESTS_RS, 'FRAMES_IN_REGISTER')
@@ -540,14 +629,14 @@ def renderer_line(pin):
             f'\u00b7 resolved {resolved:,} of {objects:,} objects over {lobbies} lobbies'), None
 
 
-def start_line(pin):
+def start_line(pin, said=None):
     """`rondata::diff::floors::start_line`."""
     where, word, length = pin(START_RS, 'START_WALKED')
     return (f'Start: {pin(START_RS, "START_BUILT")} of {pin(START_RS, "START_LOBBIES")} lobbies \u00b7 '
             f'{where} walked w{word} of {length // 1000},{length % 1000:03}'), None
 
 
-def lobby_line(pin):
+def lobby_line(pin, said=None):
     """`rondata::diff::floors::lobby_line`."""
     lobbies = pin(START_RS, 'START_LOBBIES')
     return (f'Lobby: the page sets {pin(LOBBY_RS, "LOBBY_PAGE")} of {lobbies} lobbies \u00b7 starts '
@@ -556,56 +645,353 @@ def lobby_line(pin):
             f'{pin(LOBBY_RS, "LOBBY_WHOLE_GAMES")} of {len(pin(LOBBY_RS, "WHOLE_GAME_STYLES"))} maps'), None
 
 
-# The scoreboard lines a booking is held to: each one's prefix and the
-# rendering its Rust guard (`the_handoff_s_<name>_line_is_…`) compares it
-# against. The renderings are pinned to the Rust's by
-# `test_book.GatedQueue` on a tip gated whole.
+# ---- the lines pass 1230 added: the census's and the client's first ----
+
+DOT = ' \u00b7 '
+
+
+def rust_int(s, signed=True):
+    """Rust's `str::parse` of an `i64` (`signed`) or a `usize`: a sign, then
+    digits only; None where it would be an `Err`."""
+    if not re.fullmatch(r'[+-]?\d+' if signed else r'\+?\d+', s):
+        return None
+    n = int(s)
+    return n if (-2 ** 63 <= n < 2 ** 63 if signed else n < 2 ** 64) else None
+
+
+def trim_start_matches(s, prefix):
+    while prefix and s.startswith(prefix):
+        s = s[len(prefix):]
+    return s
+
+
+def census_line(pin, said=None):
+    """`floors::the_handoff_s_census_is_the_pinned_share`: `census::
+    SIMULATION_BACKED`, `SIMULATION_FUNCTIONS`, `SIMULATION_PORT_BACKED`."""
+    backed, port = pin(CENSUS_RS, 'SIMULATION_BACKED'), pin(CENSUS_RS, 'SIMULATION_PORT_BACKED')
+    return (f'Census: simulation backed {backed} of {pin(CENSUS_RS, "SIMULATION_FUNCTIONS")}{DOT}port {port}{DOT}'
+            f'layout {backed - port}'), None
+
+
+def fidelity_line(pin, said=None):
+    """`client::play::fidelity::fidelity_inventory_matches_the_queue`'s
+    queue half: `COUNTS` beside `STATES`, lowercased, on exactly one line."""
+    counts, states = pin(FIDELITY_RS, 'COUNTS'), pin(FIDELITY_RS, 'STATES')
+    return 'Client fidelity: ' + ', '.join(f'{n} {st.lower()}' for n, st in zip(counts, states)), None
+
+
+def rubric_line(pin, said=None):
+    """`floors::the_handoff_s_rubric_is_the_pinned_scorecard`."""
+    c = {name: pin(CENSUS_RS, name) for name in (
+        'RUBRIC_TERRITORY_PORTED', 'RUBRIC_TERRITORY_REPLACED', 'RUBRIC_TERRITORY_OPEN', 'SIMULATION_FUNCTIONS',
+        'RUBRIC_LOCKSTEP_BYTES_TENTHS', 'RUBRIC_AGES_HELD', 'RUBRIC_UNIT_TYPES_SEEN', 'RUBRIC_UNIT_TYPES',
+        'RUBRIC_UNIT_TYPES_EXCLUDED')}
+    t = c['RUBRIC_LOCKSTEP_BYTES_TENTHS']
+    return (f'Rubric: ported {c["RUBRIC_TERRITORY_PORTED"]}{DOT}replaced by design {c["RUBRIC_TERRITORY_REPLACED"]}'
+            f'{DOT}open {c["RUBRIC_TERRITORY_OPEN"]} of {c["SIMULATION_FUNCTIONS"]}{DOT}lockstep bytes '
+            f'{t // 10}.{t % 10} %{DOT}ages held {c["RUBRIC_AGES_HELD"]} of 8{DOT}unit types seen '
+            f'{c["RUBRIC_UNIT_TYPES_SEEN"]} of {c["RUBRIC_UNIT_TYPES"] - c["RUBRIC_UNIT_TYPES_EXCLUDED"]}'), None
+
+
+def blind_line(pin, said=None):
+    """`floors::the_handoff_s_blind_list_is_the_pinned_count`: `blind::NEVER`
+    net of `blind::RESIDUE`."""
+    never, residue = len(pin(BLIND_RS, 'NEVER')), len(pin(BLIND_RS, 'RESIDUE'))
+    return f'Blind: never {never}{DOT}residue {residue}{DOT}open {never - residue}', None
+
+
+def held_out_line(pin, said=None):
+    """`floors::the_handoff_s_held_out_line_is_the_pinned_battery`: a lobby
+    of `battery::BATTERY` is whole when its count reaches its length."""
+    battery = pin(BATTERY_RS, 'BATTERY')
+    whole = [lobby['length'] for lobby in battery if lobby['count'] >= lobby['length']]
+    return f'Held-out: {len(whole)} of {len(battery)} whole{DOT}shortest {min(whole, default=0)}', None
+
+
+def scoreboard_line(pin, said=None):
+    """`floors::the_handoff_s_scoreboard_is_the_floors`: one part per row of
+    `FLOORS`, read as that test reads it (its `Long captures:` half is the
+    AI lines', which this does not hold)."""
+    rows = [(f['map'], f['ticks'], f['orders'], f['word']) for f in pin(FLOORS_RS, 'FLOORS')]
+
+    def read(line):
+        out = []
+        for part in trim_start_matches(line, 'Scoreboard:').split('\u00b7'):
+            t = part.split()
+            if len(t) < 3 or '/' not in t[1] or not t[2].startswith('w'):
+                return None
+            ticks, orders = t[1].split('/', 1)
+            nums = [rust_int(ticks), rust_int(orders), rust_int(t[2][1:])]
+            if None in nums:
+                return None
+            out.append((t[0], *nums))
+        return out
+    return 'Scoreboard: ' + DOT.join(f'{m} {t}/{o} w{w}' for m, t, o, w in rows), lambda line: read(line) == rows
+
+
+def mapgen_line(pin, said=None):
+    """`floors::the_handoff_s_mapgen_is_the_pins`, by `mapgen_verdict`: the
+    checksum, then one part per style of `MAPGEN`, commas allowed."""
+    m = pin(FLOORS_RS, 'MAPGEN')
+    rows = [('checksum', m['checksum'], m['checksum_of'])] + [(st['map'], st['ported'], st['phases'])
+                                                            for st in m['styles']]
+
+    def read(line):
+        if not line.startswith('Mapgen:'):
+            return None
+        out = []
+        for part in line[len('Mapgen:'):].split('\u00b7'):
+            t = part.split()
+            a, b = (rust_int(t[k].replace(',', '')) if len(t) > k else None for k in (1, 3))
+            if a is None or b is None or t[2] != 'of':
+                return None
+            out.append((t[0], a, b))
+        return out
+    parts = [f'checksum {rows[0][1]} of {rows[0][2]}'] + [f'{n} {a} of {b} phases' for n, a, b in rows[1:]]
+    return 'Mapgen: ' + DOT.join(parts), lambda line: read(line) == rows
+
+
+def endpoint_line(pin, said=None):
+    """`endpoint::the_handoff_s_endpoint_is_the_pinned_counts`: the frame,
+    then each row of `ENDPOINTS`' `off` and `unlinked`, read as it reads
+    them (the count before each keyword)."""
+    frame = pin(ENDPOINT_RS, 'ENDPOINT_FRAME')
+    rows = [(e['map'], e['off'], e['unlinked']) for e in pin(ENDPOINT_RS, 'ENDPOINTS')]
+
+    def read(line):
+        if ':' not in line:
+            return None
+        head, body = line.split(':', 1)
+        if trim_start_matches(head, 'Endpoint ').strip().replace(',', '') != str(frame):
+            return None
+        out = []
+        for part in body.split('\u00b7'):
+            t = part.split()
+
+            def before(kw):
+                i = next((i for i, w in enumerate(t) if w.rstrip(',;') == kw), None)
+                return rust_int(t[i - 1], signed=False) if i else None
+            got = (before('off'), before('unlinked'))
+            if not t or None in got:
+                return None
+            out.append((t[0], *got))
+        return out
+    return (f'Endpoint {frame}: ' + DOT.join(f'{m} {o} off, {u} unlinked' for m, o, u in rows),
+            lambda line: read(line) == rows)
+
+
+def tenths(thousandths):
+    t = (thousandths + 50) // 100
+    return f'{t // 10}' if t % 10 == 0 else f'{t // 10}.{t % 10}'
+
+
+def clock_line(pin, said=None):
+    """`floors::clock_line` of `render::clock::CLOCK`."""
+    c = pin(CLOCK_RS, 'CLOCK')
+    return (f'Clock: ceilings on {c["game"]}, {c["frames"]} frames off-screen from frame {c["from_frame"]}{DOT}'
+            f'frame zero {tenths(c["frame_zero_ms"])} s{DOT}p99 {tenths(c["p99_frame_us"])} ms{DOT}slowest '
+            f'{tenths(c["slowest_frame_us"])} ms (frame {c["slowest_at"]}, {c["slowest_cause"]}){DOT}peak '
+            f'{c["peak_rss_mib"]} MiB'), None
+
+
+def hud_clauses(pin):
+    """`floors::hud_clauses`: `(its prefix, the clause)`."""
+    b, bn = pin(SCRIPT_RS, 'HUD_BUTTONS')
+    p, pn = pin(SCRIPT_RS, 'HUD_PANEL')
+    r, rn = pin(SCRIPT_RS, 'HUD_BAR')
+    c, cn = pin(SCRIPT_RS, 'HUD_CLOCK_PHOTOS')
+    k, kn = pin(SCRIPT_RS, 'HUD_CLOCK_PACKETS')
+    w, wn = pin(SCRIPT_RS, 'HUD_WOUNDED')
+    return [
+        ('buttons mint the clicked file', f'buttons mint the clicked file byte for byte, {b} of {bn} keyed orders'),
+        ('the panel equals', f"the panel equals run1568's dump, {p:,} of {pn:,} values"),
+        ('the bar equals', f'the bar equals the LEADERDATA record, {r:,} of {rn:,} values'),
+        ('the clock reads',
+         f"the clock reads the photographs' time, {c} of {cn}, and Game::tick on {k} of {kn} packets"),
+        ("a wounded unit's panel equals", f"a wounded unit's panel equals run1571's dump, {w:,} of {wn:,} values"),
+    ]
+
+
+def hud_line(pin, said=None):
+    """`floors::the_handoff_s_hud_line_is_the_pinned_counter`: each clause
+    of `hud_clauses`, found by its prefix among the line's; the rest of the
+    line is another item's. The mend moves the clauses that are wrong in
+    place and appends the missing."""
+    want = hud_clauses(pin)
+
+    def found(line):
+        have = line[len('Hud: '):].split(DOT)
+        return have, [next((i for i, c in enumerate(have) if c.startswith(pre)), None) for pre, _ in want]
+    if said is None:
+        return 'Hud: ' + DOT.join(c for _, c in want), None
+    have, at = found(said)
+    for (_, clause), i in zip(want, at):
+        if i is None:
+            have.append(clause)
+        else:
+            have[i] = clause
+
+    def accept(line):
+        got, where = found(line)
+        return all(i is not None and got[i] == clause for (_, clause), i in zip(want, where))
+    return 'Hud: ' + DOT.join(have), accept
+
+
+def play_line(pin, said=None):
+    """`client::play::the_handoff_s_play_line_is_the_pin`, by `queue_line`:
+    the line's first three words are `PLAY_ROWS`' `<held> of <rows>`."""
+    held, rows = pin(PLAY_RS, 'PLAY_ROWS')
+
+    def read(line):
+        w = line[len('Play: '):].split()
+        if len(w) < 3 or w[1] != 'of':
+            return None
+        return rust_int(w[0], signed=False), rust_int(w[2], signed=False)
+    head = re.match(r'Play: \S+ of \S+', said or '')
+    want = (f'Play: {held} of {rows}' + said[head.end():] if head
+            else f'Play: {held} of {rows} rows held by a test')
+    return want, lambda line: read(line) == (held, rows)
+
+
+# The scoreboard lines a booking is held to: each one's prefix, the
+# rendering its Rust guard compares it against, and how the guard finds it
+# (`first`: the first line that starts with the prefix, its end trimmed;
+# `once`: every such line, untrimmed, and there must be one). A rendering
+# returns the line the pins say (the mend, given the line the queue says)
+# and what else the guard accepts: None for nothing, a second line, or a
+# reading of the line as the guard parses it. The renderings are pinned to
+# the Rust's by `test_book.GatedQueue` on tips gated whole.
 SCORE_LINES = (
-    ('Checksum:', checksum_line),
-    ('Structure:', structure_line),
-    ('Renderer:', renderer_line),
-    ('Start:', start_line),
-    ('Lobby:', lobby_line),
+    ('Checksum:', checksum_line, 'first'),
+    ('Structure:', structure_line, 'first'),
+    ('Renderer:', renderer_line, 'first'),
+    ('Start:', start_line, 'first'),
+    ('Lobby:', lobby_line, 'first'),
+    ('Census:', census_line, 'first'),
+    ('Client fidelity: ', fidelity_line, 'once'),
+    ('Rubric:', rubric_line, 'first'),
+    ('Blind:', blind_line, 'first'),
+    ('Held-out:', held_out_line, 'first'),
+    ('Scoreboard:', scoreboard_line, 'first'),
+    ('Mapgen:', mapgen_line, 'first'),
+    ('Endpoint ', endpoint_line, 'first'),
+    ('Clock:', clock_line, 'first'),
+    ('Hud: ', hud_line, 'first'),
+    ('Play: ', play_line, 'first'),
 )
+
+
+def score_lines(text, prefix, how='first'):
+    """`[(line number, line)]` of the lines that start `prefix` as the Rust
+    guard finds them: the first, its end trimmed (`first`), or every one as
+    it stands (`once`)."""
+    found = [(i + 1, line) for i, line in enumerate(rust_lines(text)) if line.startswith(prefix)]
+    return found if how == 'once' else [(n, line.rstrip()) for n, line in found[:1]]
 
 
 def score_line(text, prefix):
     """`(line number, line)` of the first line that starts `prefix`, its
     end trimmed, as the Rust guards find it; or None."""
-    for i, line in enumerate(rust_lines(text)):
-        if line.startswith(prefix):
-            return i + 1, line.rstrip()
-    return None
+    found = score_lines(text, prefix)
+    return found[0] if found else None
 
 
 def checked_lines(text, tree):
     """The prefixes of `SCORE_LINES` the queue carries, each rendered."""
     out = []
-    for prefix, render in SCORE_LINES:
-        if score_line(text, prefix):
-            render(Pins(tree))
-            out.append(prefix)
+    for prefix, render, how in SCORE_LINES:
+        found = score_lines(text, prefix, how)
+        if found:
+            render(Pins(tree), found[0][1])
+            out.append(prefix.strip())
     return out
 
 
 def line_refusals(text, tree):
     out = []
-    for prefix, render in SCORE_LINES:
-        found = score_line(text, prefix)
-        if found is None:
+    for prefix, render, how in SCORE_LINES:
+        found = score_lines(text, prefix, how)
+        if not found:
             continue
-        n, said = found
+        name = prefix.rstrip(' ')
+        if len(found) > 1:
+            out.append(f'docs/QUEUE.md carries the `{name}` line {len(found)} times (lines '
+                       f'{", ".join(str(n) for n, _ in found)}), and its guard reads one: delete all but one')
+            continue
+        n, said = found[0]
         pin = Pins(tree)
-        want, also = render(pin)
-        if said == want or (also is not None and said == also):
+        want, accept = render(pin, said)
+        if said == want or (callable(accept) and accept(said)) or (type(accept) is str and said == accept):
             continue
-        a, b = said.split(' \u00b7 '), want.split(' \u00b7 ')
+        sep = ', ' if how == 'once' else DOT
+        a, b = said.split(sep), want.split(sep)
         if len(a) == len(b):
             diff = '; '.join(f'it says `{x}` where the pins say `{y}`' for x, y in zip(a, b) if x != y)
         else:
             diff = f'it says `{said}` where the pins say `{want}`'
-        out.append(f'docs/QUEUE.md:{n}, the `{prefix}` line, is not the tree\'s pins{tree.where()}: {diff} '
+        out.append(f'docs/QUEUE.md:{n}, the `{name}` line, is not the tree\'s pins{tree.where()}: {diff} '
                    f'(read from {", ".join(pin.named)}). Move it: --line {shlex.quote(said)} {shlex.quote(want)}')
+    return out
+
+
+def fidelity_refusals(text, tree):
+    """`fidelity_inventory_matches_the_queue`'s other half, read where the
+    queue carries the line: `docs/CLIENT_FIDELITY.md`'s rows, counted by
+    `inventory` ported, are `COUNTS`."""
+    if not score_lines(text, 'Client fidelity: ', 'once'):
+        return []
+    states, (counts, at) = tree.const(FIDELITY_RS, 'STATES')[0], tree.const(FIDELITY_RS, 'COUNTS')
+    have, doc = [0] * len(states), f'{FIDELITY_MD}{tree.where()}'
+    rows = [line for line in rust_lines(tree.read(FIDELITY_MD)) if line.startswith('| F')]
+    for k, line in enumerate(rows, 1):
+        cols = [c.strip() for c in line.split('|')]
+        if len(cols) != 6 or cols[1] != f'F{k:02}' or not cols[2] or not cols[4] or cols[3] not in states:
+            return [f'{doc}: row {line!r} is not F{k:02} with a state of {"/".join(states)} and its evidence '
+                    f'(fidelity_inventory_matches_the_queue, {FIDELITY_RS})']
+        have[states.index(cols[3])] += 1
+    if have != list(counts):
+        return [f'{doc} counts {have} by state where COUNTS ({at}{tree.where()}) is {list(counts)}: re-pin COUNTS '
+                'on the merged tree, and the `Client fidelity:` line with it']
+    return []
+
+
+# ---- the runs the queue names (pass 1230) ----
+
+LEDGER_PY = 'tools/queueledger.py'
+RUNS_MD = 'docs/RUNS.md'
+
+
+def run_refusals(text, tree):
+    """`queueledger.py`'s rule that a run the queue names is filed: its own
+    `named_runs` and `unfiled_runs`, compiled from the tree's source, read
+    the queue against the tree's `docs/RUNS.md`. A run said to come whose
+    take stands on disk is that guard's note, never a failure, so the
+    archive is not read."""
+    try:
+        mod = ast.parse(tree.read(LEDGER_PY))
+    except SyntaxError as e:
+        raise Refused(f'cannot read {LEDGER_PY}{tree.where()}: {e}')
+    fns = {n.name: n for n in mod.body if isinstance(n, ast.FunctionDef) and n.name in ('named_runs', 'unfiled_runs')}
+    if len(fns) != 2:
+        raise Refused(f'cannot read named_runs and unfiled_runs from {LEDGER_PY}{tree.where()}: '
+                      f'{len(fns)} of the two found; the guard changed, and this reading with it')
+    at = f'{LEDGER_PY}:{fns["unfiled_runs"].lineno}'
+    try:
+        space = {'re': re}
+        exec(compile(ast.Module(body=list(fns.values()), type_ignores=[]), LEDGER_PY, 'exec'), space)
+        owed, _ = space['unfiled_runs'](text, tree.read(RUNS_MD), None)
+    except Refused:
+        raise
+    except Exception as e:  # the tree's own code: whatever it raises, it cannot be read
+        raise Refused(f'cannot run unfiled_runs ({at}{tree.where()}): {e!r}')
+    tree.cited.append(f'unfiled_runs ({at})')
+    out = []
+    for n in owed:
+        m = re.search(r'\brun ?%d(?!\d)' % n, text)
+        line = text.count('\n', 0, m.start()) + 1 if m else '?'
+        out.append(f'docs/QUEUE.md:{line} names run{n}, and {RUNS_MD}{tree.where()} files no `## run{n}` section: '
+                   f'queueledger.py\'s unfiled_runs ({at}) reds the gate\'s pins step. Say it is to come where it '
+                   f'is named (`run{n} reserved`, `the next run {n}`), or file it')
     return out
 
 
@@ -920,8 +1306,8 @@ def refusals(text, tree):
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
     when a bound or pin cannot be read."""
     return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
-            + merge_pin_refusals(text, tree) + decision_refusals(tree) + capture_refusals(text, tree)
-            + export_refusals(text, tree))
+            + fidelity_refusals(text, tree) + run_refusals(text, tree) + merge_pin_refusals(text, tree)
+            + decision_refusals(tree) + capture_refusals(text, tree) + export_refusals(text, tree))
 
 
 def main(argv=None):
@@ -967,8 +1353,8 @@ def main(argv=None):
         return 2
     if args.check:
         print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
-              f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the merge pins, the '
-              f'decisions\' index, the captures and the export\'s names held'
+              f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the runs, the merge pins, '
+              f'the decisions\' index, the captures and the export\'s names held'
               f'{" but the last" if tree.notes else ""})')
         return 0
     if not args.dry_run:
