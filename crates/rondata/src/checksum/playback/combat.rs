@@ -84,12 +84,17 @@ fn both_occupied_sprite_pools_match_every_record_in_window_b() {
 }
 
 fn window_score(name: &str, states: u32) {
+    let trace = format!("oracle-{name}/map-14/rontrace.log");
+    whole_score(lab(), &format!("window-{name}.rcx"), &trace, states);
+}
+
+/// Every line whole on every state of the original's playback of `game`.
+fn whole_score(dir: PathBuf, game: &str, trace: &str, states: u32) {
     let Some(root) = crate::testenv::install_root() else {
         return;
     };
-    let dir = lab();
-    let game = crate::testenv::experiment(&dir, &format!("window-{name}.rcx"));
-    let trace = crate::testenv::experiment(&dir, &format!("oracle-{name}/map-14/rontrace.log"));
+    let game = crate::testenv::experiment(&dir, game);
+    let trace = crate::testenv::experiment(&dir, trace);
     let (Some(game), Some(trace)) = (game, trace) else {
         return;
     };
@@ -143,4 +148,20 @@ fn window_a_unit_and_building_flags_match_on_both_sides_of_their_first_changes()
             assert_ranges(frame, i, line.as_ref().unwrap(), &rows);
         }
     }
+}
+
+/// **A game the client kept, played by the original** (item 5502,
+/// `docs/CLIENT_INPUT.md` §114.5, `docs/RUNS.md` run2849b): the driven game
+/// of `tools/drives/kept-game.drive`, which trains, builds and fights, from
+/// the file `client::kept` wrote. An order moved by one field parts four
+/// lines on the frame after it.
+#[test]
+fn the_kept_driven_game_matches_every_line_through_closing() {
+    let golden = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("ron-golden");
+    whole_score(
+        golden,
+        "recordings/run2849b.rcx",
+        "run2849b/map-14/rontrace.log",
+        6319,
+    );
 }

@@ -139,7 +139,7 @@ def read_spec(path):
         if not line.strip() or line.startswith('#'):
             continue
         cells = line.split('\t')
-        if len(cells) != 4 or not re.fullmatch(r'run\d+', cells[0]):
+        if len(cells) != 4 or not re.fullmatch(r'run\d+[a-z]?', cells[0]):
             raise ValueError(f'{path}:{n}: a take is its run, its title, its lead or `-`, and what it holds, '
                              f'tab-separated ({len(cells)} cells)')
         rows.append(cells)

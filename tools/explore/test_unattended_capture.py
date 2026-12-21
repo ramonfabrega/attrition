@@ -1179,6 +1179,29 @@ class RunnerTest(unittest.TestCase):
         receipt=json.loads((output/'receipt.json').read_text())
         self.assertFalse(receipt['settings_restored']);self.assertIn('game remains',receipt['cleanup_error'])
 
+    def test_a_game_that_stands_on_one_frame_is_a_hang(self):
+        ask=runner.hang_verdict
+        self.assertEqual(ask(None,None,5,120),(None,None))
+        self.assertEqual(ask(620,None,10,120),((620,10),None))
+        self.assertEqual(ask(620,(620,10),129,120),((620,10),None))
+        self.assertEqual(ask(620,(620,10),130,120),((620,10),'hang'))
+        self.assertEqual(ask(621,(620,10),900,120),((621,900),None))
+        self.assertEqual(ask(620,(620,10),9000,0),(None,None))
+
+    def test_a_game_winding_down_is_waited_for_and_one_that_stays_refuses(self):
+        now=[0.0]
+        def sleep(s):now[0]+=s
+        still=RuntimeError('close the original game')
+        with patch.object(runner,'require_closed',side_effect=[still,still,still,None]) as asked:
+            self.assertEqual(runner.wait_closed(sleep=sleep,clock=lambda:now[0]),1.5)
+        self.assertEqual(asked.call_count,4)
+        with patch.object(runner,'require_closed'):
+            self.assertEqual(runner.wait_closed(sleep=sleep,clock=lambda:now[0]),0)
+        with patch.object(runner,'require_closed',side_effect=still):
+            with self.assertRaisesRegex(RuntimeError,'close the original game'):
+                runner.wait_closed(sleep=sleep,clock=lambda:now[0])
+        self.assertEqual(now[0],1.5+runner.CLOSE_GRACE)
+
     def test_every_backed_up_file_is_verified(self):
         output=self.root/'output';profile=self.root/'profile'
         for root in (output/'settings-backup',profile):

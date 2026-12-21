@@ -19,17 +19,24 @@ fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-#[test]
-fn a_game_starts_from_the_built_bundle_with_no_argument() {
+/// A bundle and a home of `tag`'s own, or `None` with a `skipping:` line.
+struct Bench {
+    root: PathBuf,
+    support: PathBuf,
+    drive: PathBuf,
+    launch: Command,
+}
+
+fn bench(tag: &str) -> Option<Bench> {
     let Some(install) = std::env::var_os("RON_INSTALL").map(PathBuf::from) else {
         eprintln!("skipping: RON_INSTALL is not set");
-        return;
+        return None;
     };
     if !install.join("riseofnations.exe").is_file() {
         eprintln!("skipping: {} holds no riseofnations.exe", install.display());
-        return;
+        return None;
     }
-    let root = std::env::temp_dir().join(format!("attrition-5463-p29-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("attrition-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let home = root.join("home");
     let bundle = root.join("Attrition.app");
@@ -65,19 +72,32 @@ fn a_game_starts_from_the_built_bundle_with_no_argument() {
         format!("{}\n", install.display()),
     )
     .expect("remembered");
-    // A person's Start on the page, and two seconds of the game.
     let drive = root.join("start.drive");
-    std::fs::write(&drive, "key Up\nkey Enter\ntick 2000\n").expect("the drive");
-
-    let mut child = Command::new(bundle.join("Contents/MacOS/Attrition"))
+    let mut launch = Command::new(bundle.join("Contents/MacOS/Attrition"));
+    launch
         .env("HOME", &home)
         .env("ATTRITION_DRIVE", &drive)
         .env_remove("RON_INSTALL")
         .env_remove("RON_SAVES_DIR")
         .env_remove("RON_SHOTS_DIR")
-        .current_dir("/")
-        .spawn()
-        .expect("the launcher runs");
+        .current_dir("/");
+    Some(Bench {
+        root,
+        support,
+        drive,
+        launch,
+    })
+}
+
+#[test]
+fn a_game_starts_from_the_built_bundle_with_no_argument() {
+    let Some(mut b) = bench("5463-p29") else {
+        return;
+    };
+    // A person's Start on the page, and two seconds of the game.
+    std::fs::write(&b.drive, "key Up\nkey Enter\ntick 2000\n").expect("the drive");
+
+    let mut child = b.launch.spawn().expect("the launcher runs");
     // A start that ignores the drive opens a window and waits for a person:
     // it is killed at the deadline, and fails.
     let deadline = Instant::now() + Duration::from_secs(600);
@@ -91,10 +111,10 @@ fn a_game_starts_from_the_built_bundle_with_no_argument() {
         }
         std::thread::sleep(Duration::from_millis(200));
     };
-    let log = std::fs::read_to_string(support.join("Logs/client.log")).unwrap_or_default();
+    let log = std::fs::read_to_string(b.support.join("Logs/client.log")).unwrap_or_default();
     if !status.success() && log.contains("no adapter") {
         eprintln!("skipping: no GPU device for the drive's frames:\n{log}");
-        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&b.root);
         return;
     }
     assert!(
@@ -116,8 +136,95 @@ fn a_game_starts_from_the_built_bundle_with_no_argument() {
         "the game started on the page does not run: {last}"
     );
     assert!(
-        support.join("Logs/session.json").is_file(),
+        b.support.join("Logs/session.json").is_file(),
         "the session's trace is not under the support directory"
     );
-    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&b.root);
+}
+
+/// The recorded games under `support`, in name order.
+fn recorded(support: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_dir(support.join("Recorded Games"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e == "rcx"))
+        .collect();
+    out.sort();
+    out
+}
+
+/// The frame a recorded game closes on, the file read whole.
+fn closes_on(path: &Path) -> i32 {
+    let rec = rondata::recgame::read(path.to_str().expect("UTF-8"))
+        .unwrap_or_else(|e| panic!("{} does not read: {e}", path.display()));
+    assert!(rec.truncated.is_empty(), "{} is cut", path.display());
+    rec.packages.last().expect("packages").frame
+}
+
+/// **P31: a person's game is kept** (item 5500, `docs/CLIENT_INPUT.md`
+/// §114). The app started as above, twice. A game played for two seconds
+/// and left with the client's own end leaves one file, closed on the
+/// game's last frame. A client killed by SIGKILL in play leaves its file
+/// too, whole, and less than a minute of play behind the kill.
+#[test]
+fn a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed() {
+    let Some(mut b) = bench("5500-p31") else {
+        return;
+    };
+    std::fs::write(&b.drive, "key Up\nkey Enter\ntick 2000\n").expect("the drive");
+    let status = b.launch.status().expect("the launcher runs");
+    let log = || std::fs::read_to_string(b.support.join("Logs/client.log")).unwrap_or_default();
+    if !status.success() && log().contains("no adapter") {
+        eprintln!("skipping: no GPU device for the drive's frames");
+        let _ = std::fs::remove_dir_all(&b.root);
+        return;
+    }
+    assert!(status.success(), "exited {status}:\n{}", log());
+    let kept = recorded(&b.support);
+    assert_eq!(
+        kept.len(),
+        1,
+        "a game played in the app and ended left these files: {kept:?}"
+    );
+    // Two seconds at the harness lobby's Normal, 67 ms a frame, from frame 1.
+    let first = closes_on(&kept[0]);
+    assert!((29..=32).contains(&first), "closed on {first}");
+    let bytes = std::fs::read(&kept[0]).expect("the first game");
+
+    // The second: a second of play a line, killed once 40 are played.
+    let long = format!("key Up\nkey Enter\n{}", "tick 1000\n".repeat(4000));
+    std::fs::write(&b.drive, long).expect("the drive");
+    let from = log().len();
+    let mut child = b.launch.spawn().expect("the launcher runs");
+    let deadline = Instant::now() + Duration::from_secs(600);
+    let ticks = |s: &str| s.matches(" tick 1000\n").count() as i32;
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        if ticks(&log()[from..]) >= 90 {
+            break;
+        }
+        assert!(
+            child.try_wait().expect("the launcher waits").is_none() && Instant::now() < deadline,
+            "the second game did not run 90 s of play:\n{}",
+            &log()[from..]
+        );
+    }
+    child.kill().expect("SIGKILL");
+    child.wait().expect("reaped");
+    let played = ticks(&log()[from..]) * 1000 / 67;
+    let kept = recorded(&b.support);
+    assert_eq!(kept.len(), 2, "the killed client's game: {kept:?}");
+    assert_eq!(
+        std::fs::read(&kept[0]).expect("the first game"),
+        bytes,
+        "the second game wrote over the first"
+    );
+    let second = closes_on(&kept[1]);
+    assert!(
+        second <= played + 1 && (played - second) * 67 < 60_000,
+        "killed near frame {played}, the file closes on {second}"
+    );
+    let _ = std::fs::remove_dir_all(&b.root);
 }

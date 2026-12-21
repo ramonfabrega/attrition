@@ -510,11 +510,11 @@ pub fn run_file(mut app: App, file: &Path) -> Result<usize, String> {
     });
     seat(&mut app)?;
     let stills = run(&mut app, &text, &out)?;
-    app.settle_recording();
+    // The window's exit: the game's own file and `--record`'s.
+    let note = app.close_recording();
     println!("drive: {}", state(&app));
-    // `--record`'s file; a recording with none writes nothing.
-    if let Some(rec) = app.recording.take() {
-        rec.save(app.world.runner.frame())?;
+    if app.record_failed {
+        return Err(note.unwrap_or_default());
     }
     Ok(stills.len())
 }
