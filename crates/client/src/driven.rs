@@ -1482,6 +1482,7 @@ mod capture;
 mod console;
 mod controls;
 mod drag_form;
+mod effects;
 mod endwin;
 mod keys;
 mod map_right;
