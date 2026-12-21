@@ -1,5 +1,5 @@
 //! **Every order kind the client mints reaches the game, counted by its
-//! effect** (item 5498, `docs/CLIENT_INPUT.md` §110.5).
+//! effect** (item 5498, `docs/CLIENT_INPUT.md` §110.3).
 //!
 //! The kinds are read off the client's own source ([`minted_kinds`]), so a
 //! kind a later key mints joins by itself and fails here until it has a

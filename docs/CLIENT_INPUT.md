@@ -11469,7 +11469,7 @@ frame 3's package. After an Escape, and after an F10, the next line sends nothin
 ## 110. An order the window mints reaches the game: the halt (item 5490, `docs/PLAY.md` P30)
 
 *Item 5490, 2026-12-21, the first act. Run, not read: the panel's HALT was clicked in the window on a walking unit
-and the unit walked on. The halt and the resignation are built. The other dropped kinds are §110.3's list, open.*
+and the unit walked on. The halt and the resignation are built. Item 5498 the same day: the lister and seven more arms, §110.3.*
 
 ### 110.1 The drive, and what it found
 
@@ -11498,35 +11498,56 @@ throws away the `Applied` that counts it, so nothing said so.
   the install (1) were decoded. None holds a `halt`, a `resign`, or any kind of §110.3's table but `chat` and
   `pause`, which were skipped before and still are. So mapping these kinds moves no recorded game.
 
-### 110.3 The kinds still dropped
+### 110.3 The kinds, counted by their effect (item 5498)
 
-Counted by hand from the client's `Command::` constructions outside its tests: 47 kinds minted, 13 without an arm
-that acts as found, 12 now. **This count is a reading**; the lister that derives it is not built.
+`driven::effects::every_minted_kind_is_asked_for_its_effect` derives the list. It reads the client's sources from
+`main.rs` down its `mod` lines, cuts what `#[cfg(test)]` covers, and takes each `Command::X` that is constructed and
+not matched on. A kind with no case fails it, so a key that mints a new kind joins by itself. Each case is one package
+on the harness game (three seats, slot 1 at war), and the case acts when three things hold: `is_input` keeps it,
+`Applied` skips nothing, and the simulation parts from two twins. One twin takes the `group` alone. The other has that
+group pushed with nothing behind it, because every entry pushes first and a push is no effect.
 
-| kind | what the pump does | what it wants |
+| pump | kinds every case of which acts | cases that act |
 |---|---|---|
-| `patrol` | not mapped | `input::group_patrol` |
-| `form` | not mapped | `input::group_form` |
-| `alarm` | not mapped | `group_alarm` on buildings, `group_alarm_peasant` on units (`Group::action_alarm@0070ec30` splits on `+0x49`) |
-| `recall` | not mapped | `group_recall` on buildings, `group_recall_units` on units |
-| `flight` | not mapped | `group_launch_flight` on buildings, with the order's keys; `group_flight` on units |
-| `launch_patrol` | not mapped | `group_launch_patrol` on buildings; on units `action_launch_patrol@00703580` walks each member's planes inside, a Carrier's, which the sim's entry does not take |
-| `attack_ground` | not mapped | `group_air_attack_ground` for a plane leader; the ground arm has no sim entry (`attack_ground_view.rs` is not wired, 3425a) |
-| `trade` | not mapped | no sim entry (`trade_view.rs`, "Not wired") |
-| `speed_up`, `speed_down` | not mapped | nothing: `App::input` moves the window's clock |
-| `pause` | skipped, "the turn control's" | nothing: `Input::paused` stops the window's frames |
-| `chat` | skipped, "a cheat line, not an order" | a cheat's effect, `ConsoleWin::run_cmd`'s |
+| as item 5498 found it | **34 of 47** (35 by hand: the air repeat was read as answered) | 35 of 56 |
+| built | **38 of 47** | 47 of 56 |
 
-The queue's `transport` is not among them: the button mints `set_transport`, which has its arm (§32.14).
-`eject_all`, `scramble` and `stop_spell` are not minted and not mapped; `group_eject_all` and `group_scramble` fit
-as they are. `group_stop_spell` does not: it issues one command a member, the key's whole loop, where the pump
-wants one.
+| built | entry |
+|---|---|
+| `patrol` | `input::group_patrol` |
+| `form` | `input::group_form`, a button's formation and the cycle's −1 |
+| `alarm` | `group_alarm` on buildings, `group_alarm_peasant` on units |
+| `recall` | `group_recall` on buildings, `group_recall_units` on units |
+| `flight` | `group_launch_flight` on buildings with the order's shift, ctrl and alt; `group_flight` on units |
+| `launch_patrol` | on buildings, the order's queue and its shift each its own (the airstrike's pick writes shift 0 whatever the queue, §80.9) |
+| `attack_ground` | `group_air_attack_ground`, a plane leader's |
+
+Which arm a group takes is its first kept object's kind (`led_by_a_building`, `Group::add@00714350`'s gate).
+
+The nine cases that act on nothing are the test's `DROPPED`, each with its reason:
+
+| case | what it lacks |
+|---|---|
+| `attack_ground`, a ground unit's or a Silo's | a sim entry: `attack_ground_view.rs` is walked and not wired (3425a) |
+| `launch_patrol`, a Carrier's | a sim entry for a unit's own planes inside (`action_launch_patrol@00703580`) |
+| `flight`, a plane on patrol | `Sim::group_action_flight` strikes from a base or re-points a strafe; a patrol's home as the "inside" is its named SEAM (5498a) |
+| `trade` | a sim entry: `trade_view.rs` is walked and not wired |
+| `unitmask(0x200000)`, the air repeat | `Sim::group_action_unitmask` carries mask `0x100` alone (5490a) |
+| `pause`, `speed_up`, `speed_down` | nothing: the window's own clock |
+| `chat` | a cheat's effect, `ConsoleWin::run_cmd`'s |
+
+The queue's `transport` is not minted: the button mints `set_transport` (§32.14). `eject_all`, `scramble` and
+`stop_spell` are not minted and not mapped; `group_stop_spell` issues one command a member, the key's whole loop, where
+the pump wants one.
 
 ### 110.4 What is not established
 
-- That a mapped kind acts. The table reads arms. An arm can also act on nothing: `Sim::group_action_unitmask`
-  returns 0 for any mask but `0x100`, and the air repeat's key mints `0x200000` (§90.2), so that order is dropped
-  inside a mapped kind. A lister by kind alone would miss it; it wants a case for each kind and selection.
+- That a kind acts on every selection a person can make. A case is one kind on one selection, and a kind counts when
+  every case it has acts. A flight home, a missile's orders, and a mixed group have none.
+- That the effect is the original's. The lister asks whether the simulation moved. What each entry does is its own
+  document's (`docs/ORDERS.md` §27; `docs/GOLDEN.md` §22, §25, §42, §49, §158, §159, §163), and no playback carries a client's.
+- A plane on patrol ordered to strike flies on (5498a), run and not read past the SEAM's own words.
+- The scan does not see a `Command` built by a function of another crate, or under a renamed import.
 - `Player::resign`'s `flags | 0x40`, its message and its sound; a `resign` naming another slot than its issuer's.
 - The original has not played a client's `halt`: no playback carries one.
 

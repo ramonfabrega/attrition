@@ -1946,7 +1946,7 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
-            // **The kinds of item 5498** (`docs/CLIENT_INPUT.md` §110.5).
+            // **The kinds of item 5498** (`docs/CLIENT_INPUT.md` §110.3).
             // `Group::action_*` splits on the group's kind (`+0x49`), which
             // its first object fixes ([`led_by_a_building`]).
             Command::Patrol { to_x, to_y, queued } => group_patrol(
