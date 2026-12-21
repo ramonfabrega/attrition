@@ -275,6 +275,7 @@ PINNED = {
 }
 ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE}
 MAP_DRAGGING, MAP_MOVING_CAM = 0x1324, 0x1320
+RETURNED = "returned"
 CURSOR = 0xE8A760 + 0x18  # `?cursors@@3VCursors@@A` `+0x18`
 PREFS = 0xECD030 + 0x34  # `?player_profile@@3UPlayerProfile@@A` `+0x34`
 
@@ -322,7 +323,7 @@ def chain(install, packet, who, member, counted, events):
         args = (x, y) if ev in ("L-", "R-", "~") else (0, x, y)
         try:
             rig.m.call(ENTRY[ev], args, ecx=0, max_insns=20_000_000)
-            stop = "returned"
+            stop = RETURNED
         except RuntimeError as e:
             stop = f"fault: {e}"
         if rig.unstubbed:
@@ -332,7 +333,7 @@ def chain(install, packet, who, member, counted, events):
         rows.append((ev, (x, y), "".join(rig.code(w) for w in rig.received) + "".join(rig.calls) or "-",
                      rig.code(rig.u32(GLOBALS["mouse_capture"])), rig.code(rig.u32(GLOBALS["internal_capture"])),
                      rig.u32(rig.console + DRAGGING), rig.u32(rig.worldmap + MAP_DRAGGING), size, stop))
-        if stop != "returned":
+        if stop != RETURNED:
             break
     return rows
 
@@ -364,11 +365,10 @@ def main(argv):
             print(lines[-1], flush=True)
             if ev != "~":
                 trail.append(f"{ev}{recv}{cap}")
-            if stop != "returned":
-                bad += 1
         last = rows[-1]
         got = " ".join(trail) + f" {last[5]}/{last[7]}"
-        if PINNED.get(name) != got:
+        # A chain is an answer only when every run in it returned.
+        if any(r[-1] != RETURNED for r in rows) or PINNED.get(name) != got:
             bad += 1
             print(f"{name}: parts from its pin: {got!r} against {PINNED.get(name)!r}", flush=True)
         pin.append(f"{name}={got}")
