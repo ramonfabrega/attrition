@@ -103,11 +103,16 @@ fn halt_member<V: HaltView>(v: &mut V, p: i32, m: i32, mask: i32) {
 ///   (a unit whose mark theirs keeps, `unit_masks` `0x10a` against ours
 ///   `0xa`), so this crate reaches a halt, or a member, the original does
 ///   not (item 4973, parked 4973a, `docs/RECGAME.md` §19.1).
+///   [`SimHalt::command`] builds it for a `halt` command alone, whose
+///   caller is the package's (item 5490, `docs/CLIENT_INPUT.md` §110).
 /// - SEAM: there is no spy type, so mask bit `1` exempts no one.
 /// - Every group in the simulation is a unit group.
 pub struct SimHalt<'a> {
     pub sim: &'a mut crate::Sim,
     pub g: &'a crate::groups::group::Group,
+    /// The call is `CommandPackage::process_halt@00949140`'s: the clear of
+    /// `unit_masks & 0x100` is carried.
+    pub command: bool,
 }
 
 impl GarrisonHead for SimHalt<'_> {
@@ -168,5 +173,9 @@ impl HaltView for SimHalt<'_> {
     fn clear_orders(&mut self, _p: i32, u: i32) {
         self.sim.clear_orders(u as usize);
     }
-    fn clear_mask_bit(&mut self, _p: i32, _u: i32) {}
+    fn clear_mask_bit(&mut self, _p: i32, u: i32) {
+        if self.command {
+            self.sim.units[u as usize].auto_explore = false;
+        }
+    }
 }
