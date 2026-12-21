@@ -211,7 +211,7 @@ fn the_console_s_line_keeps_the_keys_over_the_end_window() {
 /// word.
 #[test]
 fn the_game_s_end_leaves_the_console_s_line_open() {
-    let Some(mut d) = Driver::game() else {
+    let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
         return;
     };
     d.tick(0);

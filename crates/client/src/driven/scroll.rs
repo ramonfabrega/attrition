@@ -199,7 +199,7 @@ fn the_game_menu_holds_the_keys_and_no_edge() {
 /// present's own edge path.
 #[test]
 fn every_window_of_ours_holds_the_keys_as_the_original_s_and_no_edge() {
-    let Some(mut d) = Driver::game() else {
+    let Some(mut d) = Driver::game_with(&["--cheat-keys"]) else {
         return;
     };
     d.tick(0);

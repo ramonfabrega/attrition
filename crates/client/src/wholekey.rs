@@ -65,10 +65,14 @@ pub const DOES_NOTHING: [(usize, i32); 36] = [
 ];
 
 /// **The entries behind `Console::cheat_keys`** (§67.1's Cheat), off in a
-/// retail game, `(entry, key)`: 19 of the 21. Entries 2 and 3
-/// (`SYSTEM_TOGGLE_DEBUG_CONSOLE`, `` ` `` and shift `` ` ``) are the key
-/// ours opens its console on (`play::keys::OURS`), and are left out.
-pub const CHEAT_OFF: [(usize, i32); 19] = [
+/// retail game, `(entry, key)`: all 21. Entries 2 and 3
+/// (`SYSTEM_TOGGLE_DEBUG_CONSOLE`, `` ` `` and shift `` ` ``) toggle the
+/// console window under the switch (`Console::exec_keymap@007c2ce0`, case 2
+/// to 4), and do nothing at 0; ours holds the switch as its own, off in the
+/// app (item 5472, `docs/CLIENT_INPUT.md` §106; [`CONSOLE`]).
+pub const CHEAT_OFF: [(usize, i32); 21] = [
+    (2, 0xc0),
+    (3, 0x100c0),
     (4, 0x40070),
     (7, 0x60046),
     (8, 0x50046),
@@ -89,6 +93,12 @@ pub const CHEAT_OFF: [(usize, i32); 19] = [
     (81, 0x50045),
     (82, 0x60041),
 ];
+
+/// **`SYSTEM_TOGGLE_DEBUG_CONSOLE`'s two** of [`CHEAT_OFF`] (item 5472,
+/// §106): under ours' `cheat_keys` (`--cheat-keys`, or `CheatKeys=1` in the
+/// app's settings file) the window toggles the console on them; at 0 they
+/// do nothing, as the original's retail game.
+pub const CONSOLE: [usize; 2] = [2, 3];
 
 /// **The entries of `exec_keymap`'s acting arms the window builds**
 /// (item 5369, §71), `(entry, key, action)`: `SYSTEM_END_SCENARIO_TEST`

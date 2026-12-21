@@ -149,6 +149,14 @@ pub struct World {
     /// read once at load; the session's
     /// [`crate::input::Input::build_volumes`] is a copy.
     pub build_volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **Each good type's bounding volumes** (item 5465a, riding 5472;
+    /// [`rondata::artdata::good_volumes`]), read once at load; the
+    /// session's [`crate::input::Input::good_volumes`] is a copy.
+    pub good_volumes: std::sync::Arc<BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **The goody box's bounding volumes** ([`rondata::artdata::item_volumes`]),
+    /// read once at load; the session's
+    /// [`crate::input::Input::item_volumes`] is a copy.
+    pub item_volumes: std::sync::Arc<Vec<rondata::artdata::Volume>>,
     /// Each unit piece's `<UNIT>` `texture=` (item 4099), where it names one.
     unit_textures: BTreeMap<i32, String>,
     /// The shadows' art (item 4182).
@@ -1442,6 +1450,8 @@ impl World {
             unit_models,
             volumes: std::sync::Arc::new(volumes),
             build_volumes: std::sync::Arc::new(rondata::artdata::build_volumes(&install)),
+            good_volumes: std::sync::Arc::new(rondata::artdata::good_volumes(&install)),
+            item_volumes: std::sync::Arc::new(rondata::artdata::item_volumes(&install)),
             unit_textures,
             shadow_art,
             scroll_art: crate::selection::ScrollArt::load(install.root()).ok(),

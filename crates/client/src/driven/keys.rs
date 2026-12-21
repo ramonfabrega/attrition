@@ -32,6 +32,8 @@ fn press_of(whole: i32) -> (Key, Option<char>, input::Mods) {
             let c = vk as u8 as char;
             (ch(&c.to_string()), Some(c), mods)
         }
+        0xc0 if mods.shift => (ch("~"), Some('`'), mods),
+        0xc0 => (ch("`"), Some('`'), mods),
         0xbb => (ch("="), Some('='), mods),
         0xbd => (ch("-"), Some('-'), mods),
         0xdb => (ch("["), Some('['), mods),
@@ -158,6 +160,95 @@ fn the_original_s_empty_keys_change_nothing_here() {
         acted.len()
     );
     assert_eq!(acted, Vec::<usize>::new(), "entries whose key acted here");
+}
+
+/// **Option −1's two behind ours' `cheat_keys`** (item 5472,
+/// `docs/CLIENT_INPUT.md` §106): `` ` `` and shift `` ` `` (entries 2 and
+/// 3) on a started game, through the window's own key path with the bare
+/// key, and `~` as a test types it with none. At 0, the original's retail
+/// default, each press changes nothing; at 1 each opens the console's line,
+/// as `Console::exec_keymap@007c2ce0`'s case 2 and 3 show its window.
+#[test]
+fn option_minus_one_s_two_answer_only_under_cheat_keys() {
+    for cheat in [false, true] {
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        d.app.args.cheat_keys = cheat;
+        d.tick(0);
+        d.tick(100);
+        let presses = [
+            (0xc0, press_of(0xc0)),
+            (0x100c0, press_of(0x100c0)),
+            (0xc0, (ch("`"), None, input::Mods::default())),
+            (0x100c0, (ch("~"), None, input::Mods::default())),
+        ];
+        for (whole, (k, bare, mods)) in presses {
+            let before = seen(&d);
+            d.app.input.mods = mods;
+            d.app.bare_key = bare;
+            d.key(k.clone());
+            d.app.bare_key = None;
+            d.app.input.mods = input::Mods::default();
+            let after = seen(&d);
+            if cheat {
+                assert!(
+                    d.app.input.line.is_some() && d.app.input.console,
+                    "{k:?} ({whole:#x}, bare {bare:?}) under cheat_keys opened no console"
+                );
+                assert_eq!((after.fed, after.issued), (before.fed + 1, before.issued));
+            } else {
+                assert_eq!(
+                    after,
+                    before,
+                    "{k:?} ({whole:#x}, bare {bare:?}) at cheat_keys 0 acted: {}",
+                    changed(&before, &after)
+                );
+            }
+            d.app.input.line = None;
+            d.app.input.console = false;
+        }
+    }
+}
+
+/// **Ours' `StartConsole`** (item 5472, §106): a game started from the
+/// page under `--start-console` opens on the console's line, as
+/// `Game::solo_checks@00588110` shows the original's console window at
+/// the game's start; with no switch it opens on no line.
+#[test]
+fn start_console_opens_the_console_at_the_game_s_start() {
+    for on in [false, true] {
+        let Some(mut d) = Driver::page_with(if on { &["--start-console"] } else { &[] }) else {
+            return;
+        };
+        d.start();
+        assert_eq!(
+            (d.app.input.line.is_some(), d.app.input.console),
+            (on, on),
+            "the console's line at the start, --start-console {on}"
+        );
+    }
+}
+
+/// **Item 5465a, riding 5472: the window loads the goods' and the goody
+/// box's volumes.** An empty box's good and item walks test against
+/// `Input::good_volumes` and `item_volumes`; the window built its `Input`
+/// with neither, so ours' game selected no good and no item. Both are the
+/// install's, on the page's `Input` and on the started game's.
+#[test]
+fn the_window_loads_the_good_and_item_volumes() {
+    let Some(mut d) = Driver::page() else {
+        return;
+    };
+    let loaded = |d: &Driver| {
+        (
+            d.app.input.good_volumes.is_empty(),
+            d.app.input.item_volumes.is_empty(),
+        )
+    };
+    assert_eq!(loaded(&d), (false, false), "the page's input");
+    d.start();
+    assert_eq!(loaded(&d), (false, false), "the started game's input");
 }
 
 /// **The default arm's six** (item 5397, `docs/CLIENT_INPUT.md` §76.6): each
