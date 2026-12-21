@@ -17260,10 +17260,11 @@ and closed.
 111 and 112 appended. In `guys`, ours writes figures for `o` 111 and 112 that theirs never writes (6,991 ranges
 against 6,977). In `world`, one block's `body` differs (record 3406).
 
-**Not established.** Two more `units` differences on 18,410 were not read. Theirs drops who 5's `o` 117 (Citizen, uid
+**Not established.** ~~Two more `units` differences on 18,410 were not read.~~ Downstream of the open copies: none
+parts on the build (§204). Theirs drops who 5's `o` 117 (Citizen, uid
 209) and `o` 120 (Horse Grenadier, `TypeIndex` 237, uid 266), and ours keeps both. Ours drops who 6's `o` 5 and `o` 8
-(Citizens, uids 11 and 15), and theirs keeps both. These may be downstream of the open copies inside the same frame,
-or a second event. Also not read: whether the original's closed copies hold a seat in the group record until a
+(Citizens, uids 11 and 15), and theirs keeps both. ~~These may be downstream of the open copies inside the same frame,
+or a second event.~~ Downstream (§204). Also not read: whether the original's closed copies hold a seat in the group record until a
 prune, or never join one.
 
 **What the build owes** (the next item's): a slot bit ours can hold clear with hits left. It is set by `copy_figure`
@@ -17282,12 +17283,43 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 204. Reserved for the next item on the parity track
+## 204. Row 1169 whole: a bribe's copy of a closed figure is a closed slot with hits left (item 5464, the build)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*The build of §202's term. Row 1169 from 18,410 → whole to its close on 18,594: units, groups, guys and world 18,410
+→ none, and ammo (18,415), builds (18,419), deaths and leaders (18,422) with them.*
+
+**The build.** `Unit::closed_with_hits` (`units/unit.rs`) is the slot's `flags & 1` held clear with hits left, the
+converse of `open_past_hits` (§126). `copy_figure` (`spells/bribe.rs`) sets it from the old figure's `open()` on a
+copy whose new owner's hits outlast the copied `damage` (`!active && health > 0`), as `Unit::swap_team@006118d0`
+copies `damage` (`:54`) and the `flags` byte (`:63`). `Unit::open` answers it before hit points, so the copy is
+closed at every one of `alive()`'s 169 slot-bit sites (§201) and on the units line's own walk
+(`checksum/units.rs`). The bit is the copy's alone and is never cleared: a reused number is a new `Unit`, pushed by
+`add_unit`. It is not item 5454's flip. That flip changed which sites ask the bit, and this changes what the bit is
+for one object.
+
+**The value diff.** On 18,410, ours' units line held who 5's `o` 111 (uid 276) and `o` 112 (uid 277), `TypeIndex`
+98, `damage` 110, 22 hits of 132, where the original holds neither (952 records against 950; §202). On the build both
+are closed and unwritten. Record 322 of `groups` lists 108 alone, record 320 reads `num` 20, and `guys` writes no
+figure for either. All twelve lines agree on every state to 18,595 (`HELD OUT row 1169 run2832: states 18595 agreed
+[18595; 12] first []`).
+
+**5459a's four records were downstream.** Theirs' drop of who 5's Citizen uid 209 and Horse Grenadier uid 266, and
+ours' drop of who 6's Citizens uids 11 and 15, all on 18,410, part no line on the build. They were the open copies'
+consequences inside the frame. The row's checksums are whole on every line, so no record of them is left to read.
+
+**Killer.** `a_bribed_squad_s_closed_figure_stays_closed_in_a_type_of_more_hits` (`spells/cast/tests.rs`): a squad
+of 20-hit type whose tail closed at 15 damage is bribed, and the tail's copy holds 5 hits, is not `open()`, is
+unthreaded, and is not on the units line (moving its owner leaves the line's Adler unchanged). It was red first on
+the base. With `copy_figure` writing the bit `false` (`tools/mutate.py`, exit 101), row 1169 parts again on 18,410 on exactly
+the base's four lines (`groups`, `guys`, `units`, `world`).
+
+**What is not established.** Only the bribe's copy writes the bit. Whether any other writer of `flags & 1` in the
+original can close a slot that keeps its hits (a `Unit::close` without a kill, say) was not read. Ours closes every
+other slot by hit points or by `close_count`'s clear of `open_past_hits`. Also not read: how the original's group
+record treats a closed copy. Row 1169's `groups` agrees whole, so in this row a closed copy holds no seat.
+
+**Diff-backed**: the four records of §202 on 18,410 and the row's twelve lines to its close (run2832's dump, run2835's
+ranges). **One reading**: `swap_team`'s three lines (§202).
 
 ## 205. Reserved for the next item on the parity track
 
