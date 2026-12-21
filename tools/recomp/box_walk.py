@@ -348,7 +348,7 @@ def main(argv):
     bad, stops, rows = 0, set(), []
     for k, (who, keys, held, b) in enumerate(todo):
         a, stop = got[k]
-        if a is None:
+        if a is None or "the frame returned" not in stop:
             bad += 1
             stops.add(stop)
             answer = ["?"] * (4 if walks else 2)
