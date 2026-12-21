@@ -7499,6 +7499,73 @@ fn a_push_onto_an_emptied_last_record_keeps_its_closed_member() {
     );
 }
 
+/// **A first push copies its closed member** (item 5478, the ledger's
+/// A-13, its second row; `Group::equals_group@00708000:10` returns 0 on a
+/// `+0x4a` mismatch ahead of its `:19`-`:20` `get_num`). `last_group[3]`
+/// starts at the player's slot 0, a record `Groups::clear@00713f20` ran
+/// `Group::clear@00713e80` on, whose `:14` writes `who` 0, and no seat of
+/// this crate's holds it: who 3's first push of `[closed, open]` prunes
+/// nothing, and `copy_group` copies both.
+#[test]
+fn a_first_push_onto_a_seatless_slot_keeps_its_closed_member() {
+    let mut s = Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(60, 60),
+        4,
+    );
+    let t = fighter(&mut s);
+    let c = spawn(&mut s, 3, t, Pos::new(0x1000, 0x1000));
+    let o = spawn(&mut s, 3, t, Pos::new(0x1100, 0x1000));
+    s.units[c].health = 0;
+    let last = s.orders.last_group[3];
+    assert!(s.pool_seat(3, last).is_none(), "no seat holds the slot");
+    let mut g = group_of(3, &[c, o]);
+    assert!(s.push_group(&mut g, true));
+    assert_eq!(
+        g.list,
+        vec![c, o],
+        "the record's `who` 0 is not 3: no prune"
+    );
+    let slot = s.units[o].group_ptr.expect("the open member is pointed");
+    let seat = s.pool_seat(3, slot).expect("a seat");
+    assert_eq!(s.seat_list(seat).clone(), vec![c, o], "both copied");
+    assert_eq!(s.units[c].group_ptr, None, "the closed one is not pointed");
+}
+
+/// **`push_group`'s member walk kills under the test that points**
+/// (item 5478, the ledger's A-13, its first row;
+/// `Groups::push_group@0070f9e0:49`-`:58`): one vslot `+8` test per
+/// member, and under it the group its `+0x80` names, when not negative and
+/// not the slot, is asked to `kill` it (`:53`-`:57`) before `+0x80` is
+/// pointed at the slot (`:58`). A member open past its hits, pushed out of
+/// the record that lists it, leaves that record: one record lists it, the
+/// new one.
+#[test]
+fn a_push_kills_a_member_open_past_its_hits_out_of_the_record_it_named() {
+    let mut s = sim();
+    let t = fighter(&mut s);
+    let a = spawn(&mut s, 1, t, Pos::new(0x1000, 0x1000));
+    let p = spawn(&mut s, 1, t, Pos::new(0x1100, 0x1000));
+    let b = spawn(&mut s, 1, t, Pos::new(0x1200, 0x1000));
+    s.units[p].health = -10;
+    s.units[p].open_past_hits = true;
+    let mut first = group_of(1, &[a, p]);
+    assert!(s.push_group(&mut first, true));
+    let old = s.units[p].group_ptr.expect("pointed at the first slot");
+    let mut second = group_of(1, &[p, b]);
+    assert!(s.push_group(&mut second, true));
+    let new = s.units[p].group_ptr.expect("pointed at the second slot");
+    assert_ne!(new, old);
+    let was = s.pool_seat(1, old).expect("the first record stands");
+    assert_eq!(
+        s.seat_list(was).clone(),
+        vec![a],
+        "the first record no longer lists the member"
+    );
+    let now = s.pool_seat(1, new).expect("the second record");
+    assert_eq!(s.seat_list(now).clone(), vec![p, b]);
+}
+
 /// **A group command records and replays a unit open past its hits**
 /// (item 5431, A-12; `CommandPackage::process_group@0094a0c0:195`
 /// records on the slot's bit, `:144`-`:146` keeps on it and the uid).

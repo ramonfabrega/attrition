@@ -368,6 +368,9 @@ offset across `Group`, `GroupData`, `Groups` and `Army` and through a
   0; `copy_group` and `Group::add` on an empty record write the owner back,
   and a prune that empties the record after leaves it (built by item 4988,
   `docs/RECGAME.md` §18.3: `GroupState::who_zero`, not the army link).
+  `Groups::clear` runs `Group::clear` on every record, so a slot nothing
+  has named reads 0 too, and `equals_group`'s `who` test reads it (§36.2,
+  item 5478).
 
 And `GroupsData::last_group[8]` (`+0x1c`, which `const_last_group` at
 `+0x3c` points at — `0xe85f2c` against the map's `groups` at `0xe85f10`)
@@ -5270,6 +5273,21 @@ the last and empty. run1722's groups range 92, record 68, reads `ox`/`oy`
 (0, 0) there; ours kept (33720, 15048). `Sim::push_equals_last` is now the one
 step all three pushes call: a selection's, a building group's and an army's.
 Diff-backed: `row_60_s_army_push_zeroes_the_empty_last_slot_s_origin_on_run1722_s_ranges`.
+
+**All of it stands behind a `who` test** (item 5478, the ledger's A-13).
+`equals_group@00708000:10` compares the two records' `+0x4a` bytes first
+and returns 0 on a mismatch, ahead of both `normalize` calls and both
+`get_num`. So a last record that reads another player's `who` is neither
+normalized nor counted, and the pushed group is not pruned of its closed
+members before `copy_group` copies it. Such a record reads `who` 0: one
+`Group::clear@00713e80` emptied (`:14`), or one nothing has named since
+`Groups::clear@00713f20` cleared every record at the game's start, which is
+`last_group`'s initial slot 0. A player's first push meets the second kind,
+so who 3's first push of `[closed, open]` copies both. This crate holds no
+seat on such a slot, and `Sim::last_record_who` read it as the pusher's
+until this item. Killer: `a_first_push_onto_a_seatless_slot_keeps_its_closed_member`.
+The gate on `Sim::push_equals_last` has no test of its own: on an emptied
+record, `normalize` and `get_num` write what `clear` already wrote.
 
 ### 36.3 What moved
 

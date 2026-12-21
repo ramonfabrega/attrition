@@ -1755,7 +1755,7 @@ pub(crate) mod tests {
     /// size, since a `GAME_RULES` preset rewrites the page's later rows),
     /// the `--seat` additions, a human value's `--nation 0=<v>`, and the
     /// `--team`s last.
-    fn value_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
+    pub(crate) fn value_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
         use crate::lobby::Event;
         let lobby = crate::lobby::Lobby::parse(&d.lobbies[VALUE_BASE_ROW].block)
             .ok_or("the base row's block")?;

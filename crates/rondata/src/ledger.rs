@@ -131,10 +131,6 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "the twins (item 5473): every declared take digested off its sums file and the equal ones held to a constant; it compares the original's takes with each other, never a field of ours with theirs",
     ),
     (
-        "diff/held_thirty_sixth.rs",
-        "the thirty-sixth's lister (item 5461): process_victory's end arms held against the decompile export's lines, and the eight games derived from them; it reads no dumped record's fields until its declaration lands with its mint and moves it to DIFF_FILES",
-    ),
-    (
         "diff/survey_mint.rs",
         "the night survey's mint (tools/survey.py, 2026-12-18): drafts minted idle or with a fighting human for a sample taken outside the gate; it reads no dumped record's fields",
     ),
@@ -229,6 +225,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
         "diff/held_thirty_second.rs",
         "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+    ),
+    (
+        "diff/held_thirty_sixth.rs",
+        "parity held out's thirty-sixth (items 5461 and 5476): the lister of process_victory's end arms, held against the decompile export's lines, and the eight games derived from them, each VICTORY value no declared game holds with its arm's setting at entry 0; each game's page declared on the Huge map with eight seats as its VICTORY value's sweep page with only the named settings moved, and its mint, its human fighting from round 1, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks, the export's one function and no dumped record's fields",
     ),
     (
         "diff/held_thirty_fifth.rs",
