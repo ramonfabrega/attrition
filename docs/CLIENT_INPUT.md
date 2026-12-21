@@ -11144,8 +11144,8 @@ itself (§102, §104).
 
 DECISIONS 205 §5: the mouse's capture is built as the original's field, as `dragging` was (§95), and its
 instrument runs the window's routing, never a handler alone. Reader C's C-1 and C-3
-(`gates/pass-1229-reader-c.md`) are the counterexamples. **This item's first act is the table and the run; the
-build is the next item's word** (§107.3). F09 stays Divergent.
+(`gates/pass-1229-reader-c.md`) are the counterexamples. **Item 5474's first act is the table and the run;
+item 5482 built both fields (§107.3)**, and the ten chains route through ours' window as the original's.
 
 ### 107.1 Every taker and dropper, ours beside it
 
@@ -11205,23 +11205,63 @@ the holder after it; then the console's `dragging` and the package's size after 
 So six of ten part as read. The last two are `internal_capture`'s: a second button's press goes to the first's
 window wherever the pointer is.
 
-### 107.3 The build owed (the next word)
+### 107.3 Built: the two fields in ours' `App` (item 5482)
 
-`App` holds `mouse_capture` and `internal_capture`, each none, the console or the minimap. `on_mouse` asks them
-as `get_mouse_window` does (a press: internal, mouse, the hit test; a release: mouse, the hit test) and calls the
-receiver's handler, which takes and drops them at rows 1 to 7. The minimap keeps its own `down` pixel (row 4), so
-a release it did not press reads its last one. The console's right press under a standing `dragging` keeps its
-anchor (`down` :69 runs only from 0). `driven::` runs the ten chains through `App::on_mouse` against `PINNED`,
-red first on the base.
+`App::mouse_capture` and `App::internal_capture` are each none, `MouseWindow::Console` or
+`MouseWindow::Minimap`. `App::mouse_window` asks them as `get_mouse_window` does: a press asks internal, then
+mouse, then the hit test, and a release asks mouse, then the hit test. The hit test is the minimap over its
+quad and the console everywhere else. `on_mouse` writes `internal_capture` as `Window::on_l_button_down` and
+`on_r_button_up` do, then calls the receiver's handler. Each handler takes and drops the capture at rows 1 to
+7: `console_down`, `console_left_up`, `console_right_up`, `map_left_down`, `map_left_up`, `map_right_down` and
+`map_right_up`. The arms are those ours already held, and the routing now picks among them:
+
+- **The minimap keeps its own `down` pixel** (`App::map_down`, row 4). A right release it did not press
+  searches the trader at its last press. A press pixel off the quad, or none yet, searches at −1/−1 (ours).
+- **The console's right press under a standing 2 keeps its stroke** (`down` :69-83 writes `select_x` only
+  from 0). `clicking` is 1 again (:150) over a counted group. Such a 2 stands only when another window took
+  the right release, as in C-1.
+- **A modal window drops both fields**: the menu and the end window (row 10, a reading).
+- **The hit test asks the minimap's `check_mouse_accept`** (§107.4, a reading). A press, a release or a move
+  that no holder takes, over a pixel off the minimap's quad, writes `moving_cam` 0. So in the last chain the
+  camera stops following once the left is let go over the main view.
+
+**The driven test** (`driven::capture::the_ten_chains_route_as_the_original_s`) runs the instrument's ten
+chains through `App::on_mouse`. It records each event's receiver, its calls (`cam` when the camera moved,
+`click` when the console fed a press, a click or a box) and the holder after it. It then records `dragging`
+and the minted orders' bytes (`rondata::commands::encode`). The minimap's pixel is its middle and the main
+view's is bare ground. As in the instrument, the moves between events are not run, except `D`, which ours
+measures on four moves. `K` is the pointer poked to 14. A `click` puts back the selection, which the
+instrument's stub never changed, and the last group sent starts fresh, as `+0x49` is poked. **10 of 10
+equal `PINNED`.**
+
+**Red first on the base** (`3a808347`): the test projected onto what the base can show, each event's calls,
+then `dragging` and the bytes. **7 of 10 parted**: the six §107.2 counted and the ninth chain, whose
+selection click on the main view §107.2's table also lists. The value diff, ours on the base against the
+original:
+
+| chain | ours on the base | the original |
+| --- | --- | --- |
+| `cycle_release_on_map` | `… R- 0/27` | `… R- 2/27` |
+| `cycle_release_on_map_then_click` | `… L+ L-click 0/27` | `… L+ L- 2/27` |
+| `still_click_release_on_map` | `… R- 0/0` | `… R- 0/27` |
+| `empty_right_held_left_on_map` | `R+ L+cam L- R- 0/0` | `R+ L+ L-click R- 0/0` |
+| `empty_left_held_right_on_map` | `L+ R+ R- L-click 0/0` | `L+ R+ R- L- 0/0` |
+| `map_right_left_on_main` | `R+ L+ L-click R- 0/0` | `R+ L+cam L- R- 0/0` |
+| `map_left_right_on_main` | `L+cam R+ R- L- 0/27` | `L+cam R+ R- L- 0/0` |
 
 ### 107.4 The three questions (DECISIONS 201 §5), and what is not established
 
-- **Readings**: ours' column above; rows 8 to 14; the minimap's `down_x` before its first press.
-- **Not run**: a capture held across a modal window's opening (row 10); a hidden minimap (row 11); the armed
-  spot's minimap press, which takes no capture; the moves between events, poked (`clicking` 0, `cursor` 14);
-  another seat's packet.
-- **Cut**: the other windows' captures (row 14), the menu's and the diplomacy panel's, which ours asks first
-  (§82.4); the wheel and the keys under a formation drag (C-2, its own row).
+- **Readings**: rows 8 and 10 to 14. Row 10 is the modal's drop, which ours writes at the menu's and the end
+  window's events. Row 12 is `check_mouse_accept`. Its acceptance of every pixel by the holder is run;
+  its refusal off the quad without the capture, which writes `moving_cam` 0, is a reading, since the run
+  poked `moving_cam` and never read it after. Also a reading: the minimap's `down_x` before its first
+  press (ours −1/−1).
+- **Not run**: a capture held across a modal window's opening (row 10); a hidden minimap (row 11); the
+  armed spot's minimap press, which takes no capture; the moves between events, poked (`clicking` 0,
+  `cursor` 14); another seat's packet; the diplomacy panel's press, which ours asks ahead of the routing
+  and which leaves both fields.
+- **Cut**: the other windows' captures (row 14), the menu's and the diplomacy panel's, which ours asks
+  first (§82.4). The wheel and the keys under a formation drag (C-2) are another row's.
 
 ## 108. The end window's focus, and Space on its button (item 5475, `docs/CLIENT_FIDELITY.md` F38)
 
