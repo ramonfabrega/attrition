@@ -669,6 +669,11 @@ class ReplayTranche1230(unittest.TestCase):
         self.assertEqual(self.check('fdf88e1dc')[0], 0)
 
 
+# Scoreboard lines younger than the gated tips read here, each with a test of
+# its own.
+LATER_LINES = ('Game end:',)
+
+
 @unittest.skipUnless(git_has('96e087954'), 'the tranche of 2026-12-21 is not in this clone')
 class EveryLineCanFail(unittest.TestCase):
     """Each scoreboard line of a gated tip, one number moved, is refused by
@@ -681,6 +686,8 @@ class EveryLineCanFail(unittest.TestCase):
 
     def test_a_moved_number_is_refused_and_the_printed_mend_restores_it(self):
         for prefix, _, _ in book.SCORE_LINES:
+            if prefix in LATER_LINES:
+                continue
             with self.subTest(prefix=prefix):
                 n, said = book.score_line(self.text, prefix)
                 m = re.search(r'\d+', said)
@@ -691,6 +698,22 @@ class EveryLineCanFail(unittest.TestCase):
                 old, new = shlex.split(refused[0].split('Move it: ')[1])[1:]
                 self.assertEqual(old, moved)
                 self.assertEqual(book.refusals(text.replace(old, new), self.tree), [])
+
+    def test_the_game_end_line_is_held_to_its_pin(self):
+        # Item 5484's line: the tip is from before it and carries the pin.
+        self.assertIsNone(book.score_line(self.text, 'Game end:'))
+        want, _ = book.game_end_line(book.Pins(self.tree))
+        whole, closed = book.Pins(self.tree)(book.GAME_END_RS, 'GAME_END')
+        self.assertIn(f' {whole} of {closed} ', want)
+        _, parity = book.score_line(self.text, 'Parity:')
+        text = self.text.replace(parity, parity + '\n' + want)
+        self.assertEqual(book.refusals(text, self.tree), [])
+        self.assertIn('Game end:', book.checked_lines(text, self.tree))
+        moved = want.replace(f' {whole} of ', f' {whole + 1} of ')
+        refused = [r for r in book.refusals(text.replace(want, moved), self.tree) if 'the `Game end:` line' in r]
+        self.assertEqual(len(refused), 1)
+        old, new = shlex.split(refused[0].split('Move it: ')[1])[1:]
+        self.assertEqual((old, new), (moved, want))
 
     def test_a_second_client_fidelity_line_is_refused(self):
         _, line = book.score_line(self.text, 'Client fidelity: ')
