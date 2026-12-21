@@ -85,7 +85,7 @@ impl Driver {
         let camera = opening::camera(&world.runner.scene(Some(0)), &world.runner.terrain());
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let mut app = App::new(
-            Session::start(),
+            Session::unsampled(),
             world,
             args,
             camera,
@@ -183,6 +183,22 @@ impl Driver {
         self.key(named(NamedKey::Escape));
         assert!(self.app.input.menu, "Escape on no selection opens the menu");
     }
+}
+
+/// **A headless driver runs no sampler** (item 5483): the driven harness
+/// writes no trace, so its session spawns no `ps` — a driver that has
+/// lived 350 ms holds no resident-set reading.
+#[test]
+fn a_headless_driver_runs_no_sampler() {
+    let Some(d) = Driver::page() else {
+        return;
+    };
+    std::thread::sleep(std::time::Duration::from_millis(350));
+    assert_eq!(
+        d.app.session.rss_samples(),
+        0,
+        "a headless driver's session sampled the resident set"
+    );
 }
 
 /// **The driver drives**: the page starts a game by its keys, a tick at

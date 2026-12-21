@@ -1031,7 +1031,7 @@ pub(crate) fn still_window(
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let gpu = gpu::Gpu::new(&instance, None, wgpu::TextureFormat::Rgba8Unorm)
         .unwrap_or_else(|e| panic!("the still needs a GPU: {e}"));
-    let session = Session::start();
+    let session = Session::unsampled();
     let laid = world.minimap.take();
     lay_minimap(world, &gpu);
     let rgba = draw(
