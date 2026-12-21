@@ -54,10 +54,6 @@ pub const VICTORY_TIME: i32 = 6;
 /// limit in place of a `timelimits` row (`:463`).
 pub const CUSTOM_TIME_LIMIT: usize = 8;
 
-/// `Game::do_frame@00591ef0:296`: `tick` gains one each time the count of
-/// frames passes a multiple of 15.
-pub const FRAMES_PER_TICK: i64 = 15;
-
 /// One leader's §10 and §11 words.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EndGame {
@@ -532,7 +528,7 @@ impl Sim {
     /// steps `frame` at its tail and then `tick` on every fifteenth, so all
     /// through a frame it is the frame over fifteen.
     pub(crate) fn game_tick(&self) -> i64 {
-        self.frame / FRAMES_PER_TICK
+        self.frame / crate::ai::ai_host::FRAMES_PER_TICK
     }
 
     /// **The time limit's arm of `GameDaemon::process_victory@00730ef0`**
