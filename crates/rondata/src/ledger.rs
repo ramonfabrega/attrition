@@ -127,6 +127,10 @@ fn diff_sources() -> Vec<String> {
 #[cfg(test)]
 const NOT_A_DIFFER: &[(&str, &str)] = &[
     (
+        "diff/twins.rs",
+        "the twins (item 5473): every declared take digested off its sums file and the equal ones held to a constant; it compares the original's takes with each other, never a field of ours with theirs",
+    ),
+    (
         "diff/held_thirty_sixth.rs",
         "the thirty-sixth's lister (item 5461): process_victory's end arms held against the decompile export's lines, and the eight games derived from them; it reads no dumped record's fields until its declaration lands with its mint and moves it to DIFF_FILES",
     ),
