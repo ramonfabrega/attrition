@@ -471,6 +471,20 @@ def end_frame_verdict(frames, end_frame, seen_at, now, grace=END_FRAME_GRACE):
     return seen_at, None
 
 
+def hang_verdict(frame, seen, now, hang):
+    """`(seen, verdict)` for the wait loop (item 5502): `seen` is the trace's
+    last frame and the clock when it was first read there, and the verdict is
+    `'hang'` once the game has stood on one frame `hang` seconds. A playback
+    given a package it cannot take waits on that frame for ever and exits on
+    nothing but the timeout. No frame yet is the stall's to judge; `hang` 0
+    asks nothing."""
+    if not hang or frame is None:
+        return None, None
+    if seen is None or seen[0] != frame:
+        return (frame, now), None
+    return seen, 'hang' if now - seen[1] >= hang else None
+
+
 def settle_timeout(args):
     """`--timeout` parses to None when not given: mark that, then take the
     default, so the pace line may raise a timeout nobody chose (Loop 3401b)."""
@@ -1225,7 +1239,7 @@ def capture(args, output, style, run=None, display=None):
         stall = getattr(args, 'stall_seconds', 0) or 0
         timeout = args.timeout
         deadline = launch + timeout
-        end_seen = None
+        end_seen = stood = None
         while True:
             try:
                 report['exit_code'] = process.wait(timeout=5)
@@ -1324,6 +1338,11 @@ def capture(args, output, style, run=None, display=None):
                                              f'{END_FRAME_GRACE} s later; ended by the runner (Loop 3938)')
                 print(report['ended_by_runner'], flush=True)
                 break
+            stood, hung = hang_verdict(trace_frames_so_far(output/'rontrace.log'), stood, now,
+                                       getattr(args, 'hang_seconds', 0))
+            if hung:
+                raise RuntimeError(f'the game stood on frame {stood[0]} for {now - stood[1]:.0f} s; '
+                                   'ended by the runner (--hang-seconds)')
             if now >= deadline:
                 raise subprocess.TimeoutExpired(LAUNCH, timeout)
         report['launch_to_exit_seconds'] = time.monotonic()-launch
@@ -1365,7 +1384,12 @@ def capture(args, output, style, run=None, display=None):
             if saves_before is not None:
                 report['saves_removed'] = remove_new_saves(output, saves_before)
             if staged:
-                require_closed()
+                if process is None:
+                    require_closed()
+                else:
+                    waited = wait_closed()
+                    if waited:
+                        report['game_closed_after_seconds'] = waited
                 if getattr(args, 'rise2_lines', None):
                     # Item 5422: the file as the game left it, its write-back
                     # of each value it read, before the restore.
@@ -1393,6 +1417,28 @@ SCOPE = {}
 
 def require_closed():
     live_session.require_closed(**SCOPE)
+
+
+# How long a take's own game may take to go once its launch has exited.
+CLOSE_GRACE = 30
+
+
+def wait_closed(grace=None, sleep=time.sleep, clock=time.monotonic):
+    """`require_closed` after a launch of this runner's: Wine's loader, which
+    the launch waits on, can exit before the game's own process has gone
+    (run2849: the take whole, the clean-up refused on its own game and the
+    profile left staged). The lane's lock is still this runner's, so a game in
+    its prefix is that one: asked again each half second for `CLOSE_GRACE`
+    seconds, then the refusal stands. The seconds waited, 0 when none."""
+    began = clock()
+    while True:
+        try:
+            require_closed()
+            return round(clock() - began, 1) if clock() - began > 0.5 else 0
+        except RuntimeError:
+            if clock() - began >= (CLOSE_GRACE if grace is None else grace):
+                raise
+            sleep(0.5)
 
 
 def lane_paths(env=None):
@@ -1676,6 +1722,9 @@ def parser():
     ap.add_argument('--stall-seconds',type=int,default=300,
                     help='relaunch once when no gamelog has appeared by then, and give up when the '
                          'relaunch stalls too (0 disables; parked 762, 1469)')
+    ap.add_argument('--hang-seconds',type=int,default=0,
+                    help='give up when the game stands on one frame this long; 0, the default, never does '
+                         '(item 5502: a playback that waits on a package it cannot take)')
     ap.add_argument('--startup-probe',action='store_true',help='observe WinMain Media Foundation calls')
     ap.add_argument('--map',type=int,action='append',dest='maps',metavar='STYLE',
                     help='map style, repeatable; default 14 then 18')

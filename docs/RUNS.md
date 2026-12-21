@@ -54754,3 +54754,17 @@ Item 5476 declared eight games that each set one end condition under the `VICTOR
 - In place, `~/ron-golden/run2848/map-14/`: `gamelog_p.txt`, 5,052 bytes, SHA-256 `4aad1049ef431f7f627336b56efdb7863fb445df43ef1529a0eded1b729a4ea0`; `rontrace.log`, 49,833,248 bytes.
 
 **What it holds**: Scored by `held_thirty_sixth::`, pinned as found by the pass of 2026-12-21, second (`docs/DECISIONS.md` entry 206 §4).
+
+## run2849b — a game the client kept, played by the original: the harness lobby, driven, building and fighting, to 6,318, fast (2026-12-21, item 5502)
+
+Item 5502 gave the original the file `client::kept` wrote for `tools/drives/kept-game.drive` (`docs/CLIENT_INPUT.md` §114.5): two Citizens trained, Military I, a Barracks, three squads of Slingers marched on the other seat's city, and an attack on a Citizen. The file: `~/ron-golden/recordings/run2849b.rcx`, 59,386 bytes, SHA-256 `266e9d7cc6ba5606b772e0b61ccb1b556c07619f4ca9c3925a4b0aff050ba268`. The take: `python3 tools/against_original.py FILE --out ~/ron-golden/run2849b`, `--end-frame 6318`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 18:02:57 −05:00, exited 18:04:28 (91 s launch to exit, 69.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 6,319 frames, last frame 6,318, `ended_early` false. Map 14. The seats' tribes: 4, 11 (`who` 0 the human).
+- In place, `~/ron-golden/run2849b/map-14/`: `gamelog_p.txt`, 2,450 bytes, SHA-256 `8cde0161b6a0b29b16856644239ef51a4c0d938579251f70fc1193c79c4b5ec2`; `rontrace.log`, 13,115,552 bytes.
+
+**What it holds**: All twelve lines agree on every state, 6,319 of 6,319 (`the_kept_driven_game_matches_every_line_through_closing`), as they do on run2849's. The same file with the move's `to_x` changed on frame 621 parts four lines on 622. **The hold held** in both runs: `pmset -g log` turns the display on at each launch (17:45:40 and 18:02:57 −05:00) and off after each exit (17:47:10 for 17:46:45, 18:04:57 for 18:04:28), never inside a run; the screen was locked throughout.
+
+## run2849 — the same file, the first take: whole, and not filed (2026-12-21, item 5500)
+
+The file is run2849b's byte for byte (`~/ron-golden/recordings/run2849.rcx`). Lane 1, launched 17:45:40 −05:00, exited 17:46:45, exit 0, 6,319 frames, last frame 6,318, `lifecycle_verified` and `map_verified` true, 95.5 frames a second at its pace line.
+
+**What it holds**: its receipt says `success` false, so `score_recording` refuses its directory and it is **not filed**: Wine's loader exited before the game's own process had gone, and the runner's clean-up refused on its own game (`cleanup_error`), the profile left staged. It was restored from the take's own `settings-backup`, compared byte for byte. The runner waits for its own game since (`wait_closed`, up to 30 s; run2849b's receipt reads `game_closed_after_seconds` 0.6). Scored by its `rontrace.log`, all twelve lines agree on 6,319 of 6,319. In place, `~/ron-golden/run2849/map-14/`.

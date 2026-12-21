@@ -10450,8 +10450,8 @@ all, which is a scene built by hand (ours: the script's box and the tests that e
 
 ### 97.4 The three questions (DECISIONS 201 §5)
 
-1. **Readings inside the cell**: the walk's `is_seen` arm (vslot `+0x48`) with the reveal off, which the packet does not
-   run (ours' scene `seen` stands for it); the modifiers' culls and shift's add; an ally's unit (`is_ally` in the stealth
+1. **Readings inside the cell**: ~~the walk's `is_seen` arm (vslot `+0x48`) with the reveal off~~ (run since, §112.7);
+   the modifiers' culls and shift's add; an ally's unit (`is_ally` in the stealth
    gate; the packet's two slots are at war); `Player::is_over` and the tournament; the volume-less arm (§97.3).
 2. **Arms of ours inside the question that the comparison does not run**: a held shift, ctrl or alt; a previous group
    kept by shift (the walk's `+0x4a` condition); the buildings walk after a group that holds units.
@@ -10651,7 +10651,7 @@ Each piece below was built red first in `input.rs` against the table:
   run2538's (frame 2, a goody box and three goods, every piece loaded) is the nearest, but ours' walk of row 19's game and
   that packet's camera are not built (5462a).
 - **`type_avail` of the goody box** (`0x21f`, which ours' tree has no entry for, `ids.rs`) is not read.
-- **`GoodData::is_seen` and `ItemData::is_seen` with the reveal off.** The packet runs under the reveal (5462b, as 5457b).
+- ~~**`GoodData::is_seen` and `ItemData::is_seen` with the reveal off**~~ (5462b, as 5457b): run with it poked off, §112.7.
 - **Whether every good's `RData` agrees with its `<GOOD>`.** Two were read (Oil from the donor, Gems in place), both
   one sphere of radius 360 at the origin. The other types rest on the XML.
 - **Whether the graft is the load.** The live game would load Oil's piece on this box. The graft is the same install's
@@ -11050,7 +11050,7 @@ question). `BOX_WALK_RUN2538_AGREED` moves from `(2754, 2676, 2754, 2676, 2754, 
 The item taken on each of the 78 is the original's: goody box 6 on 9 boxes a seat, 7 on 15 and 50 on 15. So
 `goody_items`' order is the original's `items` index on these three (§103.6's first question, for them). With the
 reveal off, ours' `item_is_seen` admits none of the three on frame 2, and `good_is_seen` drops the 16 goods rows. The
-packet runs under the reveal, so it cannot say whether the original's `is_seen` would admit them (5462b).
+original's `is_seen` admits none of them either, run with the reveal poked off (5462b, §112.7).
 
 ### 105.3 The three questions (DECISIONS 201 §5)
 
@@ -11075,8 +11075,7 @@ is known to put a slot 8 animal with an available herd good under a box.
 ### 105.5 What is not established
 
 - `type_avail` of the goody box (`0x21f`) beyond the packet's two seats on frame 2 (§105.3).
-- `ItemData::is_seen` with the reveal off on a box (5462b, 5471a): ours' port is one reading, and on run2538's
-  frame 2 it admits none of the three.
+- ~~`ItemData::is_seen` with the reveal off on a box~~ (5462b, 5471a): none of the three on frame 2, on both sides (§112.7).
 - `goody_items`' order against `items` for any box but 6, 7 and 50.
 - The herd walk (§105.4). ~~The 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.~~
   The playback's seat switch (§112.5, item 5493).
@@ -11646,10 +11645,10 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 - Whether Windows gives ctrl Tab, alt Space or alt Enter a character, or keeps the key for itself. Each row holds
   either way: the window does nothing with the key.
 
-## 112. The box's one cull, its traders, and shift, ctrl and alt: the first act (item 5493, `docs/CLIENT_FIDELITY.md` F06)
+## 112. The box's one cull, its traders, and shift, ctrl and alt (items 5493 and 5501, `docs/CLIENT_FIDELITY.md` F06)
 
-*Item 5493, 2026-12-21. The reading, the oracle and ours' red; **nothing of ours' box is built yet**. Ours leaves the
-original's group on 311 of 992 rows on run1992 and 49 of 80 on run1164 (`BOX_MODS_AGREED`). No capture was taken.*
+*2026-12-21. Item 5493 read it, ran the original and pinned ours' red, 311 of 992 rows on run1992 and 49 of 80 on run1164
+(`BOX_MODS_AGREED`); **item 5501 built it, 992 of 992 and 80 of 80** (§112.7). No capture was taken.*
 
 ### 112.1 What the original does, read
 
@@ -11710,7 +11709,7 @@ group before it. §112.1's modes, applied to that group from the packet's own ty
 **904 of 904** rows of run1992 and run1164 under the other seven combinations, the 204 with a group held among them; and
 shift keeps the held group, its slot and its kind on 68 of 68. The script is `~/Library/Caches/attrition/gates/item-5493/rule.py`, run once, exit 0.
 
-### 112.3 The value diff
+### 112.3 The value diff, before the build
 
 Rows where ours leaves the original's group, members and order:
 
@@ -11734,7 +11733,7 @@ The 25 rows with no key that part are A-16's first two rows and nothing else:
 | seat 1, (2250, −2230)–(2450, −1600): the Fleet `1/185` beside a building | the Fleet | the building |
 | seat 2, (4862, −305)–(5022, −145): a Dutch Merchant alone | the Merchant | nothing |
 
-### 112.4 What the build owes (the next word)
+### 112.4 What the build owed (built, §112.7)
 
 All in `crates/client/src/input.rs`; `Sim` needs no new door (`TechTree::is`, `Sim::attack_of`, `Sim::cargo_chain` and
 the type's `cols` are public).
@@ -11762,11 +11761,49 @@ is not read.
 
 ### 112.6 What is not established
 
+- **`is_force_construction`**: read, and held by one building's 12 boxes; not built (5501a, §112.7).
 - Mode 5's transport arm and `COUNT_WORKERS`'s second count: no transport on either packet carries a worker. One reading.
-- Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear: both packets have the bit set.
+- ~~Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear~~: run with the bit poked clear, §112.7.
 - A box that takes a wall (kind 2), and a unit entering or leaving a building, which `SelectGroup::add` refuses.
 - The item and good walks after a cull that emptied the group: the rows stop at `0x7cea13`, before them.
+- `SelectGroup::add`'s refusal at `0x80` members, and a cull that empties a held group: no row reaches either.
 - **The boxes off the view.** `--on-screen` stands for a camera that sees them; ours asks no such byte (§105.3).
+
+### 112.7 Built (item 5501)
+
+`View::boxed` (`crates/client/src/input.rs`) is the walk of §112.1 into one group and `View::cull` its one cull;
+`View::boxed_seen` and `boxed_buildings_seen` now only say which objects of a slot the box is around, and `View::squad`
+is the squad both the add and the removal take. The filter bit is `Input::prefs`'. The good, the item and the group's
+owner byte are cleared where the original's `add` or `clear` runs, so a shift box that adds nothing leaves them.
+
+| rows | before | now |
+|---|---|---|
+| run1992, the eight combinations, with and without a group held | 311 of 992 | 992 of 992 |
+| run1164's aircraft, the eight | 49 of 80 | 80 of 80 |
+| run1992 with `prefs & 0x200000` poked clear, no key and ctrl (`box_unfiltered_run1992.tsv`) | not run | 180 of 180 |
+| run1164's two grids with the reveal poked off (`box_walk_fog_run1164.tsv`) | not run | 3,010 of 3,010 |
+| run2538's, the group, the item and the good, the reveal off (`box_walk_fog_run2538.tsv`) | not run | **2,998 of 3,010** |
+
+- **The filter bit clear** moves 73 of the 180 rows: no key keeps everything and ctrl drops the civilians.
+- **The reveal off** (`box_walk.py --fog`, `semaphore[0] & 0x42` cleared) is a lobby's game with fog, where the walk asks
+  `is_seen` of what is not the seat's. Seat 1 loses 11 of its 104 boxes over slot 0. Ours fed the reveal there leaves
+  2,985 of 3,010. On the cases' 1,072 rows the reveal moves nothing. On run2538 the original
+  takes none of the 78 items and 16 goods it takes under the reveal, and ours takes none (5462b; no unseen good or item
+  that a seat does see has been boxed).
+- **The 12 boxes that part are one building's, and an arm ours has not** (parked 5501a). `6/2005`'s point, `z` and piece
+  are equal on both sides, and slot 0 has seen it (`ever_seen` `0x41`) but never finished (`ever_seen_completed` `0x50`).
+  `WallOut::is_force_construction@0063e220` then answers 1, and the walk uses the construction piece's volume, centre 25
+  over the ground, where ours uses the finished piece's: the original takes it on 9 boxes ours leaves, and leaves 3 ours
+  takes. With that volume put in by hand ours agrees on 3,010 of 3,010 (the test's second half). The arm answers 0 under
+  the reveal, for a building the seat sees now (vslot `+0x17c`) or has seen finished. The same function stands in the
+  press's score (`WallOut::distance_to_bounding_volume@0063dab0`) and in the drawing (`WallOut::draw@00641930`).
+- **Which rows are the add's and not the cull's**: 904 of the 1,072 are §112.2's culled ones; the other 168 are shift
+  alone, 100 with nothing held and 68 with a group, and they rest on the walk, the add's order and the kept kind.
+- **The tests' inputs are the window's now**: the unit volumes come from `World`'s own loader (`world::unit_volumes`),
+  the box tests' building keys off `scene(None)` as `World::placed_buildings` takes them, and the reveal is run both ways.
+
+Two arms have no counterpart: a slot's leader in use (every slot the sim carries is seated) and kind 2, the walls.
+Without a walk at hand (a scene built by hand) the cull judges by the type's index alone.
 
 ## 113. Reserved for the next item on the client track
 
@@ -11775,12 +11812,111 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 114. Reserved for the next item on the client track
+## 114. A person's game is kept (item 5500, `docs/PLAY.md` P31)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+Every game the window starts has a file of its own, written while it runs and closed at whichever end it comes to.
+Before this item `Recording` had a path only under `--record`: the app's game was gone at its end, and a crash lost
+it whatever was pressed. The menu's SAVE GAME was the only file a person's game could leave.
+
+### 114.1 The original's, read
+
+- **What turns it on.** `Game::run@00584590:257-271`: the game is no playback (`semaphore[0] & 0x10` clear), the
+  profile's `prefs & 0x1000000` is set (`RECORD_GAMES`, on in a new profile: `rondata::prefs::DEFAULT_PREFS`),
+  `semaphore[1] & 8` is clear and `semaphore[2] & 10` is clear. It then sets `semaphore[0] & 8` and calls
+  `RecordGame::init_record@009537a0`, at once for a new game and after the load for a loaded one (`:608`, not a
+  scenario). So a loaded game is recorded too, as a new file.
+- **Where.** `PlayerProfile::get_record_game_directory@005c9470`: a directory the profile names, else the Documents
+  folder (`SHGetFolderPathW`, 5) and `\My Games`, `\Rise of Nations`, `\Recorded Games`; without a Documents folder
+  `.\Recorded Games`. Each is made if it is missing. A networked game adds `\Multi`.
+- **The name.** `init_record`: the directory, `\`, `Playback - `, `String::time_stamp@00a1c6c0`'s stamp, `.rcx`. The
+  stamp has every part (−1) with `.` and `'` between them: `YYYY.MM.DD HH'MM'SS (Ddd)`, local time. The strings are
+  `internal_strings.xml` 2788, 2789, 993, 5372 and 5373 and `translated_strings.xml` 3076, 3079 and 3086 to 3088.
+  Files of the original's own on this machine read so: `Playback - 2026.08.26 10'03'41 (Wed).rcx`.
+- **How.** The header goes down at the start, then each package as it is processed (`write_package@00952fb0`), into
+  one open file, uncompressed and never flushed on purpose. `finalize@00952b40`, from `RecordGame::close` at the end
+  of the game, compresses it through `recordgame.tmp` and a rename; a game with no package is removed.
+
+### 114.2 Ours
+
+`client::kept`, fed by `Recording::snapshot`:
+
+- **On** for every game the window starts or loads, under the profile's `RECORD_GAMES`, as the original's is. Ours'
+  profile is a new one's (`DEFAULT_PREFS`), where the bit is set, and nothing in the window clears it.
+- **The name is the original's.** The local time is `/bin/date`'s, asked once a game.
+- **The directory is ours**: `Recorded Games` beside the saves (`kept::beside`), for the app
+  `~/Library/Application Support/Attrition/Recorded Games`. `--kept DIR` names another. A `--drive` from a terminal
+  and a test keep nothing without it.
+- **Written at the start, then every 200 frames** (`kept::EVERY`: 13 s of play at Normal, 40 s at the slowest speed),
+  on a thread of its own. The frame's thread copies the orders and goes on. A write still under way puts the next off.
+- **Always whole.** The bytes go to a hidden file beside it, are synced, and take the final name by a hard link the
+  first time and by a rename over this game's own file after that. The hard link refuses a name that stands, so an
+  earlier game is never written over; a second game in one second is `… 2.rcx`.
+- **Closed on the game's last frame at every end** (`App::close_recording`): RETURN TO LOBBY, ctrl Q answered, the
+  end window's Quit, LOAD GAME over a live game, and the loop's own end. That last one is `exiting`, and it has to
+  be: after the system's Quit (Cmd Q, a logout) winit calls it and the process ends, and `run_app` never returns to
+  `main`, where `--record`'s file was saved before this item. So Cmd Q lost a `--record` game too.
+- **A failed write stops nothing and raises nothing.** It is a line in the log, and the next write tries again. The
+  page's note after a game says `GAME KEPT: <name>` or `GAME NOT KEPT: <why>`.
+- **LOAD GAME is not changed**: it reads `saves/game-NNNN.rcx`, and the kept games are in another directory under
+  another name.
+
+- **What it costs**: at 60,000 frames with 30,000 orders of a group and a stance, 1.2 ms on the frame's thread and
+  32 ms on the writer's, for 207,719 bytes.
+
+### 114.3 What holds it
+
+- `a_person_s_game_is_kept_at_its_end_and_when_the_client_is_killed` (`crates/client/tests/app.rs`, P31): the built
+  bundle, a game played and ended, then a second killed by SIGKILL after 90 s of play. Seen red on no file.
+- `every_end_closes_the_game_s_file`, `the_running_file_is_never_a_minute_behind`,
+  `a_name_that_stands_is_left_alone_and_the_profile_s_bit_is_asked`, `a_game_is_named_as_the_original_names_it` and
+  `a_long_game_s_write_costs_the_frame_little` (`client::kept`).
+
+### 114.4 What is not established
+
+- **No Cmd Q has been pressed on a live game.** That `exiting` is reached is one reading of winit's source
+  (`will_terminate`, `internal_exit`), and the test calls the close it makes. A try by synthetic keys met a locked
+  screen.
+- A panic in the client leaves the running file, up to 200 frames behind, and so without the order that raised it
+  (the journal's 5500a).
+- What `semaphore[1] & 8` and `semaphore[2] & 10` are over ours' own games is not read (§111.6 asks the second too).
+- The original's own directory under a profile that names one is not followed: ours reads no such key.
+
+### 114.5 A kept game read against the original (item 5502, `tools/against_original.py`)
+
+    python3 tools/against_original.py                      # the newest game the app kept
+    python3 tools/against_original.py FILE [--out DIR]
+    python3 tools/against_original.py FILE --take DIR      # score a take that stands
+
+It copies the file to `~/ron-golden/recordings`, waits while a person is at the console (`tools/gamelog/away.sh`),
+has the original play it on the click-free lane with its state checksums written every frame (the battery's defines),
+plays the same orders through ours with `score_recording`, and prints each of the twelve lines' first parting, the
+earliest first: the frame, the bar's clock at it (fifteen frames a second) and both values; or that no line parts.
+Exit 0, 1 and 2: none parts, one parts, no verdict with the reason. One take, never a retry.
+
+**One game is read end to end** (run2849b, `docs/RUNS.md`): `tools/drives/kept-game.drive` trains, builds and fights
+through the window, `client::kept` writes its file, and the original plays it to its close on frame 6,318. All twelve
+lines agree on 6,319 of 6,319 states, held by `the_kept_driven_game_matches_every_line_through_closing`.
+
+### 114.6 What it says of a longer, messier game
+
+What is printed, by what becomes of the game:
+
+| the game | what is printed | exit |
+|---|---|---|
+| a line parts (the driven game, the move of frame 621 with one field changed) | `11 of 12 lines part, of 6319 frames`, then a row a line: `units first parts on frame 622 (0:00:41): ours …, original …` | 1 |
+| the original ends the game sooner, by its rules (run2846) | `The original ended the game on frame 20453 (0:22:43); the file goes on to 24000 (0:26:40). Every line is read to that frame.`, then the lines | 0 or 1 |
+| the original dies, or stands on a package it cannot take (an opcode nothing has, given to it on frame 621) | `NO VERDICT: the take failed with the original on frame 620 (0:00:41): … the game stood on frame 620 for 120 s`, and the runner's log | 2 |
+| the original crashes on a damaged file (5,000 bytes of its header overwritten) | `NO VERDICT: the original crashed on the file before frame 0`, 20 s after the launch | 2 |
+| the original never starts the game | `NO VERDICT: the original never reached frame 0`, after two launches of five minutes | 2 |
+| the file is cut, or is not the client's | `NO VERDICT: … is not whole`, or `has no closing package`, before anything is launched | 2 |
+
+- **A package the original cannot take leaves it standing on that frame for ever**, with no exit. The runner has
+  `--hang-seconds` for it, off by default, and the command gives it 120.
+- **Another version string is no refusal**: a file whose version was changed was played like any other.
+- **The time**: the original plays 70 to 120 frames a second, so ten minutes of play (9,000 frames) take **two to
+  three minutes**: 75 to 130 s of playing, 20 s to start and close, 10 s to score. A tree that has not built the
+  scorer builds it first, some minutes. Outside that are the wait for the console (15 minutes untouched), and for a
+  slot on a busy host. An hour of play is 54,000 frames, 8 to 13 minutes.
 
 ## 115. Reserved for the next item on the client track
 

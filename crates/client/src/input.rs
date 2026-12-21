@@ -14,7 +14,7 @@
 //!   (its point at its own height, through `world_to_screen`) is nearest
 //!   the pixel, within [`PICK_RADIUS`]; a press on nothing clears the
 //!   selection. A press while a building is chosen places it instead.
-//! - **A drag selects a box** ([`View::boxed_seen`], item 4180,
+//! - **A drag selects a box** ([`View::boxed`], item 4180,
 //!   `docs/CLIENT_INPUT.md` §7, §64, §69): every unit of the first slot,
 //!   from the issuing slot's own, that it holds a seen unit of, one of
 //!   whose figures' volume centres falls within [`BOX_MARGIN`] of the
@@ -2108,25 +2108,66 @@ const MERCHANT: i32 = 0x3d;
 const FISHERMEN: i32 = 0x13d;
 const MERCHANT_FLEET: i32 = 0x13e;
 
+/// `player_profile.prefs & 0x200000`, which `PlayerProfile::default_mouse
+/// @005d01f0` sets: a box with no key held is filtered
+/// (`Console::on_left_up@007cde90`, `docs/CLIENT_INPUT.md` §112.1).
+const BOX_FILTERS: u32 = 0x20_0000;
+
+/// One box as [`View::boxed`] walks it: the console's slot, what it is
+/// shown, the keys held at the release and the rectangle's two corners.
+#[derive(Clone, Copy)]
+pub struct BoxDrag<'a> {
+    pub who: u8,
+    /// [`Input::reveal`].
+    pub reveal: bool,
+    /// [`Input::mods`].
+    pub keys: Mods,
+    /// `player_profile.prefs` ([`Input::prefs`]).
+    pub prefs: u32,
+    pub p0: (i32, i32),
+    pub p1: (i32, i32),
+    pub volumes: Volumes<'a>,
+}
+
+/// What [`View::boxed`] leaves in the select group.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Boxed {
+    pub group: Vec<ObjId>,
+    /// The group is of buildings (`GroupData +0x49`).
+    pub building: bool,
+    /// `SelectGroup::add` or `SelectGroup::clear` ran, by the box, by an
+    /// object it added or by the cull's last removal: each writes
+    /// `item_ox` and `good_ox` −1.
+    pub touched: bool,
+}
+
+/// **The mode of the box's cull** (`Console::on_left_up@007cde90`,
+/// `7ce60a`–`7ce70a`; `docs/CLIENT_INPUT.md` §112.1): which units stay.
+/// The discriminants are the original's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Cull {
+    All = 0,
+    /// No civilian.
+    Military = 1,
+    /// No civilian, no siege, and it has an attack.
+    Fighters = 2,
+    Siege = 3,
+    /// The type's domain is the air.
+    Air = 4,
+    /// A worker, or a transport whose first unit aboard is one.
+    Workers = 5,
+    Transports = 6,
+}
+
 impl View<'_> {
-    /// **A box** (`Console::on_left_up@007cde90`, `docs/CLIENT_INPUT.md`
-    /// §7): the issuing slot's units the dragged rectangle takes, in the
-    /// order the selection lists them.
+    /// **The units a box is around** (`Console::on_left_up@007cde90`'s
+    /// kind 0, `docs/CLIENT_INPUT.md` §7), in the walk's order, the object
+    /// array's; what they leave in the group is [`View::boxed`]'s.
     ///
-    /// 1. The rectangle is sorted, and a unit is in it when one of its
-    ///    figures' volume centres, projected, is within [`BOX_MARGIN`] of
-    ///    it ([`unit_around`], item 5352, §64); a unit that declares no
-    ///    volume, by its anchor (ours).
-    /// 2. The units are walked in object order, as the loop walks the
-    ///    object array, and the first [`SELECT_CAP`] are added. Each add
-    ///    inserts the unit before the first member whose `TypeIndex` is
-    ///    greater (`SelectGroup::add`), so the list is sorted by type and
-    ///    in object order within one.
-    /// 3. The default profile sets `0x200000` (`PlayerProfile::default_mouse
-    ///    @005d01f0`), so the box is filtered: when every member but the
-    ///    Merchants and fishermen is a worker, and there is a worker, only
-    ///    the workers stay; otherwise the civilians go — the workers, the
-    ///    merchants and the fishing and merchant fleets.
+    /// The rectangle is sorted, and a unit is in it when one of its
+    /// figures' volume centres, projected, is within [`BOX_MARGIN`] of it
+    /// ([`unit_around`], item 5352, §64); a unit that declares no volume,
+    /// by its anchor (ours).
     ///
     /// Slot `who`'s units, and only those the
     /// issuing slot sees unless `own` (item 5365, §69): the candidate
@@ -2135,16 +2176,11 @@ impl View<'_> {
     /// The drag passes `own` for its own slot and under the display
     /// reveal (`semaphore & 0x42`, item 5457, §97).
     ///
-    /// With the walk at hand (`View::sim`; item 5457, §97):
-    ///
-    /// - **The stealth gate** of `UnitOut::around_bounding_volume
-    ///   @00608a30` stands under the reveal too: a cloaked or idle
-    ///   stealthy unit of another slot that `viewer` has not detected is
-    ///   not taken ([`sim::Sim::unit_stealth_hides`]).
-    /// - **A squad is taken whole** (`SelectGroup::add@00716c10`): a
-    ///   figure's add is its captain's (`o_up`, up to the captain), and a
-    ///   captain's add pulls in its `o_down` chain, each member whose
-    ///   slot's bit is set (`+8 & 1`), wherever it stands.
+    /// With the walk at hand (`View::sim`; item 5457, §97), the stealth
+    /// gate of `UnitOut::around_bounding_volume@00608a30` stands under the
+    /// reveal too: a cloaked or idle stealthy unit of another slot that
+    /// `viewer` has not detected is not taken
+    /// ([`sim::Sim::unit_stealth_hides`]).
     pub fn boxed_seen(
         &self,
         who: u8,
@@ -2156,14 +2192,14 @@ impl View<'_> {
     ) -> Vec<ObjId> {
         let (l, r) = (x0.min(x1) - BOX_MARGIN, x0.max(x1) + BOX_MARGIN);
         let (t, b) = (y0.min(y1) - BOX_MARGIN, y0.max(y1) + BOX_MARGIN);
-        let index = |id: ObjId| self.sim.and_then(|s| s.unit_by_o_open(id.who, id.o));
         let mut taken: Vec<_> = self
             .scene
             .units
             .iter()
             .filter(|u| u.id.who == who && (own || u.seen))
             .filter(|u| {
-                !index(u.id)
+                !self
+                    .unit_index(u.id)
                     .is_some_and(|i| self.sim.is_some_and(|s| s.unit_stealth_hides(i, viewer)))
             })
             .filter(|u| {
@@ -2178,63 +2214,224 @@ impl View<'_> {
             .map(|u| u.id)
             .collect();
         taken.sort_by_key(|id| id.o);
-        // Each taken unit adds its squad, captain first, in the walk's
-        // order; a squad already in is not added again.
-        let mut added: Vec<ObjId> = Vec::new();
-        for id in taken {
-            let squad = match (self.sim, index(id)) {
-                (Some(s), Some(mut i)) => {
-                    while let Some(up) = s.units[i].o_up {
-                        i = up;
+        taken
+    }
+
+    /// The open unit slot `id` names in the walk.
+    fn unit_index(&self, id: ObjId) -> Option<usize> {
+        self.sim.and_then(|s| s.unit_by_o_open(id.who, id.o))
+    }
+
+    /// **A unit's squad, captain first**: up `o_up` to the captain, then
+    /// down `o_down` while the next slot's bit is set (`+8 & 1`), wherever
+    /// each stands. What `SelectGroup::add@00716c10` puts in for any of
+    /// its figures and `SelectGroup::kill@00716a50` takes out. The unit
+    /// alone without the walk.
+    fn squad(&self, id: ObjId) -> Vec<ObjId> {
+        let (Some(s), Some(mut i)) = (self.sim, self.unit_index(id)) else {
+            return vec![id];
+        };
+        while let Some(up) = s.units[i].o_up {
+            i = up;
+        }
+        let mut chain = vec![i];
+        while let Some(down) = s.units[*chain.last().unwrap()].o_down {
+            if !s.units[down].open() || chain.contains(&down) {
+                break;
+            }
+            chain.push(down);
+        }
+        chain
+            .iter()
+            .map(|&i| ObjId {
+                who: s.units[i].owner,
+                o: s.units[i].index,
+            })
+            .collect()
+    }
+
+    /// The type `SelectGroup::add` orders a member by: a unit's
+    /// `TypeIndex`; a building's `ty`, its `TypeIndex` less
+    /// `BASE_BUILDTYPES`, the same order within the kind.
+    fn order_type(&self, id: ObjId, building: bool) -> i32 {
+        if building {
+            let mut all = self.scene.buildings.iter();
+            return all
+                .find(|b| b.id == id)
+                .map_or(-1, |b| b.ty.map_or(-1, |t| t as i32));
+        }
+        match (self.sim, self.unit_index(id)) {
+            (Some(s), Some(i)) => s.units[i].type_index,
+            _ => {
+                let mut all = self.scene.units.iter();
+                all.find(|u| u.id == id).map_or(0, |u| u.type_index)
+            }
+        }
+    }
+
+    /// **A box** (`Console::on_left_up@007cde90`, `docs/CLIENT_INPUT.md`
+    /// §112.1): the select group the release leaves, from the one `held`
+    /// before it (of buildings when `building`).
+    ///
+    /// 1. Without shift the group is cleared first; with it the held
+    ///    group stands, and the walk fills it.
+    /// 2. The kinds: units, then buildings. An empty group walks both, a
+    ///    held one its own alone, and the buildings are not walked once
+    ///    the group holds units.
+    /// 3. The slots in each kind, `who + i & 7`, and once the group holds
+    ///    a member only that member's, so the first slot to add fills it.
+    ///    A candidate is the seat's own, or seen, or any under the
+    ///    display reveal (items 5365 and 5457, §69 and §97).
+    /// 4. Each candidate not yet a member is added with its squad
+    ///    ([`View::squad`]): before the first member of a greater type,
+    ///    while the group is under [`SELECT_CAP`].
+    /// 5. **One cull after the whole walk** ([`View::cull`]), which shift
+    ///    alone skips. It never goes back to another slot or to the
+    ///    buildings.
+    ///
+    /// The original's test that a slot's leader is in use (`leader_flags &
+    /// 1`) has no counterpart: every slot the sim carries is seated. Its
+    /// kind 2, the walls, is not walked (§112.6).
+    pub fn boxed(&self, held: &[ObjId], building: bool, drag: BoxDrag) -> Boxed {
+        let BoxDrag { who, p0, p1, .. } = drag;
+        let held = if drag.keys.shift { held } else { &[] };
+        let mut touched = !drag.keys.shift;
+        let mut building = building && !held.is_empty();
+        let mut group: Vec<(ObjId, i32)> = held
+            .iter()
+            .map(|&id| (id, self.order_type(id, building)))
+            .collect();
+        for kind in [false, true] {
+            if !group.is_empty() && kind != building {
+                continue;
+            }
+            for w in (0..8u8).map(|i| (who + i) & 7) {
+                if group.first().is_some_and(|(id, _)| id.who != w) {
+                    continue;
+                }
+                let own = w == who || drag.reveal;
+                let around = if kind {
+                    self.boxed_buildings_seen(w, own, p0, p1, drag.volumes)
+                } else {
+                    self.boxed_seen(w, own, who, p0, p1, drag.volumes)
+                };
+                for id in around {
+                    if group.iter().any(|&(m, _)| m == id) {
+                        continue;
                     }
-                    let mut chain = vec![i];
-                    while let Some(down) = s.units[*chain.last().unwrap()].o_down {
-                        if !s.units[down].open() || chain.contains(&down) {
+                    touched = true;
+                    building = kind;
+                    let added = if kind { vec![id] } else { self.squad(id) };
+                    for m in added {
+                        if group.len() >= SELECT_CAP {
                             break;
                         }
-                        chain.push(down);
+                        if group.iter().any(|&(g, _)| g == m) {
+                            continue;
+                        }
+                        let ty = self.order_type(m, kind);
+                        let at = group.iter().position(|&(_, t)| ty < t);
+                        group.insert(at.unwrap_or(group.len()), (m, ty));
                     }
-                    chain
-                        .iter()
-                        .map(|&i| ObjId {
-                            who: s.units[i].owner,
-                            o: s.units[i].index,
-                        })
-                        .collect()
-                }
-                _ => vec![id],
-            };
-            for m in squad {
-                if !added.contains(&m) {
-                    added.push(m);
                 }
             }
         }
-        let type_of = |id: ObjId| {
-            self.scene
-                .units
-                .iter()
-                .find(|u| u.id == id)
-                .map_or(0, |u| u.type_index)
+        // The buildings are never culled, under any key (vslot `+8`).
+        if !building && !group.is_empty() {
+            self.cull(&mut group, drag.keys, drag.prefs);
+            touched |= group.is_empty();
+        }
+        Boxed {
+            building: building && !group.is_empty(),
+            group: group.into_iter().map(|(id, _)| id).collect(),
+            touched,
+        }
+    }
+
+    /// **The box's one cull** (`7ce5f6`–`7ce9f0`, `docs/CLIENT_INPUT.md`
+    /// §112.1): a unit the mode refuses goes with its whole squad.
+    fn cull(&self, group: &mut Vec<(ObjId, i32)>, keys: Mods, prefs: u32) {
+        let unit = |id: ObjId| self.sim.zip(self.unit_index(id));
+        let cols = |id: ObjId| {
+            let (s, i) = unit(id)?;
+            Some(s.tables.unit_types[s.units[i].ty?].cols)
         };
-        let mut inside: Vec<_> = added.into_iter().map(|id| (id, type_of(id))).collect();
-        inside.truncate(SELECT_CAP);
-        inside.sort_by_key(|&(_, ti)| ti);
-        let workers = inside.iter().filter(|(_, ti)| is_worker(*ti)).count();
-        let special = inside
+        // `ObjectTypeData::is@0065f7d0`, not strict.
+        let is = |ti: i32, x: i32| match self.sim {
+            Some(s) => s.tables.tech_tree.is(ti as usize, x as usize, false),
+            None => ti == x,
+        };
+        let caravan =
+            |id| cols(id).is_some_and(|c| c.flag2(sim::ai::ai_load::uflags2::FLAG2_CARAVAN));
+        let transport =
+            |id| cols(id).is_some_and(|c| c.flag(sim::ai::ai_load::uflags::FLAG_TRANSPORT));
+        let siege = |id| cols(id).is_some_and(|c| c.flag(sim::ai::ai_load::uflags::FLAG_SIEGE));
+        // A transport whose first unit aboard (`inside_down`) is a worker.
+        let ferries = |id| {
+            transport(id)
+                && unit(id).is_some_and(|(s, i)| {
+                    let aboard = s.cargo_chain(i);
+                    aboard
+                        .first()
+                        .is_some_and(|&a| is_worker(s.units[a].type_index))
+                })
+        };
+        let civilian = |id, ti| {
+            caravan(id)
+                || is_worker(ti)
+                || is_merchant(ti)
+                || is(ti, MERCHANT_FLEET)
+                || is(ti, FISHERMEN)
+        };
+        let mode = match (keys.ctrl, keys.alt, keys.shift) {
+            (false, false, true) => Cull::All,
+            (false, true, false) => Cull::Fighters,
+            (false, true, true) => Cull::Air,
+            (true, true, false) => Cull::Siege,
+            (true, true, true) => Cull::Transports,
+            (true, false, true) => Cull::Workers,
+            (true, false, false) if prefs & BOX_FILTERS == 0 => Cull::Military,
+            (true, false, false) => Cull::All,
+            (false, false, false) if prefs & BOX_FILTERS == 0 => Cull::All,
+            (false, false, false) => {
+                // `GroupData::count@00711720`: `COUNT_WORKERS(1)`, then
+                // `COUNT_TYPE` twice and `COUNT_TRADE`.
+                let count = |f: &dyn Fn(ObjId, i32) -> bool| {
+                    group.iter().filter(|&&(id, ti)| f(id, ti)).count()
+                };
+                let workers = count(&|_, ti| is_worker(ti)) + count(&|id, _| ferries(id));
+                let traders = count(&|_, ti| is(ti, FISHERMEN))
+                    + count(&|_, ti| is(ti, MERCHANT))
+                    + count(&|id, ti| caravan(id) || is(ti, MERCHANT_FLEET));
+                match group.len() as i64 - traders as i64 == workers as i64 {
+                    true if workers == 0 => Cull::All,
+                    true => Cull::Workers,
+                    false => Cull::Military,
+                }
+            }
+        };
+        let stays = |id: ObjId, ti: i32| match mode {
+            Cull::All => true,
+            Cull::Military => !civilian(id, ti),
+            Cull::Fighters => {
+                !civilian(id, ti)
+                    && !siege(id)
+                    && unit(id).is_none_or(|(s, i)| s.attack_of(sim::combat::Obj::Unit(i)) != 0)
+            }
+            Cull::Siege => siege(id),
+            Cull::Air => unit(id).is_some_and(|(s, i)| {
+                let t = s.units[i].ty.map(|t| &s.tables.unit_types[t]);
+                t.is_some_and(|t| t.combat.domain == sim::territory::attrition::Domain::Air)
+            }),
+            Cull::Workers => is_worker(ti) || ferries(id),
+            Cull::Transports => transport(id),
+        };
+        let gone: Vec<ObjId> = group
             .iter()
-            .filter(|(_, ti)| matches!(*ti, MERCHANT | FISHERMEN))
-            .count();
-        let keep: fn(i32) -> bool = if inside.len() - special == workers {
-            if workers == 0 { |_| true } else { is_worker }
-        } else {
-            |ti| !(is_worker(ti) || is_merchant(ti) || matches!(ti, FISHERMEN | MERCHANT_FLEET))
-        };
-        inside
-            .into_iter()
-            .filter(|&(_, ti)| keep(ti))
-            .map(|(id, _)| id)
-            .collect()
+            .filter(|&&(id, ti)| !stays(id, ti))
+            .flat_map(|&(id, _)| self.squad(id))
+            .collect();
+        group.retain(|(id, _)| !gone.contains(id));
     }
 
     /// **The empty box's good** (`Console::on_left_up@007cde90`'s goods
@@ -2327,14 +2524,11 @@ impl View<'_> {
             .map(|(i, _)| i)
     }
 
-    /// **The box's buildings** (`Console::on_left_up@007cde90`, §7.1's
-    /// second step; item 4318): walked only when the box took no unit.
-    /// The issuing slot's buildings whose volume centre is within
-    /// [`BOX_MARGIN`] of the rectangle ([`building_around`], item 5352;
-    /// by the anchor where it has none, ours), in object order, the first [`SELECT_CAP`], each
-    /// inserted before the first member of a greater type
-    /// (`SelectGroup::add`): sorted by type, the building's `ty` being its
-    /// `TypeIndex` less `BASE_BUILDTYPES`, and in object order within one.
+    /// **The buildings a box is around** (`Console::on_left_up@007cde90`'s
+    /// kind 1, §7.1's second step; item 4318), in object order: those
+    /// whose volume centre is within [`BOX_MARGIN`] of the rectangle
+    /// ([`building_around`], item 5352; by the anchor where it has none,
+    /// ours). [`View::boxed`] walks them.
     ///
     /// Slot `who`'s buildings, and only those the issuing slot sees
     /// unless `own` (item 5365, §69).
@@ -2364,12 +2558,10 @@ impl View<'_> {
                             volumes.builds.is_empty() && l < ax && ax < r && t < ay && ay < b
                         })
                 })
-                .map(|b| (b.id, b.ty))
+                .map(|b| b.id)
                 .collect();
-        inside.sort_by_key(|&(id, _)| id.o);
-        inside.truncate(SELECT_CAP);
-        inside.sort_by_key(|&(_, ty)| ty);
-        inside.into_iter().map(|(id, _)| id).collect()
+        inside.sort_by_key(|id| id.o);
+        inside
     }
 
     /// **The formation a right press moves a selection in**: what
@@ -6533,59 +6725,39 @@ impl Input {
                 if let Some(o) = self.picked_spot(frame, view, (x1, y1), (x0, y0)) {
                     return o;
                 }
-                // The units first; the buildings only when the box took
-                // no unit (§7.1, item 4318).
-                let volumes = Volumes {
-                    units: &self.volumes,
-                    builds: &self.build_volumes,
-                    keys: &self.buildings,
+                // One walk into one group, then one cull (§112.1). The
+                // candidate test admits an object the seat does not see
+                // under the display reveal (`semaphore & 0x42`,
+                // [`Input::reveal`]; item 5457, §97).
+                let drag = BoxDrag {
+                    who: self.player,
+                    reveal: self.reveal,
+                    keys: self.mods,
+                    prefs: self.prefs.prefs,
+                    p0: (x0, y0),
+                    p1: (x1, y1),
+                    volumes: Volumes {
+                        units: &self.volumes,
+                        builds: &self.build_volumes,
+                        keys: &self.buildings,
+                    },
                 };
-                // Each kind walks the slots from the console's own, and
-                // the first slot the box takes anything of fills it
-                // (§69, §64.1's walk). The candidate test admits an object
-                // the seat does not see under the display reveal
-                // (`semaphore & 0x42`, [`Input::reveal`]; item 5457, §97).
-                let slots = || (0..8u8).map(|i| (self.player + i) & 7);
-                self.selection = slots()
-                    .map(|w| {
-                        view.boxed_seen(
-                            w,
-                            w == self.player || self.reveal,
-                            self.player,
-                            (x0, y0),
-                            (x1, y1),
-                            volumes,
-                        )
-                    })
-                    .find(|s| !s.is_empty())
-                    .unwrap_or_default();
-                self.building = false;
+                let boxed = view.boxed(&self.selection, self.building, drag);
+                self.selection = boxed.group;
+                self.building = boxed.building;
                 self.page = None;
-                if self.selection.is_empty() {
-                    self.selection = slots()
-                        .map(|w| {
-                            view.boxed_buildings_seen(
-                                w,
-                                w == self.player || self.reveal,
-                                (x0, y0),
-                                (x1, y1),
-                                volumes,
-                            )
-                        })
-                        .find(|s| !s.is_empty())
-                        .unwrap_or_default();
-                    self.building = !self.selection.is_empty();
+                // `Group::add` leaves the slot it last added, and an empty
+                // box the clear's 0 (§93.1); each writes `item_ox` and
+                // `good_ox` −1. A shift box that added nothing did neither.
+                if boxed.touched {
+                    self.group_who = self.selection.last().map_or(0, |id| id.who);
+                    self.good = None;
+                    self.item = None;
                 }
-                // `Group::add` leaves the slot it last added; an empty box
-                // leaves the clear's 0 (§93.1).
-                self.group_who = self.selection.last().map_or(0, |id| id.who);
-                // The box arm's `SelectGroup::clear` writes `item_ox` and
-                // `good_ox` −1; with no modifier held and the group still
-                // empty, the items are walked (item 5471, §105), then, if
-                // none is taken, the goods (item 5465, §101). The herds'
-                // walk after them is not ours (§105.4).
-                self.good = None;
-                self.item = None;
+                // With no modifier held and the group still empty, the
+                // items are walked (item 5471, §105), then, if none is
+                // taken, the goods (item 5465, §101). The herds' walk
+                // after them is not ours (§105.4).
                 if self.selection.is_empty()
                     && !self.mods.shift
                     && !self.mods.ctrl
@@ -7842,7 +8014,8 @@ pub(crate) mod tests {
         assert_eq!(nearest, BOX_NEAREST_OUT, "the nearest unit left out");
         assert!(grown(nearest.1) < 0, "outside the grown box");
         let ids: Vec<i16> = v
-            .boxed_seen(0, true, 0, BOX_DRAG.0, BOX_DRAG.1, no_volumes())
+            .boxed(&[], false, box_drag(BOX_DRAG.0, BOX_DRAG.1))
+            .group
             .iter()
             .map(|id| id.o)
             .collect();
@@ -11649,7 +11822,8 @@ pub(crate) mod tests {
                 px.iter().map(|p| p.1).max().unwrap(),
             );
             let ids: Vec<i16> = v
-                .boxed_seen(0, true, 0, (l, t), (r, b), no_volumes())
+                .boxed(&[], false, box_drag((l, t), (r, b)))
+                .group
                 .iter()
                 .map(|id| id.o)
                 .collect();
@@ -12949,6 +13123,20 @@ pub(crate) mod tests {
             units: &EMPTY,
             builds: &EMPTY,
             keys: &KEYS,
+        }
+    }
+
+    /// Slot 0's box with no key held, the fresh profile's, over
+    /// [`no_volumes`].
+    fn box_drag(p0: (i32, i32), p1: (i32, i32)) -> BoxDrag<'static> {
+        BoxDrag {
+            who: 0,
+            reveal: false,
+            keys: Mods::default(),
+            prefs: rondata::prefs::DEFAULT_PREFS,
+            p0,
+            p1,
+            volumes: no_volumes(),
         }
     }
 
@@ -17116,9 +17304,8 @@ pub(crate) mod tests {
         Some(input)
     }
 
-    /// **Ours' unit volumes from the install** (item 5437), as
-    /// `crate::world::World`'s loader lays them: each entry's volumes on
-    /// each of its pieces, the first entry to name a piece keeping it.
+    /// **The window's unit volumes from the install** (item 5437):
+    /// `crate::world::World`'s own loader, [`crate::world::unit_volumes`].
     fn unit_volumes() -> Option<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>> {
         let root = std::env::var_os("RON_INSTALL")
             .map(std::path::PathBuf::from)
@@ -17131,15 +17318,8 @@ pub(crate) mod tests {
             .iter()
             .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
             .collect();
-        let mut volumes = std::collections::BTreeMap::new();
-        for e in rondata::artdata::unit_art(&install, &graphs) {
-            for p in &e.pieces {
-                if !e.volumes.is_empty() {
-                    volumes.entry(*p).or_insert_with(|| e.volumes.clone());
-                }
-            }
-        }
-        Some(volumes)
+        let art = rondata::artdata::unit_art(&install, &graphs);
+        Some(crate::world::unit_volumes(&art))
     }
 
     /// **The trader's search through the daemon's own gate** (item 5447,
@@ -17822,6 +18002,26 @@ pub(crate) mod tests {
     /// run1164's game at the packet's frame and camera.
     #[test]
     fn a_box_s_take_against_the_original_s_walk() {
+        box_walk_agrees(BOX_WALK_RUN1164, true);
+    }
+
+    /// **The same boxes with the display reveal off** (item 5501, §112.7),
+    /// a lobby's game as the window opens it ([`Input::reveal`] false):
+    /// `box_walk.py --live --fog`, the walk asking `is_seen` of every
+    /// object that is not the seat's.
+    const BOX_WALK_FOG_RUN1164: &str = include_str!("box_walk_fog_run1164.tsv");
+
+    /// **The box in a game with fog, against the original's walk** (item
+    /// 5501, §112.7): [`a_box_s_take_against_the_original_s_walk`]'s boxes
+    /// on [`BOX_WALK_FOG_RUN1164`], where seat 1 loses the objects of slot
+    /// 0 it does not see.
+    #[test]
+    fn a_box_s_take_in_fog_against_the_original_s_walk() {
+        box_walk_agrees(BOX_WALK_FOG_RUN1164, false);
+    }
+
+    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`.
+    fn box_walk_agrees(table: &str, reveal: bool) {
         let Some(r) = run1164_walk() else {
             return;
         };
@@ -17829,7 +18029,7 @@ pub(crate) mod tests {
         let c = run1164_camera();
         let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
         let mut want = std::collections::BTreeMap::new();
-        for line in BOX_WALK_RUN1164.lines().filter(|l| !l.starts_with('#')) {
+        for line in table.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split('\t').collect();
             let n = |i: usize| f[i].parse::<i32>().expect("a number");
             let owner = u8::try_from(n(5)).expect("a slot");
@@ -17851,11 +18051,12 @@ pub(crate) mod tests {
                 sim: Some(r.sim()),
                 ..view(&c, &scene, &terrain)
             };
-            // The packet's display reveal (`semaphore` 0x02, §88.4).
+            // The packet's display reveal (`semaphore` 0x02, §88.4), or
+            // the poke's none.
             let mut input = Input {
                 volumes: unit_volumes.clone(),
-                reveal: true,
-                ..keyed_input(&scene, seat).expect("the install's volumes")
+                reveal,
+                ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
                 for y0 in (gy0..=gy1).step_by(step as usize) {
@@ -17985,7 +18186,7 @@ pub(crate) mod tests {
                 volumes: unit_volumes.clone(),
                 good_volumes: good_volumes.clone(),
                 reveal: true,
-                ..keyed_input(&scene, seat).expect("the install's volumes")
+                ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
                 for y0 in (gy0..=gy1).step_by(step as usize) {
@@ -18105,6 +18306,39 @@ pub(crate) mod tests {
     /// under the packet's display reveal, no modifier held.
     #[test]
     fn a_box_s_three_walks_against_the_original_s_on_run2538() {
+        box_walks_agree(BOX_WALK_RUN2538, true, None, BOX_WALK_RUN2538_AGREED);
+    }
+
+    /// **The same boxes with the display reveal off** (item 5501, §112.7):
+    /// `box_walk.py --walks --live --fog`. No item and no good is taken: the seat
+    /// sees none of the 78 and 16 the reveal admits on frame 2.
+    const BOX_WALK_FOG_RUN2538: &str = include_str!("box_walk_fog_run2538.tsv");
+
+    /// **The empty box's walks in a game with fog, against the
+    /// original's** (item 5501, §112.7). The 12 boxes that part are one
+    /// building's, `6/2005`, which slot 0 has seen under construction and
+    /// never finished (`ever_seen` `0x41`, `ever_seen_completed` `0x50`):
+    /// `WallOut::is_force_construction@0063e220` gives it its construction
+    /// piece's volume, and ours has no such arm (parked 5501a). With that
+    /// volume put in by hand every box agrees.
+    #[test]
+    fn a_box_s_three_walks_in_fog_against_the_original_s_on_run2538() {
+        let all = 3010;
+        let red = (2998, all, all, 2998, all, 0);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, false, None, red);
+        let forced = Some((ObjId { who: 6, o: 2005 }, BuildKey::Construction(0)));
+        let green = (all, all, all, all, all, 0);
+        box_walks_agree(BOX_WALK_FOG_RUN2538, false, forced, green);
+    }
+
+    /// Every box of [`BOX_WALK_GRIDS`] from seats 0 and 1 against `table`,
+    /// counted as [`BOX_WALK_RUN2538_AGREED`] says.
+    fn box_walks_agree(
+        table: &str,
+        reveal: bool,
+        forced: Option<(ObjId, BuildKey)>,
+        agreed: (usize, usize, usize, usize, usize, usize),
+    ) {
         let Some(r) = run2538_walk() else {
             return;
         };
@@ -18117,7 +18351,7 @@ pub(crate) mod tests {
         type Want = (Vec<ObjId>, i32, i32);
         let mut want = std::collections::BTreeMap::<(u8, i32, i32, i32, i32), Want>::new();
         let mut unrun = std::collections::BTreeSet::new();
-        for line in BOX_WALK_RUN2538.lines().filter(|l| !l.starts_with('#')) {
+        for line in table.lines().filter(|l| !l.starts_with('#')) {
             let f: Vec<&str> = line.split('\t').collect();
             let n = |i: usize| f[i].parse::<i32>().expect("a number");
             if f[5] == "?" {
@@ -18148,9 +18382,10 @@ pub(crate) mod tests {
                 volumes: unit_volumes.clone(),
                 good_volumes: good_volumes.clone(),
                 item_volumes: item_volumes.clone(),
-                reveal: true,
-                ..keyed_input(&scene, seat).expect("the install's volumes")
+                reveal,
+                ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
+            input.buildings.extend(forced);
             for &(gx0, gy0, gx1, gy1, step, w, h) in &BOX_WALK_GRIDS {
                 for y0 in (gy0..=gy1).step_by(step as usize) {
                     for x0 in (gx0..=gx1).step_by(step as usize) {
@@ -18195,7 +18430,7 @@ pub(crate) mod tests {
         println!("BOX RUN2538 parted: {parted:#?}");
         assert_eq!(
             (group, item, good, whole, all, unrun.len()),
-            BOX_WALK_RUN2538_AGREED,
+            agreed,
             "the boxes ours parts on, by kind: {kinds:#?}"
         );
     }
@@ -18212,12 +18447,15 @@ pub(crate) mod tests {
     const BOX_MODS_RUN1992: &str = include_str!("box_mods_run1992.tsv");
     const BOX_MODS_RUN1164: &str = include_str!("box_mods_run1164.tsv");
 
+    /// run1992's rows with no key and with ctrl, the only two the profile's
+    /// `0x200000` moves, run again with it clear (`--unfiltered`).
+    const BOX_UNFILTERED_RUN1992: &str = include_str!("box_unfiltered_run1992.tsv");
+
     /// **`BOX_MODS_AGREED`** (item 5493, §112.3): the rows of
     /// [`BOX_MODS_RUN1992`] and of [`BOX_MODS_RUN1164`] where ours' drag
     /// leaves the original's group, members and order, each beside its
-    /// table's rows. The red before the build: ours has A-16's three rows
-    /// unbuilt.
-    const BOX_MODS_AGREED: [(usize, usize); 2] = [(311, 992), (49, 80)];
+    /// table's rows. Before item 5501's build: 311 of 992 and 49 of 80.
+    const BOX_MODS_AGREED: [(usize, usize); 2] = [(992, 992), (80, 80)];
 
     /// **run1992's game** (`docs/RUNS.md` run1992): row 41's file of the
     /// eleventh battery, walked to the packet's frame.
@@ -18240,7 +18478,12 @@ pub(crate) mod tests {
 
     /// **One table of cases against ours' drag**: `(agreed, rows)`, and
     /// what parts, by the keys held and whether a group was.
-    fn box_cases_agree(table: &str, r: &FreeRunner, c: &render::Camera) -> (usize, usize) {
+    fn box_cases_agree(
+        table: &str,
+        prefs: u32,
+        r: &FreeRunner,
+        c: &render::Camera,
+    ) -> (usize, usize) {
         let terrain = r.terrain();
         let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
         let objects = |who: &str, os: &str| -> Vec<ObjId> {
@@ -18274,7 +18517,11 @@ pub(crate) mod tests {
             let mut input = Input {
                 volumes: unit_volumes.clone(),
                 reveal: true,
-                ..keyed_input(&scene, seat).expect("the install's volumes")
+                prefs: rondata::prefs::Prefs {
+                    prefs,
+                    ..rondata::prefs::Prefs::FRESH
+                },
+                ..keyed_input(&r.scene(None), seat).expect("the install's volumes")
             };
             for f in rows.iter().filter(of_seat) {
                 let n = |i: usize| f[i].parse::<i32>().expect("a number");
@@ -18320,8 +18567,18 @@ pub(crate) mod tests {
         let Some(r) = recorded_walk(RUN1992_RCX, RUN1992_PACKET_FRAME) else {
             return;
         };
-        let got = box_cases_agree(BOX_MODS_RUN1992, &r, &run1992_camera());
+        let got = box_cases_agree(
+            BOX_MODS_RUN1992,
+            rondata::prefs::DEFAULT_PREFS,
+            &r,
+            &run1992_camera(),
+        );
         assert_eq!(got, BOX_MODS_AGREED[0], "run1992's rows");
+        // The same with the profile's `0x200000` clear (item 5501,
+        // §112.7): no key keeps everything, and ctrl drops the civilians.
+        let clear = rondata::prefs::DEFAULT_PREFS & !0x20_0000;
+        let got = box_cases_agree(BOX_UNFILTERED_RUN1992, clear, &r, &run1992_camera());
+        assert_eq!(got, (180, 180), "run1992's rows, the filter off");
     }
 
     /// The same over run1164's aircraft: mode 4 keeps the air domain.
@@ -18330,7 +18587,12 @@ pub(crate) mod tests {
         let Some(r) = run1164_walk() else {
             return;
         };
-        let got = box_cases_agree(BOX_MODS_RUN1164, &r, &run1164_camera());
+        let got = box_cases_agree(
+            BOX_MODS_RUN1164,
+            rondata::prefs::DEFAULT_PREFS,
+            &r,
+            &run1164_camera(),
+        );
         assert_eq!(got, BOX_MODS_AGREED[1], "run1164's rows");
     }
 

@@ -7,6 +7,7 @@ use rondata::lobby::Choices;
 use rondata::recgame::{self, Order, RecGame};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Resolve the existing parent, including symlinks, before comparing two new files.
 fn destination(path: &Path) -> Result<PathBuf, String> {
@@ -37,10 +38,31 @@ pub struct Recording {
     /// `--record`'s file, written when the game ends; `None` for a game
     /// recorded only so the menu can save it.
     path: Option<PathBuf>,
-    header: RecGame,
+    header: Arc<RecGame>,
     leader: Command,
     orders: Vec<Order>,
     paused: bool,
+}
+
+/// The game so far, closed on frame `last`: what a file of it holds, apart
+/// from the recording, which goes on (item 5500: `kept` writes one on a
+/// thread of its own).
+pub struct Snapshot {
+    header: Arc<RecGame>,
+    leader: Command,
+    /// The orders stepped before `last`.
+    orders: Vec<Order>,
+    pub last: i64,
+}
+
+impl Snapshot {
+    /// The `.rcx` file's bytes.
+    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+        let last = i32::try_from(self.last).map_err(|e| e.to_string())?;
+        let mut header = (*self.header).clone();
+        header.packages = recgame::minted_packages(self.leader.clone(), &self.orders, last)?;
+        Ok(recgame::write_gz(&header))
+    }
 }
 
 impl Recording {
@@ -75,7 +97,7 @@ impl Recording {
         let header = recgame::from_install(&info, &players, &inst, &loaded, Vec::new())?;
         Ok(Self {
             path: None,
-            header,
+            header: Arc::new(header),
             leader,
             orders: Vec::new(),
             paused: false,
@@ -149,30 +171,38 @@ impl Recording {
     /// The orders stepped before `last`: a close while paused saves the
     /// completed walk, and inputs waiting on the unstepped frame have never
     /// been applied by FreeRunner.
-    fn stepped(&self, last: i32) -> Vec<Order> {
+    fn stepped(&self, last: i64) -> Vec<Order> {
         self.orders
             .iter()
-            .filter(|order| order.0 < last)
+            .filter(|order| i64::from(order.0) < last)
             .cloned()
             .collect()
     }
 
+    /// The game so far, closed on frame `last`.
+    pub fn snapshot(&self, last: i64) -> Snapshot {
+        Snapshot {
+            header: Arc::clone(&self.header),
+            leader: self.leader.clone(),
+            orders: self.stepped(last),
+            last,
+        }
+    }
+
     /// The file the recording is on frame `last`, the recording untouched:
     /// the game goes on after a save.
+    #[cfg(test)]
     fn finish(&self, last: i64) -> Result<Vec<u8>, String> {
-        let last = i32::try_from(last).map_err(|e| e.to_string())?;
-        let mut header = self.header.clone();
-        header.packages = recgame::minted_packages(self.leader.clone(), &self.stepped(last), last)?;
-        Ok(recgame::write_gz(&header))
+        self.snapshot(last).bytes()
     }
 
     /// The game so far written to `path`, a file that must not exist, and
     /// the recording kept for the rest of the game: the menu's SAVE GAME.
     /// Answers the input packages written.
     pub fn save_to(&self, path: &Path, last: i64) -> Result<usize, String> {
-        let bytes = self.finish(last)?;
-        write_new(path, &bytes)?;
-        Ok(self.stepped(last as i32).len())
+        let game = self.snapshot(last);
+        write_new(path, &game.bytes()?)?;
+        Ok(game.orders.len())
     }
 
     /// `--record`'s file written at the game's end; a recording with no
@@ -349,7 +379,7 @@ pub fn load(path: &Path, install: &Path, logs: &Path) -> Result<Loaded, String> 
         choices,
         recording: Recording {
             path: None,
-            header,
+            header: Arc::new(header),
             leader,
             orders,
             paused: false,
