@@ -49,6 +49,18 @@ pixel. A reading instrument:
 nothing here is a source, and neither the packet nor the TSV enters the
 repository.
 
+**Item 5494's chains** (`MORE`, `docs/CLIENT_INPUT.md` §115) enter at the
+middle's, the extra buttons' and the wheel's own message handlers, a key at
+`get_key_window` and `on_key` (`OnKey`'s own two calls), and open and close
+the diplomacy screen by `IFaceDiploBase::update_visibility@00801d00`, its
+`set_modal` and `find_button` running. Answered beside the above:
+`Console::map_click@007c3b30` (recorded as `map<n>`, its button code),
+`TerrainOut::convert_mouse_to_terrain`, `IFaceDiplo::init` (its layout: the
+packet's stands), `Window::show` (the shown bit alone), `flush_input` and
+`MapVirtualKeyW`. `GetKeyState(4)` answers held while a chain's middle is.
+`H` is the hit test a move runs (`get_mouse_window`, `param_3` 1). One
+machine serves every chain, its stores undone between them.
+
 `--scan` prints the hit test's window over a grid of pixels instead, with
 every capture clear: the layout the chains' pixels are chosen from.
 """
@@ -64,6 +76,13 @@ sys.path.insert(0, os.path.join(HERE, "..", "emu"))
 GET_MOUSE_WINDOW = 0xA4EDE0
 ON_L_DOWN, ON_L_UP, ON_R_DOWN, ON_R_UP, ON_MOVE = 0x549600, 0x549730, 0x5498F0, 0x549970, 0x549540
 WIN_L_DOWN, WIN_L_UP, WIN_R_DOWN, WIN_R_UP = 0xA54E20, 0xA54D40, 0xA54B40, 0xA54A60
+# The middle and the extra buttons, the wheel and a key (item 5494).
+ON_M_DOWN, ON_M_UP, ON_X_DOWN, ON_X_UP, ON_WHEEL = 0x5497D0, 0x549850, 0x549A10, 0x549A90, 0x5493E0
+WIN_M_DOWN, WIN_M_UP, WIN_X_DOWN, WIN_X_UP = 0xA54CB0, 0xA54BD0, 0xA549E0, 0xA54900
+GET_KEY_WINDOW, ON_KEY = 0xA4F5B0, 0xA54EF0
+MAP_VIRTUAL_KEY = 0xC8DC78  # the lazily found `MapVirtualKeyW`, answered 0
+# The diplomacy screen: its class's vtable, its opening, its closing.
+DIPLO_VTABLE, DIPLO_UPDATE, DIPLO_OPEN = 0xB29BF8, 0x801D00, 0x468
 STUBS = {
     0x97F770: ("SoundGlobal::play", 1, 0),
     0xA502E0: ("Window::update_cursor", 0, 0),
@@ -77,6 +96,16 @@ STUBS = {
     # The click's pick walk (`on_left_up` :171-177): F05's, recorded as
     # `click`. It loads graphics data lazily, which no packet holds.
     0x7C3BC0: ("Console::left_click", 2, 0),
+    # The wheel's and the other buttons' ground point (terrain the packet's
+    # graphics hold) and what they ask of the keymap, recorded as `map<n>`.
+    0x874840: ("TerrainOut::convert_mouse_to_terrain", 4, 0),
+    0x7C3B30: ("Console::map_click", 3, 0),
+    # The diplomacy screen's layout, its shown bit's redraw, the input
+    # queue's flush: the bit is written by the stub, the captures by the
+    # original's own `set_modal`.
+    0x800CA0: ("IFaceDiplo::init", 1, 0),
+    0xA55B30: ("Window::show", 1, 0),
+    0x5388D0: ("flush_input", 0, 0),
 }
 GET_MOUSE_LOC = 0x8D26A0  # `WorldMap::get_mouse_loc`, thiscall, two pointers, `ret 8`
 # The world point `get_mouse_loc` answers over the minimap's pixels, and
@@ -113,7 +142,7 @@ class Rig:
         from difftest import EmuMachine, load_into_unicorn
         from image import Image
         from snapshot import Snapshot
-        from unicorn import UC_HOOK_CODE
+        from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
 
         exe = os.path.join(install, "riseofnations.exe")
         snap = Snapshot(packet)
@@ -143,11 +172,49 @@ class Rig:
         self.received = []
         for a in STUBS:
             self.uc.hook_add(UC_HOOK_CODE, self._stub, begin=a, end=a)
-        for a in (WIN_L_DOWN, WIN_L_UP, WIN_R_DOWN, WIN_R_UP):
+        for a in (WIN_L_DOWN, WIN_L_UP, WIN_R_DOWN, WIN_R_UP, WIN_M_DOWN, WIN_M_UP, WIN_X_DOWN, WIN_X_UP):
             self.uc.hook_add(UC_HOOK_CODE, self._receive, begin=a, end=a)
         self.uc.hook_add(UC_HOOK_CODE, self._mouse_loc, begin=GET_MOUSE_LOC, end=GET_MOUSE_LOC)
         self.pointer = (0, 0)
         self.calls = []
+        # Every store after this line is undone by `reset`: one machine
+        # serves every chain, each from the packet as loaded.
+        self.undo, write = [], uc.mem_write
+
+        def logged(at, data):
+            self.undo.append((at, bytes(uc.mem_read(at, len(data)))))
+            write(at, bytes(data))
+
+        def on_store(uc, _access, at, size, _value, _):
+            self.undo.append((at, bytes(uc.mem_read(at, size))))
+
+        self.write, uc.mem_write = write, logged
+        uc.hook_add(UC_HOOK_MEM_WRITE, on_store)
+        self.diplo = None
+        # `mov eax, 0; ret 8`, past the stack's own use of its page.
+        self.vk_stub = step4.FRAME_STACK + 0x200
+        write(self.vk_stub, bytes([0x31, 0xC0, 0xC2, 0x08, 0x00]))
+
+    def reset(self):
+        for at, old in reversed(self.undo):
+            self.write(at, old)
+        self.undo.clear()
+
+    def find_diplo(self, snap):
+        """The one `IFaceDiplo`: the window whose first word is its vtable."""
+        if self.diplo is None:
+            want, found = struct.pack("<I", DIPLO_VTABLE), []
+            for lo, hi, _ in list(self.uc.mem_regions()):
+                data = bytes(self.uc.mem_read(lo, hi - lo + 1))
+                i = data.find(want)
+                while i >= 0:
+                    if (lo + i) % 4 == 0 and not 0x401000 <= lo + i < 0xB00000:
+                        found.append(lo + i)
+                    i = data.find(want, i + 1)
+            if len(found) != 1:
+                raise RuntimeError(f"IFaceDiplo: {[hex(a) for a in found]}")
+            self.diplo = found[0]
+        return self.diplo
 
     def page_in(self, a, n=4):
         pass  # the packet is loaded whole
@@ -155,6 +222,9 @@ class Rig:
     def u32(self, a):
         self.page_in(a)
         return struct.unpack("<I", self.uc.mem_read(a, 4))[0]
+
+    def i32(self, a):
+        return struct.unpack("<i", self.uc.mem_read(a, 4))[0]
 
     def w32(self, a, v):
         self.page_in(a)
@@ -168,6 +238,12 @@ class Rig:
         elif name == "Console::left_click":
             self.calls.append("click")
         esp = uc.reg_read(UC_X86_REG_ESP)
+        if name == "Console::map_click":
+            self.calls.append(f"map{self.u32(esp + 4)}")
+        elif name == "Window::show":
+            from unicorn.x86_const import UC_X86_REG_ECX
+            w = uc.reg_read(UC_X86_REG_ECX)
+            self.w32(w + 8, self.u32(w + 8) | 1)
         ret = struct.unpack("<I", uc.mem_read(esp, 4))[0]
         uc.reg_write(UC_X86_REG_EAX, answer)
         uc.reg_write(UC_X86_REG_ESP, esp + 4 + 4 * nargs)
@@ -260,31 +336,199 @@ CHAINS = (
 )
 # The pin: each event's receiver and the mouse capture after it, and the
 # console's `dragging` and the package's size after the chain (run1164,
-# frame 4528, slot 1). A chain that parts from it is counted bad.
+# frame 4528, slot 1), then `moving_cam` after it (item 5494); beside the
+# ten, `w` the drag's width and how far a key moved its ground anchor. A
+# chain that parts from it is counted bad.
 PINNED = {
-    "cycle_release_on_map": "R+cc L+cc L-c- R-m- 2/27",
-    "cycle_release_on_map_then_click": "R+cc L+cc L-c- R-m- L+cc L-c- 2/27",
-    "cycle_release_on_main": "R+cc L+cc L-c- R-c- 0/27",
-    "still_click_release_on_map": "R+cc L+cc L-cclick- R-m- 0/27",
-    "empty_right_held_left_on_map": "R+cc L+cc L-cclick- R-m- 0/0",
-    "empty_left_held_right_on_map": "L+cc R+cc R-c- L-m- 0/0",
-    "map_right_release_on_main": "R+mm R-m- 0/0",
-    "main_right_release_on_map": "R+cc R-c- 0/27",
-    "map_right_left_on_main": "R+mm L+mcamm L-m- R-c- 0/0",
-    "map_left_right_on_main": "L+mcamm R+mm R-m- L-c- 0/0",
+    "cycle_release_on_map": "R+cc L+cc L-c- R-m- 2/27/0",
+    "cycle_release_on_map_then_click": "R+cc L+cc L-c- R-m- L+cc L-c- 2/27/0",
+    "cycle_release_on_main": "R+cc L+cc L-c- R-c- 0/27/0",
+    "still_click_release_on_map": "R+cc L+cc L-cclick- R-m- 0/27/0",
+    "empty_right_held_left_on_map": "R+cc L+cc L-cclick- R-m- 0/0/0",
+    "empty_left_held_right_on_map": "L+cc R+cc R-c- L-m- 0/0/0",
+    "map_right_release_on_main": "R+mm R-m- 0/0/0",
+    "main_right_release_on_map": "R+cc R-c- 0/27/0",
+    "map_right_left_on_main": "R+mm L+mcamm L-m- R-c- 0/0/0",
+    "map_left_right_on_main": "L+mcamm R+mm R-m- L-c- 0/0/1",
+    "mid_map_left_main": "M+m- L+mcamm L-m- M-m- 0/0/0",
+    "mid_main_left_map": "M+c- L+cc L-cclick- M-c- 0/0/0",
+    "mid_map_right_main": "M+m- R+mm R-m- M-m- 0/0/0",
+    "mid_main_release_map": "M+c- M-m- 0/0/0",
+    "mid_main": "M+c- M-cmap3- 0/0/0",
+    "mid_map": "M+m- M-mmap3- 0/0/0",
+    "right_held_mid_map_left_main": "R+cc M+cc L+cc L-c- M-m- R-c- 0/27/0",
+    "right_freed_mid_map_left_main": "R+cc L+cc L-c- M+m- L+mcamm L-m- M-m- R-c- 0/27/0",
+    "right_freed_mid_main_left_map": "R+cc L+cc L-c- M+c- L+cc L-c- M-c- R-c- 0/27/0",
+    "map_left_mid_click": "L+mcamm M+mm M-mmap3- L-c- 0/0/1",
+    "map_left_mid_click_map": "L+mcamm M+mm M-mmap3- L-m- 0/0/0",
+    "main_left_mid_map": "L+cc M+cc M-cmap3c L-cclick- 0/0/0",
+    "extra_map_left_main": "X+m- L+mcamm L-m- X-mmap4- 0/0/0",
+    "extra_main_left_map": "X+c- L+cc L-cclick- X-cmap4- 0/0/0",
+    "extra_main_release_map": "X+c- X-mmap4- 0/0/0",
+    "map_left_extra": "L+mcamm X+mm X-mmap4m L-m- 0/0/0",
+    "decided_cycle": "R+cc L+cc L-cclick- R-c- 0/0/0",
+    "decided_drag": "R+cc R-c- 0/0/0",
+    "decided_still": "R+cc R-c- 0/0/0",
+    "decided_under_drag": "R+cc L+cc L-cclick- R-c- 0/0/0",
+    "decided_map_right": "R+mm R-m- 0/0/0",
+    "map_right": "R+mm R-m- 0/27/0",
+    "decided_left": "L+cc L-cclick- 0/0/0",
+    "decided_map_left": "L+mcamm L-m- 0/0/0",
+    "diplo_right": "O-- R+IFaceDiplo- R-IFaceDiplo- 0/0/0",
+    "diplo_left": "O-- L+IFaceDiplo- L-IFaceDiplo- 0/0/0",
+    "diplo_mid": "O-- M+IFaceDiplo- M-IFaceDiplo- 0/0/0",
+    "diplo_extra": "O-- X+IFaceDiplo- X-IFaceDiplo- 0/0/0",
+    "diplo_map_left": "O-- L+IFaceDiplo- L-IFaceDiplo- 0/0/0",
+    "diplo_map_right": "O-- R+IFaceDiplo- R-IFaceDiplo- 0/0/0",
+    "diplo_wheel": "O-- W+-- W--- 0/0/0",
+    "diplo_under_drag": "R+cc O-- R-IFaceDiplo- 2/0/0",
+    "diplo_under_drag_then_click": "R+cc O-- R-IFaceDiplo- C-- L+cc L-c- R+cc R-c- 0/27/0",
+    "diplo_under_left": "L+cc O-- L-IFaceDiplo- C-- L+cc L-cclick- 0/0/0",
+    "diplo_under_map_left": "L+mcamm O-- L-IFaceDiplo- 0/0/1",
+    "follow_main": "L+mcamm R+mm R-m- L-c- Hc- 0/0/1",
+    "follow_frame": "L+mcamm R+mm R-m- L-c- HIFaceMiniMap- 0/0/1",
+    "follow_map": "L+mcamm R+mm R-m- L-c- Hm- 0/0/1",
+    "follow_corner": "L+mcamm R+mm R-m- L-c- HIFaceMiniMap- 0/0/0",
+    "follow_main_click": "L+mcamm R+mm R-m- L-c- L+cc L-cclick- R+cc R-c- 0/27/1",
+    "follow_map_release": "L+mcamm R+mm R-m- L-c- L+cc L-cclick- 0/0/1",
+    "follow_diplo": "L+mcamm R+mm R-m- L-c- O-- HIFaceDiplo- L+IFaceDiplo- L-IFaceDiplo- 0/0/1",
+    "mid_wheel": "M+c- W-map3- M-cmap3- 0/0/0",
+    "wheel": "W+map1- W-map2- 0/0/0",
+    "wheel_drag": "R+cc W--c W--c W+-c R-c- 0/27/0 w55 0,0",
+    "wheel_drag_top": "R+cc W--c W--c W--c W--c W--c W--c W--c W--c W--c W--c W--c W--c R-c- 0/27/0 w100 0,0",
+    "wheel_drag_foot": "R+cc W+-c W+-c W+-c W+-c W+-c W+-c W+-c W+-c W+-c W+-c W+-c W+-c R-c- 0/27/0 w0 0,0",
+    "wheel_still": "R+cc W--c R-c- 0/27/0",
+    "wheel_still_target": "R+cc W-map2c R-c- 0/27/0",
+    "wheel_empty": "R+cc W-map2c R-c- 0/0/0 w-1 0,0",
+    "wheel_left": "L+cc W-map2c L-cclick- 0/0/0",
+    "wheel_both": "R+cc L+cc W-map2c R-c- 0/0/0",
+    "wheel_drag_over_map": "R+cc W--c R-c- 0/27/0 w55 0,0",
+    "wheel_over_map": "W--- 0/0/0",
+    "wheel_decided": "R+cc W-map2c R-c- 0/0/0 w50 0,0",
+    "key_21": "R+cc V21c=1c R-c- 0/27/0 w50 0,-96",
+    "key_22": "R+cc V22c=1c R-c- 0/27/0 w50 96,0",
+    "key_23": "R+cc V23c=1c R-c- 0/27/0 w50 0,96",
+    "key_24": "R+cc V24c=1c R-c- 0/27/0 w50 -96,0",
+    "key_25": "R+cc V25c=1c R-c- 0/27/0 w50 -69,69",
+    "key_26": "R+cc V26c=1c R-c- 0/27/0 w50 -69,-68",
+    "key_27": "R+cc V27c=1c R-c- 0/27/0 w50 96,0",
+    "key_28": "R+cc V28c=1c R-c- 0/27/0 w50 68,69",
+    "key_61": "R+cc V61c=1c R-c- 0/27/0 w50 0,96",
+    "key_62": "R+cc V62c=1c R-c- 0/27/0 w50 68,69",
+    "key_63": "R+cc V63c=1c R-c- 0/27/0 w50 96,0",
+    "key_64": "R+cc V64c=1c R-c- 0/27/0 w50 -69,69",
+    "key_65": "R+cc V65c=1c R-c- 0/27/0 w50 -69,-68",
+    "key_66": "R+cc V66c=1c R-c- 0/27/0 w50 96,0",
+    "key_67": "R+cc V67c=1c R-c- 0/27/0 w50 -96,0",
+    "key_68": "R+cc V68c=1c R-c- 0/27/0 w50 -69,-68",
+    "key_69": "R+cc V69c=1c R-c- 0/27/0 w50 0,-96",
 }
-ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE}
+ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON_MOVE,
+         "M+": ON_M_DOWN, "M-": ON_M_UP, "X+": ON_X_DOWN, "X-": ON_X_UP}
+KEYPAD = (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
+          0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69)
+DRAG = (("R+", MAIN), ("D", MAIN2))
+FOLLOW = (("L+", MAP), ("R+", MAIN), ("R-", MAIN), ("L-", MAIN))
+# The minimap's window is (326, 910) to (643, 1069) on this packet, the
+# bounding box of its quad; a corner of it off the quad, and its parent's frame.
+CORNER, FRAME = (330, 914), (318, 886)
+# Item 5494's chains (`docs/CLIENT_INPUT.md` §115), beside the ten: `M` the
+# middle button, `X` the first extra one, `W+`/`W-` one step of the wheel
+# away from the person or toward them, `V<vk>` a key down, `G` the game
+# decided (`semaphore[0] |= 0x40`, `Game::check_victory`'s store), `O` the
+# diplomacy screen opened and `C` closed (`IFaceDiploBase::update_visibility`).
+MORE = (
+    ("mid_map_left_main", 1, (("M+", MAP), ("L+", MAIN), ("L-", MAIN), ("M-", MAP))),
+    ("mid_main_left_map", 1, (("M+", MAIN), ("L+", MAP), ("L-", MAP), ("M-", MAIN))),
+    ("mid_map_right_main", 1, (("M+", MAP), ("R+", MAIN), ("R-", MAIN), ("M-", MAP))),
+    ("mid_main_release_map", 1, (("M+", MAIN), ("M-", MAP))),
+    ("mid_main", 1, (("M+", MAIN), ("M-", MAIN))),
+    ("mid_map", 1, (("M+", MAP), ("M-", MAP))),
+    # The ratified row's own counterexample, and the one whose right press
+    # lost both captures to a left release first.
+    ("right_held_mid_map_left_main", 1, DRAG + (("M+", MAP), ("L+", MAIN), ("L-", MAIN), ("M-", MAP),
+                                               ("R-", MAIN3))),
+    ("right_freed_mid_map_left_main", 1, DRAG + (("L+", MAIN2), ("L-", MAIN2), ("M+", MAP), ("L+", MAIN),
+                                                ("L-", MAIN), ("M-", MAP), ("R-", MAIN3))),
+    ("right_freed_mid_main_left_map", 1, DRAG + (("L+", MAIN2), ("L-", MAIN2), ("M+", MAIN), ("L+", MAP),
+                                                ("L-", MAP), ("M-", MAIN), ("R-", MAIN3))),
+    ("map_left_mid_click", 1, (("L+", MAP), ("M+", MAP), ("M-", MAP), ("L-", MAIN))),
+    ("map_left_mid_click_map", 1, (("L+", MAP), ("M+", MAP), ("M-", MAP), ("L-", MAP))),
+    ("main_left_mid_map", 1, (("L+", MAIN), ("M+", MAP), ("M-", MAP), ("L-", MAIN))),
+    ("extra_map_left_main", 1, (("X+", MAP), ("L+", MAIN), ("L-", MAIN), ("X-", MAP))),
+    ("extra_main_left_map", 1, (("X+", MAIN), ("L+", MAP), ("L-", MAP), ("X-", MAIN))),
+    ("extra_main_release_map", 1, (("X+", MAIN), ("X-", MAP))),
+    ("map_left_extra", 1, (("L+", MAP), ("X+", MAP), ("X-", MAP), ("L-", MAIN))),
+    ("decided_cycle", 1, (("G", MAIN),) + DRAG + (("L+", MAIN2), ("L-", MAIN2), ("R-", MAIN3))),
+    ("decided_drag", 1, (("G", MAIN),) + DRAG + (("R-", MAIN3),)),
+    ("decided_still", 1, (("G", MAIN), ("R+", MAIN), ("R-", MAIN))),
+    ("decided_under_drag", 1, DRAG + (("G", MAIN2), ("L+", MAIN2), ("L-", MAIN2), ("R-", MAIN3))),
+    ("decided_map_right", 1, (("G", MAIN), ("R+", MAP), ("R-", MAP))),
+    ("map_right", 1, (("R+", MAP), ("R-", MAP))),
+    ("decided_left", 1, (("G", MAIN), ("L+", MAIN), ("L-", MAIN))),
+    ("decided_map_left", 1, (("G", MAIN), ("L+", MAP), ("L-", MAP))),
+    ("diplo_right", 1, (("O", MAIN), ("R+", MAIN), ("R-", MAIN))),
+    ("diplo_left", 1, (("O", MAIN), ("L+", MAIN), ("L-", MAIN))),
+    ("diplo_mid", 1, (("O", MAIN), ("M+", MAIN), ("M-", MAIN))),
+    ("diplo_extra", 1, (("O", MAIN), ("X+", MAIN), ("X-", MAIN))),
+    ("diplo_map_left", 1, (("O", MAIN), ("L+", MAP), ("L-", MAP))),
+    ("diplo_map_right", 1, (("O", MAIN), ("R+", MAP), ("R-", MAP))),
+    ("diplo_wheel", 1, (("O", MAIN), ("W+", MAIN), ("W-", MAIN))),
+    ("diplo_under_drag", 1, DRAG + (("O", MAIN2), ("R-", MAIN))),
+    ("diplo_under_drag_then_click", 1, DRAG + (("O", MAIN2), ("R-", MAIN), ("C", MAIN), ("L+", MAIN),
+                                              ("L-", MAIN), ("R+", MAIN), ("R-", MAIN))),
+    ("diplo_under_left", 1, (("L+", MAIN), ("O", MAIN), ("L-", MAIN), ("C", MAIN), ("L+", MAIN), ("L-", MAIN))),
+    ("diplo_under_map_left", 1, (("L+", MAP), ("O", MAP), ("L-", MAP))),
+    # The follow after chain 10's release: the hit test a move runs, over
+    # the main view, the minimap's own frame, its quad, and the corner of
+    # its window's rect off the quad.
+    ("follow_main", 1, FOLLOW + (("H", MAIN),)),
+    ("follow_frame", 1, FOLLOW + (("H", FRAME),)),
+    ("follow_map", 1, FOLLOW + (("H", MAP),)),
+    ("follow_corner", 1, FOLLOW + (("H", CORNER),)),
+    ("follow_main_click", 1, FOLLOW + (("L+", MAIN), ("L-", MAIN), ("R+", MAIN), ("R-", MAIN))),
+    ("follow_map_release", 1, FOLLOW + (("L+", MAIN), ("L-", MAP))),
+    ("follow_diplo", 1, FOLLOW + (("O", MAIN), ("H", CORNER), ("L+", MAP), ("L-", MAP))),
+    ("mid_wheel", 1, (("M+", MAIN), ("W-", MAIN), ("M-", MAIN))),
+    ("wheel", 1, (("W+", MAIN), ("W-", MAIN))),
+    ("wheel_drag", 1, DRAG + (("W-", MAIN2), ("W-", MAIN2), ("W+", MAIN2), ("R-", MAIN3))),
+    ("wheel_drag_top", 1, DRAG + (("W-", MAIN2),) * 12 + (("R-", MAIN3),)),
+    ("wheel_drag_foot", 1, DRAG + (("W+", MAIN2),) * 12 + (("R-", MAIN3),)),
+    ("wheel_still", 1, (("R+", MAIN), ("W-", MAIN), ("R-", MAIN))),
+    ("wheel_still_target", 1, (("K", MAIN), ("R+", MAIN), ("W-", MAIN), ("R-", MAIN))),
+    ("wheel_empty", 0, DRAG + (("W-", MAIN2), ("R-", MAIN3))),
+    ("wheel_left", 1, (("L+", MAIN), ("W-", MAIN), ("L-", MAIN))),
+    ("wheel_both", 1, (("K", MAIN), ("R+", MAIN), ("L+", MAIN), ("W-", MAIN), ("R-", MAIN))),
+    ("wheel_drag_over_map", 1, DRAG + (("W-", MAP), ("R-", MAIN3))),
+    ("wheel_over_map", 1, (("W-", MAP),)),
+    ("wheel_decided", 1, DRAG + (("G", MAIN2), ("W-", MAIN2), ("R-", MAIN3))),
+) + tuple((f"key_{k:02x}", 1, DRAG + ((f"V{k:02x}", MAIN2), ("R-", MAIN3))) for k in KEYPAD)
+WHEEL_STEP = 1  # a notch: `mouse_wheel_sensitivity` is 1 on the packet
 MAP_DRAGGING, MAP_MOVING_CAM = 0x1324, 0x1320
 RETURNED = "returned"
 CURSOR = 0xE8A760 + 0x18  # `?cursors@@3VCursors@@A` `+0x18`
 PREFS = 0xECD030 + 0x34  # `?player_profile@@3UPlayerProfile@@A` `+0x34`
 
 
-def chain(install, packet, who, member, counted, events):
-    from right_drag import Seat
+FORM, FORM_MOD, SELECT_X, DRAG_X = 0x2E0, 0x2E4, 0x328, 0x308
+SEMAPHORE = 0x820  # `Game::semaphore`, the byte `can_activate` tests (708366)
+# The press's ground point under a drag, poked at `D` (the press's own ray
+# is answered, not run), and the profile's option the width comes from.
+ANCHOR = (12000, 12000)
+
+
+def key(rig, vk):
+    """A key down as `OnKey@00549450` hands it on, no modifier held."""
+    w = rig.m.call(GET_KEY_WINDOW, (), max_insns=100_000)
+    if w == 0:
+        return "-"
+    return f"{rig.code(w)}={rig.m.call(ON_KEY, (vk, 1), ecx=w, max_insns=20_000_000)}"
+
+
+def chain(rig, s, member, counted, events, more=False):
     from panels import GROUP_SIZE
-    rig = Rig(install, packet)
-    s = Seat(install, packet, who)
+    rig.reset()
+    who = s.who
     group = s.groups + who * GROUP_SIZE
     pokes = s.seat(who) + [
         (group + 0xC, struct.pack("<I", counted)), (group + 0x49, bytes([0, who])),
@@ -304,6 +548,11 @@ def chain(install, packet, who, member, counted, events):
               "tracking_window", "last_mouse_move"):
         rig.w32(GLOBALS[k], 0)
     rows = []
+    game, held = rig.u32(0xC061EC), False
+    if more:
+        rig.w32(MAP_VIRTUAL_KEY, rig.vk_stub)
+        rig.w32(GLOBALS["modal"], 0)
+        rig.w32(0xE33380, 0)
     for ev, (x, y) in events:
         rig.received.clear()
         rig.calls.clear()
@@ -319,10 +568,36 @@ def chain(install, packet, who, member, counted, events):
             # `Console::on_mouse_move` :150-167 writes `clicking` 0 (F04's
             # run). Poked, since the move's mouseover faults on the packet.
             rig.w32(rig.console + CLICKING, 0)
+            if more:
+                rig.w32(rig.console + DRAG_X, ANCHOR[0])
+                rig.w32(rig.console + DRAG_X + 4, ANCHOR[1])
             continue
-        args = (x, y) if ev in ("L-", "R-", "~") else (0, x, y)
+        if ev == "G":
+            rig.w32(game + SEMAPHORE, rig.u32(game + SEMAPHORE) | 0x40)
+            continue
+        os.environ["STEP4_KEYS"] = "04" if held else ""
+        held = ev == "M+" or held and ev != "M-"
+        entry, this = ENTRY.get(ev), 0
+        if ev in "OC":
+            entry, this = DIPLO_UPDATE, rig.find_diplo(s.snap)
+            rig.w32(this + DIPLO_OPEN, int(ev == "O"))
+        elif ev[0] == "W":
+            entry = ON_WHEEL
+        if ev in "OC":
+            args = ()
+        elif ev[0] == "W":
+            args = (WHEEL_STEP if ev == "W+" else -WHEEL_STEP, x, y)
+        elif ev[0] == "X":
+            args = (1, x, y)  # the first extra button, `map_click(1 + 3)`
+        else:
+            args = (x, y) if ev in ("L-", "R-", "M-", "~") else (0, x, y)
         try:
-            rig.m.call(ENTRY[ev], args, ecx=0, max_insns=20_000_000)
+            if ev == "H":
+                rig.received.append(rig.hit(x, y))
+            elif ev[0] == "V":
+                rig.calls.append(key(rig, int(ev[1:], 16)))
+            else:
+                rig.m.call(entry, args, ecx=this, max_insns=20_000_000)
             stop = RETURNED
         except RuntimeError as e:
             stop = f"fault: {e}"
@@ -332,7 +607,10 @@ def chain(install, packet, who, member, counted, events):
         size = struct.unpack("<h", bytes(rig.uc.mem_read(s.package + 0x10, 2)))[0]
         rows.append((ev, (x, y), "".join(rig.code(w) for w in rig.received) + "".join(rig.calls) or "-",
                      rig.code(rig.u32(GLOBALS["mouse_capture"])), rig.code(rig.u32(GLOBALS["internal_capture"])),
-                     rig.u32(rig.console + DRAGGING), rig.u32(rig.worldmap + MAP_DRAGGING), size, stop))
+                     rig.u32(rig.console + DRAGGING), rig.u32(rig.worldmap + MAP_DRAGGING), size, stop,
+                     rig.u32(rig.worldmap + MAP_MOVING_CAM),
+                     tuple(rig.i32(rig.console + a) for a in (FORM, FORM_MOD, DRAG_X, DRAG_X + 4,
+                                                              SELECT_X, SELECT_X + 4))))
         if stop != RETURNED:
             break
     return rows
@@ -356,25 +634,33 @@ def main(argv):
     member = land[0][0]
     print(f"packet {packet}: frame {s.snap.frame}, who {who}, member {member} type {land[0][1]:#x}", flush=True)
     lines, pin, bad = [], [], 0
-    for name, counted, events in CHAINS:
-        rows = chain(install, packet, who, member, counted, events)
-        trail = []
-        for i, (ev, at, recv, cap, internal, dragging, mdrag, size, stop) in enumerate(rows):
-            lines.append("\t".join(map(str, (name, i, ev, f"{at[0]},{at[1]}", recv, cap, internal, dragging,
-                                              mdrag, size, stop))))
-            print(lines[-1], flush=True)
-            if ev != "~":
-                trail.append(f"{ev}{recv}{cap}")
-        last = rows[-1]
-        got = " ".join(trail) + f" {last[5]}/{last[7]}"
-        # A chain is an answer only when every run in it returned.
-        if any(r[-1] != RETURNED for r in rows) or PINNED.get(name) != got:
-            bad += 1
-            print(f"{name}: parts from its pin: {got!r} against {PINNED.get(name)!r}", flush=True)
-        pin.append(f"{name}={got}")
+    rig = Rig(install, packet)
+    for table, more in ((CHAINS, False), (MORE, True)):
+        for name, counted, events in table:
+            rows = chain(rig, s, member, counted, events, more)
+            trail = []
+            for i, (ev, at, recv, cap, internal, dragging, mdrag, size, stop, cam, form) in enumerate(rows):
+                lines.append("\t".join(map(str, (name, i, ev, f"{at[0]},{at[1]}", recv, cap, internal, dragging,
+                                                  mdrag, size, stop, cam, ",".join(map(str, form))))))
+                if stop != RETURNED:
+                    print(lines[-1], flush=True)
+                if ev != "~":
+                    trail.append(f"{ev}{recv}{cap}")
+            last = rows[-1]
+            # The last word: `dragging`, the package's size, `moving_cam`;
+            # beside the ten, the width and where the anchor went.
+            got = " ".join(trail) + f" {last[5]}/{last[7]}/{last[9]}"
+            if more and any(e[0] == "D" for e in events) and any(e[0][0] in "WV" for e in events):
+                w = [q for q in rows if q[0][0] in "WV"][-1][10]
+                got += f" w{w[1]} {w[2] - ANCHOR[0]},{w[3] - ANCHOR[1]}"
+            # A chain is an answer only when every run in it returned.
+            if any(q[8] != RETURNED for q in rows) or PINNED.get(name) != got:
+                bad += 1
+                print(f"{name}: parts from its pin: {got!r} against {PINNED.get(name)!r}", flush=True)
+            pin.append(f"{name}={got}")
     with open(out, "w") as f:
         f.write("chain\tstep\tevent\tat\treceiver\tmouse_capture\tinternal_capture\tdragging\t"
-                "map_dragging\tsize\tstop\n" + "\n".join(lines) + "\n")
+                "map_dragging\tsize\tstop\tmoving_cam\tform,mod,drag_x,drag_y,select_x,select_y\n" + "\n".join(lines) + "\n")
     print(f"{len(lines)} rows -> {out}; {bad} bad (a run that did not return, or a chain off its pin)")
     for p in pin:
         print(p)
