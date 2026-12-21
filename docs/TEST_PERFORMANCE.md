@@ -1001,7 +1001,8 @@ its already-admitted guard child to prevent double acquisition.
 Use `zsh tools/check.sh test -p sim FILTER` (or `build`, `check`, `clippy`, `run`)
 for standalone Cargo work. It preserves Cargo arguments, sets2 default test
 threads and8 compiler jobs, and reserves8 CPU slots/32 GiB. Raw `cargo`, native
-test binaries and old worktrees still bypass cooperation; this is not a kernel
+test binaries and old worktrees still bypass cooperation; the emulator's parallel pools under `tools/recomp/` joined
+it on 2026-12-21 (`resource_budget.fanout`, the last section); this is not a kernel
 CPU quota or interception of arbitrary commands. Do not wrap a gate/guard/isolated
 dispatcher in another whole-budget reservation. No cache of test verdicts or
 shared target directory is introduced. Different revisions run their own binaries.
@@ -1559,7 +1560,7 @@ lanes.~~ Both measured on 2026-12-16 in the two sections below.
   - Combined 3-test run: `82.19 → 52.68 s` (`1.56×`).
 - **Additional tranche-1217 observations for `steer` (not changed here):**
   - Across all 6 completed booking gates since `gate-pass-1216.log` (`gate-book-5290`, `5289-5292`, `5291-5293`, `5291-5293b`, `5296`, `5295`), summed `Admission wait:` reached **9,400.9 s** (longest **411.9 s**); `gate-book-5295` (quietest, 16.3 m, `81.9 s` wait, load `12.8 → 24.6`) confirms the pre-fix floor under light contention.
-  - **Whole-gate lock bypass & unbudgeted `emu` fan-out (`load 278.87`):** `tools/gate_run.sh` takes `<git-common-dir>/gate-run.lock`, not `tools/release_gate.py` and not a host-wide path under `~/Library/Caches/attrition/`. During tranche 1217's drain, a direct `python3 tools/release_gate.py --require-fixtures` from a separate Codex worktree (`~/.codex/worktrees/4d4f`) ran simultaneously with `gate-drain-1217.log` (`14` concurrent `rondata` release binaries + unbudgeted `uv run ... tools/emu/sweep_obj.py` side-lane workers), driving `uptime` load to **`278.87`** and stretching `gate-drain-1217.log` past `43 m`. Moving whole-gate locking into `release_gate.py` (host-wide under `~/Library/Caches/attrition/`, with an env handoff from `gate_run.sh`) and budgeting `sweep_obj.py` workers would prevent two whole gates from ever colliding.
+  - **Whole-gate lock bypass & unbudgeted `emu` fan-out (`load 278.87`):** `tools/gate_run.sh` takes `<git-common-dir>/gate-run.lock`, not `tools/release_gate.py` and not a host-wide path under `~/Library/Caches/attrition/`. During tranche 1217's drain, a direct `python3 tools/release_gate.py --require-fixtures` from a separate Codex worktree (`~/.codex/worktrees/4d4f`) ran simultaneously with `gate-drain-1217.log` (`14` concurrent `rondata` release binaries + unbudgeted `uv run ... tools/emu/sweep_obj.py` side-lane workers), driving `uptime` load to **`278.87`** and stretching `gate-drain-1217.log` past `43 m`. Moving whole-gate locking into `release_gate.py` (host-wide under `~/Library/Caches/attrition/`, with an env handoff from `gate_run.sh`) and budgeting `sweep_obj.py` workers would prevent two whole gates from ever colliding. (The `tools/recomp/` pools take their width from the budget since 2026-12-21: the last section.)
 
 **Settled by the pass of 2026-12-17** (`docs/DECISIONS.md` entry 190 §2; one Opus 5.5 reader,
 `~/Library/Caches/attrition/pass-1217/neon-lab-review.md`). What a file on disk shows: the two gates' wait
@@ -1795,3 +1796,39 @@ are shown equal only on the states the games reach.
 widenings, the packet and start walks) were not measured and should fall by about the tick's share. Wall time on
 a quiet host was not taken. `World` is `!Sync` since the height memos (two `Cell` tables behind `&self`); `Sim`
 already was, and the workspace type-checks.
+
+## Emulator fan-outs join the budget, and a gate after a killed build (the pass of 2026-12-21)
+
+**What happened.** Lane 5468 ran `tools/recomp/box_walk.py` for two seats side by side. Each opened a fixed
+`ThreadPoolExecutor(8)`, every worker a `uv run step4.py`, and every `step4.py` compiled its lift with a pool of
+`os.cpu_count()` clang processes: eight emulators and up to 128 compiles a seat, none of them leased. The host
+reached load 346.2 on 16 cores (`Host load:` of `gate-book-5464-5465.log`, its top `clang 171.9`, `python3 89.3`)
+and that booking gate's guard step was killed at its 1,800 s timeout while cargo built `rondata`'s release test
+library. The next gate in the same tree (`gate-book-5464-5465b.log`) failed to link that library on 180 undefined
+symbols, every one LLVM-local (`….llvm.<n>`), until `cargo clean --release -p rondata` was run there by hand.
+
+**A pool's width comes from the budget.** `resource_budget.fanout(wanted)` is a context manager that yields the
+width: `with resource_budget.fanout(8) as width, ThreadPoolExecutor(width) as pool:`. Outside a reservation it
+leases CPU slots for the pool's lifetime (and `FANOUT_MIB_EACH`, 512 MiB, a worker: unmeasured, an admission share,
+not a peak), narrowed to the slots free now when the budget is crowded and waiting as `supervise` does when none is
+free or a drain is under way; it leaves a ledger line (`"admission": "fanout"`). Inside one it reserves nothing
+and is no wider than it was left: `supervise` now tells its child its slots in `RON_BUDGET_CPU`
+(`resource_budget.INSIDE`), and a fan-out sets it to `1` for its own children, so a `step4.py` launched by a leased
+`box_walk.py` compiles one-wide. Two seats side by side share the 20 slots rather than add. The kill switch gives
+every pool its old width. The five pools under `tools/recomp/` take their width from it (`box_walk.py`,
+`left_click.py`, `right_drag.py`'s search, `step4.py`'s and `scan.py`'s compiles); `tools/emu/` opens none, its
+one child (`hooks.py`) being sequential. `tools/explore/test_fanout_budget.py` holds the helper to its cases and
+fails on any pool, thread or `Popen` under those two directories whose width is not a name an enclosing
+`fanout(…)` binds. What it is not: an RSS ceiling or a timeout (a fan-out has neither), or a cap on a script
+launched twice by hand outside the budget's knowledge of the first (each leases its own, and the budget bounds both).
+
+**A half-written cache is cleaned once, and said.** `release_gate.stale_link` reads a failed step's log for the
+whole signature: a link error, at least one undefined symbol and every one `.llvm.<n>`, one package that could
+not compile, and no other `error` line. LLVM names a function local to one codegen unit so when another unit of
+the same build calls it; no source asks for such a name, so only objects of two builds can disagree on one. On it
+the gate prints a `Stale build cache:` line naming the package, the profile and the symbols, runs `cargo clean
+[--release] -p <package>` (`stale-cache-clean.log`), keeps the first attempt as `<step>-stale-cache.log`, and runs
+the step once more; a second failure is the step's verdict. A real compile or link error is never retried, nor a
+release step that recorded a fixture request (it ran tests). Chosen over a marker a killed step leaves because it
+needs no state across gates and covers a build killed by any hand, not only the gate's own timeout. Not covered:
+the clock and offline steps, which run through their own wrappers.

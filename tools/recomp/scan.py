@@ -100,7 +100,11 @@ def main(argv):
         except LiftError as err:
             failed[e] = err
     compiled, cerr = {}, {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+    # The compiles, from the host budget (the pass of 2026-12-21).
+    sys.path.append(os.path.dirname(HERE))
+    import resource_budget
+    with resource_budget.fanout(os.cpu_count() or 4, label="scan.py compiles") as width, \
+            concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
         for e, ok, lines in pool.map(lambda e: compile_one(out_dir, e, lifted[e]), lifted):
             compiled[e] = ok
             if not ok:

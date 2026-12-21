@@ -190,7 +190,11 @@ def main(argv):
         print(f"grafted the good pieces of types {grafted} from {argv[argv.index('--donor') + 1]}")
     from concurrent.futures import ThreadPoolExecutor
     todo = list(boxes(argv[argv.index("--boxes") + 1]))
-    with ThreadPoolExecutor(8) as ex:
+    # Eight `step4.py` at most, from the host budget (the pass of 2026-12-21):
+    # two seats side by side share its slots rather than add.
+    sys.path.append(os.path.dirname(HERE))
+    import resource_budget
+    with resource_budget.fanout(8, label=f"box_walk seat {who} {packet}") as width, ThreadPoolExecutor(width) as ex:
         got = list(ex.map(lambda b: take(s, who, *b, walks=walks, extra=extra), todo))
     stop_at = WALKS_END if walks else MEET
     lines, bad, stops = [f"# frame {s.snap.frame}, seat {who}, Console::on_left_up to {stop_at:#x}, {len(todo)} boxes" + (f", good pieces {grafted} grafted" if grafted else "")], 0, set()

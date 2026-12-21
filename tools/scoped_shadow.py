@@ -96,7 +96,8 @@ def fingerprint(inputs, names, env, command):
     settings = {k: v for k, v in env.items() if
                 (k.startswith(('RON_', 'RUST_', 'Malloc', 'DYLD_', 'LC_'))
                  or k in ('HOME', 'PATH', 'LANG', 'TZ'))
-                and k not in ('RON_GATE_SHADOW_FROM', 'RON_FIXTURE_AUDIT_DIR', 'RON_TEST_MEMCAP_GIB')}
+                and k not in ('RON_GATE_SHADOW_FROM', 'RON_FIXTURE_AUDIT_DIR', 'RON_TEST_MEMCAP_GIB',
+                              'RON_BUDGET_CPU')}
     sources = ('scoped_shadow.py', 'gate_profile.py', 'isolated_tests.py', 'test_runtime.py', 'resource_budget.py')
     runner = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in sources}
     keys = {'runtime': digest([platform.platform(), platform.machine(), settings, command]),
