@@ -26,6 +26,7 @@ mod group_action_eject_all;
 mod group_action_eject_all_eject_o;
 mod group_action_gather_point;
 mod group_target_opportunity;
+mod guy_move_trackless;
 mod guy_set_all_pivots;
 mod object_has_range;
 mod object_is_peasant;

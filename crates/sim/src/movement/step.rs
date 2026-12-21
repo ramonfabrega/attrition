@@ -235,11 +235,13 @@ impl Sim {
             // A parked figure's own `Guy::move` (item 5193): to the `des`
             // guy 0's crew loop wrote above, which is guy 0's point.
             guy.parked_move(pos);
-            // And its own quarter (`:235`–`:236`, item 5469): one equal to
-            // guy 0's on guy 0's point is guy 0's again ([`Guy::own_avg`]).
-            if let Some(a) = guy.own_avg {
-                let a = (a * 3 + own_last) / 4;
-                guy.own_avg = (guy.parked.is_some() || a != follow.body.avg_speed).then_some(a);
+            // And its own two speeds (`:187`, `:235`–`:236`, items 5469 and
+            // 5488): a pair equal to guy 0's on guy 0's point is guy 0's
+            // again ([`Guy::own_speed`]).
+            if let Some(own) = guy.own_speed {
+                let own = own.step(own_last);
+                let lead = crate::units::anim::OwnSpeed::of(&follow.body);
+                guy.own_speed = (guy.parked.is_some() || own != lead).then_some(own);
             }
         }
         // **`guy_flags & 2` is cleared here, after `Guy::move`**
