@@ -7521,7 +7521,11 @@ fn a_first_push_onto_a_seatless_slot_keeps_its_closed_member() {
     assert!(s.pool_seat(3, last).is_none(), "no seat holds the slot");
     let mut g = group_of(3, &[c, o]);
     assert!(s.push_group(&mut g, true));
-    assert_eq!(g.list, vec![c, o], "the record's `who` 0 is not 3: no prune");
+    assert_eq!(
+        g.list,
+        vec![c, o],
+        "the record's `who` 0 is not 3: no prune"
+    );
     let slot = s.units[o].group_ptr.expect("the open member is pointed");
     let seat = s.pool_seat(3, slot).expect("a seat");
     assert_eq!(s.seat_list(seat).clone(), vec![c, o], "both copied");
