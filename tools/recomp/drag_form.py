@@ -52,7 +52,8 @@ a word the chain did not write reads as poked. Rows:
 one-unit group, the arm that does run: a perturbation that shows the
 reading is not blind. **A run is counted only on `the frame returned`.**
 
-**The rows are pinned** (`EMPTY_ROWS`, item 5455, the pass of 2026-12-20's
+**Both modes' rows are pinned**, the default's by `FORM_ROWS` (item 5489;
+before it a changed form passed) and these (`EMPTY_ROWS`, item 5455, the pass of 2026-12-20's
 reader B F4): a row that parts from its pin is counted bad and the exit is
 1, so the table in §87.3 and §95 is the tool's and not a reaped TSV's.
 Item 5455 (§95.2) adds the arms reader C read: a left press and then a
@@ -112,6 +113,45 @@ EMPTY_ROWS = {
     "counted_right_left": (2, 1, 4035, 31849, *PRESS, 0),
     "foreign_right_left": (3, 1, 4035, 31849, *PRESS, 0),
 }
+
+
+def _moved(form, width, pixel="0730750000204e0000", tail="01000000000041ae01"):
+    """The release's package: `group(1: 0)`, then the `move_to`, whose tail
+    is `set_angle`'s order, the form and the width."""
+    return "000101000007" + pixel[2:] + tail + f"02{form:02x}{width:02x}00"
+
+
+# The default mode's pins: (form_after, dragging_after, size, data), the
+# same packet and seat, member 0 (item 5489; `docs/CLIENT_INPUT.md` §82.2,
+# whose table these are). A cycle past 4 is form 0 again; a press before
+# the drag's slop is `right_click`'s move at the release's point; `dragging`
+# 3 issues nothing.
+FORM_ROWS = {
+    "none": (0, 2, 27, _moved(0, 50)),
+    "one": (1, 2, 27, _moved(1, 50)),
+    "two": (2, 2, 27, _moved(2, 50)),
+    "four": (4, 2, 27, _moved(4, 50)),
+    "five": (0, 2, 27, _moved(0, 50)),
+    "six": (1, 2, 27, _moved(1, 50)),
+    "from_three": (0, 2, 27, _moved(0, 50)),
+    "from_nine": (0, 2, 27, _moved(0, 50)),
+    "width_kept": (3, 2, 27, _moved(3, 70)),
+    "clicking_cursor_none": (1, 2, 27, "00010100000705110000ad7c000000000000000000000102013200"),
+    "clicking_cursor_14": (0, 3, 0, ""),
+    "cursor_14_dragged": (1, 2, 27, _moved(1, 50)),
+    "prefs_400": (0, 3, 0, ""),
+    "left_up_then_right_up": (1, 2, 27, _moved(1, 50)),
+    "right_up_then_left_up": (1, 2, 27, _moved(1, 50)),
+}
+
+
+def parts(pins, name, vals):
+    """`vals` against `name`'s pin: "" where they agree, else the mark the
+    row carries. A case with no pin parts: a new row lands with its own."""
+    pin = pins.get(name)
+    if pin is None:
+        return "\t# no pin"
+    return "" if pin == vals else f"\t# parts from the pin {pin}"
 
 
 def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None):
@@ -255,8 +295,7 @@ def main_empty(s, out, member, prefs0):
             words, size, count = got
             w = {off: words[(off - WORDS_AT) // 4] for off in range(WORDS_AT, WORDS_AT + WORDS_LEN, 4)}
             vals = (w[DRAGGING], w[CLICKING], w[DRAG_X], w[DRAG_X + 4], w[SELECT_X], w[SELECT_X + 4], size)
-            pin = EMPTY_ROWS.get(name)
-            mark = "" if pin is None else ("" if pin == vals else f"\t# parts from the pin {pin}")
+            mark = parts(EMPTY_ROWS, name, vals)
             bad += bool(mark)
             rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t" + "\t".join(map(str, vals))
                         + f"\t{count}\t{stop}{mark}")
@@ -265,30 +304,13 @@ def main_empty(s, out, member, prefs0):
         f.write("# frame\twho\tcase\tchain\tdragging\tclicking\tdrag_x\tdrag_y\tselect_x\tselect_y\tsize\t"
                 "group\tstop\n")
         f.write("\n".join(rows) + "\n")
-    unpinned = [c[0] for c in cases if c[0] not in EMPTY_ROWS]
-    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return or part from the pin; "
-          f"unpinned: {', '.join(unpinned) or 'none'}")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return or part from the pin")
     return 1 if bad else 0
 
 
-def main(argv):
-    if len(argv) < 3:
-        sys.exit(__doc__)
-    install, packet, out = argv[:3]
-    who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
-    s = Seat(install, packet, who)
-    cursor0 = struct.unpack("<i", struct.pack("<I", s.mem.u32(CURSORS_AT + CURSOR_AT)))[0]
-    prefs0 = s.mem.u32(PROFILE_AT + PREFS_AT)
-    mine = objects_of(s.mem, s.g["objects"], who)
-    land = [o for o in mine if o[1] < 0x192 and o[1] not in PLANES + (CARAVAN, MERCHANT_FLEET)]
-    member = next(o for o in land if o[1] not in (0x32, 0x33)) if land else None
-    if member is None:
-        sys.exit("drag_form.py: no land unit of the slot on this packet")
-    print(f"packet {packet}: frame {s.snap.frame}, cursor {cursor0}, prefs {prefs0:#x}, member {member[0]} "
-          f"type {member[1]:#x}", flush=True)
-    if "--empty" in argv:
-        return main_empty(s, out, member[0], prefs0)
-    cases = [
+def form_cases(cursor0, prefs0):
+    """The default mode's runs; each has its pin in `FORM_ROWS`."""
+    return [
         # (case, presses, form0, width0, clicking, cursor, prefs)
         ("none", 0, 0, 50, 0, cursor0, prefs0 & ~0x400),
         ("one", 1, 0, 50, 0, cursor0, prefs0 & ~0x400),
@@ -308,6 +330,26 @@ def main(argv):
         ("left_up_then_right_up", 1, 0, 50, 0, -1, prefs0 & ~0x400, [ON_LEFT_UP, ON_RIGHT_UP]),
         ("right_up_then_left_up", 1, 0, 50, 0, -1, prefs0 & ~0x400, [ON_RIGHT_UP, ON_LEFT_UP]),
     ]
+
+
+def main(argv):
+    if len(argv) < 3:
+        sys.exit(__doc__)
+    install, packet, out = argv[:3]
+    who = int(argv[argv.index("--who") + 1]) if "--who" in argv else 1
+    s = Seat(install, packet, who)
+    cursor0 = struct.unpack("<i", struct.pack("<I", s.mem.u32(CURSORS_AT + CURSOR_AT)))[0]
+    prefs0 = s.mem.u32(PROFILE_AT + PREFS_AT)
+    mine = objects_of(s.mem, s.g["objects"], who)
+    land = [o for o in mine if o[1] < 0x192 and o[1] not in PLANES + (CARAVAN, MERCHANT_FLEET)]
+    member = next(o for o in land if o[1] not in (0x32, 0x33)) if land else None
+    if member is None:
+        sys.exit("drag_form.py: no land unit of the slot on this packet")
+    print(f"packet {packet}: frame {s.snap.frame}, cursor {cursor0}, prefs {prefs0:#x}, member {member[0]} "
+          f"type {member[1]:#x}", flush=True)
+    if "--empty" in argv:
+        return main_empty(s, out, member[0], prefs0)
+    cases = form_cases(cursor0, prefs0)
     rows, bad = [], 0
     for name, presses, form0, width0, clicking, cursor, prefs, *release in cases:
         got = run(s, member[0], presses, form0, width0, clicking, cursor, prefs, release[0] if release else None)
@@ -317,14 +359,16 @@ def main(argv):
                         f"{prefs:#x}\t\t\t-1\t\t# no dump, or a run that did not return: {got and got[4]}")
         else:
             form, dragging, size, data, stop, _ = got
+            mark = parts(FORM_ROWS, name, (form, dragging, size, data))
+            bad += bool(mark)
             rows.append(f"{s.snap.frame}\t{who}\t{name}\t{member[0]}\t{presses}\t{form0}\t{clicking}\t{cursor}\t"
-                        f"{prefs:#x}\t{form}\t{dragging}\t{size}\t{data}\t# width0 {width0}; {stop}")
+                        f"{prefs:#x}\t{form}\t{dragging}\t{size}\t{data}\t# width0 {width0}; {stop}{mark}")
         print(rows[-1], flush=True)
     with open(out, "w") as f:
         f.write("# frame\twho\tcase\tmember\tpresses\tform0\tclicking\tcursor\tprefs\tform_after\t"
                 "dragging_after\tsize\tdata\tstop\n")
         f.write("\n".join(rows) + "\n")
-    print(f"{len(rows)} rows to {out}; {bad} run(s) with no dump")
+    print(f"{len(rows)} rows to {out}; {bad} run(s) with no dump or that part from the pin")
     return 1 if bad else 0
 
 
