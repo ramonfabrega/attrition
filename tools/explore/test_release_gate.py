@@ -71,6 +71,69 @@ error: 1 target failed:
 
 # A successful child prints no failed names, counts or binary verdicts.
 # Keep the same binary headings and filter names as the failing child.
+# Item 5480's lane gate during the host outage of 2026-12-21
+# (`~/Library/Caches/attrition/gates/item-5480/gate-20261221T110301-53152/`):
+# its `release-tests.log` cut to each binary's heading, count and result, the
+# failed test with its failures block, the supervisors' enumeration failures
+# and the lanes line, paths made relative; its `isolated/targets.json` as
+# (name, kind). Its `exit-codes.json` read [0, 0, 0, 0, 0, 0, 0, 125, 0, 125].
+OUTAGE_RELEASE_LOG = """\
+     Running unittests crates/rondata/src/lib.rs (target/release/deps/rondata-584e20e9b6354029)
+test result: ok. 221 passed; 0 failed; 19 ignored; 0 measured; 3114 filtered out; finished in 23.42s
+     Running unittests crates/render/tests/camera_packet.rs (target/release/deps/camera_packet-7d4cef101badae0c)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+     Running unittests crates/render/tests/camera_sweep.rs (target/release/deps/camera_sweep-807ab415bdd30d34)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+     Running unittests crates/render/src/lib.rs (target/release/deps/render-20aba46475e869b6)
+running 69 tests
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests crates/fixed/src/lib.rs (target/release/deps/fixed-a56a4f7271458a31)
+running 13 tests
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests crates/client/tests/app.rs (target/release/deps/app-f88e3316fe29d199)
+running 1 test
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.29s
+     Running unittests crates/rondata/src/bin/rondata.rs (target/release/deps/rondata-9dacf10d8985b7a3)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests crates/client/tests/clock.rs (target/release/deps/clock-88d490d5a8c688a7)
+running 5 tests
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+     Running unittests crates/client/src/main.rs (target/release/deps/client-b6904411fca651ed)
+running 540 tests
+test play::fidelity::fidelity_inventory_matches_the_queue ... FAILED
+failures:
+
+---- play::fidelity::fidelity_inventory_matches_the_queue stdout ----
+
+thread 'play::fidelity::fidelity_inventory_matches_the_queue' (3259213071) panicked at crates/client/src/play/fidelity.rs:52:5:
+assertion `left == right` failed
+  left: ["6 verified, 11 provisional, 9 divergent, 13 unverified, 3 missing"]
+ right: ["6 verified, 12 provisional, 8 divergent, 13 unverified, 3 missing"]
+
+
+failures:
+    play::fidelity::fidelity_inventory_matches_the_queue
+
+test result: FAILED. 538 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 581.47s
+resource budget: cannot enumerate owned process group
+Release lanes: library 23.9 s; beside it 608.7 s over 8 binaries, the first 0.6 s after it; both done at 609.3 s
+   Doc-tests fixed
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests render
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests rondata
+running 3 tests
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+resource budget: cannot enumerate owned process group
+"""
+OUTAGE_TARGETS = [[f'target/release/deps/{name}', {'name': name, 'kind': [kind]}] for name, kind in (
+    ('camera_packet', 'test'), ('camera_sweep', 'test'), ('render', 'lib'), ('fixed', 'lib'), ('app', 'test'),
+    ('rondata', 'bin'), ('clock', 'test'), ('client', 'bin'), ('rondata', 'lib'))]
 GREEN_LOG = (RELEASE_LOG.partition('failures:')[0].replace(' ... FAILED', ' ... ok')
              + 'test result: ok. 305 passed; 0 failed;'
              + RELEASE_LOG.partition('303 passed; 2 failed;')[2].partition('error: 1 target failed:')[0])
@@ -592,6 +655,47 @@ class ReleaseEvidence(unittest.TestCase):
                 self.assertIn('Lane verdict: incomplete', self.output.getvalue())
                 self.assertNotIn('red only', self.output.getvalue())
 
+    def test_a_lane_release_that_exits_other_than_its_tests_still_prints_a_verdict(self):
+        # Item 5480's lane gate `gate-20261221T110301-53152` (2026-12-21):
+        # its release step ran every test and wrote both reports, one client
+        # test red, then exited 125 — two supervisors' `stop_group` raised
+        # when `pgrep` failed under the host outage, over the client's own
+        # 101 and the doctests' 0 — and the gate ended in a traceback with no
+        # `Lane verdict:`. The same red one merge earlier, exiting 101,
+        # printed one. Red first: nothing was printed before the raise.
+        exits = [0, 0, 0, 0, 0, 0, 0, 125, 0, 125]
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self.release(code=125, log=OUTAGE_RELEASE_LOG, lane=True, clock=False,
+                         isolated={'targets.json': OUTAGE_TARGETS, 'exit-codes.json': exits})
+        self.assertEqual(caught.exception.returncode, 125)
+        said = [l for l in self.output.getvalue().splitlines() if l.startswith('Lane verdict:')]
+        self.assertEqual(len(said), 1, said)
+        verdict = said[0]
+        self.assertTrue(verdict.startswith("Lane verdict: red on an exit not the tests' (125): "), verdict)
+        self.assertIn("the worker's own (1): client::play::fidelity::fidelity_inventory_matches_the_queue", verdict)
+        self.assertIn('client exited 125 where its tests say 101', verdict)
+        self.assertIn('the doctests exited 125 where theirs say 0', verdict)
+        self.assertIn('resource budget:', verdict)
+        self.assertNotIn('red only', verdict)
+        # A kill (memcap's 137) with every test green says so, and is never green.
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.release(code=137, log=GREEN_LOG, lane=True, clock=False)
+        said = [l for l in self.output.getvalue().splitlines() if l.startswith('Lane verdict:')]
+        self.assertEqual(len(said), 1, said)
+        self.assertIn("red on an exit not the tests' (137)", said[0])
+        self.assertIn('none failed', said[0])
+        # The same log exiting 101, as the earlier gate did: the verdict it printed.
+        with self.assertRaises(subprocess.CalledProcessError) as caught:
+            self.release(code=101, log=OUTAGE_RELEASE_LOG, lane=True, clock=False,
+                         isolated={'targets.json': OUTAGE_TARGETS,
+                                   'exit-codes.json': [0, 0, 0, 0, 0, 0, 0, 101, 0, 0]})
+        self.assertIn("Lane verdict: red on the worker's own (1): "
+                      'client::play::fidelity::fidelity_inventory_matches_the_queue', self.output.getvalue())
+        # A step that ran no test prints no verdict, as before.
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.release(code=125, log='error: could not compile `sim`\n', lane=True, clock=False)
+        self.assertNotIn('Lane verdict:', self.output.getvalue())
+
     def test_incomplete_success_cannot_advance_to_the_clock(self):
         for suffix in ('   Doc-tests more\n', 'test result: ok. 1 passed; 0 failed;\n'):
             with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, 'inconsistent'):
@@ -636,6 +740,8 @@ class GateTests(MockGateCase):
         # load of 51 on 16 cores, and the mock offline red was called twice.
         # A test that wants a load patches `host_load` itself, inside this one.
         self.enterContext(patch.object(gate, 'host_load', return_value=0.0))
+        # Nor does it spawn a child to read the host's creation counter.
+        self.enterContext(patch.object(gate.host_creations, 'read', return_value=None))
 
     def test_missing_install_never_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -753,6 +859,41 @@ class GateTests(MockGateCase):
             self.assertTrue(lines[-3].startswith('Admission wait: '), lines[-4:])
             self.assertTrue(lines[-1].startswith('Host top: '), lines[-4:])
             self.assertTrue(lines[-6].startswith('Host lease: '), lines[-6:])
+
+    def test_the_receipt_carries_the_host_s_process_creations(self):
+        # The host outage of 2026-12-21: a per-boot 32-bit counter of process
+        # creations neared 2^31 and launchd refused every new process; a test
+        # binary had created 8,000 a second for days and no receipt showed a
+        # rate. Red first: no such line was printed. It stands above the
+        # positional tail (`Gate steps:` fourth from last, `Host top:` last),
+        # and a reader that fails or raises prints n/a and changes no exit.
+        start = gate.host_creations.Reading(processes=10, versions=1_000, at=100.0)
+        end = gate.host_creations.Reading(processes=1_010, versions=2_000_000, at=1100.0)
+        for readings, expected in (([start, end], 'Host creations: 1,999,000 over 1,000 s, 1,999/s '
+                                                  '(1,000 processes); counter 2,000,000 of 2,147,483,648 '
+                                                  '(0.1 %); STORM'),
+                                   ([None, end], 'Host creations: n/a (the counter could not be read at start)'),
+                                   (RuntimeError('sysmond service not found'),
+                                    'Host creations: n/a (the counter could not be read at start and end)')):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as d:
+                install = Path(d)/'install'
+                (install/'Data').mkdir(parents=True)
+                (install/'Data/rules.xml').write_text('authored fixture')
+                def run(command, **kwargs):
+                    write_check_log(gate, command, kwargs)
+                    if '--release' in command:
+                        release_ran(kwargs)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), \
+                        patch.object(gate.host_creations, 'read', side_effect=readings):
+                    gate.gate(install, report_dir=Path(d)/'report', test_threads=4, isolated=True, run=run)
+                lines = out.getvalue().splitlines()
+                said = [l for l in lines if l.startswith('Host creations: ')]
+                self.assertEqual(len(said), 1, said)
+                self.assertTrue(said[0].startswith(expected), said[0])
+                self.assertTrue(lines[-4].startswith('Gate steps: 9 of 9 ran'), lines[-8:])
+                self.assertTrue(lines[-6].startswith('Host lease: '), lines[-8:])
+                self.assertLess(lines.index(said[0]), len(lines) - 7)
 
     # The pass of 2026-11-12: two timing tests went red at load 46-51 on 16
     # cores and the receipt said only the number; `Host top:` names what the
