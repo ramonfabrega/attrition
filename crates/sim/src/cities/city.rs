@@ -3066,7 +3066,7 @@ impl Sim {
         self.buildings[b].helpers = 0;
         // A building in enemy territory bleeds.
         let who = self.buildings[b].owner;
-        if phase % build::ENEMY_TERRITORY_PERIOD == 0
+        if self.enemy_territory_step(phase)
             && !self.cities.nation[who as usize].disable_building_attrition
             && self.enemy_land_revealed(b)
         {

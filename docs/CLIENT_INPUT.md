@@ -10645,12 +10645,84 @@ Each piece below was built red first in `input.rs` against the table:
 - **Whether the graft is the load.** The live game would load Oil's piece on this box. The graft is the same install's
   loaded piece from another game, and the loader takes no game state.
 
-## 100. Reserved for the next item on the client track
+## 100. The client as an app: `Attrition.app`, started with no terminal (item 5463)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*DECISIONS 204 §1, Ramon's word. Nothing in this section is the original's: it is how our client is opened, and
+every line of it is ours. Its row is `docs/PLAY.md` P29.*
+
+### 100.1 What is built
+
+- **`tools/build_app.py`** runs `cargo build --release -p client` and assembles `target/Attrition.app`:
+  `Contents/MacOS/client` (the release binary), `Contents/MacOS/Attrition` (a launcher), `Info.plist`
+  (`local.attrition.client`, the crate's version) and `Resources/Attrition.icns`. The icon is drawn by the script
+  itself, a ring on dark ground with three figures inside it and one outside it, so nothing from an install is in
+  the bundle. `--binary PATH` bundles a client that has already been built and does not run cargo; this is how the
+  P29 test calls it. The bundle is not signed or notarized, and it has no updater. To put it on another Mac,
+  `rsync` the app and the install.
+- **The launcher** runs the client with the arguments the system gives it. Its output goes to
+  `~/Library/Application Support/Attrition/Logs/client.log`, which is rotated to one old copy at 1 MiB.
+- **No argument is the app's start** (`client::app`, `is_app_start`). An older Finder's `-psn_…` also counts as no
+  argument. Any flag starts the command line's client, as before. A run with no flags used to open the pair's
+  game, which needs the captures; that game is now reached only with flags.
+
+### 100.2 The install, found (`app::find_install`)
+
+The sources are tried in this order:
+1. **Remembered**: the path in `<support>/install.txt`, taken only if it is still an install.
+2. **Steam**: under the Mac Steam client's own `steamapps/common`, then under each library that its
+   `steamapps/libraryfolders.vdf` names.
+3. **Wine**: `~/.wine`, every `~/wine*` folder, then every CrossOver bottle. In each prefix the search covers
+   `drive_c/Program Files (x86)` and `drive_c/Program Files` (each with its `Steam/steamapps/common` and its
+   `Microsoft Games`) and `drive_c/GOG Games`.
+
+In every place the search tries the child folders, in name order, so the game's folder name is never guessed. **An
+install is a folder that holds `riseofnations.exe` and `Data/rules.xml`.** Whichever folder is used is remembered.
+Each source has a unit test: `the_remembered_install_is_found_first`, `an_install_in_a_steam_library_is_found`,
+`an_install_in_a_wine_prefix_is_found` and `a_home_with_no_install_finds_none`.
+
+With none, **the no-install page** opens. It is the system's dialog (`osascript`). Our own pages are drawn in the
+install's face, and without an install there is no face to draw them in. The dialog says:
+- that Attrition plays with the files of Rise of Nations: Extended Edition, sold on Steam;
+- that it needs the folder holding `riseofnations.exe` and `Data`;
+- that it looked in the Steam libraries and the Wine prefixes and found none.
+
+It then asks for the folder, and asks again with the reason when the chosen folder is not an install. Quit ends
+the start. This page is not run by any test, because it needs a person.
+
+### 100.3 Where things go
+
+The support directory is `~/Library/Application Support/Attrition`. It holds:
+- `install.txt`;
+- `saves/`, which is where `recording::saves_dir` already put them (the volume is case-insensitive);
+- `ScreenShots/`;
+- `Logs/client.log`;
+- `Logs/session.json`, the session's trace (`--trace`).
+
+The app's start is `--lobby` with these paths, so the window opens on the lobby page. A start that cannot go on
+says why in the system's alert, and the log keeps the reason too.
+
+### 100.4 The test (P29)
+
+`a_game_starts_from_the_built_bundle_with_no_argument` (`crates/client/tests/app.rs`):
+1. Builds the bundle with the script from this build's client, in a scratch directory.
+2. Starts its launcher with no argument, under a scratch `HOME` whose support directory remembers the test install.
+3. Sets `ATTRITION_DRIVE` (`app::DRIVE_ENV`) to a drive (§78) of `key Up`, `key Enter`, `tick 2000`.
+
+It asserts that the launcher exits 0, that the log's last `drive:` line is a game past frame 1 and not the page,
+and that the trace is under the support directory. A machine with no install, or with no GPU device for the drive's
+frames, prints `skipping:` and the reason.
+
+`ATTRITION_DRIVE` is the test's stand-in for a person's hand. A person's start never sets it. While it is set the
+start never asks for a folder and never raises an alert.
+
+### 100.5 What is not established
+
+- **No person has opened the bundle from the Finder.** The test starts the launcher as a process. It has not run
+  Launch Services' start, the Dock icon, or the window being brought to the front.
+- The no-install dialog has not been seen by a person, and no test reaches it.
+- Steam's folder for Rise of Nations: Extended Edition is not named anywhere. The search tries every child folder.
+  Whether the Mac Steam client can install the Windows depot at all is not read, and the page does not claim it can.
+- The Air has not been tried.
 
 ## 101. The empty box's good walk, 42 of 42 (item 5465, `docs/CLIENT_FIDELITY.md` F06)
 

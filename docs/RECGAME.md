@@ -17275,12 +17275,51 @@ to the units line.
 **Diff-backed**: the four records and their fields above (run2835's ranges). **One reading**: the term's three lines
 of `swap_team`, read at the address, beside ours' `copy_figure`.
 
-## 203. Reserved for the next item on the parity track
+## 203. While the rush rules bar war, a building on a rival's land is taken every sixteen frames
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5460, row 1059 (`RUSH_RULES` 5), the thirty-fifth battery. Diff-backed
+by run2836's ranges (builds, leaders, world from state 7,715) against the
+file run2827 played.*
+
+**The value diff, on state 7,719** (`print_ranges … 7716 7720 --all`):
+
+| line | record | field | ours | original |
+|---|---|---|---|---|
+| builds | `5/2026` (type 430, unstarted: `construct_hits` 1, `frame_started` −1) | the record | present | gone |
+| builds | `5/2025` (type 417) | `city_down` | 2026 | −1 |
+| builds | `5/2023` (type 414), `5/2025` | `build_masks` | 4096, 1024 | 4352, 1280 (`0x100`) |
+| leaders | 5 | `attrition_stamp3` (`+0x1fc`) | 0 | 7718 |
+| world | cell 4223 (under `5/2026`) | its object, `who` | 2026, 5 | −1, 0 |
+| world | mask | 16 bytes of the site's footprint | `0x88` | `0x08` |
+
+Through state 7,718 every byte agrees. On it the cell's owner byte goes 5
+to 2 on both sides: seat 2's border takes the ground under seat 5's
+ghost site. The original then closes the site: `remove_from_city`'s
+`regen_roads` marks the rest of city 2's chain (`0x100`, `docs/ROADS.md`
+§1), and `Wall::process`' ghost arm stamps `attrition_stamp3` with no
+zero test (`docs/LEADERS.md` §5.2). Ours keeps the site.
+
+**The rule** (`Wall::process@00640450`, the listing's `0x8000000f` and
+`0x8000001f` tests): the building's step is `(frame + o) & 15 == 0`, and
+`& 31 == 0` is asked only when `rush_rules == 0 || Game::war_allowed`.
+While the rush rules bar war, the bleed and a ghost's removal come every
+sixteen frames. `docs/CITIES.md` §9.5 stated it; the crate asked 32 always
+(`ENEMY_TERRITORY_PERIOD`, its comment "not modelled"). The phase here is
+7,718 + 2026 = 9,744, which is 16 mod 32: the original's step, never ours.
+No leader stands at age 5 on 7,718, so `war_allowed` is false.
+
+**Built**: `Sim::enemy_territory_step` (`leaders/diplomacy.rs`), the gate
+in `Sim::process_building`'s enemy-land arm. The killer
+`a_building_on_a_rival_s_land_bleeds_every_sixteen_frames_while_the_rush_rules_bar_war`
+fails with the rush arm cut (`tools/mutate.py`, held).
+
+**Moved**: row 1059's first parting **7,719 → 20,876** (units, groups,
+guys, leaders), builds 7,719 → 20,884, world 7,719 → 20,877. Goods'
+first parting falls 21,018 → 20,927, still past the row's first.
+
+**Not established**: what parts on 20,876; the ranges take ends at the
+tracer's 20 GiB cap well before it, and keeps only builds, leaders and
+world.
 
 ## 204. Reserved for the next item on the parity track
 
