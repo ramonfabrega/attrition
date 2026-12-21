@@ -1543,6 +1543,29 @@ pub fn good_volumes(install: &Install) -> BTreeMap<i32, Vec<Volume>> {
     out
 }
 
+/// **The goody box's `<BOUNDINGVOLUMES>`** (item 5471,
+/// `docs/CLIENT_INPUT.md` §105): what `ItemOut::around_bounding_volume
+/// @00677260` tests a box against, the piece `first_item_piece − 0x21f +
+/// type`, which `GraphicPieces::init_item_data@008ef6a0` builds once, at
+/// `first_item_piece`, from the `<ITEM>` element of `effects_graphics.xml`
+/// and hands to `init_bounding_volumes@00904380`. The install declares one
+/// `<ITEM>` outside a comment, at the root, with one box. Empty when the
+/// file is unreadable or declares none.
+pub fn item_volumes(install: &Install) -> Vec<Volume> {
+    let path = install.data("effects_graphics.xml");
+    let Ok(text) = crate::read(&path) else {
+        return Vec::new();
+    };
+    let Ok(doc) = crate::parse(&path, &text) else {
+        return Vec::new();
+    };
+    doc.root_element()
+        .children()
+        .find(|n| n.has_tag_name("ITEM"))
+        .map(volumes)
+        .unwrap_or_default()
+}
+
 /// `effects_graphics.xml`'s `<SHADOWS>`: each `<SHADOW>`'s `name` and
 /// `file`, in the file's order (item 4182) — the list `init_unit_data`
 /// matches a `shadowtype` against (`shadow_names`).
