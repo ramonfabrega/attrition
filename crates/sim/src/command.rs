@@ -166,6 +166,11 @@ impl Command<'_> {
             .group_action_move_formed(g, to, queue, set_angle, angle, kind, action, form, width)
     }
 
+    /// [`Sim::process_halt`] (`groups/group/actions.rs`).
+    pub fn process_halt(&mut self, g: &Group) {
+        self.sim.process_halt(g)
+    }
+
     /// [`Sim::group_action_patrol`] (`groups/group/actions.rs`).
     pub fn group_action_patrol(&mut self, g: &Group, to: Pos, queue: QueuePos) {
         self.sim.group_action_patrol(g, to, queue)

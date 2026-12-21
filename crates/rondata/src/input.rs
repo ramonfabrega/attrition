@@ -241,6 +241,27 @@ pub fn group_move_to(
     g.list.len()
 }
 
+/// A `group` command (0x00) and the `halt` behind it (item 5490,
+/// `docs/CLIENT_INPUT.md` §110): [`group_move_to`]'s group, then
+/// `CommandPackage::process_halt@00949140`'s one call
+/// ([`sim::Sim::process_halt`]).
+///
+/// Returns the group's size, 0 when no listed object is a live unit of
+/// `who` in the simulation: `action_halt` returns on a building group.
+pub fn group_halt(built: &mut Built, who: i32, objects: &[i16]) -> usize {
+    let mut g = sim::groups::group::Group::stack(who as sim::Player);
+    for &o in objects {
+        if let Some(u) = listed_unit(built, who, o) {
+            built.sim.group_add(&mut g, u);
+        }
+    }
+    if g.list.is_empty() || !built.sim.command().push_group(&mut g, true) {
+        return 0;
+    }
+    built.sim.command().process_halt(&g);
+    g.list.len()
+}
+
 /// A `group` command (0x00) and the `patrol` (0x0a) behind it, into the
 /// simulation the way the turn pump walks them (`docs/COMMANDS.md` §3;
 /// `docs/ORDERS.md` §27) — [`group_move_to`]'s group, then
@@ -1742,6 +1763,20 @@ impl Stream {
             Command::CheatAiToggle => {
                 built.sim.command().process_cheat_ai_toggle();
             }
+            // **The resignation** (item 5490, `docs/CLIENT_INPUT.md`
+            // §110): `process_resign@009438c0` is `Player::resign(0)` on
+            // `info.player[play]`, whose leader is the slot's `who`. The
+            // issuer's own is carried; another slot's reads as its leader,
+            // as in every lobby this crate mints.
+            Command::Resign { play } => {
+                let who = if *play == it.play { it.who } else { *play };
+                match sim::Player::try_from(who) {
+                    Ok(who) if usize::from(who) < built.sim.leaders.defeated.len() => {
+                        built.sim.command().resign(who);
+                    }
+                    _ => done.skip(&it.cmd, "the leader is out of range"),
+                }
+            }
             Command::Pause { .. } => {
                 // The turn control's (`TurnControl::process_pause@00956990`,
                 // item 4252): a solo game's pause stops the frame, not the
@@ -1868,6 +1903,7 @@ impl Stream {
             Command::Guard { ox, whom, queued } => {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
+            Command::Halt => group_halt(built, it.who, &objects),
             _ => return false,
         };
         if n == 0 {
