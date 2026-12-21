@@ -524,6 +524,21 @@ pub struct World {
     surf_laid: (i64, bool),
 }
 
+/// **Each unit piece's bounding volumes** (item 5345,
+/// `docs/CLIENT_INPUT.md` §60): each entry's volumes on each of its
+/// pieces, the first entry to name a piece keeping it.
+pub(crate) fn unit_volumes(
+    art: &[rondata::artdata::UnitArt],
+) -> BTreeMap<i32, Vec<rondata::artdata::Volume>> {
+    let mut volumes = BTreeMap::new();
+    for e in art.iter().filter(|e| !e.volumes.is_empty()) {
+        for p in &e.pieces {
+            volumes.entry(*p).or_insert_with(|| e.volumes.clone());
+        }
+    }
+    volumes
+}
+
 impl World {
     /// The surf laid at `frame` with the types given (a test's, item
     /// 4239): laid again on the next draw.
@@ -1162,7 +1177,6 @@ impl World {
             .map(|r| r.text("GRAPH").unwrap_or_default().trim().to_string())
             .collect();
         let mut unit_models = BTreeMap::new();
-        let mut volumes = BTreeMap::new();
         let mut unit_textures = BTreeMap::new();
         let shadow_files = rondata::artdata::shadow_files(&install);
         let mut shadow_art = ShadowArt {
@@ -1178,7 +1192,9 @@ impl World {
                 .collect(),
             units: BTreeMap::new(),
         };
-        for e in unit_art(&install, &graphs) {
+        let art = unit_art(&install, &graphs);
+        let volumes = unit_volumes(&art);
+        for e in art {
             let [ty, w, h] = &e.shadow;
             let shadow = shadow_files
                 .iter()
@@ -1187,9 +1203,6 @@ impl World {
                 .zip(h.parse::<f32>().ok())
                 .map(|((k, w), h)| (w, h, k));
             for p in &e.pieces {
-                if !e.volumes.is_empty() {
-                    volumes.entry(*p).or_insert_with(|| e.volumes.clone());
-                }
                 if let Some(sh) = shadow {
                     shadow_art.units.entry(*p).or_insert(sh);
                 }
