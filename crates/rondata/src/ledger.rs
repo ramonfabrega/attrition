@@ -223,6 +223,10 @@ const NOT_A_DIFFER: &[(&str, &str)] = &[
         "parity held out's thirty-second (items 5317 and 5350): the lister of what the 248 declared games' lobbies cover, by map, the ages, the difficulty, the rules and the nations, and the eight rule lobbies least covered at the Huge size, declared on the Huge map with eight seats, its human fighting from round 1 by held_fought's war rule with the AI toggle a pair, a battery of held_out's, each client-recorded game scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
     (
+        "diff/held_thirty_fifth.rs",
+        "parity held out's thirty-fifth (item 5425): the lister of eight of the value sweep's values, the dimensions with the most values none of the 272 declared games holds and from each the value farthest from every held one, each value's page declared on the Huge map with eight seats and its mint, its human fighting from round 1, a battery of held_out's scored by checksum::playback's twelve state checksums; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
+    ),
+    (
         "diff/held_thirty_fourth.rs",
         "parity held out's thirty-fourth (items 5383 and 5402): the lister of every value the page offers that none of the 264 declared games holds, and the sweep of one lobby a value, the start sweep's row 9 on the Huge map with eight seats and that value set, each client-recorded start scored by checksum::playback's twelve state checksums to state 254, then the lister's eight declared on the Huge map with their mint; it reads the rule lobbies' GAMEINFO blocks and no dumped record's fields",
     ),
