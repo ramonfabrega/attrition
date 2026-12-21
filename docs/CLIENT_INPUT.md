@@ -8364,7 +8364,7 @@ refuses the file with its number (`drive::parse`, `drive::line`).
 | `resize W H` | the window's inner size |
 | `focus on`, `focus off`, `enter`, `leave` | the window's focus, and the pointer entering or leaving it (the edge scroll reads both) |
 | `tick MS` | the clock on by MS milliseconds, a present every 16 ms (`drive::PRESENT_MS`) and one on the last |
-| `resign` | the seat's player resigns by the simulation's own resignation, between two steps; the end window opens at the next present (§111.4). Refused on the page. A recording does not carry it |
+| `resign` | the seat's player resigns (§111.4) |
 | `still NAME` | a present at the clock as it stands, and the frame it would draw written to `NAME.bmp`. NAME is letters, digits, `-`, `_` and `.` |
 | `where` | prints what stands where and delivers nothing: on the page each line's row at its middle; in a game the end window's buttons, the menu's, the bar's cells, the plain boxes, and every unit and building on the screen with its pixel. The pixels a drive's author needs |
 
@@ -11489,12 +11489,12 @@ Playback is enabled as a new profile has it, and a drive can end a game. F38's s
 - **Nothing sets it again.** `Window::hide@00a54780` passes the focus on only when the hidden window or its
   descendant has it. `Window::key_click_event@00a509d0` walks Tab only when `has_focus(this)`, and the end window
   itself has none. So after the console shuts, Space and Tab do nothing for the rest of the window. Enter and
-  Escape still reach `EndGameWin::on_key_click@0083ac10`.
+  Escape still reach `EndGameWin::on_key_click`.
 - **Keys are whole.** `SysMessageHandler::OnKey@00549450` ORs `0x10000`, `0x20000` and `0x40000` onto the virtual
   key for shift, ctrl and alt. `Button::on_key_click@00525400` compares `0x20`, `key_click_event` compares `9` and
   `0x10009`, and `EndGameWin::on_key_click` compares `0xd` and `0x1b`. The ledger's row names Space and Tab. Enter
   and Escape are the same comparison, and ours took them under any modifier too.
-- **`record_games` is on in a new profile.** `EndGameWin::update_visibility@0083abb0` enables View Playback under
+- **`record_games` is on in a new profile.** `EndGameWin::update_visibility` enables View Playback under
   `prefs & 0x1000000`, and `rondata::prefs::DEFAULT_PREFS`, `0x1f2e5055`, has that bit. It is also disabled under
   `semaphore[2] & 10` or `(semaphore[0] & 0x44) == 4`, which ours does not read.
 
@@ -11537,7 +11537,7 @@ original's `xspp=p`).
 `resign` (§78.1) calls `Sim::resign` on the seat's player between two steps, which is `Leader::defeat` and its
 `check_victory`. No flag is set by hand, and the end window opens by its own watch at the next present. **Ours, not
 the original's**: no key or button of the client mints a resignation, and the live turn pump takes no `resign`
-order (item 5490's question), so a recording of a driven game does not carry this one. `where` names the window's
+order (item 5490's question), so a recording of a driven game does not carry this one. The line is refused on the page. `where` names the window's
 four buttons and the focused one. `tools/drives/end-window.drive` is the pass's: the window as it opens, Tab's
 walk, ctrl keys doing nothing, the refused press, and the map examined, six stills.
 
