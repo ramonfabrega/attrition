@@ -10730,12 +10730,84 @@ lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
 own words and edits nothing here; the item's worker renames the heading
 and writes the section in the stub's place.
 
-## 102. Reserved for the next item on the client track
+## 102. The console window's own keys, run on a packet (item 5467, `docs/CLIENT_FIDELITY.md` F42)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5467, 2026-12-21, the first act. Every arm of `ConsoleWin::on_key_click@007d5fb0` was run on run1164's
+packet and ours stood beside each row; 29 of 38 rows part, pinned as found. No arm is built yet, F42 stays
+Divergent, no capture is taken, and `crates/sim` is not touched.*
+
+### 102.1 The arms, ours beside each
+
+A key reaches the console as §98.1 row 12 says: `SysMessageHandler::OnKey` ORs shift `0x10000`, ctrl `0x20000`
+and alt `0x40000` into the virtual key, and `Window::key_down_event@00a50920` sends a key whose
+`MapVirtualKeyW` is 0 to `key_click_event(0, key)` at once; a key with a character comes on `WM_CHAR` as
+`on_key_click(ch, key)`, the key being `Window::latest_virtual`. "Forwards" is the game console's
+`on_key_down(key)` (`MiscAccess::console`, slot `+0x11c`). Every row was **run** (§102.2).
+
+| # | the key (`key` with its bits) | the original | rows | ours, as found |
+|---|---|---|---|---|
+| 1 | a character `ch >= 0x20`, alt clear, not Space on an empty line | appended; the line has no limit | `type`, `shift_letter`, `space` | appended under ours' chat limit |
+| 2 | Backspace `0x08` | the last character off; on an empty line nothing | `back`, `back_empty` | the same |
+| 3 | Enter `0x0d`, the line not empty | the line stored into the history's head node, a new empty head added, `parse_cmd`, then a new empty entry line: **the console stays open** | `enter*`, `up_enter` | the word run and the line shut |
+| 4 | Enter on an empty line | nothing at all; no history, no `parse_cmd` | `enter_empty` | the line shut |
+| 5 | Escape `0x1b` | its own `hide`; the capture `0`; the line kept, and `ConsoleWin::show@007d6350` opens a new empty one under it | `escape` | the line shut, then opened empty |
+| 6 | Up `0x26` | `next` along the history (head first, newest next, wrapping to the head); the line becomes that node's | `up*` | dropped |
+| 7 | Down `0x28` | `prev` along it, wrapping from the head to the oldest | `down`, `up_down` | dropped |
+| 8 | F2 `0x71` | the line becomes `previous`, the last line `parse_cmd` matched (below) | `f2*` | dropped |
+| 9 | ctrl C `0x20043` | `Clipboard::copy@00a426b0` of the line, `CF_UNICODETEXT` | `copy` | a `c` typed |
+| 10 | ctrl X `0x20058` | copied, then the line emptied | `cut` | an `x` typed |
+| 11 | ctrl V `0x20056` | `Clipboard::paste@00a42590` appended; nothing on an empty clipboard | `paste*` | a `v` typed |
+| 12 | Space on an empty line | forwarded (`0x20`) | `space_empty`, `enter_spaced` | a space typed |
+| 13 | a character `< 0x20` under `key` past `0x71` (shift Enter, shift Back, ctrl and a letter) | forwarded | `shift_enter`, `shift_back`, `ctrl_other` | Enter's, Backspace's, the letter typed |
+| 14 | alt and a character | forwarded | `alt_letter` | the letter typed |
+| 15 | a key with no character: F1, F10, the arrows under a modifier, Left, Right, Home, End, Delete, Tab, ctrl F2 | forwarded | `forwarded`, `shift_up`, `ctrl_f2` | dropped |
+| 16 | `~` | `on_key_down` hides (§98.1 row 11) | — | the same (item 5458) |
+
+What the run showed that the decompile did not settle: the arms of rows 6 to 8 test `key` whole, so shift Up and
+ctrl F2 are row 15's; the history is a circular list whose `ConsLinkList::add@007e6040` drops the oldest past 20
+nodes (`ConsLinkList::ConsLinkList@007e60d0`'s `max_lines`), its empty head and the 19 newest (`history_cap`);
+the same line entered twice is two nodes (`up_enter`); and an unknown word adds reply lines to the text list
+(`enter_unknown`: 4 lines, against 2).
+
+**`previous`** (`0xe801bc`) is written by `ConsoleWin::parse_cmd@007d6470` alone, at :69 for a line whose
+first character is `?` and at :109 when the first token equals one of `commands` (`ConsoleWin +0x53c`): 102
+words on the packet, matched without case (`enter_upper`), the whole line kept (`enter_arg`: `ai on`). An
+unknown word leaves it (`f2_unknown`). The two parsers `parse_cmd` asks first (`command_objects`, `+0x520`)
+claimed none of the rows' lines; what lines they claim is not established. Ours runs one word, `ai` (§28).
+
+### 102.2 The run: `tools/recomp/console_keys.py` on run1164's packet
+
+`uv run --locked --project tools/emu python tools/recomp/console_keys.py <install>
+~/ron-golden/run1164/map-7/frame-snapshot.bin ~/ron-data/console-keys/run1164.tsv` exited 0, 38 rows, each a
+sequence of keys typed into the console alone, delivered in `OnKey`'s and `OnChar`'s order. Unlike
+`key_window.py` nothing of the console window is answered: the string pool's `malloc` is step4's bump
+allocator, the clipboard's Win32 calls are one cell in the harness, and `parse_cmd` runs. Answered and
+recorded: the game console's two handlers, `run_cmd` (the command itself) and `Window::hide`; unrecorded,
+`TerrainOut::get_mouse_coords`, `parse_cmd`'s first call. An undo log of every write puts the packet back
+between rows. The packet's own `previous` is a constant string on a page the packet did not take (6
+characters). The first faults were the run's own: `run_cmd`'s stub popping five arguments where `retl $0x10`
+pops four, and a `?` sent as virtual key `0x3f`, which no keyboard sends.
+
+The pin is `ORIGINAL_CONSOLE_KEYS` in `driven::console`, each row's entry line after (or none, the capture
+released). `the_console_window_s_keys_row_by_row` types each row into ours' `~` line and compares the line
+and whether it is open. **Red**: 29 of 38 rows part, the 29 above, pinned as `PARTING_AS_FOUND`. Emptying
+the pin fails it on 29 of 38. What ours cannot show is the TSV's: the history's nodes, `previous`, the
+clipboard, and what each forward does in the game.
+
+### 102.3 What the next item builds
+
+Each arm in place, its rows off the pin: Enter keeps the line open (rows 3, 4), the history and its cap (6,
+7), F2 and `previous` (8), the forwards to ours' game keys (12 to 15), the clipboard (9 to 11). Ours'
+clipboard is an interface choice (the system's, or the client's own) and is listed under "Ours, not the
+original's" when built. Row 1's limit is ours' and goes with it.
+
+### 102.4 What is not established
+
+- What lines the two `command_objects` parsers claim, which decides `previous` for those lines.
+- The 101 words ours does not run: F2 after one recalls it in the original. Ours runs none of them, so ours'
+  `previous` can hold only `ai` lines until a word is built.
+- Whether the game's window procedure delivers alt and a letter as `WM_CHAR` (row 14 sends it so).
+- The reply lines ours does not draw: the console's scrollback (`text`) is the window's drawing, not its keys.
 
 ## 103. Reserved for the next item on the client track
 
