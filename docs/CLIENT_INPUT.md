@@ -11043,7 +11043,7 @@ window's own opening on a packet and builds the focus as the original's field (D
   not `0x800`. Reader C's own C-7 note says no button takes the focus, and its C-8 says one does. The run settles
   it for C-8.
 - **The children are the four buttons.** `GraphicWinXML::process_element@005145a0` builds a `BUTTON` as a plain
-  `Button` (`0x328` bytes). `Button::init@00524e60` gives it style `0x90120`, which has `0x10000`. The element's
+  `Button`. `Button::init@00524e60` gives it style `0x90120`, which has `0x10000`. The element's
   other entries (`IFACERECT`, `IFACETEX`, `IFACEBORDER`) are descriptors, not windows (a reading of
   `process_element`). The order is the element's: Examine Map, Game Stats, View Playback, Quit.
 - **The enabled set.** `exec` disables Game Stats under `semaphore[2] & 0x88`. `EndGameWin::update_visibility@0083abb0`
