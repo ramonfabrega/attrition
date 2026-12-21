@@ -1197,6 +1197,9 @@ pub struct Lobby {
     /// the custom scenario's entry
     /// ([`crate::leaders::endgame::CUSTOM_TIME_LIMIT`] and past).
     pub time_limit: Option<i32>,
+    /// A musical chairs round in minutes: rules.xml's `chairs` row that
+    /// `CHAIRS` (`+0x3d`) indexes, its `DATA`; `None` as above.
+    pub chairs: Option<i32>,
     /// `GameInfo.flags & 4`, "No Nation Powers".
     pub no_nation_powers: bool,
     /// `semaphore[2] & 2`: a Conquer-the-World or scenario game.
@@ -1257,6 +1260,7 @@ impl Default for Lobby {
             score_goal: None,
             income_goal: None,
             time_limit: None,
+            chairs: None,
             no_nation_powers: false,
             conquest: false,
             reveal_map: 1,

@@ -138,6 +138,12 @@ pub struct LeadersState {
     /// decided the game and is not asked again (`docs/LEADERS.md` §10.2;
     /// [`Sim::check_victory`], item 4189).
     pub victory_checked: bool,
+    /// `Game::musical_chairs` (`+0x6c4`): the frame of the last chairs'
+    /// round or the last defeat, 0 at the start (`Setup::build_game@005ac190`
+    /// `:169`; [`Sim::process_victory_chairs`], item 5486).
+    ///
+    /// [`Sim::process_victory_chairs`]: crate::Sim::process_victory_chairs
+    pub musical_chairs: i64,
     /// `Game::semaphore[2] & 0x40`: the game is over. `Game::do_frame`'s
     /// tail runs `Game::process_end_game@00591ce0` on it, whose modal end
     /// window is where a human quits once the game has ended

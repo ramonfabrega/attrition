@@ -17502,7 +17502,7 @@ as `END_ARMS`):
 | territory | `:249` | 7, 0, 1 | `:249`–`:435` | `POPWIN` (`:254`) | `:433` |
 | score | `:438` | 3 | `:438`–`:459` | `SCORE_GOAL` (`:455`) | `:457` |
 | time limit | `:461` | 4 | `:461`–`:569` | `TIME_LIMIT` (`:462`) | the best team score `:566`; team 0 under `GAME_RULES` 8 `:536` |
-| chairs | `:571` | 5 | `:571`–`:703` | `CHAIRS` (`:572`) | a team's last seat `:698`; the last seat `:659`, when `team_style` is 0, 8 or 11 or the smallest team holds one |
+| chairs | `:571` | 5 | `:571`–`:703` | `CHAIRS` (`:572`) | the lowest score of each team `:698`; the lowest of all the live seats `:659`, when `team_style` is 0, 8 or 11 or the smallest team keeps under two (§211) |
 | economy | `:705` | 8 | `:705`–`:726` | `ECONWIN` (`:722`) | `:724` |
 
 Each setting is read inside its arm alone. The only other `victory`
@@ -17513,8 +17513,9 @@ batteries hold `VICTORY` 0 and 9. Of the values 0 to 10, 1 admits the
 same arms as 0, and 2, 9 and 10 admit none. That leaves 3 to 8. One game
 a way, the arm's setting at entry 0, gives: `VICTORY` 3 with `SCORE_GOAL`
 0; 4 with `TIME_LIMIT` 0; 4 with `TIME_LIMIT` 0 and `GAME_RULES` 8; 5 with
-`CHAIRS` 0 on the recipe's teams; 5 with `CHAIRS` 0 and every seat its own
-team (our page takes teams 0 to 7); 6 with `WONDERWIN` 0; 7 with `POPWIN`
+`CHAIRS` 0 on the recipe's teams; 5 with `CHAIRS` 0 and the page's teams 0
+to 7 (~~every seat its own team~~: four teams, seat 5 dealt to one of them
+and seats 4, 6 and 7 on none, §211); 6 with `WONDERWIN` 0; 7 with `POPWIN`
 0; 8 with `ECONWIN` 0. This is `THIRTY_SIXTH_GAMES`. It was red on a
 placeholder, and red with the score arm's lines cut short of its read.
 
@@ -17525,7 +17526,7 @@ row rule read none as a lobby's. Its run is `run2841` plus its place,
 reserved until the pass takes it. Its page is its `VICTORY` value's sweep
 page (`item5383-v<KKK>-start254.rcx`, values 81 to 86) with only the named
 settings moved: the arm's own to 0, then `GAME_RULES` 1 → 8 on row 2002,
-and on row 2004 every seat's team its own (0 to 7). Two holds keep it:
+and on row 2004 the seats' teams 0 to 7 in order. Two holds keep it:
 in the crate, each page equals the thirty-fifth's `value_page` of its
 value with those moves (red with row 2004's teams left on the recipe's);
 on disk, each minted file's option bytes and slots equal its value's sweep
@@ -17549,7 +17550,7 @@ is over on 17,111, 2005 on 20,454, 2007 on 16,293.
   one every 15 frames (§210).
 - ~~**Ours has none of the four arms** (score, time limit, chairs,
   economy).~~ The score's and the economy's are built (item 5484, §209),
-  and the time limit's (item 5485, §210); the chairs' is item 5486. A
+  the time limit's (item 5485, §210) and the chairs' (item 5486, §211). A
   game the original ends on one of them will part at its
   verdict. That verdict is the battery's leaf once taken, and it is not
   built ahead of the take.
@@ -17786,12 +17787,102 @@ the last team of row 2001 and is not asked for on row 2002.
 - **A tie, a game with no positive score, and a limit with no defender
   living**: unit tests hold the reading, and no game has reached them.
 
-## 211. Reserved for the next item on the parity track
+## 211. Musical chairs: a round defeats the lowest score, one a team or one of all
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5486 (rows 2003 and 2004; run2844, run2845). The tick and the way each
+row takes are diff-backed, by the original's close and its coverage. The
+arm is one reading, export and listing (`0x731cb8`-`0x731f07`).*
+
+**The round** (`GameDaemon::process_victory@00730ef0:571`-`:574`), every
+frame but 0 under `VICTORY` 5, after the time limit's arm and ahead of the
+income goal's. It is over when `frame - musical_chairs >= chairs[CHAIRS] *
+900`, the row's first `DATA` in minutes, and the arm then writes
+`musical_chairs = frame`. The word (`Game+0x6c4`) starts at 0
+(`Setup::build_game@005ac190:169`), and its one other writer in play is
+`Leader::defeat@006ecb00:68`, past the defeated guard: **every defeat, of any
+type, restarts the round.** Entry 0 is two minutes, so the first round falls
+on 1,800.
+
+**Which way** (`:575`-`:632`). `Game::on_team` holds how many seats the lobby
+put on each team, and the arm takes the fewest live seats any counted team
+0 to 3 keeps:
+
+- **two or more, and `team_style` none of 0, 8 and 11**: the team way, one
+  defeat for each of teams 0 to 3, in order (`:664`-`:702`);
+- **else the seat way**, one defeat among all the live seats (`:633`-`:661`).
+
+A round of the team way leaves a team of two with one, so a game of pairs
+goes the seat way from its second round on. The arm also tests `on_team[4]`
+to `[7]`, each of which would send it the seat way. Nothing raises them:
+`Game::init_teams@0058ae70` counts a team under 4 (`:140`), and its deal adds
+to teams 0 to 3 alone.
+
+**Who falls.** Both ways walk the live seats (`flags & 3 == 3`) from slot 0
+for the lowest `score` (`+0x18`), the seat's own and never the team's mean.
+The compare is `<=`. An equal score from another slot takes the place and
+sets the flag that spares both; a lower one after it takes the place and
+clears the flag. So:
+
+- a tie **at the bottom** defeats nobody, and the round is spent all the
+  same;
+- a tie broken by a later, lower score defeats the later seat;
+- a lone live seat is the lowest and falls.
+
+The defeat is `Leader::defeat(4, -1, 0)`, with no captor.
+
+**The game's end is `Leader::defeat`'s tail**, not the arm's. The first
+defeat that leaves no human living latches `Game::check_victory@005926b0`,
+which here finds rivals still standing and ends the game with no winner
+(`docs/LEADERS.md` §10.2). The team way's loop does not ask: the teams after
+the deciding defeat still lose their seat.
+
+**The two rows on 1,800** (ours' scores, off a print since removed; the
+leaders' checksum line, which holds `score`, agrees to state 1,800. Slot 0
+alone is recounted inside the frame):
+
+| row | sides, with each seat's score | way | falls |
+|---|---|---|---|
+| 2003 (run2844) | team 0: **0** 276, 2 333; team 1: 1 434, **3** 403; team 2: **4** 404, 6 408; team 3: **5** 351, 7 362 | team | 0, 3, 4, 5 |
+| 2004 (run2845) | team 0: **0** 274; team 1: 1 418; team 2: 2 354; team 3: 3 390, 5 394; none: 4 333, 6 397, 7 363 | seat | 0 |
+
+**The original's side of the way** is its coverage, which records a
+function's first entry over the whole game. Both takes enter
+`Leader::defeat` and `Player::lose` first on 1,800, and neither ever enters
+`Leader::victory`. `Army::stop`, whose one caller is
+`Armies::leader_defeated`, asked of each army a loser holds, is entered on
+1,800 in run2844 and never in run2845. Every computer holds two armies there
+in ours and the human none. So on row 2003 a computer fell with the human,
+and after the defeat that decided the game; on row 2004 the human fell alone.
+`diff::game_end::tests::the_chairs_rows_lose_who_the_original_s_coverage_says`
+holds it.
+
+**Row 2004's teams.** Its page puts the seats on teams 0 to 7, and that is
+not every seat its own team. Teams 0 to 3 take a seat each, seat 5 asks to be
+dealt one (`:137`) and gets team 3 here, and seats 4, 6 and 7 are on none. The
+seat way is reached through the teams of one. The deal draws from
+`game_random` ahead of the nations, and the row agrees on all twelve lines to
+its close, so ours' deal (`docs/START.md` §10) is the original's.
+
+**In the crate**: `Sim::process_victory_chairs` and `last_chair`
+(`leaders/endgame.rs`), `LeadersState::musical_chairs`, `Lobby::chairs` off
+`Loaded::chairs`. `GAME_END` 149 -> **151 of 151**.
+
+| row | run | over in ours | won | defeated | `defeat_type` |
+|---|---|---|---|---|---|
+| 2003 | run2844 | 1,801 | nobody | slots 0, 3, 4, 5 | 4 |
+| 2004 | run2845 | 1,801 | nobody | slot 0 | 4 |
+
+**Not established**:
+
+- **Which computers fell on row 2003 in theirs.** The coverage says one or
+  more did, not which.
+- **A second round, a tie, a round restarted by another defeat, and
+  `team_style` 0, 8 and 11**: the listing and unit tests alone. No game
+  reaches them; item 5487's.
+- **The multiplayer arm.** Under `semaphore[0] & 4` and this `VICTORY`,
+  `Leader::defeat_by@006d1c80` blows up the loser's buildings and units
+  (`:65`-`:70`) while the game goes on. The crate keeps no such bit (a named
+  `SEAM`).
 
 ## 212. Reserved for the next item on the parity track
 

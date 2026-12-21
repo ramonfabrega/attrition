@@ -504,3 +504,155 @@ fn a_custom_time_limit_ends_nothing_here() {
     s.ai.lobby.time_limit = None;
     assert!(winners(&mut s, 1_000_000).is_empty());
 }
+
+/// Seats under `VICTORY` 5 and 2-minute rounds, each on its `teams` entry,
+/// scored `scores`; teammates (0 to 3) are allied. No human is seated.
+fn seated(teams: &[i32], scores: &[i32]) -> Sim {
+    let n = teams.len();
+    let mut s = Sim::new(crate::Tuning::RON, World::new(60, 60), n);
+    s.ai.lobby.victory = 5;
+    s.ai.lobby.chairs = Some(2);
+    s.leaders.team = teams.to_vec();
+    for a in 0..n {
+        s.cities.nation[a].human = false;
+        s.leaders.score[a].score = scores[a];
+        for b in 0..n {
+            s.leaders.allied[a][b] = a != b && teams[a] < 4 && teams[a] == teams[b];
+        }
+    }
+    s
+}
+
+/// Who a chairs' round defeats by its own type on `frame`.
+fn stood(s: &mut Sim, frame: i64) -> Vec<usize> {
+    s.frame = frame;
+    s.process_victory_chairs();
+    (0..s.leaders.endgame.len())
+        .filter(|&j| {
+            let e = &s.leaders.endgame[j];
+            s.leaders.defeated[j]
+                && (e.defeat_type, e.defeat_stamp, e.defeated_by) == (DEFEAT_CHAIRS, frame, -1)
+        })
+        .collect()
+}
+
+/// **A round falls on `minutes × 900` frames** (item 5486,
+/// `docs/RECGAME.md` §211; run2844 and run2845 close on 1,800), under
+/// `VICTORY` 5 alone and never on frame 0, and the next one as long after.
+#[test]
+fn a_chairs_round_defeats_the_lowest_score_on_its_frame() {
+    let mut s = seated(&[8; 4], &[40, 10, 70, 20]);
+    assert!(stood(&mut s, 1799).is_empty());
+    assert_eq!(stood(&mut s, 1800), [1]);
+    assert!(stood(&mut s, 3599).is_empty());
+    assert_eq!(stood(&mut s, 3600), [3]);
+    let mut s = seated(&[8; 4], &[40, 10, 70, 20]);
+    s.ai.lobby.chairs = Some(0);
+    assert!(stood(&mut s, 0).is_empty(), "frame 0");
+    assert_eq!(stood(&mut s, 1), [1]);
+    let mut s = seated(&[8; 4], &[40, 10, 70, 20]);
+    s.ai.lobby.victory = 0;
+    assert!(stood(&mut s, 1800).is_empty(), "another VICTORY");
+}
+
+/// **Every defeat restarts the round** (`Leader::defeat@006ecb00:68`),
+/// whatever its type; a call on a leader already defeated does not.
+#[test]
+fn a_defeat_restarts_the_chairs_round() {
+    let mut s = seated(&[8; 4], &[40, 10, 70, 20]);
+    s.frame = 1000;
+    s.defeat(0, DEFEAT_CONQUEST, None);
+    s.frame = 1500;
+    s.defeat(0, DEFEAT_CONQUEST, None);
+    assert!(stood(&mut s, 1800).is_empty());
+    assert!(stood(&mut s, 2799).is_empty());
+    assert_eq!(stood(&mut s, 2800), [1]);
+}
+
+/// **A tie at the bottom spares both**, and the round is spent all the
+/// same (`0x731ec0`–`0x731ecf`).
+#[test]
+fn a_tie_at_the_bottom_spares_the_round() {
+    let mut s = seated(&[8; 4], &[40, 10, 70, 10]);
+    assert!(stood(&mut s, 1800).is_empty());
+    s.leaders.score[3].score = 11;
+    assert!(stood(&mut s, 1801).is_empty(), "the round is spent");
+    assert_eq!(stood(&mut s, 3600), [1]);
+    // A tie over a lower score already met is no tie.
+    assert_eq!(stood(&mut seated(&[8; 4], &[5, 10, 70, 10]), 1800), [0]);
+}
+
+/// **A tie broken by a later, lower score defeats the later one.**
+#[test]
+fn a_tie_broken_by_a_later_lower_score_defeats_it() {
+    let mut s = seated(&[8; 4], &[10, 10, 70, 9]);
+    assert_eq!(stood(&mut s, 1800), [3]);
+}
+
+/// **A lone live seat is the lowest**, and a defeated one's score is not
+/// read.
+#[test]
+fn a_lone_seat_is_the_last_chair() {
+    let mut s = seated(&[8; 3], &[40, 10, 10]);
+    s.leaders.defeated = vec![false, true, true];
+    assert_eq!(stood(&mut s, 1800), [0]);
+}
+
+/// **One seat a team while every team keeps two** (`:631`, `:664`–`:702`;
+/// run2844), the lowest of each by its own score, a team tied at its bottom
+/// spared. The first round leaves teams of one, so the second takes one
+/// seat of all. `team_style` 0, 8 and 11 takes the seat way from the first.
+#[test]
+fn a_chairs_round_takes_one_of_each_team_of_two() {
+    let teams = [0, 1, 0, 1, 2, 2];
+    let scores = [50, 60, 40, 10, 30, 30];
+    let mut s = seated(&teams, &scores);
+    s.ai.lobby.team_style = 1;
+    assert_eq!(stood(&mut s, 1800), [2, 3]);
+    assert_eq!(
+        stood(&mut s, 3600),
+        Vec::<usize>::new(),
+        "4 and 5 tie at 30"
+    );
+    s.leaders.score[5].score = 31;
+    assert_eq!(stood(&mut s, 5400), [4]);
+    for style in [0, 8, 11] {
+        let mut s = seated(&teams, &scores);
+        s.ai.lobby.team_style = style;
+        assert_eq!(stood(&mut s, 1800), [3], "team_style {style}");
+    }
+}
+
+/// **One team of a single seat sends the round the seat way** (run2845: a
+/// dealt pair beside three singles), and so does a lobby with no seat on a
+/// team; a team nobody was seated on is not counted.
+#[test]
+fn a_team_of_one_sends_the_round_the_seat_way() {
+    let mut s = seated(&[0, 0, 1, 8], &[50, 40, 60, 10]);
+    s.ai.lobby.team_style = 1;
+    assert_eq!(stood(&mut s, 1800), [3]);
+    // No two on a team: slot 0 on none reads team 0 beside slot 1, and the
+    // round is the seat way all the same.
+    let mut s = seated(&[8, 0, 8], &[20, 30, 10]);
+    s.ai.lobby.team_style = 1;
+    assert_eq!((s.get_team(0), s.get_team(1)), (0, 0));
+    assert_eq!(stood(&mut s, 1800), [2]);
+    // Team 3's pair alone, beside a seat on none, which is on no team's
+    // walk.
+    let mut s = seated(&[3, 8, 3], &[50, 10, 40]);
+    s.ai.lobby.team_style = 1;
+    assert_eq!(stood(&mut s, 1800), [2]);
+}
+
+/// **The defeat that decides the game does not stop the teams after it**
+/// (run2844): the one human falls first, `Game::check_victory` ends the
+/// game with no winner, and teams 1 and 2 still lose their lowest.
+#[test]
+fn the_teams_after_the_deciding_defeat_still_lose_a_seat() {
+    let mut s = seated(&[0, 1, 0, 1, 2, 2], &[10, 60, 40, 20, 30, 35]);
+    s.ai.lobby.team_style = 1;
+    s.cities.nation[0].human = true;
+    assert_eq!(stood(&mut s, 1800), [0, 3, 4]);
+    assert!(s.game_over());
+    assert!((0..6).all(|j| !s.leaders.endgame[j].won));
+}

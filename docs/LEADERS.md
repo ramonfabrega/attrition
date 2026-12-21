@@ -2900,7 +2900,7 @@ captor arm.
 | `leave_game` otherwise | 6 resign, 7 drop | −1 |
 | `Unit::close (0060ee50)`: the **last** unit's close (count decremented first), owner `< 8`, units (+0x93c) 0, cities 0, `semaphore[1] & 8` and `leader_flags2 & 1` clear; no defeated test | 0 | −1 |
 | the victory cascade | 5 | −1 |
-| musical chairs (`GameDaemon::process_victory (00730ef0)`) | 4 | −1 |
+| musical chairs (`GameDaemon::process_victory (00730ef0)`; item 5486, `docs/RECGAME.md` §211) | 4 | −1 |
 | armageddon (`Game::defeat_all`) | 8 | −1 |
 | the scenario | 9 | −1 |
 
