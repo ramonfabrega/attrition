@@ -119,6 +119,8 @@ the original played in lockstep. The stage 0 projections are the original's own 
 
 **Ours, not the original's.** These rest on no reading:
 
+- the console's clipboard: the system's through `pbcopy` and `pbpaste` on macOS, the window's own text under test
+  (§104.3);
 - the pick: the nearest anchor within 24 px, ~~for every object~~ for buildings and for units with no sphere (§60.3);
 - the keys `c` and `f`;
 - the inverse's rounding;
@@ -10856,6 +10858,8 @@ clipboard, and what each forward does in the game.
 
 ### 102.3 What the next item builds
 
+*Built by item 5470, §104.*
+
 Each arm in place, its rows off the pin: Enter keeps the line open (rows 3, 4), the history and its cap (6,
 7), F2 and `previous` (8), the forwards to ours' game keys (12 to 15), the clipboard (9 to 11). Ours'
 clipboard is an interface choice (the system's, or the client's own) and is listed under "Ours, not the
@@ -10935,12 +10939,65 @@ item's point and `find_data_z`); and the herd walk after it. Each is built red f
 - The herd walk's hit: no packet on disk is known to put a herd animal under a box.
 - `type_avail` of the goody box (`0x21f`), still unread (§99.5).
 
-## 104. Reserved for the next item on the client track
+## 104. The console window's keys, built against the packet's table (item 5470, `docs/CLIENT_FIDELITY.md` F42)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5470, 2026-12-21. Every arm of §102.1 built in `crate::console` (ours' `ConsoleWin`), and all 29 rows
+item 5467 pinned as parting came off at once: `PARTING_AS_FOUND` 29 → 0, 38 of 38 rows agree. F42 Divergent →
+Provisional. No capture is taken and `crates/sim` is not touched.*
+
+### 104.1 What was built
+
+`App::console_key` (`crates/client/src/main.rs`) hands each key on the `~` console's line to
+`ConsoleWin::key` as the original's `on_key_click(ch, key)` takes it: the character the key types (Space,
+Enter, Backspace, Tab and Escape their codes; ctrl and a letter its control code; a key with no character 0)
+and the whole virtual key (`wholekey::whole`, the modifier bits of §98.1 row 12). The arms run in the
+decompile's order: past `0x71`, ctrl C, X and V and `~`; at `0x71`, F2; under it Backspace, Enter, Escape, Up
+and Down; every other key the default arm, which appends a character, or forwards Space on an empty line, a
+control character and alt with any character.
+
+- **Enter** on a line that is not empty stores the line in the history's head node (a first node made when the
+  history is empty), adds a new empty head, drops the oldest past 20 nodes, and stands the history on the new
+  head. It then writes `previous` (below), and the caller runs the line through `Input::console_line` and opens
+  a new empty line. **The console stays open.** Enter on an empty line does nothing.
+- **Up and Down** step the history's circular list, Up from the head to the newest, Down from the head to the
+  oldest, each wrapping; with no history the line is left.
+- **F2** sets the line to `previous`. `previous` is written when a line starts with `?` or its first token
+  equals one of ours' words without case (`console::WORDS`, `ai` alone), the whole line kept.
+- **The forwards** are ours' game keys (`App::game_key`, the arms with no line open), run with the line held
+  aside and put back after, so a game key that opens or edits a line never reaches the console's.
+- **The line has no limit** (row 1): `CHAT_LIMIT` is the chat line's alone.
+- **The clipboard**: ctrl C copies the line, ctrl X copies and empties it, ctrl V appends the clipboard's text.
+
+### 104.2 The comparison
+
+`driven::console::the_console_window_s_keys_row_by_row`: each row starts on a fresh window, as the run's undo
+log restores the packet between rows, and the `paste` row starts on ours' clipboard holding `xy`, as the
+original's did. **Red**: with the arms built and the pin still 29, the test failed with none parting. The pin
+is now empty. `console::tests` pins what the line cannot show: the history keeps its head and the 19 newest
+(Down from the head after 22 words is `w03`, red with the cap off: 23 nodes against 20), `previous` across an
+unknown word, the clipboard's three keys, and a line past `CHAT_LIMIT`.
+
+### 104.3 Ours, not the original's
+
+- **The clipboard's mechanism.** The original's is the system's (`Clipboard::copy@00a426b0`,
+  `Clipboard::paste@00a42590`: `CF_UNICODETEXT`, else `CF_OEMTEXT` on a paste, the text whole). Ours reaches
+  the system's through `pbcopy` and `pbpaste` on macOS and keeps the window's own text elsewhere and under test
+  (`console::Clipboard`).
+- **The character of a key under ctrl**: ours takes a letter's control code, as Windows' `WM_CHAR` gives it,
+  and gives a ctrl key that is not a letter no character, so it is forwarded.
+- **`previous` before any matched line**: ours' is empty; the packet's was a constant string of 6 characters.
+- **The console's line after a forward that opened another line** (the chat line under shift Enter's game key,
+  say): ours keeps the console's line and drops the other.
+
+### 104.4 What is not established
+
+- What each forwarded key does in the original's `Console::on_key_down`: ours' game keys answer for it, and
+  their fidelity is their own rows'.
+- Keys no row ran: ctrl Enter, shift Space on a line, alt Space, shift Escape, a character with no virtual key.
+  Each takes the arm the decompile gives it.
+- Whether the history and `previous` outlive a hide and a show in the original: ours keeps them in the window,
+  which outlives its lines.
+- §102.4's four still stand.
 
 ## 105. Reserved for the next item on the client track
 
