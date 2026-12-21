@@ -202,6 +202,68 @@ fn an_age_rule_s_own_age_declares_war_on_its_gain() {
     assert!(!sim.leaders.at_war[0][1], "teams unlocked declare nothing");
 }
 
+/// **A defeated leader is still in play for the rush rules** (item 5481,
+/// the ledger's A-15 row; `docs/RECGAME.md` §205). `Leader::defeat@006ecb00:63`
+/// clears `leader_flags & 2`, sets `0x40` and leaves `1`; `Game::current_age
+/// @005946d0:12`–`:46` and both walks of the declared war — `Leader::gain_tech
+/// @006dcb60:2327`, `:2334` and `Game::do_frame@00591ef0`'s timed arm — ask
+/// `& 1` alone. So a leader defeated before the rule's age is declared on at
+/// the age, and its own age still counts toward the war being allowed.
+#[test]
+fn a_defeated_leader_is_still_in_play_for_the_rush_rules() {
+    let rule5 = || {
+        let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 3);
+        sim.cities.nation[0].human = true;
+        sim.ai.lobby.team_style = 1;
+        sim.ai.lobby.rush_rules = 5;
+        let mut tree = crate::tech::TechTree::new();
+        for (n, name) in [
+            "Classical",
+            "Medieval",
+            "Gunpowder",
+            "Enlightenment",
+            "Industrial",
+            "Modern",
+            "Information",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            tree.add(crate::tech::TypeDef::age(name, n as u8));
+        }
+        sim.set_tech_tree(tree);
+        sim.leaders.defeated[2] = true;
+        sim
+    };
+    let industrial = |sim: &Sim| sim.tables.tech_tree.ages[4].expect("the age's type");
+
+    // The age's war is declared on the defeated leader, both ways.
+    let mut sim = rule5();
+    let t = industrial(&sim);
+    sim.gain_tech(1, t);
+    assert_eq!((sim.diplos(1, 2), sim.diplos(2, 1)), (0, 0));
+    assert_eq!((sim.diplos(0, 2), sim.diplos(2, 0)), (0, 0));
+
+    // The defeated leader's own age counts toward `current_age`.
+    let mut sim = rule5();
+    sim.tech[2].ages = 5;
+    assert!(sim.war_allowed(), "a defeated leader's age allows the war");
+    let t = industrial(&sim);
+    sim.gain_tech(1, t);
+    assert!(
+        !sim.leaders.at_war[0][1],
+        "war already allowed declares nothing"
+    );
+
+    // The timed rule's walk asks the same bit.
+    let mut sim = rule5();
+    sim.ai.lobby.rush_rules = 10;
+    sim.ai.lobby.rush_minutes = 5;
+    sim.frame = 4500;
+    sim.end_the_peace();
+    assert_eq!((sim.diplos(0, 2), sim.diplos(2, 1)), (0, 0));
+}
+
 /// The war gate: a timed rule's minutes × 900, or an age at the rule.
 #[test]
 fn war_is_allowed_after_the_rush_minutes() {
