@@ -71,12 +71,12 @@ ours' `alive()` answers the bit and hit points are asked by name; the pass's pro
 six unit tests on a unit open past its hits (`pass-1228/probe-sim.log`), each read first. The N, M and X rows stay `Differs`.
 Scored by `ledger.py --count`, 8 → 6, and the lister's count; `Parity:` stays 280.
 
-5458. **F38: the console line stays the original's capture over the end window, and the statistics cut to a row** (an
+5458. **F38: the console line keeps the keys over the end window, as the original's does, and the statistics cut to a row** (an
 input item, scoped; the client's first seat; CLIENT_INPUT §98). Read at the address (pass 1227's D1, D3): the console
-line is `ConsoleWin`, a key capture that never calls `set_modal`, and `EndGameWin::exec` releases only the modal stack,
+line is `ConsoleWin`, which takes `key_capture` and never calls `set_modal`, and `EndGameWin::exec` releases only the modal stack,
 so the console outlives the end window and keeps the keys. Ours files the line as modal and shuts it at the end, and
 `the_end_window_shuts_the_console_s_line_whole` pins ours'. First act: §81's table of what the end window releases and
-how a key routes under a capture (`Window::get_key_window`), ours' answer beside each, red first in `driven::endwin`.
+how a key routes to `key_capture`'s holder (`Window::get_key_window`), ours' answer beside each, red first in `driven::endwin`.
 Then Game Stats and View Playback to a row of their own. F38 Divergent → Provisional; DECISIONS 201 §5 first.
 
 5457. **F06: the box's take run on the original's own walk** (an input item, scoped; the client's second seat;
