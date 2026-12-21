@@ -222,9 +222,25 @@ impl Sim {
             let angle = guy.own_angle.unwrap_or(follow.facing);
             guy.last = Some((guy.point(m.body.pos), angle));
             guy.move_head_heights();
+            // Its own `last_speed` (`Guy::move@005d9240`'s trackless arm,
+            // `LAB_005d96cb`, or `:54`'s zero on its `des`): a parked
+            // figure's remainder, else guy 0's own step this frame.
+            let own_last = match guy.parked {
+                Some(p) if p.at != p.des => {
+                    crate::world::vector_dist(p.des.x - p.at.x, p.des.y - p.at.y)
+                }
+                Some(_) => 0,
+                None => follow.body.last_speed,
+            };
             // A parked figure's own `Guy::move` (item 5193): to the `des`
             // guy 0's crew loop wrote above, which is guy 0's point.
             guy.parked_move(pos);
+            // And its own quarter (`:235`–`:236`, item 5469): one equal to
+            // guy 0's on guy 0's point is guy 0's again ([`Guy::own_avg`]).
+            if let Some(a) = guy.own_avg {
+                let a = (a * 3 + own_last) / 4;
+                guy.own_avg = (guy.parked.is_some() || a != follow.body.avg_speed).then_some(a);
+            }
         }
         // **`guy_flags & 2` is cleared here, after `Guy::move`**
         // (`Guy::process@005e0230:28`), not at the head of the unit's

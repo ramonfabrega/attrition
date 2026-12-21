@@ -17412,12 +17412,62 @@ its lines.
 the same `SEAM` as the timed arm's. The message and the sound are the
 console's, and carry no state.
 
-## 206. Reserved for the next item on the parity track
+## 206. A crew figure that loses its track keeps its own average speed
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5469, row 1059 (`RUSH_RULES` 5), the thirty-fifth battery. Diff-backed
+by run2838's ranges (every line from state 21,872, to 22,126) against the
+file run2827 played, and by run2827's twelve checksums to 24,000.*
+
+**The value diff, on state 21,876** (`print_ranges … run2838/map-14 21872
+21876 --rec guys:119`). Everything agrees through 21,875. The unit is who
+3's object 119, `TypeIndex` 61 (`0x3d`, one of the three merchant ids
+`Guy::update_gpiece@005d8530` names), a land unit with guy 0 and one crew
+figure. On 21,875 guy 1 walks its track (`track_dx`/`track_dy` −48/−192)
+with `last_speed` 22 and `avg_speed` 22; guy 0 has 22 and 20. On 21,876
+both sides change guy 1's piece (16555 → 18667), zero its track, and put
+it on guy 0's point with `last_*` there too (a placement). One field parts:
+
+| line | record | field | ours | original |
+|---|---|---|---|---|
+| guys, units | who 3's `119`, guy 1 | `avg_speed` (`+0x84`) | 20 | 22 |
+
+**Direction**: ours made the record. 20 is guy 0's quarter, which ours
+printed for every crew figure with no track; the original's guy 1 kept its
+own.
+
+**The rule.** `+0x80` and `+0x84` are fields of each figure's own
+`GuyData`. `update_gpiece` writes the piece and the track and no speed, and
+`Guy::set_new_location@005d86f0` writes the point and `last_*` and no
+speed (item 1164). So a figure that loses its track keeps its own running
+quarter. From then on `Unit::process@00610bc0:540`–`:551` runs guy 0's
+`Guy::process` first and each crew figure's after it. The crew figure's
+`Guy::move@005d9240` goes straight to the `des` that guy 0's crew loop
+wrote (`LAB_005d96cb`), or writes `last_speed` 0 on it (`:54`). Either
+way, a figure on guy 0's point takes guy 0's own step, and `:235`–`:236`
+fold it into the figure's own quarter. The two quarters stay apart under
+truncation: `(20·3 + 22) / 4` is 20, and `(22·3 + 22) / 4` is 22.
+
+**Built**: `Guy::own_avg` (`units/anim.rs`), set from the tracked body in
+`update_gpiece`'s track-lost arm when it differs from guy 0's, and zeroed
+by `reinit_guy`. It is folded in `process_movement_on`'s late loop with
+the figure's own step: a parked figure's remainder, else guy 0's
+`last_speed`. It is dropped once it is equal on guy 0's point, and the
+guys line prints it at `+0x84`. The killer
+`a_crew_figure_whose_track_is_dropped_keeps_its_own_average` fails with
+the print cut and with the fold cut (`tools/mutate.py`, both held, exit
+101). With the print cut, row 1059's own score test is back at 21,876
+(`guys`, `units`).
+
+**Moved**: row 1059's first parting **21,876 → whole**. All twelve lines
+agree on all 24,001 states of run2827, and run2838's window, 21,874 to
+22,125, has no parted range.
+
+**Not established**: a figure that regains its track starts its body's
+`last_speed` and `avg_speed` at 0 (`Body::at`), where the original keeps
+its own (parked 5469a); no diff has reached one. A parked figure's printed
+`last_speed` is still guy 0's, although its own fold uses its remainder.
+A stand-up from a dump reads every trackless crew figure's quarter as guy
+0's.
 
 ## 207. Reserved for the next item on the parity track
 
