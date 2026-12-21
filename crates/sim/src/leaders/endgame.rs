@@ -25,6 +25,8 @@ pub const STANDARD_MAP_SIZE: i32 = 70;
 
 /// `defeat_type` of a resign (`Player::leave_game@006ee010`, §10.2).
 pub const DEFEAT_RESIGN: i32 = 6;
+/// `defeat_type` of a musical chairs round (§10.2; `docs/RECGAME.md` §211).
+pub const DEFEAT_CHAIRS: i32 = 4;
 /// `defeat_type` of the victory cascade (§10.2).
 pub const DEFEAT_CASCADE: i32 = 5;
 /// `defeat_type` of the capital countdown, `Leader::process_elimination`
@@ -179,8 +181,11 @@ impl Sim {
         true
     }
 
-    /// `Leader::defeat`'s store past its guards: `defeat_type = type`.
+    /// `Leader::defeat`'s two stores past its guards (`:68`–`:69`):
+    /// `Game::musical_chairs = frame`, so **every defeat restarts the
+    /// chairs' round**, whatever its type; and `defeat_type = type`.
     pub(crate) fn note_defeat_type(&mut self, who: Player, ty: i32) {
+        self.leaders.musical_chairs = self.frame;
         if let Some(e) = self.endgame_mut(who) {
             e.defeat_type = ty;
         }
@@ -568,6 +573,87 @@ impl Sim {
         };
         if let Some(p) = winner {
             self.victory(p, VICTORY_TIME);
+        }
+    }
+
+    /// The chairs' walk (`:638`–`:656` and `:673`–`:696`, one rule twice):
+    /// the lowest `score` (`+0x18`, the leader's own) over the live seated
+    /// slots `sits` admits, and `None` where the walk ends on a tie. The
+    /// compare is `<=`: an equal score from another slot takes the place and
+    /// spares both, and a lower one after it takes the place alone. So the
+    /// tie that spares is at the bottom.
+    fn last_chair(&self, sits: impl Fn(usize) -> bool) -> Option<Player> {
+        let mut lowest = 99_999_999;
+        let mut last = None;
+        for i in 0..self.leaders.endgame.len().min(8) {
+            let live = !self.leaders.defeated.get(i).copied().unwrap_or(true);
+            let score = self.leader_score(i as Player).score;
+            if live && sits(i) && score <= lowest {
+                last = (score < lowest).then_some(i as Player);
+                lowest = score;
+            }
+        }
+        last
+    }
+
+    /// **The chairs' arm of `GameDaemon::process_victory@00730ef0`**
+    /// (`0x731cb8`–`0x731f07`, `docs/RECGAME.md` §211), every frame but 0
+    /// under `VICTORY` 5: a round is over once `minutes × 900` frames have
+    /// passed since the last round or the last defeat
+    /// ([`Sim::note_defeat_type`]), and the lowest score leaves by
+    /// `defeat(4, −1, 0)`:
+    ///
+    /// - **one of each team**, 0 to 3 in order, while every team the lobby
+    ///   seated (`Game::on_team`, counted by `Game::init_teams@0058ae70`)
+    ///   keeps two live seats, and `team_style` is none of 0, 8 and 11;
+    /// - else **one of all the live seats**.
+    ///
+    /// The four defeats are the loop's own: one that decides the game does
+    /// not stop the teams after it.
+    ///
+    /// The original asks [`Sim::get_team`] who sits on a team. The lobby's
+    /// byte is that answer wherever the team way is open: it needs a team of
+    /// two, so the game has teams and a seat on none reads 8. It also starts
+    /// its smallest team at `max(1, on_team[0..=3])`, which is the seat way
+    /// for a lobby with no seat on a team or one on each; `on_team[4..=7]`,
+    /// which it tests too, nothing raises.
+    ///
+    /// SEAM: under `semaphore[0] & 4` (multiplayer) `Leader::defeat_by`
+    /// blows the loser's buildings and units up under this `VICTORY`
+    /// (`:65`–`:70`), for a game that goes on. The crate keeps no such bit.
+    pub(crate) fn process_victory_chairs(&mut self) {
+        if self.ai.lobby.victory != 5 || self.frame == 0 {
+            return;
+        }
+        let Some(minutes) = self.ai.lobby.chairs else {
+            return;
+        };
+        if self.frame - self.leaders.musical_chairs < i64::from(minutes) * 900 {
+            return;
+        }
+        self.leaders.musical_chairs = self.frame;
+        let seats = self.leaders.endgame.len().min(8);
+        let team = |s: &Sim, i: usize| s.leaders.team.get(i).copied().unwrap_or(8);
+        let live = |i: usize| !self.leaders.defeated.get(i).copied().unwrap_or(true);
+        let fewest = (0..4)
+            .filter(|&t| (0..seats).any(|i| team(self, i) == t))
+            .map(|t| {
+                (0..seats)
+                    .filter(|&i| live(i) && team(self, i) == t)
+                    .count()
+            })
+            .min()
+            .unwrap_or(1);
+        if matches!(self.ai.lobby.team_style, 0 | 8 | 11) || fewest < 2 {
+            if let Some(p) = self.last_chair(|_| true) {
+                self.defeat(p, DEFEAT_CHAIRS, None);
+            }
+            return;
+        }
+        for t in 0..4 {
+            if let Some(p) = self.last_chair(|i| team(self, i) == t) {
+                self.defeat(p, DEFEAT_CHAIRS, None);
+            }
         }
     }
 

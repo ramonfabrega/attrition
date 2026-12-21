@@ -1644,11 +1644,14 @@ pub const ENTERED_BY_THE_DLL_ONLY: &[(u32, &str)] = &[
 /// **373 → 372** with item 5484: run2848's trace joins [`TRACES`]. It enters the two functions
 /// `docs/RECGAME.md` §209 cites, and `ScenarioFuncSet::find_idle_citizen` with them, open since
 /// item 5139; open 36 → 35.
+/// **372 → 373** with item 5493: `docs/CLIENT_INPUT.md` §112 cites `alt_key`, the box's third
+/// modifier, run on a packet (`box_walk.py --cases`); no trace enters it (no coverage capture has
+/// dragged a box). It is open: a run that drags one takes it off.
 #[rustfmt::skip]
 pub const NEVER: &[u32] = &[
     0x0045_2730, 0x0046_cef0, 0x0046_ed60, 0x0046_ed70, 0x0046_f370, 0x0047_03f0, 0x0047_0430,
     0x0047_0570, 0x0047_0680, 0x0047_0760, 0x0047_07a0, 0x0047_0800, 0x0047_0e50, 0x0047_0f30, 0x0047_1170, 0x0047_22f0, 0x0047_2370,
-    0x0047_2420, 0x0047_2a40, 0x0047_2cb0, 0x0047_2cc0, 0x0047_2d10, 0x0047_6aa0, 0x0047_70d0, 0x0047_80c0, 0x0047_df90, 0x0047_dfd0, 0x0048_43e0, 0x0048_49a0, 0x0048_5140,
+    0x0047_2420, 0x0047_2a40, 0x0047_2cb0, 0x0047_2cc0, 0x0047_2d10, 0x0047_6aa0, 0x0047_70d0, 0x0047_80c0, 0x0047_df90, 0x0047_dfd0, 0x0048_1020, 0x0048_43e0, 0x0048_49a0, 0x0048_5140,
     0x0048_5a40, 0x0048_5a60, 0x0048_6c60, 0x0048_89a0, 0x004a_1ca0, 0x0054_4860, 0x0054_cea0, 0x0054_cf90, 0x0054_d100, 0x0058_3380, 0x0058_3390, 0x0058_33a0,
     0x0058_33b0, 0x0058_33c0, 0x0058_33d0, 0x0058_3400, 0x0058_3410, 0x0058_3420, 0x0058_3450, 0x0058_3470, 0x0058_3480, 0x0058_3490, 0x0058_34a0, 0x0058_5cb0, 0x0058_5e90,
     0x0058_60c0, 0x0058_6440, 0x0058_6790, 0x0058_69e0, 0x0058_7060, 0x0058_8560, 0x0058_8f00, 0x0058_90b0, 0x0059_2aa0, 0x0059_30c0, 0x0059_3f70, 0x0059_4080, 0x0059_4480, 0x0059_4630, 0x0059_4640, 0x0059_4650, 0x0059_4660,

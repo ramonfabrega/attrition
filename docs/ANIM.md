@@ -553,7 +553,8 @@ unit on open ground reaches, in the order the function tests them:
    leader's base (`docs/MOVEMENT.md`, "`off_x` and `off_y`"'s section, last
    paragraph). run67's merchant crew is `cur_anim 9` against its driver's 8
    on all sixty blocks, and the cost of reading guy 0's was a draw on every
-   arrival, because §4.6's arrival test is on the **slot**; an **owner-9** bird's is a coin instead (`% 100 > 49 →
+   arrival, because §4.6's arrival test is on the **slot**; a figure with
+   no track reads its own too (item 5488, `docs/RECGAME.md` §212); an **owner-9** bird's is a coin instead (`% 100 > 49 →
    JOG`, `docs/SYNC.md` §3.9); then the carrying walks override, from
    `unit_masks & 0x78000000` rather than from what the caller named —
    `0x10000000` `WALK_TO_WOOD`, then `0x8000000` `WALK_WITH_WOOD`,
@@ -2138,6 +2139,9 @@ two passes.
 - **A crew figure that regains its track** starts its body's speeds at 0,
   where `Guy::update_gpiece` keeps its own (`docs/RECGAME.md` §206; parked
   5469a).
+- **A parked crew figure in guy 0's standing turn** takes guy 0's standing
+  arm, where its own `des` has just moved and the original walks it
+  (`docs/RECGAME.md` §212; parked 5488a).
 
 ## 9.1 The docs-versus-code pass, 2026-09-05
 

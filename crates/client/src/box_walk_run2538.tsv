@@ -1,4 +1,4 @@
-# The original's box and the empty box's three walks on run2538's packet (frame 2, row 19's held-out game of the thirty-second, map 15), tools/recomp/box_walk.py --walks --who 0|1, item 5468 (docs/CLIENT_INPUT.md §103): seat, x0, y0, x1, y1, the group's owner, its members in the group's order (- for none), item_ox, good_ox. A row of ? is a box whose run did not reach 0x7cee34 (an unmapped fetch at 7beae394). Boxes of box_walk_run1164.tsv's grids not listed took nothing and left both -1.
+# box_walk.py's print: run2538/map-15, frame 2, --boxes 0,0,1880,1040,40,80,80;0,0,1800,1000,100,240,160 --who 0,1 --walks, to 0x7cee34: seat, x0, y0, x1, y1, owner, members, item_ox, good_ox. A box not listed took nothing.
 0	0	0	80	80	?	?	?	?
 0	40	0	120	80	?	?	?	?
 0	760	0	840	80	0	-	6	-1

@@ -17911,8 +17911,9 @@ pub(crate) mod tests {
 
     /// **The original's empty box's good walk on run1164's packet** (item
     /// 5462, §99): `box_walk.py --walks --donor` past the unit walk to
-    /// `0x7cee34`, one row a box that left `item_ox` or `good_ox` set: the
-    /// seat, the corners, `item_ox`, `good_ox`. Every other box of
+    /// `0x7cee34`, the tool's print whole (item 5493): the seat, the
+    /// corners, the owner, the members, `item_ox`, `good_ox`. The rows
+    /// read are the 42 that left one of the two set; every other box of
     /// [`BOX_WALK_GRIDS`] left both −1.
     const BOX_WALK_GOODS_RUN1164: &str = include_str!("box_walk_goods_run1164.tsv");
 
@@ -17964,12 +17965,13 @@ pub(crate) mod tests {
             .lines()
             .filter(|l| !l.starts_with('#'))
         {
-            let f: Vec<i32> = line
-                .split('\t')
-                .map(|v| v.parse().expect("a number"))
-                .collect();
-            assert_eq!(f[5], -1, "no item on the packet's screen (§99.3)");
-            want.insert((f[0] as u8, f[1], f[2], f[3], f[4]), f[6]);
+            let f: Vec<&str> = line.split('\t').collect();
+            let n = |i: usize| f[i].parse::<i32>().expect("a number");
+            assert_eq!(n(7), -1, "no item on the packet's screen (§99.3)");
+            if n(8) != -1 {
+                assert_eq!(f[6], "-", "a good is taken by an empty group");
+                want.insert((n(0) as u8, n(1), n(2), n(3), n(4)), n(8));
+            }
         }
         let (mut rows, mut agreed, mut all) = (0, 0, 0);
         let mut parted = Vec::new();
@@ -18034,12 +18036,18 @@ pub(crate) mod tests {
     /// the same header (`checksum::playback::recording_start`) whole to its
     /// pin. `None` when the file or the install is not on this machine.
     pub(crate) fn run2538_walk() -> Option<FreeRunner> {
+        recorded_walk(ROW19_RCX, RUN2538_PACKET_FRAME)
+    }
+
+    /// A recording under the home folder, walked to `frame` as
+    /// [`run2538_walk`] says.
+    fn recorded_walk(rcx: &str, frame: i64) -> Option<FreeRunner> {
         let root = std::env::var_os("RON_INSTALL")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| "../../game".into());
         let install = rondata::Install::new(&root);
         let home = std::env::var_os("HOME").unwrap_or_default();
-        let path = std::path::Path::new(&home).join(ROW19_RCX);
+        let path = std::path::Path::new(&home).join(rcx);
         if !install.looks_valid() || !path.is_file() {
             println!("skipping: no install or no {}", path.display());
             return None;
@@ -18050,7 +18058,7 @@ pub(crate) mod tests {
         let loaded = rondata::load::load(&install).ok()?;
         let (r, _) = FreeRunner::from_choices(&loaded, &choices, sim::Tuning::RON);
         let mut r = r.with_stream(rondata::input::Stream::pump(&rec));
-        r.run_to(RUN2538_PACKET_FRAME, None, |_| {});
+        r.run_to(frame, None, |_| {});
         Some(r)
     }
 
@@ -18190,6 +18198,140 @@ pub(crate) mod tests {
             BOX_WALK_RUN2538_AGREED,
             "the boxes ours parts on, by kind: {kinds:#?}"
         );
+    }
+
+    /// **The original's box under each modifier, on two packets** (item
+    /// 5493, §112): `box_walk.py --cases … --live --on-screen`'s print,
+    /// `Console::on_left_up@007cde90` run to `0x7cea13` on run1992's packet
+    /// (frame 6909: Citizens, Caravans, Merchants, both Dutch traders'
+    /// types, Fishermen, Merchant Fleets and transports with units aboard,
+    /// siege) and on run1164's (its aircraft). A row: the seat, the keys
+    /// held (`s` shift, `c` ctrl, `a` alt), the group held before
+    /// (`who:o,…`), the corners as pressed and released, then the group's
+    /// owner and members in its order. Every row's run reached the stop.
+    const BOX_MODS_RUN1992: &str = include_str!("box_mods_run1992.tsv");
+    const BOX_MODS_RUN1164: &str = include_str!("box_mods_run1164.tsv");
+
+    /// **`BOX_MODS_AGREED`** (item 5493, §112.3): the rows of
+    /// [`BOX_MODS_RUN1992`] and of [`BOX_MODS_RUN1164`] where ours' drag
+    /// leaves the original's group, members and order, each beside its
+    /// table's rows. The red before the build: ours has A-16's three rows
+    /// unbuilt.
+    const BOX_MODS_AGREED: [(usize, usize); 2] = [(311, 992), (49, 80)];
+
+    /// **run1992's game** (`docs/RUNS.md` run1992): row 41's file of the
+    /// eleventh battery, walked to the packet's frame.
+    const RUN1992_RCX: &str = "ron-golden/recordings/item4998-row041-24000.rcx";
+    const RUN1992_PACKET_FRAME: i64 = 6909;
+
+    /// **run1992's packet's camera** (item 5493): `MiscAccess::camera` at
+    /// frame 6909, [`crate::pinned_camera`]'s but the point it looks at,
+    /// `0x4690c000`/`0x471f6000` (18528, 40800, slot 0's capital), and the
+    /// two adjustments, +0.0.
+    fn run1992_camera() -> render::Camera {
+        render::Camera {
+            loc_x: f32::from_bits(0x4690_c000),
+            loc_y: f32::from_bits(0x471f_6000),
+            loc_x_adjust: 0.0,
+            loc_y_adjust: 0.0,
+            ..crate::pinned_camera()
+        }
+    }
+
+    /// **One table of cases against ours' drag**: `(agreed, rows)`, and
+    /// what parts, by the keys held and whether a group was.
+    fn box_cases_agree(table: &str, r: &FreeRunner, c: &render::Camera) -> (usize, usize) {
+        let terrain = r.terrain();
+        let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
+        let objects = |who: &str, os: &str| -> Vec<ObjId> {
+            let who = who.parse().expect("a slot");
+            os.split(',')
+                .filter(|o| *o != "-")
+                .map(|o| ObjId {
+                    who,
+                    o: o.parse().expect("an object"),
+                })
+                .collect()
+        };
+        let rows: Vec<Vec<&str>> = table
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .map(|l| l.split('\t').collect())
+            .collect();
+        let mut agreed = 0;
+        let mut kinds = std::collections::BTreeMap::<String, (usize, usize)>::new();
+        let mut parted = Vec::new();
+        for seat in 0u8..8 {
+            let of_seat = |f: &&Vec<&str>| f[0].parse::<u8>().expect("a seat") == seat;
+            if !rows.iter().any(|f| of_seat(&f)) {
+                continue;
+            }
+            let scene = r.scene(Some(seat));
+            let v = View {
+                sim: Some(r.sim()),
+                ..view(c, &scene, &terrain)
+            };
+            let mut input = Input {
+                volumes: unit_volumes.clone(),
+                reveal: true,
+                ..keyed_input(&scene, seat).expect("the install's volumes")
+            };
+            for f in rows.iter().filter(of_seat) {
+                let n = |i: usize| f[i].parse::<i32>().expect("a number");
+                input.mods = Mods {
+                    shift: f[1].contains('s'),
+                    ctrl: f[1].contains('c'),
+                    alt: f[1].contains('a'),
+                };
+                input.selection = f[2]
+                    .split_once(':')
+                    .map_or_else(Vec::new, |(who, os)| objects(who, os));
+                input.building = input.selection.first().is_some_and(|id| id.o >= 2000);
+                input.group_who = input.selection.first().map_or(0, |id| id.who);
+                let (x0, y0, x1, y1) = (n(3), n(4), n(5), n(6));
+                input.event(1, Event::Drag { x0, y0, x1, y1 }, &v);
+                let expect = objects(f[7], f[8]);
+                let held = if f[2] == "-" { "" } else { ", a group held" };
+                let kind = kinds.entry(format!("{}{held}", f[1])).or_default();
+                kind.1 += 1;
+                if input.selection == expect {
+                    agreed += 1;
+                    kind.0 += 1;
+                } else {
+                    parted.push(format!(
+                        "{:?}: the original {expect:?}, ours {:?}",
+                        &f[..7],
+                        input.selection
+                    ));
+                }
+            }
+        }
+        println!("BOX MODS: {agreed} of {}; by keys {kinds:?}", rows.len());
+        println!("BOX MODS parted: {parted:#?}");
+        (agreed, rows.len())
+    }
+
+    /// **The box under shift, ctrl and alt, over the traders, against the
+    /// original's** (item 5493, §112, `docs/CLIENT_FIDELITY.md` F06): every
+    /// row of the two tables, the keys in [`Input::mods`] as the window
+    /// holds them, through [`Event::Drag`].
+    #[test]
+    fn a_box_under_each_modifier_against_the_original_s_on_run1992() {
+        let Some(r) = recorded_walk(RUN1992_RCX, RUN1992_PACKET_FRAME) else {
+            return;
+        };
+        let got = box_cases_agree(BOX_MODS_RUN1992, &r, &run1992_camera());
+        assert_eq!(got, BOX_MODS_AGREED[0], "run1992's rows");
+    }
+
+    /// The same over run1164's aircraft: mode 4 keeps the air domain.
+    #[test]
+    fn a_box_under_each_modifier_against_the_original_s_on_run1164() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let got = box_cases_agree(BOX_MODS_RUN1164, &r, &run1164_camera());
+        assert_eq!(got, BOX_MODS_AGREED[1], "run1164's rows");
     }
 
     /// **The original's F, ctrl Up and ctrl Down on run1164's packet**

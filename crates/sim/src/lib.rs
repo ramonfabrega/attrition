@@ -204,6 +204,7 @@ impl Sim {
                 tribute: vec![crate::leaders::tribute::Tribute::default(); players],
                 taunts: vec![crate::leaders::taunt::Taunts::default(); players],
                 victory_checked: false,
+                musical_chairs: 0,
                 game_over: false,
             },
             cities: crate::cities::CitiesState {

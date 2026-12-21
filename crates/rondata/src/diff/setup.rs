@@ -169,10 +169,10 @@ pub(crate) fn guy_of(g: &crate::gamelog::Guy) -> Option<sim::units::anim::Guy> {
         follow: None,
         parked: None,
         own_angle: None,
-        // A trackless crew figure's own quarter (item 5469) is read as
-        // guy 0's: a stand-up whose crew figure prints another `avg_speed`
-        // starts it on guy 0's.
-        own_avg: None,
+        // A trackless crew figure's own speeds (items 5469 and 5488) are
+        // read as guy 0's: a stand-up whose crew figure prints another
+        // `last_speed` or `avg_speed` starts it on guy 0's.
+        own_speed: None,
         // A pivot figure's turret (`GuyData +0x20`/`+0x30`/`+0x96`) is
         // printed at `GUYS=4` only. Every capture that stands one up
         // stands it up before its first attack. That is `Guy::clear`'s
@@ -307,6 +307,7 @@ pub fn lobby_of(game_info: &[(&str, &str)], loaded: &crate::load::Loaded) -> sim
     };
     l.score_goal = entry("SCORE_GOAL", &loaded.scores);
     l.income_goal = entry("ECONWIN", &loaded.econ_wins);
+    l.chairs = entry("CHAIRS", &loaded.chairs);
     // Entry 8 and past are the custom scenario's, whose row the arm never
     // reads (item 5485).
     let rows = loaded.time_limits.len();

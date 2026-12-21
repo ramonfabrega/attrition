@@ -280,14 +280,16 @@ impl Sim {
                 // A figure's own angle (item 5201,
                 // [`crate::units::anim::Guy::own_angle`]).
                 let facing = guy.own_angle.unwrap_or(m.facing);
-                // A figure's own quarter (item 5469,
-                // [`crate::units::anim::Guy::own_avg`]).
-                let avg_speed = guy.own_avg.unwrap_or(m.body.avg_speed);
+                // A figure's own two speeds (items 5469 and 5488,
+                // [`crate::units::anim::Guy::own_speed`]).
+                let speed = guy
+                    .own_speed
+                    .unwrap_or(crate::units::anim::OwnSpeed::of(&m.body));
                 (
                     crate::movement::Body {
                         pos: at,
-                        avg_speed,
-                        ..m.body
+                        last_speed: speed.last,
+                        avg_speed: speed.avg,
                     },
                     facing,
                     des,

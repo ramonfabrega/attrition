@@ -10945,7 +10945,7 @@ item's point and `find_data_z`); and the herd walk after it. Each is built red f
 
 - ~~Whether `goody_items`' order is the original's `items` index (§103.3).~~ It is, for boxes 6, 7 and 50 (§105.2);
   the others are not reached.
-- The 256 unrun boxes, and what stops them (5468a).
+- ~~The 256 unrun boxes, and what stops them (5468a).~~ The playback's seat switch (§112.5, item 5493).
 - The herd walk's hit: no packet on disk is known to put a herd animal under a box.
 - `type_avail` of the goody box (`0x21f`), still unread (§99.5).
 
@@ -11076,7 +11076,8 @@ is known to put a slot 8 animal with an available herd good under a box.
 - `ItemData::is_seen` with the reveal off on a box (5462b, 5471a): ours' port is one reading, and on run2538's
   frame 2 it admits none of the three.
 - `goody_items`' order against `items` for any box but 6, 7 and 50.
-- The herd walk (§105.4), and the 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.
+- The herd walk (§105.4). ~~The 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.~~
+  The playback's seat switch (§112.5, item 5493).
 
 ## 106. Option −1's two behind the original's two switches (item 5472; DECISIONS 205 §4)
 
@@ -11643,12 +11644,127 @@ window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and 
 - Whether Windows gives ctrl Tab, alt Space or alt Enter a character, or keeps the key for itself. Each row holds
   either way: the window does nothing with the key.
 
-## 112. Reserved for the next item on the client track
+## 112. The box's one cull, its traders, and shift, ctrl and alt: the first act (item 5493, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5493, 2026-12-21. The reading, the oracle and ours' red; **nothing of ours' box is built yet**. Ours leaves the
+original's group on 311 of 992 rows on run1992 and 49 of 80 on run1164 (`BOX_MODS_AGREED`). No capture was taken.*
+
+### 112.1 What the original does, read
+
+`Console::on_left_up@007cde90`, from the listing where the decompile reuses a local.
+
+- **The three keys**, read once ahead of the walk: `ctrl_key@00481000` into `[ebp-0x14]` (`7ce2d7`),
+  `shift_key@0046f860` into `esi` and `[ebp+0xc]` (`7ce2df`), `alt_key@00481020` into `[ebp-0x10]` (`7ce2e9`). So the
+  decompile's `local_18` is ctrl, `param_2` shift and `local_14` alt.
+- **Shift keeps the group** (`7ce342`). Without it `SelectGroup::clear@00717270` runs, whatever ctrl and alt are.
+- **The kinds walked** (`7ce362`–`7ce3e2`): 0 the units, 1 the buildings, 2 the walls. An empty group walks 0 to 2, a kept
+  group of units 0 alone, a kept group of buildings 1 and 2. At kind 1 the walk ends when the group holds units (`7ce3f0`).
+- **The slots**, `who + i & 7` in each kind: one whose leader is in use (`leader_flags & 1`) and, once the group holds a
+  member, only the group's own (`+0x4a`). The test is asked at each slot, so the first slot to add fills the group.
+- **One cull, after the whole walk** (`7ce5f6`). Shift alone skips it. It never returns to another slot or to the
+  buildings; an emptied group goes on to the item and good walks when no key is held.
+- **The mode**, from the keys and four counts of the whole group (`7ce60a`–`7ce70a`):
+
+| ctrl | alt | shift | mode | a unit stays when |
+|---|---|---|---|---|
+| | | | 5, 0 or 1 | see below |
+| ctrl | | | 0 (1 with the profile's `0x200000` clear) | always (mode 0) |
+| ctrl | | shift | 5 | it is a worker, or a transport whose first unit aboard is one |
+| | alt | | 2 | it is no civilian, not siege, and has an attack |
+| | alt | shift | 4 | its type's domain (`+0x218`) is 2, the air |
+| ctrl | alt | | 3 | it is siege |
+| ctrl | alt | shift | 6 | it is a transport (`unit_flags & 0x10`) |
+
+  With no key and the profile's bit set, `num − (COUNT_TYPE 0x13d + COUNT_TYPE 0x3d + COUNT_TRADE)` is compared with
+  `COUNT_WORKERS(1)`: equal gives mode 5 with a worker in and 0 with none; unequal gives mode 1, the civilians go. With
+  the bit clear the mode is 0.
+- **A civilian** (modes 1 and 2) is a caravan (`UnitTypeData::is_caravan@00470420`, `unit_flags2 & 8`), a worker
+  (`ObjectData::is_worker@0046fa10`), a merchant (`UnitData::is_merchant@0046d370`), or `is(0x13e)` or `is(0x13d)`.
+- **The counts** (`GroupData::count@00711720`): `COUNT_TRADE` a caravan or `is(0x13e)`; `COUNT_TYPE` by `is`;
+  `COUNT_WORKERS(1)` a worker, and once more a transport whose `inside_down` is one. `is` is not strict
+  (`ObjectTypeData::is@0065f7d0`: the type, or its `is_list`): on run1992 the Dutch Merchant `0x3e` lists `0x3d`, so it
+  counts as one. The sim's `TechTree::is` is its twin.
+- **Siege** is the type's `+0x10c` (`UnitTypeData::is_siege@00470460`), **the attack** the unit's `+0x120`
+  (`UnitData::attack@006103c0`, zero only where the base is).
+- **The buildings are never culled** (vslot `+8` at `7ce78b`), under any key.
+- **A removal takes the whole squad** (`SelectGroup::kill@00716a50`: up to the captain, then down `o_down`). The loop runs
+  from the last member down and reads the list as it shrinks; it re-reads members it has judged and skips none.
+
+### 112.2 The oracle: `box_walk.py --cases`
+
+`tools/recomp/box_walk.py` takes a file of rows (the seat, the keys held, the group held, the box) and answers
+`GetKeyState` by the row. `--live` clears the packet's playback bit, and `--on-screen` sets the buildings' on-screen
+byte for boxes off the packet's own view. It now holds one machine a process and undoes each run's writes: 3,010 boxes in
+9 s, where one box took 2.8 s through `step4.py`. The committed tables are the tool's own prints: the three older ones
+were run again, and every row of each is the row that stood.
+
+- **run1992's packet** (frame 6909, map 18, row 41's file of the eleventh battery, which ours replays): 992 rows from
+  seats 0, 1 and 2, with Citizens, Caravans and Merchants, the Dutch `0x3c` and `0x3e`, Fishermen, Merchant Fleets and
+  transports with units aboard, siege, and groups held (`crates/client/src/box_mods_run1992.tsv`).
+- **run1164's packet**: 80 rows over its aircraft, for mode 4 (`box_mods_run1164.tsv`).
+
+**The reading against the original's own answers.** A box under shift with nothing held skips the cull, so its row is the
+group before it. §112.1's modes, applied to that group from the packet's own types, give the original's answer on
+**904 of 904** rows of run1992 and run1164 under the other seven combinations, the 204 with a group held among them; and
+shift keeps the held group, its slot and its kind on 68 of 68. The script is `~/Library/Caches/attrition/gates/item-5493/rule.py`, run once, exit 0.
+
+### 112.3 The value diff
+
+Rows where ours leaves the original's group, members and order:
+
+| keys | run1992 | with a group held | run1164 |
+|---|---|---|---|
+| none | 65 of 90 | | 10 of 10 |
+| ctrl | 55 of 90 | | 8 of 10 |
+| alt | 36 of 90 | | 6 of 10 |
+| ctrl alt | 17 of 90 | | 4 of 10 |
+| shift | 55 of 90 | 4 of 68 | 8 of 10 |
+| shift ctrl | 28 of 90 | 2 of 68 | 5 of 10 |
+| shift alt | 17 of 90 | 7 of 68 | 4 of 10 |
+| shift ctrl alt | 18 of 90 | 7 of 68 | 4 of 10 |
+
+The 25 rows with no key that part are A-16's first two rows and nothing else:
+
+| the box (run1992) | the original | ours |
+|---|---|---|
+| seat 0, (640, 360)–(900, 640): four Citizens, two Caravans | the Citizens `0/1,17,19,21` | the Caravans |
+| seat 0, (600, 150)–(960, 450): two Caravans, two Merchants | all four | the Caravans |
+| seat 1, (2250, −2230)–(2450, −1600): the Fleet `1/185` beside a building | the Fleet | the building |
+| seat 2, (4862, −305)–(5022, −145): a Dutch Merchant alone | the Merchant | nothing |
+
+### 112.4 What the build owes (the next word)
+
+All in `crates/client/src/input.rs`; `Sim` needs no new door (`TechTree::is`, `Sim::attack_of`, `Sim::cargo_chain` and
+the type's `cols` are public).
+
+1. `View::boxed_seen` ends at the group before the cull: its last block (the counts and `keep`) goes.
+2. The drag walks §112.1's kinds and slots into one group, which starts as the held one under shift. An added squad is
+   put in by type order among those held, and a member already in is not added again.
+3. One cull after the walk, by the table above, a squad at a time; `prefs & 0x200000` read off `Input::prefs`.
+4. The item and good walks as they stand. Under shift `good` and `item` are cleared only by an add or by an emptied
+   group, since `SelectGroup::clear` does not run.
+5. `BOX_MODS_AGREED` to `[(992, 992), (80, 80)]`, the four older pins unmoved, then A-16's three rows struck.
+
+Still with it, the tests' inputs that are not the window's (`gates/pass-1229-reader-d.md`, D5): the window's `reveal` is
+its fog's and false in a lobby with fog, the tests' always true; the tests' unit volumes are a copy of `World`'s loader;
+their building keys come off the seat's scene, the window's off `scene(None)`; the profile's bit is hard-coded on. The
+window has loaded the good and item volumes since that report.
+
+### 112.5 run2538's 256 stopped boxes are the seat switch
+
+With `--live` all 3,010 boxes of §103's grids run on run2538's packet. The 2,754 that ran before give the same rows. The
+256 give another seat's group: slot 0's on 152, slot 6's on 94, slot 2's on 10, each from a seat that is not the
+group's. So what stopped them is `SelectGroup::add@00716c10`'s switch of the console's seat under the playback bit
+(`semaphore[0] & 0x10`), A-16's fourth row, which item 5497 holds. The fetch at `7beae394` is on that path; where in it
+is not read.
+
+### 112.6 What is not established
+
+- Mode 5's transport arm and `COUNT_WORKERS`'s second count: no transport on either packet carries a worker. One reading.
+- Mode 1 under ctrl, and the no-key box with the profile's `0x200000` clear: both packets have the bit set.
+- A box that takes a wall (kind 2), and a unit entering or leaving a building, which `SelectGroup::add` refuses.
+- The item and good walks after a cull that emptied the group: the rows stop at `0x7cea13`, before them.
+- **The boxes off the view.** `--on-screen` stands for a camera that sees them; ours asks no such byte (§105.3).
 
 ## 113. Reserved for the next item on the client track
 

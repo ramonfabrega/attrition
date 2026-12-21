@@ -234,7 +234,8 @@ fn a_crew_figure_whose_track_is_dropped_keeps_its_own_average() {
     s.set_new_location(u, at, true);
     let guy = s.units[u].guys[1];
     assert_eq!((guy.follow, guy.parked), (None, None), "on its leader");
-    assert_eq!(guy.own_avg, Some(22), "its own quarter, kept");
+    let kept = OwnSpeed { last: 22, avg: 22 };
+    assert_eq!(guy.own_speed, Some(kept), "its own quarter, kept");
     let avg = |s: &Sim, g: usize| {
         let record = s.guy_record(u, g);
         i32::from_le_bytes(record[0x84 - 8..0x84 - 4].try_into().unwrap())
@@ -245,9 +246,9 @@ fn a_crew_figure_whose_track_is_dropped_keeps_its_own_average() {
     assert_eq!(s.units[u].movement.body.avg_speed, 15, "(20·3 + 0) / 4");
     assert_eq!(avg(&s, 1), 16, "(22·3 + 0) / 4");
     // Equal quarters on guy 0's point are guy 0's again.
-    s.units[u].guys[1].own_avg = Some(15);
+    s.units[u].guys[1].own_speed = Some(OwnSpeed { last: 0, avg: 15 });
     s.process_movement_on(u, &[0, 1]);
-    assert_eq!(s.units[u].guys[1].own_avg, None, "guy 0's again");
+    assert_eq!(s.units[u].guys[1].own_speed, None, "guy 0's again");
 }
 
 /// **The unpack's re-seat** (`cast_unpack@006709c0:60`–`:63`, item
@@ -375,7 +376,7 @@ fn animal(s: &mut Sim, who: Player, o: i16, piece: i32, anim: i8, cur: u32, end:
         follow: None,
         parked: None,
         own_angle: None,
-        own_avg: None,
+        own_speed: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -976,7 +977,7 @@ fn the_mirror() {
         follow: None,
         parked: None,
         own_angle: None,
-        own_avg: None,
+        own_speed: None,
         turret: Turret::ZERO,
         last: None,
         z_held: None,
@@ -1135,7 +1136,7 @@ fn a_wander_onto_an_occupied_cell_is_not_ordered() {
             follow: None,
             parked: None,
             own_angle: None,
-            own_avg: None,
+            own_speed: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1222,7 +1223,7 @@ fn university(anims: &[i8]) -> (Sim, usize, Vec<usize>) {
             follow: None,
             parked: None,
             own_angle: None,
-            own_avg: None,
+            own_speed: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
