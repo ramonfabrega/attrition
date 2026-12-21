@@ -377,6 +377,17 @@ pub struct Unit {
     /// Row 98's 9154: who=5 bribes who=2's AA Battery `2/66` (6 of 180), and
     /// the copy `5/39` is born 24 past who=5's 150.
     pub open_past_hits: bool,
+    /// **The slot's `flags & 1` held clear with hits left** (item 5464,
+    /// `docs/RECGAME.md` §204), the converse of [`Unit::open_past_hits`].
+    /// `Unit::swap_team@006118d0` copies the old figure's `damage` (`:54`)
+    /// and its `flags` byte (`:63`), so the copy of a closed figure is a
+    /// closed slot (`:73`, `Object::remove_from_world`) whatever its hits
+    /// read against the new owner's type. Set by the bribe's copy alone;
+    /// a reused slot is a new [`Unit`]. Row 1169's 18,410 (run2835): who 5
+    /// bribes who 2's Elite Javelineers (110 hits) into Arquebusiers (132),
+    /// and the two closed figures' copies `5/111` and `5/112` read 22 hits
+    /// and closed.
+    pub closed_with_hits: bool,
     /// `unit_masks & 0x100`: exploring on its own, the AUTO EXPLORE
     /// button's bit (`Group::action_unitmask@006fcb90`, item 4291,
     /// `docs/SCOUT.md` §13 item 8). `Unit::think`'s head skips the
@@ -1161,6 +1172,7 @@ impl Unit {
             cant_reach: false,
             decoy: false,
             open_past_hits: false,
+            closed_with_hits: false,
             auto_explore: false,
             explore_queued: false,
             ai_bit_cleared: false,
@@ -1237,9 +1249,11 @@ impl Unit {
 
     /// `SubObjectData::is_active@0046cda0`, `flags & 1`: a unit with hit
     /// points, or a swap's copy or a rescaled captain open at or past its
-    /// hits ([`Unit::open_past_hits`]). [`Unit::alive`] answers this.
+    /// hits ([`Unit::open_past_hits`]), and never a swap's copy of a closed
+    /// figure, which is closed with hits left ([`Unit::closed_with_hits`]).
+    /// [`Unit::alive`] answers this.
     pub fn open(&self) -> bool {
-        self.health > 0 || self.open_past_hits
+        !self.closed_with_hits && (self.health > 0 || self.open_past_hits)
     }
 
     /// The frame counter this unit's periodic work is phased against.
