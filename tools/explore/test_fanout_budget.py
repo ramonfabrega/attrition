@@ -89,6 +89,43 @@ class Fanout(unittest.TestCase):
             self.assertIn('waiting for shared admission', log.getvalue())
             self.assertIn('admitted after', log.getvalue())
 
+    def test_a_release_mid_scan_admits_the_full_width_not_a_narrowed_one(self):
+        # The test above, made deterministic: `gate-book-5473.log` went red on
+        # it twice under host load, `[2] != [4]`. The whole-host lease ended
+        # while `fanout` was mid-way down its widths, so the pool that had
+        # waited on a full budget was admitted at whatever width the scan had
+        # reached. Here the release lands on the first refusal itself.
+        with tempfile.TemporaryDirectory() as d:
+            whole = budget.Lease(d, budget.CPU, 1024)
+            self.assertTrue(whole.try_acquire())
+            original = budget.Lease.try_acquire
+            refused_while_full = []
+
+            def racing(lease):
+                admitted = original(lease)
+                if not admitted and whole.fds:
+                    refused_while_full.append(lease.cpu)
+                    whole.close()
+                return admitted
+
+            got = []
+
+            def pool():
+                with budget.fanout(4, directory=d, environ={}, log=io.StringIO(), poll=0.02) as width:
+                    got.append(width)
+
+            with patch.object(budget.Lease, 'try_acquire', racing):
+                worker = threading.Thread(target=pool)
+                worker.start()
+                # A fan-out that scans nothing against a full budget is
+                # released here instead.
+                time.sleep(0.2)
+                whole.close()
+                worker.join(10)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(got, [4])
+            self.assertEqual(refused_while_full, [], 'a full budget was scanned')
+
     def test_two_seats_side_by_side_share_the_budget_rather_than_add(self):
         with tempfile.TemporaryDirectory() as d:
             with budget.fanout(8, directory=d, environ={}, log=io.StringIO()) as first, \
