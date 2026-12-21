@@ -1422,15 +1422,13 @@ pub(crate) const THIRTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
         // 20,875 is the age `RUSH_RULES` 5 names, and `gain_tech` declares
         // war on every non-allied pair (`diplos` 1 -> 0 in the original on
         // 20,876). 20876 -> 21876 (guys, units); ten lines whole to 24,000.
+        // Item 5469 (§206): who 3's Caravan `119` guy 1 loses its track on
+        // 21,876 and keeps its own `avg_speed` (22 in theirs, ours 20, guy
+        // 0's). 21876 (guys, units) -> whole; every line to 24,000.
         moved: Some(super::held_out::Score {
             states: 24001,
-            agreed: [
-                23970, 24001, 24001, 24001, 24001, 24001, 23970, 24001, 24001, 24001, 24001, 24001,
-            ],
-            first: &[
-                ("units", (21876, Some(25182663), 2779988425)),
-                ("guys", (21876, Some(585686842), 2737954620)),
-            ],
+            agreed: [24001; 12],
+            first: &[],
             over: None,
         }),
     }),

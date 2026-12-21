@@ -44,6 +44,9 @@ const ARCHIVE: &str = "a .rcap archive";
 const TRACE: &str = "a step R record's pieces or a trace log";
 /// `llvm-pdbutil`'s type stream dump, which is not the game's.
 const TYPES: &str = "a PDB types dump";
+/// The Ghidra decompile export's text (`~/ghidra-projects/decomp/funcs/`),
+/// which is not the game's and never a dump.
+const EXPORT: &str = "the decompile export's text";
 /// The door itself: `Source::open`'s plain arm.
 const DOOR: &str = "the door";
 /// This lister: its patterns, its scan of the sources, and its scratch
@@ -83,6 +86,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("diff/held_out.rs", 7, RECEIPT_QUEUE),
     ("diff/held_thirty_third.rs", 1, OURS),
     ("diff/held_thirty_fourth.rs", 1, OURS),
+    ("diff/held_thirty_sixth.rs", 1, EXPORT),
     ("diff/oracle.rs", 2, CACHE),
     ("diff/oracle/gc.rs", 1, SCRATCH),
     ("diff/recording_orders.rs", 2, RECORDING),
