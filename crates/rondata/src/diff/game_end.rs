@@ -294,7 +294,7 @@
 /// 1800) and row 2007 (run2848, the income, 8481): ours has none of those
 /// four arms, and the checksum score ends where the original does.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (145, 151);
+pub(crate) const GAME_END: (usize, usize) = (147, 151);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -485,6 +485,31 @@ mod tests {
         defeated: u8,
         victory_type: i32,
         defeat_type: i32,
+    }
+
+    /// The queue's `Game end:` line, off [`GAME_END`].
+    fn game_end_line() -> String {
+        let (whole, closed) = GAME_END;
+        format!("Game end: {whole} of {closed} closed games end on the original's tick")
+    }
+
+    /// **The handoff's game-end line is the pin** (item 5484). The
+    /// thirty-sixth folded 8 of 8 whole on `Parity:` while six of its eight
+    /// games never ended in ours: every line agrees to the close, and no
+    /// line of the handoff said the endings did not. A worker re-pins
+    /// [`GAME_END`]; the driver writes this line at the booking.
+    #[test]
+    fn the_handoff_s_game_end_line_is_the_pin() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let want = game_end_line();
+        let line = q.lines().find(|l| l.starts_with("Game end:"));
+        assert_eq!(
+            line.map(str::trim_end),
+            Some(want.as_str()),
+            "docs/QUEUE.md's handoff carries `{want}` (`diff::game_end::GAME_END`), \
+             below the `Parity held out` lines"
+        );
     }
 
     /// How far past theirs' close our walk is stepped looking for its own.
