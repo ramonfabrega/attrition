@@ -83,6 +83,7 @@ mod ground;
 mod hilite;
 mod hud;
 mod input;
+mod kept;
 mod lobby;
 mod minimap;
 mod oil;
@@ -188,6 +189,10 @@ struct Args {
     /// Where the menu's SAVE GAME writes and LOAD GAME reads (item 5318):
     /// `--saves DIR`, else [`recording::saves_dir`].
     saves: PathBuf,
+    /// Where every game started is kept (item 5500, §114): `--kept DIR`,
+    /// else for a window [`kept::beside`] the saves. `None`, a drive's or a
+    /// test's with no `--kept`: games are not kept.
+    kept: Option<PathBuf>,
     /// Where ctrl alt S's shot is written (item 5376, `docs/CLIENT_INPUT.md`
     /// §75): `--screenshots DIR`, else [`shots_dir`].
     screenshots: PathBuf,
@@ -300,6 +305,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         still: None,
         record: None,
         saves: recording::saves_dir(),
+        kept: None,
         screenshots: shots_dir(),
         frames: None,
         play: false,
@@ -370,6 +376,7 @@ fn parse_from(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--mountain-flat" => a.mountain_flat = true,
             "--record" => a.record = Some(v()?.into()),
             "--saves" => a.saves = v()?.into(),
+            "--kept" => a.kept = Some(v()?.into()),
             "--screenshots" => a.screenshots = v()?.into(),
             "--lobby" => a.lobby = true,
             "--fog" => a.fog = true,
@@ -1174,6 +1181,11 @@ struct App {
     /// it, so a pause or the page is never caught up.
     running: bool,
     recording: Option<recording::Recording>,
+    /// The live game's own file, written as it goes on (item 5500, §114);
+    /// `None` with no game, or when games are not kept.
+    kept: Option<kept::Kept>,
+    /// A `--record` file that could not be written: `main`'s exit code.
+    record_failed: bool,
     /// The person's input (`input`, item 4145): slot 0's, and the cursor's
     /// last pixel.
     input: input::Input,
@@ -1330,6 +1342,8 @@ impl App {
             console_win: console::ConsoleWin::with(console::Clipboard::for_app()),
             running: false,
             recording: None,
+            kept: None,
+            record_failed: false,
             args,
             camera,
             instance,
@@ -1434,26 +1448,61 @@ impl App {
         }
     }
 
-    /// The live recording settled and saved, and `--record` spent: the
-    /// path holds this game, and no later Start opens another over it
-    /// (`docs/PLAY.md` P3). The page's note says what became of it.
+    /// **The live game over**, by whichever end: its recording settled, its
+    /// own file closed on its last frame (item 5500, §114), and `--record`'s
+    /// file saved and the flag spent: the path holds this game, and no later
+    /// Start opens another over it (`docs/PLAY.md` P3). The page's note says
+    /// what became of it. With no game live it does nothing, so an end that
+    /// runs twice closes once.
     fn close_recording(&mut self) -> Option<String> {
-        self.recording.as_ref()?;
-        self.args.record.as_ref()?;
         self.settle_recording();
         let rec = self.recording.take()?;
-        // A game recorded only for the menu's save has no file to close.
-        let path = Some(self.args.record.take()?);
-        let shown = path
-            .as_ref()
-            .map_or(String::new(), |p| p.display().to_string());
-        Some(match rec.save(self.world.runner.frame()) {
+        let last = self.world.runner.frame();
+        let kept = self.kept.take().map(|k| k.close(&rec.snapshot(last)));
+        if let Some(Err(e)) = &kept {
+            eprintln!("keeping the game: {e}");
+        }
+        // A game recorded with no `--record` has no other file to close.
+        let Some(shown) = self.args.record.take().map(|p| p.display().to_string()) else {
+            return kept.map(|k| match k {
+                Ok(path) => format!(
+                    "GAME KEPT: {}",
+                    path.file_name().unwrap_or_default().to_string_lossy()
+                ),
+                Err(e) => format!("GAME NOT KEPT: {e}"),
+            });
+        };
+        Some(match rec.save(last) {
             Ok(()) => format!("RECORDING SAVED: {shown}. THE NEXT GAME IS NOT RECORDED"),
             Err(e) => {
                 eprintln!("recording: {e}");
+                self.record_failed = true;
                 format!("RECORDING NOT SAVED: {e}")
             }
         })
+    }
+
+    /// **The live game given a file of its own** (item 5500, §114), under
+    /// the profile's `RECORD_GAMES`, as `Game::run@00584590:257` asks it
+    /// before `RecordGame::init_record`: `args.kept`'s directory, `None`
+    /// where games are not kept. Its first write is due at once.
+    fn keep_game(&mut self) {
+        let on = self.input.prefs.prefs & endwin::RECORD_GAMES != 0;
+        self.kept = match (&self.args.kept, &self.recording) {
+            (Some(dir), Some(_)) if on => Some(kept::Kept::new(dir)),
+            _ => None,
+        };
+        self.keep_on();
+    }
+
+    /// The running game's file written again when that is due.
+    fn keep_on(&mut self) {
+        let frame = self.world.runner.frame();
+        if let (Some(kept), Some(rec)) = (&mut self.kept, &self.recording)
+            && kept.is_due(frame)
+        {
+            kept.write(rec.snapshot(frame));
+        }
     }
 
     /// The window's inner size, or the driver's.
@@ -1613,6 +1662,7 @@ impl App {
         self.running = false;
         self.input.menu = false;
         self.page = None;
+        self.keep_game();
         // Ours' `StartConsole` (item 5472, §106): `Game::solo_checks`
         // shows the console window at the game's start.
         if self.args.start_console {
@@ -2785,6 +2835,7 @@ impl App {
                     .phase("step", || self.world.step_live(k + 1 == steps));
             }
             self.world.blend = world::Blend::Fraction(self.clock.alpha_mille(now));
+            self.keep_on();
         } else {
             self.world.blend = world::Blend::Current;
         }
@@ -3217,6 +3268,13 @@ impl App {
 }
 
 impl ApplicationHandler for App {
+    /// The loop's last word, on every way out of the window: its close
+    /// button, the keys that quit, and the system's Quit (Cmd Q, a logout),
+    /// after which `run_app` never returns (item 5500, §114).
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        let _ = self.close_recording();
+    }
+
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if self.window.is_some() {
             return;
@@ -3536,7 +3594,7 @@ fn main() {
     } else {
         parse_from(argv)
     };
-    let args = match parsed {
+    let mut args = match parsed {
         Ok(a) => a,
         Err(e) if app_start => {
             app::alert(&e);
@@ -3551,6 +3609,9 @@ fn main() {
     // A drive (item 5389) is a window's session with no window: the page
     // is shown, and the game starts from it.
     let windowed = args.still.is_none() && !args.headless && args.silhouette.is_none();
+    if windowed && args.drive.is_none() && args.kept.is_none() {
+        args.kept = Some(kept::beside(&args.saves));
+    }
     // `--page-of` (item 4215): the page set to a capture's lobby by its keys.
     let shown = windowed || args.page_still.is_some();
     let made = if args.page_of.is_some() || (args.lobby && shown) {
@@ -3837,18 +3898,15 @@ fn main() {
             eprintln!("client: {e}");
             std::process::exit(1);
         }
-        app.settle_recording();
-        let recording = app.recording.take();
+        // `exiting` has closed the live game; nothing is left when it ran.
+        let _ = app.close_recording();
         println!(
             "presented {} frames, at frame {}",
             app.presented,
             app.world.runner.frame()
         );
         finish(&session, &app.args.trace);
-        if let Some(rec) = recording
-            && let Err(e) = rec.save(app.world.runner.frame())
-        {
-            eprintln!("recording: {e}");
+        if app.record_failed {
             std::process::exit(1);
         }
         return;

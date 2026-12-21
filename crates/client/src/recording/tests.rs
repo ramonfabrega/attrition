@@ -4,7 +4,7 @@ use rondata::commands::{Command, decode};
 fn empty() -> Recording {
     Recording {
         path: None,
-        header: RecGame::default(),
+        header: Arc::default(),
         leader: crate::input::Input::default().leader_options(0),
         orders: vec![],
         paused: false,
