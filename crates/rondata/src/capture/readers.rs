@@ -81,7 +81,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("diff/diplomacy_take.rs", 3, SCRIPTS),
     ("diff/endpoint.rs", 1, OURS),
     ("diff/floors.rs", 26, OURS),
-    ("diff/game_end.rs", 1, TABLE),
+    ("diff/game_end.rs", 2, RECEIPT_QUEUE),
     ("diff/golden/cases_setup.rs", 1, INSTALL),
     ("diff/held_out.rs", 7, RECEIPT_QUEUE),
     ("diff/held_thirty_third.rs", 1, OURS),

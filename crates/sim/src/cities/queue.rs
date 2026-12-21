@@ -761,8 +761,8 @@ impl Sim {
     /// Stable `2/2012` finishes — the Civic sweep pulls the Stable into
     /// Thebes, and its activation on 1279 flags the city's roads.
     ///
-    /// SEAM: `is_team`'s team-style-7 arm (a seat on team 8 is nobody's
-    /// team) is not carried; the alliance test answers for it.
+    /// The count's 1 or 2 is `is_team(who, 0)`'s ([`Sim::is_team`], item
+    /// 5484): in play an ally's, less a seat on team 8 under team style 7.
     pub(crate) fn epoch_catch_up(
         &self,
         who: Player,
@@ -779,18 +779,11 @@ impl Sim {
                 mine + 3 < o.ages + o.epochs
             })
             .map(|p| {
-                // The SEAM's arm: a seat on team 8 under team style 7 is
-                // nobody's team, so the original counts 2 where an ally here
-                // counts 1.
-                crate::seam!(
-                    "epoch_team_style_7",
-                    self.ai.lobby.team_style == 7
-                        && self.is_ally(p as Player, who)
-                        && [p, who as usize]
-                            .iter()
-                            .any(|&s| self.leaders.team.get(s) == Some(&8))
-                );
-                if self.is_ally(p as Player, who) { 1 } else { 2 }
+                if self.is_team(p, usize::from(who), false) {
+                    1
+                } else {
+                    2
+                }
             })
             .sum();
         if n == 0 {
@@ -814,7 +807,7 @@ impl Sim {
     /// another leader's age queued shortens a job already running, and its
     /// cancel lengthens it again (item 3982, `docs/AI.md` §414).
     ///
-    /// SEAM: `is_team`'s team-style-7 arm, as the epoch's.
+    /// The 1 or 2 is `is_team`'s, as the epoch's.
     pub(crate) fn age_catch_up(
         &self,
         who: Player,
@@ -831,18 +824,11 @@ impl Sim {
                 mine + 1 < o.ages + i32::from(o.ages_queued)
             })
             .map(|p| {
-                // The SEAM's arm: a seat on team 8 under team style 7 is
-                // nobody's team, so the original counts 2 where an ally here
-                // counts 1.
-                crate::seam!(
-                    "age_team_style_7",
-                    self.ai.lobby.team_style == 7
-                        && self.is_ally(p as Player, who)
-                        && [p, who as usize]
-                            .iter()
-                            .any(|&s| self.leaders.team.get(s) == Some(&8))
-                );
-                if self.is_ally(p as Player, who) { 1 } else { 2 }
+                if self.is_team(p, usize::from(who), false) {
+                    1
+                } else {
+                    2
+                }
             })
             .sum();
         if n == 0 {

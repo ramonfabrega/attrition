@@ -293,8 +293,21 @@
 /// 13500), rows 2003 and 2004 (run2844, run2845, the chairs' first round,
 /// 1800) and row 2007 (run2848, the income, 8481): ours has none of those
 /// four arms, and the checksum score ends where the original does.
+/// Item 5484: (145, 151) -> (147, 151), the score goal's arm and the
+/// income's (`docs/RECGAME.md` §209). Row 2000 (run2841) is over on 5317,
+/// slots 4 and 6 the winners by type 4, their mean 991 then 1000 of 1000 on
+/// that tick; row 2007 (run2848) on 8482, slots 5 and 7 by type 5, their
+/// mean 99 then 100 of 100. Slot 6's own 1029 and slot 5's own 106 stood
+/// past the goal before it. Four are left, the time limit's two and the
+/// chairs' two.
+/// Item 5485 (`docs/RECGAME.md` §210), the time limit's arm:
+/// (147, 151) -> (149, 151). Rows 2001 and 2002 (run2842, run2843) are over
+/// on 13501, the tick after the original's close on 13500, by type 6 and
+/// the cascade: row 2001 won by slots 1 and 3, team 1's mean score the best
+/// (3755 to 3729), row 2002 by slots 0 and 2, the defenders. The chairs'
+/// two are left.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (145, 151);
+pub(crate) const GAME_END: (usize, usize) = (149, 151);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -453,14 +466,16 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2830, 0, 1, -1, 0),
     (2831, 0, 1, -1, 0),
     (2832, 0, 1, -1, 0),
-    (2841, 0, 0, -1, -1),
-    (2842, 0, 0, -1, -1),
-    (2843, 0, 0, -1, -1),
+    (2841, 0x50, 0xaf, 4, 5),
+    // Item 5485: the time limit, team 1's best score; then team 0 under
+    // `GAME_RULES` 8.
+    (2842, 10, 245, 6, 5),
+    (2843, 5, 250, 6, 5),
     (2844, 0, 0, -1, -1),
     (2845, 0, 0, -1, -1),
     (2846, 160, 95, 1, 5),
     (2847, 0, 1, -1, 0),
-    (2848, 0, 0, -1, -1),
+    (2848, 0xa0, 0x5f, 5, 5),
 ];
 
 #[cfg(test)]
@@ -485,6 +500,31 @@ mod tests {
         defeated: u8,
         victory_type: i32,
         defeat_type: i32,
+    }
+
+    /// The queue's `Game end:` line, off [`GAME_END`].
+    fn game_end_line() -> String {
+        let (whole, closed) = GAME_END;
+        format!("Game end: {whole} of {closed} closed games end on the original's tick")
+    }
+
+    /// **The handoff's game-end line is the pin** (item 5484). The
+    /// thirty-sixth folded 8 of 8 whole on `Parity:` while six of its eight
+    /// games never ended in ours: every line agrees to the close, and no
+    /// line of the handoff said the endings did not. A worker re-pins
+    /// [`GAME_END`]; the driver writes this line at the booking.
+    #[test]
+    fn the_handoff_s_game_end_line_is_the_pin() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/QUEUE.md");
+        let q = std::fs::read_to_string(path).expect("docs/QUEUE.md");
+        let want = game_end_line();
+        let line = q.lines().find(|l| l.starts_with("Game end:"));
+        assert_eq!(
+            line.map(str::trim_end),
+            Some(want.as_str()),
+            "docs/QUEUE.md's handoff carries `{want}` (`diff::game_end::GAME_END`), \
+             below the `Parity held out` lines"
+        );
     }
 
     /// How far past theirs' close our walk is stepped looking for its own.

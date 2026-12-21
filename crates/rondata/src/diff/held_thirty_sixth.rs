@@ -1608,7 +1608,9 @@ pub(crate) const THIRTY_SIXTH_HUMANS: [Builds; 8] = [
 /// Rows 2000, 2001, 2003 and 2006 walk one war, the thirty-fifth's row
 /// 1021's: our walk reads none of their arms (`SCORE_GOAL`, `TIME_LIMIT`,
 /// `CHAIRS`, `POPWIN`), and it is over on 17,053 in ours. Row 2002
-/// (`GAME_RULES` 8) walks the largest and is never over in our walk.
+/// (`GAME_RULES` 8) walks the largest and is never over in our walk. That
+/// was the mint's walk: since item 5485 ours reads `TIME_LIMIT`, and rows
+/// 2001 and 2002 are over on 13,501, their packages past it unread.
 pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [
     Some((85, 0x94d8de7d2bf0ae5e)),  // row 2000
     Some((85, 0x94d8de7d2bf0ae5e)),  // row 2001

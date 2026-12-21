@@ -186,3 +186,6 @@ listed them here to 2026-12-18, each count with its items and runs, are whole in
   `roads/tests.rs`, `selection.rs`, `shadows.rs`, `weathering.rs`; `GRASS_HUE` in `tint.rs`) and
   `crates/render/src/silhouette.rs` (`Renderer:`). What a pass saw that no row counts is in that pass's record
   under `docs/audit/`, "What the pass looked at", and the open differences are `docs/RENDERER.md`'s.
+- **The orders' parity**: 28 of 28 files of a person's orders whole on the twelve lines, `ORDERS_LINE` in
+  `crates/rondata/src/diff/recording_orders.rs` (item 5266 the last). Its scoreboard line left the queue on 2026-12-21,
+  where `Game end:` took its place under the handoff's bound.
