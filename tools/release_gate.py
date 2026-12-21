@@ -538,6 +538,7 @@ TIER1_KEPT_HELD_OUT_MODULES = (
     'held_thirtieth',      # open: declared (item 5288)
     'held_thirty_first',   # open: declared (item 5300)
     'held_thirty_second',  # open: declared (item 5350), the lister's eight
+    'held_thirty_fifth',   # open: declared (item 5425), eight swept values to 24,000
 )
 
 
