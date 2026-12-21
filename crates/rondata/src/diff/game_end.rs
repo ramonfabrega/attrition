@@ -275,8 +275,14 @@
 /// the army's index, `docs/RECGAME.md` §198): (135, 136) -> (136, 136).
 /// Run2593 is over in ours on 9178, the human defeated: `ENDS` (0, 0, -1,
 /// -1) -> (0, 1, -1, 0).
+/// Item 5425, the thirty-fifth (runs 2825 to 2832, `docs/RECGAME.md` §200):
+/// (136, 136) -> (143, 143). The original closes seven of the eight, each
+/// on the human's defeat, and ours is over on each tick, the human defeated:
+/// rows 1021, 1100, 1111 and 1112 (runs 2825, 2829, 2830, 2831) on 17052,
+/// 1035 (run2826) on 10322, 1087 (run2828) on 14512, and 1169 (run2832,
+/// parted on 18410) on 18594. None ends on its value's victory.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (136, 136);
+pub(crate) const GAME_END: (usize, usize) = (143, 143);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -428,6 +434,13 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2594, 0, 1, -1, 0),
     (2595, 0, 1, -1, 0),
     (2597, 0, 1, -1, 0),
+    (2825, 0, 1, -1, 0),
+    (2826, 0, 1, -1, 0),
+    (2828, 0, 1, -1, 0),
+    (2829, 0, 1, -1, 0),
+    (2830, 0, 1, -1, 0),
+    (2831, 0, 1, -1, 0),
+    (2832, 0, 1, -1, 0),
 ];
 
 #[cfg(test)]

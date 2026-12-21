@@ -20590,7 +20590,7 @@ pub(crate) mod tests {
     /// [`successor_owed`] has no name to ask the queue for: the list ended
     /// on the tenth, and the tenth's successor was owed by a clause alone
     /// (the pass of 2026-12-02, DECISIONS 171 §5).
-    const ORDINALS: [&str; 35] = [
+    const ORDINALS: [&str; 36] = [
         "first",
         "second",
         "third",
@@ -20626,6 +20626,7 @@ pub(crate) mod tests {
         "thirty-third",
         "thirty-fourth",
         "thirty-fifth",
+        "thirty-sixth",
     ];
 
     /// **Every battery has its seam walk** (the pass of 2026-12-01,
@@ -20813,8 +20814,8 @@ pub(crate) mod tests {
         }
         assert_eq!(
             BATTERIES.len(),
-            34,
-            "the pins below are the thirty-fifth's; move them with it"
+            35,
+            "the pins below are the thirty-sixth's; move them with it"
         );
         assert_eq!(
             next_residue(&played, 5),
@@ -20826,7 +20827,7 @@ pub(crate) mod tests {
              twenty-eighth residue 16, the twenty-ninth residue 1, the thirtieth residue 11, \
              the thirty-first residue 17, the thirty-second's chosen rows residues 14, 4 and 7, \
              the thirty-third residue 9: the Huge map is spent, and the thirty-fourth's \
-             chosen rows play no residue"
+             chosen rows play no residue, nor the thirty-fifth's values (rows 1000 and on)"
         );
         assert_eq!(
             next_residue(&played, 3),
@@ -20858,7 +20859,7 @@ pub(crate) mod tests {
     /// **The batteries the lister chose**, each with its rows as the
     /// lister's test pins them (item 5350): no residue names them, so
     /// [`a_battery_s_rows_are_the_row_rule_s`] holds them here.
-    const CHOSEN: [(&str, &[usize]); 2] = [
+    const CHOSEN: [(&str, &[usize]); 3] = [
         (
             super::super::held_thirty_second::THIRTY_SECOND.label,
             &super::super::held_thirty_second::THIRTY_SECOND_ROWS,
@@ -20866,6 +20867,10 @@ pub(crate) mod tests {
         (
             super::super::held_thirty_fourth::THIRTY_FOURTH.label,
             &super::super::held_thirty_fourth::THIRTY_FOURTH_ROWS,
+        ),
+        (
+            super::super::held_thirty_fifth::THIRTY_FIFTH.label,
+            &super::super::held_thirty_fifth::THIRTY_FIFTH_ROWS,
         ),
     ];
 
@@ -21146,7 +21151,11 @@ pub(crate) mod tests {
     /// 2, ended on 5466) and 102 (age 6, ended on 9393), whole, 79 (age 4,
     /// ended on 14401, parted on 11925) and 42 (age 3, ended on 9177, parted
     /// on 5349).
-    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(75, 105), (47, 111)];
+    /// Item 5425, the thirty-fifth (runs 2825 to 2832), every value on the
+    /// base page's first age: (75, 105) -> (81, 113) with rows 1021, 1100,
+    /// 1111 and 1112 (ended on 17052), 1035 (10322) and 1087 (14512), whole,
+    /// 1059 (parted on 7719) and 1169 (ended on 18594, parted on 18410).
+    const AS_FOUND_BY_START_AGE: [(usize, usize); 2] = [(81, 113), (47, 111)];
 
     #[test]
     fn as_found_reads_by_start_age() {
@@ -25643,6 +25652,7 @@ pub(crate) const BATTERIES: &[&Battery] = &[
     &super::held_thirty_second::THIRTY_SECOND,
     &super::held_thirty_third::THIRTY_THIRD,
     &super::held_thirty_fourth::THIRTY_FOURTH,
+    &super::held_thirty_fifth::THIRTY_FIFTH,
 ];
 
 /// **The seventh's additions** (DECISIONS 154 §7, item 4600), row for row

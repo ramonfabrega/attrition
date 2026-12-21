@@ -266,6 +266,11 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(139, '2599'), 'THIRTY_FOURTH_SCORES')
         self.assertEqual(rh.battery_of(22, '2600'), None)
         self.assertEqual(rh.FILES[rh.battery_of(84, '2596')].name, 'held_thirty_fourth.rs')
+        # The thirty-fifth is eight swept values, rows 1000 + k, by its runs (item 5425).
+        self.assertEqual(rh.battery_of(1021, '2825'), 'THIRTY_FIFTH_SCORES')
+        self.assertEqual(rh.battery_of(1169, '2832'), 'THIRTY_FIFTH_SCORES')
+        self.assertEqual(rh.battery_of(1021, '2833'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(1087, '2828')].name, 'held_thirty_fifth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
