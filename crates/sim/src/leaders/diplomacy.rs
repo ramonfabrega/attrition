@@ -76,8 +76,7 @@ impl Sim {
         if phase % ENEMY_TERRITORY_RUSH_PERIOD != 0 {
             return false;
         }
-        self.ai.lobby.rush_rules != 0 && !self.war_allowed()
-            || phase % ENEMY_TERRITORY_PERIOD == 0
+        self.ai.lobby.rush_rules != 0 && !self.war_allowed() || phase % ENEMY_TERRITORY_PERIOD == 0
     }
 
     /// `Game::current_age@005946d0`: the highest `ages` among the leaders

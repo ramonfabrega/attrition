@@ -2061,7 +2061,10 @@ fn a_building_on_a_rival_s_land_bleeds_every_sixteen_frames_while_the_rush_rules
         .find(|f| sim.buildings[b].phase(*f) % 32 == 16)
         .unwrap();
     sim.process_building(b, f);
-    assert_eq!(sim.buildings[b].damage, 0, "no rush rules: the 32-frame step");
+    assert_eq!(
+        sim.buildings[b].damage, 0,
+        "no rush rules: the 32-frame step"
+    );
     sim.ai.lobby.rush_rules = 5;
     assert!(!sim.war_allowed(), "every leader below age five");
     sim.process_building(b, f + 32);
@@ -2085,7 +2088,10 @@ fn a_building_on_a_rival_s_land_bleeds_every_sixteen_frames_while_the_rush_rules
         .find(|f| sim.buildings[g].phase(*f) % 32 == 16)
         .unwrap();
     sim.process_building(g, f);
-    assert!(!sim.buildings[g].alive, "the ghost is disbanded on the rush step");
+    assert!(
+        !sim.buildings[g].alive,
+        "the ghost is disbanded on the rush step"
+    );
 }
 
 /// **A building on the ground of a leader holding Computerization is seen

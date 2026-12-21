@@ -1414,7 +1414,30 @@ pub(crate) const THIRTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5460 (`docs/RECGAME.md` §203): while the rush rules bar war
+        // a building on a rival's land is taken on the 16-frame step, and
+        // seat 5's ghost `5/2026` is disbanded on 7,718 as in the original.
+        // The first parting 7719 (builds, leaders, world) -> 20876 (groups,
+        // guys, leaders, units).
+        moved: Some(super::held_out::Score {
+            states: 24001,
+            agreed: [
+                20876, 20884, 24001, 21532, 20914, 20876, 20876, 20876, 20877, 24001, 20927, 20877,
+            ],
+            first: &[
+                ("units", (20876, Some(2297844678), 2589038155)),
+                ("builds", (20884, Some(414284317), 876705913)),
+                ("ammo", (20889, Some(1), 837421557)),
+                ("deaths", (20914, Some(3092712934), 1)),
+                ("groups", (20876, Some(2314166087), 2666371003)),
+                ("guys", (20876, Some(2633436218), 1477839801)),
+                ("leaders", (20876, Some(2229048854), 2904196115)),
+                ("cities", (20877, Some(1767520936), 3640539850)),
+                ("goods", (20927, Some(1792569525), 1146646677)),
+                ("world", (20877, Some(4015502940), 433758541)),
+            ],
+            over: None,
+        }),
     }),
     // run2828: row 1087
     Some(super::held_out::FirstScore {
