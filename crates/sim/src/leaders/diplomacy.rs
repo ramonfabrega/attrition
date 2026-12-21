@@ -80,10 +80,12 @@ impl Sim {
     }
 
     /// `Game::current_age@005946d0`: the highest `ages` among the leaders
-    /// in play (`leader_flags & 1`), never below 0.
+    /// in play (`leader_flags & 1`), never below 0. A defeated leader is
+    /// still in play: `Leader::defeat@006ecb00:63` clears `2` and leaves
+    /// `1`, so its age still counts (item 5481, the ledger's A-15 row).
+    /// Every slot this crate seats holds `1`.
     fn current_age(&self) -> i32 {
         (0..self.territory.players.len())
-            .filter(|&j| !self.leaders.defeated[j])
             .map(|j| self.tech[j].ages)
             .max()
             .unwrap_or(0)
@@ -115,7 +117,10 @@ impl Sim {
     /// ([`Sim::rush_age_ends_the_peace`]) share. Each leader in play, from
     /// slot 0, has its `attrition_stamp` (`+0x1f4`) zeroed and then declares
     /// war on every other leader in play it is neither allied with
-    /// (`LeaderData::is_ally`) nor already at war with (`is_enemy`).
+    /// (`LeaderData::is_ally`) nor already at war with (`is_enemy`). In play
+    /// is `leader_flags & 1` on both walks of both callers
+    /// (`gain_tech@006dcb60:2327`, `:2334`), which a defeat leaves set: a
+    /// defeated leader declares and is declared on (item 5481, A-15).
     pub(crate) fn declare_war_on_all(&mut self) {
         // SEAM: team style 7's neutral leaders (`LeaderData::is_neutral`,
         // a player on team 8) neither declare nor are declared on — the
@@ -126,11 +131,8 @@ impl Sim {
         self.zero_attrition_stamps();
         let players = self.territory.players.len().min(8);
         for i in 0..players {
-            if self.leaders.defeated[i] {
-                continue;
-            }
             for j in 0..players {
-                if j == i || self.leaders.defeated[j] {
+                if j == i {
                     continue;
                 }
                 if !self.allied_both(i, j) && self.not_at_war(i, j) {

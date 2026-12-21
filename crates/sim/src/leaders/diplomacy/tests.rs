@@ -203,7 +203,7 @@ fn an_age_rule_s_own_age_declares_war_on_its_gain() {
 }
 
 /// **A defeated leader is still in play for the rush rules** (item 5481,
-/// the ledger's A-15 row; `docs/LEADERS.md` §5.3). `Leader::defeat@006ecb00:63`
+/// the ledger's A-15 row; `docs/RECGAME.md` §205). `Leader::defeat@006ecb00:63`
 /// clears `leader_flags & 2`, sets `0x40` and leaves `1`; `Game::current_age
 /// @005946d0:12`–`:46` and both walks of the declared war — `Leader::gain_tech
 /// @006dcb60:2327`, `:2334` and `Game::do_frame@00591ef0`'s timed arm — ask
