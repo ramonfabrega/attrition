@@ -1604,8 +1604,21 @@ pub(crate) const THIRTY_SIXTH_HUMANS: [Builds; 8] = [
 /// [`THIRTY_SIXTH_ROWS`]: the packages the file holds beyond its building
 /// human's (the toggle pair's included), as `(count, war_digest)`
 /// ([`war_digest`](super::held_fought::war_digest)), pinned off the mint's
-/// walk and held against each file. `None` until the mint.
-pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [None; 8];
+/// walk (item 5476's drafts of 2026-12-21) and held against each file.
+/// Rows 2000, 2001, 2003 and 2006 walk one war, the thirty-fifth's row
+/// 1021's: our walk reads none of their arms (`SCORE_GOAL`, `TIME_LIMIT`,
+/// `CHAIRS`, `POPWIN`) and the human falls on 17,053 in it. Row 2002
+/// (`GAME_RULES` 8) walks the largest and is never over in our walk.
+pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 2000
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 2001
+    Some((166, 0x1d2dea946d290bae)), // row 2002
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 2003
+    Some((92, 0xbea3a244517a6175)),  // row 2004
+    Some((125, 0x67dc179c45c0b283)), // row 2005
+    Some((85, 0x94d8de7d2bf0ae5e)),  // row 2006
+    Some((85, 0xfdc748da349afefe)),  // row 2007
+];
 
 /// **The thirty-sixth's pins**, row for row with [`THIRTY_SIXTH_ROWS`]:
 /// `None` while a row is untaken (item 5476's declaration; the takes are
