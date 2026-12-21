@@ -8,6 +8,8 @@ import contextlib
 import difflib
 import io
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -168,16 +170,23 @@ def ledger(windows):
 CAPTURES = ledger([(100 + i, 3, 0, 10) for i in range(40)] + [(999, 14, 5000, 6000)])
 
 
+# The runs' ledger: run1562 is the `Checksum:` line's packet, run999 the
+# captures fixture's, which items name.
+RUNS = '# Runs\n\n## run999 — a fixture\n\n## run1562 — the packet\n'
+
+
 def write_tree(tree):
     """The files a booking is held to: the real guards (`docs_guard.rs`,
-    `release_gate.py` and its test), and a packet census, a decisions
-    ledger and a captures ledger of their own."""
+    `release_gate.py` and its test, `queueledger.py`), and a packet census,
+    a decisions ledger, a captures ledger and a runs ledger of their own."""
     for rel, text in ((book.GUARD, GUARD.read_text()),
                       ('crates/rondata/src/checksum.rs', CHECKSUM_RS),
                       ('crates/rondata/src/diff/checksum_lines/packets.rs', PACKETS_RS),
                       ('tools/release_gate.py', (book.ROOT / 'tools' / 'release_gate.py').read_text()),
                       ('tools/explore/test_release_gate.py', (book.ROOT / book.GATE_TEST).read_text()),
+                      (book.LEDGER_PY, (book.ROOT / book.LEDGER_PY).read_text()),
                       ('docs/DECISIONS.md', DECISIONS),
+                      ('docs/RUNS.md', RUNS),
                       ('tools/gamelog/captures.txt', CAPTURES)):
         (tree / rel).parent.mkdir(parents=True, exist_ok=True)
         (tree / rel).write_text(text)
@@ -304,12 +313,23 @@ class GatedQueue(unittest.TestCase):
     shows here, at a fixed revision, rather than on a lane whose queue
     lines are the driver's to write."""
 
+    EVERY_LINE = ['Blind:', 'Census:', 'Checksum:', 'Client fidelity:', 'Clock:', 'Endpoint', 'Held-out:', 'Hud:',
+                  'Lobby:', 'Mapgen:', 'Play:', 'Renderer:', 'Rubric:', 'Scoreboard:', 'Start:', 'Structure:']
+
     def test_the_gated_tip_passes_and_every_line_is_read(self):
         tree = book.Tree(rev='594ec5409')
         text = tree.read('docs/QUEUE.md')
         self.assertEqual(book.refusals(text, tree), [])
-        self.assertEqual(sorted(book.checked_lines(text, tree)),
-                         ['Checksum:', 'Lobby:', 'Renderer:', 'Start:', 'Structure:'])
+        self.assertEqual(sorted(book.checked_lines(text, tree)), self.EVERY_LINE)
+
+    def test_the_tranche_of_1221_s_gated_tip_passes_and_every_line_is_read(self):
+        # The pass of 1230's lines (pass 1230): its tip was gated whole.
+        if not git_has('96e087954'):
+            self.skipTest('the tranche of 2026-12-21 is not in this clone')
+        tree = book.Tree(rev='96e087954')
+        text = tree.read('docs/QUEUE.md')
+        self.assertEqual(book.refusals(text, tree), [])
+        self.assertEqual(sorted(book.checked_lines(text, tree)), self.EVERY_LINE)
 
 
 class Replay(unittest.TestCase):
@@ -579,6 +599,168 @@ class ReplayTranche1221(unittest.TestCase):
         self.assertEqual(code, 2, err)
         self.assertIn('item 5464 names `Unit::open`, which the export does not hold', err)
         self.assertNotIn('which the export does not hold', self.check('873445d6a')[1])
+
+
+# --- The two slips of the tranche of 2026-12-21 the pass 1229 rows let by (pass 1230) ---
+#
+# The thirty-sixth's runs were named on the lanes line as "run2841 to
+# run2848 reserved", which says run2848 is to come and leaves run2841 a run
+# the queue names as made with no `## run2841` in `docs/RUNS.md`:
+# `queueledger.py` reddened the booking gate's pins step and `ae8ee6582`
+# mended it. And book 5479 moved the `Census:` line's port 747 to 748 and
+# left its layout at 711 over the merged tree's 710: a whole booking gate
+# went red and `e893e8bb2` mended it. `book.py` now runs the ledger's own
+# `unfiled_runs` and holds every scoreboard line a Rust guard renders from
+# constants it can read from source.
+
+
+class ReplayTranche1230(unittest.TestCase):
+    """Each slip replayed from git: the queue as its parent booked it is
+    refused naming the slip, its mend is not; and the commits that wrote
+    them are refused at their own tree."""
+
+    check = Replay.check
+
+    def setUp(self):
+        if not all(git_has(r) for r in ('ae8ee6582', 'e893e8bb2', '58b18e201', '8e67720f9')):
+            self.skipTest('the tranche of 2026-12-21 is not in this clone')
+
+    def test_slip_one_run2841_named_and_not_filed(self):
+        for rev in ('ae8ee6582^', '58b18e201'):  # the parent, and the booking that wrote it
+            code, err = self.check(rev)
+            self.assertEqual(code, 2, err)
+            self.assertIn('names run2841, and docs/RUNS.md', err)
+            self.assertIn('files no `## run2841` section', err)
+            self.assertIn("queueledger.py's unfiled_runs (tools/queueledger.py:", err)
+            self.assertNotIn('run2848', err)  # said reserved
+        code, err = self.check('ae8ee6582')
+        self.assertEqual(code, 0, err)
+
+    def test_slip_two_the_census_layout_left_at_711(self):
+        for rev in ('e893e8bb2^', '8e67720f9'):
+            code, err = self.check(rev)
+            self.assertEqual(code, 2, err)
+            self.assertIn('the `Census:` line', err)
+            self.assertIn('it says `layout 711` where the pins say `layout 710`', err)
+            self.assertIn('SIMULATION_PORT_BACKED (crates/rondata/src/census.rs:', err)
+            self.assertIn("--line 'Census: simulation backed 1458 of 3611 · port 748 · layout 711' "
+                          "'Census: simulation backed 1458 of 3611 · port 748 · layout 710'", err)
+        code, err = self.check('e893e8bb2')
+        self.assertEqual(code, 0, err)
+
+    def test_5479_s_booking_is_refused_on_the_census(self):
+        before, after = show('8e67720f9^'), show('8e67720f9')
+        old, successors, stand, lines = booking_of(before, after)
+        self.assertEqual(book.book(before, old, successors, stand, None, lines), after)
+        said = book.refusals(after, book.Tree(rev='8e67720f9'))
+        self.assertEqual(len(said), 1, said)
+        self.assertIn('`layout 711` where the pins say `layout 710`', said[0])
+
+    def test_5480_s_booking_left_counts_behind_the_fidelity_table(self):
+        # Found by this pass's sweep of the tranche: both client merges stood
+        # under 5480's booking, the table counted F41 and F09 provisional and
+        # `COUNTS` did not, and 5482's booking (`fdf88e1dc`) re-pinned it.
+        if not all(git_has(r) for r in ('effb9c7ae', 'fdf88e1dc')):
+            self.skipTest('the tranche of 2026-12-21 is not in this clone')
+        code, err = self.check('effb9c7ae')
+        self.assertEqual(code, 2, err)
+        self.assertIn('counts [6, 13, 7, 13, 3] by state where COUNTS', err)
+        self.assertIn('is [6, 12, 8, 13, 3]', err)
+        self.assertEqual(self.check('fdf88e1dc')[0], 0)
+
+
+@unittest.skipUnless(git_has('96e087954'), 'the tranche of 2026-12-21 is not in this clone')
+class EveryLineCanFail(unittest.TestCase):
+    """Each scoreboard line of a gated tip, one number moved, is refused by
+    its own row, and the `--line` the refusal prints puts it back: the
+    comparison can fail, and the mend is the line the guard reads."""
+
+    def setUp(self):
+        self.tree = book.Tree(rev='96e087954')
+        self.text = self.tree.read('docs/QUEUE.md')
+
+    def test_a_moved_number_is_refused_and_the_printed_mend_restores_it(self):
+        for prefix, _, _ in book.SCORE_LINES:
+            with self.subTest(prefix=prefix):
+                n, said = book.score_line(self.text, prefix)
+                m = re.search(r'\d+', said)
+                moved = said[:m.start()] + str(int(m.group()) + 1) + said[m.end():]
+                text = self.text.replace(said, moved)
+                refused = [r for r in book.refusals(text, self.tree) if f'the `{prefix.strip()}` line' in r]
+                self.assertEqual(len(refused), 1, (moved, refused))
+                old, new = shlex.split(refused[0].split('Move it: ')[1])[1:]
+                self.assertEqual(old, moved)
+                self.assertEqual(book.refusals(text.replace(old, new), self.tree), [])
+
+    def test_a_second_client_fidelity_line_is_refused(self):
+        _, line = book.score_line(self.text, 'Client fidelity: ')
+        text = self.text.replace(line, line + '\n' + line)
+        self.assertTrue(any('carries the `Client fidelity:` line 2 times' in r
+                            for r in book.refusals(text, self.tree)))
+
+    def test_a_line_the_guard_parses_reads_as_it_reads(self):
+        # The guards that parse rather than compare accept what they parse.
+        text = self.text.replace('Mapgen: checksum 496 of 496', 'Mapgen: checksum 496 of 4,96')
+        self.assertNotEqual(text, self.text)
+        self.assertEqual(book.refusals(text, self.tree), [])
+        _, line = book.score_line(self.text, 'Play: ')
+        self.assertEqual(book.refusals(self.text.replace(line, 'Play: 28 of 29 rows, read differently'),
+                                       self.tree), [])
+
+
+class Runs(unittest.TestCase):
+    """A run the queue names is filed, or said to come where it is named."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+    book_with = TrancheOf1221.book_with
+
+    def test_a_run_named_and_not_filed_is_refused(self):
+        code, err = self.book_with('4728. **Row 2000 on run2841** (a rules item).\n')
+        self.assertEqual(code, 2, err)
+        self.assertIn('names run2841, and docs/RUNS.md files no `## run2841` section', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_a_run_said_to_come_or_filed_books(self):
+        for line in ('4728. **Row 2000 on run2841 reserved** (a rules item).\n',
+                     '4728. **Row 2000 on the next run 2841** (a rules item).\n',
+                     '4728. **Row 2000 past run999** (a rules item).\n'):
+            code, err = self.book_with(line)
+            self.assertEqual(code, 0, (line, err))
+
+    def test_the_rule_is_the_tree_s_ledger(self):
+        ledger = self.tree / book.LEDGER_PY
+        ledger.write_text(ledger.read_text().replace('def unfiled_runs(', 'def unfiled_runs_gone('))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('cannot read named_runs and unfiled_runs', err)
+
+
+class Structs(unittest.TestCase):
+    """The pins the new rows read: hex integers and struct literals, a field
+    it cannot read refused only where it is read."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        (Path(self.dir.name) / 'x.rs').write_text(
+            'const N: &[u32] = &[0x0045_2730, 0x10];\n'
+            'const S: Row = Row { map: "A", off: 0, setup: crate::elsewhere::SETUP, list: &["a", "b"] };\n'
+            'const R: [Row; 1] = [Row { map: "B", off: S.off + 2, setup: S }];\n')
+        self.tree = book.Tree(root=self.dir.name)
+
+    def test_hex_and_structs_read(self):
+        self.assertEqual(self.tree.const('x.rs', 'N')[0], [0x452730, 16])
+        s = self.tree.const('x.rs', 'S')[0]
+        self.assertEqual((s['map'], s['off'], s['list']), ('A', 0, ['a', 'b']))
+        self.assertEqual(self.tree.const('x.rs', 'R')[0][0]['off'], 2)
+
+    def test_an_unread_field_refuses_where_it_is_read(self):
+        s = self.tree.const('x.rs', 'S')[0]
+        with self.assertRaises(book.Refused) as e:
+            s['setup']
+        self.assertIn('`Row.setup` cannot be read', str(e.exception))
+        with self.assertRaises(book.Refused):
+            s['nothing']
 
 
 if __name__ == '__main__':
