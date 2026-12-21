@@ -27,9 +27,15 @@ The declared games are read from the crate, not listed here: every
 one recipe.
 
 The twins the crate names are `diff::twins::TWINS`, parsed from
-`crates/rondata/src/diff/twins.rs`: `(row, run, row, run)`, the later take
-first and the earliest of its group second. `Twin` rows print `named` or
-`UNNAMED`; a named pair whose takes are no longer equal prints `PARTED`.
+`crates/rondata/src/diff/twins.rs`: each a `Twin { row, run, of_row,
+of_run, frames, digest }`, the later take and the earliest of its group
+(the least run). A twin found prints `named` or `UNNAMED`; a named pair
+whose takes are no longer equal, or whose digest or frames are not the
+constant's, prints `PARTED`.
+
+`unnamed()` is the pin step's half (`tools/pin_found.py`): the rows about
+to be pinned whose take equals an earlier declared game's, and which
+`TWINS` does not name.
 
 Exit 0: every equal pair is named and every named pair is equal. 1: an
 unnamed twin or a parted named one. 2: no take on disk.
@@ -55,7 +61,8 @@ OTHERS = (("SAMPLE", 0, 0, 1662), ("MESA", 0, 0, 1915))
 BATTERY = re.compile(r"const (\w+): (?:super::held_out::)?Battery = (?:super::held_out::)?Battery \{(.*?)\n\};",
                      re.S)
 FIELD = re.compile(r"^\s*(\w+): (.*?),\s*$", re.M)
-TWIN = re.compile(r"\(\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),?\s*\)")
+TWIN = re.compile(r"Twin \{\s*row: (\d+),\s*run: (\d+),\s*of_row: (\d+),\s*of_run: (\d+),\s*"
+                  r"frames: (\d+),\s*digest: \"([0-9a-f]{64})\",?\s*\}")
 
 
 def sources():
@@ -106,15 +113,13 @@ def declared(files=None):
 
 
 def named(path=TWINS_RS):
-    """`diff::twins::TWINS` as `{(row, run): (row, run)}`; empty with no file."""
+    """`diff::twins::TWINS` as `{(row, run): ((row, run), frames, digest)}`;
+    empty with no file."""
     p = Path(path)
     if not p.is_file():
         return {}
-    text = p.read_text()
-    m = re.search(r"const TWINS: [^=]*= &\[(.*?)\];", text, re.S)
-    if not m:
-        return {}
-    return {(int(a), int(b)): (int(c), int(d)) for a, b, c, d in TWIN.findall(m.group(1))}
+    return {(int(a), int(b)): ((int(c), int(d)), int(f), h)
+            for a, b, c, d, f, h in TWIN.findall(p.read_text())}
 
 
 def digest(sets):
@@ -149,12 +154,13 @@ def groups(rows):
 
 
 def pairs(grouped):
-    """`{(row, run): (row, run)}`: each later take of a group against its earliest."""
+    """`{(row, run): ((row, run), digest)}`: each later take of a group
+    against its earliest."""
     out = {}
-    for members in grouped.values():
+    for d, members in grouped.items():
         first = members[0]
         for m in members[1:]:
-            out[(m[2], m[3])] = (first[2], first[3])
+            out[(m[2], m[3])] = ((first[2], first[3]), d)
     return out
 
 
@@ -162,17 +168,53 @@ def verdict(found, names, out=sys.stdout):
     """Print each twin found against the names, and each name found parted.
     0 when they are one list, 1 otherwise."""
     code = 0
-    for key, of in sorted(found.items(), key=lambda kv: kv[0][1]):
-        mark = "named" if names.get(key) == of else "UNNAMED"
+    for key, (of, d) in sorted(found.items(), key=lambda kv: kv[0][1]):
+        name = names.get(key)
+        mark = "named" if name and name[0] == of and name[2] == d else "UNNAMED"
         if mark == "UNNAMED":
             code = 1
         print(f"  twin row {key[0]} run{key[1]} = row {of[0]} run{of[1]}: {mark}", file=out)
-    for key, of in sorted(names.items(), key=lambda kv: kv[0][1]):
-        if found.get(key) != of:
+    for key, (of, _, d) in sorted(names.items(), key=lambda kv: kv[0][1]):
+        if found.get(key) != (of, d):
             code = 1
-            print(f"  PARTED: TWINS names row {key[0]} run{key[1]} = row {of[0]} run{of[1]}, "
-                  "and their takes are not equal", file=out)
+            print(f"  PARTED: TWINS names row {key[0]} run{key[1]} = row {of[0]} run{of[1]} "
+                  f"at {d[:16]}…, and their takes are not that", file=out)
     return code
+
+
+def unnamed(new, golden=GOLDEN, games=None, names=None, take_of=take):
+    """The pin step's refusal (`tools/pin_found.py`): of `new`, `[(row, run)]`
+    about to be pinned, each whose take equals a declared game's of an
+    earlier run and which `TWINS` does not name, as `(row, run, of_row,
+    of_run)`. A new row whose take is not on disk is no twin here."""
+    games = declared() + list(OTHERS) if games is None else games
+    names = named() if names is None else names
+    new = [(int(r), int(n)) for r, n in new]
+    mine = {}
+    for row, run in new:
+        t = take_of(run, golden)
+        if t is not None:
+            mine[(row, run)] = t[1]
+    if not mine:
+        return []
+    others = {}
+    for _, _, row, run in games:
+        if (row, run) in mine:
+            continue
+        t = take_of(run, golden)
+        if t is not None:
+            others.setdefault(t[1], []).append((run, row))
+    for (row, run), d in mine.items():
+        others.setdefault(d, []).append((run, row))
+    out = []
+    for (row, run), d in sorted(mine.items(), key=lambda kv: kv[0][1]):
+        first_run, first_row = min(others[d])
+        if first_run >= run:
+            continue
+        name = names.get((row, run))
+        if not name or name[0] != (first_row, first_run):
+            out.append((row, run, first_row, first_run))
+    return out
 
 
 def main(argv=None):
