@@ -670,6 +670,51 @@ fn a_bribed_squad_s_dead_figure_leaves_the_world_and_a_live_one_turns() {
     assert_eq!(last, Some(heading), "`+0x1c` snapped to the unit's angle");
 }
 
+/// **A bribe's copy of a closed figure stays closed, whatever its hits**
+/// (item 5464, `docs/RECGAME.md` §202, §204; `Unit::swap_team@006118d0`):
+/// the copy takes the old figure's `damage` (`:54`) and `flags` byte (`:63`),
+/// so a copy whose `flags & 1` is clear is a closed slot, and takes
+/// `Object::remove_from_world` (`:73`), even where the new owner's type has
+/// hits enough to leave it some. Row 1169's 18,410 (run2835): who 5 bribes
+/// who 2's Elite Javelineers `2/42` (110 hits), two of whose three figures
+/// are closed, into Arquebusiers of 132; the copies `5/111` and `5/112`
+/// read 22 hits, and theirs never writes them to the units line.
+///
+/// Made to fail with `copy_figure` leaving the copy's slot bit set (ours'
+/// copies open at 22 hits and walked by the units line).
+#[test]
+fn a_bribed_squad_s_closed_figure_stays_closed_in_a_type_of_more_hits() {
+    let (mut s, [_, spy, _, filler]) = casters(Tuning::RON);
+    let ty = s.units[filler].ty.expect("a type");
+    s.tables.unit_types[ty].combat.uber_size = 2;
+    s.tables.unit_types[ty].hits = 20;
+    let at = Pos::new(3 * 768 + 24, 3 * 768 + 24);
+    let captain = s.init_unit(0, ty, at);
+    let tail = s.units[captain].o_down.expect("the squad's second figure");
+    // The old owner's hits are 15 where the copy's are 20: the tail closes
+    // at 15 damage, and its copy reads 20 − 15 = 5 hits.
+    s.units[tail].max_health = 15;
+    s.units[tail].health = 0;
+    assert!(!s.units[tail].open(), "the old figure is closed");
+    s.units[spy].owner = 1;
+    let n = s.cast_bribe_unit(spy, captain).expect("a copy is born");
+    let m = s.units[n].o_down.expect("the copy's second figure");
+    assert_eq!(s.units[m].health, 5, "the copy holds hits");
+    assert!(s.units[n].open(), "the live figure's copy is open");
+    assert!(!s.units[m].open(), "the closed figure's copy is closed");
+    assert!(!s.units[m].alive(), "and so not alive");
+    let (up, down, ..) = s.unit_chain_words(m);
+    assert_eq!((up, down), (-1, -1), "the closed copy is unthreaded");
+    // The units line walks the copy squad's captain and not its closed tail.
+    let mut walked = s.clone();
+    walked.units[m].owner = 7;
+    assert_eq!(
+        walked.checksum_units_adler(),
+        s.checksum_units_adler(),
+        "the closed copy is not on the units line"
+    );
+}
+
 /// **A bribed figure's copy stands where the old figure stood** (item 5316,
 /// `docs/RECGAME.md` §166; `Unit::swap_team@006118d0:84`–`:105`): the
 /// per-guy loop copies `+0xc`, `+0x10` and `+0x14` after
