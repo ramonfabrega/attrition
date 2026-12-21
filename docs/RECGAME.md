@@ -17422,7 +17422,9 @@ its lines.
 
 **Not established**: what parts on 21,876. `is_neutral` (team style 7) is
 the same `SEAM` as the timed arm's. The message and the sound are the
-console's, and carry no state.
+console's, and carry no state. Which side of a pair declares when one is defeated
+(item 5481's parked 5481a): a defeated slot below its rival now declares
+and runs `armies_diplo_change` on its own armies, untested.
 
 ## 206. A crew figure that loses its track keeps its own average speed
 
