@@ -468,6 +468,11 @@ fn the_barbarians_time_limit_gives_team_zero_the_game() {
     s.leaders.defeated[1] = true;
     assert!(winners(&mut s, 13_500).is_empty());
     assert!(!s.leaders.defeated[0]);
+    // The first defender alone, where the two are no longer allied.
+    let mut s = limited([0, 1, 0], [1, 90, 90]);
+    s.ai.lobby.game_rules = 8;
+    s.leaders.allied[0][2] = false;
+    assert_eq!(winners(&mut s, 13_500), [0]);
     // A fallen defender is passed over for the one still standing.
     let mut s = limited([0, 1, 0], [90, 90, 1]);
     s.ai.lobby.game_rules = 8;
