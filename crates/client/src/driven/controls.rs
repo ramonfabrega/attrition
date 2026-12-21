@@ -71,7 +71,7 @@ fn client_controls_against_the_installed_image() {
                     d.app.fed.clear();
                     d.release(b);
                     let got = match (b, d.app.fed.as_slice()) {
-                        (MouseButton::Left, [Event::Press { .. }])
+                        (MouseButton::Left, [Event::Press { .. } | Event::Click { .. }])
                         | (MouseButton::Right, [Event::RightPress { .. }]) => true,
                         (MouseButton::Left, [Event::Drag { .. }])
                         | (MouseButton::Right, [Event::RightDrag { .. }]) => false,
@@ -145,7 +145,15 @@ fn waiting_does_not_box_and_a_moved_build_keeps_both_points() {
     d.move_to(530, 500);
     d.app.bare.as_mut().unwrap().ms = 396;
     d.release(MouseButton::Left);
-    assert!(matches!(d.app.fed.last(), Some(Event::Press { .. })));
+    assert_eq!(
+        d.app.fed.last(),
+        Some(&Event::Click {
+            x: 530,
+            y: 500,
+            px: 515,
+            py: 500
+        })
+    );
     d.app.input.placing = Some(424);
     d.press(MouseButton::Left);
     d.move_to(531, 500);
@@ -195,7 +203,7 @@ fn a_profile_s_thresholds_reach_the_window_s_strokes() {
         return;
     };
     assert!(
-        matches!(fallback[..], [Event::Press { .. }]),
+        matches!(fallback[..], [Event::Click { .. }]),
         "{fallback:?}"
     );
     let loaded = release(&["--prefs", path], MouseButton::Left, 30).unwrap();

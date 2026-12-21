@@ -51,6 +51,14 @@ a word the chain did not write reads as poked. Rows:
 `r`/`l` a release). The `counted` cases are the same chain over a
 one-unit group, the arm that does run: a perturbation that shows the
 reading is not blind. **A run is counted only on `the frame returned`.**
+
+**The rows are pinned** (`EMPTY_ROWS`, item 5455, the pass of 2026-12-20's
+reader B F4): a row that parts from its pin is counted bad and the exit is
+1, so the table in §87.3 and §95 is the tool's and not a reaped TSV's.
+Item 5455 (§95.2) adds the arms reader C read: a left press and then a
+right press over a counted group (C1), its `on_right_up`, and a right press
+and a left press over a group whose `who` byte (`+0x4a`) is another slot's
+(C6), beside the same chain over the slot's own.
 """
 import os
 import struct
@@ -86,6 +94,24 @@ GAMEC_AT, SEMAPHORE_AT = 0xC061E8, 0x820
 WORDS_AT, WORDS_LEN = 0x2DC, 0x5C
 SENT_DRAG, SENT_SELECT = (30000, 20000), (111, 222)
 LEFT = (620, 470)
+# `--empty`'s pins: (dragging, clicking, drag_x, drag_y, select_x, select_y,
+# size), run1164's packet, frame 4528, slot 1 (items 5448, 5455).
+POKED = (*SENT_DRAG, *SENT_SELECT)
+EMPTY_ROWS = {
+    "right": (0, 0, *POKED, 0),
+    "right_left": (1, 1, 4920, 31970, *LEFT, 0),
+    "right_rightup": (0, 0, *POKED, 0),
+    "right_left_rightup": (0, 0, 4920, 31970, *LEFT, 0),
+    "counted_right": (2, 1, 4035, 31849, *PRESS, 0),
+    "counted_right_left_0x400": (3, 1, 4035, 31849, *PRESS, 0),
+    "counted_rightup": (0, 0, *POKED, 0),
+    # Item 5455 (§95.2): the left held first, then the right (C1); the
+    # cycle over the slot's own group and over another slot's (C6).
+    "counted_left_right": (3, 1, 4920, 31970, *LEFT, 0),
+    "counted_left_right_rightup": (0, 0, 4920, 31970, *LEFT, 0),
+    "counted_right_left": (2, 1, 4035, 31849, *PRESS, 0),
+    "foreign_right_left": (3, 1, 4035, 31849, *PRESS, 0),
+}
 
 
 def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None):
@@ -143,14 +169,16 @@ def run(s, member, presses, form0, width0, clicking, cursor, prefs, release=None
             RETURNED if returned else "no")
 
 
-def empty(s, chain, counted, member, prefs):
+def empty(s, chain, counted, member, prefs, owner=None):
     """`--empty`'s one case: the chain of `(entry, x, y, button)` links run on
     one machine, from `dragging` 0 over a select group of count 0, or of
     one unit with `counted`. `(words, size, count, stop)`, the words the
-    console's from `dragging` to `select_y2`."""
+    console's from `dragging` to `select_y2`. `owner` pokes the group's
+    `who` byte (`+0x4a`), the seat's by default."""
     group = s.groups + s.who * GROUP_SIZE
     pokes = s.seat(s.who) + [
-        (group + 0xC, struct.pack("<I", 1 if counted else 0)), (group + 0x49, bytes([0, s.who])),
+        (group + 0xC, struct.pack("<I", 1 if counted else 0)),
+        (group + 0x49, bytes([0, s.who if owner is None else owner])),
         (group + 0x8CC, struct.pack("<h", member)),
         (s.console + DRAGGING, struct.pack("<I", 0)), (s.console + CLICKING, struct.pack("<I", 0)),
         (s.console + DRAG_X, struct.pack("<iiii", *SENT_DRAG, *SENT_DRAG)),
@@ -206,26 +234,40 @@ def main_empty(s, out, member, prefs0):
         ("counted_right_left_0x400", [R, L], True, clear | 0x400),
         # The release over `dragging` 0 with a counted group.
         ("counted_rightup", [r], True, clear),
+        # Item 5455 (§95.2). C1: the left held first, then a right press
+        # over a counted group, and its release.
+        ("counted_left_right", [L, R], True, clear),
+        ("counted_left_right_rightup", [L, R, r], True, clear),
+        # C6: the cycle over the slot's own group, and over another's.
+        ("counted_right_left", [R, L], True, clear),
+        ("foreign_right_left", [R, L], True, clear),
     ]
+    other = 0 if s.who != 0 else 1
     names = {DOWN: "down", ON_RIGHT_UP: "on_right_up", ON_LEFT_UP: "on_left_up"}
     rows, bad = [], 0
     for name, chain, counted, prefs in cases:
         text = " ".join(f"{names[e]}({','.join(str(v) for v in a)})" for e, *a in chain)
-        got, stop = empty(s, chain, counted, member, prefs)
+        got, stop = empty(s, chain, counted, member, prefs, other if name.startswith("foreign") else None)
         if got is None or stop != RETURNED:
             bad += 1
             rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t\t\t\t\t\t\t\t\t{stop}")
         else:
             words, size, count = got
             w = {off: words[(off - WORDS_AT) // 4] for off in range(WORDS_AT, WORDS_AT + WORDS_LEN, 4)}
-            rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t{w[DRAGGING]}\t{w[CLICKING]}\t"
-                        f"{w[DRAG_X]}\t{w[DRAG_X + 4]}\t{w[SELECT_X]}\t{w[SELECT_X + 4]}\t{size}\t{count}\t{stop}")
+            vals = (w[DRAGGING], w[CLICKING], w[DRAG_X], w[DRAG_X + 4], w[SELECT_X], w[SELECT_X + 4], size)
+            pin = EMPTY_ROWS.get(name)
+            mark = "" if pin is None else ("" if pin == vals else f"\t# parts from the pin {pin}")
+            bad += bool(mark)
+            rows.append(f"{s.snap.frame}\t{s.who}\t{name}\t{text}\t" + "\t".join(map(str, vals))
+                        + f"\t{count}\t{stop}{mark}")
         print(rows[-1], flush=True)
     with open(out, "w") as f:
         f.write("# frame\twho\tcase\tchain\tdragging\tclicking\tdrag_x\tdrag_y\tselect_x\tselect_y\tsize\t"
                 "group\tstop\n")
         f.write("\n".join(rows) + "\n")
-    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return")
+    unpinned = [c[0] for c in cases if c[0] not in EMPTY_ROWS]
+    print(f"{len(rows)} rows to {out}; {bad} run(s) that did not return or part from the pin; "
+          f"unpinned: {', '.join(unpinned) or 'none'}")
     return 1 if bad else 0
 
 

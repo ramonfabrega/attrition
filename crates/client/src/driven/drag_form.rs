@@ -101,9 +101,10 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
             .count();
         assert_eq!(forms, presses, "{:?}", &d.app.fed[fed..]);
         assert!(
-            !d.app.fed[fed..]
-                .iter()
-                .any(|e| matches!(e, Event::Press { .. } | Event::Drag { .. })),
+            !d.app.fed[fed..].iter().any(|e| matches!(
+                e,
+                Event::Press { .. } | Event::Click { .. } | Event::Drag { .. }
+            )),
             "a cycling press fed the left's event: {:?}",
             &d.app.fed[fed..]
         );
@@ -118,15 +119,20 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
     assert_eq!(stroke(&mut d, ground, true, 0, false), Some((1, f0, w0)));
     // Under the profile's `prefs & 0x400` no press cycles: `dragging` 3,
     // and the right release mints nothing, the left held across it or
-    // let go before it (its release is then the left click's).
+    // let go before it (its release is then the left click's, its 2-D
+    // point the midpoint with the right press, item 5455, §95.1 row 24).
     d.app.input.prefs.prefs |= 0x400;
     assert_eq!(stroke(&mut d, ground, true, 1, true), None);
     let fed = d.app.fed.len();
     assert_eq!(stroke(&mut d, ground, true, 1, false), None);
+    let (x, y) = ground;
     assert!(
-        d.app.fed[fed..]
-            .iter()
-            .any(|e| matches!(e, Event::Press { .. })),
+        d.app.fed[fed..].contains(&Event::Click {
+            x: x + 40,
+            y,
+            px: x + 20,
+            py: y
+        }),
         "the left release under 0x400 is a click: {:?}",
         &d.app.fed[fed..]
     );
@@ -137,7 +143,6 @@ fn a_left_press_in_a_right_drag_cycles_the_formation_in_the_window() {
     // left click under `0x400` emptied the selection, and over an empty
     // one the right press starts no drag (item 5448, §87.3): select again.
     d.app.input.selection = vec![u];
-    let (x, y) = ground;
     d.move_to(x, y);
     d.press(MouseButton::Right);
     for k in 1..=4 {
@@ -195,7 +200,12 @@ fn a_right_press_over_an_empty_selection_starts_no_drag() {
     d.release(MouseButton::Left);
     assert_eq!(
         d.app.fed[fed..],
-        [Event::Press { x: x + 40, y }],
+        [Event::Click {
+            x: x + 41,
+            y,
+            px: (2 * x + 81) >> 1,
+            py: y
+        }],
         "the left stroke under an idle right press"
     );
     let n = d.app.minted.len();
@@ -253,4 +263,207 @@ fn a_right_press_over_an_empty_selection_starts_no_drag() {
     // The control: over a counted group the same right press still drags.
     d.app.input.selection = vec![u];
     assert_eq!(stroke(&mut d, ground, true, 0, false).map(|m| m.0), Some(1));
+}
+
+/// A right press at `(x, y)` over the selection, dragged 40 pixels past
+/// the slop, and held: `dragging` 2 on a counted group.
+fn held_right_drag(d: &mut Driver, (x, y): (i32, i32)) {
+    d.move_to(x, y);
+    d.press(MouseButton::Right);
+    for k in 1..=4 {
+        d.move_to(x + 10 * k, y);
+    }
+}
+
+/// **C1: a right press under a held left stroke** (item 5455,
+/// `docs/CLIENT_INPUT.md` §95.1 rows 5, 9, 14, 21, 31): over a counted
+/// group `Console::down@007cd8f0` ORs 2 into the left's 1, so `dragging`
+/// is 3 and `clicking` 1 again. `on_right_up@007cd3c0` issues only from
+/// 2, so neither release order moves; the left stroke is measured from
+/// its own press under the right threshold, and a right release first
+/// leaves the left's release on `dragging` 0, which returns.
+#[test]
+fn a_right_press_under_a_held_left_issues_nothing() {
+    let Some((mut d, _, (x, y))) = game() else {
+        return;
+    };
+    // The right released first: no order, and the left loses its release.
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.move_to(x + 5, y);
+    let (fed, n) = (d.app.fed.len(), d.app.minted.len());
+    d.press(MouseButton::Right);
+    d.release(MouseButton::Right);
+    d.release(MouseButton::Left);
+    assert_eq!(d.app.minted.len(), n, "{:?}", &d.app.minted[n..]);
+    assert_eq!(d.app.fed[fed..], [], "the right first");
+    // The left released first: the click (its ray at the cursor, its point
+    // the midpoint with its press), then a right release that issues nothing.
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.move_to(x + 5, y);
+    let (fed, n) = (d.app.fed.len(), d.app.minted.len());
+    d.press(MouseButton::Right);
+    d.release(MouseButton::Left);
+    d.release(MouseButton::Right);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Click {
+            x: x + 5,
+            y,
+            px: (2 * x + 5) >> 1,
+            py: y
+        }],
+        "the left first"
+    );
+    assert_eq!(d.app.minted.len(), n, "{:?}", &d.app.minted[n..]);
+    // Under the right threshold (6) from the left's press, 20 pixels box.
+    d.app.input.selection = vec![own_unit(&d)];
+    d.move_to(x, y);
+    d.press(MouseButton::Left);
+    d.move_to(x + 5, y);
+    let (fed, n) = (d.app.fed.len(), d.app.minted.len());
+    d.press(MouseButton::Right);
+    d.move_to(x + 20, y);
+    d.release(MouseButton::Left);
+    d.release(MouseButton::Right);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Drag {
+            x0: x,
+            y0: y,
+            x1: x + 20,
+            y1: y
+        }],
+        "the right threshold"
+    );
+    assert_eq!(d.app.minted.len(), n, "{:?}", &d.app.minted[n..]);
+}
+
+/// **C2: a second left press under the same right drag** (item 5455,
+/// §95.1 row 7): the first, which did not cycle, left `dragging` 3, and
+/// its release wrote 0 (`on_left_up@007cde90` :174, :699). The second is
+/// then the left's own from 0: `select_x` its pixel, the left thresholds.
+#[test]
+fn a_second_left_press_after_one_that_did_not_cycle_is_the_left_s_own() {
+    let Some((mut d, _, (x, y))) = game() else {
+        return;
+    };
+    d.app.input.prefs.prefs |= 0x400;
+    held_right_drag(&mut d, (x, y));
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Click {
+            x: x + 40,
+            y,
+            px: x + 20,
+            py: y
+        }],
+        "the first, under dragging 3"
+    );
+    d.move_to(x + 50, y);
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.move_to(x + 51, y);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Click {
+            x: x + 51,
+            y,
+            px: x + 50,
+            py: y
+        }],
+        "the second, the left's own"
+    );
+    let n = d.app.minted.len();
+    d.release(MouseButton::Right);
+    assert_eq!(d.app.minted.len(), n, "{:?}", &d.app.minted[n..]);
+}
+
+/// **C6: another slot's selection, and a selection wholly off the map, do
+/// not cycle** (item 5455, §95.1 row 12): `is_dragging_formation@007c62c0`
+/// asks `Group::can_activate@00708290(1, −1)`, which answers 0 for a group
+/// whose `who` byte is not the console's (listing `708331`) and for one
+/// with no member on the map or of the air. The press leaves `dragging`
+/// 3, and its release is the click.
+#[test]
+fn another_slot_s_selection_does_not_cycle_the_formation() {
+    let Some((mut d, u, (x, y))) = game() else {
+        return;
+    };
+    let unmoved = |d: &mut Driver| {
+        held_right_drag(d, (x, y));
+        let fed = d.app.fed.len();
+        d.press(MouseButton::Left);
+        d.release(MouseButton::Left);
+        let left = d.app.fed[fed..].to_vec();
+        let n = d.app.minted.len();
+        d.release(MouseButton::Right);
+        (left, d.app.minted.len() - n)
+    };
+    let click = [Event::Click {
+        x: x + 40,
+        y,
+        px: x + 20,
+        py: y,
+    }];
+    d.app.input.selection = vec![ObjId { who: 1, o: u.o }];
+    d.app.input.group_who = 1;
+    assert_eq!(unmoved(&mut d), (click.to_vec(), 0), "another slot's");
+    // Wholly off the map, and not of the air.
+    d.app.input.selection = vec![u];
+    d.app.input.group_who = 0;
+    let at = {
+        let sim = d.app.world.runner.sim();
+        let k = sim
+            .units
+            .iter()
+            .rposition(|v| v.owner == u.who && v.index == u.o)
+            .expect("the unit");
+        assert!(!sim.unit_is_air(k));
+        k
+    };
+    d.app.world.runner.sim_mut_for_a_test().units[at].on_map = false;
+    assert_eq!(unmoved(&mut d), (click.to_vec(), 0), "off the map");
+    d.app.world.runner.sim_mut_for_a_test().units[at].on_map = true;
+    // The control: the slot's own, on the map, cycles.
+    d.app.input.selection = vec![u];
+    let (left, minted) = unmoved(&mut d);
+    assert!(
+        matches!(left[..], [Event::FormPress { .. }]) && minted == 1,
+        "the control cycled: {left:?}, {minted} minted"
+    );
+}
+
+/// **C7: an unmoved left click under `dragging` 3** (item 5455, §95.1 row
+/// 24): `select_x` stood at the right press, so `left_click@007c3bc0`'s
+/// 2-D point is the midpoint of the right press and the cursor, its ray
+/// at the cursor.
+#[test]
+fn an_unmoved_click_under_dragging_3_picks_at_the_midpoint() {
+    let Some((mut d, _, (x, y))) = game() else {
+        return;
+    };
+    d.app.input.prefs.prefs |= 0x400;
+    held_right_drag(&mut d, (x, y));
+    d.move_to(x + 120, y + 30);
+    // A move under `dragging` 2 is the right stroke's alone.
+    let fed = d.app.fed.len();
+    d.press(MouseButton::Left);
+    d.release(MouseButton::Left);
+    assert_eq!(
+        d.app.fed[fed..],
+        [Event::Click {
+            x: x + 120,
+            y: y + 30,
+            px: x + 60,
+            py: y + 15
+        }],
+        "the click under dragging 3"
+    );
+    d.release(MouseButton::Right);
 }

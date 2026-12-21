@@ -9352,8 +9352,9 @@ F39 (`COUNTS`). Reader D's D12 is run and built. No `crates/sim` change.*
   at the right press's (500, 400) and `drag_x`/`drag_y` at its ground point (4035, 31849).
 - **One reading**: that `on_left_up@007cde90` boxes from `drag_x`/`drag_y`, which ours takes as the right press's pixel
   under an unmoved camera. F09's cell names it.
-- **Not established**: a second left press under the same right drag (ours anchors it too); a left press
-  before the right (ours measures only the right, as before).
+- ~~**Not established**: a second left press under the same right drag (ours anchors it too); a left press
+  before the right (ours measures only the right, as before).~~ Each was a line of the handler: §95.1 rows 7
+  and 5, 9, 14, 21, 31, built in §95.2 (item 5455).
 - **A right press over an empty selection starts no drag** (item 5448, the ledger's A-13; F09 from Divergent).
   `Console::down@007cd8f0`'s arms, in order:
   1. a left or right press with no `mouse_capture` takes it;
@@ -10240,6 +10241,69 @@ question; **out** is another row's or cut from v1 (the editor, the scenario, CtW
 
 The four that part are C1 (rows 5, 9, 14, 21, 31), C2 (row 7), C6 (row 12) and C7 (row 24). No arm reads bit 1
 and bit 2 apart except row 31's threshold and row 6's exact 2.
+
+### 95.2 Run on the packet: C1 and C6
+
+`drag_form.py --empty` gains four cases on run1164's packet (frame 4528, slot 1, the words poked to sentinels as
+in §87.3), and every row is now pinned in the tool (`EMPTY_ROWS`): a row that parts from its pin is counted bad and
+the exit is 1. Seen red once: with `foreign_right_left` pinned at 2, that row parted and the exit was 1. Eleven
+rows, all returned, exit 0 (`~/ron-data/drag-form/empty-1164.tsv`):
+
+| case | chain | `dragging` | `clicking` | `drag_x`, `drag_y` | `select_x`, `select_y` | package |
+| --- | --- | --- | --- | --- | --- | --- |
+| counted, left, right | left press (620, 470), right press (500, 400), group 1 | 3 | 1 | 4920, 31970 | 620, 470 | none |
+| counted, left, right, release | then `on_right_up` | 0 | 0 | 4920, 31970 | 620, 470 | none |
+| counted, right, left | right press, left press, `0x400` clear, the slot's own group | 2 | 1 | 4035, 31849 | 500, 400 | none |
+| another slot's, right, left | the same, the group's `+0x4a` slot 0 | 3 | 1 | 4035, 31849 | 500, 400 | none |
+
+So C1 is a run: under a held left a right press over a counted group leaves 3 with `select_x` at the left press,
+and its release writes 0 and no package. C6 is a run: the one byte turns the cycle (2 kept) into `dragging` 3.
+
+### 95.3 The build (item 5455)
+
+- **One field.** `App::dragging` (`main.rs`) holds bits 1 and 2 in place of `Input::right_spoiled` and the window's
+  `right_idle` and `left_swallowed`. The four handlers write it as the table's rows do:
+  - A right press on the main view, or under the console's capture, ORs 2 over a non-empty selection. Over a held
+    left it calls `Stroke::rearm_right`: undragged, measured from its own press under the right threshold.
+  - A left press on exactly 2 asks `Input::cycles_form` in the window and feeds `FormPress` only when it cycles.
+    Any other left press ORs 1, anchored to the right press when the field was 2.
+  - A left release returns on 0 and 2 and writes 0 on every other path.
+  - A right release issues `RightPress` or `RightDrag` only from 2, writes 0 on every path, and drops a held left
+    stroke. A press that began on the minimap with bit 2 clear is `WorldMap`'s, as before.
+  - The left stroke is measured while bit 1 stands.
+- **`cycles_form`** asks `can_activate(1, −1)`: not another slot's selection (`Input::foreign`), and a member alive
+  on the map or of the air, read as `picked_attack_ground` reads it.
+- **The click's two pixels.** `Event::Click { x, y, px, py }` is `left_click`'s ray at the cursor and its 2-D point
+  at `(select_x + cursor) >> 1`, `select_x` being `Stroke::box_origin`. `Input::walk_pick_at` and `press_select_at`
+  take both. An unmoved plain click, whose two are one, is still `Event::Press`. A plain click that moved under the
+  threshold now carries the midpoint too, which is F05's term 1 (the original's own, `left_click` :143).
+- **Seen red** on the base, each of `driven::drag_form`'s four:
+  - C1 `a_right_press_under_a_held_left_issues_nothing`: the right release minted a move (1 against 0).
+  - C2 `a_second_left_press_after_one_that_did_not_cycle_is_the_left_s_own`: the first release fed `Press` at the
+    left pixel, not the midpoint.
+  - C6 `another_slot_s_selection_does_not_cycle_the_formation`: `FormPress`, and the release swallowed.
+  - C7 `an_unmoved_click_under_dragging_3_picks_at_the_midpoint`: `Press { 320, 230 }` against the midpoint (260, 215).
+  - C6's test also holds a member off the map, and the slot's own on the map as the control that cycles.
+- **The layer's test** (`a_left_press_in_a_right_drag_cycles_the_formation_as_the_original`) feeds `FormPress` only
+  where `cycles_form` answers, as the window does. The §82, §83 and 5448 driven tests now name the `Click` their
+  sub-threshold moves feed.
+- The drawn marquee runs from `box_origin`, as the box does.
+
+### 95.4 The three questions (`docs/LOOP.md`, "The stop rule"), and what is not established
+
+- **A reading** inside F09's cell:
+  - The left release writes 0 on every path but 2's (`on_left_up` :166, :174, :250, :699). That makes C2 a reading
+    of four writers; the release faults on the packet (§87.3).
+  - `left_click`'s 2-D point is the midpoint (C7, :143). The same fault holds it.
+  - `can_activate`'s arm for a group wholly off the map, and the box from `select_x` (:261-262) under 3.
+- **Not run** (ours' windows inside the question that no comparison runs):
+  - A press over the minimap under the console's capture: ours gives it to the minimap.
+  - A press while a minimap right stroke holds `WorldMap`'s capture: ours gives it to the console.
+  - The menu's release clearing its button's bit.
+  - `selecting_spot` 2's release, which keeps the field.
+  - The camera moving under a stroke (row 35).
+- **Cut out**: the edges under `dragging` (row 34, D2) go to F12, named in its cell; the mouseover (row 33, 36) and
+  the ping (rows 1, 23, 29) are not this row's question.
 
 ## 96. Reserved for the next item on the client track
 
