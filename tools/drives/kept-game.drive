@@ -1,0 +1,63 @@
+# kept-game.drive (item 5502, docs/CLIENT_INPUT.md §114.5): a game that builds
+# and fights a little, for `tools/against_original.py` to read. The harness
+# lobby at 1920 x 1080 from frame 1 (seed 12345): two Citizens trained,
+# Military I at the Library, the Scout sent across the map, a Barracks by a
+# woodcutter, three squads of Slingers, their march on the other seat's city
+# by the minimap, and an attack on a Citizen of its farms.
+#
+#   client --install <install> --lobby --frame 1 --no-audio --logs <empty dir> \
+#       --saves <dir> --kept <dir> --drive tools/drives/kept-game.drive --drive-out <dir>
+click left 400 975
+tick 1000
+click left 960 437
+tick 100
+click left 34 935
+tick 100
+click left 34 935
+tick 100
+click left 839 313
+tick 100
+click left 63 974
+tick 40000
+click left 681 507
+tick 100
+key Escape
+click left 839 544
+tick 100
+click right 590 990
+tick 500
+click left 960 437
+tick 100
+key Escape
+tick 100
+click left 1493 377
+tick 100
+click left 33 976
+tick 100
+click left 222 1056
+tick 100
+click left 34 935
+move 1200 640
+tick 100
+click left 1200 640
+tick 60000
+click left 1200 640
+tick 200
+still 07-barracks
+key g
+tick 100
+key g
+tick 100
+key g
+tick 60000
+still 08-slingers
+drag left 1000 640 1200 770
+tick 100
+click right 572 1012
+tick 200000
+click left 572 1012
+tick 100
+still 09-there
+click right 607 446
+tick 60000
+still 10-fought
