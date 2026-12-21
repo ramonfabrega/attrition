@@ -11842,6 +11842,43 @@ it whatever was pressed. The menu's SAVE GAME was the only file a person's game 
 - What `semaphore[1] & 8` and `semaphore[2] & 10` are over ours' own games is not read (§111.6 asks the second too).
 - The original's own directory under a profile that names one is not followed: ours reads no such key.
 
+### 114.5 A kept game read against the original (item 5502, `tools/against_original.py`)
+
+    python3 tools/against_original.py                      # the newest game the app kept
+    python3 tools/against_original.py FILE [--out DIR]
+    python3 tools/against_original.py FILE --take DIR      # score a take that stands
+
+It copies the file to `~/ron-golden/recordings`, waits while a person is at the console (`tools/gamelog/away.sh`),
+has the original play it on the click-free lane with its state checksums written every frame (the battery's defines),
+plays the same orders through ours with `score_recording`, and prints each of the twelve lines' first parting, the
+earliest first: the frame, the bar's clock at it (fifteen frames a second) and both values; or that no line parts.
+Exit 0, 1 and 2: none parts, one parts, no verdict with the reason. One take, never a retry.
+
+**One game is read end to end** (run2849b, `docs/RUNS.md`): `tools/drives/kept-game.drive` trains, builds and fights
+through the window, `client::kept` writes its file, and the original plays it to its close on frame 6,318. All twelve
+lines agree on 6,319 of 6,319 states, held by `the_kept_driven_game_matches_every_line_through_closing`.
+
+### 114.6 What it says of a longer, messier game
+
+What is printed, by what becomes of the game:
+
+| the game | what is printed | exit |
+|---|---|---|
+| a line parts (the driven game, the move of frame 621 with one field changed) | `11 of 12 lines part, of 6319 frames`, then a row a line: `units first parts on frame 622 (0:00:41): ours …, original …` | 1 |
+| the original ends the game sooner, by its rules (run2846) | `The original ended the game on frame 20453 (0:22:43); the file goes on to 24000 (0:26:40). Every line is read to that frame.`, then the lines | 0 or 1 |
+| the original dies, or stands on a package it cannot take (an opcode nothing has, given to it on frame 621) | `NO VERDICT: the take failed with the original on frame 620 (0:00:41): … the game stood on frame 620 for 120 s`, and the runner's log | 2 |
+| the original crashes on a damaged file (5,000 bytes of its header overwritten) | `NO VERDICT: the original crashed on the file before frame 0`, 20 s after the launch | 2 |
+| the original never starts the game | `NO VERDICT: the original never reached frame 0`, after two launches of five minutes | 2 |
+| the file is cut, or is not the client's | `NO VERDICT: … is not whole`, or `has no closing package`, before anything is launched | 2 |
+
+- **A package the original cannot take leaves it standing on that frame for ever**, with no exit. The runner has
+  `--hang-seconds` for it, off by default, and the command gives it 120.
+- **Another version string is no refusal**: a file whose version was changed was played like any other.
+- **The time**: the original plays 70 to 120 frames a second, so ten minutes of play (9,000 frames) take **two to
+  three minutes**: 75 to 130 s of playing, 20 s to start and close, 10 s to score. A tree that has not built the
+  scorer builds it first, some minutes. Outside that are the wait for the console (15 minutes untouched), and for a
+  slot on a busy host. An hour of play is 54,000 frames, 8 to 13 minutes.
+
 ## 115. Reserved for the next item on the client track
 
 A stub the pass lands so two client items' sections never touch adjacent
