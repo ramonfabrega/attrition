@@ -202,7 +202,7 @@ fn the_running_file_is_never_a_minute_behind() {
         let (path, frame) = kept(&mut d);
         let now = d.app.world.runner.frame();
         if let Some(path) = path {
-            assert_eq!(games(&dir), [path.clone()]);
+            assert_eq!(games(&dir), std::slice::from_ref(&path));
             assert_eq!(closes_on(&path), frame);
             assert!(now - frame <= EVERY + 1, "{now} played, {frame} kept");
             if at.last() != Some(&frame) {

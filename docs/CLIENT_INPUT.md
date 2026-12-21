@@ -11718,6 +11718,9 @@ it whatever was pressed. The menu's SAVE GAME was the only file a person's game 
 
 ### 114.4 What is not established
 
+- **No Cmd Q has been pressed on a live game.** That `exiting` is reached is one reading of winit's source
+  (`will_terminate`, `internal_exit`), and the test calls the close it makes. A try by synthetic keys met a locked
+  screen.
 - A panic in the client leaves the running file, up to 200 frames behind, and so without the order that raised it
   (the journal's 5500a).
 - What `semaphore[1] & 8` and `semaphore[2] & 10` are over ours' own games is not read (§111.6 asks the second too).
