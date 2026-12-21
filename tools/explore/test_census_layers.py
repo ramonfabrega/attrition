@@ -109,6 +109,28 @@ class TheSplitColumn(unittest.TestCase):
         self.assertFalse(census.is_port_backed(0x30, 'Unit::is_tank', by_doc, by_sweep, spelled))
         self.assertFalse(census.is_port_backed(0x40, 'Unit::hits', by_doc, by_sweep, spelled))
 
+    # The pass of 2026-12-21: the liveness lister (`core/sibling_reads/alive.rs`,
+    # item 5454) names the original's function at each of 237 sites, on code
+    # lines, and the port count read 752 → 761 on nine names it alone spells.
+    # A lister's row cites a site; it ports nothing.
+    def test_a_lister_s_rows_are_no_port(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp)
+            (src / 'orders').mkdir()
+            (src / 'core' / 'sibling_reads').mkdir(parents=True)
+            (src / 'orders' / 'attack.rs').write_text(
+                'fn step() {\n    let d = dest; // Unit::move_step :12\n}\n')
+            (src / 'core' / 'sibling_reads.rs').write_text(
+                'const ROWS: &[Site] = &[site("a.rs", "f", "SelectGroups::copy_group@004d0000", B)];\n'
+                'fn copy_group() {}\n')
+            (src / 'core' / 'sibling_reads' / 'alive.rs').write_text(
+                'const A: &[Site] = &[a("b.rs", "g", "CommandPackage::process_attack@004c0000", B)];\n'
+                'fn process_attack() {}\n')
+            spelled = census.port_spellings(str(src))
+            names = census.port_names(str(src))
+        self.assertEqual(spelled, {'Unit::move_step'})
+        self.assertEqual(names, {'step'})
+
     def test_the_line_leads_with_the_total(self):
         self.assertEqual(census.census_line(1459, 900, 3611),
                          'Census: simulation backed 1459 of 3611 · port 900 · layout 559')

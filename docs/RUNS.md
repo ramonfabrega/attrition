@@ -54681,3 +54681,12 @@ or revert (`~/Library/Caches/attrition/gates/book-5425/solve-35-row1169-run2832.
 
 **What it holds**: row 1169's first leaf, item 5459's (`docs/RECGAME.md` §202), and every line's ranges from 18,406 to
 the close.
+
+## run2838 — parity held out, thirty-fifth, row 1059 (`RUSH_RULES` 5): every line's ranges from 21,872, to 22,126, fast (2026-12-21, the pass, Fable 5.2)
+
+The pass's take for item 5469 (`docs/LOOP.md`, act 9): row 1059 parts on 21,876 on `units` and `guys` after items 5460 and 5466, and run2837's ranges end on 21,130. The file: `~/ron-golden/recordings/item5425-row1059-24000.rcx`, 62,157 bytes, SHA-256 `5ec68444c60370905aa6510c729841dd05b9b70acec6477238990230ca48a2c1`. The take: `zsh tools/pass_takes.sh` (`pass-1229/takes.tsv`, `tracer-defs` `RON_IGNORE_BROKEN_REPLAY`), `away.sh` idle 35,180 s, one game behind the compressor, `--end-frame 22126`, the defines `RON_CHECKSUMS`, `RON_RANGES`, `RNG_MASK=0xfff`, `RNG_FROM=21872`, `RON_IGNORE_BROKEN_REPLAY`, `RON_FAST_PLAYBACK`, `RON_FAST_PLAYBACK_NO_SCENE`, at the runner's fast pace.
+- **The run**: lane 1, launched 03:19:53 −05:00, exited 03:23:56 (243 s launch to exit, 91.2 frames a second), exit 0, `success` true, relaunched: none, page faults 0. 22,127 frames, last frame 22,126, `ended_early` false. Map 14. The seats' tribes: 4, 22, 20, 21, 12, 10, 14, 7 (`who` 0 the human).
+- **Against its file's other takes** (`takes_agree.py --of`): against run2827, 22127 frames shared, to 22125: agree on every one; against run2836, 22127 frames shared, to 22125: agree on every one; against run2837, 21131 frames shared, to 21129: agree on every one.
+- In place, `~/ron-golden/run2838/map-14/`: `gamelog_p.txt`, 5,074 bytes, SHA-256 `4e93a21f914171c38b4ddc9bb8cb84330a982471de927bd656155fdd36f668c0`; `rontrace.ranges`, 950,794,520 bytes in 1 piece(s); `rontrace.log`, 133,386,368 bytes.
+
+**What it holds**: row 1059's leaf on 21,876. **Printed** (`print_ranges … item5425-row1059-24000.rcx run2838/map-14 21874 21876`): 21,874 and 21,875 agree; on 21,876 two ranges differ, one guy in both, `units` range 13254 and `guys` range 3603, record 119, who 3's unit slot 1957, type 61, at (29549, 6395): `avg_speed` ours 20, the original's 22.

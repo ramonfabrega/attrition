@@ -740,11 +740,21 @@ def port_spellings(sim_src):
     read and dropped)."""
     out = set()
     for p in glob.glob(os.path.join(sim_src, "**", "*.rs"), recursive=True):
-        if os.sep + "sweep" + os.sep in p:
+        if os.sep + "sweep" + os.sep in p or is_lister(p):
             continue
         with open(p, errors="replace") as f:
             out |= spelled_in(f.read())
     return out
+
+
+def is_lister(path):
+    """A file of `core/sibling_reads`, the listers: a row there names the
+    original's function at a site of ours, on a code line, and ports nothing
+    (the pass of 2026-12-21: the liveness family's 237 rows read the port
+    count 752 → 761 on nine names, five of them spelled nowhere else)."""
+    parts = os.path.normpath(path).split(os.sep)
+    return any(a == "core" and b in ("sibling_reads", "sibling_reads.rs")
+               for a, b in zip(parts, parts[1:]))
 
 
 def spelled_in(text):
@@ -774,7 +784,7 @@ def port_names(sim_src):
     of the export's method name)."""
     out = set()
     for p in glob.glob(os.path.join(sim_src, "**", "*.rs"), recursive=True):
-        if os.sep + "sweep" + os.sep in p:
+        if os.sep + "sweep" + os.sep in p or is_lister(p):
             continue
         with open(p, errors="replace") as f:
             out |= set(PORT_FN.findall(f.read()))

@@ -512,7 +512,10 @@ established, whose answer is a line of the original's own handler, is a
 counterexample**, and **a row whose question is one field of the
 original's is built as that field, never a latch a counterexample**
 (DECISIONS 203 §3; F09 came down twice in two passes, each time on the
-arms beside the one its item had mended).
+arms beside the one its item had mended). **An instrument's setting that
+decides an arm is named in the row's cell as not run, and an instrument
+of a row that turns on which window holds the mouse or the keys runs the
+window's routing, never one handler** (DECISIONS 205 §5).
 
 ### The seats
 
@@ -589,6 +592,12 @@ past its trigger (`a_battery_past_its_trigger_has_its_successor_in_the_queue`).
   `held_out::WHOLE_AS_FOUND`** (DECISIONS 176 §2; held by
   `a_battery_whole_as_found_folds_at_its_last_pin`). **A set that reads
   whole is read by its next battery as found** (DECISIONS 167 §2).
+- **A swept value is declared under the setting that reads it**
+  (DECISIONS 205 §2): a battery's lister names, at the original's lines,
+  the gate each value is read under, and a value read under another
+  setting's value is declared with that value. **A declared game whose
+  take equals an earlier declared game's on every frame is a twin**
+  (205 §3; `takes_agree.py`): named, and no new game in a count.
 - **A sweep's found column is never re-pinned either, and its line is the
   queue's** (DECISIONS 200 §2): a landing that moves a swept value adds a
   row to `VALUE_MOVED`, the driver writes `Value sweep:`, and

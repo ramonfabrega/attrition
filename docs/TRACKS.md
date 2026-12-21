@@ -74,21 +74,7 @@ finish line's own counter, parity on the declared set (entry 143 §2).
 | **play** | a person plays a whole game in the window and nothing in it stops them | `Play:`, the rows of `docs/PLAY.md` a test holds, each seen red on the fault its row names | the client's tests | **open**: `Play:`, `Client fidelity:`; the rows a game finds are a person's to add |
 | **census** | the territory count tells the truth about the original's 3,611 simulation functions | ported · replaced by design · open, the readers' marks landed row by row (`docs/audit/2026-11-06-territory-*.md`; lore's scoring of the `replaced` groups) | `tools/census.py`'s pins | `Rubric:`, `Census:`; filler for an idle lane |
 
-Earlier passes' paragraphs, 2026-11-22 to 2026-12-18's first, are in their records under `docs/audit/` and in entries 152 to 197; the five from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
-
-**At the pass of 2026-12-18, second** (entry 198): **checksum** — parity 264 of 264, held out 256 of 256: twenty landings
-closed the thirty-second (row 160 a revealed map that runs no resync, row 114 a raider's weight read off the unit's own
-mask, row 19 the seats' empire slots by active rank and a setup flag on the land regions alone), swept the 41 lobbies no
-battery held at the Huge size, 40 whole to state 254, and declared the thirty-third; the pass took its eight games, 6 of 8
-whole as found, and each open row's ranges (runs 2582 to 2591): row 129 is one unit's order on 3,744, row 29 one group
-that holds a member more in the original on 14,237; the thirty-fourth is the lister's eight behind a sweep of setting
-values; **play** — 27 of 28: the keys 269 of 403, the cell now held to its pin, and 43 entries no game of v1 reaches
-leave the count once a test holds them; F10 Provisional on the original's handler run on a packet, 8 rows divergent; the
-second seat takes F15; **renderer** — no seat; seven stills, each the pass before's to the byte; **the loop** — a lane
-waited 40.9 minutes a landing against 52.8 with the gate lane's levers built, the four score seats landed 2.7 an hour
-against 2.4, and four of ten booking gates went red; a lane's gate now keeps `coverage::` and the harness lobby's start
-by its diff; a declared battery a drain finds owed is taken and pinned by the pass, after the drain ran twice on eight
-runs reserved and not taken; the fifth seat stands empty with no item.
+Earlier passes' paragraphs, 2026-11-22 to 2026-12-18's second, are in their records under `docs/audit/` and in entries 152 to 198; the six from 2026-12-17, second, and the table's state column as it stood, dated 2026-11-14, are whole in `docs/audit/2026-12-18-tracks-history.md`.
 
 **At the night of 2026-12-18 to 19** (entry 199 §5 to §7; no pass, the commander paused): **checksum** — parity 271 of
 272, held out 263 of 264: the thirty-third's eight joined, row 129 whole, row 29 from 14,237 to 14,318; **start** — a
@@ -142,6 +128,17 @@ builds the original's `dragging` field; **renderer** — no seat; the stills are
 third drive holds a right press over an empty selection; **the loop** — thirteen landings on four seats in 6.1 hours,
 thirteen gates, three red; a tier-1 gate runs the battery its own booking closes, the freeze never takes a log a test
 asked for, the booking tool refuses before it writes, and the tests of elapsed time are listed; every seat has an item.
+
+**At the pass of 2026-12-21** (entry 205): **checksum** — parity 287 of 288, held out 279 of 280, and 284 of 285 by
+games: three of the thirty-fifth's whole rows are the thirty-third's row 9 on every frame of the original's own sums,
+values the base page's `VICTORY` never reads; row 1169 whole, row 1059 from 7,719 to 21,876, and the pass's take puts
+its leaf on one guy's `avg_speed`; the thirty-sixth is each end condition under the `VICTORY` that reads it, eight
+games, and ours has no arm for the score, the time limit, the chairs or the economy; **the client** — an app that
+finds the install, `Play:` 28 of 29; fidelity 6, 10, 10, 13, 3: F09 falls a third time, on the mouse's capture beside
+the field its item built, and F38 on Space over a focused button, each next built as the original's field; F06's
+oracle holds on two packets and the row waits on three arms no packet reaches; **renderer** — no seat; **the loop** —
+fifteen landings in 8.0 hours, thirteen gates and four red, none a lane's code; the booking tool now refuses the
+tranche's four slips, an emulator's fan-out joins the host budget, and the census reads no lister, port 747.
 
 **The order of play** (the seventy-sixth pass, entry 116). The milestone
 first, one lobby deep, on the driver's own builders; the renderer beside it

@@ -228,6 +228,7 @@ is append-only and amended in place, as it always was.
 - 202 standing — The pass of 2026-12-20, second: twenty landings and ten gates, five red, none green after 05:28, so thirteen landings stand on the drain's whole gate alone and `main` stayed gated; the gate now says which a red is (the offline step run once more beside a loaded host, a drained clock its test calls unmeasured left to the next whole gate by a scoped booking, an open row's score a merge pin, the runnable threads on the receipt) and the chain asks what stands ungated before a merge (`gates.py --ungated`, 1 at two); the pass took row 29's ranges (run2823: one unit's path stored end for end) and two probes of the ledger's group rows moved no line of rows 42 and 29; four Opus 5.5 readers, nothing blocks, five rows RATIFIED and seven `FABLE:`, an item that names the ledger's section holds its rows; F10 and F09 Divergent on arms read at the address, F04 Verified by naming its edge, 6, 9, 9, 13, 2; a tool's count asks the stop line, thirteen sites pinned
 - 203 standing — The pass of 2026-12-20, third: thirteen landings on four seats and thirteen gates, three red; parity 280 of 280; five Opus 5.5 readers read all 237 production `.alive()` sites at the address and the original asks hit points at none (the slot's bit at 169), the flip built alone holds every game, and the family is one item; a spelling mended twice is read at every site; F09 is Divergent again on four arms and a row is built as the original's field; a tier-1 gate skips a closed battery only once the pushed tree lists it; the freeze's `asked` class, `book.py`'s refusals, the wall-clock lister
 - 204 standing — Ramon's word on the `commander` row: the client is packaged as `Attrition.app`, which he installs and runs with no terminal, finding his install (a Steam copy, or a guide to one) itself (item 5463); option −1's two are the pass's to settle, ours keeping the console on the key meanwhile
+- 205 standing — the pass of 2026-12-21: a swept value is declared under the setting that reads it, and the thirty-sixth is each end condition under its own `VICTORY`; a declared game equal to an earlier one on every frame is a twin and no new game (three of the thirty-fifth's are the thirty-third's row 9); the census reads no lister, port 761 to 747; option −1's two go behind the original's two switches; F09 and F38 are Divergent on the mouse's capture and the focused button
 
 ## 1. Fidelity before divergence
 
@@ -25149,3 +25150,175 @@ steer." The driver's suggestion stands until the pass rules: ours keeps
 the console on the key, because the app has no launch flag through which
 the original's `StartConsole=1` could reach a player. P21 stays at 292
 of 360 meanwhile.
+
+## 205. A swept value is declared under the setting that reads it, a game equal to an earlier one on every frame is a twin, the census reads no lister, and the console sits behind the original's switches (2026-12-21)
+
+*The pass of 2026-12-21, the `steer` row (765989df) on Fable 5.2, off
+the tranche of 2026-12-21 (`commander` 960a013e, Opus 5.5, fifteen
+landings), drained whole at `3e973dda0` (`gate-drain-1229.log`). The
+record is `docs/audit/2026-12-21-fable-pass-thirty-ninth.md`. It spawned
+six Opus 5.5 agents: four readers of the landings and two builders.
+Ramon was not on the row.*
+
+**§1. The tranche, measured.**
+
+- **Fifteen landings on four seats in 8.0 hours**, from the last pass's
+  record at 18:45 to the drain's tip at 02:45 −05:00, 1.9 an hour. 96.67
+  USD at list over fifteen sessions, 6.44 a landing
+  (`gates/pass-1229-landings.txt`); two sessions past the clear
+  threshold. A lane waited 58.0 minutes a landing, 34.0 of them on a
+  gate.
+- **What moved**: `Parity:` 280 to 287 of 288, held out 272 to 279 of
+  280 (§3 says what three of the seven are). Row 1169 whole; row 1059
+  from 7,719 to 21,876. The liveness family built at 169 sites.
+  `Client fidelity:` 6, 10, 8, 13, 2 to 6, 12, 8, 13, 3 by the tranche,
+  6, 10, 10, 13, 3 after the pass (§5). `Play:` 28 of 29 with P29 held.
+- **Thirteen gates, four red, 363.1 minutes**
+  (`gates/pass-1229-gates.txt`). Two reds were the driver's paperwork, a
+  minted row's merge pin and an entry's index row; two were the host, an
+  emulator's fan-out outside the budget at a load of 346 and the
+  half-written cache its killed build left. No red was a lane's code.
+
+**§2. A swept value is declared under the setting that reads it, and
+the thirty-sixth is each end condition under its own `VICTORY`.**
+
+- **The original reads four end settings under one `VICTORY` each.**
+  `GameDaemon::process_victory@00730ef0`, read by the pass: the wonder
+  arm under `VICTORY` 0, 1 and 6 (:78 to :247), the territory arm under
+  7, 0 and 1 (:249 to :435), `score_goal` under 3 alone (:438 to :459),
+  `time_limit` under 4 alone (:461 to :569, with `game_rules` 8's own
+  winner at :536), `chairs` under 5 alone (:571 to :703, a seat's arm
+  and a team's), `econwin` under 8 alone (:705 to :726).
+- **The sweep set one value a page on a page whose `VICTORY` is 0**, and
+  every game of the 288 holds `VICTORY` 0 but row 1087. So no game reads
+  `SCORE_GOAL`, `TIME_LIMIT`, `CHAIRS` or `ECONWIN` at any value, and
+  the thirty-fifth's `SCORE_GOAL` 11 was one of four games that walked
+  one war.
+- **Ours has no arm for the four.** `crates/sim/src` holds
+  `process_victory_territory`, `process_victory_wonder` and the
+  armageddon's; a grep for the four settings finds the AI's predicates
+  alone. A person who picks Score, Time Limit, Musical Chairs or
+  Economic in the lobby plays a game that never ends on it.
+- **Ruled: the thirty-sixth is eight games that each fire one arm**, on
+  the thirty-fifth's recipe, each setting at its entry 0, the least of
+  its `rules.xml` category (1,000 points, 15 minutes, a round every 2
+  minutes, +100 income, 1 wonder point, 30 % of the land): `VICTORY` 3;
+  4; 4 with `GAME_RULES` 8; 5 on the recipe's teams; 5 with every seat
+  its own team; 6 with `WONDERWIN` 0; 7 with `POPWIN` 0; 8. Item 5461.
+  The choice reads no score. A condition that does not fire before a
+  game's close is said in its row as found.
+- **Ruled: a swept value is declared under the setting that reads it**
+  (`docs/LOOP.md`, "The batteries"). A battery's lister names, for each
+  value, the gate the original reads it under, at its lines; a value
+  read under another setting's value is declared with that value.
+
+**§3. A declared game equal to an earlier one on every frame is a twin.**
+
+- **Reader B found it and the pass ran it**: `takes_agree.py` on the
+  original's own checksum files reads run2825, run2830 and run2831 (rows
+  1021, 1111 and 1112: `GAME_RULES` 11, `SCORE_GOAL` 11, `POPWIN` 0)
+  agreeing with run2582, the thirty-third's row 9, on every one of
+  17,053 frames. Row 1100 parts from it on 16,856 and row 1087 on 3,079.
+- **So the 288 declared games are 285 games, 284 of them whole.** Each
+  of the three is a true test, that ours ignores the value as the
+  original does, and its row can fail. It is not a game nobody had
+  scored: the value rows' keys, 1000 and up, pass the guard that holds a
+  lobby row to one battery.
+- **Ruled: the lines stand as the pins print them, and the record, the
+  tracks and the handoff say 285.** A found column is never re-pinned
+  (entry 144 §2), and the count of distinct games is a line's word the
+  instrument below writes.
+- **Ruled: item 5473 is the instrument**: every declared game's take
+  read against every other's, equal takes named as twins in one
+  constant, the `Parity:` line carrying the count, and the pin step
+  refusing a new row whose take equals a declared game's unless the
+  constant names it.
+
+**§4. Option −1's two go behind the original's two switches** (entry
+204 §2, the pass's to settle).
+
+- CLIENT_INPUT §92.1: the original's key toggles the console window
+  only under `cheat_keys`, which a retail game holds at 0, and the
+  window otherwise comes from `StartConsole=1` at launch. Ours' key
+  today is the original's under `cheat_keys` 1.
+- **Ruled: ours holds both switches as its own, off in the app**, read
+  from the app's settings file and a flag for a run from the terminal.
+  The drives and tests that type a console line set it. P21 counts the
+  two entries answered once the key mints nothing at 0. Item 5472.
+- A player's game is the original's retail game; the console is one
+  line of a settings file away, and "For Ramon" says which.
+
+**§5. F09 and F38 are Divergent, and a row that falls on routing is
+built as the original's capture.**
+
+- **F09 falls a third time.** Reader C's C-1 and C-3, read by the pass
+  at `Console::down@007cd8f0` :34 to :37 and :65 to :68 and
+  `Console::on_left_up@007cde90` :90 to :92 and :118: the console takes
+  `Window::mouse_capture` at a press before its empty selection's test,
+  and drops it at the left release before the `dragging` 2 return. So
+  the right release after a cycling left click belongs to the window
+  under the pointer. Ours routes each release by its press. Item 5455
+  built the field `dragging` as ruled and every arm of it its table
+  lists holds; the row fell on the field beside it.
+- **F38 falls.** C-8, read at `Button::on_key_click@00525400` :11 and
+  :52 to :56: under a modal window Space clicks the focused button.
+  Ours answers Enter and Escape. The instrument set the focus to 0, so
+  it could not see it. C-5, Enter on the console's empty line, was cut
+  to F42 and decides who holds the next key, F38's own question; item
+  5470 builds it.
+- **Ruled: the mouse's capture is built as the original's field** (item
+  5474), as `dragging` was (entry 203 §3): one holder, taken and dropped
+  where the handlers take and drop it, asked by every window's press and
+  release. **And the end window's focus as its field** (item 5475).
+- **Ruled: an instrument's setting that decides an arm is named in the
+  row's cell as not run.** `key_window.py`'s `focus` 0 and
+  `drag_form.py`'s direct call of the console's handlers each hid the
+  arm the row fell on.
+- **F06 does not move on the item walk alone.** Reader D's D1, D2 and D4
+  are inside its question: the civilians counted less the traders, the
+  cull run once after the whole walk, and the modifiers, which ours has
+  not ported. Item 5471's count stays the 78 and the row stays Divergent.
+- `COUNTS` 6, 10, 10, 13, 3.
+
+**§6. The census reads no lister, and the tools the tranche's reds
+asked for.**
+
+- **`tools/census.py` skips `core/sibling_reads`.** A lister's row names
+  the original's function at a site of ours, on a code line, and the
+  port count read it as a port: 752 to 761 at item 5454's booking on
+  nine names (reader B lists them), and six more inside the 752. With
+  the listers skipped the count is 747 (`census-lister-red.log`, red
+  first). `SIMULATION_PORT_BACKED` and the rubric's ported are re-pinned
+  to the tool.
+- **`book.py --check` holds four more refusals** (builder T1), each a
+  slip of the tranche replayed red: a minted open row with no merge pin,
+  a decision with no index row, an item's word a guard reads as a game
+  take, and one of ours' names written as the export's.
+- **An emulator's fan-out joins the host budget, and a gate after a
+  killed build cleans what it left** (builder T2).
+- The landed shape of each is the record's "Built".
+
+**§7. The seats, and the readers' rows.**
+
+- The first parity seat takes item 5461 and the second 5469, which
+  opens on the pass's take: run2838 names one guy's `avg_speed`, ours
+  20 and the original's 22, on 21,876. A freed parity seat takes 5473.
+  The client's first seat takes 5470, 5472 and then 5474; its second
+  5471 and then 5475.
+- **The ledger holds 8 open**: A-13's two, A-14's three with
+  `set_attack_on`'s target on the map ratified from its `FABLE:` row,
+  and A-15's three (a defeated leader still in play for the rush rules'
+  age and war; the mouse's capture; Space on the focused button). Eight
+  more are `FABLE:` rows. A-14's two press rows are struck as item
+  5455's.
+- **What is Ramon's is unchanged**: the fifth seat, the survey's line,
+  Astra's trees, and whether the headline's count is said as 288 or 285.
+
+**Not established.** Whether any of the eight conditions fires before
+its game's close. Whether other declared games are twins: the pass
+compared the thirty-fifth's against one base take and no others. What
+writes `avg_speed` 22 where ours holds 20. Everything in the readers'
+reports the pass did not read again: the minimap's own handler taking
+the right release, the focus on the first child, the box's trade count
+and its cull, a playback's seat switch. Whether a defeated leader's age
+or war has parted any game: the leaders line of row 1059 is whole.

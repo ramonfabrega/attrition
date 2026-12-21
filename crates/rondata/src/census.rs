@@ -300,7 +300,11 @@ pub const SIMULATION_BACKED: usize = 1458;
 /// the liveness lister (`core/sibling_reads/alive.rs`) spells nine backed functions, at least five of them named
 /// nowhere else in `crates/sim` (`CommandPackage::process_attack`, `SelectGroups::copy_group`): a lister's row, not a
 /// port. Whether the census should read the listers is the pass's.
-pub const SIMULATION_PORT_BACKED: usize = 761;
+/// 761 → 747 at the pass of 2026-12-21 (DECISIONS 205 §6): `tools/census.py` skips `core/sibling_reads`, whose rows
+/// name the original's function at a site and port nothing. The nine of item 5454 leave (reader B names them, and
+/// the two examples above are not among them: neither is backed), and six more the older listers alone spelled;
+/// measured (1458, 747, 3611).
+pub const SIMULATION_PORT_BACKED: usize = 747;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;
@@ -383,9 +387,11 @@ pub const RUBRIC_GROUPS: usize = 112;
 // 751 → 752 ported and 558 → 557 open at the pass of 2026-12-19
 // (`tools/rubric.py --record`, after the night's item 5387, which the
 // census took 751 → 752 on its port count).
-pub const RUBRIC_TERRITORY_PORTED: usize = 752;
+// 752 → 747 ported and 557 → 562 open at the pass of 2026-12-21: the
+// census reads no lister (DECISIONS 205 §6).
+pub const RUBRIC_TERRITORY_PORTED: usize = 747;
 pub const RUBRIC_TERRITORY_REPLACED: usize = 331;
-pub const RUBRIC_TERRITORY_OPEN: usize = 557;
+pub const RUBRIC_TERRITORY_OPEN: usize = 562;
 /// **Lockstep since the fifty-first pass** (Ramon, 2026-10-22: the rubric
 /// answers how close the port is to a 1:1 sim). The ages and the unit types
 /// below are read from the dumps of **lockstep games** only — a game whose

@@ -23,12 +23,12 @@ Late ages: every word whole · 82
 Battery word: every word whole · 28
 Melee: every word whole · 6, 0 off
 Mapgen: checksum 496 of 496 · GreatSahara 8 of 8 phases · GreatLakes 8 of 8 phases · EastIndies 8 of 8 phases · SouthwestMesa 8 of 8 phases · OldWorld 8 of 8 phases · EastMeetsWest 8 of 8 phases · AmazonBasin 8 of 8 phases · Himalayas 8 of 8 phases · AfricanWateringHole 8 of 8 phases · AustralianOutback 8 of 8 phases · Mediterranean 8 of 8 phases · NewWorld 8 of 8 phases · SeaPower 8 of 8 phases · NileDelta 8 of 8 phases · ColonialPowers 8 of 8 phases
-Census: simulation backed 1458 of 3611 · port 761 · layout 697
+Census: simulation backed 1458 of 3611 · port 747 · layout 711
 Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
 Blind: never 372 · residue 337 · open 35
-Rubric: ported 752 · replaced by design 331 · open 557 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
+Rubric: ported 747 · replaced by design 331 · open 562 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 287 of 288 whole · held out 279 of 280 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth · 272 of 272 whole · lines 2130 of 3264 as found, 3264 now · reach 72 % of states as found, 100 % now
@@ -56,15 +56,29 @@ lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when
 **The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the tranche of 2026-12-21 drained to the pass with no lane out. The first parity seat takes 5461 once the pass names its shape; the second takes 5469. The client's first seat, which holds `main.rs`, takes 5470; its second takes 5471, updating on the first's landings (option −1's two are Ramon's, §92.1). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1228-reader-{a,b,c}.md`): the sim's, item 5454a (reader A's F2, `get_team`); the tools', reader B's F4 and the last pass's F2 (`right_drag.py`'s pinned counts); the client's, D7, D8 and F-4 (item 5456's journal) (item 5456's journal). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5469. **Parity held out, thirty-fifth: row 1059 from 21,876** (a rules item, scoped; the second parity seat; RECGAME
-§206; run2827 the score's take, run2838 reserved for the leaf's ranges). Items 5460 and 5466 moved the first parting
-7,719 → 20,876 → 21,876 (the rush rules' war gate on a ghost's disband, §203; `Leader::gain_tech`'s war on reaching the
-rush age, §205). On 21,876 `units` and `guys` part, and the other ten lines are whole to 24,000. First act: the ranges
-take from 21,872, `RNG_MASK=0x41u` (item 5466's), then the record that parts named before a build. Its count is row
-1059's first parting.
+§206; run2827 the score's take, run2838 the leaf's ranges, taken by the pass). Items 5460 and 5466 moved the first
+parting 7,719 → 20,876 → 21,876; on it `units` and `guys` part, and the other ten lines are whole to 24,000. **The
+leaf** (`print_ranges … run2838/map-14 21874 21876`): 21,874 and 21,875 agree, and on 21,876 one guy parts in both
+lines, record 119 of who 3's unit slot 1957, type 61, at (29549, 6395): `avg_speed` ours 20, the original's 22. First
+act: `python3 tools/seams.py --field avg_speed` on the states before it, then the term named with both sides' values
+before a build. Its count is row 1059's first parting.
 
-5461. **Parity held out, thirty-sixth: declared with its mint** (a rules item, whole; the first parity seat,
-which waits on the pass: its shape is the pass's). The thirty-fifth reads 6 of 8 whole as found, past the trigger of four (`SUCCESSOR_AT`). The pass names the
-eight and their source; the declaration lands with its mint (DECISIONS 197 §4). Its count is its line as found.
+5461. **Parity held out, thirty-sixth: each end condition under the `VICTORY` that reads it** (a rules item, whole; the
+first parity seat; RECGAME §207; DECISIONS 205 §2). `GameDaemon::process_victory@00730ef0` reads `SCORE_GOAL` only under
+`VICTORY` 3, `TIME_LIMIT` under 4, `CHAIRS` under 5 and `ECONWIN` under 8, and every game on disk but one holds
+`VICTORY` 0: the sweep's values of those four were read by nothing, and ours has no arm for them (`grep` of
+`crates/sim/src` for the four settings: the AI's predicates alone). The eight, on the thirty-fifth's recipe, each
+setting at its entry 0, the least: `VICTORY` 3; 4; 4 with `GAME_RULES` 8; 5 on the recipe's teams; 5 with every seat
+its own team; 6 with `WONDERWIN` 0; 7 with `POPWIN` 0; 8. First act: the lister, red on a placeholder, pinning that
+table to the function's lines. The declaration lands with its mint (DECISIONS 197 §4). Its count is its line as found.
+
+5473. **The twins: a declared game equal to an earlier one on every frame is named and is no new game** (a rules
+item, scoped; a freed parity seat's, an instrument; RECGAME §208; DECISIONS 205 §3). `takes_agree.py` reads run2825,
+run2830 and run2831 (the thirty-fifth's rows 1021, 1111, 1112) agreeing with run2582, the thirty-third's row 9, on
+every one of 17,053 frames: 288 declared games are 285. First act: every declared game's take against every other's
+by a digest of its checksum lines, the equal ones printed. Then one constant that names the twins, the pin step
+(`tools/pin_found.py`) refusing an unnamed one, and the `Parity:` line's count of distinct games. Its count is that
+word of the line.
 
 5470. **F42: the console window's keys built against the packet's table** (an input item, scoped; the client's first
 seat; CLIENT_INPUT §104). Item 5467 ran every arm of `ConsoleWin::on_key_click` on run1164's packet
@@ -73,17 +87,41 @@ seat; CLIENT_INPUT §104). Item 5467 ran every arm of `ConsoleWin::on_key_click`
 history and its cap, F2 and `previous`, the forwards to ours' game keys, the clipboard (ours' choice, listed as ours).
 Its count is `PARTING_AS_FOUND` 29 → 0; F42 Divergent → Provisional, DECISIONS 201 §5 first.
 
+5472. **Option −1's two: the console behind the original's two switches** (an input item, scoped; the client's first
+seat after 5470; CLIENT_INPUT §106; DECISIONS 205 §4). §92.1: `KeyMap::lookup@007d4780` answers entries 2 and 3 on
+`` ` `` and shift `` ` ``, `Console::exec_keymap@007c2ce0` toggles the console window on them only under `cheat_keys`,
+which a retail game holds at 0, and the window otherwise comes from `StartConsole=1` at launch. Ours opens it on the
+key always. Build `cheat_keys` and the start switch as ours' own, off in the app, read from its settings file and a
+flag; the drives that type a console line set it. Red first on the key minting nothing at 0. Its count is P21's 292 →
+294 of 360; item 5465a (`main.rs` loads no `good_volumes`) rides it.
+
+5474. **F09: the mouse's capture as the original's field** (an input item, scoped; the client's first seat after
+5472; CLIENT_INPUT §107; DECISIONS 205 §5; the ledger's A-15 row). `Console::down@007cd8f0` :34 takes
+`Window::mouse_capture` at a press before the empty selection's test, and `Console::on_left_up@007cde90` :90 drops it
+before the `dragging` 2 return, so a right release after a cycling left click is the minimap's where the pointer is
+over it; ours routes a release by its press (reader C's C-1, C-3, `gates/pass-1229-reader-c.md`). First act: every
+taker and dropper of the field in the export as one table, ours beside it, and an instrument that runs the window's
+routing, never a handler alone. Its count is divergent 10 → 9; DECISIONS 201 §5 first.
+
 5471. **F06: the empty box's item walk, built on run2538's table** (an input item, scoped; the client's second seat;
 CLIENT_INPUT §105). Item 5468 ran the original's box on run2538's packet, frame 2, both seats: of 2,754 boxes every
 group and good agrees, and `item_ox` parts on 78 (goody boxes 6, 7 and 50; ours has no item walk;
 `BOX_WALK_RUN2538_AGREED`). First act: the `<ITEM>` volume and ours' boxed-item read (§103.5), red first on the 78. Then
 the walk built in `input.rs`; the herd walk stays unreached (no box took a herd's good), and 5468a's 256 stopped boxes
-are named. Its count is the 78; F06 Divergent → Provisional, DECISIONS 201 §5 first.
+are named. Its count is the 78. **F06 stays Divergent past it**: reader D's D1, D2 and D4 (the traders out of the
+civilians' count, the cull after the whole walk, the modifiers unported) are inside its question (DECISIONS 205 §5).
+
+5475. **F38: the end window's focus, and Space on its button** (an input item, scoped; the client's second seat after
+5471; CLIENT_INPUT §108; DECISIONS 205 §5; the ledger's A-15 row). `Button::on_key_click@00525400` :11 clicks a
+focused button on Space under a modal window; ours answers Enter and Escape alone, and `key_window.py` ran with the
+focus at 0 (reader C's C-8, C-9). First act: the instrument run with the focus the end window's own opening sets,
+and Tab's walk, red on Space. The row's question is narrowed to Examine Map and Quit (C-6). Its count is divergent
+→ provisional on F38 once item 5470 has built Enter on the console's empty line; DECISIONS 201 §5 first.
 
 ## Direct branch handoff
 
 Where a session working a branch directly (`AGENTS.md`; Astra on `codex/*`) leaves its handoff, and where the pass writes the settlement beside it (DECISIONS 60, 142 §2). **Every branch written here to 2026-12-18 is settled**, and the fourteen paragraphs are whole in `docs/audit/2026-12-18-queue-history.md`. What stands of them: `codex/client-fidelity` settled at `c1a407648` (DECISIONS 195 §2), Astra's next there F12 from rest across the lower panel and F11 over the zoom levels, the packets into the gated test, and a listing line for the probe's four stack slots; on `codex/tracer-hygiene` (190 §1) the launch `order`'s argument lines as a committed test and a `ranges.hook_sets` case with a part after a finished set and no part 0; on `codex/gate-receipts` the live table's moving start time and missing admission totals, and one latent false red in the offline check, open (`docs/audit/2026-12-16-astra-settlement.md`); the experiment's branch and the row's research branch of `codex/sample-target-tracking` stay unmerged, by design (settled 2026-11-26). **Neon ended on Ramon's word of 2026-12-18 and sound is the loop's** (DECISIONS 196 §1): P28 and the sound list are item 5342's, its four fix-afters in the gate and the caches item 5343's, and its worktree and `neon/*` branches stand unreaped. **The line below is the inventory's count, held by `fidelity_inventory_matches_the_queue`: a landing that changes a row's state moves `docs/CLIENT_FIDELITY.md`, `COUNTS` and this line together, and it is no tranche's score.**
-Client fidelity: 6 verified, 12 provisional, 8 divergent, 13 unverified, 3 missing
+Client fidelity: 6 verified, 10 provisional, 10 divergent, 13 unverified, 3 missing
 
 ## How to maintain this file
 

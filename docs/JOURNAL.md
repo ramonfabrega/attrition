@@ -24387,3 +24387,40 @@ its own making.
 
 The readers and builders cost 61.55 USD, against 76.22 for the tranche.
 Record: `docs/audit/2026-12-20-fable-pass-thirty-eighth.md`; entry 203.
+
+## 2026-12-21 — the pass: three games that were one, and four ways to win that ours cannot (Fable 5.2, steering)
+
+The tranche handed over fifteen landings and a headline of 287 of 288.
+The pass was asked for the next battery's shape, and the shape came out
+of one function. The original decides every end of a game in
+`GameDaemon::process_victory`, and it reads the score goal, the time
+limit, the musical chairs' period and the economic goal each under one
+`VICTORY` type alone. The sweep that fed the last battery had set those
+values one at a time on a page whose `VICTORY` is Standard. Nothing read
+them.
+
+Reader B found the same thing from the other side. Three of the
+battery's whole games agree with a game counted two batteries ago on
+every frame of the original's own checksums: the same play under three
+settings the game never looks at. So 288 declared games are 285, and
+the three rows are tests that ours ignores what the original ignores.
+The next battery is eight games that each fire one end condition, and
+ours has no code at all for four of them.
+
+The pass took row 1059's ranges (run2838). Its next word is one guy's
+`avg_speed`, 20 against 22.
+
+Two client rows came back down. F09 fell for the third pass running,
+this time on the field beside the one its item built: who holds the
+mouse between a press and its release. F38 fell on Space, which clicks
+a focused button; the instrument had run with no focus set. Both are
+next built as the original's own field, and an instrument now has to
+run the window's routing and say which of its settings decides an arm.
+
+The census had counted a site lister's citations as ports; it reads
+747 now. The booking tool refuses the four slips that cost two red
+gates, and an emulator's fan-out reserves from the host budget.
+
+The six agents were Opus 5.5: four readers and two builders.
+Record: `docs/audit/2026-12-21-fable-pass-thirty-ninth.md`; entry 205.
+
