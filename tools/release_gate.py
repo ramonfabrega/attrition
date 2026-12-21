@@ -1714,6 +1714,70 @@ def lane_verdict(failed_tests, census=None, *, inconsistencies=()):
                    + (', '.join(own) or 'no failed test named; the suite did not finish'))
 
 
+# **An exit that is not the tests' still gets a verdict** (the host outage
+# of 2026-12-21). Item 5480's lane gate `gate-20261221T110301-53152` ran its
+# release step to the end — every binary, both reports, one client test red
+# — and the step exited 125: two supervisors' `stop_group` raised when
+# `pgrep` failed under the outage, over the client's own 101 and the
+# doctests' 0. Only 101 reached the verdict, so the gate ended in a
+# traceback with no `Lane verdict:`, where the same red one merge earlier
+# printed one. Such an exit is never forgiven — the suite's own evidence
+# does not explain it — but the line says what ran, what was red, and which
+# binary's exit was not its tests', so a lane reads the cause off the gate.
+EXIT_MEANINGS = {
+    124: "a supervisor's timeout (`resource budget: execution timeout`)",
+    125: "a supervisor's own failure: the `resource budget:` lines above `Test summary:` say which",
+    130: 'a cancel',
+    137: 'a kill: memcap or a supervisor\'s RSS ceiling (`resource budget: RSS`)',
+}
+
+
+def _isolated_exit_mismatches(directory, binaries):
+    """The binaries whose isolated exit is not the one their test results
+    give (`client exited 125 where its tests say 101`), in the log's order;
+    empty when there is no isolated evidence or it cannot be read."""
+    try:
+        targets = json.loads((directory / 'targets.json').read_text())
+        exits = json.loads((directory / 'exit-codes.json').read_text())
+        pairs = list(zip((t['name'] for _, t in targets), exits))
+        library = [pair for (_, t), pair in zip(targets, pairs) if t['name'] == 'rondata' and 'lib' in t['kind']]
+        side = [pair for (_, t), pair in zip(targets, pairs)
+                if not (t['name'] == 'rondata' and 'lib' in t['kind'])]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    said = []
+    expected = [(b['name'], 101 if b['result'] == 'FAILED' else 0)
+                for b in binaries if not b['name'].startswith('doc-tests ')]
+    for (name, rc), (_, want) in zip(library + side, expected):
+        if rc != want:
+            said.append(f'{name} exited {rc} where its tests say {want}')
+    docs = [b for b in binaries if b['name'].startswith('doc-tests ')]
+    if docs and len(exits) == len(targets) + 1:
+        want = 101 if any(b['result'] == 'FAILED' for b in docs) else 0
+        if exits[-1] != want:
+            said.append(f'the doctests exited {exits[-1]} where theirs say {want}')
+    return said
+
+
+def lane_exit_verdict(returncode, failed_tests, mismatches=()):
+    """The `Lane verdict:` of a lane's release step that ran its tests and
+    exited other than `CARGO_TESTS_FAILED`: red, never forgiven, and saying
+    what happened."""
+    own = [name for name in failed_tests if name.rsplit('::', 1)[-1] not in COMMANDERS_LINES]
+    theirs = len(failed_tests) - len(own)
+    if failed_tests:
+        tests = (f"{len(failed_tests)} failed, the worker's own ({len(own)}): " + (', '.join(own) or 'none')
+                 + (f"; the commander's lines ({theirs})" if theirs else ''))
+    else:
+        tests = 'none failed'
+    meaning = EXIT_MEANINGS.get(returncode, "read the step's log above `Test summary:` for what exited")
+    return (f"Lane verdict: red on an exit not the tests' ({returncode}): the release step exited "
+            f"{returncode} and a red test exits {CARGO_TESTS_FAILED}, so nothing is forgiven; its tests ran "
+            f"and reported, {tests}"
+            + (f"; not the tests' exit: {', '.join(mismatches)}" if mismatches else '')
+            + f'; {returncode} is {meaning}. Mend that or wait it out, and gate again')
+
+
 def journal_of(item, root=ROOT):
     """The journal files of an item in the tree, `docs/journal/<date>-item-N.md`."""
     return sorted(Path(root, 'docs/journal').glob(f'*-item-{int(item)}.md'))
@@ -2936,7 +3000,7 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             print(merge_pins_line(extra['log'], failure.returncode), flush=True)
         if lane and step_name(command) == 'guard':
             print(LANE_GUARD_RED, flush=True)
-        if not (lane and is_release and failure.returncode == CARGO_TESTS_FAILED):
+        if not (lane and is_release):
             raise
         held = failure
     finally:
@@ -2954,6 +3018,15 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
                 if held is not None:
                     raise held from error
                 # A child exception already in flight resumes here.
+    if held is not None and held.returncode != CARGO_TESTS_FAILED:
+        if not tests['binaries']:
+            raise held
+        line = lane_exit_verdict(held.returncode, tests['failed_tests'],
+                                 _isolated_exit_mismatches(Path(report_dir) / 'isolated', tests['binaries']))
+        print(line, flush=True)
+        if verdicts is not None:
+            verdicts.append(line)
+        raise held
     if held is not None:
         census = None
         if any(name.endswith(CENSUS_PIN) for name in tests['failed_tests']):
