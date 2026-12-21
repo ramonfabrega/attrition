@@ -2332,7 +2332,7 @@ pub(crate) mod tests {
             )
             .unwrap_or_else(|| panic!("row {}: value {place}'s sweep file", held.row));
             let sweep = crate::recgame::read(&sweep.to_string_lossy()).expect("the sweep file");
-            let mut options = sweep.options.clone();
+            let mut options = sweep.options;
             for (s, v) in moved(k) {
                 assert_ne!(
                     (options[s], rec.options[s]),
