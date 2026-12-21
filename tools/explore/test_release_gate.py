@@ -1300,6 +1300,7 @@ garbage
         source='\n'.join(p.read_text() for p in [
             root/'crates/rondata/src/diff/floors.rs',
             root/'crates/rondata/src/diff/endpoint.rs',
+            root/'crates/rondata/src/diff/game_end.rs',
             root/'crates/rondata/src/diff/held_out.rs',
             root/'crates/rondata/src/diff/held_sixteenth.rs',
             root/'crates/rondata/src/diff/held_thirty_fourth.rs',
@@ -1319,6 +1320,16 @@ garbage
         # shared pin is the commander's at booking, so its red is forgiven on
         # a lane, like the queue's lines.
         self.assertIn('the_census_s_simulation_share_is_pinned', gate.COMMANDERS_LINES)
+
+    def test_the_game_end_line_is_one_of_the_commander_s_lines(self):
+        # Item 5484: a worker re-pins `GAME_END` and the driver writes the
+        # line, so its red alone lets a lane's gate through; a red of
+        # `GAME_END` itself is the worker's own.
+        self.assertIn('the_handoff_s_game_end_line_is_the_pin', gate.COMMANDERS_LINES)
+        line = 'rondata::diff::game_end::tests::the_handoff_s_game_end_line_is_the_pin'
+        own = 'rondata::diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours'
+        self.assertTrue(gate.lane_verdict([line])[0])
+        self.assertFalse(gate.lane_verdict([line, own])[0])
 
     def test_the_next_battery_s_queue_guards_are_the_commander_s_lines(self):
         # The pass of 2026-12-08 (DECISIONS 180 §6): both read `docs/QUEUE.md`

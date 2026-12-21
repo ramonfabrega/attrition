@@ -42,6 +42,17 @@ pub const VICTORY_CONQUEST: i32 = 0;
 pub const VICTORY_WONDER: i32 = 1;
 /// `victory_type` of the territory arm (§10.2).
 pub const VICTORY_TERRITORY: i32 = 2;
+/// `victory_type` of the score goal's arm (`docs/RECGAME.md` §209).
+pub const VICTORY_SCORE: i32 = 4;
+/// `victory_type` of the income goal's arm (`docs/RECGAME.md` §209).
+pub const VICTORY_INCOME: i32 = 5;
+/// `victory_type` of the time limit's arm, both ways (`:542`, `:566`;
+/// `docs/RECGAME.md` §210).
+pub const VICTORY_TIME: i32 = 6;
+
+/// `GameInfo.time_limit` from which the arm reads the custom scenario's
+/// limit in place of a `timelimits` row (`:463`).
+pub const CUSTOM_TIME_LIMIT: usize = 8;
 
 /// One leader's §10 and §11 words.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -411,6 +422,167 @@ impl Sim {
                 }
             }
             handled = true;
+        }
+    }
+
+    /// `Game::semaphore[0] & 0x80`, the game's team bit:
+    /// `Game::init_teams@0058ae70`'s tail (`:718`–`:759`) clears it, then
+    /// raises it on the first seated leader `LeaderData::is_team(·, 0)` gives
+    /// a teammate. That runs on frame 0, where `is_team` is the lobby's team
+    /// alone, and nothing in play writes the bit, so it is two seats on one
+    /// of the teams 0 to 3 whatever is allied since.
+    pub(crate) fn is_team_game(&self) -> bool {
+        let seats = self.leaders.endgame.len().min(8);
+        let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
+        (0..seats)
+            .any(|i| (0..4).contains(&team(i)) && (0..seats).any(|j| j != i && team(j) == team(i)))
+    }
+
+    /// The mean of `value` over `who` and every seated slot
+    /// [`Sim::is_team`] calls its teammate, truncated: the walk
+    /// `get_team_score` and `get_team_economic` share. The gate is
+    /// `leader_flags & 1` alone, so a **defeated** teammate counts.
+    fn team_mean(&self, who: Player, value: impl Fn(Player) -> i32) -> i32 {
+        let w = usize::from(who);
+        let (sum, n) = (0..self.leaders.endgame.len().min(8))
+            .filter(|&l| self.is_team(w, l, false))
+            .fold((0i32, 0i32), |(s, n), l| {
+                (s.wrapping_add(value(l as Player)), n + 1)
+            });
+        sum / n.max(1)
+    }
+
+    /// **`LeaderData::get_team_score@006d6520`**: the leader's own `score`
+    /// (`+0x18`) while the game has no teams ([`Sim::is_team_game`]), allies
+    /// or not; else the team's mean.
+    pub(crate) fn team_score(&self, who: Player) -> i32 {
+        if !self.is_team_game() {
+            return self.leader_score(who).score;
+        }
+        self.team_mean(who, |p| self.leader_score(p).score)
+    }
+
+    /// **`LeaderData::get_economic@006d6490`**: `income` in whole goods
+    /// (`/ 16`, truncated) summed over the goods the leader has available,
+    /// Knowledge (`3`) passed over, then divided by **five** and rounded up
+    /// — a good not yet available adds nothing and still counts.
+    fn mean_income(&self, who: Player) -> i32 {
+        let w = usize::from(who);
+        let (Some(l), Some(h)) = (self.economy.ledgers.get(w), self.economy.holdings.get(w)) else {
+            return 0;
+        };
+        let (sum, n) = crate::economy::Resource::ALL
+            .into_iter()
+            .filter(|&g| g != crate::economy::Resource::Knowledge)
+            .map(|g| {
+                if h.available[g.index()] {
+                    l.income[g.index()] / 16
+                } else {
+                    0
+                }
+            })
+            .fold((0i32, 0i32), |(s, n), v| (s.wrapping_add(v), n + 1));
+        (sum - 1 + n) / n
+    }
+
+    /// **`LeaderData::get_team_economic@006d6400`**: the team's mean of
+    /// [`Sim::mean_income`]. It asks no team bit, so allies count in a game
+    /// without teams, where [`Sim::team_score`] leaves them out.
+    fn team_income(&self, who: Player) -> i32 {
+        self.team_mean(who, |p| self.mean_income(p))
+    }
+
+    /// The walk the score's, the time limit's and the income's arms open
+    /// with: the best positive `value` over the live seated slots
+    /// (`leader_flags & 3 == 3`) and who holds it. The compare is strict, so
+    /// **the lowest slot keeps a tie**, and with none positive it is slot 0
+    /// on 0.
+    pub(crate) fn best_live(&self, value: impl Fn(Player) -> i32) -> (Player, i32) {
+        (0..self.leaders.endgame.len().min(8))
+            .filter(|&i| !self.leaders.defeated.get(i).copied().unwrap_or(true))
+            .fold((0, 0), |(best, top), i| {
+                let v = value(i as Player);
+                if v > top {
+                    (i as Player, v)
+                } else {
+                    (best, top)
+                }
+            })
+    }
+
+    /// **The score goal's arm of `GameDaemon::process_victory@00730ef0`**
+    /// (`0x73194d`–`0x7319ba`, `docs/RECGAME.md` §209), every frame under
+    /// `VICTORY` 3: once the best [`Sim::team_score`] reaches the lobby's
+    /// goal its holder wins, at once and with no timer.
+    pub(crate) fn process_victory_score(&mut self) {
+        if self.ai.lobby.victory != 3 {
+            return;
+        }
+        let (who, best) = self.best_live(|p| self.team_score(p));
+        if self.ai.lobby.score_goal.is_some_and(|goal| goal <= best) {
+            self.victory(who, VICTORY_SCORE);
+        }
+    }
+
+    /// `Game::tick`: the game's seconds. `Game::do_frame@00591ef0:294`–`:298`
+    /// steps `frame` at its tail and then `tick` on every fifteenth, so all
+    /// through a frame it is the frame over fifteen.
+    pub(crate) fn game_tick(&self) -> i64 {
+        self.frame / crate::ai::ai_host::FRAMES_PER_TICK
+    }
+
+    /// **The time limit's arm of `GameDaemon::process_victory@00730ef0`**
+    /// (`:461`–`:569`, `docs/RECGAME.md` §210), every frame under `VICTORY`
+    /// 4. Short of `minutes × 60` ticks it changes nothing. At the limit:
+    ///
+    /// - under `GAME_RULES` 8 (Barbarians at the Gates) the first live seat
+    ///   whose [`Sim::get_team`] is 0 wins, the defenders having held. With
+    ///   none living nobody does, and the game plays on;
+    /// - else the holder of the best [`Sim::team_score`] wins, with no
+    ///   threshold: slot 0 where no score is positive.
+    ///
+    /// SEAM: entry [`CUSTOM_TIME_LIMIT`] and past reads
+    /// `ScenarioData::custom_time_limit` under `semaphore[1] & 0x10` or
+    /// `semaphore[2] & 2`, and is −1 without either, a limit already past on
+    /// frame 0. Neither is built: the arm refuses (item 5487). The warnings
+    /// at 600, 300 and 120 seconds left are the window's, a message and a
+    /// sound with no state.
+    pub(crate) fn process_victory_time(&mut self) {
+        if self.ai.lobby.victory != 4 {
+            return;
+        }
+        let Some(minutes) = self.ai.lobby.time_limit else {
+            crate::seam!("custom_time_limit");
+            return;
+        };
+        if self.game_tick() < i64::from(minutes) * 60 {
+            return;
+        }
+        let winner = if self.ai.lobby.game_rules == 8 {
+            (0..self.leaders.endgame.len().min(8))
+                .filter(|&j| !self.leaders.defeated.get(j).copied().unwrap_or(true))
+                .map(|j| j as Player)
+                .find(|&p| self.get_team(p) == 0)
+        } else {
+            Some(self.best_live(|p| self.team_score(p)).0)
+        };
+        if let Some(p) = winner {
+            self.victory(p, VICTORY_TIME);
+        }
+    }
+
+    /// **The income goal's arm of `GameDaemon::process_victory@00730ef0`**
+    /// (`0x731f0d`–`0x731f7c`, `docs/RECGAME.md` §209), every frame under
+    /// `VICTORY` 8 and the function's last act: once the best
+    /// [`Sim::team_income`] reaches the lobby's goal its holder wins, at
+    /// once and with no timer.
+    pub(crate) fn process_victory_income(&mut self) {
+        if self.ai.lobby.victory != 8 {
+            return;
+        }
+        let (who, best) = self.best_live(|p| self.team_income(p));
+        if self.ai.lobby.income_goal.is_some_and(|goal| goal <= best) {
+            self.victory(who, VICTORY_INCOME);
         }
     }
 

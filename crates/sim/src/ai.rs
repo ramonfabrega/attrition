@@ -1171,7 +1171,7 @@ pub struct Lobby {
     pub rush_minutes: i32,
     /// `ELIMINATION`: 1 is the capital countdown.
     pub elimination: i32,
-    /// `VICTORY`: 0 standard, 3 score, 5 musical chairs, 6 wonder, 7
+    /// `VICTORY`: 0 standard, 3 score, 4 time limit, 5 musical chairs, 6 wonder, 7
     /// territory, 8 economic, 9 tech race (`host-functions.md` §5).
     pub victory: i32,
     /// The wonder victory's points: rules.xml's `wonderwins` row that
@@ -1185,6 +1185,18 @@ pub struct Lobby {
     /// (`GameDaemon::process_victory`'s `local_20`). Every capture on file
     /// sets `POPWIN 8`, "70% of World Territory" (`docs/AI.md` §126).
     pub pop_win_percent: i32,
+    /// The score victory's goal: rules.xml's `scores` row that `SCORE_GOAL`
+    /// (`GameInfo +0x3a`) indexes, its `DATA`. `None` until a lobby is read
+    /// against an install, and the arm then never fires.
+    pub score_goal: Option<i32>,
+    /// The income victory's goal: rules.xml's `econwins` row that `ECONWIN`
+    /// (`+0x3e`) indexes, its `DATA`, in whole goods; `None` as above.
+    pub income_goal: Option<i32>,
+    /// The time limit in minutes: rules.xml's `timelimits` row that
+    /// `TIME_LIMIT` (`+0x3c`) indexes, its `DATA`; `None` as above, and for
+    /// the custom scenario's entry
+    /// ([`crate::leaders::endgame::CUSTOM_TIME_LIMIT`] and past).
+    pub time_limit: Option<i32>,
     /// `GameInfo.flags & 4`, "No Nation Powers".
     pub no_nation_powers: bool,
     /// `semaphore[2] & 2`: a Conquer-the-World or scenario game.
@@ -1242,6 +1254,9 @@ impl Default for Lobby {
             victory: 0,
             wonder_win_points: 8,
             pop_win_percent: 70,
+            score_goal: None,
+            income_goal: None,
+            time_limit: None,
             no_nation_powers: false,
             conquest: false,
             reveal_map: 1,

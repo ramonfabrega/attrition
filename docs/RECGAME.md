@@ -17543,11 +17543,14 @@ is over on 17,111, 2005 on 20,454, 2007 on 16,293.
   Declared with its mint, item 5476 (above).
 - **What the original does on each.** No game is taken; the takes are the
   pass's (runs 2841 to 2848).
-- **Whether each arm fires before 24,000.** The time arm compares `tick`
+- **Whether each arm fires before 24,000.** ~~The time arm compares `tick`
   against the limit's seconds × 60. Whether 15 minutes falls inside a
-  game of 24,000 frames is not read.
-- **Ours has none of the four arms** (score, time limit, chairs,
-  economy). A game the original ends on one of them will part at its
+  game of 24,000 frames is not read.~~ It does, on 13,500: `tick` gains
+  one every 15 frames (§210).
+- ~~**Ours has none of the four arms** (score, time limit, chairs,
+  economy).~~ The score's and the economy's are built (item 5484, §209),
+  and the time limit's (item 5485, §210); the chairs' is item 5486. A
+  game the original ends on one of them will part at its
   verdict. That verdict is the battery's leaf once taken, and it is not
   built ahead of the take.
 
@@ -17612,19 +17615,176 @@ column is re-pinned (DECISIONS 144 §2).
   the original closed early against a longer one that agrees up to the
   close would be two digests.
 
-## 209. Reserved for the next item on the parity track
+## 209. The score goal and the income goal: two arms that win at once
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5484, rows 2000 and 2007 of the thirty-sixth. Read at the listing;
+the tick of each win is diff-backed by the original's close, and who won
+is ours' word.*
 
-## 210. Reserved for the next item on the parity track
+Both arms are in `GameDaemon::process_victory@00730ef0`, asked every
+frame, with no timer. The function's order is the world's end, wonder,
+territory, **score**, time limit, chairs, **income**.
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+| | score goal | income goal |
+|---|---|---|
+| gate | `VICTORY` 3 (`0x73194d`) | `VICTORY` 8 (`0x731f0d`) |
+| value of a slot | `get_team_score@006d6520` | `get_team_economic@006d6400` |
+| goal | `scores[SCORE_GOAL].data[0]` | `econwins[ECONWIN].data[0]` |
+| win | `Leader::victory(best, 4, 0)` | `Leader::victory(best, 5, 0)` |
+
+**The walk.** Over the eight slots with `leader_flags & 3 == 3`, the best
+value starts at 0 on slot 0 and moves on a strictly greater one
+(`0x731979`, `0x731f33`: `jle` keeps the old), so the lowest slot keeps a
+tie. The win is on `goal <= best` (`0x7319a2`, `0x731f65`: `jl` leaves).
+The goals are the first `DATA` of the rows of `rules.xml`'s `scores` and
+`econwins`, read off the install as the wonder's and the territory's are.
+
+**The two values.**
+
+- **`get_team_score`** answers the leader's own `score` while
+  `semaphore[0] & 0x80` is clear. Set, it is the mean, truncated, of
+  `score` over the leader and every **seated** slot (`& 1`, so a defeated
+  one counts) that `LeaderData::is_team@006ebd30(·, 0)` calls its
+  teammate; in play that is `is_ally`, less a seat on team 8 under team
+  style 7.
+- **The bit is the game's, not the frame's.** `Game::init_teams@0058ae70`
+  clears it and raises it on the first seated leader with a second
+  `is_team` member (`:718`–`:759`). On frame 0 that is two seats on one of
+  the lobby's teams 0 to 3, so alliances made in play never raise it.
+- **`get_economic@006d6490`** sums `income` (`+0x94`) `/ 16`, truncated,
+  over the goods the leader has available, Knowledge passed over. It
+  divides by **five** and rounds up (`sum + 4`): a good not yet available
+  adds nothing and still counts.
+- **`get_team_economic`** is the same mean over the same slots, but asks
+  no team bit, so allies count in a game without teams.
+
+**The closes** (ours' values; states 5316 and 8481 are the last the
+original printed, equal on all twelve lines):
+
+| row | the pair | before the last tick | after it | goal |
+|---|---|---|---|---|
+| 2000 (run2841) | 4 and 6, `score` | 954 and 1029, mean 991 | 972 and 1029, mean **1000** | 1000 |
+| 2007 (run2848) | 5 and 7, mean income | 106 and 93, mean 99 | 106 and 95, mean **100** | 100 |
+
+**The original's own side of the tick** is its coverage: both takes'
+traces enter `Leader::victory`, `Leader::defeat`, `Game::check_victory`
+and `Game::process_end_game` for the first time in the game on the
+closing frame, 5316 and 8481. So each game ends by a victory on that tick
+and by nothing earlier. The trace does not say whose.
+
+**What the closes hold.** Each pair lands on its goal exactly, on the
+original's tick, so one short would not fire and the compare is not
+strict. The team mean is held too: slot 6's own 1029, slot 3's own 1028
+and slot 5's own 106 were past the goal on the states before, and an arm
+that read a leader alone would have ended either game early. Slot 4's
+score moves on 5316 because `(4 + 5316) % 10` is 0, its recount frame.
+
+**Built** (`crates/sim/src/leaders/endgame.rs`):
+`Sim::process_victory_score`, `Sim::process_victory_income`, `team_score`,
+`mean_income`, `team_income`, `best_live` and `is_team_game`; `is_team`
+stands on its own in `leaders/diplomacy/alliance.rs`. `GAME_END` 145 →
+147 of 151.
+
+**Not established**:
+
+- **Who won.** The sets stop one state short of the verdict. No other
+  team's mean reached the goal in ours, and that is the whole evidence.
+- **A leader alone.** Both games are four teams of two, so the clear team
+  bit, the tie, a defeated teammate, an ally in a game without teams and
+  team style 7 rest on the listing and the unit tests.
+- **The unavailable good's zero over five** is the listing's: whether any
+  good was unavailable to slots 5 and 7 on 8481 was not looked at.
+- **The other entries of both tables**, and the scenario games' settings.
+
+## 210. The time limit's arm, and the defenders' win under it
+
+*Item 5485 (rows 2001 and 2002; run2842, run2843). The tick is diff-backed:
+the original closes both games on 13,500 and ours is over on 13,501. The
+arm is one reading of the export; who won is ours' word.*
+
+**The clock.** The arm compares `Game::tick`, which counts seconds and not
+frames. `Game::do_frame@00591ef0` steps `frame` at its tail, and then `tick`
+when the new `frame` is a multiple of 15 (`:294`-`:298`).
+`Setup::build_game@005ac190:170` and `Game::clear@005950b0` start it at 0,
+and nothing else in the export writes it. So all through frame `F` it reads
+`F / 15`, and a limit of `m` minutes falls on frame `900 m`: 13,500 for the
+first entry's 15.
+
+**The arm** (`GameDaemon::process_victory@00730ef0:461`-`:569`), every
+frame under `VICTORY` 4, after the score goal's and ahead of the chairs':
+
+1. **The limit** is `time_limits[TIME_LIMIT]`'s first `DATA`, in minutes,
+   for an entry below 8.
+2. **`tick < limit * 60`: still running.** On `frame % 100 == 0`, with
+   exactly 600, 300 or 120 seconds left, the window prints a warning and
+   plays a sound. Under `GAME_RULES` 8 a second message follows, worded by
+   whether the console's own seat is on team 0. No simulation state moves,
+   and ours does not build it.
+3. **At the limit under `GAME_RULES` 8** ("Barbarians at the Gates"), the
+   first slot with `flags & 3 == 3` whose `LeaderData::get_team@006ec040`
+   is 0 takes `Leader::victory(6, 0)`, and the walk stops (`:536`-`:547`).
+   The scores are not read. With no defender living nobody wins, and the
+   test is asked again on the next frame.
+4. **At the limit under any other rule**, the best `get_team_score@006d6520`
+   (§209) over the same slots takes `victory(6, 0)`
+   (`:549`-`:566`). The compare is strict and starts from 0, so the lowest
+   slot keeps a tie, and **slot 0 wins when no score is positive**. There is
+   no threshold.
+
+`Leader::victory`'s cascade does the rest: a mutual ally wins too, and every
+other live slot is defeated by type 5.
+
+**`get_team` in play.** The seat's lobby team as it stands. For a seat on
+team 8 (none) it depends on the game: with teams (`semaphore[0] & 0x80`) it
+reads 8, and with none it is the lowest seated leader `is_team` pairs the
+seat with, itself among them. So slot 0 on no team is a defender only in a
+game where no two seats share a team.
+
+**What the original's takes say of the end.** Both are `cover=1`
+(`tools/trace/report.py ... coverage 13500`). In each, `Leader::victory`,
+`Game::check_victory`, `Player::win` and `Player::lose` are entered for the
+first time in the game on 13,500, with `Leader::defeat` and
+`Game::process_end_game` beside them. `Leader::lost_a_city` is not entered
+on that frame in either (never in run2842, first on 4,887 in run2843). So
+both end on a victory and not on a conquest.
+
+**In the crate**: `Sim::process_victory_time` and `Sim::game_tick`
+(`leaders/endgame.rs`), `Sim::get_team` (`leaders/relations.rs`),
+`Lobby::time_limit` off `Loaded::time_limits`. **Measured**
+(`rondata::diff::game_end`): `GAME_END` (147, 151) -> (149, 151).
+
+| row | run | over in ours | won | `victory_type` | the rest |
+|---|---|---|---|---|---|
+| 2001 | run2842 | 13,501 | slots 1 and 3 (team 1) | 6 | defeated, type 5 |
+| 2002 | run2843 | 13,501 | slots 0 and 2 (team 0) | 6 | defeated, type 5 |
+
+**Each row tells its way from the nearest wrong one.** The team scores the
+arm read on 13,500, ours, off a print since removed:
+
+| row | team 0 | team 1 | team 2 | team 3 | best single score | the arm's winner |
+|---|---|---|---|---|---|---|
+| 2001 | 1,941 | **3,755** | 3,574 | 3,729 | slot 7 (team 3), 4,387 | team 1, by 26 |
+| 2002 | **3,456** | 2,938 | 3,906 | 3,608 | slot 2 (team 0), 5,313 | team 0, third of four |
+
+On row 2001 the best single score would crown team 3, and on row 2002 the
+best team score would crown team 2. The inputs are diff-backed: `score`
+(`+0x18`) is a range of the leaders' checksum line, which agrees on both
+rows to state 13,500, the last set the original prints. Only slot 0's is
+recounted inside frame 13,500 (`(who + frame) % 10 == 0`), and slot 0 is on
+the last team of row 2001 and is not asked for on row 2002.
+
+**Not established**:
+
+- **Who won in theirs.** The checksum sets stop one state short of the
+  decision, and `Player::win`'s coverage carries no seat (`docs/LEADERS.md`
+  §10.7).
+- **The custom scenario's limit**, entry 8 and past: 5487's. The arm reads
+  `ScenarioData::custom_time_limit` (300 where it is 0) when
+  `semaphore[1] & 0x10` or `semaphore[2] & 2`; without either the limit is
+  -1, which is past on frame 0. Ours refuses the entry and ends nothing
+  (`custom_time_limit`, a named `SEAM`).
+- **A tie, a game with no positive score, and a limit with no defender
+  living**: unit tests hold the reading, and no game has reached them.
 
 ## 211. Reserved for the next item on the parity track
 

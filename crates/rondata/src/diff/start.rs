@@ -1342,15 +1342,7 @@ pub fn from_lobby(
         });
     }
     // 2. `init_rules_and_teams`.
-    sim.ai.lobby = lobby_of(
-        game_info,
-        &loaded.map_styles,
-        &loaded.wonder_wins,
-        &loaded.starting_resources,
-        &loaded.pop_wins,
-        &loaded.rush_minutes,
-        &loaded.cannon_times,
-    );
+    sim.ai.lobby = lobby_of(game_info, loaded);
     // The function's own draws on the stream `info.seed` seeds, ahead of
     // the tribes' (items 5385 and 5386, `docs/START.md` §8): the random
     // age's, `Map::set_map`'s, then `init_starting_resources`' — "Random"
