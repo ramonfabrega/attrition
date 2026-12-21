@@ -7107,14 +7107,14 @@ first arm: `left: []`, `right: [ObjId { who: 0, o: 2 }]` and `[… o: 5 }]`.
 
 **Ours, not the original's:**
 
-- A unit whose figures declare no volume, and a building whose piece declares none or that has no key, keep the
+- (Amended by §97.3: only in a scene with no volume loaded at all.) A unit whose figures declare no volume, and a building whose piece declares none or that has no key, keep the
   anchor test. By the reading the original never boxes either. Of the unit entries that are drawn pieces, six
   declare no volume: `BIPED`, `BIPED2`, `CAMEL`, `CREW`, `HORSE` and `SHEEP`. That was a one-off probe over
   `artdata::unit_art`, not kept.
 - **Only the issuing slot's objects are candidates.** The original takes another slot's seen units when the box
   holds none of its own (§64.1, the walk). The client has no selection of another slot's objects, for a press or
   a box. This is the same missing path as F05's.
-- The alive and drawn vslots, the detection gate and `WallOut`'s `is_on_screen` are not applied.
+- The alive and drawn vslots and `WallOut`'s `is_on_screen` are not applied. ~~The detection gate~~ is built (§97.2).
 - The projection is `f64`, where the original's is `f32`. A centre within a rounding error of a grown side can
   fall either way.
 
@@ -7127,10 +7127,12 @@ units are not taken.
 
 Not established:
 
-- the figure's point as `GuyOut` reads it, assumed to be the `FigureScene` point at its own `z`, as in §60.4;
-- what vslot `+0x48` tests (seen by `console->who` is assumed; it is not named here);
-- that a box over an enemy's units alone selects them on the unmodified game, which a capture could show in a
-  minute.
+- ~~the figure's point as `GuyOut` reads it, assumed to be the `FigureScene` point at its own `z`, as in §60.4~~ (§97.2:
+  3,010 boxes on run1164's packet agree, so the point stands for every unit the grid met);
+- what vslot `+0x48` tests (seen by `console->who` is assumed; it is not named here). The packet runs under the reveal,
+  which skips the arm (§97.4);
+- ~~that a box over an enemy's units alone selects them on the unmodified game~~ (§97.2: seat 0's boxes over slot 1's
+  units take them on run1164's packet, the stealthy ones it has not detected excepted).
 
 ## 65. The stance and form keys: `do_stance` and `do_formation` with an object (item 5354, `docs/PLAY.md` P21)
 
@@ -10388,12 +10390,68 @@ seen red with one count moved by one.
   the anchor; the main walk's lists are not read.
 - `semaphore[0] & 0x40`'s meaning (one leave of §96.2).
 
-## 97. Reserved for the next item on the client track
+## 97. The box run on the original's walk: the reveal, the stealth gate and the squad (item 5457, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` does not move: F06 stays **Divergent**, now on one named arm (§97.4). A new count,
+`BOX_WALK_AGREED`, stands at 3,010 of 3,010. `crates/sim` is not touched, and no run number was used.
+
+### 97.1 The oracle
+
+`tools/recomp/box_walk.py` runs `Console::on_left_up@007cde90` under `step4.py` on run1164's packet
+(`~/ron-golden/run1164/map-7/frame-snapshot.bin`, frame 4528) at its own camera. It pokes the seat (`right_drag.Seat`),
+`dragging` 1, `clicking` 0, `suppress_click` 0 and the four corners (`+0x328`..`+0x334`). It stops at `0x7cea13`, where the
+cull's path (`prefs & 0x200000`, set on the packet: `0xecd064` holds `0x1f2e5055`) and the no-cull path meet before
+`SelectGroup::selection_sound`, with the function's own epilogue poked in (as at `7ce2ba`). It then dumps the seat's select
+group: `num`, the owner byte `+0x4a`, and the members at `+0x8cc`. Two grids, from seat 0 and seat 1: 80 × 80 boxes at a
+40 px step over the screen, and 240 × 160 boxes at a 100 px step. That is 3,010 boxes. Every run reached the stop, and 627
+took something (`crates/client/src/box_walk_run1164.tsv`). The packet runs under the display reveal (`semaphore & 0x42` = 2).
+
+### 97.2 The value diff, and the build
+
+`a_box_s_take_against_the_original_s_walk` drags ours (`Event::Drag`) at every box on ours' walk of run1164's game at the
+packet's frame, beside the original's group. Before the build, 2,650 of 3,010 agreed. The 360 partings were of three kinds:
+
+| kind | the original | ours, before | the term |
+|---|---|---|---|
+| seat 1 over slot 0's units 1, 2, 6, 7 | `[0/2, 0/6]` at (960, 0)–(1040, 80) | `[]`; nearby boxes `[0/2001]` | the walk's `semaphore & 0x42` admits an unseen object; ours' drag never read `Input::reveal` |
+| a squad | `[1/108, 1/109, 1/110]` at (1000, 400)–(1080, 480), seat 0 | `[1/110]` | `SelectGroup::add@00716c10`: a figure with `o_up` set adds its captain instead, and a captain's add follows `o_down` (`UnitData +0x8e`, `+0x90`), each member whose slot bit is set, wherever it stands |
+| a stealthy unit under the reveal | `[]` at (1560, 520)–(1640, 600), seat 0 | `[1/40, 1/41, 1/42]` (with the reveal built) | `UnitOut::around_bounding_volume@00608a30`'s gate: another slot's unit with `unit_masks & 0x800` (or a cloaked type, `unit_masks2 & 0x8000`, or an idle stealth type), not blown (`& 0x1000`), not allied and not `is_detected` by the console's slot, answers false. The reveal does not lift it |
+
+On the packet, 54 of slot 1's units carry `unit_masks & 0x800`. Seat 0 takes the 13 it detects and never the 41 it
+does not. Ours answers this gate with `Sim::unit_stealth_hides`.
+
+**Built** (`input.rs`): the drag passes `own` under `Input::reveal` to both kinds; `View::boxed_seen` takes the viewer, and
+with the walk at hand asks `unit_stealth_hides`. Each taken unit adds its squad, captain first and then the `o_down` chain,
+in the walk's order. **3,010 of 3,010**, in order, pinned as `BOX_WALK_AGREED`. Each term red alone: the squad off, 2,675; the
+stealth gate off, 2,861; the reveal off in the test's input, 2,985.
+
+### 97.3 The anchor where no volume is declared
+
+§64.3 kept the anchor for a unit or building that declares no volume. On this view no slot 0 or slot 1 unit lacks a volume:
+12 of 184 do, all slot 9's types 402 and 403, which the walk (`& 7`) never visits. No building lacks a key, and the
+comparison holds at 3,010 with the fallback mutated off. The original's `GuyOut` and `WallOut` answer false for a piece with
+no packet, so ours now does the same whenever any volume is loaded. The anchor stands only in a scene with none loaded at
+all, which is a scene built by hand (ours: the script's box and the tests that empty the volumes).
+`a_box_leaves_a_unit_with_no_volume_when_volumes_are_loaded` holds it. It went red with the old fallback.
+
+### 97.4 The three questions (DECISIONS 201 §5)
+
+1. **Readings inside the cell**: the walk's `is_seen` arm (vslot `+0x48`) with the reveal off, which the packet does not
+   run (ours' scene `seen` stands for it); the modifiers' culls and shift's add; an ally's unit (`is_ally` in the stealth
+   gate; the packet's two slots are at war); `Player::is_over` and the tournament; the volume-less arm (§97.3).
+2. **Arms of ours inside the question that the comparison does not run**: a held shift, ctrl or alt; a previous group
+   kept by shift (the walk's `+0x4a` condition); the buildings walk after a group that holds units.
+3. **Cut out, and the row that took it**: nothing. **The empty box's item and good walks** stay inside F06 and hold it
+   Divergent. After the walk, with no modifier and an empty group, `on_left_up` walks the items (`ItemOut::around_bounding_volume`,
+   the goody box) and then the goods. The run stops before them, and ours has neither (5457a).
+
+### 97.5 What is not established
+
+- The item and good walks of an empty box, unrun and unported (5457a).
+- Whether a squad member whose captain is dead is taken: the add climbs `o_up` with no liveness test, and ours climbs the
+  same links. No box on the packet met one.
+- The member order across two squads of one type when a later squad's captain sorts before an earlier one's members. The
+  insertion is by the walk, and ours follows it; the packet agreed on every row it met.
 
 ## 98. Reserved for the next item on the client track
 
