@@ -290,7 +290,7 @@ pub struct Marquee {
 impl Marquee {
     /// The same gesture that will select the box on release.
     pub fn active(down: Option<Stroke>, cursor: (i32, i32)) -> Option<Self> {
-        let (ax, ay) = down.filter(|s| s.dragged)?.origin;
+        let (ax, ay) = down.filter(|s| s.dragged)?.box_origin();
         Some(Self {
             x0: ax.min(cursor.0),
             y0: ay.min(cursor.1),
