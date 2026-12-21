@@ -345,8 +345,8 @@ impl Sim {
     /// The answer is `Guy::set_all_pivots` of the **last** of those
     /// figures ([`Sim::set_all_pivots`]), asked only when the type has
     /// `<RESTRICTION>` rows ([`anim::Art::pivots`]), a `max_range`
-    /// (`UnitType +0x1fc`), and a target that is a live unit or a
-    /// building. Anything else answers 0, and the unit turns.
+    /// (`UnitType +0x1fc`), and a target that is a unit open on the
+    /// slot's bit and on the map, or a building. Anything else answers 0, and the unit turns.
     pub(crate) fn set_attack(&mut self, i: usize, target: Obj) -> bool {
         self.set_attack_on(i, Some(target))
     }
@@ -371,8 +371,11 @@ impl Sim {
                 })
             },
             |s| s.profile(Obj::Unit(i)).max_range != 0,
+            // `:27`-`:31`: vslot `+8` and `+0xbc`, or `+0x1c` — on a unit
+            // the slot's bit and the map, `+0x1c` the folded 0 (item 5479,
+            // the ledger's A-14).
             |s, t| match t {
-                Obj::Unit(t) => s.units[t].alive(),
+                Obj::Unit(t) => s.units[t].alive() && s.units[t].on_map,
                 Obj::Building(_) => true,
             },
             |s, g, t| s.set_all_pivots(i, g, Some(t)),
