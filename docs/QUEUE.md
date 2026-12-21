@@ -59,7 +59,7 @@ lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when
 item, scoped; the first parity seat; RECGAME §204; run2835 the leaf's ranges). `Unit::swap_team` copies the old figure's
 `damage` and `flags` byte, and a copy whose bit is clear leaves the world (§202). Ours' `copy_figure` writes 22 hits
 and `open_past_hits` false, so who 5's copies `o` 111 and 112 (uids 276, 277) read open and are written. First act: a
-slot bit ours holds clear with hits left, set by `copy_figure` from the old figure's bit and answered by `Unit::open`
+slot bit ours holds clear with hits left, set by `copy_figure` from the old figure's bit and answered by ours' `open()`
 ahead of hit points, red first on a bribe of a squad with a closed figure into a type of more hits. Then 5459a's four
 records, read again on the build. Its count is row 1169's first parting.
 
