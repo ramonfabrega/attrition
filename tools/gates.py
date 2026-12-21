@@ -8,7 +8,9 @@
 One row a log: whole or scoped (and whether the scope widened to every
 timed test), the minutes between the log's own `Gate start:` line and its
 last write (its steps' sum on a log older than that line), the
-`Gate steps:`, `Admission wait:` and `Host load:` receipts, the release
+`Gate steps:`, `Admission wait:` and `Host load:` receipts, the host's
+process creations a second over the gate (`Host creations:`, the column
+`cr/s`; the host outage of 2026-12-21), the release
 and clock steps' minutes where the gate printed `Gate minutes:`, and the verdict —
 green, red with the failed tests named, `stopped (exit N)` for a gate the
 driver ended by a signal, `unfinished` for a wrapper or direct run without
@@ -27,6 +29,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import host_creations  # noqa: E402
+
 NUM = r'([\d.]+|n/a)'
 FIXTURE_AUDIT = re.compile(r'Fixture audit: (\d+) requests, (\d+) missing fixtures; (.+)')
 
@@ -41,7 +46,7 @@ def _receipts(lines):
     last = {}
     after_offline = 0
     prefixes = ('Gate steps: ', 'Gate minutes: ', 'Admission wait: ', 'Host load: ', 'Test summary: ',
-                'exit ', 'Offline tests: ')
+                'exit ', 'Offline tests: ', 'Host creations: ')
     for i, line in enumerate(lines):
         if not line.startswith(prefixes):
             continue
@@ -60,6 +65,11 @@ def _receipts(lines):
             last['minutes'] = (i, line.removeprefix('Gate minutes: '))
         elif line.startswith('Test summary: '):
             last['summary'] = i
+        elif line.startswith('Host creations: '):
+            # Above its own steps line, as `Gate minutes:` is: kept with its
+            # index, and the gate's only when it is past the block's start.
+            if (read := host_creations.parse(line)) is not None:
+                last['creations'] = (i, read)
         elif match := re.match(r'Admission wait: ([\d.]+) s over (\d+) leases, longest ([\d.]+) s', line):
             last['admission'] = match.groups()
         elif match := re.match(rf'Host load: {NUM} at start, {NUM} at end, on (\d+) cores', line):
@@ -153,7 +163,8 @@ def row(path):
                ended=datetime.datetime.fromtimestamp(st.st_mtime).strftime('%H:%M'), minutes=minutes,
                scope=scope, steps=None, release_min=step_minutes.get('release'),
                clock_min=step_minutes.get('clock'), admission_s=None, leases=None, longest_s=None,
-               load_start=None, load_end=None, cores=None, verdict='no receipt', failed=[])
+               load_start=None, load_end=None, cores=None, creations_rate=None, creations_counter=None,
+               creations_storm=False, verdict='no receipt', failed=[])
     # The gate runs the tools' own tests, whose fixtures print receipt
     # lines of their own; the gate's receipt is the LAST of each, and its
     # failed tests are the lines under the last `Test summary:`.
@@ -163,6 +174,10 @@ def row(path):
         out['admission_s'], out['leases'], out['longest_s'] = float(m[0]), int(m[1]), float(m[2])
     if m := last.get('load'):
         out['load_start'], out['load_end'], out['cores'] = _num(m[0]), _num(m[1]), int(m[2])
+    index, creations = last.get('creations', (-1, {}))
+    if index >= block_start and creations:
+        out['creations_rate'], out['creations_counter'] = creations['rate'], creations['counter']
+        out['creations_storm'] = creations['storm']
     summary_index = last.get('summary', -1)
     summary = lines[summary_index] if summary_index >= block_start else ''
     tail = lines[summary_index + 1:] if summary else []
@@ -229,29 +244,34 @@ def totals(rows):
                 unfinished=sum(r['verdict'] == 'unfinished' for r in rows),
                 minutes=round(sum(minutes), 1), admission_s=round(sum(waits), 1),
                 longest_s=max(longest) if longest else None,
-                past_cores=sum(1 for r in rows if r['load_end'] is not None and r['cores'] and r['load_end'] > r['cores']))
+                past_cores=sum(1 for r in rows if r['load_end'] is not None and r['cores'] and r['load_end'] > r['cores']),
+                storms=sum(1 for r in rows if r.get('creations_storm')))
 
 
 def render(rows, totals):
-    head = f"{'gate':<16} {'start':>5} {'min':>5} {'scope':<17} {'steps':<7} {'rel':>5} {'clk':>5} {'adm s':>7} {'long':>6} {'load':>11} verdict"
+    head = (f"{'gate':<16} {'start':>5} {'min':>5} {'scope':<17} {'steps':<7} {'rel':>5} {'clk':>5} {'adm s':>7} "
+            f"{'long':>6} {'load':>11} {'cr/s':>7} verdict")
     out = [head]
     for r in rows:
         missing = r['missing_fixtures']
         gap = f" ({missing} missing fixture{'s' if missing != 1 else ''})" if missing else ''
         load = (f"{r['load_start']:.1f}→{r['load_end']:.1f}" if r['load_start'] is not None and r['load_end'] is not None
                 else '-')
+        creations = f"{r['creations_rate']:,}" if r.get('creations_rate') is not None else '-'
         out.append(f"{r['name']:<16} {r['started']:>5} {str(r['minutes'] if r['minutes'] is not None else '-'):>5} "
                    f"{r['scope']:<17} {str(r['steps'] or '-'):<7} {str(r['release_min'] if r['release_min'] is not None else '-'):>5} "
                    f"{str(r['clock_min'] if r['clock_min'] is not None else '-'):>5} "
                    f"{str(r['admission_s'] if r['admission_s'] is not None else '-'):>7} "
-                   f"{str(r['longest_s'] if r['longest_s'] is not None else '-'):>6} {load:>11} {r['verdict']}{gap}")
+                   f"{str(r['longest_s'] if r['longest_s'] is not None else '-'):>6} {load:>11} "
+                   f"{creations:>7} {r['verdict']}{gap}")
     t = totals
     out.append(f"{t['gates']} gates: {t['whole']} whole, {t['scoped']} scoped ({t['widened']} widened), {t['red']} red"
                + (f", {t['stopped']} stopped" if t['stopped'] else '')
                + (f", {t['unfinished']} unfinished" if t['unfinished'] else '')
                + (f", {t['no_receipt']} without a receipt" if t['no_receipt'] else '')
                + (f", {t['lane']} lane" if t['lane'] else '') + f"; {t['minutes']} minutes in all")
-    out.append(f"admission {t['admission_s']} s summed, longest {t['longest_s']} s; {t['past_cores']} ended past the cores")
+    out.append(f"admission {t['admission_s']} s summed, longest {t['longest_s']} s; {t['past_cores']} ended past the cores"
+               + (f"; {t['storms']} past {host_creations.STORM_RATE:,} creations/s (STORM)" if t['storms'] else ''))
     return '\n'.join(out) + '\n'
 
 

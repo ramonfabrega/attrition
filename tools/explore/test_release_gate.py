@@ -636,6 +636,8 @@ class GateTests(MockGateCase):
         # load of 51 on 16 cores, and the mock offline red was called twice.
         # A test that wants a load patches `host_load` itself, inside this one.
         self.enterContext(patch.object(gate, 'host_load', return_value=0.0))
+        # Nor does it spawn a child to read the host's creation counter.
+        self.enterContext(patch.object(gate.host_creations, 'read', return_value=None))
 
     def test_missing_install_never_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -753,6 +755,41 @@ class GateTests(MockGateCase):
             self.assertTrue(lines[-3].startswith('Admission wait: '), lines[-4:])
             self.assertTrue(lines[-1].startswith('Host top: '), lines[-4:])
             self.assertTrue(lines[-6].startswith('Host lease: '), lines[-6:])
+
+    def test_the_receipt_carries_the_host_s_process_creations(self):
+        # The host outage of 2026-12-21: a per-boot 32-bit counter of process
+        # creations neared 2^31 and launchd refused every new process; a test
+        # binary had created 8,000 a second for days and no receipt showed a
+        # rate. Red first: no such line was printed. It stands above the
+        # positional tail (`Gate steps:` fourth from last, `Host top:` last),
+        # and a reader that fails or raises prints n/a and changes no exit.
+        start = gate.host_creations.Reading(processes=10, versions=1_000, at=100.0)
+        end = gate.host_creations.Reading(processes=1_010, versions=2_000_000, at=1100.0)
+        for readings, expected in (([start, end], 'Host creations: 1,999,000 over 1,000 s, 1,999/s '
+                                                  '(1,000 processes); counter 2,000,000 of 2,147,483,648 '
+                                                  '(0.1 %); STORM'),
+                                   ([None, end], 'Host creations: n/a (the counter could not be read at start)'),
+                                   (RuntimeError('sysmond service not found'),
+                                    'Host creations: n/a (the counter could not be read at start and end)')):
+            with self.subTest(expected=expected), tempfile.TemporaryDirectory() as d:
+                install = Path(d)/'install'
+                (install/'Data').mkdir(parents=True)
+                (install/'Data/rules.xml').write_text('authored fixture')
+                def run(command, **kwargs):
+                    write_check_log(gate, command, kwargs)
+                    if '--release' in command:
+                        release_ran(kwargs)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), \
+                        patch.object(gate.host_creations, 'read', side_effect=readings):
+                    gate.gate(install, report_dir=Path(d)/'report', test_threads=4, isolated=True, run=run)
+                lines = out.getvalue().splitlines()
+                said = [l for l in lines if l.startswith('Host creations: ')]
+                self.assertEqual(len(said), 1, said)
+                self.assertTrue(said[0].startswith(expected), said[0])
+                self.assertTrue(lines[-4].startswith('Gate steps: 9 of 9 ran'), lines[-8:])
+                self.assertTrue(lines[-6].startswith('Host lease: '), lines[-8:])
+                self.assertLess(lines.index(said[0]), len(lines) - 7)
 
     # The pass of 2026-11-12: two timing tests went red at load 46-51 on 16
     # cores and the receipt said only the number; `Host top:` names what the

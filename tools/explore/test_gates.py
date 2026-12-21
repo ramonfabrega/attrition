@@ -377,6 +377,39 @@ class TheTable(unittest.TestCase):
             f.write_text(f.read_text() + 'gate exit 0\n')
             self.assertEqual(gates.rows([f])[0]['verdict'], 'green')
 
+    def test_the_creation_rate_is_a_column_and_a_storm_is_counted(self):
+        # The host outage of 2026-12-21: a test binary created 8,000
+        # processes a second for days and no gate's row showed a rate. The
+        # gate's `Host creations:` line stands above its `Gate steps:`; an
+        # offline test's mock line in the block before is never the gate's.
+        mock = ('Host creations: 1 over 1 s, 99,999/s (1 processes); counter 1 of 2,147,483,648 (0.0 %); '
+                'STORM: past 1,000/s, idle is 17 to 60/s\n'
+                'Gate steps: 1 of 1 ran (release)\n')
+        storm = ('Host creations: 12,300,000 over 1,500 s, 8,200/s (11,000,000 processes); '
+                 'counter 2,118,500,000 of 2,147,483,648 (98.7 %); STORM: past 1,000/s, idle is 17 to 60/s; '
+                 'RESTART: past 75% of the bound, and only a reboot resets it\n')
+        quiet = ('Host creations: 52,000 over 1,300 s, 40/s (26,000 processes); '
+                 'counter 3,207,758 of 2,147,483,648 (0.1 %)\n')
+        with tempfile.TemporaryDirectory() as d:
+            rows = []
+            for name, second in (('gate-storm.log', mock + storm), ('gate-quiet.log', quiet),
+                                 ('gate-na.log', 'Host creations: n/a (the counter could not be read at end)\n'),
+                                 ('gate-borrow.log', mock)):
+                path = Path(d) / name
+                path.write_text(GREEN.format(sha='a' * 40, begun=100, second=second, end='gate exit 0\n'))
+                rows.append(gates.row(path))
+            storm_row, quiet_row, na_row, borrow_row = rows
+            self.assertEqual((storm_row['creations_rate'], storm_row['creations_counter']), (8200, 2_118_500_000))
+            self.assertEqual(quiet_row['creations_rate'], 40)
+            self.assertIsNone(na_row['creations_rate'])
+            self.assertIsNone(borrow_row['creations_rate'])
+            text = gates.render(rows, gates.totals(rows))
+            head, storm_line = text.splitlines()[0], text.splitlines()[1]
+            self.assertIn('cr/s', head)
+            self.assertIn('8,200', storm_line)
+            self.assertEqual(gates.totals(rows)['storms'], 1)
+            self.assertIn('1 past 1,000 creations/s', text)
+
     def test_a_red_with_many_failures_names_three_and_counts_the_rest(self):
         # gate-4435.log, 2026-11-19: 282 widenings red on one merge, and
         # the table printed every name on one row of 30 kB (the pass of

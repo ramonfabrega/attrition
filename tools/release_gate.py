@@ -107,6 +107,7 @@ from offline_tests import worker_batches
 from test_runtime import DEFAULT_LIBRARY_SLOTS, QUIET_LIBRARY_SLOTS, child_environment, allocator_policy
 from resource_budget import CPU as HOST_CPU_SLOTS, MEMORY_MIB as HOST_MEMORY_MIB, OFF_MARKER, admission_off
 from resource_budget import status as lease_status
+import host_creations
 
 # One whole lane gate at a time, host-wide (the tranche of 2026-11-12).
 WHOLE_LANE_LOCK = Path.home() / 'Library/Caches/attrition/whole-lane.lock'
@@ -2065,6 +2066,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if gate_held is not None:
         env[GATE_RUN_LOCKED] = '1'
     load_at_start = host_load()
+    creations_at_start = creations_reading()
     top_at_start = host_top()
     threads_at_start = host_threads()
     lease_at_start = host_lease()
@@ -2095,6 +2097,7 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     finally:
         # Item 5353: above the receipt's tail, which readers take by position
         # (`Gate steps:` fourth from last, `Host top:` last).
+        print(host_creations.line(creations_at_start, creations_reading()), flush=True)
         print(threads_line(host_threads(), threads_at_start), flush=True)
         print(lease_line(host_lease(), lease_at_start), flush=True)
         print(minutes_line([step_name(c) for c in commands], seconds), flush=True)
@@ -2295,6 +2298,24 @@ def load_line(start, end, cores):
     def part(v):
         return 'n/a' if v is None else f'{v:.1f}'
     return f"Host load: {part(start)} at start, {part(end)} at end, on {cores} cores"
+
+
+def creations_reading():
+    """The host's process-creation counters now (`tools/host_creations.py`),
+    or None. The host outage of 2026-12-21: the kernel's per-boot 32-bit
+    count of process creations neared 2^31 and launchd refused every new
+    process until a reboot, after a test binary had created about 8,000 a
+    second for days with no receipt showing a rate. `Host creations:` is
+    that rate over the gate and where the counter stands against 2^31 —
+    the pid-version counter, which binds; the module says why. It is
+    printed above the positional tail with `Host threads:` rather than
+    beside `Host load:`, which would move `Gate steps:` off fourth from
+    last. A reader that fails, however it fails, prints n/a: a gate's exit
+    never rides on this instrument."""
+    try:
+        return host_creations.read()
+    except Exception:  # noqa: BLE001 — an instrument, never a verdict
+        return None
 
 
 def host_top():

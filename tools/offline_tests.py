@@ -118,6 +118,7 @@ SUITES = (
     'test_survey',  # the night survey of 2026-12-18: a wide sample planned, scored and clustered outside the gate
     'test_wall_clock',  # the pass of 2026-12-20: no offline test's verdict rides on how fast the host is
     'test_fanout_budget',  # the pass of 2026-12-21: the emulator's fan-outs take their width from the host budget
+    'test_host_creations',  # the host outage of 2026-12-21: every gate's receipt carries the creation rate
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger
