@@ -22,7 +22,7 @@ tool's name.
 ## The driver
 
 **One session drives at a time** (DECISIONS 126, 130, 131 §8). The driver
-is the `commander` row on Opus 5.5 and the pass is the `steer` row on Fable
+is the `commander` row on Opus 5.6 (DECISIONS 207 §1) and the pass is the `steer` row on Fable
 5.2, alternating on the integration worktree. The row that is live books,
 merges, gates and pushes, holds the direction of the track it is driving
 and spawns the workers; "the driver" below is that row. **Exactly one row
@@ -121,16 +121,17 @@ The model of each worker is said in user-visible text at its spawn, and
 verified from its transcript, never from the spawn line. A builder on
 another model takes that model's own default effort, not the driver's.
 
-**The roster is Ramon's, set at a steer** (DECISIONS 116):
+**The roster is Ramon's, set at a steer** (DECISIONS 116; the Opus is 5.6,
+`claude-opus-5-6`, since 2026-12-21, DECISIONS 207 §1):
 
-- **The driver**: the `commander` row, Opus 5.5. **The pass**: the `steer`
+- **The driver**: the `commander` row, Opus 5.6. **The pass**: the `steer`
   row, Fable 5.2, spawned at a boundary.
 - **The chain** (start, checksum, orders and save on one lobby) closed at
   the milestone `docs/TRACKS.md` names, and the pilot ended there with
   every floor held (DECISIONS 143 §1, 199 §2). An in-session builder is
-  still the driver's for a step it designs ("Who builds"): Opus 5.5 for a
+  still the driver's for a step it designs ("Who builds"): Opus 5.6 for a
   mechanical build, Fable 5.2 where the step is design.
-- **The lanes**: ccc lanes, Opus 5.5 at `--effort high`, under the frame;
+- **The lanes**: ccc lanes, Opus 5.6 at `--effort high`, under the frame;
   the count is `docs/TRACKS.md`'s, "The workers" (DECISIONS 129 §1, 196
   §2). **At most one lane holds an item the queue marks whole**; a scoped
   item that finds it must touch `crates/sim` says so before it builds,

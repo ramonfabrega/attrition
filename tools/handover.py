@@ -85,7 +85,7 @@ def tool_path(path, home):
 os.environ['PATH'] = tool_path(os.environ.get('PATH', ''), os.path.expanduser('~'))
 
 DRIVERS = {
-    'commander': ('claude-opus-5-5', 'high'),
+    'commander': ('claude-opus-5-6', 'high'),
     'steer': ('claude-fable-5-2', 'high'),
 }
 IDLE_WAIT_S = 180

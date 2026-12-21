@@ -44,7 +44,7 @@ Play: 28 of 29 rows held by a test
 Recording: 50 of 50 round-tripped · the original plays ours: GreatLakes 24,000 of 24,000 frames in lockstep (run1560) · with a person's orders (move_to, queue_up, build): 24,000 of 24,000 frames in lockstep, 299 records whole, each order's effect equal on both sides (run1561, run1561a) · right presses: 300 of 300 frames, each effect equal (run1568) · a box: 300 of 300 (run1569) · an attack: 6,900 of 6,900 frames, 210 records whole, the blow's hits equal (run1571) · a follow: 6,900 of 6,900 (run1573) · a gather point: 7,000 of 7,000 frames, 300 records whole (run1598) · a chat: 7,000 of 7,000 (run1599) · a pause: 7,000 of 7,000 draws, 300 of 300 records whole (run1601) · sell and buy: 7,000 of 7,000 draws, 300 of 300 records whole (run1604) · a city's gather: 7,000 of 7,000, 300 of 300 (run1605) · an unqueue: 7,000 of 7,000, 300 of 300, the capital's queue equal (run1606) · a repeated group: 7,000 of 7,000, 300 of 300 (run1607) · a city's rename: 7,000 of 7,000, 300 of 300 (run1609) · a hot key: 7,000 of 7,000, 300 of 300, slot 0's group 1 equal before and after (run1610, run1611) · a garrison: draws 7,000 of 7,000, the Citizen inside `0/2000` on 6767 on both sides, 300 of 300 records (run1613; 4277) · a buildmask: draws 7,000 of 7,000, the capital's mask and re-queue equal, 300 of 300 records (run1614; 4277) · a come_out: 7,000 of 7,000 frames, 300 of 300 records, the Citizen's exit equal on 6781 (run1616) · a stance: 7,000 of 7,000, 300 of 300 (run1617) · the console's ai off: 7,000 of 7,000, 300 of 300, slot 1's Citizens' retarget equal on 6982 (run1618) · a disband: draws 7,000 of 7,000, 300 of 300 records, the corpse equal (run1623) · an auto-explore: draws 7,500 of 7,500, 700 of 700 records whole, the Scout's path equal from 6819 (run1627) · the picks (follow, gather, attack): 7,500 of 7,500, 700 of 700, each effect equal (run1656) · the picks' other arms (the Move pick's ground order, the guard, the ground `ATTACK_TO`, `BUILD_AT` on a Farm site): 7,500 of 7,500, 700 of 700, 40 of 40 effects (run1663) · a minted `set_transport`: 7,500 of 7,500, 700 of 700, no effect at level 0 on both sides (run1668) · a repair after an attack: 8,500 of 8,500, each effect equal (run1679)
 Checksum: instrument 15 of 15 lines (run1562 f91) · state 9 of 12 lines, 425,499 of 425,499 bytes · packets 107 of 195 · lines 1,053 of 1,053
 
-**Opener: continue the loop (`commander`), off the pass of 2026-12-21, second (`steer` af15ec67), whose tip is gated whole and pushed.** First act: `python3 tools/handover.py reap af15ec67`; the note is `~/Library/Caches/attrition/handover/opener-commander-1230.md`. The next mint is 5498, the next run 2849.
+**Opener: continue the loop (`commander`, Opus 5.6 by DECISIONS 207), off the pass of 2026-12-21, second (`steer` af15ec67), whose tip is gated whole and pushed; the roster's commit after it is gated on its own scope.** First act: `python3 tools/handover.py reap af15ec67`; the note is `~/Library/Caches/attrition/handover/opener-commander-1230.md`. The next mint is 5498, the next run 2849.
 
 ## The queue
 
@@ -110,9 +110,10 @@ k of m as found.
 5491. **P21: the keys that need no new window** (an input item, scoped; the first seat after 5490). Of the 66
 unanswered entries (`~/Library/Caches/attrition/gates/pass-1230-scout-client.md`, the whole table): entry 85,
 which does nothing and holds a stray option; entries 143 and 144, the keypad's twins of the paging keys; and
-twelve of the thirteen whose HUD events stand (the halt, the garrison, the auto-explore, the transport, the pick,
-the alarm, the rename, the disband, the page). Entry 387 takes ours' own B from the Barracks: left out and said,
-Ramon's. First act: each family's test red on the count. Its count is P21, 294 → 309 of 360.
+the thirteen whose HUD events stand (the halt, the garrison, the auto-explore, the transport, the pick, the
+alarm, the rename, the disband, the page). Entry 387 is one of them: the original's B on a Citizen opens the
+build menu's economic page, so it is built and ours' `b` for the Barracks goes (DECISIONS 207 §2). First act:
+each family's test red on the count. Its count is P21, 294 → 310 of 360.
 
 5492. **F38: a key the console takes clears the end window's focus, and Space and Tab are whole keys** (an input
 item, scoped; the client's second seat). A-16's two rows (`Window::get_key_window` :28 to :34;

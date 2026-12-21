@@ -140,7 +140,7 @@ is append-only and amended in place, as it always was.
 - 123 standing — two workers out
 - 124 amended by 126 — the stop at 98
 - 125 standing — no parked file
-- 126 amended by 128 — two rows, three workers, the leaders tranche
+- 126 amended by 128; its Opus is 5.6 by 207 §1 — two rows, three workers, the leaders tranche
 - 127 standing — a render row is the client's pixels and reads brightness
 - 128 amended by 129, 130, 131, 132 — the gate clears the disk, release on transfer, four workers on trial
 - 129 amended by 132 — four workers confirmed, one whole lane at a time; the sweep keeps a cache in use; release on the packets
@@ -233,6 +233,7 @@ is append-only and amended in place, as it always was.
 ## Index, 206 on
 
 - 206 standing — the pass of 2026-12-21, second: the thirty-sixth folds 8 of 8 and ours ends two of its eight games (`GAME_END` 145 of 151); a fidelity row moves up at a pass; the client tests' process storm ended, `Host creations:` on every gate; a launch holds the display awake; a fix-after is written into an item
+- 207 standing — Ramon's word of 2026-12-21: the driver and the lanes on Opus 5.6 with nothing else moved; the original always wins where ours stands in its place
 
 ## 1. Fidelity before divergence
 
@@ -12369,7 +12370,7 @@ mint a next tranche focus?"
 
 **Decided**, the first on his word, the rest the pass's and his to move.
 
-1. **Two rows, one live.** `commander` (Opus 5.5) is the driver and owns
+1. **Two rows, one live.** `commander` (Opus 5.5; Opus 5.6 since entry 207 §1) is the driver and owns
    the integration worktree between passes; `steer` (Fable 5.2) is the
    pass. Entry 116's single row and entry 122's roster line are superseded
    here; entry 122 §4 stands (the worktree and its branch stay). The rule
@@ -25433,3 +25434,46 @@ mechanism one would guess. Whether the live turn pump drops the orders
 a scout read it dropping. How much of the client step's slowness under
 concurrent gates the sampler caused. Everything in the readers' reports
 the fork did not read again.
+
+## 207. The driver and the lanes run Opus 5.6 with nothing else moved, and the original always wins (2026-12-21, Ramon's word on the `steer` row)
+
+*Ramon, on the `steer` row (af15ec67, Fable 5.2), after the pass of
+2026-12-21, second, was gated and pushed at `acf24c37c`. He held the
+handover to update the harness (2.1.354) and send the commander out on
+the new Opus. No pass ran and no tranche is measured here.*
+
+**§1. The roster: `commander` and every lane on Opus 5.6**
+(`claude-opus-5-6`), at `--effort high` as before; `steer` stays Fable
+5.2. The pin is `DRIVERS` in `tools/handover.py`; a lane's model is the
+driver's `ccc spawn --model`, and `tools/brief.py`'s default names it in
+the brief. The id was asked before the pin moved: `claude --model
+claude-opus-5-6 -p` answered its own id. **Only the model moved**: the
+seats, the effort, the clear at 400 k and the backstop at twenty stand as
+they stood, so the next pass reads the first 5.6 tranche against the 5.5
+tranches with one thing changed (the Sonnet trial of entry 59 moved the
+model and the effort together and could not be read). The harness's
+compaction window stays at 900 k on Ramon's choice the same day, far
+above the driver's own clear, so a driver is never summarised in place of
+handing over. At list the two models cost the same in every class by the
+harness's bundled reference, cached 2026-12-10: 4 and 20 USD a million
+tokens, cache reads 0.20. The Opus 5.5 of entry 126 §1 is superseded for
+what runs from here; every record to this date stands as written.
+
+**§2. The original always wins.** Asked on this row about key-map entry
+387, where the original's B on a Citizen is `OPTION_BUILD` and opens the
+build menu on its economic page while ours' `b` arms a Barracks (item
+4195's scaffold, `docs/CLIENT_INPUT.md` §8, `keys::OURS`): where a key or
+a behaviour of ours stands in a place the original fills with its own,
+the original's is built and ours goes. It is queued with the nearest
+item and never asked case by case. Item 5491 therefore builds entry 387
+and drops ours' `b`, its count P21, 294 → 310 of 360. The fork (phase 6)
+is where ours comes back, as a decision made there.
+
+**Not established.** Whether Opus 5.6 lands an item cheaper, faster or
+with fewer red gates than 5.5: the next pass's measure is the first.
+That `lore` prices the new id: on this date its rate table has no row
+for it and its longest-prefix match hands it to `claude-opus-5` (5 and
+25, cache reads 0.50), so a tranche's USD reads high until the row is
+added, and the pass that measures the first 5.6 tranche reads `lore
+usage --by model` before it quotes a price. What the original binds
+where `keys::OURS` still lists F3 and the arrows: 5491's lane reads it.

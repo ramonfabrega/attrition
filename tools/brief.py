@@ -742,7 +742,7 @@ def main():
     ap.add_argument('--read', action='append', default=[],
                     help='a document or journal to read first, repeatable')
     ap.add_argument('--note-file', type=Path, help="the commander's own note for this item")
-    ap.add_argument('--model', default='Opus 5.5')
+    ap.add_argument('--model', default='Opus 5.6')
     ap.add_argument('--tests', nargs='+', default=[],
                     help="the lane gate's filters for the word; `coverage::` is added (1623); "
                          "a sweep or a reading names none; one that matches no test is refused (3818)")
