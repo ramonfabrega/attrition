@@ -1485,6 +1485,7 @@ mod drag_form;
 mod endwin;
 mod keys;
 mod map_right;
+mod orders;
 mod scroll;
 mod spells;
 mod windows;

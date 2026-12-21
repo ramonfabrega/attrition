@@ -3540,7 +3540,8 @@ no capture reaches it yet. **`Group::action_halt@0070d0c0`'s clear at its tail i
 (`SimHalt::clear_mask_bit`), built, parted the 2017 sample on 12663 — a units record whose `unit_masks` theirs prints
 `0x10a` and ours `0xa`, beside groups record 198's `order_num` 2 against ours 1 — and the ninth's row 126 on 11403,
 and with it stubbed again both are whole. So this crate halts a group, or a member, that the original does not; which
-is not read (parked 4973a).
+is not read (parked 4973a). A `halt` command's own call carries the clear since item 5490
+(`docs/CLIENT_INPUT.md` §110.2).
 
 | row | found | moved (item 4973) |
 |---|---|---|
@@ -17664,6 +17665,12 @@ original printed, equal on all twelve lines):
 |---|---|---|---|---|
 | 2000 (run2841) | 4 and 6, `score` | 954 and 1029, mean 991 | 972 and 1029, mean **1000** | 1000 |
 | 2007 (run2848) | 5 and 7, mean income | 106 and 93, mean 99 | 106 and 95, mean **100** | 100 |
+
+**The original's own side of the tick** is its coverage: both takes'
+traces enter `Leader::victory`, `Leader::defeat`, `Game::check_victory`
+and `Game::process_end_game` for the first time in the game on the
+closing frame, 5316 and 8481. So each game ends by a victory on that tick
+and by nothing earlier. The trace does not say whose.
 
 **What the closes hold.** Each pair lands on its goal exactly, on the
 original's tick, so one short would not fire and the compare is not

@@ -79,13 +79,14 @@ finish line's own sentence (`docs/TRACKS.md`); **D** a word of Ramon's, by its `
 | P27 | A fight is heard only where the original lets it be: a hit or a death the player's side sees, near the camera, and never a fight in the fog or across the map | R | held | `a_fight_is_heard_only_where_seen_and_near_the_camera` |
 | P28 | A group answers in the voice of the leader the original picks: the active, top-level members on the map first, then the active, top-level ones (`Sim::group_find_leader`, `docs/CLIENT_INPUT.md` §59) | R | held | `a_group_answers_in_the_voice_of_the_leader_the_original_picks` |
 | P29 | A person starts a game with no terminal: `Attrition.app`, opened with no argument, finds the install (remembered, a Steam library, a Wine prefix), opens on the lobby page and starts its game, its log and trace under `~/Library/Application Support/Attrition` (`docs/CLIENT_INPUT.md` §100) | D204 | held | `a_game_starts_from_the_built_bundle_with_no_argument` |
+| P30 | The panel's HALT stops the unit that walks, and ends a Scout's exploring: the order reaches the simulation (`docs/CLIENT_INPUT.md` §110; the kinds still dropped are its §110.3, and no row holds them) | R | held | `a_halt_pressed_stops_the_unit_that_walks` |
 
 ## 3. Confidence, and what is not established
 
 *Rewritten by the pass of 2026-12-17, fourth, and amended by the fifth. The section as first written (one row
 held, the O rows' tables unread, P25 and P26 unprobed) is this file at `ec6f4ace1`.*
 
-- **28 of 29 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
+- **29 of 30 rows are held, each by the test its cell names.** Each was seen red on the row's own fault by the
   landing that held it, and that landing's journal quotes the mutation. No pass has re-run those mutations.
 - **P7, P20 and P24 are Neon's, read by one Opus reader from the diff and not run**
   (`~/Library/Caches/attrition/pass-1220/neon-sound-review.md`): nothing blocked. P24's test indexes the lines it
