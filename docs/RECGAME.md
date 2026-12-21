@@ -17545,8 +17545,9 @@ is over on 17,111, 2005 on 20,454, 2007 on 16,293.
 - **Whether each arm fires before 24,000.** The time arm compares `tick`
   against the limit's seconds × 60. Whether 15 minutes falls inside a
   game of 24,000 frames is not read.
-- **Ours has none of the four arms** (score, time limit, chairs,
-  economy). A game the original ends on one of them will part at its
+- ~~**Ours has none of the four arms** (score, time limit, chairs,
+  economy).~~ The score's and the economy's are built (item 5484, §209);
+  the time limit's and the chairs' are items 5485 and 5486. A game the original ends on one of them will part at its
   verdict. That verdict is the battery's leaf once taken, and it is not
   built ahead of the take.
 
@@ -17611,12 +17612,80 @@ column is re-pinned (DECISIONS 144 §2).
   the original closed early against a longer one that agrees up to the
   close would be two digests.
 
-## 209. Reserved for the next item on the parity track
+## 209. The score goal and the income goal: two arms that win at once
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5484, rows 2000 and 2007 of the thirty-sixth. Read at the listing;
+the tick of each win is diff-backed by the original's close, and who won
+is ours' word.*
+
+Both arms are in `GameDaemon::process_victory@00730ef0`, asked every
+frame, with no timer. The function's order is the world's end, wonder,
+territory, **score**, time limit, chairs, **income**.
+
+| | score goal | income goal |
+|---|---|---|
+| gate | `VICTORY` 3 (`0x73194d`) | `VICTORY` 8 (`0x731f0d`) |
+| value of a slot | `get_team_score@006d6520` | `get_team_economic@006d6400` |
+| goal | `scores[SCORE_GOAL].data[0]` | `econwins[ECONWIN].data[0]` |
+| win | `Leader::victory(best, 4, 0)` | `Leader::victory(best, 5, 0)` |
+
+**The walk.** Over the eight slots with `leader_flags & 3 == 3`, the best
+value starts at 0 on slot 0 and moves on a strictly greater one
+(`0x731979`, `0x731f33`: `jle` keeps the old), so the lowest slot keeps a
+tie. The win is on `goal <= best` (`0x7319a2`, `0x731f65`: `jl` leaves).
+The goals are the first `DATA` of the rows of `rules.xml`'s `scores` and
+`econwins`, read off the install as the wonder's and the territory's are.
+
+**The two values.**
+
+- **`get_team_score`** answers the leader's own `score` while
+  `semaphore[0] & 0x80` is clear. Set, it is the mean, truncated, of
+  `score` over the leader and every **seated** slot (`& 1`, so a defeated
+  one counts) that `LeaderData::is_team@006ebd30(·, 0)` calls its
+  teammate; in play that is `is_ally`, less a seat on team 8 under team
+  style 7.
+- **The bit is the game's, not the frame's.** `Game::init_teams@0058ae70`
+  clears it and raises it on the first seated leader with a second
+  `is_team` member (`:718`–`:759`). On frame 0 that is two seats on one of
+  the lobby's teams 0 to 3, so alliances made in play never raise it.
+- **`get_economic@006d6490`** sums `income` (`+0x94`) `/ 16`, truncated,
+  over the goods the leader has available, Knowledge passed over. It
+  divides by **five** and rounds up (`sum + 4`): a good not yet available
+  adds nothing and still counts.
+- **`get_team_economic`** is the same mean over the same slots, but asks
+  no team bit, so allies count in a game without teams.
+
+**The closes** (ours' values; states 5316 and 8481 are the last the
+original printed, equal on all twelve lines):
+
+| row | the pair | before the last tick | after it | goal |
+|---|---|---|---|---|
+| 2000 (run2841) | 4 and 6, `score` | 954 and 1029, mean 991 | 972 and 1029, mean **1000** | 1000 |
+| 2007 (run2848) | 5 and 7, mean income | 106 and 93, mean 99 | 106 and 95, mean **100** | 100 |
+
+**What the closes hold.** Each pair lands on its goal exactly, on the
+original's tick, so one short would not fire and the compare is not
+strict. The team mean is held too: slot 6's own 1029, slot 3's own 1028
+and slot 5's own 106 were past the goal on the states before, and an arm
+that read a leader alone would have ended either game early. Slot 4's
+score moves on 5316 because `(4 + 5316) % 10` is 0, its recount frame.
+
+**Built** (`crates/sim/src/leaders/endgame.rs`):
+`Sim::process_victory_score`, `Sim::process_victory_income`, `team_score`,
+`mean_income`, `team_income`, `best_live` and `is_team_game`; `is_team`
+stands on its own in `leaders/diplomacy/alliance.rs`. `GAME_END` 145 →
+147 of 151.
+
+**Not established**:
+
+- **Who won.** The sets stop one state short of the verdict. No other
+  team's mean reached the goal in ours, and that is the whole evidence.
+- **A leader alone.** Both games are four teams of two, so the clear team
+  bit, the tie, a defeated teammate, an ally in a game without teams and
+  team style 7 rest on the listing and the unit tests.
+- **The unavailable good's zero over five** is the listing's: whether any
+  good was unavailable to slots 5 and 7 on 8481 was not looked at.
+- **The other entries of both tables**, and the scenario games' settings.
 
 ## 210. Reserved for the next item on the parity track
 

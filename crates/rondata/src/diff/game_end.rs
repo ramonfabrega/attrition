@@ -293,6 +293,13 @@
 /// 13500), rows 2003 and 2004 (run2844, run2845, the chairs' first round,
 /// 1800) and row 2007 (run2848, the income, 8481): ours has none of those
 /// four arms, and the checksum score ends where the original does.
+/// Item 5484: (145, 151) -> (147, 151), the score goal's arm and the
+/// income's (`docs/RECGAME.md` §209). Row 2000 (run2841) is over on 5317,
+/// slots 4 and 6 the winners by type 4, their mean 991 then 1000 of 1000 on
+/// that tick; row 2007 (run2848) on 8482, slots 5 and 7 by type 5, their
+/// mean 99 then 100 of 100. Slot 6's own 1029 and slot 5's own 106 stood
+/// past the goal before it. Four are left, the time limit's two and the
+/// chairs' two.
 #[cfg(test)]
 pub(crate) const GAME_END: (usize, usize) = (147, 151);
 
@@ -453,14 +460,14 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     (2830, 0, 1, -1, 0),
     (2831, 0, 1, -1, 0),
     (2832, 0, 1, -1, 0),
-    (2841, 0, 0, -1, -1),
+    (2841, 0x50, 0xaf, 4, 5),
     (2842, 0, 0, -1, -1),
     (2843, 0, 0, -1, -1),
     (2844, 0, 0, -1, -1),
     (2845, 0, 0, -1, -1),
     (2846, 160, 95, 1, 5),
     (2847, 0, 1, -1, 0),
-    (2848, 0, 0, -1, -1),
+    (2848, 0xa0, 0x5f, 5, 5),
 ];
 
 #[cfg(test)]

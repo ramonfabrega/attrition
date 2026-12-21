@@ -318,6 +318,12 @@ fn a_team_s_score_is_its_mean_only_in_a_team_game() {
     assert!(s.is_team_game());
     assert_eq!((s.team_score(0), s.team_score(1)), (849, 849));
     assert_eq!(s.team_score(2), 300);
+    // Team style 7: a seat on team 8 is nobody's teammate, allied or not.
+    ally(&mut s, 2, 3);
+    assert_eq!(s.team_score(2), 400);
+    s.leaders.team[3] = 8;
+    s.ai.lobby.team_style = 7;
+    assert_eq!((s.team_score(2), s.team_score(0)), (300, 849));
     s.leaders.defeated[1] = true;
     assert_eq!(s.team_score(0), 849, "a defeated teammate counts");
     s.leaders.allied[1][0] = false;
