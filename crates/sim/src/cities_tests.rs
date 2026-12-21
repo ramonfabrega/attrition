@@ -13492,6 +13492,36 @@ fn a_computer_captain_comes_out_clean_and_the_city_flag_waits_for_a_human() {
     );
 }
 
+/// **`come_out`'s inbound walk counts workers alone** (item 5479, the
+/// ledger's A-14; `Unit::come_out@00617c10:673`-`:680`): the walk over the
+/// owner's units for a `GARRISON` action on the container asks each one
+/// `field_0x8 & 1` and `ObjectData::is_worker` (`0x32`..`0x35`) before it
+/// reads the action. A human's soldier walking in when the city's last
+/// rider comes out does not hold the flag; a Citizen does.
+///
+/// Made to fail first on the base, which asked `alive()` and no kind: the
+/// flag stayed up with the soldier inbound.
+#[test]
+fn the_alarm_clears_with_a_soldier_inbound_and_stays_with_a_citizen_inbound() {
+    use crate::orders::QueuePos;
+    for worker in [false, true] {
+        let (mut sim, t, citizen, militia) = alarm_sim();
+        sim.cities.nation[0].human = true;
+        let (b, c) = city_at(&mut sim, &t, 0, 32, 32);
+        let walker = sim.init_unit(0, if worker { citizen } else { militia }, tile_pos(40, 32));
+        assert_eq!(sim.is_worker(walker), worker);
+        sim.add_garrison_order(walker, b, false, QueuePos::New, true);
+        let m = sim.init_unit(0, militia, tile_pos(36, 36));
+        sim.go_inside(m, b);
+        sim.cities.cities[c].alarm = true;
+        assert!(sim.come_out(m));
+        assert_eq!(
+            sim.cities.cities[c].alarm, worker,
+            "worker {worker}: only a worker inbound holds the flag"
+        );
+    }
+}
+
 /// **A unit put on a point with `param_3` takes `last` there** (item
 /// 4449): `Guy::set_new_location(…, 1)` (`005d86f0:66`–`70`) copies the
 /// point into `last_x`/`last_y`, and `Unit::come_out@00617c10:518` places
