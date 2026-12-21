@@ -11495,7 +11495,7 @@ throws away the `Applied` that counts it, so nothing said so.
   mark, because with the clear the 2017 sample parts on 12663 (`docs/RECGAME.md` §19.1, 4973a). Without it a
   halted Scout explored on: (43761, 15604) to (45186, 16873) in 60 frames, and now stays.
 - **`resign`**: `process_resign@009438c0` is `Player::resign(play, 0)`. The pump calls `Sim::resign` on the slot's
-  leader. No key or button of the client mints it.
+  leader. No key or button of the client mints it; a `--drive` line does since item 5492 (`drive.rs`).
 - **No file on disk carries either.** All 679 `.rcx` under `~/ron-golden/recordings` (623), `~/ron-data` (55) and
   the install (1) were decoded. None holds a `halt`, a `resign`, or any kind of §110.3's table but `chat` and
   `pause`, which were skipped before and still are. So mapping these kinds moves no recorded game.
@@ -11513,6 +11513,7 @@ group pushed with nothing behind it, because every entry pushes first and a push
 |---|---|---|
 | as item 5498 found it | **34 of 47** (35 by hand: the air repeat was read as answered) | 35 of 56 |
 | built | **38 of 47** | 47 of 56 |
+| with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
 
 | built | entry |
 |---|---|

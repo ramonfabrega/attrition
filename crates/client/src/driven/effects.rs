@@ -708,6 +708,7 @@ fn cases(s: &Stage) -> Vec<Case> {
     );
     add("clear_all", given(), None, C::ClearAll { who, whom });
     add("tribute", no(), None, offer.clone());
+    add("resign", no(), None, C::Resign { play: 0 });
     add("pause", no(), None, C::Pause { state: 1 });
     add("speed_up", no(), None, C::SpeedUp);
     add("speed_down", no(), None, C::SpeedDown);
@@ -722,8 +723,9 @@ fn cases(s: &Stage) -> Vec<Case> {
 }
 
 /// The kinds every case of which acts, of the kinds minted: 34 of 47 as
-/// item 5498 found the pump.
-const EFFECTS: (usize, usize) = (38, 47);
+/// item 5498 found the pump, 38 of 47 with its arms, and `resign` since
+/// (a `--drive` line of item 5492 mints it).
+const EFFECTS: (usize, usize) = (39, 48);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
