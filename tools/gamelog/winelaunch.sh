@@ -222,16 +222,56 @@ ron_lane_release () {
   _ron_lane_log release "$mine"
 }
 
+# **The display is held awake for the game's life** (2026-12-21). After the
+# host's reboot at 11:30 nothing kept the display awake; it slept at
+# 11:50:52, and the 13:05 captures on both pool lanes each stalled before
+# frame 0 twice, their `wine.log` ending on DXVK's `Using 10 compiler
+# threads`. A third launch sat 170 s on that line until `caffeinate -u -t 5`
+# woke the display, and then ran 5,317 frames to `success`, the screen
+# locked throughout. That one intervention within one run is the evidence
+# (docs/ORACLE.md, parked 762); why a sleeping display stops the game is not
+# established. So `ron_wine` wakes the display before the game and holds it
+# with `caffeinate -d -w <the game's pid>`, which ends when the game does —
+# and with the launch's process group, which the runner kills. A second
+# launch from one shell lets the first hold go. `RON_CAFFEINATE` names the
+# tool (absolute: a bare name through `posix_spawnp` cost up to 17 process
+# creations on this host); where it is absent or empty the launch goes on
+# unheld and says so. Every test points it away from the real one.
+RON_CAFFEINATE=${RON_CAFFEINATE-/usr/bin/caffeinate}
+
+_ron_display_wake () {
+  # 0 when the display was woken and a hold may follow; 1, with a line,
+  # when there is no caffeinate to do it.
+  if [[ -z "$RON_CAFFEINATE" || ! -x "$RON_CAFFEINATE" ]]; then
+    print -u2 "ron_wine: no caffeinate at ${RON_CAFFEINATE:-(RON_CAFFEINATE empty)}; the display is neither woken nor held, and captures have stalled before frame 0 while it slept (docs/ORACLE.md)."
+    return 1
+  fi
+  "$RON_CAFFEINATE" -u -t 5 < /dev/null > /dev/null 2>&1 &!
+  return 0
+}
+
+_ron_display_hold () {
+  # $1 the game's pid. The hold lives while the game does, never longer.
+  if [[ "${RON_DISPLAY_HOLD_PID:-}" == <-> ]]; then
+    kill "$RON_DISPLAY_HOLD_PID" 2> /dev/null || true
+  fi
+  "$RON_CAFFEINATE" -d -w "$1" < /dev/null > /dev/null 2>&1 &!
+  RON_DISPLAY_HOLD_PID=$!
+  print -u2 "ron_wine: the display is held awake by caffeinate (pid $RON_DISPLAY_HOLD_PID) while the game (pid $1) lives."
+}
+
 ron_wine () {
-  local log=$1; shift
+  local log=$1 awake=0; shift
   _ron_lane_free || return 75
   export WINEPREFIX="$RON_WINEPREFIX"
   export WINEDLLOVERRIDES="mscoree,mshtml=d;d3d11,dxgi,d3d10core=n"
   export WINEDEBUG=${WINEDEBUG:--all}
   export DXVK_LOG_LEVEL=${DXVK_LOG_LEVEL:-info}
   export DXVK_LOG_PATH=${DXVK_LOG_PATH:-none}
+  _ron_display_wake && awake=1
   nohup "$RON_WINE_BIN" "$@" > "$log" 2>&1 &
   RON_WINE_PID=$!
+  (( awake )) && _ron_display_hold "$RON_WINE_PID"
   # The script's pid rides along only when the script took the lane: a
   # shell that launches and stays (a human's) would hold it for ever.
   _ron_lane_write "$RON_WINE_PID" "${RON_LANE_TAKEN:-}"

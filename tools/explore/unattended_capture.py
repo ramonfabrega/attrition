@@ -775,6 +775,77 @@ def stall_verdict(report, seconds_since_launch, stall, stalled):
     return None
 
 
+# 2026-12-21: after the host's reboot nothing held the display awake, it
+# slept at 11:50:52, and the 13:05 takes on both pool lanes each stalled
+# before frame 0 twice, their `wine.log`s ending on DXVK's `Using 10
+# compiler threads`; a third sat 170 s on that line until `caffeinate -u`
+# woke the display, then ran to `success` (docs/ORACLE.md, parked 762). So a
+# stall's receipt says what the display was doing. The reader is pmset, by
+# its absolute path; what it reads is a record and never the verdict.
+PMSET = '/usr/bin/pmset'
+DISPLAY_EVENT = re.compile(r'Display is turned (on|off)')
+DISPLAY_ASSERTION = re.compile(r'^\s*PreventUserIdleDisplaySleep\s+(\d+)\s*$', re.M)
+DISPLAY_HOLDER = re.compile(r'^\s*pid \d+\(.*\bPreventUserIdleDisplaySleep\b.*$', re.M)
+
+
+def display_state(run=None):
+    """What the display was doing, from pmset: the last `Display is turned
+    on/off` line of `pmset -g log` (`display` is `'on'`, `'off'` or None),
+    the system-wide `PreventUserIdleDisplaySleep` count of `pmset -g
+    assertions` and the lines of the processes that hold one. A read that
+    fails is recorded under `log_error` or `assertions_error`; nothing here
+    raises."""
+    run = run or subprocess.run
+    state = {'read_at': wall(), 'display': None, 'last_display_event': None,
+             'prevent_display_sleep': None, 'display_sleep_holders': []}
+    try:
+        # The log is tens of MB (32 MB on 2026-12-21); its last match is the
+        # state.
+        out = run([PMSET, '-g', 'log'], capture_output=True, text=True, errors='replace', timeout=120).stdout
+        last = None
+        for line in str(out or '').splitlines():
+            if DISPLAY_EVENT.search(line):
+                last = line
+        if last is not None:
+            state['last_display_event'] = ' '.join(last.split())
+            state['display'] = DISPLAY_EVENT.search(last)[1]
+    except Exception as exc:
+        state['log_error'] = f'{type(exc).__name__}: {exc}'
+    try:
+        out = str(run([PMSET, '-g', 'assertions'], capture_output=True, text=True, errors='replace',
+                      timeout=30).stdout or '')
+        found = DISPLAY_ASSERTION.search(out)
+        state['prevent_display_sleep'] = int(found[1]) if found else None
+        state['display_sleep_holders'] = [' '.join(m.split()) for m in DISPLAY_HOLDER.findall(out)]
+    except Exception as exc:
+        state['assertions_error'] = f'{type(exc).__name__}: {exc}'
+    return state
+
+
+def read_display(display):
+    """`display()`, or what went wrong reading it: a stall's record, never
+    a change to its verdict."""
+    try:
+        return display()
+    except Exception as exc:
+        return {'display': None, 'error': f'{type(exc).__name__}: {exc}'}
+
+
+def display_phrase(state):
+    """One clause for a stall's sentence: what the display was doing."""
+    if not state.get('display'):
+        why = state.get('error') or state.get('log_error') or 'no `Display is turned` line in pmset -g log'
+        said = f'the display\'s state unread ({why})'
+    else:
+        said = f'the display was {state["display"]} (pmset: {state["last_display_event"]})'
+    held = state.get('prevent_display_sleep')
+    if held == 0:
+        said += ', no PreventUserIdleDisplaySleep held'
+    elif held:
+        said += f', PreventUserIdleDisplaySleep held by {held}'
+    return said
+
+
 # Loop 3741: Wine's startup fault, a 32-bit thread entering one of wow64cpu's
 # two bop entries (+0x1139 a syscall, +0x123d a unix call) still in 32-bit
 # mode (docs/ORACLE.md, "What `7BF21139` actually is"). `docs/RUNS.md` names
@@ -986,9 +1057,11 @@ def wall():
     return time.strftime('%Y-%m-%dT%H:%M:%S%z')
 
 
-def capture(args, output, style, run=None):
+def capture(args, output, style, run=None, display=None):
     """One map's take. `run` runs `wineserver -k` between tries (injected by
-    the tests; `subprocess.run` otherwise)."""
+    the tests; `subprocess.run` otherwise); `display` reads what the display
+    was doing when a take stalls (`display_state` otherwise)."""
+    display = display or display_state
     report = {'map_requested': style, 'success': False, 'settings_restored': False}
     if HELD:
         report['lane'] = HELD['lane']
@@ -1221,7 +1294,7 @@ def capture(args, output, style, run=None):
                 report['relaunched_after_seconds'] = now - launch
                 report.setdefault('relaunches', []).append(
                     {'reason': 'stall', 'after_seconds': now - launch, 'log': 'wine-stalled.log',
-                     'wineserver_k': settle('wine-stalled.log')})
+                     'wineserver_k': settle('wine-stalled.log'), 'display': read_display(display)})
                 launch = time.monotonic()
                 report['launched_at'] = wall()
                 process = start()
@@ -1231,8 +1304,12 @@ def capture(args, output, style, run=None):
                 process.wait(timeout=10)
                 settle('wine-stalled-2.log')
                 report['stalled_twice_after_seconds'] = now - launch
+                # 2026-12-21: a sleeping display is the third cause on record.
+                report['display_at_give_up'] = read_display(display)
                 raise RuntimeError(f'stalled before frame 0 twice, {stall} s each; '
-                                   'a permission prompt or a dead device — see wine-stalled-2.log')
+                                   f'{display_phrase(report["display_at_give_up"])}; '
+                                   'a sleeping display, a permission prompt or a dead device '
+                                   '— see wine-stalled-2.log')
             # A take that reached its end frame and did not exit is ended
             # by the runner after a grace (Loop 3938), the receipt naming it.
             end_seen, ended = end_frame_verdict(trace_frames_so_far(output/'rontrace.log'),
