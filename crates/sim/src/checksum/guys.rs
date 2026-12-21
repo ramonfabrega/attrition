@@ -290,7 +290,6 @@ impl Sim {
                         pos: at,
                         last_speed: speed.last,
                         avg_speed: speed.avg,
-                        ..m.body
                     },
                     facing,
                     des,
