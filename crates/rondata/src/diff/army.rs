@@ -485,15 +485,7 @@ mod tests {
         let init = replay_initial(log).expect("the start-of-game block");
         let players = player_count(&init).max(1);
         let mut sim = loaded.sim(Tuning::RON, world, players);
-        sim.ai.lobby = lobby_of(
-            &init.game_info,
-            &loaded.map_styles,
-            &loaded.wonder_wins,
-            &loaded.starting_resources,
-            &loaded.pop_wins,
-            &loaded.rush_minutes,
-            &loaded.cannon_times,
-        );
+        sim.ai.lobby = lobby_of(&init.game_info, loaded);
         sim.setup().sync_setup_from_lobby();
         // Block `n` is the state sim-frame `n` begins on (`docs/SYNC.md`
         // §1): the frame the stamps are compared against, and the sync

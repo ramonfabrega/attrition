@@ -289,10 +289,14 @@ impl Sim {
         // `GameDaemon::process_all` → `process_victory`, its second act:
         // the world's end at its head (item 5249), the wonder clock
         // (`crate::leaders::endgame`), then the territory timers
-        // (`crate::territory::victory`). It draws nothing.
+        // (`crate::territory::victory`), the score goal, and last the
+        // income goal; the time limit's arm and the chairs' go between
+        // those two, in that order. It draws nothing.
         self.process_victory_armageddon();
         self.process_victory_wonder();
         self.process_victory_territory();
+        self.process_victory_score();
+        self.process_victory_income();
 
         // `GameDaemon::process_all` → `calc_danger`, the third thing that
         // function does: the danger map, rebuilt from scratch every two

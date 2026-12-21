@@ -42,34 +42,40 @@ impl Sim {
             .count()
     }
 
-    /// **`LeaderData::num_team_members@006ebf90(me, live)`**: `me`, and
-    /// each other slot in play (`leader_flags & 1`), live too when `live`
-    /// (`& 2`), that `LeaderData::is_team@006ebd30(me, l, live)` calls a
-    /// teammate: under team style 7 a seat on team 8 is nobody's; else the
-    /// same lobby team in 0..3 — and in play with `live` at team styles 0,
-    /// 8 and 11 also allied both ways. In play without `live`, `is_team`
-    /// is `is_ally`.
-    pub(crate) fn num_team_members(&self, me: usize, live: bool) -> usize {
-        let players = self.territory.players.len().min(8);
+    /// **`LeaderData::is_team@006ebd30(me, l, live)`**: `me` itself; else
+    /// under team style 7 a seat on team 8 is nobody's; else, in play
+    /// without `live`, `is_ally`; else the same lobby team in 0..3 — and in
+    /// play with `live` at team styles 0, 8 and 11 also allied both ways.
+    pub(crate) fn is_team(&self, me: usize, l: usize, live: bool) -> bool {
+        if me == l {
+            return true;
+        }
         let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
         let style = self.ai.lobby.team_style;
-        let is_team = |l: usize| -> bool {
-            if style == 7 && (team(me) == 8 || team(l) == 8) {
-                return false;
-            }
-            if self.frame != 0 && !live {
-                return self.allied_both(me, l);
-            }
-            if !(0..4).contains(&team(me)) || team(me) != team(l) {
-                return false;
-            }
-            if self.frame != 0 && matches!(style, 0 | 8 | 11) {
-                return self.allied_both(me, l);
-            }
-            true
-        };
+        if style == 7 && (team(me) == 8 || team(l) == 8) {
+            return false;
+        }
+        if self.frame != 0 && !live {
+            return self.allied_both(me, l);
+        }
+        if !(0..4).contains(&team(me)) || team(me) != team(l) {
+            return false;
+        }
+        if self.frame != 0 && matches!(style, 0 | 8 | 11) {
+            return self.allied_both(me, l);
+        }
+        true
+    }
+
+    /// **`LeaderData::num_team_members@006ebf90(me, live)`**: `me`, and
+    /// each other slot in play (`leader_flags & 1`), live too when `live`
+    /// (`& 2`), that [`Sim::is_team`] calls a teammate.
+    pub(crate) fn num_team_members(&self, me: usize, live: bool) -> usize {
+        let players = self.territory.players.len().min(8);
         1 + (0..players)
-            .filter(|&l| l != me && (!live || !self.leaders.defeated[l]) && is_team(l))
+            .filter(|&l| {
+                l != me && (!live || !self.leaders.defeated[l]) && self.is_team(me, l, live)
+            })
             .count()
     }
 
