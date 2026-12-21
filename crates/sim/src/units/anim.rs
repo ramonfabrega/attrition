@@ -1294,9 +1294,9 @@ impl Sim {
                 (None, Some(track)) => {
                     guy.parked = None;
                     guy.own_angle = None;
-                    // SEAM: the body's `last_speed`/`avg_speed` start at 0
-                    // here, where `update_gpiece` writes neither and the
-                    // figure keeps its own (`guy.own_avg`, else guy 0's);
+                    // SEAM: the body's two speeds (`+0x80`/`+0x84`) start
+                    // at 0 here, where the original writes neither and the
+                    // figure keeps its own (its own quarter, else guy 0's);
                     // not built (parked 5469a).
                     guy.own_avg = None;
                     Some(Follow {
