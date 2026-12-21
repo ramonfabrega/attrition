@@ -304,7 +304,9 @@ pub const SIMULATION_BACKED: usize = 1458;
 /// name the original's function at a site and port nothing. The nine of item 5454 leave (reader B names them, and
 /// the two examples above are not among them: neither is backed), and six more the older listers alone spelled;
 /// measured (1458, 747, 3611).
-pub const SIMULATION_PORT_BACKED: usize = 747;
+/// 747 → 748 at item 5479's booking: the ledger's three A-14 rows (a carrier's count, `come_out`'s inbound walk,
+/// `set_attack`'s pivot) spell a backed function; measured (1458, 748, 3611) by its lane on the merged tree.
+pub const SIMULATION_PORT_BACKED: usize = 748;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;
