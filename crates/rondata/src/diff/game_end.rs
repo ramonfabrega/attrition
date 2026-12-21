@@ -744,7 +744,7 @@ mod tests {
                 continue;
             };
             assert_eq!(
-                (true, end.armed, end.won != 0),
+                (end.defeated != 0, end.armed, end.won != 0),
                 (
                     entered.contains(&LEADER_DEFEAT),
                     entered.contains(&ARMY_STOP),
