@@ -1073,6 +1073,22 @@ pub fn group_launch_patrol(
     all: bool,
     keys: sim::air::airbase::Keys,
 ) -> usize {
+    let queue = if all { QueuePos::Last } else { QueuePos::New };
+    let keys = sim::air::airbase::Keys { shift: all, ..keys };
+    launch_patrol(built, who, buildings, at, queue, keys)
+}
+
+/// [`group_launch_patrol`] with the command's queue and shift each its own
+/// byte: the airstrike's pick writes shift 0 whatever its queue
+/// (`docs/CLIENT_INPUT.md` §80.9; item 5498).
+fn launch_patrol(
+    built: &mut Built,
+    who: i32,
+    buildings: &[i16],
+    at: Pos,
+    queue: QueuePos,
+    keys: sim::air::airbase::Keys,
+) -> usize {
     let player = who as sim::Player;
     let list: Vec<usize> = buildings
         .iter()
@@ -1082,12 +1098,6 @@ pub fn group_launch_patrol(
         return 0;
     }
     built.sim.command().push_command_buildings(player, &list);
-    let queue = if all {
-        sim::orders::QueuePos::Last
-    } else {
-        sim::orders::QueuePos::New
-    };
-    let keys = sim::air::airbase::Keys { shift: all, ..keys };
     built
         .sim
         .command()
@@ -1357,6 +1367,30 @@ pub fn unqueue_unit(built: &mut Built, who: i32, o: i16) -> usize {
     }
     built.sim.command().unit_action_unqueue(u, true);
     1
+}
+
+/// Whether the group the package's objects make is one of buildings:
+/// `Group::add@00714350`'s first-kind gate, the first object kept.
+fn led_by_a_building(built: &Built, who: i32, objects: &[i16]) -> bool {
+    objects
+        .iter()
+        .find_map(|&o| {
+            if o >= sim::units::unit::BUILD_BASE {
+                built.sim.building_by_o(who as sim::Player, o).map(|_| true)
+            } else {
+                listed_unit(built, who, o).map(|_| false)
+            }
+        })
+        .unwrap_or(false)
+}
+
+/// A command's shift, ctrl and alt as the airbase's entries read them.
+fn keys(shift: i32, ctrl: i32, alt: i32) -> sim::air::airbase::Keys {
+    sim::air::airbase::Keys {
+        shift: shift != 0,
+        ctrl: ctrl != 0,
+        alt: alt != 0,
+    }
 }
 
 /// What one frame's commands did.
@@ -1802,6 +1836,14 @@ impl Stream {
                     done.skip(&it.cmd, why);
                 }
             }
+            // The window's own clock (`App::input`), as `pause` is the turn
+            // control's: nothing the simulation keeps.
+            Command::SpeedUp | Command::SpeedDown => {
+                done.skip(&it.cmd, "the window's clock, not the simulation's");
+            }
+            Command::Trade { .. } => {
+                done.skip(&it.cmd, "no entry: `trade_view` is walked and not wired");
+            }
             _ => done.skip(&it.cmd, "not mapped"),
         }
     }
@@ -1904,6 +1946,80 @@ impl Stream {
                 group_guard(built, it.who, &objects, *ox, *whom, *queued)
             }
             Command::Halt => group_halt(built, it.who, &objects),
+            // **The kinds of item 5498** (`docs/CLIENT_INPUT.md` §110.3).
+            // `Group::action_*` splits on the group's kind (`+0x49`), which
+            // its first object fixes ([`led_by_a_building`]).
+            Command::Patrol { to_x, to_y, queued } => group_patrol(
+                built,
+                it.who,
+                &objects,
+                Pos::new(*to_x, *to_y),
+                i32::from(*queued),
+            ),
+            Command::Form {
+                form,
+                rotate,
+                queued,
+            } => group_form(built, it.who, &objects, *form, *rotate, *queued),
+            Command::Alarm if led_by_a_building(built, it.who, &objects) => {
+                group_alarm(built, it.who, &objects)
+            }
+            Command::Alarm => group_alarm_peasant(built, it.who, &objects),
+            Command::Recall if led_by_a_building(built, it.who, &objects) => {
+                group_recall(built, it.who, &objects)
+            }
+            Command::Recall => group_recall_units(built, it.who, &objects),
+            Command::Flight {
+                ox,
+                whom,
+                shift,
+                ctrl,
+                alt,
+                orders,
+            } => {
+                if led_by_a_building(built, it.who, &objects) {
+                    let keys = keys(*shift, *ctrl, *alt);
+                    group_launch_flight(built, it.who, &objects, *ox, *whom, *orders, keys)
+                } else {
+                    group_flight(built, it.who, &objects, *ox, *whom, *orders)
+                }
+            }
+            Command::LaunchPatrol {
+                to_x,
+                to_y,
+                queued,
+                shift,
+                ctrl,
+                alt,
+            } => {
+                if !led_by_a_building(built, it.who, &objects) {
+                    // `action_launch_patrol@00703580` walks each member's
+                    // planes inside, a Carrier's: the entry takes buildings.
+                    done.skip(&it.cmd, "a unit group's planes have no launch entry");
+                    return true;
+                }
+                launch_patrol(
+                    built,
+                    it.who,
+                    &objects,
+                    Pos::new(*to_x, *to_y),
+                    queue_pos(*queued),
+                    keys(*shift, *ctrl, *alt),
+                )
+            }
+            Command::AttackGround { to_x, to_y, queued } => {
+                let to = Pos::new(*to_x, *to_y);
+                let queued = i32::from(*queued);
+                match group_air_attack_ground(built, it.who, &objects, to, queued) {
+                    Some(n) => n,
+                    None => {
+                        // The ground arm and a Silo's: walked, not wired
+                        // (`attack_ground_view`, parked 3425a).
+                        done.skip(&it.cmd, "only a plane's attack_ground has an entry");
+                        return true;
+                    }
+                }
+            }
             _ => return false,
         };
         if n == 0 {
