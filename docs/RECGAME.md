@@ -17318,9 +17318,9 @@ fails with the rush arm cut (`tools/mutate.py`, held).
 guys, leaders), builds 7,719 → 20,884, world 7,719 → 20,877. Goods'
 first parting falls 21,018 → 20,927, still past the row's first.
 
-**Not established**: what parts on 20,876; the ranges take ends at the
+**Not established**: ~~what parts on 20,876; the ranges take ends at the
 tracer's 20 GiB cap well before it, and keeps only builds, leaders and
-world.
+world.~~ An age rule's own age declares war on its gain, §205.
 
 ## 204. Row 1169 whole: a bribe's copy of a closed figure is a closed slot with hits left (item 5464, the build)
 
@@ -17360,12 +17360,57 @@ record treats a closed copy. Row 1169's `groups` agrees whole, so in this row a 
 **Diff-backed**: the four records of §202 on 18,410 and the row's twelve lines to its close (run2832's dump, run2835's
 ranges). **One reading**: `swap_team`'s three lines (§202).
 
-## 205. Reserved for the next item on the parity track
+## 205. An age rule's own age declares war on its gain
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5466, row 1059 (`RUSH_RULES` 5), the thirty-fifth battery. Diff-backed
+by run2837's ranges (units, groups, guys, leaders from state 20,872, to
+21,130) against the file run2827 played.*
+
+**The value diff, on state 20,876** (`print_ranges … 20873 20876`, and
+`--rec leaders:-1 --all` over 20,875 and 20,876). Everything agrees through
+20,875. On it, leader 7 stamps the frame at `+0x908` on both sides. That is
+`+0x78 + t·4` with `t` = 548, `INDUSTRIAL_AGE` (`BASE_ITEMTYPES` + 5), so
+who 7 takes the Industrial Age on 20,875 on both sides. On 20,876:
+
+| line | record | field | ours | original |
+|---|---|---|---|---|
+| leaders | every seat | `diplos[j]` (`+0x74`), each non-allied pair | 1 (peace) | 0 (war) |
+| leaders | 1, 2, 6 | `attrition_stamp` (`+0x1f4`) | 18,616, 20,351, 20,521 | 0 |
+| leaders | 1, 2, 4, 5, 7 | `frame_attacked` (`+0xa40`) | 0 | 20,875 |
+| leaders | 1, 2, 4, 5, 7 | `attacked_by` (`+0xa44`) | −1 | 2, 5, 3, 4, 6 |
+| units | who 1's type 268 (slots 1048, 1081, 1685, …) | `orders` | none | a move (21) under group 92 |
+| groups | 128, 192, 258, 320, 384 | formation `off_*`, `curr_*`, `speed` | | |
+
+**Direction**: the original acted. Ours' `diplos` stays as both sides held
+it on 20,875. The units', groups' and guys' rows are the computers' first
+frame at war, and `frame_attacked` is their first blows.
+
+**The rule** (`Leader::gain_tech@006dcb60`): at `:196`–`:199`, before the
+age is counted, the gain of an age type (vslot `+0x34`) whose `t −
+BASE_ITEMTYPES` is `RUSH_RULES` sets `bVar41 = !Game::war_allowed()`. At
+`:2314`–`:2352`, past the city arm (`0x6dec2f`) and before the age's
+re-placement loop, `bVar41` posts the war message and sound. Under
+`Game::teams_locked` it then walks every leader in play from slot 0. Each
+one has `+0x1f4` zeroed and calls `set_diplo(j, 0)` on every other leader
+in play that is neither neutral, `is_ally` nor `is_enemy`. This is the walk
+`Game::do_frame`'s timed arm makes (`docs/LEADERS.md` §5.2), on the age
+instead of the clock. The crate built only the clock's.
+
+**Built**: `Sim::declare_war_on_all` (`leaders/diplomacy.rs`), shared with
+`Sim::end_the_peace`; `Sim::rush_age_ends_the_peace`, asked in
+`Sim::gain_tech` (`tech/gain.rs`) before the tree's gain and acted on
+before `age_snap_units`. The killer
+`an_age_rule_s_own_age_declares_war_on_its_gain` fails with the arm cut
+(`tools/mutate.py`, held, exit 101).
+
+**Moved**: row 1059's first parting **20,876 → 21,876** (units, guys).
+Every other line is now whole to 24,000. `units` and `guys` hold 23,970 of
+24,001 states. run2837's window, 20,873 to 21,130, agrees on all four of
+its lines.
+
+**Not established**: what parts on 21,876. `is_neutral` (team style 7) is
+the same `SEAM` as the timed arm's. The message and the sound are the
+console's, and carry no state.
 
 ## 206. Reserved for the next item on the parity track
 

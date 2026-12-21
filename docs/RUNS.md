@@ -54654,6 +54654,13 @@ Item 5460's first act: the ranges of the lines row 1059 first parted on (`RNG_MA
 - In place, `~/ron-golden/run2836/map-14/`: `gamelog_p.txt`, 5,075 bytes, SHA-256 `f9c80744ac1291a4d44b796c9682b34b2bc7292dd7518edb5d5ee05a0f002686`; `rontrace.ranges`, 21,473,833,956 bytes in 20 piece(s); `rontrace.log`, 150,521,344 bytes.
 
 **What it holds**: Read by `print_ranges` on 7,716 to 7,720 (`docs/RECGAME.md` §203): seat 5's ghost `5/2026` disbanded by `Wall::process` in the original alone.
+## run2837 — parity held out, thirty-fifth, row 1059 (`RUSH_RULES` 5): the ranges take from state 20,872, lines units, groups, guys and leaders, to 21,130 (2026-12-21, item 5466)
+
+Item 5466's first act: the ranges of the lines row 1059 first parted on after item 5460 (`RNG_MASK=0xe1u`, `RNG_FROM=20872`, DECISIONS 173 §4, 180 §7), off the file run2827 played. **What the disk could not answer**: run2836's ranges stop at the 20 GiB cap long before 20,876 and keep builds, leaders and world alone. The file: `~/ron-golden/recordings/item5425-row1059-24000.rcx`, 62,157 bytes, SHA-256 `5ec68444c60370905aa6510c729841dd05b9b70acec6477238990230ca48a2c1`. The take: `~/Library/Caches/attrition/gates/item-5466/take.sh`, item 5459's line, launched through `viadriver.sh golden_capture.sh` with `RON_LANE_WAIT=3600`, `away.sh` idle, `--end-frame 21130 --allow-early-end --cover cover=1`, the defines `RON_CHECKSUMS`, `RON_IGNORE_BROKEN_REPLAY`, `RON_RANGES`, `RNG_MASK=0xe1u`, `RNG_FROM=20872`.
+- **The run**: pool lane 1, launched 00:09:25 −05:00, 457 s launch to exit, the wait's exit 00:17:19, `success` true, relaunched: none, page faults 0. 21,131 frames, last frame 21,130, `ended_early` false. Map 14. Disk 106 GB free before, 104 after. No wait on another lane.
+- Filed with `filerun.py run2837 heldout35-row1059-ranges20872` (linked). In place, `~/ron-golden/run2837/map-14/`: `gamelog_p.txt`, 5,073 bytes, SHA-256 `152828ae3f2c6cfb173e7ea4f241710ac062ad54fb9341b138bf72669097d67d`; `rontrace.log`, 124,938,208 bytes; `rontrace.ranges`, 526,106,696 bytes, SHA-256 `4e800b94e8caf3d5c8a868a1da58fd7c9e812bd2be40704849a03de2b8c3e1da`, compressed by `archive_compress.py`.
+
+**What it holds**: Read by `print_ranges` on 20,873 to 20,876 (`docs/RECGAME.md` §205): who 7 takes the Industrial Age on 20,875, and the original's `gain_tech` declares war on every non-allied pair. On item 5466's tree the whole window, 20,873 to 21,130, agrees.
 ## run2835 — parity held out, thirty-fifth, row 1169's file to the original's close with every line's ranges from 18,406 (2026-12-20, item 5459, `att-5459`)
 
 `docs/journal/2026-12-20-item-5459.md`, `docs/RECGAME.md` §202. **What the disk could not answer**: run2832 holds row
