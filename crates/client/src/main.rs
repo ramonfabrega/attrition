@@ -1127,6 +1127,17 @@ fn write_screenshot(dir: &Path, rgba: &[u8], size: (u32, u32)) -> Result<PathBuf
     Ok(path)
 }
 
+/// **A window the mouse's capture can name** (item 5482,
+/// `docs/CLIENT_INPUT.md` §107): ours' two of the original's, the main
+/// view's `Console` and the minimap's `WorldMap`. The menu, the end
+/// window and the diplomacy panel are asked ahead of them (§107.1 row 14,
+/// cut).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MouseWindow {
+    Console,
+    Minimap,
+}
+
 struct App {
     /// The profile's mouse thresholds, loaded once at the start as
     /// `System::init@00599700` loads them (item 5420, §83): `--prefs`.
@@ -1186,6 +1197,22 @@ struct App {
     /// The left button went down on the minimap and is held (item 4581):
     /// the camera follows the cursor over it (`WorldMap::moving_cam`).
     minimap_held: bool,
+    /// **`Window::mouse_capture`** (item 5482, §107.1 rows 1 to 7): the
+    /// window a release is routed to ahead of the hit test. The console's
+    /// press takes it when none stands (`Console::down@007cd8f0` :34-37)
+    /// and either of its releases drops it at the head; the minimap's
+    /// presses take it when none stands, its right release drops it and
+    /// its left release drops it under `moving_cam`.
+    mouse_capture: Option<MouseWindow>,
+    /// **`Window::internal_capture`** (§107.1, row 9): the window of the
+    /// last press, written by `Window::on_l_button_down@00a54e20` and its
+    /// right sibling, cleared by either release. A press asks it ahead of
+    /// `mouse_capture`; a release never does.
+    internal_capture: Option<MouseWindow>,
+    /// `WorldMap::down_x`/`down_y`: the pixel of the minimap's last right
+    /// press (`on_right_down@008c7000`, §107.1 row 4), which a release it
+    /// did not press reads; none before its first.
+    map_down: Option<(i32, i32)>,
     /// The lobby page while it is up (item 4184), and the choices the
     /// world was opened from.
     page: Option<lobby::Page>,
@@ -1228,6 +1255,11 @@ struct App {
     /// headless driver reads to say a key issued it.
     #[cfg(test)]
     minted: Vec<rondata::recgame::Order>,
+    /// The pointer's number poked, as `tools/recomp/mouse_capture.py`
+    /// pokes `cursors.cursor` 14 (item 5482): a target under the pointer
+    /// with none on the harness's opening screen.
+    #[cfg(test)]
+    pointer_poke: Option<i32>,
     /// **The scene's `SCREENSHOT` flag** (item 5376, §75): ctrl alt S
     /// toggles it, as `exec_keymap`'s entry 9 toggles bit `0x12`; the next
     /// drawn frame is written by [`write_screenshot`] and toggles it back,
@@ -1316,6 +1348,9 @@ impl App {
             pointer: cursor::Pointer::default(),
             left_down: None,
             minimap_held: false,
+            mouse_capture: None,
+            internal_capture: None,
+            map_down: None,
             right_down: None,
             dragging: 0,
             page,
@@ -1336,6 +1371,8 @@ impl App {
             fed: Vec::new(),
             #[cfg(test)]
             minted: Vec::new(),
+            #[cfg(test)]
+            pointer_poke: None,
             shot_owed: false,
             #[cfg(test)]
             feedback: 0,
@@ -1365,6 +1402,9 @@ impl App {
         self.right_down = None;
         self.dragging = 0;
         self.minimap_held = false;
+        self.mouse_capture = None;
+        self.internal_capture = None;
+        self.map_down = None;
         self.menu_press = false;
         self.diplomacy.close();
         self.end = endwin::EndWin::default();
@@ -2632,6 +2672,10 @@ impl App {
     /// The cursor's number for what the pointer is over ([`cursor::chosen`]
     /// under the view a press is minted with; `Cursors::set`'s number).
     fn pointer_number(&self) -> i32 {
+        #[cfg(test)]
+        if let Some(n) = self.pointer_poke {
+            return n;
+        }
         if self.input.selection.is_empty() || self.page.is_some() {
             cursor::MAIN
         } else {
@@ -2670,6 +2714,13 @@ impl App {
             {
                 left.move_left(at, tick);
             }
+        }
+        // A move asks `mouse_capture`, then the hit test, whose minimap
+        // refuses a pixel off its quad and writes `moving_cam` 0 when it
+        // does not hold the capture (`WorldMap::check_mouse_accept@008c7cb0`
+        // :16-25, :118; §107.4, a reading).
+        if self.page.is_none() && !self.input.menu && self.mouse_capture.is_none() {
+            self.map_refuses(self.cursor);
         }
         if self.minimap_held {
             self.minimap_look(self.cursor);
@@ -2795,10 +2846,12 @@ impl App {
             return;
         }
         if self.end.open {
+            self.modal_holds_mouse();
             self.end_mouse(button, down, (x, y));
             return;
         }
         if self.input.menu {
+            self.modal_holds_mouse();
             // A button let go under the menu ends what its press began: no
             // marquee's anchor, no right drag, no middle pan after.
             if !down {
@@ -2853,12 +2906,136 @@ impl App {
             self.menu_press = true;
             return;
         }
-        // Item 5418 (§82): a left press on `dragging` 2 is `Console::down`'s,
-        // which holds the mouse capture: it cycles the formation and
-        // returns, `dragging` kept, or ORs 1 below (item 5455, §95.1 row 6).
-        if button == MouseButton::Left
-            && down
-            && self.dragging == 2
+        let right = match button {
+            MouseButton::Left => false,
+            MouseButton::Right => true,
+            MouseButton::Middle => {
+                self.feel.middle_drag = down.then_some((x, y));
+                return;
+            }
+            _ => return,
+        };
+        // Item 5482 (§107): `Window::get_mouse_window@00a4ede0` names the
+        // receiver, and a hit test it runs asks the minimap first.
+        if self.held_window(down).is_none() {
+            self.map_refuses((x, y));
+        }
+        let win = self.mouse_window(down, (x, y));
+        // `Window::on_l_button_down@00a54e20` and its right sibling write
+        // `internal_capture` before the handler; `on_l_button_up` and
+        // `on_r_button_up@00a54a60` clear it, whoever's it was.
+        self.internal_capture = down.then_some(win);
+        match (win, down, right) {
+            (MouseWindow::Console, true, _) => self.console_down(right),
+            (MouseWindow::Console, false, false) => self.console_left_up(),
+            (MouseWindow::Console, false, true) => self.console_right_up(),
+            (MouseWindow::Minimap, true, false) => self.map_left_down((x, y)),
+            (MouseWindow::Minimap, false, false) => self.map_left_up(),
+            (MouseWindow::Minimap, true, true) => self.map_right_down((x, y)),
+            (MouseWindow::Minimap, false, true) => self.map_right_up((x, y)),
+        }
+    }
+
+    /// The window holding the mouse for a press or a release
+    /// (`get_mouse_window@00a4ede0` :29-60): a press asks
+    /// `internal_capture`, then `mouse_capture`; a release (and a move)
+    /// `mouse_capture` alone. Each holder of ours accepts every pixel
+    /// (§107.1 row 12; the console's, run on run1164's packet).
+    fn held_window(&self, press: bool) -> Option<MouseWindow> {
+        if press {
+            self.internal_capture.or(self.mouse_capture)
+        } else {
+            self.mouse_capture
+        }
+    }
+
+    /// **The window a press or a release at `(x, y)` reaches** (§107.3):
+    /// its holder, else the hit test's, the minimap over its quad and the
+    /// main view's console everywhere else.
+    fn mouse_window(&self, press: bool, (x, y): (i32, i32)) -> MouseWindow {
+        self.held_window(press)
+            .unwrap_or(if self.minimap_point(x, y).is_some() {
+                MouseWindow::Minimap
+            } else {
+                MouseWindow::Console
+            })
+    }
+
+    /// The hit test asks the minimap's `check_mouse_accept@008c7cb0`: not
+    /// holding the capture, it refuses a pixel off its quad and writes
+    /// `moving_cam` 0 (:118). A reading (§107.4): the run poked
+    /// `moving_cam` and never read it after.
+    fn map_refuses(&mut self, (x, y): (i32, i32)) {
+        if self.mouse_capture != Some(MouseWindow::Minimap) && self.minimap_point(x, y).is_none() {
+            self.minimap_held = false;
+        }
+    }
+
+    /// A press's handler takes `mouse_capture` when none stands.
+    fn take_capture(&mut self, w: MouseWindow) {
+        if self.mouse_capture.is_none() {
+            self.mouse_capture = Some(w);
+        }
+    }
+
+    /// A release's handler drops `mouse_capture` when it is its own.
+    fn drop_capture(&mut self, w: MouseWindow) {
+        if self.mouse_capture == Some(w) {
+            self.mouse_capture = None;
+        }
+    }
+
+    /// A modal window opened over ours (the menu, the end window):
+    /// `Window::set_modal@00a55460` :47-49 drops any other holder, and
+    /// the modal window's own presses and releases write
+    /// `internal_capture` (§107.1 row 10, a reading).
+    fn modal_holds_mouse(&mut self) {
+        self.mouse_capture = None;
+        self.internal_capture = None;
+    }
+
+    /// **`Console::down@007cd8f0`**, the main view's press: it takes the
+    /// capture first (:34-37), ahead of the empty selection's return.
+    fn console_down(&mut self, right: bool) {
+        self.take_capture(MouseWindow::Console);
+        if right {
+            // `Console::down` with `param_3` 1 writes `drag_form` afresh
+            // (item 5418, §82).
+            self.input.form_presses = 0;
+            // Over a counted select group the console's press ORs 2
+            // (§95.1 row 5); over an empty one it leaves `dragging` (item
+            // 5448, run1164's packet). Under a held left (1 → 3)
+            // `clicking` is 1 again, under the right threshold (row 9).
+            // `select_x` is written only from 0 (:69-83): under a standing
+            // 2, whose release another window took, the anchor stands,
+            // and `clicking` is 1 again (:150; item 5482, §107.3).
+            let kept = self.right_down.filter(|_| self.dragging & 2 != 0);
+            let counted = !self.input.selection.is_empty();
+            if counted {
+                if self.dragging & 1 != 0
+                    && let Some(left) = &mut self.left_down
+                {
+                    left.rearm_right();
+                }
+                self.dragging |= 2;
+            }
+            self.right_down = Some(match kept {
+                Some(mut r) => {
+                    r.dragged &= !counted;
+                    r
+                }
+                None => input::Stroke::under(
+                    self.cursor,
+                    frame::left::graphic_tick(self.now_ms()),
+                    self.click_drag,
+                ),
+            });
+            return;
+        }
+        // Item 5418 (§82): a left press on `dragging` 2 cycles the
+        // formation and returns, `dragging` kept, or ORs 1 below (item
+        // 5455, §95.1 row 6).
+        if self.dragging == 2
             && let Some(right) = &self.right_down
         {
             let dragged = right.dragged;
@@ -2871,153 +3048,140 @@ impl App {
                 return;
             }
         }
-        match (button, down) {
-            // The original selects on the release
-            // (`Console::on_left_up`), a click or a box.
-            // Item 4581: a press on the minimap moves the camera
-            // at once and holds it to the cursor until the release
-            // (`WorldMap::on_left_down@008c79b0` sets `moving_cam`,
-            // `update_world_map@008d2ba0` follows it).
-            (MouseButton::Left, true)
-                if self.dragging == 0 && self.minimap_point(x, y).is_some() =>
-            {
-                self.minimap_held = true;
-                self.minimap_look((x, y));
-            }
-            (MouseButton::Left, false) if self.minimap_held => {
-                self.minimap_held = false;
-            }
-            (MouseButton::Left, true) => {
-                // `Console::down`: from 0 the press's own stroke; from 2 (a
-                // press that did not cycle, §87.3) measured from the right
-                // press, whose `select_x` stands. Then `dragging |= 1`.
-                let held = self.right_down.filter(|_| self.dragging == 2);
-                self.dragging |= 1;
-                self.left_down = Some(input::Stroke::left_press(
-                    self.cursor,
-                    frame::left::graphic_tick(self.now_ms()),
-                    self.click_drag,
-                    held.as_ref(),
-                ));
-            }
-            (MouseButton::Left, false) => {
-                let stroke = self.left_down.take();
-                // `on_left_up` returns on 2 (a press that cycled) and on 0
-                // (the right release cleared it), and writes 0 on every
-                // other path (§95.1 rows 19, 21, 24, 27).
-                if self.dragging & 1 == 0 {
-                    return;
-                }
-                self.dragging = 0;
-                let stroke = stroke.unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
-                // An armed pick needs the release and press even for one pixel (§38).
-                let dragged = stroke.dragged;
-                let (sx, sy) = stroke.box_origin();
-                self.input(if dragged {
-                    input::Event::Drag {
-                        x0: sx,
-                        y0: sy,
-                        x1: x,
-                        y1: y,
-                    }
-                } else if self.input.armed() && self.cursor != stroke.origin {
-                    let (x0, y0) = stroke.origin;
-                    input::Event::Drag {
-                        x0,
-                        y0,
-                        x1: x,
-                        y1: y,
-                    }
-                } else if (sx, sy) == (x, y) {
-                    input::Event::Press { x, y }
-                } else {
-                    // `left_click@007c3bc0` :141-144: the ray at the cursor,
-                    // the 2-D point the midpoint with `select_x` (§95.1 row 24).
-                    input::Event::Click {
-                        x,
-                        y,
-                        px: (sx + x) >> 1,
-                        py: (sy + y) >> 1,
-                    }
-                });
-            }
-            (MouseButton::Right, true) => {
-                // `Console::down` with `param_3` 1 writes `drag_form`
-                // afresh (item 5418, §82).
-                self.input.form_presses = 0;
-                // Over a counted select group the console's press ORs 2
-                // (§95.1 row 5); over an empty one it leaves `dragging`
-                // (item 5448, run1164's packet). Under a held left (1 → 3)
-                // `clicking` is 1 again, under the right threshold (row 9).
-                let console = self.dragging != 0 || self.minimap_point(x, y).is_none();
-                if console && !self.input.selection.is_empty() {
-                    if self.dragging & 1 != 0
-                        && let Some(left) = &mut self.left_down
-                    {
-                        left.rearm_right();
-                    }
-                    self.dragging |= 2;
-                }
-                self.right_down = Some(input::Stroke::under(
-                    self.cursor,
-                    frame::left::graphic_tick(self.now_ms()),
-                    self.click_drag,
-                ));
-            }
-            (MouseButton::Right, false) => {
-                let stroke = self
-                    .right_down
-                    .take()
-                    .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
-                let (x0, y0) = stroke.origin;
-                // `on_right_up` issues only from 2 and writes 0 on every
-                // path (§95.1 rows 14, 18): a left stroke still held then
-                // loses its release (`on_left_up` on 0). The minimap's
-                // press is `WorldMap`'s.
-                if self.dragging & 2 != 0 || self.minimap_point(x0, y0).is_none() {
-                    let issues = self.dragging == 2;
-                    self.dragging = 0;
-                    self.left_down = None;
-                    if !issues {
-                        self.input.form_presses = 0;
-                        return;
-                    }
-                }
-                // Item 5413 (§77.10): the press's window owns the release,
-                // as `WorldMap::on_right_down@008c7000` and `Console::down`
-                // each take the mouse capture. Pressed on the minimap, it
-                // is the minimap's, dragged or not, with the press's point
-                // and the release's (`down_x/down_y`, `down_x2/down_y2`);
-                // released off it, the release's point is off the map and
-                // `on_right_up@008c7050`'s bounds test issues nothing.
-                let ev = match (self.minimap_point(x0, y0), self.minimap_point(x, y)) {
-                    (Some((mx0, my0)), Some((mx, my))) => Some(input::Event::MapRightPress {
-                        x0: mx0,
-                        y0: my0,
-                        x: mx,
-                        y: my,
-                    }),
-                    (Some(_), None) => None,
-                    (None, _) if stroke.dragged => Some(input::Event::RightDrag {
-                        x0,
-                        y0,
-                        x1: x,
-                        y1: y,
-                    }),
-                    (None, _) => Some(input::Event::RightPress { x, y }),
-                };
-                if let Some(ev) = ev {
-                    self.input(ev);
-                }
-            }
-            (MouseButton::Middle, true) => {
-                self.feel.middle_drag = Some((x, y));
-            }
-            (MouseButton::Middle, false) => {
-                self.feel.middle_drag = None;
-            }
-            _ => {}
+        // From 0 the press's own stroke; from 2 (a press that did not
+        // cycle, §87.3) measured from the right press, whose `select_x`
+        // stands. Then `dragging |= 1`.
+        let held = self.right_down.filter(|_| self.dragging == 2);
+        self.dragging |= 1;
+        self.left_down = Some(input::Stroke::left_press(
+            self.cursor,
+            frame::left::graphic_tick(self.now_ms()),
+            self.click_drag,
+            held.as_ref(),
+        ));
+    }
+
+    /// **`Console::on_left_up@007cde90`**: the capture dropped at the head
+    /// (:90-102); the selection on the release, a click or a box.
+    fn console_left_up(&mut self) {
+        self.drop_capture(MouseWindow::Console);
+        let (x, y) = self.cursor;
+        let stroke = self.left_down.take();
+        // `on_left_up` returns on 2 (a press that cycled) and on 0 (the
+        // right release cleared it), and writes 0 on every other path
+        // (§95.1 rows 19, 21, 24, 27).
+        if self.dragging & 1 == 0 {
+            return;
         }
+        self.dragging = 0;
+        let stroke = stroke.unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
+        // An armed pick needs the release and press even for one pixel (§38).
+        let dragged = stroke.dragged;
+        let (sx, sy) = stroke.box_origin();
+        self.input(if dragged {
+            input::Event::Drag {
+                x0: sx,
+                y0: sy,
+                x1: x,
+                y1: y,
+            }
+        } else if self.input.armed() && self.cursor != stroke.origin {
+            let (x0, y0) = stroke.origin;
+            input::Event::Drag {
+                x0,
+                y0,
+                x1: x,
+                y1: y,
+            }
+        } else if (sx, sy) == (x, y) {
+            input::Event::Press { x, y }
+        } else {
+            // `left_click@007c3bc0` :141-144: the ray at the cursor, the
+            // 2-D point the midpoint with `select_x` (§95.1 row 24).
+            input::Event::Click {
+                x,
+                y,
+                px: (sx + x) >> 1,
+                py: (sy + y) >> 1,
+            }
+        });
+    }
+
+    /// **`Console::on_right_up@007cd3c0`**: the capture dropped at the
+    /// head (:41-52); it issues only from 2 and writes 0 on every path
+    /// (§95.1 rows 14, 18): a left stroke still held then loses its
+    /// release (`on_left_up` on 0).
+    fn console_right_up(&mut self) {
+        self.drop_capture(MouseWindow::Console);
+        let (x, y) = self.cursor;
+        let stroke = self
+            .right_down
+            .take()
+            .unwrap_or_else(|| input::Stroke::new(self.cursor, 0));
+        let (x0, y0) = stroke.origin;
+        let issues = self.dragging == 2;
+        self.dragging = 0;
+        self.left_down = None;
+        if !issues {
+            self.input.form_presses = 0;
+            return;
+        }
+        self.input(if stroke.dragged {
+            input::Event::RightDrag {
+                x0,
+                y0,
+                x1: x,
+                y1: y,
+            }
+        } else {
+            input::Event::RightPress { x, y }
+        });
+    }
+
+    /// **`WorldMap::on_left_down@008c79b0`** :54-60: `moving_cam` 1, the
+    /// capture taken when none stands, the camera to the press's point
+    /// at once (item 4581; `update_world_map@008d2ba0` follows it).
+    fn map_left_down(&mut self, at: (i32, i32)) {
+        self.minimap_held = true;
+        self.take_capture(MouseWindow::Minimap);
+        self.minimap_look(at);
+    }
+
+    /// **`WorldMap::on_left_up@008c7b40`** :18-29: under `moving_cam`, 0
+    /// and the capture dropped.
+    fn map_left_up(&mut self) {
+        if std::mem::take(&mut self.minimap_held) {
+            self.drop_capture(MouseWindow::Minimap);
+        }
+    }
+
+    /// **`WorldMap::on_right_down@008c7000`**: the capture taken when none
+    /// stands, the press's pixel kept as `down_x`/`down_y`.
+    fn map_right_down(&mut self, at: (i32, i32)) {
+        self.take_capture(MouseWindow::Minimap);
+        self.map_down = Some(at);
+    }
+
+    /// **`WorldMap::on_right_up@008c7050`**: the capture dropped, then the
+    /// order at the release's map point, none off the map (item 5413,
+    /// §77.10); the trader's search at the press's, `down_x`/`down_y`,
+    /// which is its last right press wherever the pointer was. A press
+    /// pixel off the quad, or none yet, searches at −1/−1 (ours, §107.4).
+    fn map_right_up(&mut self, (x, y): (i32, i32)) {
+        self.drop_capture(MouseWindow::Minimap);
+        let Some((mx, my)) = self.minimap_point(x, y) else {
+            return;
+        };
+        let (x0, y0) = self
+            .map_down
+            .and_then(|(a, b)| self.minimap_point(a, b))
+            .unwrap_or((-1, -1));
+        self.input(input::Event::MapRightPress {
+            x0,
+            y0,
+            x: mx,
+            y: my,
+        });
     }
 }
 
