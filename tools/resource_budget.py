@@ -574,7 +574,12 @@ def fanout(wanted, *, label=None, memory_mib_each=FANOUT_MIB_EACH, directory=Non
     and the booking gate's guard step killed at its 1,800 s. Here the pool
     reserves its CPU slots for its lifetime and is no wider than the
     reservation. A crowded budget narrows it to the slots free now; a full
-    one (or a drain under way) waits, as `supervise` does. Inside a
+    one (or a drain under way) waits, as `supervise` does. Each poll reads
+    the free slots once and scans down from there: the scan's acquires are
+    not one atomic step, and a full budget released mid-scan once admitted a
+    waiting pool at the width the scan had reached (`[2] != [4]`, twice, in
+    `gate-book-5473.log`); a holder arriving after the read still narrows it
+    downward. Inside a
     reservation already (`INSIDE`, which `supervise` sets and this sets for the
     pool's children, one slot a worker) it reserves nothing and is no wider
     than what it was left. The kill switch (`admission_off`) gives `wanted`,
@@ -602,7 +607,12 @@ def fanout(wanted, *, label=None, memory_mib_each=FANOUT_MIB_EACH, directory=Non
     waiting = False
     lease = None
     while lease is None:
-        for width in range(min(wanted, CPU), 0, -1):
+        # The free slots, read once under the shared mutex `status` takes
+        # (not nested inside an `admission.lock` of our own: flock is per
+        # open file description, so a second open in this process would
+        # deadlock). The scan starts there, and none at all on a full budget.
+        free = CPU - len(status(directory))
+        for width in range(min(wanted, free), 0, -1):
             candidate = Lease(directory, width, min(MEMORY_MIB, width * memory_mib_each))
             candidate.command, candidate.cwd = [f'fanout {wanted}: {label}'], cwd
             if candidate.try_acquire():
