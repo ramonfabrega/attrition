@@ -30,9 +30,9 @@ Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · 
 Blind: never 369 · residue 337 · open 32
 Rubric: ported 752 · replaced by design 331 · open 557 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
-Parity: 280 of 280 whole · held out 272 of 272 · the sample whole
+Parity: 287 of 288 whole · held out 279 of 280 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth · 272 of 272 whole · lines 2130 of 3264 as found, 3264 now · reach 72 % of states as found, 100 % now
-Parity held out, thirty-fifth: 6 of 8 whole · 8 taken · lines 78 of 96 as found, 78 now · first partings whole whole 7719 whole whole whole whole 18410 as found, whole whole 20876 whole whole whole whole 18410 now · reach 87 % of states as found, 97 % now · reach in the first 6,001 states 100 % as found, 100 % now
+Parity held out, thirty-fifth: 7 of 8 whole · 8 taken · lines 78 of 96 as found, 86 now · first partings whole whole 7719 whole whole whole whole 18410 as found, whole whole 20876 whole whole whole whole whole now · reach 87 % of states as found, 97 % now · reach in the first 6,001 states 100 % as found, 100 % now
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3758
@@ -53,15 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-20, third, left every seat free. The first parity seat takes 5464; the second takes 5466. The client's first seat, which holds `main.rs`, takes 5467; its second takes 5465, updating on the first's landings (option −1's two are Ramon's, §92.1). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1228-reader-{a,b,c}.md`): the sim's, item 5454a (reader A's F2, `get_team`); the tools', reader B's F4 and the last pass's F2 (`right_drag.py`'s pinned counts); the client's, D7, D8 and F-4 (item 5456's journal) (item 5456's journal). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
-
-5464. **Parity held out, thirty-fifth: row 1169 from 18,410, a bribe's copy of a closed figure stays closed** (a rules
-item, scoped; the first parity seat; RECGAME §204; run2835 the leaf's ranges). `Unit::swap_team` copies the old figure's
-`damage` and `flags` byte, and a copy whose bit is clear leaves the world (§202). Ours' `copy_figure` writes 22 hits
-and `open_past_hits` false, so who 5's copies `o` 111 and 112 (uids 276, 277) read open and are written. First act: a
-slot bit ours holds clear with hits left, set by `copy_figure` from the old figure's bit and answered by ours' `open()`
-ahead of hit points, red first on a bribe of a squad with a closed figure into a type of more hits. Then 5459a's four
-records, read again on the build. Its count is row 1169's first parting.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): the pass of 2026-12-20, third, left every seat free. The first parity seat takes 5461 once the pass names its shape; the second takes 5466. The client's first seat, which holds `main.rs`, takes 5467; its second takes 5465, updating on the first's landings (option −1's two are Ramon's, §92.1). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1228-reader-{a,b,c}.md`): the sim's, item 5454a (reader A's F2, `get_team`); the tools', reader B's F4 and the last pass's F2 (`right_drag.py`'s pinned counts); the client's, D7, D8 and F-4 (item 5456's journal) (item 5456's journal). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5466. **Parity held out, thirty-fifth: row 1059 from 20,876** (a rules item, scoped; the second parity seat; RECGAME
 §205; run2827 the score's take, run2837 reserved for the leaf's ranges). Item 5460 moved the first parting from 7,719
@@ -71,8 +63,8 @@ and the solve fits no byte, drop or revert (`~/Library/Caches/attrition/gates/bo
 First act: the ranges take from 20,872, `score_recording`'s mask, then the record that parts named before a build.
 Its count is row 1059's first parting.
 
-5461. **Parity held out, thirty-sixth: declared with its mint** (a rules item, whole; unseated, last; its shape the
-pass's). The thirty-fifth reads 6 of 8 whole as found, past the trigger of four (`SUCCESSOR_AT`). The pass names the
+5461. **Parity held out, thirty-sixth: declared with its mint** (a rules item, whole; the first parity seat,
+which waits on the pass: its shape is the pass's). The thirty-fifth reads 6 of 8 whole as found, past the trigger of four (`SUCCESSOR_AT`). The pass names the
 eight and their source; the declaration lands with its mint (DECISIONS 197 §4). Its count is its line as found.
 
 5467. **F42: the console window's own keys** (an input item, scoped; the client's first seat; CLIENT_INPUT §102).
