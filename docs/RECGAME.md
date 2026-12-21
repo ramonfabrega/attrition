@@ -17471,9 +17471,11 @@ A stand-up from a dump reads every trackless crew figure's quarter as guy
 
 ## 207. Each end condition under the `VICTORY` that reads it
 
-*Item 5461, the thirty-sixth battery's first act (DECISIONS 205 §2).
-Reading-backed: the lister holds the table against the decompile export
-line by line; no game of the battery is declared or taken yet.*
+*Item 5461, the thirty-sixth battery's first act, and item 5476, its
+declaration with its mint (DECISIONS 205 §2). Reading-backed: the lister
+holds the table against the decompile export line by line; the
+declaration is held against the value sweep's own files; no game is taken
+yet.*
 
 **The arms** (`GameDaemon::process_victory@00730ef0`; held by
 `held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory`
@@ -17501,11 +17503,31 @@ team (our page takes teams 0 to 7); 6 with `WONDERWIN` 0; 7 with `POPWIN`
 0; 8 with `ECONWIN` 0. This is `THIRTY_SIXTH_GAMES`. It was red on a
 placeholder, and red with the score arm's lines cut short of its read.
 
+**The declaration** (item 5476). A game's row is `END_ROW0` (2000) plus
+its place in the lister's order, rows 2000 to 2007: past every value row
+(`1000 + k`) and every rule lobby's, so `repin_held.battery_of` and the
+row rule read none as a lobby's. Its run is `run2841` plus its place,
+reserved until the pass takes it. Its page is its `VICTORY` value's sweep
+page (`item5383-v<KKK>-start254.rcx`, values 81 to 86) with only the named
+settings moved: the arm's own to 0, then `GAME_RULES` 1 → 8 on row 2002,
+and on row 2004 every seat's team its own (0 to 7). Two holds keep it:
+in the crate, each page equals the thirty-fifth's `value_page` of its
+value with those moves (red with row 2004's teams left on the recipe's);
+on disk, each minted file's option bytes and slots equal its value's sweep
+file's with those moves, each moved byte off the sweep's (red with row
+2002's `GAME_RULES` left unmoved, and with its war count perturbed, 166 →
+165). **Four rows walk one war**: 2000, 2001, 2003 and 2006 give our walk
+the thirty-fifth's row 1021 war (85 packages, our walk over on 17,053),
+since our walk reads none of `SCORE_GOAL`, `TIME_LIMIT`, `CHAIRS` or
+`POPWIN`. Row 2002 walks 166 packages and is never over in our walk; 2004
+is over on 17,111, 2005 on 20,454, 2007 on 16,293.
+
 **Not established**:
 
-- **The declaration.** No row, page, file or war is pinned yet. The rows,
-  the pages as the client builds them and the mint land together
-  (DECISIONS 197 §4).
+- ~~**The declaration.** No row, page, file or war is pinned yet.~~
+  Declared with its mint, item 5476 (above).
+- **What the original does on each.** No game is taken; the takes are the
+  pass's (runs 2841 to 2848).
 - **Whether each arm fires before 24,000.** The time arm compares `tick`
   against the limit's seconds × 60. Whether 15 minutes falls inside a
   game of 24,000 frames is not read.
