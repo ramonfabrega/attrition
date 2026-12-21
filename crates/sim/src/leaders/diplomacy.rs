@@ -63,6 +63,23 @@ impl Sim {
             || (rr > 8 && self.frame >= i64::from(self.ai.lobby.rush_minutes) * 900)
     }
 
+    /// **`Wall::process@00640450`'s step for a building on a rival's land**
+    /// (item 5460, `docs/RECGAME.md` §203; `docs/CITIES.md` §9.5): every
+    /// `(frame + o) & 15 == 0`, and also `& 31 == 0` only when there are no
+    /// rush rules or war is already allowed. While the rush rules bar war
+    /// the bleed, and a ghost site's removal, come twice as often. Row
+    /// 1059 (`RUSH_RULES` 5): seat 5's unstarted site `5/2026` on ground
+    /// seat 2's border took on 7,718, phase 9,744 (≡ 16 mod 32), is
+    /// disbanded in the original and kept in ours.
+    pub(crate) fn enemy_territory_step(&self, phase: i64) -> bool {
+        use crate::cities::build::{ENEMY_TERRITORY_PERIOD, ENEMY_TERRITORY_RUSH_PERIOD};
+        if phase % ENEMY_TERRITORY_RUSH_PERIOD != 0 {
+            return false;
+        }
+        self.ai.lobby.rush_rules != 0 && !self.war_allowed()
+            || phase % ENEMY_TERRITORY_PERIOD == 0
+    }
+
     /// `Game::current_age@005946d0`: the highest `ages` among the leaders
     /// in play (`leader_flags & 1`), never below 0.
     fn current_age(&self) -> i32 {
