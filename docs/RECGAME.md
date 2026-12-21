@@ -17663,6 +17663,12 @@ original printed, equal on all twelve lines):
 | 2000 (run2841) | 4 and 6, `score` | 954 and 1029, mean 991 | 972 and 1029, mean **1000** | 1000 |
 | 2007 (run2848) | 5 and 7, mean income | 106 and 93, mean 99 | 106 and 95, mean **100** | 100 |
 
+**The original's own side of the tick** is its coverage: both takes'
+traces enter `Leader::victory`, `Leader::defeat`, `Game::check_victory`
+and `Game::process_end_game` for the first time in the game on the
+closing frame, 5316 and 8481. So each game ends by a victory on that tick
+and by nothing earlier. The trace does not say whose.
+
 **What the closes hold.** Each pair lands on its goal exactly, on the
 original's tick, so one short would not fire and the compare is not
 strict. The team mean is held too: slot 6's own 1029, slot 3's own 1028
