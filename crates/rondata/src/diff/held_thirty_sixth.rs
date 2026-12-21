@@ -15,7 +15,7 @@
 //! **The declaration** (item 5476): each game's page is the value sweep's
 //! page of its `VICTORY` value with the named settings moved — the arm's
 //! own at its entry 0, then `GAME_RULES` 8 where the way names it — and,
-//! for the chairs' seat way, every seat its own team
+//! for the chairs' seat way, the page's teams 0 to 7
 //! ([`THIRTY_SIXTH_OWN`]). Declared on the thirty-fifth's recipe: the Huge
 //! map, eight seats, to 24,000, the human building and fighting from round
 //! 1, the `ai off` toggle a pair. A game's row is no lobby's and no value
@@ -41,7 +41,8 @@ pub(crate) struct Way {
     pub(crate) test: &'static str,
     /// The settings beside `VICTORY` and the arm's own that take it.
     pub(crate) sets: &'static [(&'static str, u8)],
-    /// Every seat its own team, where the recipe's are four of two.
+    /// The page's teams 0 to 7 ([`THIRTY_SIXTH_OWN`]), where the recipe's
+    /// are four of two.
     pub(crate) own_teams: bool,
 }
 
@@ -189,7 +190,7 @@ pub(crate) const END_ARMS: [EndArm; 6] = [
 
 /// **One game of the thirty-sixth, as the lister derives it**: its
 /// `VICTORY`, the settings it sets beside it (the arm's own at its entry 0
-/// first, then the way's), and whether every seat is its own team.
+/// first, then the way's), and whether its page takes teams 0 to 7.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct EndGame {
     pub(crate) victory: u8,
@@ -270,9 +271,15 @@ pub(crate) const THIRTY_SIXTH_LABEL: &str = "Parity held out, thirty-sixth";
 pub(crate) const THIRTY_SIXTH_EIGHTS: Fours = EIGHTEENTH_EIGHTS;
 
 /// **The chairs' seat way's additions** (`process_victory:631`, the
-/// smallest team under two): [`THIRTY_SIXTH_EIGHTS`]' size and nations,
-/// every seat its own team (`--team i=i`). Our page takes teams 0 to 7
-/// (`NO_TEAM` is 8).
+/// smallest team under two): [`THIRTY_SIXTH_EIGHTS`]' size and nations, and
+/// the page's teams 0 to 7 in seat order (`--team i=i`; `NO_TEAM` is 8).
+///
+/// **That is not every seat its own team, in the original or in ours**
+/// (item 5486, `docs/RECGAME.md` §211). `Game::init_teams@0058ae70` counts
+/// teams 0 to 3 alone (`:140`) and deals the seat on team 5 one of them
+/// (`:431`-`:516`), so the game is four teams with seat 5 dealt to one,
+/// team 3 here, and seats 4, 6 and 7 on none. The seat way is reached by
+/// the teams of one, never by `on_team[4..=7]`, which nothing raises.
 pub(crate) const THIRTY_SIXTH_OWN: Fours = Fours {
     size: 5,
     tribes: EIGHTEENTH_EIGHTS.tribes,
@@ -1776,7 +1783,7 @@ pub(crate) mod tests {
     }
 
     /// A game as the lister derives it: `VICTORY`, the settings beside it,
-    /// every seat its own team.
+    /// the page's teams 0 to 7.
     type Derived = (u8, Vec<(&'static str, u8)>, bool);
 
     /// A C character literal's value as the decompiler spells one:
@@ -1956,7 +1963,7 @@ pub(crate) mod tests {
                                 .map(|(k, x)| format!(" with {k} {x}"))
                                 .chain(
                                     way.own_teams
-                                        .then(|| " with every seat its own team".to_string())
+                                        .then(|| " with the page's teams 0 to 7".to_string())
                                 )
                                 .collect::<String>()
                         ));
@@ -2525,7 +2532,7 @@ pub(crate) mod tests {
         super::super::held_out::tests::games_score_rows_as_pinned(&THIRTY_SIXTH, &[3]);
     }
 
-    /// Row 2004 (VICTORY 5, CHAIRS 0, every seat its own team) of [`the_thirty_sixth_held_out_games_score_as_pinned_row_2000`]'s eight.
+    /// Row 2004 (VICTORY 5, CHAIRS 0, the page's teams 0 to 7) of [`the_thirty_sixth_held_out_games_score_as_pinned_row_2000`]'s eight.
     #[test]
     fn the_thirty_sixth_held_out_games_score_as_pinned_row_2004() {
         super::super::held_out::tests::games_score_rows_as_pinned(&THIRTY_SIXTH, &[4]);

@@ -306,8 +306,16 @@
 /// the cascade: row 2001 won by slots 1 and 3, team 1's mean score the best
 /// (3755 to 3729), row 2002 by slots 0 and 2, the defenders. The chairs'
 /// two are left.
+/// Item 5486 (`docs/RECGAME.md` §211), the chairs' arm: (149, 151) ->
+/// (151, 151). Rows 2003 and 2004 (run2844, run2845) are over on 1801, the
+/// tick after the original's close on 1800, on the human's defeat by type 4,
+/// and nobody wins. Row 2003 goes the team way and loses the lowest of each
+/// team, slots 0, 5, 3 and 4 (276, 351, 403, 404); row 2004 the seat way,
+/// slot 0 alone (274 to the next 333). The takes tell the two apart:
+/// `Army::stop` is entered on 1800 in run2844 and never in run2845, and
+/// every computer holds two armies there and the human none.
 #[cfg(test)]
-pub(crate) const GAME_END: (usize, usize) = (149, 151);
+pub(crate) const GAME_END: (usize, usize) = (151, 151);
 
 /// How ours ends each closed row, run for run: `(run, won, defeated,
 /// victory_type, defeat_type)`, the two slot masks and the types of the
@@ -471,8 +479,10 @@ pub(crate) const ENDS: &[(usize, u8, u8, i32, i32)] = &[
     // `GAME_RULES` 8.
     (2842, 10, 245, 6, 5),
     (2843, 5, 250, 6, 5),
-    (2844, 0, 0, -1, -1),
-    (2845, 0, 0, -1, -1),
+    // Item 5486: the chairs' first round, one seat of each team; then the
+    // human's alone.
+    (2844, 0, 57, -1, 4),
+    (2845, 0, 1, -1, 4),
     (2846, 160, 95, 1, 5),
     (2847, 0, 1, -1, 0),
     (2848, 0xa0, 0x5f, 5, 5),
@@ -500,6 +510,8 @@ mod tests {
         defeated: u8,
         victory_type: i32,
         defeat_type: i32,
+        /// Whether a defeated seat of ours holds an army.
+        armed: bool,
     }
 
     /// The queue's `Game end:` line, off [`GAME_END`].
@@ -584,6 +596,9 @@ mod tests {
             defeated,
             victory_type: lowest(won).map_or(-1, |j| l.endgame[j].victory_type),
             defeat_type: lowest(defeated).map_or(-1, |j| l.endgame[j].defeat_type),
+            armed: (0..8)
+                .filter(|j| defeated & (1 << j) != 0)
+                .any(|j| built.sim.ai.armies[j].list.iter().any(|a| a.valid)),
         })
     }
 
@@ -689,5 +704,55 @@ mod tests {
             );
         }
         assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// **Which way each chairs row takes, by the original's own coverage**
+    /// (item 5486, `docs/RECGAME.md` §211). A function's first entry is
+    /// recorded for the whole run. `Army::stop@006f9180` has one caller,
+    /// `Armies::leader_defeated@006f2f90`, which asks it of each army the
+    /// loser holds; and in ours every computer holds two on 1800 and the
+    /// human none. So row 2003's take entering it says a computer fell with
+    /// the human, the team way; and row 2004's never entering it, that the
+    /// human fell alone. `Leader::victory@006ec9b0` is entered in neither,
+    /// and nobody wins in ours. Seen red with the team way closed (row 2003
+    /// unarmed) and with every live seat defeated in the seat way (row 2004
+    /// armed).
+    #[test]
+    fn the_chairs_rows_lose_who_the_original_s_coverage_says() {
+        const ARMY_STOP: u32 = 0x006f_9180;
+        const LEADER_DEFEAT: u32 = 0x006e_cb00;
+        const LEADER_VICTORY: u32 = 0x006e_c9b0;
+        let Some(loaded) = crate::testenv::install().and_then(|i| crate::load::load(&i).ok())
+        else {
+            eprintln!("skipping: no install");
+            return;
+        };
+        for row in [2003, 2004] {
+            let (b, k) = BATTERIES
+                .iter()
+                .find_map(|b| Some((b, (0..8).find(|&k| b.table[k].row == row)?)))
+                .expect("a declared row");
+            let last = b.scores[k].as_ref().and_then(|p| p.last).expect("closed");
+            let (_, Some(trace)) = paths(b, k) else {
+                eprintln!("skipping: row {row} has no take");
+                continue;
+            };
+            let log = crate::trace::Log::read(&trace).expect("a trace");
+            let entered = crate::blind::entered(&log).expect("a trace");
+            let Some(end) = walk(&loaded, b, k, last) else {
+                eprintln!("skipping: row {row} has no file");
+                continue;
+            };
+            assert_eq!(
+                (true, end.armed, end.won != 0),
+                (
+                    entered.contains(&LEADER_DEFEAT),
+                    entered.contains(&ARMY_STOP),
+                    entered.contains(&LEADER_VICTORY)
+                ),
+                "row {row}: a defeat, an armed loser and a winner, ours then theirs"
+            );
+            assert_eq!(end.armed, row == 2003, "row {row}");
+        }
     }
 }

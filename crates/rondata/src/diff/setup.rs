@@ -307,6 +307,7 @@ pub fn lobby_of(game_info: &[(&str, &str)], loaded: &crate::load::Loaded) -> sim
     };
     l.score_goal = entry("SCORE_GOAL", &loaded.scores);
     l.income_goal = entry("ECONWIN", &loaded.econ_wins);
+    l.chairs = entry("CHAIRS", &loaded.chairs);
     // Entry 8 and past are the custom scenario's, whose row the arm never
     // reads (item 5485).
     let rows = loaded.time_limits.len();
