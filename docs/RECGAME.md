@@ -17147,7 +17147,39 @@ pair. Every value seats a human at 90 by 90. The tables are the crate's print (`
 last march, so they differ in the original's play alone. **Row 1059 never marches**: every one of its 39 march slots
 sends nothing. Every march is sent with the AI on.
 
-TAKES
+**The takes** (runs 2825 to 2832): the eight files taken to 24,000 by `tools/battery_takes.sh`, two chains side by side
+on the pool (2825 to 2828 and 2829 to 2832), 19:48 to 20:31 −05:00, each with `RON_CHECKSUMS` and
+`RON_IGNORE_BROKEN_REPLAY`, no wait on the console, no relaunch. Filed by one call of `tools/runs_section.py`, pinned
+as found by `tools/pin_found.py`. Runs 2833 and 2834 were reserved and not taken.
+
+**6 of 8 whole as found**, 78 of 96 lines. The original closes seven of the eight before 24,000, each on the human's
+defeat, and ours is over on each tick, the human defeated (`GAME_END` (136, 136) → (143, 143)). **No game ends on its
+value's victory**: rows 1021, 1100, 1111 and 1112 (`GAME_RULES` 11, `WONDERWIN` 12, `SCORE_GOAL` 11, `POPWIN` 0)
+walk one war and close on one frame, 17,052.
+
+| row | value | run | states | as found |
+|---|---|---|---|---|
+| 1021 | `GAME_RULES` 11 | run2825 | 17,053 | whole to the original's close |
+| 1035 | `STARTING_RESOURCES` 12 | run2826 | 10,323 | whole to the original's close |
+| 1059 | `RUSH_RULES` 5 | run2827 | 24,001 | builds, leaders, world 7,719; guys, units 20,558; groups 20,559; ammo 20,889; deaths 20,914; cities 20,676; goods 21,018; walls and items whole |
+| 1087 | `VICTORY` 9 | run2828 | 14,513 | whole to the original's close |
+| 1100 | `WONDERWIN` 12 | run2829 | 17,053 | whole to the original's close |
+| 1111 | `SCORE_GOAL` 11 | run2830 | 17,053 | whole to the original's close |
+| 1112 | `POPWIN` 0 | run2831 | 17,053 | whole to the original's close |
+| 1169 | human 23 | run2832 | 18,595 | units, groups, guys, world 18,410; ammo 18,415; builds 18,419; deaths, leaders 18,422; walls, cities, items, goods whole to the close on 18,594 |
+
+**The first partings' values** (each line's checksum, ours then the original's): row 1059 on 7,719, `builds`
+2464117545 and 3479588063, `leaders` 549953954 and 790143591, `world` 1476467765 and 2834896191; row 1169 on 18,410,
+`units` 286098850 and 887856941, `groups` 3248971547 and 2365346146, `guys` 3573613352 and 155118354, `world`
+2385161989 and 130133858. No leaf was read, and no direction is claimed. The two partings are the driver's to mint.
+
+`AS_FOUND_BY_START_AGE` first-age (75, 105) → (81, 113): every value stands on the base page's first age.
+
+**Not established.** What parts row 1059 on 7,719 or row 1169 on 18,410. Whether `RUSH_RULES` 5's parting is the rush
+timer's: our walk never marches under it, so the human's war is levies alone, and a build line parting first points at
+a build or a research rather than a fight. Whether `GAME_RULES` 11, `WONDERWIN` 12, `SCORE_GOAL` 11 or `POPWIN` 0 move
+anything before the human falls on 17,052: the four games agree with each other's frame of close, and a value whose
+effect needs a later frame, or a human who survives, is not asked. Whether `VICTORY` 9's condition fires in a game the human survives: here the original closes on the human's defeat on 14,512.
 
 ## 201. Reserved for the next item on the parity track
 
