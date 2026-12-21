@@ -10031,8 +10031,9 @@ have. The attack goes on in the same frame.
   chariot's horse, reads `ox −1 whom −1` from 634 while figure 0 reads
   `ox 8 whom 1`. This crate had aimed every figure.
 - when the unit's graphic type has `<RESTRICTION>` rows, its type has a
-  `max_range` (`UnitType +0x1fc`), and the target is a live unit or a
-  building, it answers with the **last** of those figures'
+  `max_range` (`UnitType +0x1fc`), and the target is a unit open on the
+  slot's bit **and on the map** (vslot `+8`, `+0xbc`; `+0x1c`, a unit's
+  folded 0, item 5479) or a building, it answers with the **last** of those figures'
   `Guy::set_all_pivots`. Otherwise it answers 0 and the unit turns.
 
 `Guy::set_all_pivots@005d8bc0` (listing `0x5d8d80..0x5d8f93`):

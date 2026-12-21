@@ -121,7 +121,7 @@ impl Sim {
     /// ([`crate::orders::AirPatrolOrder`]'s SEAM), so a carrier's plane is
     /// homed on it only riding it (`get_inside`, `inside_unit`). No game on
     /// disk flies a plane off a carrier.
-    fn num_aircraft_here(&self, carrier: usize) -> i32 {
+    pub(crate) fn num_aircraft_here(&self, carrier: usize) -> i32 {
         let who = self.units[carrier].owner;
         let homed = self
             .units
@@ -212,63 +212,5 @@ impl Sim {
     fn leader_in_play(&self, who: Player) -> bool {
         who < 8
             && (self.city_num(who) > 0 || self.units.iter().any(|u| u.owner == who && u.alive()))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::combat::Profile;
-    use crate::world::World;
-    use crate::{Player, Pos, Sim, territory::attrition::Domain};
-
-    fn put(sim: &mut Sim, who: Player, ty: usize) -> usize {
-        let index = i16::try_from(sim.units.len()).unwrap();
-        let hits = sim.tables.unit_types[ty].hits;
-        let mut u = crate::Unit::new(who, index, Pos::new(0x1000, 0x1000), hits);
-        u.ty = Some(ty);
-        u.on_map = true;
-        sim.add_unit(u)
-    }
-
-    /// **A carrier's count is of the planes homed on it, plus its queue**
-    /// (item 5479, the ledger's A-14; `ObjectData::num_aircraft_here@
-    /// 00645330`): `:24`-`:26` count the owner's units open on the slot's
-    /// bit, of domain 2, whose `UnitData::home_base` is the carrier, and
-    /// `:56`-`:57` return that count plus the carrier's `num_queued`
-    /// (`+0xa0`) when it `is(0x15f)`. `Group::action_spell@006fe1a0:190`
-    /// asks it `< num_aircraft_limit`, so a carrier at its limit less one
-    /// with one plane queued queues no other.
-    ///
-    /// Made to fail first on the base, which counted the planes aboard
-    /// alone (6 against 7).
-    #[test]
-    fn a_carrier_at_its_limit_less_one_with_one_queued_counts_its_limit() {
-        let mut sim = Sim::new(crate::core::tuning::Tuning::RON, World::new(40, 40), 2);
-        let ship = sim.add_unit_type(crate::UnitType {
-            hits: 100,
-            ..crate::UnitType::default()
-        });
-        let plane = sim.add_unit_type(crate::UnitType {
-            hits: 50,
-            combat: Profile {
-                domain: Domain::Air,
-                ..Profile::default()
-            },
-            ..crate::UnitType::default()
-        });
-        let limit = sim.tables.tuning.max_aircraft_per_carrier;
-        let c = put(&mut sim, 0, ship);
-        for _ in 0..limit - 1 {
-            let p = put(&mut sim, 0, plane);
-            sim.units[p].inside_unit = Some(c);
-            sim.units[p].on_map = false;
-        }
-        assert_eq!(sim.num_aircraft_here(c), limit - 1, "the planes aboard");
-        sim.units[c].num_queued = 1;
-        assert_eq!(sim.num_aircraft_here(c), limit, "and the one queued");
-        // Another player's plane aboard is not of the owner's walk.
-        let stray = put(&mut sim, 1, plane);
-        sim.units[stray].inside_unit = Some(c);
-        assert_eq!(sim.num_aircraft_here(c), limit, "the owner's units alone");
     }
 }

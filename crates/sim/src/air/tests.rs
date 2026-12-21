@@ -252,3 +252,58 @@ fn a_bird_over_its_patrol_point_keeps_the_heading_it_has() {
     assert_eq!(s.units[b].pos.x, 20_000, "and the bird flies straight");
     assert!(s.units[b].pos.y < 19_700, "north, at its own speed");
 }
+
+fn carrier_put(sim: &mut Sim, who: crate::Player, ty: usize) -> usize {
+    let index = i16::try_from(sim.units.len()).unwrap();
+    let hits = sim.tables.unit_types[ty].hits;
+    let mut u = crate::Unit::new(who, index, Pos::new(0x1000, 0x1000), hits);
+    u.ty = Some(ty);
+    u.on_map = true;
+    sim.add_unit(u)
+}
+
+/// **A carrier's count is of the planes homed on it, plus its queue**
+/// (item 5479, the ledger's A-14; `ObjectData::num_aircraft_here@
+/// 00645330`): `:24`-`:26` count the owner's units open on the slot's
+/// bit, of domain 2, whose `UnitData::home_base` is the carrier, and
+/// `:56`-`:57` return that count plus the carrier's `num_queued`
+/// (`+0xa0`) when it `is(0x15f)`. `Group::action_spell@006fe1a0:190`
+/// asks it `< num_aircraft_limit`, so a carrier at its limit less one
+/// with one plane queued queues no other.
+///
+/// Made to fail first on the base, which counted the planes aboard
+/// alone (6 against 7).
+#[test]
+fn a_carrier_at_its_limit_less_one_with_one_queued_counts_its_limit() {
+    let mut sim = Sim::new(
+        crate::core::tuning::Tuning::RON,
+        crate::world::World::new(40, 40),
+        2,
+    );
+    let ship = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        ..crate::UnitType::default()
+    });
+    let plane = sim.add_unit_type(crate::UnitType {
+        hits: 50,
+        combat: crate::combat::Profile {
+            domain: crate::territory::attrition::Domain::Air,
+            ..crate::combat::Profile::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let limit = sim.tables.tuning.max_aircraft_per_carrier;
+    let c = carrier_put(&mut sim, 0, ship);
+    for _ in 0..limit - 1 {
+        let p = carrier_put(&mut sim, 0, plane);
+        sim.units[p].inside_unit = Some(c);
+        sim.units[p].on_map = false;
+    }
+    assert_eq!(sim.num_aircraft_here(c), limit - 1, "the planes aboard");
+    sim.units[c].num_queued = 1;
+    assert_eq!(sim.num_aircraft_here(c), limit, "and the one queued");
+    // Another player's plane aboard is not of the owner's walk.
+    let stray = carrier_put(&mut sim, 1, plane);
+    sim.units[stray].inside_unit = Some(c);
+    assert_eq!(sim.num_aircraft_here(c), limit, "the owner's units alone");
+}
