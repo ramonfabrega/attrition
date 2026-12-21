@@ -8945,7 +8945,9 @@ at the press, then the console's `drag_form` and `dragging` after the presses, t
 | one, the left release, then the right | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
 | one, the right release, then the left | 1 | 0/50 | 0 | −1 | 0 | 1, 2 | 1, 1, 50, alone; the group still 1 |
 
-Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last.
+Every run returned. The package is `group(1: 0)` and the `move_to`, the form byte its third from last. The fifteen
+rows are the tool's pins since item 5489 (`FORM_ROWS`): a run whose form, `dragging`, size or package parts exits 1,
+where before only a run with no dump did, and `tools/explore/test_drag_form_pins.py` holds the pins to this table.
 
 ### 82.3 What is built, and its red
 

@@ -9,9 +9,10 @@ A held-out battery declares eight games, and each is played by the original
 as one run (`Battery::run_of`). Two declared games whose takes agree on the
 twelve state lines on every frame are one game twice: the thirty-fifth's
 rows 1021, 1111 and 1112 (run2825, run2830, run2831) read the thirty-third's
-row 9 (run2582) on every one of 17,053 frames, because the value each set
-(`GAME_RULES` 11, `SCORE_GOAL` 11, `POPWIN` 0) is one the original never
-reads under its `VICTORY` 0 (`takes_agree.py`, the pass of 2026-12-21).
+row 9 (run2582) on every one of 17,053 frames (`takes_agree.py`, the pass of
+2026-12-21). The value each set changes no state line there: `SCORE_GOAL` 11
+is unread under its `VICTORY` 0, `GAME_RULES` 11 and `POPWIN` 0 are read and
+decide nothing the lines hold (`docs/RECGAME.md` §208).
 
 A take's **digest** is SHA-256 over its sets as `takes_agree.sets` reads
 them, frame by frame in order, each frame's sets in the order written: the

@@ -1615,7 +1615,10 @@ pub(crate) const THIRTY_SIXTH_HUMANS: [Builds; 8] = [
 /// Rows 2000, 2001, 2003 and 2006 walk one war, the thirty-fifth's row
 /// 1021's: our walk reads none of their arms (`SCORE_GOAL`, `TIME_LIMIT`,
 /// `CHAIRS`, `POPWIN`), and it is over on 17,053 in ours. Row 2002
-/// (`GAME_RULES` 8) walks the largest and is never over in our walk. That
+/// (`GAME_RULES` 8, Barbarians at the Gates: team 0 starts with double
+/// resources an age ahead, so it is another game than row 2001's from its
+/// first state, not at the limit alone; `docs/RECGAME.md` §207, item 5489)
+/// walks the largest and is never over in our walk. That
 /// was the mint's walk: since item 5485 ours reads `TIME_LIMIT`, and rows
 /// 2001 and 2002 are over on 13,501, their packages past it unread.
 pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [
