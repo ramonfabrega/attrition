@@ -75,7 +75,7 @@ impl Sim {
                 continue;
             }
             if self.units[u].num_queued >= MAX_QUEUED
-                || self.aircraft_aboard(u) >= self.unit_aircraft_limit(u)
+                || self.num_aircraft_here(u) >= self.unit_aircraft_limit(u)
             {
                 continue;
             }
@@ -108,18 +108,34 @@ impl Sim {
         Some(queued)
     }
 
-    /// `ObjectData::num_aircraft_here(0)` on a unit: the planes riding it.
-    fn aircraft_aboard(&self, carrier: usize) -> i32 {
-        self.units
+    /// **`ObjectData::num_aircraft_here(0)@00645330` on a carrier** (item
+    /// 5479, the ledger's A-14): `:24`-`:26` count the carrier's owner's
+    /// units open on the slot's bit, of domain 2 (`+0x218`), whose
+    /// `UnitData::home_base` is the carrier; `:56`-`:57`, on a unit that
+    /// `is(0x15f)` (every caller here is one: `unit_aircraft_limit` is 0
+    /// on any other), return that count plus the carrier's `num_queued`
+    /// (`+0xa0`).
+    ///
+    /// SEAM: `home_base`'s flying arm, the air order's `oxx/whose` naming
+    /// the carrier: this crate's air orders hold a building home alone
+    /// ([`crate::orders::AirPatrolOrder`]'s SEAM), so a carrier's plane is
+    /// homed on it only riding it (`get_inside`, `inside_unit`). No game on
+    /// disk flies a plane off a carrier.
+    pub(crate) fn num_aircraft_here(&self, carrier: usize) -> i32 {
+        let who = self.units[carrier].owner;
+        let homed = self
+            .units
             .iter()
             .filter(|p| {
-                p.alive()
-                    && p.inside_unit == Some(carrier)
+                p.owner == who
+                    && p.alive()
                     && p.ty.is_some_and(|t| {
                         self.tables.unit_types[t].combat.domain == attrition::Domain::Air
                     })
+                    && p.inside_unit == Some(carrier)
             })
-            .count() as i32
+            .count() as i32;
+        homed + i32::from(self.units[carrier].num_queued)
     }
 
     /// `ObjectData::num_aircraft_limit@006454a0` on a unit: a carrier's

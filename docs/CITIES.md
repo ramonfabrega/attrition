@@ -176,7 +176,7 @@ A building has three states: *placed* (`0x1`), *started* (`0x3`), *active*
 | `0x4` | `CITY_ATTACKING` | set with `0x2`; the decay's first stage (`docs/COMBAT.md` §69) |
 | `0x8` | `CITY_EVER_ATTACKED` | set with `0x2`; cleared by nothing found (`docs/COMBAT.md` §69) |
 | `0x10` | **capital** | `City::init`'s fifth argument; a Persian's second city in `Build::activate` (§5.1); `find_capital` searches it |
-| `0x40` | alarm (`CITY_ALARM`, PDB `CityFlag`) | `Group::action_alarm`; cleared by `come_out` when the city empties |
+| `0x40` | alarm (`CITY_ALARM`, PDB `CityFlag`) | `Group::action_alarm`; cleared by `come_out` when a human's city empties and none of its owner's workers walks in to garrison (item 5479) |
 | `0x80` | has an active TEMPLE | `add_to_city` / `remove_from_city` / `activate`; `update_hits` reads it |
 | `0x100` | **captured by an enemy, unassimilated** | `City::capture` sets; `City::assimilate` clears; the plunder protection (§8.3) |
 | `0x200`, `0x400`, `0x800` | has an active GRANARY / LUMBERMILL / MARKET | same as `0x80` |

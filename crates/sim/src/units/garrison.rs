@@ -602,7 +602,7 @@ impl Sim {
         // The city's alarm clears when the city empties — **for a human's
         // city only, and not while a unit of its owner is still on its way to
         // garrison it** (`6189ae..618b1d`: the `+4 & 0x40` clear sits behind
-        // `leader_flags & 4` and a walk over the owner's units for a
+        // `leader_flags & 4` and a walk over the owner's workers for a
         // `GARRISON` action naming this container; twenty-fourth pass, group
         // 15; A9 row 29). The map of `alarm` to `+4 & 0x40` is assumed.
         if self.building_is_city(b)
@@ -610,9 +610,13 @@ impl Sim {
             && let Some(c) = self.buildings[b].city
         {
             let who = self.buildings[b].owner;
+            // `:673`-`:680`: each of the owner's units is asked the slot's
+            // bit and `ObjectData::is_worker` before its action (item 5479,
+            // the ledger's A-14): a soldier inbound holds nothing.
             let inbound = (0..self.units.len()).any(|u| {
                 self.units[u].owner == who
                     && self.units[u].alive()
+                    && self.is_worker(u)
                     && self
                         .action_of(u)
                         .and_then(|i| self.units[u].orders.get(i))

@@ -23,7 +23,7 @@ Late ages: every word whole · 82
 Battery word: every word whole · 28
 Melee: every word whole · 6, 0 off
 Mapgen: checksum 496 of 496 · GreatSahara 8 of 8 phases · GreatLakes 8 of 8 phases · EastIndies 8 of 8 phases · SouthwestMesa 8 of 8 phases · OldWorld 8 of 8 phases · EastMeetsWest 8 of 8 phases · AmazonBasin 8 of 8 phases · Himalayas 8 of 8 phases · AfricanWateringHole 8 of 8 phases · AustralianOutback 8 of 8 phases · Mediterranean 8 of 8 phases · NewWorld 8 of 8 phases · SeaPower 8 of 8 phases · NileDelta 8 of 8 phases · ColonialPowers 8 of 8 phases
-Census: simulation backed 1458 of 3611 · port 747 · layout 711
+Census: simulation backed 1458 of 3611 · port 748 · layout 710
 Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
@@ -53,23 +53,23 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5479 (second parity seat), 5474 (the client's first, which holds `main.rs`) and 5480 (its second; 5477 booked, its instrument); the first parity seat is empty, the thirty-sixth's takes (runs 2841 to 2848, reserved) the pass's. A freed parity seat takes the ledger’s open rows. The client's first seat takes the play list's next open row after 5474; its second takes F40 after 5477, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5481 (second parity seat; 5479 booked, the ledger 6 → 3), 5482 (the client's first, which holds `main.rs`) and 5480 (its second; 5477 booked, its instrument); the first parity seat is empty, the thirty-sixth's takes (runs 2841 to 2848, reserved) the pass's. A freed parity seat takes the ledger’s open rows. The client's first seat takes the play list's next open row after 5482; its second takes F40 after 5477, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
-5479. **The ledger's three A-14 rows: a carrier's count, `come_out`'s inbound walk and `set_attack`'s pivot** (a rules
-item, scoped; the second parity seat; the ledger's section A-14, `docs/audit/2026-11-28-readings-1128.md`; DECISIONS
-165 §4, 202 §3). `ObjectData::num_aircraft_here@00645330` counts the planes homed on the carrier on the slot's bit, plus
-its queue; `Unit::come_out@00617c10` :673-:680 asks the bit and `is_worker` before the action; `Unit::set_attack@005fce70`
-:27-:31 turns toward a target on the bit and the map. Ours asks `alive()` at each, with no kind or map test (the
-rows' own sites). Each row red first against the original's function under `tools/emu/callfn.py` or the test the row
-names, then built. Its count is `ledger.py --count` 6 → 3.
+5481. **The ledger's A-15 rules row: a defeated leader is still in play for the rush rules' age and their war** (a
+rules item, scoped; the second parity seat; the ledger's section A-15, `docs/audit/2026-11-28-readings-1128.md`;
+DECISIONS 165 §4, 202 §3). `Game::current_age@005946d0` :12-:46 asks each slot's `flags & 1`, both walks of the
+declared war in `Leader::gain_tech@006dcb60` (:2327, :2334) ask the same bit, and `Leader::defeat@006ecb00` :63 clears
+2, sets 0x40 and leaves 1; ours filters `defeated` (bit 2 clear) at the row's three sites in `leaders/diplomacy.rs`.
+Red first: a leader defeated before the rule's age is declared on at the age, and its age still counts toward the
+war. Its count is `ledger.py --count` 3 → 2.
 
-5474. **F09: who holds the mouse, as the original's field** (an input item, scoped; the client's first seat after
-5472; CLIENT_INPUT §107; DECISIONS 205 §5; the ledger's A-15 row). `Console::down@007cd8f0` :34 takes the window
-class's `mouse_capture` at a press before the empty selection's test, and `Console::on_left_up@007cde90` :90 drops it
-before the `dragging` 2 return, so a right release after a cycling left click is the minimap's where the pointer is
-over it; ours routes a release by its press (reader C's C-1, C-3, `gates/pass-1229-reader-c.md`). First act: every
-taker and dropper of the field in the export as one table, ours beside it, and an instrument that runs the window's
-routing, never a handler alone. Its count is divergent 10 → 9; DECISIONS 201 §5 first.
+5482. **F09: the window class's two mouse fields built in ours, on run1164's ten chains** (an input item, scoped; the
+client's first seat; CLIENT_INPUT §107.3; item 5474's journal; the ledger's A-15 mouse row). Item 5474 ran the
+original's routing whole on run1164's packet (`tools/recomp/mouse_capture.py`): the window class's `mouse_capture`
+and `internal_capture` fields route a press and a release, and 6 of the ten pinned chains part as ours reads.
+Build both in ours' `App` as the original's fields, ours' `on_mouse` asking them as the original's
+`get_mouse_window` does, red first on the base against the pinned chains, then strike the ledger's row. Its count
+is the 6 → 0; F09 Divergent → Provisional, DECISIONS 201 §5 first.
 
 5480. **F41: the chat line's send when the end window opens, built on run1164's table** (an input item, scoped; the
 client's second seat; CLIENT_INPUT §109.5; item 5477's journal). Item 5477 ran the release on run1164's packet

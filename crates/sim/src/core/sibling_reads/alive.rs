@@ -107,7 +107,7 @@ pub(super) const ALIVE: &[Site] = &[
     a("air/airbase.rs", "aircraft_homed", "ObjectData::num_aircraft_here@00645330 :24", B), // :402 s3
     a("air/airbase.rs", "group_action_launch_flight", "Group::action_flight@006fb260 :103-104", B), // :517 s3
     a("air/carrier_queue.rs", "carrier_action_spell", "Group::action_spell@006fe1a0 :183-184", B), // :71 s3
-    a("air/carrier_queue.rs", "aircraft_aboard", "ObjectData::num_aircraft_here@00645330 :24-26,:56-57", B), // :116 s3
+    a("air/carrier_queue.rs", "num_aircraft_here", "ObjectData::num_aircraft_here@00645330 :24-26,:56-57", B), // :116 s3
     a("air/carrier_queue.rs", "leader_in_play", "Unit::process@00610bc0 :288-289 (caller carrier_queue_tick)", X), // :198 s3
     a("checksum/leaders.rs", "leaders_precomp", "Leader::track_unit_type@006e0dd0 :81 (LeaderData +0x9f0; -1 only at Unit::close@0060ee50 :237)", B), // :1644 s4
     a("checksum/units.rs", "occupant_links", "(checksum writer reconstructing the inside chain: ObjectData +0x28 inside_down / +0x2a up links; unlinked by Object::remove_from_inside@006480f0 from Object::close@00647160)", M), // :451 s4
