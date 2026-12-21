@@ -1488,7 +1488,20 @@ pub(crate) const THIRTY_FIFTH_SCORES: [Option<super::held_out::FirstScore>; 8] =
             ],
             over: None,
         },
-        moved: None,
+        // Item 5464 (`docs/RECGAME.md` §204): a bribe's copy of a closed
+        // figure is a closed slot with hits left. On 18,410 who 5 bribes
+        // who 2's Elite Javelineers `2/42` into Arquebusiers; the copies of
+        // its two closed figures, `5/111` and `5/112` (uids 276, 277), read
+        // 22 hits of 132 and were open and written in ours, closed and
+        // never written in the original. Units, groups, guys and world
+        // 18,410 -> none, and the four later lines with them: the row
+        // whole to its close on 18,594.
+        moved: Some(super::held_out::Score {
+            states: 18595,
+            agreed: [18595; 12],
+            first: &[],
+            over: None,
+        }),
     }),
 ];
 
