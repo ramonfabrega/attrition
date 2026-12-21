@@ -13,12 +13,16 @@
 //! - an **instant** (`"ph":"i"`) for a mark — `frame zero`, `quit`;
 //! - a **counter** (`"ph":"C"`) for the resident set, `rss_kib`.
 //!
-//! The resident set is sampled by `ps -o rss=` on a thread every 100 ms: the
-//! workspace forbids `unsafe`, so `getrusage` is out of reach, and the
-//! sampled peak is a floor on the true one (`docs/RENDERER.md` §3.6).
-//! Times are microseconds from the session's start.
+//! The resident set is sampled by `/bin/ps -o rss=` on a thread every
+//! 100 ms: the workspace forbids `unsafe`, so `getrusage` is out of reach,
+//! and the sampled peak is a floor on the true one (`docs/RENDERER.md` §3.6).
+//! The sampler stops at [`Session::finish`] or when the last handle is
+//! dropped, whichever is first, and a test's session runs none
+//! ([`Session::unsampled`]; item 5483). Times are microseconds from the
+//! session's start.
 
 use std::io::Write;
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -35,25 +39,44 @@ enum Event {
 pub struct Session {
     start: Instant,
     events: Arc<Mutex<Vec<Event>>>,
-    sampling: Arc<Mutex<bool>>,
+    /// The sampler's stop line, `None` for a session with no sampler. The
+    /// thread holds the receiving end and nothing of the handles' own, so it
+    /// stops on a word from [`Session::finish`] or when the last handle —
+    /// the last sender — is dropped (item 5483).
+    stop: Option<Sender<()>>,
 }
 
 impl Session {
-    /// A session starting now, with the resident-set sampler running.
-    pub fn start() -> Self {
-        let s = Session {
+    fn new(stop: Option<Sender<()>>) -> Self {
+        Session {
             start: Instant::now(),
             events: Arc::new(Mutex::new(Vec::new())),
-            sampling: Arc::new(Mutex::new(true)),
-        };
-        let sampler = s.clone();
+            stop,
+        }
+    }
+
+    /// A session starting now, with the resident-set sampler running.
+    pub fn start() -> Self {
+        let (tx, rx) = mpsc::channel::<()>();
+        let s = Session::new(Some(tx));
+        let (start, events) = (s.start, Arc::clone(&s.events));
         std::thread::spawn(move || {
-            while *sampler.sampling.lock().unwrap() {
-                sampler.sample_rss();
-                std::thread::sleep(Duration::from_millis(100));
+            loop {
+                record_rss(start, &events);
+                match rx.recv_timeout(Duration::from_millis(100)) {
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Ok(()) | Err(RecvTimeoutError::Disconnected) => return,
+                }
             }
         });
         s
+    }
+
+    /// A session that records spans and marks and runs no sampler: the
+    /// headless driver's and a test's, which write no trace (item 5483).
+    #[cfg(test)]
+    pub(crate) fn unsampled() -> Self {
+        Session::new(None)
     }
 
     fn now(&self) -> u64 {
@@ -94,17 +117,7 @@ impl Session {
 
     /// One reading of this process's resident set, in KiB.
     pub fn sample_rss(&self) {
-        let out = std::process::Command::new("ps")
-            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
-            .output();
-        if let Some(kib) = out
-            .ok()
-            .and_then(|o| String::from_utf8(o.stdout).ok())
-            .and_then(|s| s.trim().parse().ok())
-        {
-            let ts = self.now();
-            self.push(Event::Rss { ts, kib });
-        }
+        record_rss(self.start, &self.events);
     }
 
     /// How many resident-set readings the session holds (item 5483).
@@ -121,7 +134,9 @@ impl Session {
     /// Stop the sampler, take a last reading, mark the quit and write the
     /// file.
     pub fn finish(&self, path: &std::path::Path) -> std::io::Result<()> {
-        *self.sampling.lock().unwrap() = false;
+        if let Some(stop) = &self.stop {
+            let _ = stop.send(());
+        }
         self.sample_rss();
         self.mark("quit");
         let events = self.events.lock().unwrap().clone();
@@ -151,6 +166,24 @@ impl Session {
         }
         writeln!(f, "\n]")?;
         f.flush()
+    }
+}
+
+/// One reading of this process's resident set, in KiB, pushed at its time
+/// from `start`. `ps` by its absolute path: a bare name is a PATH search,
+/// and on the host of 2026-12-21 every directory the search missed cost a
+/// process creation of its own, 17 a reading (item 5483).
+fn record_rss(start: Instant, events: &Mutex<Vec<Event>>) {
+    let out = std::process::Command::new("/bin/ps")
+        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+        .output();
+    if let Some(kib) = out
+        .ok()
+        .and_then(|o| String::from_utf8(o.stdout).ok())
+        .and_then(|s| s.trim().parse().ok())
+    {
+        let ts = start.elapsed().as_micros() as u64;
+        events.lock().unwrap().push(Event::Rss { ts, kib });
     }
 }
 

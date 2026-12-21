@@ -85,7 +85,7 @@ impl Driver {
         let camera = opening::camera(&world.runner.scene(Some(0)), &world.runner.terrain());
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let mut app = App::new(
-            Session::start(),
+            Session::unsampled(),
             world,
             args,
             camera,
