@@ -17479,8 +17479,10 @@ agree on all 24,001 states of run2827, and run2838's window, 21,874 to
 
 **Not established**: a figure that regains its track starts its body's
 `last_speed` and `avg_speed` at 0 (`Body::at`), where the original keeps
-its own (parked 5469a); no diff has reached one. A parked figure's printed
-`last_speed` is still guy 0's, although its own fold uses its remainder.
+its own (parked 5469a); no diff has reached one. ~~A parked figure's printed
+`last_speed` is still guy 0's, although its own fold uses its remainder.~~
+Its own since item 5488 (§212), which also keeps a parked figure's pair
+where it equals guy 0's at the loss; the field is `Guy::own_speed` there.
 A stand-up from a dump reads every trackless crew figure's quarter as guy
 0's.
 
@@ -17793,12 +17795,76 @@ A stub the pass lands so two rows' sections never touch adjacent lines
 words and edits nothing here; the item's worker renames the heading and
 writes the section in the stub's place.
 
-## 212. Reserved for the next item on the parity track
+## 212. A parked crew figure's own two speeds, and the walk slot that reads them
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5488, the readings' ledger, A-16's two rows on §206's field. Backed
+by the original's own `Guy::move@005d9240`, run under the emulator with
+the real `Guy::set_anim@005da300` inside it
+(`tools/emu/sweep_guy_move_trackless.py`, 600 rows). No dump has reached
+either row, so no booked number moves.*
+
+**The rule.** A figure with no track that stands off its `des` writes
+`last_speed` (`+0x80`) as the `vector_dist` of its own remainder
+(`:182`–`:187`), and every move ends in its own quarter,
+`(avg · 3 + last) / 4` (`:235`–`:236`). Before that it asks
+`set_anim(CHAR_WALK, 0, 1)` (`:179`), whose walk arm divides the asked
+figure's own `avg_speed` (`+0x84`) by its type's `+0x2c0` times
+`unit_move_speed` (`set_anim:614`–`:618`): below 0.6 it slogs, above 1.1
+it jogs. Guy 0's speeds enter none of it.
+
+**What ours did.** `update_gpiece`'s track-lost arm kept the figure's
+average only when it differed from guy 0's, so a figure parked with an
+equal one was handed guy 0's step and guy 0's fold. The walk slot read
+guy 0's average for every figure with no track. The guys line printed guy
+0's `last_speed` for all of them, which is the same frame's `+0x80` and
+was in neither ledger row.
+
+**The value diff**, the original's row against the port on the base, a
+figure parked at (11229, 12645) and told (10930, 12936), its average 52
+and its base 25, with guy 0's average 52 too and guy 0's step 25:
+
+| field | ours | original |
+|---|---|---|
+| `last_speed` (`+0x80`) | 25 | 440 |
+| `avg_speed` (`+0x84`) | 45 | 149 |
+| `cur_anim` (`+0x9c`) | 9 | 9 |
+
+The slot parts on the row (15600, 19352), average 34 and base 33, with
+guy 0's average 41: ours 9 (`CHAR_JOG`), the original 8.
+
+**Built**: `Guy::own_avg` is `Guy::own_speed`, the pair. The arm that
+parks a figure seeds it whatever guy 0's pair is; a figure put straight
+on guy 0's point keeps it only while the two differ, as §206 has it.
+`process_movement_on`'s late loop writes the step and folds it, and drops
+the pair once it equals guy 0's on guy 0's point. `walk_variant` and the
+guys line read it. The test is
+`sweep::guy_move_trackless::the_emulated_original_agrees_on_every_row`:
+the port loses the track through `update_gpiece` and takes one
+`process_movement_on`, with guy 0's average equal to the figure's and
+seven above it, and, where the average is 0, with a standing frame
+between. Four breaks, all held (`tools/mutate.py`): the seed's parked
+half, the slot's read, the `+0x80` print, and the fold's parked half,
+which the standing frame alone catches.
+
+**The other readers of `+0x84`**, by the export. Neither meets a crew
+figure:
+
+- `Guy::process@005e0230:65`–`:70`, the sixty-fourth frame's repaint,
+  asks `guy_num < squad_size` (`+0x304`) inside. Past it the arm only
+  clears `guy_flags & 0x20`, which `coll_repaint`'s caller holds as guy
+  0's.
+- `GuyData::turn_speed@005de340:36` divides by it in mode 0 alone, and
+  the one caller that passes 0 is `Unit::move_step@005faf30:129`, on the
+  unit's first figure. `Guy::turn_towards@005d9720` and `Guy::move:198`
+  pass 1, and so does `Guy::turn_angles@005d98c0`'s caller.
+
+**Not established**: a parked figure while guy 0 stands and turns.
+`turn_towards`'s crew loop tells the figure guy 0's point, so in the
+original it is off its `des` and takes the moving arm on that frame (the
+walk, `stopped` 0). Ours hands it guy 0's `at_des` in `guys_follow_on`, so
+its animation takes the standing arm, though its speeds and its point are
+its own (parked 5488a). §206's 5469a stands: a figure that regains its
+track starts its body's speeds at 0.
 
 ## 213. Reserved for the next item on the parity track
 
