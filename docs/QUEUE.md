@@ -34,7 +34,7 @@ Parity: 296 of 296 whole · by games 291 of 291 · held out 288 of 288 · the sa
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth, thirty-sixth · 288 of 288 whole · lines 2304 of 3456 as found, 3456 now · reach 73 % of states as found, 100 % now
 Game end: 151 of 151 closed games end on the original's tick
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
-Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3758
+Structure: flat 11 · test-tails 0k · sweep-lines 17.4k · names 15 · fields 22 · largest 3758
 Renderer: K 59 of M 60 · frames 35 of 35 · pieces 1471 of 1484 · resolved 1,237,714 of 1,237,729 objects over 110 lobbies
 Clock: ceilings on GreatLakes lobby, 600 frames off-screen from frame 0 · frame zero 1.5 s · p99 22 ms · slowest 400 ms (frame 1, first sight) · peak 352 MiB
 Start: 164 of 164 lobbies · GreatLakes walked w24000 of 24,000
@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5487 and 5488 on parity, 5500 and 5501 on the client. A freed parity seat takes 5489; the client's first seat takes 5491 after 5500, then 5499; its second takes 5494 to 5497 after 5501, updating on the first's landings. **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **The fix-afters stand in items 5489 and 5492 to 5495, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5487 and 5489 on parity, 5500 and 5501 on the client. A freed parity seat finds no item: it takes the ledger's or a pass's; the client's first seat takes 5491 after 5500, then 5499; its second takes 5494 to 5497 after 5501, updating on the first's landings. **A fidelity item strikes ledger rows and leaves its row's state to the pass** (DECISIONS 206 §3). **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **before a booking `python3 tools/book.py --check`** (203 §5), **and at each gate it reads `Host creations:`: `STORM` or `RESTART` goes to Ramon at once** (206 §2). **The fix-afters stand in items 5489 and 5492 to 5495, never on this line** (206 §5). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6).
 
 5487. **Parity held out, thirty-seventh: the ways of the end arms no game has fired** (a rules item, whole; RECGAME
 §213). First act: the lister, as item 5461's, at `GameDaemon::process_victory`'s lines: every
@@ -61,13 +61,6 @@ fires (row 2006 is row 9's game), the chairs end on their first round, and no pa
 or `VICTORY` 1's immediate wonder and territory. The shape, Ramon's to change until the declaration's commit:
 eight games that each fire one such way (territory on two teams of four; the chairs with the human not last).
 The declaration lands with its mint (DECISIONS 197 §4); the takes are the pass's. Its count is its line as found.
-
-5488. **A crew figure's own average, the ledger's two sim rows** (a rules item, scoped; RECGAME §212). A-16's
-rows on item 5469's field: a parked figure folds its own remainder into its own average from the frame it loses
-its track, whatever the lead figure's was (`Guy::move` :182 to :187, :235 to :236; ours seeds it only when the two
-differ), and the walk slot of a trackless figure reads its own (`Guy::set_anim` :616). No dump has reached either:
-each is built red first on a unit test from the address, then `seams.py --field avg_speed` over the batteries.
-Its count is `python3 tools/ledger.py --count`, 17 → 15.
 
 5489. **The fix-afters two passes left riding** (a structure item, scoped; a freed parity seat). Fifteen landings
 built none of the list the lanes line carried, since a lane reads its item and never that line (DECISIONS 206
