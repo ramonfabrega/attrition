@@ -260,7 +260,9 @@ impl Sim {
     }
 
     /// `Game::do_frame`'s timed zeroing of `attrition_stamp` on every slot
-    /// in play, on the frame the peace ends (§5.2).
+    /// with `leader_flags & 1`, a defeated one too, on the frame the peace
+    /// ends (§5.2). Every tally is such a slot's: `Sim::new` makes one a
+    /// seat, and a slot no leader took has none (item 5489).
     pub(crate) fn zero_attrition_stamps(&mut self) {
         for d in &mut self.leaders.tallies {
             d.attrition_stamp = 0;

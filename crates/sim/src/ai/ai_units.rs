@@ -1872,14 +1872,18 @@ impl Sim {
         Some((v, 5, want_civ))
     }
 
-    /// `Leaders::max_age()` — the highest age among leaders still in the
-    /// game, which the rush-rules gate compares against.
+    /// `Leaders::max_age@006b8370`: the highest age among the leaders with
+    /// `leader_flags & 2`, which a defeat clears, and −1 where none is left.
+    /// `Leader::create_units@006c40a0:1357` compares it with `rush_rules`
+    /// − 2 before it lists land military. The rush rules' war gate is
+    /// another walk, `Game::current_age` over `leader_flags & 1`
+    /// ([`Sim::war_allowed`]), which counts a defeated leader.
     fn leaders_max_age(&self) -> i32 {
         (0..self.territory.players.len())
             .filter(|&j| !self.leaders.defeated[j])
             .map(|j| self.tech[j].ages)
             .max()
-            .unwrap_or(0)
+            .unwrap_or(-1)
     }
 
     /// `LeaderData::get_caravan_limit(1)` (`006dca50`): [`Self::caravan_cap`],

@@ -1,5 +1,6 @@
 //! [`Family::Alive`]: every production caller of `Unit::alive`, a row a site
-//! (item 5454; DECISIONS 203 §2; `docs/RECGAME.md` §201).
+//! (item 5454; DECISIONS 203 §2; `docs/RECGAME.md` §201), and since item 5489
+//! every production caller of `Sim::unit_by_o`, which hands it over by path.
 //!
 //! Five Opus 5.5 readers read all 237 sites at the original's address in the
 //! pass of 2026-12-20, third (`gates/pass-1228-sweep-s{1,2,3,4,5}.tsv`, the
@@ -53,7 +54,7 @@ const X: Verdict = Differs("X: the original asks another field (the row's addres
 /// A seam of this crate's own.
 const NC: Verdict = NoCounterpart;
 
-/// The 237 rows, by file and line.
+/// Item 5454's 237 rows, by file and line, then item 5489's 15.
 #[rustfmt::skip]
 pub(super) const ALIVE: &[Site] = &[
     a("ai/ai_host.rs", "find_num_idle_unit", "ScenarioFuncSet::find_num_idle_unit@009f3390 :52-54", B), // :933 s3
@@ -293,4 +294,21 @@ pub(super) const ALIVE: &[Site] = &[
     a("units/think/spellcaster.rs", "alive", "Unit::think_spellcaster@005f27a0 :176-179", B), // :417 s1
     a("units/think/spellcaster.rs", "caster_find", "ObjectsData::find@0065c6b0 :55-56 (chain), :92 (list)", B), // :514 s1
     a("units/think/spellcaster.rs", "caster_find_unit", "ObjectsData::find_unit@0065ca80 :64-71", B), // :585 s1
+    // Item 5489: `Unit::alive` handed over as a path, and the callers of the
+    // function that does it, each read at its address (`docs/RECGAME.md` §201).
+    a("units/store.rs", "unit_by_o", "the lookup; its callers are the rows below", NC), // :339
+    a("ai/ai_host.rs", "valid_unit", "ScenarioFuncSet::valid_unit_o@009e3360 :16", B), // :486
+    a("ai/ai_host.rs", "find_unit", "ScenarioFuncSet::find_unit@009e2850 :32", B), // :821
+    a("ai/ai_host.rs", "find_idle_citizen", "ScenarioFuncSet::find_idle_citizen@009ead70 :47", B), // :902
+    a("units/come_out_order.rs", "process_come_out", "CommandPackage::process_come_out@009465d0 :40", B), // :17
+    a("groups/hotkey.rs", "hotkey_slot_group", "GroupData::find_leader@0070ccb0 :30", B), // :213
+    a("groups/hotkey.rs", "copy_rally_hotkeys", "Unit::come_out@00617c10 :344-355 (the head's `(o, who)`, no test on the target)", N), // :79
+    a("groups/hotkey.rs", "copy_rally_hotkeys", "HotKeyGroups::copy@00714fd0 (no virtual call on a member)", N), // :107
+    a("cities/rally.rs", "replace_gather", "Build::replace_gather@00622d10 (`param_3`'s captain, vslot +0xe4, no test)", N), // :395
+    a("cities/rally.rs", "replace_gather", "Build::replace_gather@00622d10 (the point's captain, vslot +0xe4, no test)", N), // :412
+    a("cities/rally.rs", "gather_object", "Unit::come_out@00617c10 :358-360 (the target's position, no test)", N), // :436
+    a("economy/rares.rs", "unit_is_unit", "World::reveal_fog@006b3d30 :154 (vslot +0x18, a constant 1 on a unit)", N), // :1099
+    a("economy/rares.rs", "unit_masks", "World::reveal_fog@006b3d30 :154 (the masks read behind +0x18)", N), // :1103
+    a("economy/rares.rs", "get_goody_box", "World::reveal_fog@006b3d30 :154 (the call behind +0x18)", N), // :1107
+    a("movement/collide.rs", "collider_of", "the pair's lookup; its callers are `Family::ColliderOf`'s rows", NC), // :3587
 ];

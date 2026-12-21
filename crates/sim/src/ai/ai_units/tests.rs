@@ -1118,3 +1118,16 @@ fn a_region_s_gatherers_below_zero_take_neither_multiplier() {
     assert_eq!(v, 7428);
     assert_eq!(offer_value(256, 80, v, 80 + 9 + 29), 5035);
 }
+
+/// **No leader left standing answers −1, not the Ancient Age** (item 5489):
+/// `Leaders::max_age@006b8370` starts at `0xffffffff` and takes a leader
+/// under `leader_flags & 2` alone. A defeated leader's age is not read.
+#[test]
+fn the_highest_age_of_no_standing_leader_is_minus_one() {
+    let mut s = bare();
+    let n = s.territory.players.len();
+    s.tech[0].ages = 3;
+    assert_eq!(s.leaders_max_age(), 3);
+    s.leaders.defeated[..n].fill(true);
+    assert_eq!(s.leaders_max_age(), -1);
+}

@@ -264,6 +264,31 @@ fn a_defeated_leader_is_still_in_play_for_the_rush_rules() {
     assert_eq!((sim.diplos(0, 2), sim.diplos(2, 1)), (0, 0));
 }
 
+/// **The walk zeroes the seated slots' stamps, and ours holds no other**
+/// (item 5489): `Game::do_frame@00591ef0:224` and
+/// `Leader::gain_tech@006dcb60:2327` write `+0x1f4` under `leader_flags &
+/// 1`. Slot 1 is defeated, which leaves the bit. A slot whose first flag
+/// word is clear has no tally for the walk to reach.
+#[test]
+fn the_peace_s_end_zeroes_every_seated_stamp_and_ours_holds_no_other() {
+    let mut sim = peace_pair();
+    sim.leaders.defeated[1] = true;
+    for w in 0..8 {
+        let seated = sim.leader_flag_words(w).0.expect("ours writes it") & 1 != 0;
+        assert_eq!(
+            sim.leaders.tallies.len() > usize::from(w),
+            seated,
+            "slot {w}"
+        );
+    }
+    for t in &mut sim.leaders.tallies {
+        t.attrition_stamp = 7;
+    }
+    sim.frame = 4500;
+    sim.end_the_peace();
+    assert!(sim.leaders.tallies.iter().all(|t| t.attrition_stamp == 0));
+}
+
 /// The war gate: a timed rule's minutes × 900, or an age at the rule.
 #[test]
 fn war_is_allowed_after_the_rush_minutes() {

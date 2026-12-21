@@ -17208,6 +17208,13 @@ production `.alive()` with its reader's class and address, and goes red on a sit
 `produce_city`'s two rows dropped, `Alive ai/ai_sites.rs produce_city: 2 line(s) [1283, 1343], the lister names 1`).
 The family agrees at 169 of 237 (B, built); the lister at 285 of 373; read 368 of 373.
 
+**The call by path** (item 5489). The spelling was `.alive()`, so it missed `Sim::unit_by_o`, which hands
+`Unit::alive` over as a path, and the 14 callers behind it. The family now greps `Unit::alive)` and `unit_by_o(` too,
+and 15 rows joined, each caller read at its address. The original asks the bit at 5 (`valid_unit_o`, `find_unit`,
+`find_idle_citizen`, `process_come_out`, `find_leader`). It asks nothing at 8: `Build::replace_gather`'s two captains,
+`Unit::come_out`'s rally target (three), and `World::reveal_fog@006b3d30:154`'s three, whose vslot `+0x18` is a
+constant 1 on a unit. Two are lookups. The family agrees at 174 of 252, the lister at 290 of 388, read 383 of 388.
+
 **The six unit tests the pass's probe failed** (`pass-1228/probe-sim.log`): `an_open_boat_past_its_hits_is_counted_by_the_census`,
 `a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked`, `an_open_slot_past_its_hits_is_processed_and_never_reused`,
 `an_open_boat_past_its_hits_still_fishes_its_rare`, `an_open_boat_past_its_hits_still_sees_on_the_resync` and
