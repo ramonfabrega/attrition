@@ -28,7 +28,7 @@ Third map: every word whole · 4
 Golden: every chapter closed · 130 closed
 Endpoint 24001: EastIndies 0 off, 0 unlinked · GreatLakes 0 off, 0 unlinked · GreatSahara 0 off, 0 unlinked
 Blind: never 372 · residue 337 · open 35
-Rubric: ported 747 · replaced by design 331 · open 562 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
+Rubric: ported 748 · replaced by design 331 · open 561 of 3611 · lockstep bytes 78.1 % · ages held 8 of 8 · unit types seen 296 of 302
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 288 of 288 whole · by games 284 of 284 · held out 280 of 280 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth · 280 of 280 whole · lines 2208 of 3360 as found, 3360 now · reach 73 % of states as found, 100 % now
@@ -66,7 +66,7 @@ load:`, so a storm reads as a number the day it starts. Its count is one gate's 
 ## Direct branch handoff
 
 Where a session working a branch directly (`AGENTS.md`; Astra on `codex/*`) leaves its handoff, and where the pass writes the settlement beside it (DECISIONS 60, 142 §2). **Every branch written here to 2026-12-18 is settled**, and the fourteen paragraphs are whole in `docs/audit/2026-12-18-queue-history.md`. What stands of them: `codex/client-fidelity` settled at `c1a407648` (DECISIONS 195 §2), Astra's next there F12 from rest across the lower panel and F11 over the zoom levels, the packets into the gated test, and a listing line for the probe's four stack slots; on `codex/tracer-hygiene` (190 §1) the launch `order`'s argument lines as a committed test and a `ranges.hook_sets` case with a part after a finished set and no part 0; on `codex/gate-receipts` the live table's moving start time and missing admission totals, and one latent false red in the offline check, open (`docs/audit/2026-12-16-astra-settlement.md`); the experiment's branch and the row's research branch of `codex/sample-target-tracking` stay unmerged, by design (settled 2026-11-26). **Neon ended on Ramon's word of 2026-12-18 and sound is the loop's** (DECISIONS 196 §1): P28 and the sound list are item 5342's, its four fix-afters in the gate and the caches item 5343's, and its worktree and `neon/*` branches stand unreaped. **The line below is the inventory's count, held by `fidelity_inventory_matches_the_queue`: a landing that changes a row's state moves `docs/CLIENT_FIDELITY.md`, `COUNTS` and this line together, and it is no tranche's score.**
-Client fidelity: 6 verified, 13 provisional, 7 divergent, 13 unverified, 3 missing
+Client fidelity: 6 verified, 10 provisional, 10 divergent, 13 unverified, 3 missing
 
 ## How to maintain this file
 

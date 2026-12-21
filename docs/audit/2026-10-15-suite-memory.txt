@@ -1,4 +1,4 @@
-# Every rondata release test's peak resident set alone, 2026-12-21, tools/suite_timings.py (tree 3e973dda).
+# Every rondata release test's peak resident set alone, 2026-12-21, tools/suite_timings.py (tree dae18f4a).
 # /usr/bin/time -l, one test per process, --test-threads 1; MiB then the test; -1 when unread.
 5189	free::ages::the_draw_list_across_the_ages_resolves
 4480	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -1940,6 +1940,7 @@
 197	diff::minted::the_buildmasked_minted_script_s_effects_on_our_walk
 192	diff::checksum_lines::every_building_s_recharging_is_the_original_s_on_every_frame_of_the_playback
 190	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_games_score_as_pinned_row_22
+189	diff::twins::tests::a_declared_take_equal_to_an_earlier_one_is_a_named_twin
 188	diff::sample::tests::the_sample_s_start_built_from_its_header
 187	diff::minted::our_walk_with_one_order_withheld_parts_at_that_order_s_frame
 187	diff::minted::the_gathered_minted_script_s_effects_on_our_walk
@@ -2267,6 +2268,7 @@
 79	diff::held_twenty_third::tests::the_twenty_third_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 79	diff::sample::tests::the_sample_s_ranges_from_11501_to_19001_name_each_first_parting
 79	input::tests::the_order_kinds_on_disk
+79	diff::held_thirty_sixth::tests::the_thirty_sixth_rows_are_each_end_arm_on_the_huge_map_with_eight_seats
 78	diff::held_thirty_fifth::tests::the_thirty_fifth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 78	diff::held_eighteenth::tests::the_eighteenth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 78	diff::held_thirty_second::tests::the_thirty_second_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
@@ -2688,6 +2690,8 @@
 12	gamelog::tests::constants_group_array_entries_under_one_name
 12	gamelog::tests::frames_are_typed_and_per_frame_guys_are_empty
 12	gamelog::tests::initial_state_is_typed
+11	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2000
+11	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_carry_the_declared_lobby_and_orders
 11	artdata::tests::the_foundation_s_and_the_scaffold_s_pieces_decode
 11	capture::indexed::tests::changed_source_refuses_setup_scan
 11	commands::tests::the_sample_s_every_payload_decodes
@@ -2796,6 +2800,7 @@
 8	input::tests::a_move_on_a_selection_led_by_a_building_moves_no_unit
 8	input::tests::minted_diplomacy_moves_the_leaders_as_the_take_does
 8	trace::log::tests::every_streaming_reader_writes_its_row
+8	diff::held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory
 7	artdata::tests::the_minimap_colours_are_read
 7	artdata::tests::the_tileset_light_is_read
 7	artdata::tests::the_tileset_tint_is_read
@@ -2847,6 +2852,19 @@
 7	testenv::source::nested_case_expansion_preserves_exact_body_and_rejects_missing_guard
 7	trace::site_rows::every_site_label_the_simulation_marks_has_a_row
 7	diff::held_thirty_fourth::tests::the_value_sweep_s_found_column_stands_as_found
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2001
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2004
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2003
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2002
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2005
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2006
+7	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2007
+6	diff::sample::tests::the_count_by_games_is_the_rows_less_the_twins
+6	diff::twins::tests::every_named_twin_is_a_declared_row
+6	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_are_minted
+6	diff::twins::tests::a_twin_group_counts_one_game_whole_when_every_row_is
+6	diff::held_thirty_sixth::tests::the_thirty_sixth_s_war_is_measured_on_the_drafts
+6	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_line_reads_as_pinned
 6	diff::held_thirty_fifth::tests::the_thirty_fifth_s_files_are_minted
 6	diff::held_thirty_fifth::tests::the_thirty_fifth_s_war_is_measured_on_the_drafts
 6	diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_line_reads_as_pinned

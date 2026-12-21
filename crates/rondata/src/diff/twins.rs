@@ -46,6 +46,13 @@ pub(crate) struct Twin {
 ///   frames. The values they set, `GAME_RULES` 11, `SCORE_GOAL` 11 and
 ///   `POPWIN` 0, the original never reads under the page's `VICTORY` 0
 ///   (entry 205 §2, §3), so their files differ and their takes do not.
+/// - **Row 2006 (run2847, the thirty-sixth) is row 9 too**, on all 17,053
+///   frames (the pass of 2026-12-21, second; `tools/twins.py` on 290
+///   takes, 285 distinct). Its page sets `VICTORY` 7 with `POPWIN` at
+///   entry 0, 30 % of the land, and the original reads both
+///   (`GameDaemon::process_victory`'s territory arm); no team holds 30 %
+///   before the human's defeat closes the game on 17,052, so the arm
+///   never fires and the game is row 9's (entry 206 §4).
 pub(crate) const TWINS: &[Twin] = &[
     Twin {
         row: 118,
@@ -74,6 +81,14 @@ pub(crate) const TWINS: &[Twin] = &[
     Twin {
         row: 1112,
         run: 2831,
+        of_row: 9,
+        of_run: 2582,
+        frames: 17053,
+        digest: "eef92fe77f74a4793a574867fb7d46aa10ca4becfda511e828558601173bfd66",
+    },
+    Twin {
+        row: 2006,
+        run: 2847,
         of_row: 9,
         of_run: 2582,
         frames: 17053,

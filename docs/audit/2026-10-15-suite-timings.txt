@@ -1,6 +1,6 @@
-# Every rondata release test timed alone, 2026-12-21, tools/suite_timings.py (tree 3e973dda).
+# Every rondata release test timed alone, 2026-12-21, tools/suite_timings.py (tree dae18f4a).
 # One test per process, --test-threads 1, sequential, RON_INSTALL set; seconds then the test.
-# Sum 6,837 s over 3317 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1373, top 100 = 2618; 1928 tests under 1 s.
+# Sum 6,842 s over 3335 tests; --stale-only merged. Top 10 = 651 s, top 30 = 1373, top 100 = 2618; 1944 tests under 1 s.
 # By module: mapgen 644 s / 134 tests, held_out 557 s / 312 tests, golden 270 s / 346 tests, held_thirty_third 216 s / 19 tests, held_eighteenth 202 s / 26 tests.
 148.03	diff::game_end::tests::every_game_the_original_closes_ends_on_its_tick_in_ours
 83.61	diff::coverage::every_parsed_field_is_compared_by_the_instrument_or_pinned
@@ -318,6 +318,7 @@
 4.19	mapgen::tests::australian_outback_s_mask_is_the_traced_7807_and_stream
 4.19	mapgen::tests::australian_outback_s_resources_are_7877_to_7927
 4.19	mapgen::tests::british_isles_s_mask_is_the_traced_stream
+4.19	diff::held_thirty_sixth::tests::the_thirty_sixth_rows_are_each_end_arm_on_the_huge_map_with_eight_seats
 4.17	diff::held_twentieth::tests::the_twentieth_rows_are_the_rule_s_on_the_huge_map_with_eight_seats
 4.16	mapgen::tests::african_watering_hole_s_terrain_init_without_heights_is_734_to_5012
 4.15	census::tests::the_census_s_simulation_share_is_pinned
@@ -1201,6 +1202,7 @@
 1.14	diff::minted::the_original_s_playback_of_the_auto_explored_file_walks_in_lockstep
 1.14	diff::russian_information_pair::russian_information_pair_the_long_s_stride_walks_back_from_the_word
 1.14	diff::third_pair::run631_s_word_frame_is_widened_whole
+1.14	diff::twins::tests::a_declared_take_equal_to_an_earlier_one_is_a_named_twin
 1.13	diff::audit::lakota_medieval_pair_corrections_change_nothing
 1.13	diff::bantu_ancient_pair::bantu_ancient_pair_run1238_walks_the_parting_back_from_5066
 1.13	diff::british_medieval_pair::british_medieval_pair_first_parting
@@ -2675,6 +2677,7 @@
 0.05	diff::shutdown::tests::the_closing_dump_lags_one_tick_on_one_unit
 0.05	diff::unit::tests::run92_says_great_lakes_7674_takes_get_loc_s_second_arm
 0.05	ledger::tests::the_widening_ledger_counts_what_nothing_compares
+0.05	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_carry_the_declared_lobby_and_orders
 0.04	diff::held_thirty_fifth::tests::the_thirty_fifth_s_files_carry_the_declared_lobby_and_orders
 0.04	capture::archive::tests::excessive_expansion_is_bounded_and_wrong_logical_length_is_rejected
 0.04	capture::archive::tests::truncation_corruption_and_trailing_bytes_fail_closed
@@ -2754,6 +2757,8 @@
 0.02	diff::testkit::whole_capture::tests::bounded_bodies_keep_frame_offset_first_match_and_last_nonempty_position
 0.02	diff::third_pair::run596_is_refused_as_a_complete_pair_capture
 0.02	mapgen::tests::great_sahara_s_groups_parse_as_read
+0.01	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2000
+0.01	diff::held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory
 0.01	artdata::tests::a_building_piece_names_its_build_entry
 0.01	artdata::tests::a_building_pieces_bounding_volumes_are_read
 0.01	artdata::tests::a_chunk_whose_keys_do_not_fill_it_is_refused
@@ -3309,6 +3314,19 @@
 0.01	diff::start::tests::the_unroll_reads_the_tribes_stream_where_the_trace_has_it
 0.01	diff::held_thirty_fourth::tests::the_thirty_fourth_s_files_are_minted
 0.01	diff::held_thirty_fifth::tests::the_thirty_fifth_held_out_line_reads_as_pinned
+0.01	diff::sample::tests::the_count_by_games_is_the_rows_less_the_twins
+0.01	diff::held_thirty_sixth::tests::the_thirty_sixth_s_files_are_minted
+0.01	diff::held_thirty_sixth::tests::the_thirty_sixth_s_war_is_measured_on_the_drafts
+0.01	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2001
+0.00	diff::twins::tests::a_twin_group_counts_one_game_whole_when_every_row_is
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2002
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2006
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2007
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_line_reads_as_pinned
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2003
+0.00	diff::twins::tests::every_named_twin_is_a_declared_row
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2005
+0.00	diff::held_thirty_sixth::tests::the_thirty_sixth_held_out_games_score_as_pinned_row_2004
 0.00	diff::held_thirty_fifth::tests::the_thirty_fifth_s_files_are_minted
 0.00	diff::held_thirty_fifth::tests::the_thirty_fifth_s_war_is_measured_on_the_drafts
 0.00	diff::held_thirty_fourth::tests::the_thirty_fourth_held_out_line_reads_as_pinned
