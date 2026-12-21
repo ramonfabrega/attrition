@@ -17464,7 +17464,7 @@ agree on all 24,001 states of run2827, and run2838's window, 21,874 to
 
 **Not established**: a figure that regains its track starts its body's
 `last_speed` and `avg_speed` at 0 (`Body::at`), where the original keeps
-its own (parked 5469a); no capture has one. A parked figure's printed
+its own (parked 5469a); no diff has reached one. A parked figure's printed
 `last_speed` is still guy 0's, although its own fold uses its remainder.
 A stand-up from a dump reads every trackless crew figure's quarter as guy
 0's.

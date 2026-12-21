@@ -1297,7 +1297,7 @@ impl Sim {
                     // SEAM: the body's `last_speed`/`avg_speed` start at 0
                     // here, where `update_gpiece` writes neither and the
                     // figure keeps its own (`guy.own_avg`, else guy 0's);
-                    // no capture has a figure regain its track (parked 5469a).
+                    // not built (parked 5469a).
                     guy.own_avg = None;
                     Some(Follow {
                         body: crate::movement::Body::at(own.0),
