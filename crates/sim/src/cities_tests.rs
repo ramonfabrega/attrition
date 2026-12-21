@@ -2040,6 +2040,60 @@ fn a_building_bleeds_in_enemy_territory_and_a_ghost_is_removed() {
     assert_eq!(sim.economy.ledgers[0].bucket[1], before + 100);
 }
 
+/// **While the rush rules bar war, a building on a rival's land bleeds on
+/// the sixteen-frame step** (item 5460, `docs/RECGAME.md` §203):
+/// `Wall::process@00640450` asks `(frame + o) & 31` only when `rush_rules
+/// == 0 || Game::war_allowed`. Row 1059 (`RUSH_RULES` 5): seat 5's ghost
+/// `5/2026`, on ground seat 2's border took, is disbanded on 7,718 (phase
+/// 9,744, ≡ 16 mod 32) in the original.
+#[test]
+fn a_building_on_a_rival_s_land_bleeds_every_sixteen_frames_while_the_rush_rules_bar_war() {
+    let mut sim = world_sim();
+    sim.tables.tuning.city_gather = [0; 6];
+    let t = install_types(&mut sim);
+    let _ = city_at(&mut sim, &t, 0, 32, 32);
+    let b = sim.place_building(0, t.barracks, tile_pos(40, 40)).unwrap();
+    finish(&mut sim, b);
+    sim.world
+        .set_owner(tile_pos(40, 40).cell(), Owner::Player(1), Owner::None);
+    // A phase of 16 mod 32: the step the rush rules add.
+    let f = (1000..)
+        .find(|f| sim.buildings[b].phase(*f) % 32 == 16)
+        .unwrap();
+    sim.process_building(b, f);
+    assert_eq!(
+        sim.buildings[b].damage, 0,
+        "no rush rules: the 32-frame step"
+    );
+    sim.ai.lobby.rush_rules = 5;
+    assert!(!sim.war_allowed(), "every leader below age five");
+    sim.process_building(b, f + 32);
+    assert_eq!(sim.buildings[b].damage, 8, "war barred: the 16-frame step");
+    for p in &mut sim.tech {
+        p.ages = 5;
+    }
+    assert!(sim.war_allowed());
+    sim.process_building(b, f + 64);
+    assert_eq!(sim.buildings[b].damage, 8, "war allowed: the 32-frame step");
+    sim.process_building(b, f + 80);
+    assert_eq!(sim.buildings[b].damage, 16);
+    // A ghost on the 16 mod 32 step, war barred: removed.
+    for p in &mut sim.tech {
+        p.ages = 0;
+    }
+    let g = sim.place_building(0, t.barracks, tile_pos(46, 46)).unwrap();
+    sim.world
+        .set_owner(tile_pos(46, 46).cell(), Owner::Player(1), Owner::None);
+    let f = (1000..)
+        .find(|f| sim.buildings[g].phase(*f) % 32 == 16)
+        .unwrap();
+    sim.process_building(g, f);
+    assert!(
+        !sim.buildings[g].alive,
+        "the ghost is disbanded on the rush step"
+    );
+}
+
 /// **A building on the ground of a leader holding Computerization is seen
 /// by that leader** (item 5118, `docs/RECGAME.md` §35.1):
 /// `Wall::process@00640450`, between the enemy-land refusals and the

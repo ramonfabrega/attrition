@@ -1084,12 +1084,17 @@ pub const fn repair_amount(frame: i64, period: i64, damage: i32) -> i32 {
 }
 
 /// The building-side attrition — `Wall::process`, every 32 frames phased by
-/// `o` (16 only under rush rules before war is allowed, which is not
-/// modelled): eight hit points through `take_damage` with the attrition flag
-/// for a started building on a tile an enemy owns; an unstarted one is
-/// simply removed. `docs/CITIES.md` §9.5.
+/// `o`, or every 16 under rush rules before war is allowed
+/// ([`ENEMY_TERRITORY_RUSH_PERIOD`], [`crate::Sim::enemy_territory_step`]):
+/// eight hit points through `take_damage` with the attrition flag for a
+/// started building on a tile an enemy owns; an unstarted one is simply
+/// removed. `docs/CITIES.md` §9.5.
 pub const ENEMY_TERRITORY_DAMAGE: i32 = 8;
 pub const ENEMY_TERRITORY_PERIOD: i64 = 32;
+/// **The step while the rush rules bar war** (item 5460, `docs/RECGAME.md`
+/// §203): `Wall::process@00640450` returns unless `(frame + o) & 15 == 0`,
+/// and asks `& 31` only when `rush_rules == 0 || Game::war_allowed`.
+pub const ENEMY_TERRITORY_RUSH_PERIOD: i64 = 16;
 
 #[cfg(test)]
 mod tests;
