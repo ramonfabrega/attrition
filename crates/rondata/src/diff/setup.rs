@@ -307,6 +307,11 @@ pub fn lobby_of(game_info: &[(&str, &str)], loaded: &crate::load::Loaded) -> sim
     };
     l.score_goal = entry("SCORE_GOAL", &loaded.scores);
     l.income_goal = entry("ECONWIN", &loaded.econ_wins);
+    // Entry 8 and past are the custom scenario's, whose row the arm never
+    // reads (item 5485).
+    let rows = loaded.time_limits.len();
+    let rows = rows.min(sim::leaders::endgame::CUSTOM_TIME_LIMIT);
+    l.time_limit = entry("TIME_LIMIT", &loaded.time_limits[..rows]);
     if let Some(v) = int("REVEAL_MAP") {
         l.reveal_map = v;
     }

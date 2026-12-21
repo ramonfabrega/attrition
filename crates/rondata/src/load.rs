@@ -152,6 +152,10 @@ pub struct Loaded {
     /// `GameInfo.econwin` indexes: the income victory's goal, in whole
     /// goods.
     pub econ_wins: Vec<i32>,
+    /// rules.xml's `timelimits` category rows' `DATA` in file order, which
+    /// `GameInfo.time_limit` indexes: the time limit's minutes. The ninth,
+    /// "Custom Scenario", is a row the arm never reads.
+    pub time_limits: Vec<i32>,
     /// rules.xml's `rushrules` category rows' `DATA` in file order, 0 for
     /// a row with none: the minutes of peace a "Peace for first N
     /// minutes" row holds, which `Game::war_allowed@00594670` reads as
@@ -2426,6 +2430,7 @@ pub fn load_tables(
         pop_wins: category_data(rules, "popwins"),
         scores: category_data(rules, "scores"),
         econ_wins: category_data(rules, "econwins"),
+        time_limits: category_data(rules, "timelimits"),
         rush_minutes: category_data(rules, "rushrules"),
         cannon_times: category_data(rules, "cannontimes"),
         scripts: Vec::new(),
@@ -3288,6 +3293,7 @@ mod tests {
             pop_wins: vec![],
             scores: vec![],
             econ_wins: vec![],
+            time_limits: vec![],
             rush_minutes: vec![],
             cannon_times: vec![],
             scripts: vec![],

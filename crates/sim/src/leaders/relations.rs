@@ -36,6 +36,22 @@ impl Sim {
         }
     }
 
+    /// **`LeaderData::get_team@006ec040` in play** (item 5485): the seat's
+    /// lobby team, and for a seat on team 8 (none) in a game with no teams
+    /// ([`Sim::is_team_game`]) the lowest seated leader [`Sim::is_team`]
+    /// pairs it with, itself among them. In a game with teams a seat on none
+    /// reads 8. [`Sim::set_team`] is the setup's reading of it.
+    pub(crate) fn get_team(&self, who: Player) -> i32 {
+        let w = usize::from(who);
+        let team = self.leaders.team.get(w).copied().unwrap_or(8);
+        if team != 8 || self.is_team_game() {
+            return team;
+        }
+        (0..w)
+            .find(|&l| self.is_team(w, l, false))
+            .map_or(i32::from(who), |l| l as i32)
+    }
+
     /// Whether `who` is at war with `p` — false for an owner outside the
     /// player table (gaia's units path through territory too).
     pub fn at_war_with(&self, who: Player, p: Player) -> bool {
