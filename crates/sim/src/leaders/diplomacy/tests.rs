@@ -135,6 +135,73 @@ fn the_peace_s_end_declares_war_both_ways_on_its_one_frame() {
     assert!(!sim.leaders.at_war[0][1], "style 0 declares in `diplomacy`");
 }
 
+/// **An age rule's own age declares war on its gain** (item 5466,
+/// `docs/RECGAME.md` §205; `Leader::gain_tech@006dcb60:196`, `:2314`). Row
+/// 1059 (`RUSH_RULES` 5): who 7 takes the Industrial Age on 20,875, and on
+/// 20,876 every pair's `diplos` is 0 and every `attrition_stamp` 0 in the
+/// original. Under rule 5 the Enlightenment Age declares nothing; the
+/// Industrial Age declares both ways and zeroes the stamps; it declares
+/// nothing once war is already allowed, nor under team style 0.
+#[test]
+fn an_age_rule_s_own_age_declares_war_on_its_gain() {
+    let rule5 = || {
+        let mut sim = peace_pair();
+        sim.ai.lobby.rush_rules = 5;
+        sim.ai.lobby.rush_minutes = 0;
+        let mut tree = crate::tech::TechTree::new();
+        for (n, name) in [
+            "Classical",
+            "Medieval",
+            "Gunpowder",
+            "Enlightenment",
+            "Industrial",
+            "Modern",
+            "Information",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            tree.add(crate::tech::TypeDef::age(name, n as u8));
+        }
+        sim.set_tech_tree(tree);
+        sim.leaders.tallies[0].attrition_stamp = 18_616;
+        sim.leaders.tallies[1].attrition_stamp = 20_351;
+        sim
+    };
+    let age = |sim: &Sim, n: usize| sim.tables.tech_tree.ages[n].expect("the age's type");
+
+    let mut sim = rule5();
+    let enlightenment = age(&sim, 3);
+    sim.gain_tech(1, enlightenment);
+    assert!(!sim.leaders.at_war[0][1] && !sim.leaders.at_war[1][0]);
+    assert_eq!(sim.leaders.tallies[0].attrition_stamp, 18_616);
+
+    let mut sim = rule5();
+    let industrial = age(&sim, 4);
+    sim.gain_tech(1, industrial);
+    assert_eq!((sim.diplos(0, 1), sim.diplos(1, 0)), (0, 0));
+    assert_eq!(
+        (
+            sim.leaders.tallies[0].attrition_stamp,
+            sim.leaders.tallies[1].attrition_stamp
+        ),
+        (0, 0)
+    );
+
+    let mut sim = rule5();
+    sim.tech[0].ages = 5;
+    sim.gain_tech(1, industrial);
+    assert!(
+        !sim.leaders.at_war[0][1],
+        "war already allowed declares nothing"
+    );
+
+    let mut sim = rule5();
+    sim.ai.lobby.team_style = 0;
+    sim.gain_tech(1, industrial);
+    assert!(!sim.leaders.at_war[0][1], "teams unlocked declare nothing");
+}
+
 /// The war gate: a timed rule's minutes × 900, or an age at the rule.
 #[test]
 fn war_is_allowed_after_the_rush_minutes() {

@@ -107,6 +107,16 @@ impl Sim {
         if matches!(self.ai.lobby.team_style, 0 | 8 | 11) {
             return;
         }
+        self.declare_war_on_all();
+    }
+
+    /// **The rush rules' war, declared**: the walk `Game::do_frame`'s
+    /// timed arm ([`Sim::end_the_peace`]) and `Leader::gain_tech`'s age arm
+    /// ([`Sim::rush_age_ends_the_peace`]) share. Each leader in play, from
+    /// slot 0, has its `attrition_stamp` (`+0x1f4`) zeroed and then declares
+    /// war on every other leader in play it is neither allied with
+    /// (`LeaderData::is_ally`) nor already at war with (`is_enemy`).
+    pub(crate) fn declare_war_on_all(&mut self) {
         // SEAM: team style 7's neutral leaders (`LeaderData::is_neutral`,
         // a player on team 8) neither declare nor are declared on — the
         // crate carries no lobby team, and every capture is style 1.
@@ -130,6 +140,23 @@ impl Sim {
                 }
             }
         }
+    }
+
+    /// **An age rule's peace ends on the age** (item 5466, `docs/RECGAME.md`
+    /// §205): `Leader::gain_tech@006dcb60:196`–`:199` asks, *before* the
+    /// tech is applied, whether the gained type is an age (vslot `+0x34`)
+    /// whose `t − BASE_ITEMTYPES` is the lobby's `RUSH_RULES` — the age the
+    /// rule names, Classical being 1 — while `Game::war_allowed` still
+    /// answers no. `:2314`–`:2352`, past the city arm and before the age's
+    /// re-placement loop, then run [`Sim::declare_war_on_all`] when
+    /// `Game::teams_locked` (team style not 0, 8 or 11). Row 1059
+    /// (`RUSH_RULES` 5): who 7 takes the Industrial Age on 20,875, and every
+    /// pair's `diplos` is 0 in the original on 20,876.
+    pub(crate) fn rush_age_ends_the_peace(&self, t: crate::tech::TypeId) -> bool {
+        let rr = self.ai.lobby.rush_rules;
+        rr != 0
+            && matches!(self.tables.tech_tree.kind(t), crate::tech::Kind::Age(n) if i32::from(n) + 1 == rr)
+            && !self.war_allowed()
     }
 
     /// `diplos[a][b]`: 0 war, 1 peace, 2 allied; a leader's own slot is 2.

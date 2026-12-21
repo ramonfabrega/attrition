@@ -291,6 +291,9 @@ impl Sim {
             .tables
             .tech_tree
             .has_tech(&self.tables.setup, &self.tech[who as usize], t);
+        // `:196`–`:199`, before the age is counted: an age rule's own age
+        // gained while war is still barred (`bVar41`).
+        let ends_peace = self.rush_age_ends_the_peace(t);
         let events = self.tables.tech_tree.gain_tech(
             &self.tables.setup,
             &mut self.tech[who as usize],
@@ -500,6 +503,13 @@ impl Sim {
         //
         // [`Sim::tick`] runs the buildings after the unit loop, so the snap
         // lands after the frame's own step, which is what run86 shows.
+        // **The age rule's war** (item 5466, `docs/RECGAME.md` §205):
+        // `:2314`–`:2352`, past the city arm (`0x6dec2f`) and before the
+        // age's re-placement loop; the message and the sound are the
+        // console's. `Game::teams_locked`: team style not 0, 8 or 11.
+        if ends_peace && !matches!(self.ai.lobby.team_style, 0 | 8 | 11) {
+            self.declare_war_on_all();
+        }
         if matches!(self.tables.tech_tree.kind(t), tech::Kind::Age(_)) {
             self.age_snap_units(who);
         }
