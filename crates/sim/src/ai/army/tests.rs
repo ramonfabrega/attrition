@@ -3554,7 +3554,8 @@ fn a_thin_army_on_a_shared_index_merges_the_record_s_members() {
 /// it was, the open one is handed on. `tick`'s `normalize` drops a closed
 /// member before the arm on every path `army_process` takes, so the walk is
 /// held through the view's own `merge_into`. Made to fail with the slot test
-/// dropped from `merge_into`, and with it asking hit points.
+/// asking hit points. Dropped, it fails nothing: `army_add_unit`'s own head
+/// refuses a closed unit (`open()`), so the closed arm is the callee's too.
 #[test]
 fn the_merge_hands_on_a_member_by_its_slot_bit() {
     use crate::ai::army::army_process_view::ArmyProcessView;
