@@ -44,14 +44,46 @@ it writes, the queue it would write is held to:
   that re-pins one leaves the booking a `--line` to write, and the refusal
   prints it.
 
+**And it runs four more guards' own readings** (pass 1229, of 2026-12-21).
+The tranche of 2026-12-21 committed four slips a guard caught after the
+booking, two of them a 20-minute red gate each: book 5425 minted rows 1169
+and 1059 with no merge pin (`62368cc8f`), entry 204 went into
+`docs/DECISIONS.md` with no index row (`07c2b9b63`), item 5458 said "the
+original's capture" outside backticks (`954f82b99`), and item 5464 named
+ours' `Unit::open` as the export's (`873445d6a`). So it also holds:
+
+- `test_release_gate.py`'s `test_every_open_row_in_the_queue_is_a_merge_pin`:
+  `release_gate.open_row_pins`, compiled from the tree's own source, reads
+  the open rows, and each one's score test stands in `MERGE_PINS` (the
+  tree's tuple, evaluated); the refusal names the item, the row and the pin;
+- `docs_guard.rs`' `every_decision_has_an_index_row` on the tree's
+  `docs/DECISIONS.md`, the index heading, the row's separator and the
+  statuses read from the guard's literals;
+- its `a_capture_booked_on_a_map_cites_the_window_the_disk_holds`, by
+  `books_a_capture` and `booked_frame` ported: the words, the maps and their
+  styles, the ledger's path and its floor of windows read from the guard's
+  body, `tools/gamelog/captures.txt` read through the tree;
+- its `a_function_a_booking_names_is_in_the_export`, by `unknown_functions`
+  and `strip_templates` ported, `OUR_TYPE` and the index's path read from
+  the guard; where the export is not on the machine it says so on every run
+  and refuses nothing, as the guard skips.
+
 Every bound and pin is read from the Rust that defines it, by `Tree.const`,
-never copied here; one that cannot be read refuses the booking rather than
-falling back to a number. `--check` holds the queue as it stands to the same
-without booking (`--rev <commit>` reads the queue and the tree at a commit:
-`python3 tools/book.py --check --rev ec15b46e0^` replays the first slip).
-What it does not hold: `QUEUE_SECTIONS`' line pins, the handoff's length,
-the batteries' and the floors' lines, and a section the queue lacks; the
-guards still read those.
+never copied here, and every guard's word from the guard's own source; one
+that cannot be read refuses the booking rather than falling back to a
+number, so a tree from before a guard existed (the merge pins' before
+`ff9817cc6`) is refused as unreadable. `--check` holds the queue as it
+stands to the same without booking (`--rev <commit>` reads the queue and
+the tree at a commit: `python3 tools/book.py --check --rev ec15b46e0^`
+replays the first slip, `--rev 62368cc8f^` the merge pins). What it does
+not hold: `QUEUE_SECTIONS`' line pins, the handoff's length, the batteries'
+and the floors' lines, a section the queue lacks, the documents'
+`name@address` citations (`every_cited_address_names_its_function`), the
+other guards that read `docs/DECISIONS.md` or the specifications, and the
+capture ledger's keys, which are this port's own (each checked to stand in
+the guard); the guards still read those. A slip written somewhere other
+than the queue or `docs/DECISIONS.md` (a lane's brief, a journal: `View::
+boxed_item` stood in no committed queue) is not its to see.
 
 It does not commit, mint a number, or know the seats' order: the guard
 (`the_handoff_s_unseated_rows_stand_in_the_seats_order`) and
@@ -59,6 +91,8 @@ It does not commit, mint a number, or know the seats' order: the guard
 is the reflex after it.
 """
 import argparse
+import ast
+import os
 import re
 import shlex
 import subprocess
@@ -289,6 +323,7 @@ class Tree:
         self.root, self.rev = Path(root), rev
         self.texts = {}
         self.cited = []  # every constant read, `NAME (file:line)`, the ones it names first
+        self.notes = []  # what a check could not read and so did not hold, said on every run
 
     def where(self):
         return '' if self.rev is None else f' at {self.rev}'
@@ -574,11 +609,319 @@ def line_refusals(text, tree):
     return out
 
 
+# ---- the guards' own readings (pass 1229) ----
+
+GATE_PY = 'tools/release_gate.py'
+GATE_TEST = 'tools/explore/test_release_gate.py'
+ROWS_GUARD = 'test_every_open_row_in_the_queue_is_a_merge_pin'
+ROWS_RULE = 'any(row in pin for pin in gate.MERGE_PINS)'
+DECISIONS_MD = 'docs/DECISIONS.md'
+DECISIONS_GUARD = 'every_decision_has_an_index_row'
+CAPTURE_GUARD = 'a_capture_booked_on_a_map_cites_the_window_the_disk_holds'
+EXPORT_GUARD = 'a_function_a_booking_names_is_in_the_export'
+STR = r'"((?:\\.|[^"\\])*)"'
+RUST_SKIP = re.compile(r'"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/|\'(?:\\u\{[0-9a-fA-F]+\}|\\.|[^\\\'])\'', re.S)
+
+
+def rust_fn(tree, rel, name):
+    """`(body, 'file:line')` of `fn name` in `rel`: its braces matched past
+    strings, chars and comments. Refused unless the file defines it once."""
+    text = tree.read(rel)
+    heads = list(re.finditer(r'\bfn\s+' + re.escape(name) + r'\s*[(<]', text))
+    if len(heads) != 1:
+        raise Refused(f'cannot read fn {name} from {rel}{tree.where()}: it is defined {len(heads)} times')
+    at = f'{rel}:{text.count(chr(10), 0, heads[0].start()) + 1}'
+    start = text.find('{', heads[0].end())
+    depth, pos = 0, start
+    while 0 <= pos < len(text):
+        m = RUST_SKIP.match(text, pos)
+        if m:
+            pos = m.end()
+            continue
+        depth += {'{': 1, '}': -1}.get(text[pos], 0)
+        pos += 1
+        if depth == 0:
+            tree.cited.append(f'{name} ({at})')
+            return text[start:pos], at
+    raise Refused(f'cannot read fn {name} from {at}{tree.where()}: its braces do not close')
+
+
+def literal(body, pattern, what, at, tree, count=1):
+    """The string literals `pattern` (with `STR` for each) captures in a
+    guard's body, unescaped: exactly `count` of them, or at least one when
+    `count` is None. Anything else refuses: the guard changed shape."""
+    found = [tuple(unescape(g) for g in (m if type(m) is tuple else (m,)))
+             for m in re.findall(pattern.replace('STR', STR), body)]
+    if (len(found) != count) if count is not None else not found:
+        raise Refused(f'cannot read {what} from {at}{tree.where()}: {len(found)} found where the guard held '
+                      f'{count if count is not None else "some"}; the guard changed, and this reading with it')
+    found = [f[0] if len(f) == 1 else f for f in found]
+    return found[0] if count == 1 else found
+
+
+def u32(s):
+    """Rust's `str::parse::<u32>`."""
+    return int(s) if re.fullmatch(r'\+?\d+', s) and int(s) < 2 ** 32 else None
+
+
+def item_texts(text):
+    """`[(number, text, line index)]` of the open items, as `docs_guard.rs`'
+    `open_item_texts`."""
+    lines = rust_lines(text)
+    return [(n, '\n'.join(lines[i:i + size]), i) for n, size, i in open_items(text)]
+
+
+def merge_pin_refusals(text, tree):
+    """`test_release_gate.py`'s `test_every_open_row_in_the_queue_is_a_merge_pin`:
+    each name `release_gate.open_row_pins` reads from the queue stands in an
+    entry of `MERGE_PINS`. The function and the tuple are the tree's own,
+    compiled and evaluated from its source; the test's rule is checked to
+    stand in its file."""
+    src = tree.read(GATE_PY)
+    test = tree.read(GATE_TEST)
+    test_at = re.search(r'def ' + ROWS_GUARD + r'\(', test)
+    if test_at is None or ROWS_RULE not in test:
+        raise Refused(f'cannot read {ROWS_GUARD} from {GATE_TEST}{tree.where()}: the test or its rule '
+                      f'`{ROWS_RULE}` is not there; the guard changed, and this reading with it')
+    test_at = f'{GATE_TEST}:{test.count(chr(10), 0, test_at.start()) + 1}'
+    try:
+        mod = ast.parse(src)
+    except SyntaxError as e:
+        raise Refused(f'cannot read {GATE_PY}{tree.where()}: {e}')
+    pins = [n for n in mod.body if isinstance(n, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == 'MERGE_PINS' for t in n.targets)]
+    reads = [n for n in mod.body if isinstance(n, ast.FunctionDef) and n.name == 'open_row_pins']
+    if len(pins) != 1:
+        raise Refused(f'cannot read MERGE_PINS from {GATE_PY}{tree.where()}: it is assigned {len(pins)} times')
+    if len(reads) != 1:
+        raise Refused(f'cannot read open_row_pins from {GATE_PY}{tree.where()}: it is defined {len(reads)} times')
+    pins_at, reads_at = f'{GATE_PY}:{pins[0].lineno}', f'{GATE_PY}:{reads[0].lineno}'
+    try:
+        pins = ast.literal_eval(pins[0].value)
+        space = {'re': re}
+        exec(compile(ast.Module(body=reads, type_ignores=[]), GATE_PY, 'exec'), space)
+        reading = space['open_row_pins']
+        missing = [row for row in reading(text) if not any(row in pin for pin in pins)]
+        where = {}
+        for n, item, i in item_texts(text):
+            for row in reading(item):
+                where.setdefault(row, (n, i + 1))
+    except Exception as e:  # the tree's own code: whatever it raises, it cannot be read
+        raise Refused(f'cannot read open_row_pins ({reads_at}{tree.where()}) or MERGE_PINS ({pins_at}): {e!r}')
+    tree.cited += [f'MERGE_PINS ({pins_at})', f'open_row_pins ({reads_at})']
+    out = []
+    for row in missing:
+        n, line = where.get(row, ('?', '?'))
+        number = re.search(r'_row_(\d+)$', row)
+        out.append(f"item {n}'s open row {number.group(1) if number else '?'} (docs/QUEUE.md:{line}) has no merge "
+                   f'pin: its score test `{row}` stands in no entry of MERGE_PINS ({pins_at}{tree.where()}), and '
+                   f'{ROWS_GUARD} ({test_at}) reds the gate on it. Add the pin to MERGE_PINS in the commit that '
+                   'mints the row')
+    return out
+
+
+def decision_refusals(tree):
+    """`docs_guard.rs`' `every_decision_has_an_index_row` on the tree's
+    `docs/DECISIONS.md`: every `## N.` entry has its `- N <status> — …` row
+    under `## Index`, every row an entry, every status one the guard reads.
+    The index's heading, the row's separator and the statuses are the
+    guard's literals, read from its body."""
+    body, at = rust_fn(tree, GUARD, DECISIONS_GUARD)
+    index = literal(body, r'in_index = h\.starts_with\(STR\)', 'the index heading', at, tree)
+    sep = literal(body, r'rest\.split\(STR\)', "a row's separator", at, tree)
+    exact = literal(body, r'status == STR', 'the statuses', at, tree, None)
+    prefixes = literal(body, r'status\.starts_with\(STR\)', "the statuses' prefixes", at, tree, None)
+    lines = rust_lines(tree.read(DECISIONS_MD))
+    entries = [u32(h.partition('. ')[0]) for h in (line[3:] for line in lines if line.startswith('## '))
+               if '. ' in h and u32(h.partition('. ')[0]) is not None]
+    doc = f'{DECISIONS_MD}{tree.where()}'
+    out, rows, in_index = [], [], False
+    for line in lines:
+        if line.startswith('## '):
+            in_index = line[3:].startswith(index)
+            continue
+        if not in_index or not line.startswith('- '):
+            continue
+        n, _, rest = line[2:].partition(' ')
+        if u32(n) is None:
+            out.append(f'{doc}: index row {line!r} does not start with an entry number ({DECISIONS_GUARD}, {at})')
+            continue
+        status = rest.split(sep)[0]
+        if not (status in exact or any(status.startswith(p) for p in prefixes)):
+            out.append(f'{doc}: index row {u32(n)}: the status is {status!r}, not one of '
+                       f'{" / ".join(exact + [p.strip() + " N" for p in prefixes])} ({DECISIONS_GUARD}, {at})')
+        rows.append(u32(n))
+    if not entries or not rows:
+        out.append(f'{doc} has no `## N.` entries or no `## {index}` rows ({DECISIONS_GUARD}, {at})')
+    out += [f'{doc}: entry {n} has no index row; write `- {n} standing{sep}<its title>` under `## {index}` '
+            f'({DECISIONS_GUARD}, {at})' for n in entries if n not in rows]
+    out += [f'{doc}: index row {n} names no entry ({DECISIONS_GUARD}, {at})' for n in rows if n not in entries]
+    return out
+
+
+def booked_frame(item):
+    """`docs_guard.rs`' `booked_frame`: the number after the item's first
+    `frame `, else its first of four digits or more, after its own number."""
+    body = item.partition('. ')[2] if '. ' in item else item
+    if 'frame ' in body:
+        after = body.partition('frame ')[2]
+        digits = ''.join(c for c in re.match(r'[0-9,]*', after).group() if c != ',')
+        if digits and int(digits) < 2 ** 63:
+            return int(digits)
+    return next((int(d) for d in re.split(r'[^0-9]', body) if d and int(d) < 2 ** 63 and int(d) >= 1000), None)
+
+
+LEDGER_KEYS = ('run:', 'mapstyle:', 'frame_window:', 'window:')
+
+
+def capture_refusals(text, tree):
+    """`docs_guard.rs`' `a_capture_booked_on_a_map_cites_the_window_the_disk_holds`:
+    an open item that books a capture (`books_a_capture`: its word outside
+    backticks, and not a chapter's) names a map, and cites every window of
+    `tools/gamelog/captures.txt` on that map that spans its frame. The
+    words, the maps and their styles in the guard's order, the ledger's path
+    and the floor of windows it must parse are read from the guard's body;
+    the ledger's keys are this port's, each checked to stand there."""
+    body, at = rust_fn(tree, GUARD, CAPTURE_GUARD)
+    pred, pred_at = rust_fn(tree, GUARD, 'books_a_capture')
+    word = literal(pred, r'prose\.contains\(STR\)', "the predicate's word", pred_at, tree)
+    unless = literal(pred, r'prose\.to_lowercase\(\)\.contains\(STR\)', "the predicate's exception", pred_at, tree)
+    ledger_rel = literal(body, r'docs\(\)\.join\("\.\./((?:\\.|[^"\\])*)"\)', 'the ledger', at, tree)
+    floor = re.findall(r'windows\.len\(\) >= (\d+)', body)
+    maps = [(unescape(name), int(style)) for name, style in
+            re.findall(r'text\.contains\(' + STR + r'\)\s*\{(?:\s*//[^\n]*)*\s*(\d+)\s*\}', body)]
+    missing = [k for k in LEDGER_KEYS if f'strip_prefix("{k}")' not in body]
+    if len(floor) != 1 or not maps or missing:
+        raise Refused(f'cannot read {CAPTURE_GUARD} from {at}{tree.where()}: the floor, the maps or the ledger '
+                      f'keys {missing} are not where they were; the guard changed, and this reading with it')
+    floor = int(floor[0])
+    windows, run, style, win = [], None, None, None
+    for line in rust_lines(tree.read(ledger_rel)) + ['']:
+        if not line.strip():
+            if run is not None and style is not None and win is not None:
+                windows.append((run, style) + win)
+            run, style, win = None, None, None
+        elif line.startswith('run:'):
+            run = u32(line[4:].strip())
+        elif line.startswith('mapstyle:'):
+            style = u32(line[9:].strip())
+        elif line.startswith('frame_window:') or line.startswith('window:'):
+            v = line.partition(':')[2]
+            ns = [int(x) for x in v.split() if re.fullmatch(r'[+-]?\d+', x) and -2 ** 63 <= int(x) < 2 ** 63]
+            if len(ns) >= 2:
+                win = (ns[0], ns[1])
+    if len(windows) < floor:
+        raise Refused(f'{ledger_rel}{tree.where()} parsed {len(windows)} windowed stanzas against the floor of '
+                      f'{floor} ({at}); the ledger\'s form changed and the guard is checking nothing')
+    out, cite = [], f'({CAPTURE_GUARD}, {at}{tree.where()})'
+    for n, item, i in item_texts(text):
+        prose = ''.join(item.split('`')[0::2])
+        if word not in prose or unless in prose.lower():
+            continue
+        style = next((s for name, s in maps if name in item), None)
+        if style is None:
+            out.append(f'item {n} books a capture and names no map (docs/QUEUE.md:{i + 1}): the word `{word}` '
+                       f'stands outside backticks {cite}. Name the map, or put the name that holds the word '
+                       'in backticks')
+            continue
+        frame = booked_frame(item)
+        if frame is None:
+            continue
+        out += [f'item {n} books a capture at {frame} and does not cite run{r} ({lo}..{hi}), which {ledger_rel} '
+                f'says spans it {cite}' for r, s, lo, hi in windows
+                if s == style and lo <= frame < hi and f'run{r}' not in item]
+    return out
+
+
+def strip_templates(name):
+    """`docs_guard.rs`' `strip_templates`."""
+    out, depth = [], 0
+    for c in name:
+        if c == '<':
+            depth += 1
+        elif c == '>':
+            depth = max(depth - 1, 0)
+        elif depth == 0:
+            out.append(c)
+    return ''.join(out)
+
+
+def export_index_path(tree):
+    """The export's index as the guard spells it, `{home}` its `HOME`."""
+    body, at = rust_fn(tree, GUARD, EXPORT_GUARD)
+    return Path(os.environ.get('HOME', '') + literal(body, r'format!\("\{home\}((?:\\.|[^"\\])*)"\)',
+                                                     "the export's index", at, tree))
+
+
+EXPORT = {}
+
+
+def export_names(path):
+    """The index's names, templates stripped, lowercased; read once a file."""
+    stat = path.stat()
+    key = (str(path), stat.st_mtime_ns, stat.st_size)
+    if key not in EXPORT:
+        EXPORT.clear()
+        EXPORT[key] = {strip_templates(f[1]).lower() for f in
+                       (line.split('\t') for line in rust_lines(path.read_text())) if len(f) > 1}
+    return EXPORT[key]
+
+
+def unknown_functions(text, known, ours):
+    """`docs_guard.rs`' `unknown_functions`: every `Class::method` in `text`
+    (a capitalised class, a lowercase method, not a path's tail) that
+    `known` does not hold, `ours`' methods aside."""
+    b, out, at = text.encode(), [], 0
+
+    def ident(c):
+        return chr(c).isascii() and (chr(c).isalnum() or c == ord('_'))
+    while True:
+        at = b.find(b'::', at)
+        if at < 0:
+            return out
+        start, end = at, at + 2
+        while start > 0 and ident(b[start - 1]):
+            start -= 1
+        while end < len(b) and ident(b[end]):
+            end += 1
+        cls, method = b[start:at].decode(), b[at + 2:end].decode()
+        at += 2
+        if (not cls or not method or not ('A' <= cls[0] <= 'Z') or not ('a' <= method[0] <= 'z')
+                or (start > 0 and b[start - 1] == ord(':')) or cls == ours):
+            continue
+        name = f'{cls}::{method}'
+        if name.lower() not in known and name not in out:
+            out.append(name)
+
+
+def export_refusals(text, tree):
+    """`docs_guard.rs`' `a_function_a_booking_names_is_in_the_export`: a
+    `Class::method` an open item names is a row of the export's index,
+    `OUR_TYPE`'s aside. With no index on this machine it says so and
+    refuses nothing, as the guard skips."""
+    path = export_index_path(tree)
+    ours, ours_at = tree.const(GUARD, 'OUR_TYPE')
+    _, at = rust_fn(tree, GUARD, EXPORT_GUARD)
+    if not path.is_file():
+        tree.notes.append(f'no {path} (the Ghidra export is not on this machine): the names the items cite '
+                          f'are not checked against it ({EXPORT_GUARD} skips too), and it refuses nothing')
+        return []
+    known = export_names(path)
+    if any(n.startswith(f'{ours.lower()}::') for n in known):
+        return [f'the export holds a class named `{ours}` (OUR_TYPE, {ours_at}{tree.where()}): the exemption '
+                f'is no longer safe ({EXPORT_GUARD}, {at})']
+    return [f'item {n} names `{name}`, which the export does not hold ({path}; {EXPORT_GUARD}, {at}'
+            f'{tree.where()}; docs/QUEUE.md:{i + 1}). Name the export\'s row, or ours as ours (`open()`, '
+            f'`{ours}::…`)' for n, item, i in item_texts(text) for name in unknown_functions(item, known, ours)]
+
+
 def refusals(text, tree):
     """What the paperwork guards would refuse in the queue `text`, against
     the bounds and pins `tree` holds: `[]` when nothing. Raises `Refused`
     when a bound or pin cannot be read."""
-    return item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
+    return (item_refusals(text, tree) + byte_refusals(text, tree) + line_refusals(text, tree)
+            + merge_pin_refusals(text, tree) + decision_refusals(tree) + capture_refusals(text, tree)
+            + export_refusals(text, tree))
 
 
 def main(argv=None):
@@ -615,14 +958,18 @@ def main(argv=None):
     except (Refused, OSError) as e:
         print(f'book.py refuses: {e}', file=sys.stderr)
         return 2
+    for note in tree.notes:
+        print(f'book.py: {note}', file=sys.stderr)
     if problems:
         for p in problems:
             print(f'book.py refuses: {p}', file=sys.stderr)
         print('the queue as it stands would be refused' if args.check else 'nothing written', file=sys.stderr)
         return 2
     if args.check:
-        print(f'{len(numbers(text))} items; the bounds and the pins hold{tree.where()} '
-              f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read)')
+        print(f'{len(numbers(text))} items; the bounds, the pins and the guards\' readings hold{tree.where()} '
+              f'({", ".join(checked_lines(text, tree)) or "no scoreboard line"} read; the merge pins, the '
+              f'decisions\' index, the captures and the export\'s names held'
+              f'{" but the last" if tree.notes else ""})')
         return 0
     if not args.dry_run:
         args.queue.write_text(out)

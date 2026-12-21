@@ -7,11 +7,13 @@ in that paragraph and whole in the next, and the next item left with it.
 import contextlib
 import difflib
 import io
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import book  # noqa: E402
@@ -141,6 +143,46 @@ def git_has(rev):
                           capture_output=True).returncode == 0
 
 
+DECISIONS = """# Decisions
+
+## Index
+
+- 1 standing — The first
+- 2 amended by 3 — The second
+- 3 standing — The third
+
+## 1. The first
+
+## 2. The second
+
+## 3. The third
+"""
+
+
+def ledger(windows):
+    """A `tools/gamelog/captures.txt` of `(run, mapstyle, lo, hi)` stanzas."""
+    return '\n'.join(f'run: {r}\nmapstyle: {m}\nframe_window: {lo} {hi}\n' for r, m, lo, hi in windows)
+
+
+# Forty windows on a map no fixture item books, and run999's on Great Lakes.
+CAPTURES = ledger([(100 + i, 3, 0, 10) for i in range(40)] + [(999, 14, 5000, 6000)])
+
+
+def write_tree(tree):
+    """The files a booking is held to: the real guards (`docs_guard.rs`,
+    `release_gate.py` and its test), and a packet census, a decisions
+    ledger and a captures ledger of their own."""
+    for rel, text in ((book.GUARD, GUARD.read_text()),
+                      ('crates/rondata/src/checksum.rs', CHECKSUM_RS),
+                      ('crates/rondata/src/diff/checksum_lines/packets.rs', PACKETS_RS),
+                      ('tools/release_gate.py', (book.ROOT / 'tools' / 'release_gate.py').read_text()),
+                      ('tools/explore/test_release_gate.py', (book.ROOT / book.GATE_TEST).read_text()),
+                      ('docs/DECISIONS.md', DECISIONS),
+                      ('tools/gamelog/captures.txt', CAPTURES)):
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tree / rel).write_text(text)
+
+
 class Bounds(unittest.TestCase):
     """The tree a booking is checked against is a directory of the Rust that
     holds the bounds and pins: the real guard, and a packet census of its own."""
@@ -149,11 +191,11 @@ class Bounds(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         d = Path(self.dir.name)
         self.tree = d / 'tree'
-        for rel, text in ((book.GUARD, GUARD.read_text()),
-                          ('crates/rondata/src/checksum.rs', CHECKSUM_RS),
-                          ('crates/rondata/src/diff/checksum_lines/packets.rs', PACKETS_RS)):
-            (self.tree / rel).parent.mkdir(parents=True, exist_ok=True)
-            (self.tree / rel).write_text(text)
+        write_tree(self.tree)
+        # No export under this HOME: the names check says so and refuses nothing.
+        self.home = mock.patch.dict(os.environ, {'HOME': str(d)})
+        self.home.start()
+        self.addCleanup(self.home.stop)
         self.queue = d / 'QUEUE.md'
         self.base = QUEUE.replace('Other: 3690 stands here too\n',
                                   'Other: 3690 stands here too\n' + CHECKSUM_LINE.format(194) + '\n')
@@ -368,6 +410,175 @@ class ReplayBooking(unittest.TestCase):
         self.assertIn('"The queue" would hold 2,501 bytes', said[0])
         self.assertIn("ceiling of 2,500", said[0])
         self.assertIn('**The lanes**', said[0])
+
+
+# --- The four slips of the tranche of 2026-12-21 (pass 1229) ---
+#
+# Each was caught by a guard only after its booking commit: book 5425 minted
+# the thirty-fifth's open rows 1169 and 1059 with no merge pin (`62368cc8f`,
+# a red gate at the offline step), entry 204 went into `docs/DECISIONS.md`
+# with no index row (`07c2b9b63`, a second red gate), item 5458 said "the
+# original's capture" outside backticks and the capture guard read a game
+# capture on no map (`954f82b99`), and item 5464 named ours' `Unit::open` as
+# if the export held it (`873445d6a`). `book.py` now runs each guard's own
+# reading before it writes.
+
+ROW_ITEM = ("5459. **Parity held out, thirty-fifth: row {row} from 18,410** (a rules item, scoped; the first\n"
+            "parity seat). Its count is row {row}'s first parting.\n")
+
+
+class TrancheOf1221(unittest.TestCase):
+    """The four refusals on a fixture of the faulty text."""
+
+    setUp, tearDown, run_book = Bounds.setUp, Bounds.tearDown, Bounds.run_book
+
+    def book_with(self, successor):
+        self.queue.write_text(self.base)
+        self.new.write_text(successor)
+        return self.run_book('4723', '--with', str(self.new))
+
+    def test_the_fixture_books(self):
+        code, err = self.run_book('4723', '--with', str(self.new))
+        self.assertEqual(code, 0, err)
+        self.assertIn('INDEX.tsv', err)  # the export is absent, and it says so
+        self.assertIn('refuses nothing', err)
+
+    # (1) an open row's score test is a merge pin
+
+    def test_an_open_row_with_no_merge_pin_is_refused(self):
+        code, err = self.book_with(ROW_ITEM.format(row=77))
+        self.assertEqual(code, 2, err)
+        self.assertIn("item 5459's open row 77", err)
+        self.assertIn('`the_thirty_fifth_held_out_games_score_as_pinned_row_77`', err)
+        self.assertIn('MERGE_PINS (tools/release_gate.py:', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_an_open_row_with_its_merge_pin_books(self):
+        # Row 1169's pin is in the real `MERGE_PINS` (`62368cc8f`).
+        self.assertEqual(self.book_with(ROW_ITEM.format(row=1169))[0], 0)
+
+    def test_the_pins_and_the_reading_are_the_tree_s(self):
+        gate = self.tree / 'tools' / 'release_gate.py'
+        gate.write_text(gate.read_text().replace(
+            "    'the_thirty_fifth_held_out_games_score_as_pinned_row_1169',\n", ''))
+        code, err = self.book_with(ROW_ITEM.format(row=1169))
+        self.assertEqual(code, 2, err)
+        self.assertIn('row_1169`', err)
+        gate.write_text(gate.read_text().replace('def open_row_pins(', 'def open_row_pins_gone('))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('cannot read open_row_pins', err)
+
+    # (2) every DECISIONS entry has its index row
+
+    def test_an_entry_with_no_index_row_is_refused(self):
+        (self.tree / 'docs' / 'DECISIONS.md').write_text(DECISIONS + '\n## 4. The fourth\n')
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('entry 4 has no index row', err)
+        self.assertIn('every_decision_has_an_index_row', err)
+
+    def test_a_row_with_no_entry_or_a_status_the_guard_does_not_read_is_refused(self):
+        d = self.tree / 'docs' / 'DECISIONS.md'
+        d.write_text(DECISIONS.replace('- 3 standing — The third\n', '- 3 standing — The third\n- 5 standing — No\n'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('index row 5 names no entry', err)
+        d.write_text(DECISIONS.replace('- 1 standing', '- 1 retired'))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn("the status is 'retired'", err)
+        self.assertIn('superseded by', err)  # the guard's own words, read from its source
+
+    # (3) "capture" outside backticks books a game capture
+
+    def test_capture_in_prose_on_no_map_is_refused(self):
+        code, err = self.book_with("4728. **F38: the console line stays the original's capture** (an input item).\n")
+        self.assertEqual(code, 2, err)
+        self.assertIn('item 4728 books a capture and names no map', err)
+        self.assertIn('a_capture_booked_on_a_map_cites_the_window_the_disk_holds', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_capture_in_backticks_or_a_chapter_books(self):
+        self.assertEqual(self.book_with('4728. **F38: the console line takes `key_capture`** (an input item).\n')[0], 0)
+        self.assertEqual(self.book_with("4728. **The next chapter's capture** on the golden lane.\n")[0], 0)
+
+    def test_a_capture_on_a_map_cites_the_window_that_spans_its_frame(self):
+        code, err = self.book_with('4728. **A Great Lakes capture at frame 5,500** (a rules item).\n')
+        self.assertEqual(code, 2, err)
+        self.assertIn('item 4728 books a capture at 5500 and does not cite run999 (5000..6000)', err)
+        self.assertEqual(self.book_with('4728. **A Great Lakes capture at frame 5,500**, past run999.\n')[0], 0)
+        self.assertEqual(self.book_with('4728. **A Great Lakes capture at frame 6,000** (a rules item).\n')[0], 0)
+
+    def test_a_ledger_the_guard_would_read_nothing_from_refuses(self):
+        (self.tree / 'tools' / 'gamelog' / 'captures.txt').write_text(
+            ledger([(100 + i, 3, 0, 10) for i in range(39)]))
+        code, err = self.run_book('--check')
+        self.assertEqual(code, 2, err)
+        self.assertIn('39 windowed stanzas', err)
+
+    # (4) a `Class::method` an item names is one the export holds
+
+    def export(self, *names):
+        index = Path(os.environ['HOME']) / 'ghidra-projects' / 'decomp' / 'INDEX.tsv'
+        index.parent.mkdir(parents=True, exist_ok=True)
+        index.write_text(''.join(f'{0x401000 + i:08x}\t{n}\tfuncs/x.c\n' for i, n in enumerate(names)))
+
+    def test_a_name_the_export_does_not_hold_is_refused(self):
+        self.export('Unit::swap_team', 'LinkList<Unit*>::add', 'Window::get_key_window')
+        code, err = self.book_with('4728. **Row 1169** (a rules item). `Unit::swap_team` copies the bit, answered by '
+                                   '`Unit::open` ahead of hits; `LinkList::add` and ours `Sim::open_past`.\n')
+        self.assertEqual(code, 2, err)
+        self.assertIn('item 4728 names `Unit::open`, which the export does not hold', err)
+        self.assertNotIn('Unit::swap_team`, which', err)
+        self.assertNotIn('LinkList::add`, which', err)
+        self.assertNotIn('Sim::open_past', err)
+        self.assertEqual(self.queue.read_text(), self.base)
+
+    def test_ours_named_as_ours_books(self):
+        self.export('Unit::swap_team')
+        code, err = self.book_with('4728. **Row 1169**: `Unit::swap_team`, answered by ours\' `open()`; '
+                                   '`rondata::diff` and `sim::collide`.\n')
+        self.assertEqual(code, 0, err)
+
+
+class ReplayTranche1221(unittest.TestCase):
+    """Each slip of the tranche of 2026-12-21, replayed from git: the tree
+    as it stood wrong is refused, naming the slip; its mend is not."""
+
+    check = Replay.check
+
+    def setUp(self):
+        if not all(git_has(r) for r in ('62368cc8f', '07c2b9b63', '954f82b99', '873445d6a')):
+            self.skipTest('the tranche of 2026-12-21 is not in this clone')
+
+    def test_slip_one_rows_1169_and_1059_minted_with_no_merge_pin(self):
+        code, err = self.check('62368cc8f^')
+        self.assertEqual(code, 2, err)
+        self.assertIn("item 5459's open row 1169", err)
+        self.assertIn('`the_thirty_fifth_held_out_games_score_as_pinned_row_1169`', err)
+        self.assertIn("item 5460's open row 1059", err)
+        self.assertNotIn('merge pin', self.check('62368cc8f')[1])
+
+    def test_slip_two_entry_204_with_no_index_row(self):
+        code, err = self.check('07c2b9b63^')
+        self.assertEqual(code, 2, err)
+        self.assertIn('entry 204 has no index row', err)
+        self.assertNotIn('index row', self.check('07c2b9b63')[1])
+
+    def test_slip_three_item_5458_s_capture_outside_backticks(self):
+        code, err = self.check('954f82b99^')
+        self.assertEqual(code, 2, err)
+        self.assertIn('item 5458 books a capture and names no map', err)
+        self.assertNotIn('books a capture', self.check('954f82b99')[1])
+
+    def test_slip_four_item_5464_names_unit_open(self):
+        if not book.export_index_path(book.Tree(rev='873445d6a')).exists():
+            self.skipTest('the Ghidra export is not on this machine')
+        code, err = self.check('873445d6a^')
+        self.assertEqual(code, 2, err)
+        self.assertIn('item 5464 names `Unit::open`, which the export does not hold', err)
+        self.assertNotIn('which the export does not hold', self.check('873445d6a')[1])
 
 
 if __name__ == '__main__':
