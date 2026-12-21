@@ -490,9 +490,9 @@ pub struct Guy {
     /// 85's who 1 `88` (TI 269), bribed by who 1 on the tick from 9327: guys 1 and 3
     /// print 1927872512 in theirs, guy 0 −2029096344.
     pub own_angle: Option<Angle>,
-    /// **A trackless crew figure's own `avg_speed` (`+0x84`) while it is
-    /// not guy 0's** (item 5469, `docs/RECGAME.md` §206). `None` is the
-    /// rule: a trackless crew figure on guy 0's point takes guy 0's step as
+    /// **A trackless crew figure's own `last_speed` and `avg_speed`
+    /// (`+0x80`/`+0x84`) while they are not guy 0's** (items 5469 and 5488,
+    /// `docs/RECGAME.md` §206, §212). `None` is the rule: a trackless crew figure on guy 0's point takes guy 0's step as
     /// its own `last_speed` every frame, because `Unit::process@00610bc0:540`
     /// runs guy 0's `Guy::move@005d9240` first and the figure's own then
     /// snaps it over the same remainder (`LAB_005d96cb`), so the two
@@ -504,7 +504,13 @@ pub struct Guy {
     /// and under truncation `(20·3 + 22) / 4` stays 20 while `(22·3 +
     /// 22) / 4` stays 22. Row 1059's who 3 Caravan `119` (TI 61) on 21,876:
     /// guy 1 prints 22 in theirs, guy 0 20.
-    pub own_avg: Option<i32>,
+    ///
+    /// **A parked figure holds its own whatever guy 0's are** (item 5488):
+    /// its next `Guy::move` steps from its own point, so the step it writes
+    /// to `+0x80` and folds into `+0x84` is its own remainder and not guy
+    /// 0's. `Guy::set_anim@005da300:616` reads the average too, for the
+    /// walk slot (`walk_variant`).
+    pub own_speed: Option<OwnSpeed>,
     /// A pivot figure's turret (`docs/COMBAT.md` §55): zero on every
     /// figure whose piece has no `<RESTRICTION>` row.
     pub turret: Turret,
@@ -636,6 +642,35 @@ impl Guy {
     }
 }
 
+/// `last_speed` and `avg_speed` (`GuyData +0x80`/`+0x84`) of a crew figure
+/// with no track, where they are not guy 0's: [`Guy::own_speed`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OwnSpeed {
+    /// `last_speed`: the figure's own step on its last `Guy::move`.
+    pub last: i32,
+    /// `avg_speed`: its running quarter.
+    pub avg: i32,
+}
+
+impl OwnSpeed {
+    /// A body's pair.
+    pub fn of(body: &crate::movement::Body) -> OwnSpeed {
+        OwnSpeed {
+            last: body.last_speed,
+            avg: body.avg_speed,
+        }
+    }
+
+    /// `Guy::move@005d9240`'s write and its tail: `+0x80 = step`, then
+    /// `:235`–`:236`'s quarter, truncating toward zero.
+    pub fn step(self, step: i32) -> OwnSpeed {
+        OwnSpeed {
+            last: step,
+            avg: (self.avg * 3 + step) / 4,
+        }
+    }
+}
+
 /// A crew guy's own body — `GuyData`'s second half, for the guys
 /// `Guy::move`'s third branch walks.
 ///
@@ -709,7 +744,7 @@ impl Guy {
             follow: None,
             parked: None,
             own_angle: None,
-            own_avg: None,
+            own_speed: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1265,7 +1300,7 @@ impl Sim {
             self.units[u].movement.body.pos,
             self.units[u].movement.facing,
         );
-        let lead_avg = self.units[u].movement.body.avg_speed;
+        let lead_speed = OwnSpeed::of(&self.units[u].movement.body);
         let len = self.units[u].guys.len();
         let walk = gpiece_walk(
             SQUAD_SIZE as i8,
@@ -1298,7 +1333,7 @@ impl Sim {
                     // at 0 here, where the original writes neither and the
                     // figure keeps its own (its own quarter, else guy 0's);
                     // not built (parked 5469a).
-                    guy.own_avg = None;
+                    guy.own_speed = None;
                     Some(Follow {
                         body: crate::movement::Body::at(own.0),
                         des: own.1,
@@ -1312,8 +1347,11 @@ impl Sim {
                         at: f.body.pos,
                         des: f.des,
                     });
-                    // Its own quarter, kept ([`Guy::own_avg`]).
-                    guy.own_avg = (f.body.avg_speed != lead_avg).then_some(f.body.avg_speed);
+                    // Its own two speeds, kept ([`Guy::own_speed`]); a
+                    // parked figure's even where they are guy 0's now, for
+                    // its next step is not guy 0's (item 5488).
+                    let own = OwnSpeed::of(&f.body);
+                    guy.own_speed = (guy.parked.is_some() || own != lead_speed).then_some(own);
                     None
                 }
                 (None, None) => None,
@@ -1711,7 +1749,7 @@ impl Sim {
                         f.body.last_speed = 0;
                         f.body.avg_speed = 0;
                     }
-                    g.own_avg = None;
+                    g.own_speed = None;
                     if n == 0 {
                         // Guy 0's body is the unit's own
                         // (`Movement::body`).
@@ -2246,9 +2284,15 @@ impl Sim {
             // `Guy::move`'s arrival arm tests for (`== CHAR_WALK`, the
             // slot and not the category), so reading guy 0's cost a draw
             // on every arrival a crew figure made.
-            let avg = self.units[u].guys[g]
-                .follow
-                .map_or(unit.movement.body.avg_speed, |f| f.body.avg_speed);
+            //
+            // A figure with no track reads its own too, while it is not
+            // guy 0's ([`Guy::own_speed`], item 5488).
+            let guy = &unit.guys[g];
+            let avg = match (guy.follow, guy.own_speed) {
+                (Some(f), _) => f.body.avg_speed,
+                (None, Some(own)) => own.avg,
+                (None, None) => unit.movement.body.avg_speed,
+            };
             if base > 0 {
                 if avg * 10 < base * 6 {
                     v = SLOG;
