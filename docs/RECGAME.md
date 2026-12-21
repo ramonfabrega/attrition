@@ -17514,12 +17514,66 @@ placeholder, and red with the score arm's lines cut short of its read.
   verdict. That verdict is the battery's leaf once taken, and it is not
   built ahead of the take.
 
-## 208. Reserved for the next item on the parity track
+## 208. The twins: a declared game equal to an earlier one on every frame
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5473, an instrument (DECISIONS 205 §3). Diff-backed, on the
+original's own takes: two digests of every declared take, one in Python
+and one in Rust, agree on all 282, and the twins they find are held as a
+constant.*
+
+**The instrument.** A take's digest is SHA-256 over its checksum sets,
+frame by frame and each frame's sets in written order, the twelve state
+lines alone (`tools/twins.py`; `diff::twins`). The declared games are
+every `Battery` literal's rows (`run_of(k)`), the sample (run1662) and the
+Mesa game (run1915): 282 takes, all on disk, **278 distinct**.
+
+**The four twins** (`diff::twins::TWINS`, each later take against the
+earliest of its group):
+
+| twin | its root | frames | why one game |
+|---|---|---|---|
+| row 118, run2452 (twenty-sixth) | row 90, run2351 (twentieth) | 24,001 | one recording: `item5145-row090` and `item5241-row118` share SHA-256 `a8baa757…`; the lobbies differ in the human seat's name alone (`Player`, `Player 1`) |
+| row 1021, run2825 (thirty-fifth) | row 9, run2582 (thirty-third) | 17,053 | `GAME_RULES` 11, unread under `VICTORY` 0 (§207) |
+| row 1111, run2830 (thirty-fifth) | row 9 | 17,053 | `SCORE_GOAL` 11, read by the score arm alone (§207) |
+| row 1112, run2831 (thirty-fifth) | row 9 | 17,053 | `POPWIN` 0: the territory arm reads it under `VICTORY` 0 (§207), yet the take is row 9's on every frame |
+
+So the 288 declared games are **284**. The pass counted 285 from the
+thirty-fifth's three. The fourth was found by digesting every take
+against every other. The census by recording (`takes_agree.py
+--census`) pairs runs 2351 and 2452 under their one SHA and counts them
+agreeing, as two takes of one file should, and it prints only the pairs
+that part. Whether one file is declared twice is a question it does not
+ask.
+
+**What holds it.**
+`twins::tests::a_declared_take_equal_to_an_earlier_one_is_a_named_twin`
+digests every taken row of the folded batteries, plus the two others, and
+holds the equal groups to `TWINS`, digest and frames (3.8 s on 282
+takes). A new battery's twin turns it red until it is named. The pin step
+refuses an unnamed twin before it writes: `tools/pin_found.py` calls
+`twins.unnamed`. `Parity:` carries `by games W of G`. That is the declared
+rows less the twins, and a group of twins counts as whole when every row
+of it is (`sample::games_count`, `twins::games`).
+
+**A twin's row is still a test.** Ours plays each row from its own file.
+For rows 1021, 1111 and 1112 that file carries the value the original
+ignores, so the row can fail if ours reads the value. Row 118's file is
+byte for byte row 90's, so it tests nothing row 90 does not. No found
+column is re-pinned (DECISIONS 144 §2).
+
+**Not established**:
+
+- **The six other headline games** (entry 142 §1, 144 §1: the minted
+  game, Codex's four windows, the demand's game) are not digested. Their
+  takes are not run directories of the batteries' recipe. Each is a
+  distinct lobby by its own pins, but no take of theirs was compared.
+- **Why `POPWIN` 0 never binds in row 1112.** The territory arm admits
+  `VICTORY` 0 and reads `POPWIN` at `:254`, and the take still equals
+  row 9's. Whether the arm's other conditions refuse or the entry's
+  share is never reached is not read.
+- **A take equal to another over a prefix** is not a twin here. A game
+  the original closed early against a longer one that agrees up to the
+  close would be two digests.
 
 ## 209. Reserved for the next item on the parity track
 

@@ -1348,7 +1348,10 @@ pub(in crate::diff) mod tests {
     /// and each battery's that came whole as found ([`WHOLE_AS_FOUND`],
     /// 176 §2),
     /// and the held-out half beside it says how many of the count are
-    /// theirs.
+    /// theirs. **Since item 5473 the count by games stands beside it**
+    /// (DECISIONS 205 §3): the declared rows less the twins
+    /// ([`crate::diff::twins::TWINS`]), a group of twins whole when every
+    /// row of it is ([`games_count`]).
     fn parity_line() -> String {
         let frames = SAMPLE_HOOK.1;
         let (line, first) = SAMPLE_LINES
@@ -1358,6 +1361,7 @@ pub(in crate::diff) mod tests {
         let folded = folded();
         let (whole, of) = parity_count(&folded);
         let (held, held_of) = held_out_count(&folded);
+        let (games_whole, games) = games_count(&folded, whole, of);
         let sample = if *first >= frames {
             "the sample whole".to_string()
         } else {
@@ -1366,7 +1370,51 @@ pub(in crate::diff) mod tests {
                 SAMPLE_WALKED.0
             )
         };
-        format!("Parity: {whole} of {of} whole \u{b7} held out {held} of {held_of} \u{b7} {sample}")
+        format!(
+            "Parity: {whole} of {of} whole \u{b7} by games {games_whole} of {games} \u{b7} \
+             held out {held} of {held_of} \u{b7} {sample}"
+        )
+    }
+
+    /// `(games whole, games)`: [`parity_count`]'s `(whole, of)` with each
+    /// twin group counted once ([`crate::diff::twins::games`]). A row is
+    /// whole by its battery's pin ([`crate::diff::held_out::whole_now`]);
+    /// a twin no folded battery declares is a row not whole.
+    fn games_count(spent: &[&Battery], whole: usize, of: usize) -> (usize, usize) {
+        use crate::diff::twins::{TWINS, games};
+        games(whole, of, TWINS, |row, run| {
+            spent.iter().any(|b| {
+                (0..b.table.len()).any(|k| {
+                    b.table[k].row == row
+                        && b.run_of(k) == run
+                        && b.scores[k]
+                            .as_ref()
+                            .is_some_and(crate::diff::held_out::whole_now)
+                })
+            })
+        })
+    }
+
+    /// **The count by games is the rows less the twins** (item 5473): on
+    /// the folded set every twin's rows are declared, so the games are the
+    /// rows less [`crate::diff::twins::TWINS`]' length, and a fold that
+    /// drops a twin's battery leaves its twin counted as a row not whole.
+    /// Seen red with `games_count` answering `(whole, of)`.
+    #[test]
+    fn the_count_by_games_is_the_rows_less_the_twins() {
+        use crate::diff::twins::TWINS;
+        let folded = folded();
+        let (whole, of) = parity_count(&folded);
+        let (gw, g) = games_count(&folded, whole, of);
+        assert_eq!(g, of - TWINS.len(), "one game a twin group");
+        assert!(
+            gw <= g && gw <= whole,
+            "{gw} whole of {g}, {whole} rows whole"
+        );
+        if whole == of {
+            assert_eq!(gw, g, "every row whole: every game whole");
+        }
+        assert_eq!(games_count(&folded, 10, 10).1, 10 - TWINS.len());
     }
 
     /// **The handoff's parity line is the pinned sample** (the pass of
