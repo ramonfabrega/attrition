@@ -52,7 +52,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5476 (first parity seat; 5461 booked, its lister), 5473 (second; 5469 booked, row 1059 whole), 5470 (the client's first, which holds `main.rs`) and 5475 (its second); 5471 booked. A freed parity seat takes the ledger’s open rows. The client's first seat takes 5472, then 5474, after 5470; its second takes the play list's next open row after 5475, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5476 (first parity seat; 5461 booked, its lister), 5473 (second; 5469 booked, row 1059 whole), 5472 (the client's first, which holds `main.rs`; 5470 booked, F42 Provisional) and 5477 (its second; 5471 and 5475 booked). A freed parity seat takes the ledger’s open rows. The client's first seat takes 5474 after 5472; its second takes F40 after 5477, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5476. **Parity held out, thirty-sixth: the declaration, with its mint** (a rules item, whole; the first parity seat;
 RECGAME §207; DECISIONS 205 §2; item 5461's journal, "What the declaration owes"). Item 5461 landed the lister, red
@@ -70,13 +70,6 @@ by a digest of its checksum lines, the equal ones printed. Then one constant tha
 (`tools/pin_found.py`) refusing an unnamed one, and the `Parity:` line's count of distinct games. Its count is that
 word of the line.
 
-5470. **F42: the console window's keys built against the packet's table** (an input item, scoped; the client's first
-seat; CLIENT_INPUT §104). Item 5467 ran every arm of `ConsoleWin::on_key_click` on run1164's packet
-(`tools/recomp/console_keys.py`, 38 rows) and pinned ours as found: 29 rows part (`driven::console`'s
-`PARTING_AS_FOUND`). Build each in place, red first, its row off the pin (§102.3): Enter keeps the line open, the
-history and its cap, F2 and `previous`, the forwards to ours' game keys, the clipboard (ours' choice, listed as ours).
-Its count is `PARTING_AS_FOUND` 29 → 0; F42 Divergent → Provisional, DECISIONS 201 §5 first.
-
 5472. **Option −1's two: the console behind the original's two switches** (an input item, scoped; the client's first
 seat after 5470; CLIENT_INPUT §106; DECISIONS 205 §4). §92.1: `KeyMap::lookup@007d4780` answers entries 2 and 3 on
 `` ` `` and shift `` ` ``, `Console::exec_keymap@007c2ce0` toggles the console window on them only under `cheat_keys`,
@@ -93,17 +86,17 @@ over it; ours routes a release by its press (reader C's C-1, C-3, `gates/pass-12
 taker and dropper of the field in the export as one table, ours beside it, and an instrument that runs the window's
 routing, never a handler alone. Its count is divergent 10 → 9; DECISIONS 201 §5 first.
 
-5475. **F38: the end window's focus, and Space on its button** (an input item, scoped; the client's second seat after
-5471; CLIENT_INPUT §108; DECISIONS 205 §5; the ledger's A-15 row). `Button::on_key_click@00525400` :11 clicks a
-focused button on Space under a modal window; ours answers Enter and Escape alone, and `key_window.py` ran with the
-focus at 0 (reader C's C-8, C-9). First act: the instrument run with the focus the end window's own opening sets,
-and Tab's walk, red on Space. The row's question is narrowed to Examine Map and Quit (C-6). Its count is divergent
-→ provisional on F38 once item 5470 has built Enter on the console's empty line; DECISIONS 201 §5 first.
+5477. **F41: the chat line open when another window releases the modal stack** (an input item, scoped; the client's
+second seat; CLIENT_INPUT §109; `docs/CLIENT_FIDELITY.md` F41, a reading). `ChatBox::on_modal_end@0093d560` sends the
+line when the box's `result` field is 0, the last line closed with Enter, and ours drops it (§85.4). First act: the
+instrument that runs the modal stack's release with a chat line open on a packet, through the window's routing and
+never the handler alone (DECISIONS 205 §5), each releasing window a row, both sides' answers. Then the send built red
+first on the rows that part. Its count is the rows that part → 0; F41 Divergent → Provisional, DECISIONS 201 §5 first.
 
 ## Direct branch handoff
 
 Where a session working a branch directly (`AGENTS.md`; Astra on `codex/*`) leaves its handoff, and where the pass writes the settlement beside it (DECISIONS 60, 142 §2). **Every branch written here to 2026-12-18 is settled**, and the fourteen paragraphs are whole in `docs/audit/2026-12-18-queue-history.md`. What stands of them: `codex/client-fidelity` settled at `c1a407648` (DECISIONS 195 §2), Astra's next there F12 from rest across the lower panel and F11 over the zoom levels, the packets into the gated test, and a listing line for the probe's four stack slots; on `codex/tracer-hygiene` (190 §1) the launch `order`'s argument lines as a committed test and a `ranges.hook_sets` case with a part after a finished set and no part 0; on `codex/gate-receipts` the live table's moving start time and missing admission totals, and one latent false red in the offline check, open (`docs/audit/2026-12-16-astra-settlement.md`); the experiment's branch and the row's research branch of `codex/sample-target-tracking` stay unmerged, by design (settled 2026-11-26). **Neon ended on Ramon's word of 2026-12-18 and sound is the loop's** (DECISIONS 196 §1): P28 and the sound list are item 5342's, its four fix-afters in the gate and the caches item 5343's, and its worktree and `neon/*` branches stand unreaped. **The line below is the inventory's count, held by `fidelity_inventory_matches_the_queue`: a landing that changes a row's state moves `docs/CLIENT_FIDELITY.md`, `COUNTS` and this line together, and it is no tranche's score.**
-Client fidelity: 6 verified, 10 provisional, 10 divergent, 13 unverified, 3 missing
+Client fidelity: 6 verified, 11 provisional, 9 divergent, 13 unverified, 3 missing
 
 ## How to maintain this file
 

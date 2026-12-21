@@ -61,6 +61,8 @@ mod app;
 mod audio;
 mod borders;
 mod cursor;
+// The console window's own keys (item 5470, `docs/CLIENT_INPUT.md` §104).
+mod console;
 mod dead;
 // The diplomacy screen: its state and handlers (item 5329,
 // `docs/CLIENT_INPUT.md` §52), wired into the window (item 5333, §54).
@@ -1136,6 +1138,9 @@ struct App {
     /// `key_without_modifiers`): shift `.` is `>` and alt `.` another
     /// glyph, and the unit cycles key on the bare key (item 5324).
     bare_key: Option<char>,
+    /// The `~` console's window (item 5470, §104): its history,
+    /// `previous` and ours' clipboard, kept across its lines.
+    console_win: console::ConsoleWin,
     /// Whether the last present stepped under the clock: a resume rebases
     /// it, so a pause or the page is never caught up.
     running: bool,
@@ -1270,6 +1275,7 @@ impl App {
             epoch: Instant::now(),
             cycle_clock: playfeel::CycleClock::default(),
             bare_key: None,
+            console_win: console::ConsoleWin::with(console::Clipboard::for_app()),
             running: false,
             recording: None,
             args,
@@ -1723,9 +1729,16 @@ impl App {
         // capture (item 5458, §98).
         let console = self.input.console && self.input.line.is_some();
         if self.end.open && !console {
-            let enter = matches!(key, Key::Named(NamedKey::Enter));
-            let escape = matches!(key, Key::Named(NamedKey::Escape));
-            if let Some(act) = self.end.key(enter, escape) {
+            // Space and Tab reach the focused button (item 5475, §108).
+            let k = match key {
+                Key::Named(NamedKey::Enter) => endwin::EndKey::Enter,
+                Key::Named(NamedKey::Escape) => endwin::EndKey::Escape,
+                Key::Named(NamedKey::Space) => endwin::EndKey::Space,
+                Key::Named(NamedKey::Tab) if self.input.mods.shift => endwin::EndKey::ShiftTab,
+                Key::Named(NamedKey::Tab) => endwin::EndKey::Tab,
+                _ => endwin::EndKey::Other,
+            };
+            if let Some(act) = self.end.key(k) {
                 self.end_act(act);
             }
             return;
@@ -1745,6 +1758,9 @@ impl App {
                 self.input.console = false;
                 return;
             }
+            if console {
+                return self.console_key(key);
+            }
             let ev = match key {
                 Key::Named(NamedKey::Enter) => Some(input::Event::Enter),
                 Key::Named(NamedKey::Escape) => Some(input::Event::Escape),
@@ -1758,6 +1774,62 @@ impl App {
             }
             return;
         }
+        self.game_key(key);
+    }
+
+    /// **`ConsoleWin::on_key_click@007d5fb0`** on the `~` console's line
+    /// (item 5470, `docs/CLIENT_INPUT.md` §104): the key's character and
+    /// its whole virtual key to [`console::ConsoleWin::key`], and its
+    /// outcome here. Enter runs the line (`parse_cmd`, ours' words through
+    /// [`input::Input::console_line`]) and opens a new empty line, the
+    /// console kept; a key the window declines is ours' game key.
+    fn console_key(&mut self, key: &Key) {
+        let mods = self.input.mods;
+        let vk = wholekey::whole(wholekey::virtual_key(key, self.bare_key).unwrap_or(0), mods);
+        let named = match key {
+            Key::Named(NamedKey::Space) => Some(0x20),
+            Key::Named(NamedKey::Enter) => Some(0x0d),
+            Key::Named(NamedKey::Backspace) => Some(0x08),
+            Key::Named(NamedKey::Tab) => Some(0x09),
+            Key::Named(NamedKey::Escape) => Some(0x1b),
+            Key::Named(_) => Some(0),
+            _ => None,
+        };
+        let text = match key {
+            Key::Character(c) => self.bare_key.filter(|_| mods.ctrl).or(c.chars().next()),
+            _ => None,
+        };
+        let ch = console::char_of(named, text, mods.ctrl);
+        let mut line = self.input.line.clone().unwrap_or_default();
+        match self.console_win.key(&mut line, ch, vk) {
+            console::Outcome::Kept => self.input.line = Some(line),
+            console::Outcome::Entered => {
+                // The line as typed is still `Input::line`: Enter's event
+                // runs it and shuts it, and the window opens the next.
+                self.input(input::Event::Enter);
+                self.input.line = Some(String::new());
+                self.input.console = true;
+            }
+            console::Outcome::Hide => {
+                self.input.line = None;
+                self.input.console = false;
+            }
+            console::Outcome::Forward => {
+                // `MiscAccess::console->on_key_down`: ours' game keys, as
+                // with no line open. The console is a key capture, so its
+                // line stands whatever the game key did with the lines.
+                let held = self.input.line.take();
+                self.input.console = false;
+                self.game_key(key);
+                self.input.line = held;
+                self.input.console = true;
+                self.input.renaming = None;
+            }
+        }
+    }
+
+    /// The keys with no entry line open: the game's (`Console::on_key_down`).
+    fn game_key(&mut self, key: &Key) {
         // The whole key first (item 5366, `docs/CLIENT_INPUT.md` §70): the
         // original's entries that do nothing in a retail game take their
         // key before any arm below reads the logical key without its
