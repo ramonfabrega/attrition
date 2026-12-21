@@ -10185,12 +10185,61 @@ city there. The cleared map also rules out the observer arm on this seat (it wou
 - The observer arm, `flags & 0x1d0`: no client seat is an observer.
 - The class `uVar10` 2 (§86.4).
 
-## 95. Reserved for the next item on the client track
+## 95. The window holds `dragging` as the original's two bits (item 5455, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+DECISIONS 203 §3: a row whose question is one field of the original's is built as that field. `Console::dragging`
+is bits 1 (the left) and 2 (the right) for the main view, 4 for the ping's spline, 8 and `0x10` for the editor. Ours
+held it as three latches (`Input::right_spoiled`, the window's `right_idle` and `left_swallowed`); reader C found
+four arms where they part (`gates/pass-1228-reader-c.md` C1, C2, C6, C7). This section is the table first, read at
+the address on the export, then the build.
+
+### 95.1 Every arm that reads or writes `dragging`, ours beside it
+
+"As found" is the base `376056f7`; "built" is this item's window. **Parts** is a counterexample inside F09's
+question; **out** is another row's or cut from v1 (the editor, the scenario, CtW's own `dragging` fields).
+
+| # | the original's arm (line of the export) | as found | built |
+| --- | --- | --- | --- |
+| 1 | `down@007cd8f0` :40-53: `param_3` 3, or a left press under `OPTION_PING` with `selecting_spot`: 4, the ping's spline | out (F26) | out |
+| 2 | `down` :65-68: a right press over a select group whose count is 0, outside the editor: returns, `dragging` untouched | `right_idle` (run, §87.3) | the field untouched |
+| 3 | `down` :69-83: from 0, `select_x`/`select_x2` and `drag_x`/`drag_x2` at the press | the stroke's origin; under 3 the anchor (run) | the same |
+| 4 | `down` :85-88: from 0, `drag_stamp` the graphic tick | the stroke's tick | the same |
+| 5 | `down` :89-90: a right press ORs 2 (0 → 2, 1 → 3) | 0 → 2; **1 → 3 parts** (C1): ours never read the held left, and its release moved | 1 → 3; the release issues nothing |
+| 6 | `down` :103-107: a left press on exactly 2 that `is_dragging_formation` answers: the cycle, return (2 kept, `clicking` untouched) | `FormPress` through `cycles_form` | the same, the window asking `cycles_form` |
+| 7 | `down` :109: any other left press ORs 1 (0 → 1, 2 → 3) | 0 → 1, 2 → 3 anchored (§87.3); **after a first non-cycling left's release parts** (C2): `right_spoiled` still stood, so the second was anchored | the first release wrote 0, so the second is 0 → 1, the left's own |
+| 8 | `down` :114-145: the editor's grab, bits 8 and `0x10` | out (editor) | out |
+| 9 | `down` :150: `clicking` 1 after every body that did not return | a new stroke undragged; **under a held left the right press re-arms it: parts** (C1) | the held left is re-armed, measured from its own press under the right threshold |
+| 10 | `is_dragging_formation@007c62c0` :13-16: `dragging` exactly 2, the editor off, `prefs & 0x400` clear | asked only under a counted right press | the same |
+| 11 | `is_dragging_formation` :17-19: the group's `+0x49` 0 and its count not 0 | `!building`, non-empty | the same |
+| 12 | `is_dragging_formation` :21, `Group::can_activate@00708290(1, −1)`: the group's `+0x4a` the console's `who` (listing `708331`, else 0 after `is_team`), `semaphore[0] & 0x40` clear, the count, and not every member off the map with none of domain 2 | **parts** (C6): none asked | the selection the slot's own (`Input::foreign`), and a member alive on the map or of the air, as ours' `picked_attack_ground` reads `can_activate(1, −1)`; `0x40` not ours (F10's C3) |
+| 13 | `is_dragging_formation` :23: `clicking` 0, or `cursors.cursor` −1 | `dragged`, or the pointer `MAIN` (run, §82) | the same |
+| 14 | `on_right_up@007cd3c0` :84: `dragging` not 2 (or `semaphore[0] & 0x40`): the clear, nothing | 3 from the right, and 0 or 1 over an empty group, refused; **3 from the left issued: parts** (C1) | every value but 2 issues nothing |
+| 15 | `on_right_up` :87: the player's flags `& 1`, `0x100`, `0xd0` | none | none (F10's C3, not this field's) |
+| 16 | `on_right_up` :90-92: `can_activate(1, who)` | `Input::event` drops a foreign group's order | the same |
+| 17 | `on_right_up` :100-103: `clicking`: `right_click`; else the drag's arms | `RightPress` or `RightDrag` by the right stroke (F02, §82) | the same |
+| 18 | `on_right_up` :211-213: 0, and `clicking` 0, on every path | the latches taken; a held left's release lost (`left_swallowed`) | the field 0; a held left stroke dropped |
+| 19 | `on_left_up@007cde90` :118: 2: returns, 2 kept | `left_swallowed` after a cycling press (run, §82) | the field 2 |
+| 20 | `on_left_up` :126-136: `suppress_click` inside half the double-click time: to the end, 0 | out (`left_click` :124 writes it; the double click's row) | out |
+| 21 | `on_left_up` :138-143: 0: returns | `left_swallowed` from the right release; **from a left-first 3 not set: parts** (C1) | the field 0 |
+| 22 | `on_left_up` :144-150: `mouse_selection_disabled`: the clear, 0 | out (scenario) | out |
+| 23 | `on_left_up` :162-169: 4: the ping's spot, 0 | out (F26) | out |
+| 24 | `on_left_up` :171-177: `clicking`: 0, then `left_click`, whose ray is at `select_x2` and whose 2-D point is `(select_x + select_x2) >> 1` (`left_click@007c3bc0` :141-144, passed to every walk's score at :191, :237, :314, :337, :390) | `Press` at the stroke's origin, ray and point; **under 3 from the right the point is the midpoint with the right press: parts** (C7) | `Event::Click`: the ray at the cursor, the point the midpoint of the stroke's `select_x` and the cursor |
+| 25 | `on_left_up` :195-238: the cheat's `set_view` under scene flag `0x10` | out | out |
+| 26 | `on_left_up` :241-253: `selecting_spot`: 2 resets and returns (the field kept), else `picked_spot` and 0 | the armed pick (§38) at the release | the same; the field 0 (2's kept field not run) |
+| 27 | `on_left_up` :254-700: the box from `select_x`, then 0 | `Drag` from `box_origin` | the same |
+| 28 | `on_mouse_move@007cef20` :104-110: 0: `select_x` follows the cursor; `select_x2` always | no stroke measured; a press's origin its own pixel | the same |
+| 29 | `on_mouse_move` :111-115: 4, the spline | out (F26) | out |
+| 30 | `on_mouse_move` :117-134: bits 8 and `0x10` | out (editor) | out |
+| 31 | `on_mouse_move` :142-167: not 0: the right threshold under bit 2, else the left's by `drag_stamp`; past it, `clicking` 0 | 1 the left's (F01, F04), 2 the right's (F02), 3 from the right anchored (156 rows, §87.3); **3 from the left froze the left stroke: parts** (C1) | the stroke bit 1 owns moves while bit 1 stands |
+| 32 | `on_mouse_move` :169-181: bit 1 clear and (`0x400` clear or alt): `execute_at_cursor`; else the cursor −1 | `pointer_number` | the same (row 13 reads it only under 2 with `0x400` clear, where both are the target's) |
+| 33 | `on_mouse_move` :338-341: not 0: returns before the mouseover | the hover follows the cursor | the same; not this row's (the mouseover's) |
+| 34 | `Camera::check_scroll@008440f0` :86, :118, :126: under not 0 the left and right edges pass at once; the top and bottom ask nothing of it | every edge held off under a left stroke (`allow_edge`) | the same: F12's (D2, §92.3), named in its cell |
+| 35 | `Camera::update_transforms@008430a0` :73: under `& 3`, outside a spot, `drag_x` projected back to the screen as the camera moves | the box's origin a pixel | the same; not run (the camera under a stroke) |
+| 36 | `MouseOver::describe@007d09b0` :124, :148: 1: the drag's tip after 15 ticks; 2: the editor's | none | none; the mouseover's row |
+| 37 | `Options::mouse_move@007238c0` :60, `Options::picked_spot@00721c40` :308, :316: a spot's drag, the editor, the ping | the armed pick | the same |
+
+The four that part are C1 (rows 5, 9, 14, 21, 31), C2 (row 7), C6 (row 12) and C7 (row 24). No arm reads bit 1
+and bit 2 apart except row 31's threshold and row 6's exact 2.
 
 ## 96. Reserved for the next item on the client track
 
