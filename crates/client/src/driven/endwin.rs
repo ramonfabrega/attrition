@@ -109,17 +109,108 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
-/// **The console's line, open at the game's end, is shut whole** (item
-/// 5428, §85; `pass-1226-reader-d.md` D3). `EndGameWin::exec` releases
-/// the chat box before its own window opens. Ours shut the line and left
-/// its console flag set, so after Examine Map the first Escape only
-/// cleared the flag and opened no menu, and the next line ran as a console
-/// word. Ours drops the open line; what the original sends of it is
-/// §85.3's. For the `~` console's line this is ours, not the original's
-/// (item 5445, reader D's D3): `ConsoleWin` is a key capture, never
-/// modal, and by the reading survives the end window (F38's cell).
+/// What `tools/recomp/key_window.py` printed on run1164's packet (item
+/// 5458, `docs/CLIENT_INPUT.md` §98.2): one code a row, in its order —
+/// the states none, the console, the end window, both, each over Escape,
+/// Enter, A, `~`, F1, F10 and Right. A code is the window each of
+/// `Window::get_key_window@00a4f5b0`'s two asks named (`g` the game's
+/// input window, `c` the console, `e` the end window, `0` none: a key
+/// with no character asks once) and the key capture after the row.
+const ORIGINAL_KEY_WINDOW: &str = "gg0 gg0 gg0 gg0 g00 g00 g00 cc0 ccc ccc cg0 c0c c0c c0c \
+     ee0 ee0 ee0 ee0 e00 e00 e00 cc0 ccc ccc ce0 c0c c0c c0c";
+
+/// The keys of [`ORIGINAL_KEY_WINDOW`]'s rows, in its order.
+fn key_rows() -> [(&'static str, Key); 7] {
+    [
+        ("escape", named(NamedKey::Escape)),
+        ("enter", named(NamedKey::Enter)),
+        ("a", ch("a")),
+        ("tilde", ch("~")),
+        ("f1", named(NamedKey::F1)),
+        ("f10", named(NamedKey::F10)),
+        ("right", named(NamedKey::ArrowRight)),
+    ]
+}
+
+/// **The console's line keeps the keys over the end window** (item 5458,
+/// §98; `pass-1227-reader-d.md` D1, D3). `ConsoleWin::show@007d6350` takes
+/// `Window::key_capture` and never `set_modal`, and `get_key_window` asks
+/// the capture ahead of the modal window, so under the console the end
+/// window hears no key until the console shuts. Each of the packet's 28
+/// rows is stood in ours and its key delivered: the end window acts
+/// (Examine Map or Quit) exactly where the original's row reaches
+/// `EndGameWin::on_key_click` with Escape or Enter, and ours' console line
+/// is open after exactly where the original's capture is the console.
+/// Enter on the console is F42's (the original's console stays open on a
+/// new line; ours' line runs the word and shuts), and so is what the
+/// console forwards to the game (F10, F1 and Right reach
+/// `Console::on_key_down`; ours' line drops them). With neither window
+/// open the game's own handler takes the key, stubbed in the run, so
+/// those seven rows compare only that the end window does not act.
 #[test]
-fn the_end_window_shuts_the_console_s_line_whole() {
+fn the_console_s_line_keeps_the_keys_over_the_end_window() {
+    let Some(mut d) = over() else {
+        return;
+    };
+    d.tick(200);
+    assert!(d.app.end.open);
+    let codes: Vec<&str> = ORIGINAL_KEY_WINDOW.split_whitespace().collect();
+    assert_eq!(codes.len(), 28, "the pin's rows");
+    let mut rows = codes.iter();
+    let mut parted = Vec::new();
+    for (console, end) in [(false, false), (true, false), (false, true), (true, true)] {
+        for (name, key) in key_rows() {
+            let code = rows.next().expect("a row a state and key").as_bytes();
+            if d.app.page.is_some() {
+                d.start();
+            }
+            d.app.input.menu = false;
+            d.app.input.quitting = false;
+            d.app.input.renaming = None;
+            d.app.input.selection.clear();
+            d.app.diplomacy.close();
+            d.app.input.line = console.then(String::new);
+            d.app.input.console = console;
+            d.app.end.open = end;
+            d.key(key);
+            let row = format!("console {console} end {end} {name}");
+            let acted = end && (!d.app.end.open || d.app.page.is_some());
+            let reached = code[..2].contains(&b'e') && matches!(name, "escape" | "enter");
+            if acted != reached {
+                parted.push(format!(
+                    "{row}: the end window acted {acted}, the original's {reached}"
+                ));
+            }
+            let captured = d.app.input.line.is_some() && d.app.input.console;
+            // A row the game's input window takes first ran the game's
+            // handler stubbed (`Console::on_key_down` answered, never
+            // run): its capture after is not this question.
+            let compared = code[0] != b'g' && !(console && name == "enter");
+            if compared && captured != (code[2] == b'c') {
+                parted.push(format!(
+                    "{row}: the console's line open after {captured}, the original's capture {}",
+                    code[2] as char
+                ));
+            }
+        }
+    }
+    assert!(
+        parted.is_empty(),
+        "{} of 28 rows part: {parted:#?}",
+        parted.len()
+    );
+}
+
+/// **The game's end leaves the console's line open** (item 5458, §98):
+/// no writer of `key_capture` is on `Game::process_end_game@00591ce0`'s or
+/// `EndGameWin::exec@0083bcc0`'s path, and `Window::hide` releases only the
+/// hidden window's own capture, so the console outlives the release of
+/// the modal stack. The first Escape shuts the console
+/// (`ConsoleWin::on_key_click@007d5fb0`, case `0x1b`, its own `hide`), the
+/// second examines the map, and the next line is a line, not a console
+/// word.
+#[test]
+fn the_game_s_end_leaves_the_console_s_line_open() {
     let Some(mut d) = Driver::game() else {
         return;
     };
@@ -133,23 +224,27 @@ fn the_end_window_shuts_the_console_s_line_whole() {
     d.app.world.runner.sim_mut_for_a_test().resign(0);
     d.tick(200);
     assert!(d.app.end.open, "the game's end opened no window");
-    assert!(d.app.input.line.is_none(), "the line stayed open");
-    d.key(named(NamedKey::Escape));
-    assert!(!d.app.end.open, "Escape did not examine the map");
     assert!(
-        !d.app.input.console && d.app.input.renaming.is_none(),
-        "the end window left the console's line set"
+        d.app.input.line.is_some() && d.app.input.console,
+        "the end window shut the console's line"
     );
-    // The first Escape after Examine Map is the menu's.
+    d.key(ch("a"));
+    assert_eq!(
+        d.app.input.line.as_deref(),
+        Some("a"),
+        "A was not the console's"
+    );
+    d.key(named(NamedKey::Escape));
+    assert!(d.app.end.open, "the first Escape reached the end window");
+    assert!(
+        d.app.input.line.is_none() && !d.app.input.console,
+        "the first Escape did not shut the console"
+    );
+    d.key(named(NamedKey::Escape));
+    assert!(!d.app.end.open, "the second Escape did not examine the map");
+    assert!(d.app.page.is_none(), "Escape left the game");
     d.app.input.selection.clear();
     d.app.input.building = false;
-    d.key(named(NamedKey::Escape));
-    assert!(
-        d.app.input.menu,
-        "the first Escape after Examine Map opened no menu"
-    );
-    d.key(named(NamedKey::Escape));
-    // And the next line is a line, not a console word.
     d.key(named(NamedKey::Enter));
     assert!(
         d.app.input.line.is_some() && !d.app.input.console,

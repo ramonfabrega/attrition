@@ -296,7 +296,11 @@ pub const SIMULATION_BACKED: usize = 1458;
 /// 748 → 749 at item 5170's booking: a double-placed tile's sites in the chain's order spell a backed function (`Wall::kill_at_tile`), measured (1457, 749, 3611) on the merged tree.
 /// 749 → 750 at item 5226's booking: a launched missile's post-think process spells a backed function (`Sim::figures_after_work`), measured (1457, 750, 3611) by `tools/census.py --layers`.
 /// 750 → 751 at item 5249's booking: the world's end spells a backed function (`Game::defeat_all`, `sim::leaders::endgame`), measured (1457, 751, 3611) on the merged tree.
-pub const SIMULATION_PORT_BACKED: usize = 752;
+/// 752 → 761 at item 5454's booking, measured (1458, 761, 3611) by `tools/census.py --layers` on the merged tree:
+/// the liveness lister (`core/sibling_reads/alive.rs`) spells nine backed functions, at least five of them named
+/// nowhere else in `crates/sim` (`CommandPackage::process_attack`, `SelectGroups::copy_group`): a lister's row, not a
+/// port. Whether the census should read the listers is the pass's.
+pub const SIMULATION_PORT_BACKED: usize = 761;
 /// Simulation-layer functions: those whose PDB line record starts in a
 /// `game\` file the layer rule files under simulation.
 pub const SIMULATION_FUNCTIONS: usize = 3611;

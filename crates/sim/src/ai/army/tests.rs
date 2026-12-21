@@ -3546,6 +3546,66 @@ fn a_thin_army_on_a_shared_index_merges_the_record_s_members() {
     }
 }
 
+/// **The merge hands on a member by its slot bit** (item 5454, reader A's
+/// F6 of the pass of 2026-12-20, third; `docs/RECGAME.md` §198, §201):
+/// `Army::process@006f93d0`'s merge arm tests each record member's vslot
+/// `+8` (`flags & 1`) before `add_unit`. The record of the test above, with
+/// one wagon closed and one open past its hits: the closed one stays where
+/// it was, the open one is handed on. `tick`'s `normalize` drops a closed
+/// member before the arm on every path `army_process` takes, so the walk is
+/// held through the view's own `merge_into`. Made to fail with the slot test
+/// asking hit points. Dropped, it fails nothing: `army_add_unit`'s own head
+/// refuses a closed unit (`open()`), so the closed arm is the callee's too.
+#[test]
+fn the_merge_hands_on_a_member_by_its_slot_bit() {
+    use crate::ai::army::army_process_view::ArmyProcessView;
+    let (mut sim, c) = sim_with_city();
+    let soldier = soldier_type(&mut sim);
+    let wagon = sim.add_unit_type(crate::UnitType {
+        hits: 100,
+        cols: crate::ai::ai_load::UnitCols {
+            unit_flags2: crate::ai::ai_load::uflags2::SUPPLY_OR_HERO,
+            ..crate::ai::ai_load::UnitCols::default()
+        },
+        ..crate::UnitType::default()
+    });
+    let here = Pos::new(0x1000, 0x1000);
+    let strong = sim.init_army(1, Some(c));
+    for _ in 0..5 {
+        let f = put(&mut sim, 1, soldier, here);
+        sim.army_add_unit(1, strong, f);
+    }
+    let (bare, lister, _) = shared_index(&mut sim, c, wagon);
+    let mut wagons = Vec::new();
+    for _ in 0..2 {
+        let w = put(&mut sim, 1, wagon, here);
+        sim.army_add_unit(1, lister, w);
+        wagons.push(w);
+    }
+    let (closed, past) = (wagons[0], wagons[1]);
+    sim.units[closed].health = 0;
+    sim.units[closed].open_past_hits = false;
+    sim.units[past].health = -3;
+    sim.units[past].open_past_hits = true;
+    let was = sim.units[closed].group_ptr;
+    let into = sim.ai.armies[1].list[strong].group.pool;
+    SimProcess {
+        s: &mut sim,
+        who: 1,
+        slot: bare,
+    }
+    .merge_into(strong);
+    let listed = |sim: &Sim, u: usize| sim.ai.armies[1].list[strong].units.contains(&u);
+    assert!(
+        sim.units[past].group_ptr == into && listed(&sim, past),
+        "the member open past its hits is handed on"
+    );
+    assert!(
+        sim.units[closed].group_ptr == was && !listed(&sim, closed),
+        "the closed member is not"
+    );
+}
+
 /// Row 36 of the twenty-eighth's index 6 on 10978 (item 5274,
 /// `docs/RECGAME.md` §153), built small: `old` holds `members` linked on
 /// its index; `new`, unlinked and empty on the same index, claims the
