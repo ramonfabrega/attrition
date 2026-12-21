@@ -355,6 +355,10 @@ COMMANDERS_LINES = (
     'the_handoff_s_hud_line_is_the_pinned_counter',
     # The renderer's clock line (item 4161, RENDERER §3.11).
     'the_handoff_s_clock_line_is_the_pinned_ceilings',
+    # The play list's line (item 5463, PLAY §1): split from
+    # `the_play_list_is_as_pinned`, the worker's half, after 5312 and 5463
+    # each landed `red on the worker's own` on the driver's line.
+    'the_handoff_s_play_line_is_the_pin',
     'the_handoff_s_golden_line_is_the_pinned_word',
     'the_handoff_s_default_map_is_the_lower_word',
     'the_handoff_s_endpoint_is_the_pinned_counts',

@@ -89,9 +89,9 @@ cargo test -q "${PROFILE[@]}" -p rondata --lib -- writers:: ledger:: diff::floor
 # at its release step, 27 minutes in.
 if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p rondata --lib -- the_handoff successor capture::readers::; fi
 # The play list against its pin, the driver's too (the pass of 2026-12-17):
-# `play::tests::the_play_list_is_as_pinned` reads `docs/PLAY.md` and the
-# queue's `Play:` line, and it lives in the client, which this script never
-# built. The driver's own P21 cell passed the reflex and turned a booking
+# `play::tests::the_play_list_is_as_pinned` reads `docs/PLAY.md`, and
+# `the_handoff_s_play_line_is_the_pin` the queue's `Play:` line (item
+# 5463); both live in the client, which this script never built. The driver's own P21 cell passed the reflex and turned a booking
 # gate red at its release step, 34 minutes in (`gate-book-5291-5293.log`).
 if [ -z "$RON_LANE" ]; then cargo test -q "${PROFILE[@]}" -p client --bins -- play::; fi
 # The nations census round-trips (Loop 3972): `docs/NATIONS.md`'s generated
