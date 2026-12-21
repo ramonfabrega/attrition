@@ -156,14 +156,14 @@ pub(crate) const END_ARMS: [EndArm; 6] = [
         setting: "CHAIRS",
         ways: &[
             Way {
-                name: "a team's last seat",
+                name: "the lowest score of each team",
                 line: 698,
                 test: "Leader::defeat(leaders.list + iVar6,4,-1,0)",
                 sets: &[],
                 own_teams: false,
             },
             Way {
-                name: "the last seat",
+                name: "the lowest score of all the live seats",
                 line: 659,
                 test: "Leader::defeat(leaders.list + (int)local_30,4,-1,0)",
                 sets: &[],
@@ -2000,7 +2000,7 @@ pub(crate) mod tests {
 
     /// A setting's index in [`crate::lobby::SETTINGS`], which is its
     /// option's in a recording.
-    fn setting(key: &str) -> usize {
+    pub(crate) fn setting(key: &str) -> usize {
         crate::lobby::SETTINGS
             .iter()
             .position(|s| *s == key)
@@ -2036,6 +2036,18 @@ pub(crate) mod tests {
     /// on the seat way). Our `Event::Set` applies no preset, so the order
     /// is the client's.
     pub(crate) fn end_page(d: &Desk, k: usize) -> Result<crate::lobby::Choices, String> {
+        page_with(d, THIRTY_SIXTH_GAMES[k].victory, &moved(k), fours(k))
+    }
+
+    /// The sweep's base page with `VICTORY` at `victory`, then `sets` moved,
+    /// then `fours`' size, nations and teams: [`end_page`]'s events, which
+    /// the thirty-seventh's lister builds its pages with too (item 5487).
+    pub(crate) fn page_with(
+        d: &Desk,
+        victory: u8,
+        sets: &[(usize, u8)],
+        fours: &Fours,
+    ) -> Result<crate::lobby::Choices, String> {
         use crate::lobby::Event;
         let lobby = crate::lobby::Lobby::parse(&d.lobbies[VALUE_BASE_ROW].block)
             .ok_or("the base row's block")?;
@@ -2048,14 +2060,13 @@ pub(crate) mod tests {
         }
         let mut events = vec![Event::Set {
             setting: setting("VICTORY"),
-            value: THIRTY_SIXTH_GAMES[k].victory,
+            value: victory,
         }];
         events.extend(
-            moved(k)
-                .into_iter()
-                .map(|(setting, value)| Event::Set { setting, value }),
+            sets.iter()
+                .map(|&(setting, value)| Event::Set { setting, value }),
         );
-        events.extend(fours(k).events(c.seats.len()));
+        events.extend(fours.events(c.seats.len()));
         for e in events {
             c.apply(&e, &d.roster)
                 .map_err(|why| format!("{e:?}: {why}"))?;

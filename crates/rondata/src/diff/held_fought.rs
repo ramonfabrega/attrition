@@ -432,6 +432,21 @@ pub(crate) fn fought_walk(
     war: War,
     toggle: Toggle,
 ) -> Fought {
+    fought_walk_with(loaded, rec, b, round_last, war, toggle, |_, _| true)
+}
+
+/// [`fought_walk`], showing `each` the frame and the state ahead of that
+/// frame's packages; the walk stops on the first `false`, and its orders
+/// then end there, so a mint never stops one (item 5487).
+pub(crate) fn fought_walk_with(
+    loaded: &crate::load::Loaded,
+    rec: &crate::recgame::RecGame,
+    b: &Builds,
+    round_last: i32,
+    war: War,
+    toggle: Toggle,
+    mut each: impl FnMut(i32, &sim::Sim) -> bool,
+) -> Fought {
     let base = building_orders_with(b, round_last, toggle);
     let rounds = war_rounds(war, round_last);
     let mut built = crate::checksum::playback::recording_start(loaded, rec);
@@ -456,6 +471,13 @@ pub(crate) fn fought_walk(
     for frame in 0..=last {
         if over.is_none() && built.sim.game_over() {
             over = Some(frame);
+        }
+        if !each(frame, &built.sim) {
+            return Fought {
+                orders: out,
+                idle,
+                over,
+            };
         }
         while next < base.len() && base[next].0 == frame {
             stream.push(&base[next]);
