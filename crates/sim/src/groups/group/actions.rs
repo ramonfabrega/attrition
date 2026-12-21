@@ -150,8 +150,26 @@ impl Sim {
     /// `Group::action_halt(mask)` (§7): the steps of [`crate::groups::halt_view`]
     /// over this simulation.
     pub fn group_action_halt(&mut self, g: &Group, mask: i32) {
-        let mut view = crate::groups::halt_view::SimHalt { sim: self, g };
+        let mut view = crate::groups::halt_view::SimHalt {
+            sim: self,
+            g,
+            command: false,
+        };
         crate::groups::halt_view::action_halt_steps(&mut view, mask);
+    }
+
+    /// **`CommandPackage::process_halt@00949140`**'s one call,
+    /// `Group::action_halt@0070d0c0(0)` on the package's group (item 5490,
+    /// `docs/CLIENT_INPUT.md` §110): [`Self::group_action_halt`] with the
+    /// member's `unit_masks & 0x100` cleared, so a unit that explores on
+    /// its own stays where a person halts it.
+    pub fn process_halt(&mut self, g: &Group) {
+        let mut view = crate::groups::halt_view::SimHalt {
+            sim: self,
+            g,
+            command: true,
+        };
+        crate::groups::halt_view::action_halt_steps(&mut view, 0);
     }
 
     /// **`Group::action_unitmask@006fcb90(mask, set)`** for the one mask a
