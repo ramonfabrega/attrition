@@ -32,6 +32,7 @@ Rubric: ported 747 · replaced by design 331 · open 562 of 3611 · lockstep byt
 Held-out: 9 of 9 whole · shortest 6147
 Parity: 288 of 288 whole · by games 284 of 284 · held out 280 of 280 · the sample whole
 Parity held out, closed: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth, thirteenth, fourteenth, fifteenth, sixteenth, seventeenth, eighteenth, nineteenth, twentieth, twenty-first, twenty-second, twenty-third, twenty-fourth, twenty-fifth, twenty-sixth, twenty-seventh, twenty-eighth, twenty-ninth, thirtieth, thirty-first, thirty-second, thirty-third, thirty-fourth, thirty-fifth · 280 of 280 whole · lines 2208 of 3360 as found, 3360 now · reach 73 % of states as found, 100 % now
+Parity held out, thirty-sixth: 0 of 8 whole · 0 taken · lines 0 of 0 as found, 0 now · first partings - - - - - - - - as found, - - - - - - - - now · reach 0 % of states as found, 0 % now · reach in the first 6,001 states 0 % as found, 0 % now
 Value sweep: 161 of 168 lobbies whole to state 254 as found, 168 now · 168 of 170 taken, 2 refused, 1 left out
 Orders parity: 28 of 28 taken whole, of 28
 Structure: flat 11 · test-tails 0k · sweep-lines 17.3k · names 15 · fields 22 · largest 3758
@@ -52,15 +53,7 @@ In dependency order; **the roster is Ramon's** (DECISIONS 116, 128 §4). An item
 parenthesis: a `structure` item (`docs/STRUCTURE.md` §1), a `render` item (`docs/RENDERER.md` §6), a `start` item
 (`docs/START.md` §5), an `input` item (`docs/CLIENT_INPUT.md`) or a rules item, and **whole** or scoped, which is what its
 lane's gate reads (DECISIONS 133 §2). A residue or chapter item books only when another track's frame needs one.
-**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5476 (first parity seat; 5461 booked, its lister), 5479 (second; 5478 booked, the ledger 8 → 6), 5474 (the client's first, which holds `main.rs`; 5470 and 5472 booked, P21 294 of 360) and 5477 (its second; 5471 and 5475 booked). A freed parity seat takes the ledger’s open rows. The client's first seat takes the play list's next open row after 5474; its second takes F40 after 5477, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
-
-5476. **Parity held out, thirty-sixth: the declaration, with its mint** (a rules item, whole; the first parity seat;
-RECGAME §207; DECISIONS 205 §2; item 5461's journal, "What the declaration owes"). Item 5461 landed the lister, red
-on a placeholder and green on the eight at `GameDaemon::process_victory@00730ef0`'s lines. What is owed: a row base of
-the eight's own that `repin_held.battery_of` and the lobby-row guard read as no lobby's, the page in the sweep's order,
-a carry test held to each `VICTORY` value's sweep file with only the named settings moved, the crate's tables, the
-mint (`RON_THIRTY_SIXTH_DRAFTS`) with its wars pinned and the files in the archive, and the registrations commit
-`fa45ea987` touched. Ours' missing arms are 5461a, the leaf after the takes. Its count is its line as found.
+**The lanes** (who is seated and what a freed seat takes; the standing rules are `docs/LOOP.md`, "The lanes" and "The chain"; this line as it stood to 2026-12-18, forty-one clauses with their decisions' numbers, is `docs/audit/2026-11-09-loop-retired-clauses.md`, "Retired 2026-12-18: the queue's lanes line"): out: 5479 (second parity seat), 5474 (the client's first, which holds `main.rs`) and 5480 (its second; 5477 booked, its instrument); the first parity seat is empty, the thirty-sixth's takes (runs 2841 to 2848, reserved) the pass's. A freed parity seat takes the ledger’s open rows. The client's first seat takes the play list's next open row after 5474; its second takes F40 after 5477, updating on the first's landings. **Before a merge the driver asks `python3 tools/gates.py ~/Library/Caches/attrition/gates --ungated`** (DECISIONS 202 §5), **and before a booking `python3 tools/book.py --check`** (203 §5). **Fix-afters ride the next landing of their crate** (`~/Library/Caches/attrition/gates/pass-1229-reader-{a,b,c,d}.md`, and `pass-1228-`'s): the sim's, item 5454a (`get_team`) and reader A's A5 (the liveness lister misses the path call in ours' `unit_by_o`, fourteen callers); the tools', reader B's F7 (a closed row's stale merge pin) and C-4 and C-9 (the driven tests pass with no install; `drag_form.py`'s fifteen rows unpinned); the client's, D7, D8 and F-4 (item 5456's journal), and reader D's D5 and D7 (what the box's tests hand ours that the window never loads; the three tables are not the tool's print). The fifth seat, the gate lane's, stands empty with no item, Ramon's (DECISIONS 198 §6). **A lane's row is reaped by `python3 tools/handover.py rm <ref> <the gate's log>`** (DECISIONS 201 §6). A freed parity seat takes its row's next word while the column moves, then a sweep leaf, then the ledger's open rows; a freed client seat takes the play list's next open row, then a row of `docs/CLIENT_FIDELITY.md` Astra does not hold.
 
 5479. **The ledger's three A-14 rows: a carrier's count, `come_out`'s inbound walk and `set_attack`'s pivot** (a rules
 item, scoped; the second parity seat; the ledger's section A-14, `docs/audit/2026-11-28-readings-1128.md`; DECISIONS
@@ -78,12 +71,13 @@ over it; ours routes a release by its press (reader C's C-1, C-3, `gates/pass-12
 taker and dropper of the field in the export as one table, ours beside it, and an instrument that runs the window's
 routing, never a handler alone. Its count is divergent 10 → 9; DECISIONS 201 §5 first.
 
-5477. **F41: the chat line open when another window releases the modal stack** (an input item, scoped; the client's
-second seat; CLIENT_INPUT §109; `docs/CLIENT_FIDELITY.md` F41, a reading). `ChatBox::on_modal_end@0093d560` sends the
-line when the box's `result` field is 0, the last line closed with Enter, and ours drops it (§85.4). First act: the
-instrument that runs the modal stack's release with a chat line open on a packet, through the window's routing and
-never the handler alone (DECISIONS 205 §5), each releasing window a row, both sides' answers. Then the send built red
-first on the rows that part. Its count is the rows that part → 0; F41 Divergent → Provisional, DECISIONS 201 §5 first.
+5480. **F41: the chat line's send when the end window opens, built on run1164's table** (an input item, scoped; the
+client's second seat; CLIENT_INPUT §109.5; item 5477's journal). Item 5477 ran the release on run1164's packet
+(`tools/recomp/chat_release.py`, 36 rows): the end window's opening sends the open line unless the last line closed
+with Escape, and ours drops it, 4 of the end window's 9 rows parting. Build an `Input` field for the original's
+`result` (0 at the start and on Enter, −1 on Escape) and the end window's opening minting the line through ours'
+chat path when it is 0, red first on the 27 rows of `end`, `enter` and `escape`. Its count is the 4 → 0; F41
+Divergent → Provisional, DECISIONS 201 §5 first.
 
 ## Direct branch handoff
 

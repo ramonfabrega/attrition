@@ -9234,8 +9234,8 @@ console flag and the rename go with it. ~~The console's line too~~: item 5458 ke
 
 That both popups raise the modal count is a reading of `Options::exec`'s two arms, of `BasePop::exec`'s
 predicate and of its listing for the flag; no packet holds either open. **Not established**: whether
-`work == this` holds for each (D1 read it for the question); `ChatBox::result`'s value before any line is
-closed, which decides whether a first-ever line is sent at the end; the original's Resign (`Popup` 3, the same
+`work == this` holds for each (D1 read it for the question); ~~`ChatBox::result`'s value before any line is
+closed, which decides whether a first-ever line is sent at the end~~ (0, and it is sent: §109.1, §109.2); the original's Resign (`Popup` 3, the same
 flags), which ours does not have.
 
 ## 86. Which building a trader's press finds (item 5429, `docs/CLIENT_FIDELITY.md` F10)
@@ -11235,12 +11235,91 @@ Space reached nothing where the original's reaches Quit.
 - What `semaphore[2] & 0x88` is. Ours never disables Game Stats.
 - How the original draws the focus. Ours draws none.
 
-## 109. Reserved for the next item on the client track
+## 109. The chat line open when another window releases the modal stack: the first act (item 5477, `docs/CLIENT_FIDELITY.md` F41)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5477, 2026-12-21. §85.4 said the original's release of the modal stack may send an open chat line where ours
+drops it, a reading. This item runs that release on a packet, through the windows' own routing (DECISIONS 205 §5).
+The send is not built yet: F41 stays **Divergent**, now on a comparison.*
+
+### 109.1 What releases the stack, read
+
+- `Window::release_modal@00a552c0` calls the released window's `on_modal_end` (slot `+0x3cc`) only when that window
+  is the top of the stack. A window lower down is taken out in silence.
+- Two functions empty the whole stack from the top: `EndGameWin::exec@0083bcc0`'s loop at `0x83bd40`–`0x83bd75`,
+  and `Console::on_sys_close`'s loop, which runs once `quit` is set. With `quit` 0, `on_sys_close` opens
+  the quit popup (`Popup` 5) instead. Its yes (`Popup::on_modal_end@007c13f0` case 5) sets `quit` and asks the
+  console again. Those are the only two loops over `Window::modal` with slot `+0x3c4` in the export.
+  `Window::set_modal` releases only its own window, and `Window::hide` only a hidden window that is `modal`.
+- `ChatBox::result` (`+0x590`) is written only by `ChatBox::on_key_click@0093d760`: Enter 0, Escape and F10 −1.
+  The constructor and `ChatBox::exec` leave it alone. The packet holds 0 (`chat_box` never opened, `flags` 0), so a
+  first line is sent too. This answers §85.5's question about `result` before any line is closed.
+
+### 109.2 The run: `tools/recomp/chat_release.py` on run1164's packet
+
+`python3 tools/resource_budget.py --cpu 1 --memory-mib 2048 -- uv run --locked --project tools/emu python
+tools/recomp/chat_release.py <install> ~/ron-golden/run1164/map-7/frame-snapshot.bin
+~/ron-data/chat-release/run1164.tsv` exited 0 with 36 rows. The tool's docstring has the method. In short:
+
+1. Each row opens the chat box with `ChatBox::exec(0)`, run whole: `GraphicWin::init`, `EditBox::init` and
+   `set_modal(2)`.
+2. It types the row's line key by key through `get_key_window`, `on_key` and `on_char`.
+3. It releases the stack by the row's window: `end` (`exec`'s loop, entered at its head), `close`
+   (`on_sys_close` with `quit` 1), or the line's own `enter` or `escape` as controls.
+
+`earlier` is a first line `a`, opened and closed with Enter or Escape the same way, or none.
+
+These are answered, never run:
+
+- `on_modal_end`'s three send arms: `LeaderOut::issue_chat`, `CommandManager::issue_chat` (the cheat arm) and
+  `ConsoleWin::parse_cmd`.
+- The game console's key handlers.
+- `update_cursor`, `flush_input` and `EditBox::text_fits` (1).
+- `graphsys`, its surfaces and its IME, which live in a module the packet did not take: each slot the path calls
+  is named in the tool.
+
+The pin, one code a row: `c` a chat sent by the release, `k` the cheat arm, `0` none. Each line of the pin is one
+releasing window. Each group of three is one `earlier` state (none, Enter, Escape), with the texts `hi`, the empty
+line and `cheat hi`:
+
+    end     c0k c0k 000
+    close   c0k c0k 000
+    enter   c0k c0k c0k
+    escape  000 000 000
+
+Every send is `chat('hi', 0)` (`special_flags` 0) or `cheat('cheat hi')`, the edit box's text untrimmed. Each
+release leaves `Window::modal` 0. `result` after the row is 0 or −1, exactly as the last key wrote it.
+
+### 109.3 The value diff, and the rows that part
+
+Ours (`main.rs`, `App::end_opened`) sets `input.line` to `None` when the end window opens and sends nothing. The
+line's own Enter and Escape are ours' `Event::Enter` and `Event::Escape` (§12), held by `input::tests`.
+
+| row (release / earlier / text) | the original | ours |
+|---|---|---|
+| end / none / `hi` | `chat('hi', 0)` | dropped |
+| end / none / `cheat hi` | `cheat('cheat hi')` | dropped |
+| end / Enter / `hi` | `chat('hi', 0)` | dropped |
+| end / Enter / `cheat hi` | `cheat('cheat hi')` | dropped |
+
+The end window's other five rows agree: the empty line, and every line after an Escape. The controls agree on
+all eighteen rows. **The count is the end window's 4 of 9.** The `close` rows part the same 4 of 9, but they are not
+counted. Ours' window close exits at once, with no quit popup and no release. Whether a chat the original issues at
+`quit` 1 ever reaches a turn or the recording is not established (5477a).
+
+### 109.4 What is not established
+
+- The `parse` arm (`semaphore[0] & 4`): no row's packet has it set.
+- F10 inside the line, which writes `result` −1 like Escape. Ours' line does not close on F10.
+- A popup on the stack above the line. The end window's loop releases the top first, so a popup over the line
+  would run its own `on_modal_end` before the line's. No key of ours opens one over the line.
+- What the original does with an issued chat after the game's end. The instrument names the call and not the
+  order's fate.
+
+### 109.5 The next word
+
+The send, built red first on the four rows: an `Input` field for the original's `result` (0 at the start, 0 on
+the line's Enter, −1 on its Escape), and `end_opened` minting the line through `Input::chat` when it is 0. The test
+runs the 27 rows of `end`, `enter` and `escape` against the pin above.
 
 ## 110. Reserved for the next item on the client track
 
