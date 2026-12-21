@@ -480,6 +480,8 @@ fn a_seat_on_no_team_reads_its_own_slot_only_where_nobody_has_one() {
     assert_eq!(of(&s), [0, 1, 2]);
     s.leaders.allied[1][2] = true;
     s.leaders.allied[2][1] = true;
+    assert_eq!(of(&s), [0, 1, 2], "frame 0 asks the lobby's teams");
+    s.frame = 1;
     assert_eq!(of(&s), [0, 1, 1]);
 }
 
