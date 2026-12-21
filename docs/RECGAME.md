@@ -17469,12 +17469,50 @@ its own (parked 5469a); no diff has reached one. A parked figure's printed
 A stand-up from a dump reads every trackless crew figure's quarter as guy
 0's.
 
-## 207. Reserved for the next item on the parity track
+## 207. Each end condition under the `VICTORY` that reads it
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*Item 5461, the thirty-sixth battery's first act (DECISIONS 205 §2).
+Reading-backed: the lister holds the table against the decompile export
+line by line; no game of the battery is declared or taken yet.*
+
+**The arms** (`GameDaemon::process_victory@00730ef0`; held by
+`held_thirty_sixth::tests::the_thirty_sixth_s_eight_are_each_end_arm_under_its_own_victory`
+as `END_ARMS`):
+
+| arm | gate | `VICTORY` | lines | reads | ways to the verdict |
+|---|---|---|---|---|---|
+| wonder | `:78` | 0, 1, 6 | `:78`–`:247` | `WONDERWIN`, in `Game::wonder_winning` | `:234` |
+| territory | `:249` | 7, 0, 1 | `:249`–`:435` | `POPWIN` (`:254`) | `:433` |
+| score | `:438` | 3 | `:438`–`:459` | `SCORE_GOAL` (`:455`) | `:457` |
+| time limit | `:461` | 4 | `:461`–`:569` | `TIME_LIMIT` (`:462`) | the best team score `:566`; team 0 under `GAME_RULES` 8 `:536` |
+| chairs | `:571` | 5 | `:571`–`:703` | `CHAIRS` (`:572`) | a team's last seat `:698`; the last seat `:659`, when `team_style` is 0, 8 or 11 or the smallest team holds one |
+| economy | `:705` | 8 | `:705`–`:726` | `ECONWIN` (`:722`) | `:724` |
+
+Each setting is read inside its arm alone. The only other `victory`
+compares (`:139`, `:339`) test 0 inside arms that admit it.
+
+**The eight, as the lister derives them.** The 280 games of the 35
+batteries hold `VICTORY` 0 and 9. Of the values 0 to 10, 1 admits the
+same arms as 0, and 2, 9 and 10 admit none. That leaves 3 to 8. One game
+a way, the arm's setting at entry 0, gives: `VICTORY` 3 with `SCORE_GOAL`
+0; 4 with `TIME_LIMIT` 0; 4 with `TIME_LIMIT` 0 and `GAME_RULES` 8; 5 with
+`CHAIRS` 0 on the recipe's teams; 5 with `CHAIRS` 0 and every seat its own
+team (our page takes teams 0 to 7); 6 with `WONDERWIN` 0; 7 with `POPWIN`
+0; 8 with `ECONWIN` 0. This is `THIRTY_SIXTH_GAMES`. It was red on a
+placeholder, and red with the score arm's lines cut short of its read.
+
+**Not established**:
+
+- **The declaration.** No row, page, file or war is pinned yet. The rows,
+  the pages as the client builds them and the mint land together
+  (DECISIONS 197 §4).
+- **Whether each arm fires before 24,000.** The time arm compares `tick`
+  against the limit's seconds × 60. Whether 15 minutes falls inside a
+  game of 24,000 frames is not read.
+- **Ours has none of the four arms** (score, time limit, chairs,
+  economy). A game the original ends on one of them will part at its
+  verdict. That verdict is the battery's leaf once taken, and it is not
+  built ahead of the take.
 
 ## 208. Reserved for the next item on the parity track
 
