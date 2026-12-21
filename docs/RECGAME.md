@@ -17403,6 +17403,18 @@ before `age_snap_units`. The killer
 `an_age_rule_s_own_age_declares_war_on_its_gain` fails with the arm cut
 (`tools/mutate.py`, held, exit 101).
 
+**In play is `leader_flags & 1`, and a defeat leaves it** (item 5481, the
+ledger's A-15 row, `docs/audit/2026-11-28-readings-1128.md`). Both walks of
+the age's war (`:2327`, `:2334`) and of the timed arm (`Game::do_frame
+@00591ef0`) ask `& 1` alone, and so does every slot of `Game::current_age
+@005946d0:12`–`:46`, which `war_allowed` reads. `Leader::defeat@006ecb00:63`
+clears `2`, sets `0x40` and leaves `1`. So a leader defeated before the
+rule's age is declared on at the age, and its age still counts toward the
+war being allowed. The crate filtered `defeated` (bit 2 clear) at all three
+sites and now filters nothing: every slot it seats holds `1`. The killer
+`a_defeated_leader_is_still_in_play_for_the_rush_rules`. This rests on the
+ratified reading: no capture holds a defeat before an age rule's age.
+
 **Moved**: row 1059's first parting **20,876 → 21,876** (units, guys).
 Every other line is now whole to 24,000. `units` and `guys` hold 23,970 of
 24,001 states. run2837's window, 20,873 to 21,130, agrees on all four of
@@ -17410,7 +17422,9 @@ its lines.
 
 **Not established**: what parts on 21,876. `is_neutral` (team style 7) is
 the same `SEAM` as the timed arm's. The message and the sound are the
-console's, and carry no state.
+console's, and carry no state. Which side of a pair declares when one is defeated
+(item 5481's parked 5481a): a defeated slot below its rival now declares
+and runs `armies_diplo_change` on its own armies, untested.
 
 ## 206. A crew figure that loses its track keeps its own average speed
 
