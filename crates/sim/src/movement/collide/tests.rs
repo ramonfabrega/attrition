@@ -2036,7 +2036,7 @@ fn a_blocker_open_past_its_hits_is_still_a_corner() {
         let (mut sim, x, y) = pair(a, b);
         sim.units[y].health = -10;
         sim.units[y].open_past_hits = past;
-        assert!(!sim.units[y].alive(), "at or past its hits");
+        assert!(!sim.units[y].has_hits(), "at or past its hits");
         assert_eq!(sim.units[y].open(), past, "the slot's bit");
         let hit = sim.detect_unit_collision(x, into);
         if past {

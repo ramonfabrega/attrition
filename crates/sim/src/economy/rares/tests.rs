@@ -1125,7 +1125,7 @@ fn a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked() {
     s.calc_unit_stats(1);
     let boat = &s.units[u];
     assert_eq!((boat.max_health, boat.health), (20, -2), "the damage kept");
-    assert!(!boat.alive() && boat.open(), "open past its hits");
+    assert!(!boat.has_hits() && boat.open(), "open past its hits");
     let units = s.checksum_units().ranges;
     let obj = units
         .iter()
@@ -1166,7 +1166,7 @@ fn an_open_slot_past_its_hits_is_processed_and_never_reused() {
     s.units[u].health = 2;
     s.calc_unit_stats(1);
     assert!(
-        !s.units[u].alive() && s.units[u].open(),
+        !s.units[u].has_hits() && s.units[u].open(),
         "open past its hits"
     );
     // The object walk: the step's frame is the phased count's own,
@@ -1199,7 +1199,7 @@ fn an_open_boat_past_its_hits_still_fishes_its_rare() {
     s.units[u].health = 2;
     s.calc_unit_stats(who);
     assert!(
-        !s.units[u].alive() && s.units[u].open(),
+        !s.units[u].has_hits() && s.units[u].open(),
         "open past its hits"
     );
     let (rate, owned) = s.gather_rares(who);
@@ -1482,7 +1482,7 @@ fn an_open_boat_past_its_hits_still_sees_on_the_resync() {
         if !open {
             s.units[u].open_past_hits = false;
         }
-        assert!(!s.units[u].alive(), "past its hits");
+        assert!(!s.units[u].has_hits(), "past its hits");
         assert_eq!(s.units[u].open(), open);
         s.update_all_seen();
         let p = s.units[u].pos;

@@ -368,3 +368,37 @@ fn a_follow_or_a_cast_on_a_reused_number_drops_its_attack_to_and_itself() {
         }
     }
 }
+
+/// **A cast's target is asked the slot's bit on its path check** (item
+/// 5454, `docs/RECGAME.md` §201; the ledger's A-13):
+/// `Unit::check_target_path@005e22d0:54`–`:55` kills the cast's order on
+/// `(obj + 8 & 1) == 0` ahead of `SpellTypeData::is_valid_target`, and
+/// `:65`–`:69` asks the target's vslot `+8` before the moving-target
+/// repath. A target open past its hits passes both: the order stands and
+/// nothing is repathed. A closed target's order is killed.
+///
+/// Made to fail with `Unit::alive` back on `health > 0`.
+#[test]
+fn a_cast_on_a_target_open_past_its_hits_keeps_its_order_through_the_path_check() {
+    use crate::orders::attack::{CheckTargetView, SimCheckTarget, check_target_path_steps};
+    let review = |open: bool| {
+        let mut s = crate::orders::action_copy_tests::stage();
+        // An untargeted craft: `is_valid_target` answers yes, so the
+        // slot's bit is the whole test.
+        s.sim.orders.spells = vec![crate::orders::SpellType::default()];
+        s.sim.units[s.a].health = -3;
+        s.sim.units[s.a].open_past_hits = open;
+        let mut v = SimCheckTarget {
+            s: &mut s.sim,
+            u: s.me,
+            ty: 0xe,
+            target: Some(Obj::Unit(s.a)),
+            spell: crate::orders::spell::FIRST,
+        };
+        assert_eq!(v.cast_target_valid(), open, "the cast's target test");
+        assert_eq!(v.target_is_unit(), open, "the target's vslot +8");
+        check_target_path_steps(&mut v)
+    };
+    assert!(!review(true), "open past its hits: the order stands");
+    assert!(review(false), "a closed target's order is killed");
+}

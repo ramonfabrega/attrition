@@ -1216,15 +1216,28 @@ impl Unit {
         }
     }
 
+    /// **A unit's liveness is the slot's bit** (item 5454, `docs/RECGAME.md`
+    /// §201; DECISIONS 203 §2): [`Unit::open`]. Five readers read all 237
+    /// production callers at the original's address and found the slot's
+    /// bit at 169, nothing at 41, the map alone at 11 and another field at
+    /// 5 — hit points at none (`core/sibling_reads/alive.rs` holds each
+    /// row). A reading that finds the original asking hit points asks
+    /// [`Unit::has_hits`] by name.
     pub fn alive(&self) -> bool {
+        self.open()
+    }
+
+    /// Hit points, asked by name: the unit's `myhits` above its damage
+    /// (`health > 0`). No production site asks it as liveness (item 5454);
+    /// a unit open past its hits ([`Unit::open_past_hits`]) answers no
+    /// here and yes to [`Unit::alive`].
+    pub fn has_hits(&self) -> bool {
         self.health > 0
     }
 
-    /// `SubObjectData::is_active@0046cda0`, `flags & 1`: [`Unit::alive`], or
-    /// a swap's copy born open at or past its hits
-    /// ([`Unit::open_past_hits`]). The readers that ask the slot's bit and
-    /// never hit points read this: `Ammo::check_hit`'s `find_unit`, and
-    /// [`Sim::slot_live`], [`Sim::active`] and [`Sim::struck`].
+    /// `SubObjectData::is_active@0046cda0`, `flags & 1`: a unit with hit
+    /// points, or a swap's copy or a rescaled captain open at or past its
+    /// hits ([`Unit::open_past_hits`]). [`Unit::alive`] answers this.
     pub fn open(&self) -> bool {
         self.health > 0 || self.open_past_hits
     }

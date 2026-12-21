@@ -43,6 +43,12 @@ PREFIX = [
 
 src_raw, src_code, load_code = {}, {}, ""
 sweep_only = set()  # file names found only under a `sweep/` (`crates/sim/src/sweep/`, `crates/sim/tests/sweep/`)
+# The `#[cfg(test)]` listers of `core/` (item 5454): a table of every caller
+# of a spelling, each row citing the original's address, so a lister can hold
+# an address more often than the module that carries the function. Ranked
+# with the tests.
+LISTERS = ("core/sibling_reads", "core/radius_callers")
+lister_only = set()
 
 
 def best_file(pattern, code=True, literal=None):
@@ -60,6 +66,7 @@ def best_file(pattern, code=True, literal=None):
     if not hits:
         return None
     hits.sort(key=lambda h: ("test" in h[1] or "harness" in h[1] or h[1].endswith("_view.rs")
+                             or h[1] in lister_only
                              or (code and h[1] in sweep_only), -h[0], h[1]))
     return hits[0][1]
 
@@ -85,7 +92,7 @@ rules, consts, tuning = "", [], ""
 def load(export, rules_path):
     """Reads the sim's sources, the export and the rules into the module's
     tables (the tool was a script; its tables stay module-level)."""
-    global src_raw, src_code, load_code, rules, consts, tuning, sweep_only
+    global src_raw, src_code, load_code, rules, consts, tuning, sweep_only, lister_only
     # Item 4009 moved the standalone sweeps beside `src/`, into the crate's tests.
     paths = glob.glob(SIM + "/**/*.rs", recursive=True) + glob.glob(SWEEPS + "/**/*.rs", recursive=True)
     # Item 4010 moved `foo.rs`'s test tails to `foo/tests.rs` (and
@@ -113,6 +120,8 @@ def load(export, rules_path):
         dirs.setdefault(key(p), set()).add(os.path.basename(os.path.dirname(p)) == "sweep"
                                            or p == os.path.join(SIM, "sweep.rs"))
     sweep_only = {k for k, v in dirs.items() if v == {True}}
+    lister_only = {key(p) for p in paths
+                   if os.path.relpath(p, SIM).replace(os.sep, "/").startswith(LISTERS)}
     # Loop 4044: the sweep is known by its directory's name here; the set
     # says its size (1,459 file names on 2026-11-09), so a sweep that moved
     # or was renamed fails the census rather than ranking its rows as the

@@ -17181,12 +17181,52 @@ a build or a research rather than a fight. Whether `GAME_RULES` 11, `WONDERWIN` 
 anything before the human falls on 17,052: the four games agree with each other's frame of close, and a value whose
 effect needs a later frame, or a human who survives, is not asked. Whether `VICTORY` 9's condition fires in a game the human survives: here the original closes on the human's defeat on 14,512.
 
-## 201. Reserved for the next item on the parity track
+## 201. A unit's liveness is the slot's bit, at every caller of `Unit::alive` (item 5454)
 
-A stub the pass lands so two rows' sections never touch adjacent lines
-(DECISIONS 184 §5): the booking assigns it by number in the queue's own
-words and edits nothing here; the item's worker renames the heading and
-writes the section in the stub's place.
+*The ledger's A-14 (`ObjectData::is_in_range@006486b0:18`) and A-13 (`Unit::check_target_path@005e22d0:54`–`:55`,
+`:65`–`:69`); DECISIONS 203 §2. No row parts on it: the flip holds every game as pinned.*
+
+**The reading.** Five Opus 5.5 readers read all 237 production callers of `Unit::alive` at the original's address in
+the pass of 2026-12-20, third (`gates/pass-1228-sweep-s{1,2,3,4,5}.tsv`, a row a site at `594ec5409`; the sim had not
+moved at this item's base). The original asks the slot's bit (`SubObjectData::is_active@0046cda0`, `flags & 1`, vslot
+`+8`, directly or through `valid_target_const`, `is_map_unit` or `is_in_range`) at 169. It asks nothing at 41, the map
+alone (vslot `+0xbc`) at 11, and another field at 5: a leader's `leader_flags & 2` twice, a per-leader unit counter, a
+captain link and the hero list. 11 sites have no counterpart (the store's previous occupant, the renderer's door, the
+seat model). **It asks hit points at none.** The pass read three of the readers' first rows again at the address.
+
+**The build.** `Unit::alive` answers `Unit::open`, the slot's bit. `Unit::has_hits` (`health > 0`) asks hit points by
+name, and no production site asks it. The two part only on a unit open at or under 0 hits: a `swap_team` copy
+(`spells/bribe.rs`) or a captain rescaled under its damage (`economy/rares.rs`). Four of row 29's landings (items 5444,
+5450, 5451, 5452) each moved one such site; this moves the rest in one build. The flip builds the ledger's two rows and
+reader A's F1 (`citizen_repair_order`'s gate), F4 (`coll_add`, `coll_come_out`, `coll_rebirth`), F5 (the five
+`collider_of` callers, through `unit_by_o`) and F6(b) (`record_group`'s chooser), since each is a caller of `alive()`.
+The lister's `collider_of` rows that F5 read as mis-marked now agree in fact.
+
+**The lister.** `Family::Alive` (`core/sibling_reads.rs`, rows in `core/sibling_reads/alive.rs`) lists every
+production `.alive()` with its reader's class and address, and goes red on a site with no row (perturbed once: one of
+`produce_city`'s two rows dropped, `Alive ai/ai_sites.rs produce_city: 2 line(s) [1283, 1343], the lister names 1`).
+The family agrees at 169 of 237 (B, built); the lister at 285 of 373; read 368 of 373.
+
+**The six unit tests the pass's probe failed** (`pass-1228/probe-sim.log`): `an_open_boat_past_its_hits_is_counted_by_the_census`,
+`a_rescale_under_a_captain_s_damage_leaves_its_slot_open_and_walked`, `an_open_slot_past_its_hits_is_processed_and_never_reused`,
+`an_open_boat_past_its_hits_still_fishes_its_rare`, `an_open_boat_past_its_hits_still_sees_on_the_resync` and
+`a_blocker_open_past_its_hits_is_still_a_corner`. Each was read at its line. Each asserted its premise, "at or past
+its hits", as `!alive()`, and each pins the slot's bit as the mechanism. **Neither the tests nor the flip were wrong**:
+the premise asked hit points through the old spelling, and it now asks `has_hits()` by name.
+
+**Killers.** `a_unit_open_past_its_hits_is_in_range_of_an_enemy_in_reach` (`combat/fight/tests.rs`, A-14) and
+`a_cast_on_a_target_open_past_its_hits_keeps_its_order_through_the_path_check` (`orders/reused_target_tests.rs`,
+A-13) both fail with `Unit::alive` back on `health > 0` (`tools/mutate.py`, exit 101). F6(a)'s
+`the_merge_hands_on_a_member_by_its_slot_bit` (`ai/army/tests.rs`) fails with `merge_into`'s filter asking
+`has_hits()` (exit 101). With the filter dropped it fails nothing (exit 0), because `army_add_unit`'s head refuses a
+closed unit with its own `open()`, and `tick`'s `normalize` drops a closed member before the arm on every
+`army_process` path.
+
+**What is not established.** The N, M and X rows stay `Differs`: 41 sites where ours asks the bit and the original
+nothing, 11 where it asks the map alone, and 5 on another field. Each parts only on a closed slot that ours still
+reaches, or on an X row's own field; the readers name the input in their notes. The 11 no-counterpart rows are read,
+not diffed. None of the 237 rests on a diff: the flip moved no score, so the sweep is one reading, ratified at three
+rows. Reader A's F2 (`get_team` a snapshot) is not a caller of `alive()` and is parked (item 5454's journal, 5454a).
 
 ## 202. Reserved for the next item on the parity track
 

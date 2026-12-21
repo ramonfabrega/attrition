@@ -31,8 +31,13 @@
 //!    5073a, 5075a).
 //! 4. **`World::tregion_alt`'s callers** against `get_tregion`'s unbounded
 //!    flat read (5030a).
+//! 5. **`Unit::alive`'s callers** (item 5454; DECISIONS 203 §2): every
+//!    production `.alive()`, a row a site, read by five readers against the
+//!    slot's bit, the map and hit points. Its rows are [`alive::ALIVE`].
 
 use crate::no_float::source_files;
+
+mod alive;
 
 /// A family of sibling reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -51,6 +56,9 @@ pub(crate) enum Family {
     CellChain,
     /// A caller of `World::tregion_alt`.
     Tregion,
+    /// A caller of `Unit::alive` (item 5454), a row a site
+    /// ([`alive::ALIVE`]).
+    Alive,
     /// A slot where the original holds an object number — named sites, not
     /// a spelling: held by their needle's presence, not exhaustively.
     ObjectNumber,
@@ -88,6 +96,7 @@ impl Family {
             ),
             Family::CellChain => (&["cell_chain("], &["fn cell_chain("]),
             Family::Tregion => (&["tregion_alt("], &["fn tregion_alt("]),
+            Family::Alive => (&[".alive()"], &["fn alive("]),
             Family::ObjectNumber | Family::ActionOrder => return None,
         })
     }
@@ -1226,9 +1235,24 @@ pub(crate) const SITES: &[Site] = &[
     ), // 4.28
 ];
 
+/// Every row: [`SITES`], then [`Family::Alive`]'s ([`alive::ALIVE`]).
+fn sites() -> impl Iterator<Item = &'static Site> {
+    SITES.iter().chain(alive::ALIVE)
+}
+
 /// The item's count: the sites read at their address, of the lister's
-/// total (rows; a row is one function's lines of one family).
-const READ_AT_ADDRESS: (usize, usize) = (131, 136);
+/// total (rows; a row is one function's lines of one family). 131 of 136
+/// at item 5062's tree; item 5454 adds the 237 rows of [`Family::Alive`],
+/// every one read.
+const READ_AT_ADDRESS: (usize, usize) = (368, 373);
+
+/// [`Family::Alive`]'s count (item 5454): the rows that agree with the
+/// original, of the family's 237. 0 at the lister's first act, with
+/// `Unit::alive` asking hit points where the readers found the original
+/// asking the slot's bit at 169, nothing at 41, the map at 11 and another
+/// field at 5 (11 have no counterpart). 169 with the flip: `Unit::alive`
+/// answers the slot's bit, and every B row is built.
+const ALIVE_AGREE: (usize, usize) = (169, 237);
 
 /// The build's count (item 5082): the sites that agree with the original —
 /// [`Verdict::Agrees`] and [`Verdict::Built`] — of the lister's total.
@@ -1240,8 +1264,9 @@ const READ_AT_ADDRESS: (usize, usize) = (131, 136);
 /// 5200's `group_action_attack_slot`, A18 built for `finish_insert`'s
 /// case 10 alone; 115 with item 5203's `do_move` captain retarget, `near`
 /// read by its number; 116 with item 5432's `do_cast_targeted`, the
-/// liveness kill on the slot's bit after the pair.
-const AGREE: (usize, usize) = (116, 136);
+/// liveness kill on the slot's bit after the pair; 285 of 373 with item
+/// 5454's 237 rows of `Unit::alive`'s callers, 169 built by its flip.
+const AGREE: (usize, usize) = (285, 373);
 
 /// The production lines of `text` up to an inline `#[cfg(test)] mod`, each
 /// with its 1-based number and its enclosing function's name.
@@ -1295,7 +1320,7 @@ fn fn_name_at(t: &str) -> Option<String> {
 /// `(family, file, func) → lines`.
 fn scan() -> std::collections::BTreeMap<(Family, String, String), Vec<usize>> {
     let families = [
-        Active, Struck, SlotLive, ColliderOf, AttackCopy, CellChain, Tregion,
+        Active, Struck, SlotLive, ColliderOf, AttackCopy, CellChain, Tregion, Alive,
     ];
     let mut out = std::collections::BTreeMap::new();
     for (file, test, text) in source_files() {
@@ -1326,8 +1351,7 @@ fn every_site_of_a_listed_family_is_a_row() {
     let found = scan();
     let mut failures = Vec::new();
     for ((f, file, func), lines) in &found {
-        let rows: Vec<&Site> = SITES
-            .iter()
+        let rows: Vec<&Site> = sites()
             .filter(|s| s.family == *f && s.file == file && s.func == func)
             .collect();
         let listed: usize = rows.iter().map(|s| s.hits).sum();
@@ -1338,7 +1362,7 @@ fn every_site_of_a_listed_family_is_a_row() {
             ));
         }
     }
-    for s in SITES.iter().filter(|s| s.family.spelling().is_some()) {
+    for s in sites().filter(|s| s.family.spelling().is_some()) {
         if !found.contains_key(&(s.family, s.file.to_string(), s.func.to_string())) {
             failures.push(format!(
                 "{:?} {} `{}`: a row with no site (moved or gone: re-read it)",
@@ -1349,7 +1373,7 @@ fn every_site_of_a_listed_family_is_a_row() {
     let sources: std::collections::BTreeMap<String, String> =
         source_files().into_iter().map(|(f, _, t)| (f, t)).collect();
     // Every row held by its needle: `ObjectNumber` and `ActionOrder`.
-    for s in SITES.iter().filter(|s| !s.needle.is_empty()) {
+    for s in sites().filter(|s| !s.needle.is_empty()) {
         let held = sources.get(s.file).is_some_and(|t| {
             production_lines(t)
                 .iter()
@@ -1373,26 +1397,34 @@ fn every_site_of_a_listed_family_is_a_row() {
 
 #[test]
 fn the_sites_that_agree_are_pinned() {
-    let agree = SITES
+    let agree = sites()
+        .filter(|s| matches!(s.verdict, Agrees | Built(_)))
+        .count();
+    assert_eq!(
+        (agree, sites().count()),
+        AGREE,
+        "the sites that agree with the original, of the lister's total"
+    );
+    let alive = alive::ALIVE
         .iter()
         .filter(|s| matches!(s.verdict, Agrees | Built(_)))
         .count();
     assert_eq!(
-        (agree, SITES.len()),
-        AGREE,
-        "the sites that agree with the original, of the lister's total"
+        (alive, alive::ALIVE.len()),
+        ALIVE_AGREE,
+        "`Unit::alive`'s callers that agree with the original, of the family's rows"
     );
 }
 
 #[test]
 fn the_lister_s_count_is_pinned() {
-    let read = SITES.iter().filter(|s| s.verdict.read()).count();
+    let read = sites().filter(|s| s.verdict.read()).count();
     assert_eq!(
-        (read, SITES.len()),
+        (read, sites().count()),
         READ_AT_ADDRESS,
         "the sites read at their address, of the lister's total"
     );
-    for s in SITES {
+    for s in sites() {
         let cited = !s.original.is_empty();
         match s.verdict {
             NoCounterpart | Unread => {}
@@ -1423,7 +1455,7 @@ fn every_row_cites_its_function_by_the_export() {
         }
     }
     let mut failures = Vec::new();
-    for s in SITES {
+    for s in sites() {
         for cite in s.original.split([';', ',']) {
             let cite = cite.trim();
             let Some((name, rest)) = cite.split_once('@') else {

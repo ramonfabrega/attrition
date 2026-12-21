@@ -10744,3 +10744,28 @@ fn a_defeated_computer_s_unit_searches_at_the_human_s_respond_radius() {
         );
     }
 }
+
+/// **A unit open past its hits is in range of an enemy in reach** (item
+/// 5454, `docs/RECGAME.md` §201; the ledger's A-14): `ObjectData::
+/// is_in_range@006486b0:18` heads with the slot's bit (`obj + 8 & 1`) and
+/// then, for a unit, the map; no compare of hit points in the function. A
+/// `swap_team` copy or a captain rescaled under its damage is open at or
+/// under 0 hits, and the original reaches it; a closed slot it does not.
+///
+/// Made to fail with `Unit::alive` back on `health > 0`.
+#[test]
+fn a_unit_open_past_its_hits_is_in_range_of_an_enemy_in_reach() {
+    let (mut sim, ty) = at_war();
+    let at = Pos::new(29 * 0x300 + 0x180, 30 * 0x300 + 0x180);
+    let target = put(&mut sim, 0, ty, at);
+    let shooter = put(&mut sim, 1, ty, Pos::new(at.x + 3 * 0xc0, at.y));
+    let (a, t) = (Obj::Unit(shooter), Obj::Unit(target));
+    assert!(sim.is_in_range(a, t), "in reach with its hits");
+    sim.units[target].health = -4;
+    sim.units[target].open_past_hits = true;
+    assert!(!sim.units[target].has_hits() && sim.units[target].open());
+    assert!(sim.is_in_range(a, t), "open past its hits: the slot's bit");
+    assert!(sim.is_in_range_struck(a, t), "and the struck form agrees");
+    sim.units[target].open_past_hits = false;
+    assert!(!sim.is_in_range(a, t), "a closed slot is out of range");
+}
