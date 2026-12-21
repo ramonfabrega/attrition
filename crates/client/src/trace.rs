@@ -107,6 +107,17 @@ impl Session {
         }
     }
 
+    /// How many resident-set readings the session holds (item 5483).
+    #[cfg(test)]
+    pub(crate) fn rss_samples(&self) -> usize {
+        self.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| matches!(e, Event::Rss { .. }))
+            .count()
+    }
+
     /// Stop the sampler, take a last reading, mark the quit and write the
     /// file.
     pub fn finish(&self, path: &std::path::Path) -> std::io::Result<()> {
@@ -197,6 +208,48 @@ mod tests {
             "{c:?}"
         );
         assert!(c.peak_rss_kib > 0, "the last sample is taken at the finish");
+    }
+
+    /// **A dropped session's sampler stops** (item 5483): a session that
+    /// goes without [`Session::finish`] — every headless driver's, every
+    /// test's — leaves no thread behind spawning `ps` every 100 ms until the
+    /// process exits. The sampler holds the events; when it has let go of
+    /// them it has returned.
+    #[test]
+    fn a_dropped_session_s_sampler_exits() {
+        let s = Session::start();
+        let events = Arc::downgrade(&s.events);
+        std::thread::sleep(Duration::from_millis(150));
+        drop(s);
+        let t = Instant::now();
+        while events.upgrade().is_some() {
+            assert!(
+                t.elapsed() < Duration::from_secs(2),
+                "the sampler of a dropped session still runs 2 s after the drop"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// **`finish` stops the sampler while a clone lives** (item 5483): the
+    /// binary hands `App` a clone and finishes its own, so the stop is the
+    /// finish's, not the last handle's.
+    #[test]
+    fn finish_stops_the_sampler_while_a_clone_lives() {
+        let dir = std::env::temp_dir().join(format!("att-client-trace-fin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let s = Session::start();
+        let kept = s.clone();
+        s.finish(&dir.join("session.json")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        std::thread::sleep(Duration::from_millis(150));
+        let settled = kept.rss_samples();
+        std::thread::sleep(Duration::from_millis(350));
+        assert_eq!(
+            kept.rss_samples(),
+            settled,
+            "the sampler kept reading after the finish"
+        );
     }
 
     #[test]

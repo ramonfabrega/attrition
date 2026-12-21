@@ -185,6 +185,22 @@ impl Driver {
     }
 }
 
+/// **A headless driver runs no sampler** (item 5483): the driven harness
+/// writes no trace, so its session spawns no `ps` — a driver that has
+/// lived 350 ms holds no resident-set reading.
+#[test]
+fn a_headless_driver_runs_no_sampler() {
+    let Some(d) = Driver::page() else {
+        return;
+    };
+    std::thread::sleep(std::time::Duration::from_millis(350));
+    assert_eq!(
+        d.app.session.rss_samples(),
+        0,
+        "a headless driver's session sampled the resident set"
+    );
+}
+
 /// **The driver drives**: the page starts a game by its keys, a tick at
 /// the lobby's speed steps it, Escape opens the menu and its QUIT asks the
 /// window to close, all with no window.
