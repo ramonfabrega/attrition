@@ -227,6 +227,7 @@ is append-only and amended in place, as it always was.
 - 201 standing — The pass of 2026-12-20: twenty landings on four seats and nineteen scoped gates, two red; four Opus 5.5 readers read them by crate, nothing blocks, five rows on the ledger and three fidelity rows taken down by their own definition (F15 on ctrl Q's question, F10 on the trader's press search, F04 on forms no host parsed), a landing that moves a row answering three questions first; row 29's line ended at two builds and two probes of the pass moved nothing, so its next item opens on the original's own search on a packet; the thirty-fourth's two rows have their leaves and the thirty-fifth is eight swept values to 24,000; a lane's row is reaped on its gate's green log, a specification numbers a section once, and the sweep's found column has a pin of its own
 - 202 standing — The pass of 2026-12-20, second: twenty landings and ten gates, five red, none green after 05:28, so thirteen landings stand on the drain's whole gate alone and `main` stayed gated; the gate now says which a red is (the offline step run once more beside a loaded host, a drained clock its test calls unmeasured left to the next whole gate by a scoped booking, an open row's score a merge pin, the runnable threads on the receipt) and the chain asks what stands ungated before a merge (`gates.py --ungated`, 1 at two); the pass took row 29's ranges (run2823: one unit's path stored end for end) and two probes of the ledger's group rows moved no line of rows 42 and 29; four Opus 5.5 readers, nothing blocks, five rows RATIFIED and seven `FABLE:`, an item that names the ledger's section holds its rows; F10 and F09 Divergent on arms read at the address, F04 Verified by naming its edge, 6, 9, 9, 13, 2; a tool's count asks the stop line, thirteen sites pinned
 - 203 standing — The pass of 2026-12-20, third: thirteen landings on four seats and thirteen gates, three red; parity 280 of 280; five Opus 5.5 readers read all 237 production `.alive()` sites at the address and the original asks hit points at none (the slot's bit at 169), the flip built alone holds every game, and the family is one item; a spelling mended twice is read at every site; F09 is Divergent again on four arms and a row is built as the original's field; a tier-1 gate skips a closed battery only once the pushed tree lists it; the freeze's `asked` class, `book.py`'s refusals, the wall-clock lister
+- 204 standing — Ramon's word on the `commander` row: the client is packaged as `Attrition.app`, which he installs and runs with no terminal, finding his install (a Steam copy, or a guide to one) itself (item 5463); option −1's two are the pass's to settle, ours keeping the console on the key meanwhile
 
 ## 1. Fidelity before divergence
 
@@ -25116,3 +25117,35 @@ reader's row. What reddened the offline tests at a load of 150: no run
 of the pass reproduced it. Whether another slot's selection cycles the
 formation, which is the listing's word through one reader. The
 footprint gate on a building off the screen, inside F10's question.
+
+## 204. The client is an app Ramon installs and runs, and the console key is the pass's to settle (2026-12-20, Ramon's word on the `commander` row)
+
+*Ramon, on the `commander` row (960a013e, Opus 5.5) during the tranche
+off the pass of 2026-12-20, third. The pass had put both questions to
+him (DECISIONS 203's record, "For Ramon").*
+
+**§1. The client is packaged as something he installs and runs.** His
+words: "packaging into something i can install/run (either guided to
+download steam or assuming steam copy) would be good."
+
+- **Ruled: item 5463, an input item on the client track**, the
+  client's first seat, since it holds `main.rs`. One script builds
+  `Attrition.app` (the release binary, an `Info.plist`, an icon) that
+  opens on the lobby page with no flags.
+- **The install is found, not typed**: a path remembered under
+  `~/Library/Application Support/Attrition`, then a Steam library and
+  the Wine prefixes on the machine; with none, a page says how to get a
+  copy (the Steam edition, and on a Mac its Windows depot) and takes a
+  folder. Saves and logs go under the same directory.
+- **Not in it**: signing, notarization, an updater or a public build.
+  The Air is reached by `rsync` of the app and his install.
+- **Its score is a row of `docs/PLAY.md`**: a person starts a game with
+  no terminal, held by a test that starts the built bundle with no
+  argument.
+
+**§2. Option −1's two (CLIENT_INPUT §92.1) are the pass's to settle.**
+His words: "` is fine / whatever you suggest. we can also wait for
+steer." The driver's suggestion stands until the pass rules: ours keeps
+the console on the key, because the app has no launch flag through which
+the original's `StartConsole=1` could reach a player. P21 stays at 292
+of 360 meanwhile.

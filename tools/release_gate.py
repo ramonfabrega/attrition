@@ -1313,6 +1313,11 @@ MERGE_PINS = (
     # tests, 23.9 and 12.6 s by `TIMINGS`; `open_row_pins` holds this list
     # to the queue's row items, and a row that closes leaves it with its
     # item.
+    # gate-book-5425-5457 (red at the offline step): book 5425 minted the
+    # thirty-fifth's two open rows, 5459 and 5460, and their pins were not
+    # here.
+    'the_thirty_fifth_held_out_games_score_as_pinned_row_1169',
+    'the_thirty_fifth_held_out_games_score_as_pinned_row_1059',
 )
 
 
