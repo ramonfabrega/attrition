@@ -4216,5 +4216,166 @@ class Tier1Gate(unittest.TestCase):
                 self.assertIn('--tier 1', str(error))
 
 
+# The guard step of `gate-book-5464-5465b.log`, lines 3282 to 3899 cut to
+# their shape (180 undefined symbols there, every one `.llvm.<n>`; the `cc`
+# line's 257 objects elided). The gate before it, `gate-book-5464-5465.log`,
+# was killed at its guard step's 1,800 s timeout while cargo built `rondata`'s
+# release test library under load 346; this is the next gate in that tree,
+# red until `cargo clean --release -p rondata` was run there by hand.
+STALE_LINK_LOG = """\
+running 7 tests
+.......
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 3180 filtered out; finished in 0.32s
+
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "/Users/rf-studio/code/fun/attrition/.claude/worktrees/gate/target/release/deps/rustc5BGm7W/symbols.o" "<257 object files omitted>" … "-o" "/Users/rf-studio/code/fun/attrition/.claude/worktrees/gate/target/release/deps/rondata-46a644a2616a1bbe" "-Wl,-dead_strip" "-nodefaultlibs"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: Undefined symbols for architecture arm64:
+            "__RINvNtCs3bJEMBXHbwl_4core3ptr9drop_glueINtNtNtCs8Hh7wWMBHrQ_5alloc3vec13in_place_drop11InPlaceDropINtNtNtNtBI_11collections5btree3map8BTreeMapNtNtBI_6string6StringB2g_EEECsbbcjweXQFBc_7rondata.llvm.17532079683138544645", referenced from:
+                __RINvNtNtCs8Hh7wWMBHrQ_5alloc3vec16in_place_collect18from_iter_in_placeINtNtNtNtCs3bJEMBXHbwl_4core4iter8adapters3map3MapINtNtB4_9into_iter8IntoIterINtB4_3VecReEENCNvNtNtNtCsbbcjweXQFBc_7rondata4diff18held_thirty_second5tests12read_on_disk0EINtNtNtNtB6_11collections5btree3map8BTreeMapNtNtB6_6string6StringB4y_EEB2J_ in rondata-46a644a2616a1bbe.0a2w72lt5xskuaku5lpzivrpu.0ws02j3.rcgu.o
+            "__RINvNtCs3bJEMBXHbwl_4core3ptr9drop_glueINtNtNtCsdnanKjkF2cC_3std6thread9lifecycle9JoinInneruEECsbbcjweXQFBc_7rondata.llvm.14507610450614911676", referenced from:
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtCsbbcjweXQFBc_7rondata4diff8transfer11read_corpus0uEBQ_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtCsbbcjweXQFBc_7rondata4diff8transfer11read_corpus0uEBQ_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtCsbbcjweXQFBc_7rondata4diff8transfer11read_corpus0uEBQ_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtCsbbcjweXQFBc_7rondata4diff8transfer11read_corpus0uEBQ_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtCsbbcjweXQFBc_7rondata5lobby5testss_35the_page_starts_every_lobby_on_disks3_0uEBQ_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtNtCsbbcjweXQFBc_7rondata4diff10start_walk9recordings_45sweep_4382_the_demand_over_style_zero_lobbiess0_0uEBS_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                __RINvNtNtCsdnanKjkF2cC_3std6thread6scoped5scopeNCNvNtNtNtCsbbcjweXQFBc_7rondata4diff8game_end5tests4endss1_0uEBS_ in rondata-46a644a2616a1bbe.3sofa1txrz1qv5miri9u4rugy.0ws02j3.rcgu.o
+                ...
+            "_anon.ef2fee0ec2b6f9b4baaecf027782c5e3.96.llvm.1194746988893790955", referenced from:
+                __RNvNtNtNtCsbbcjweXQFBc_7rondata4diff5third5testss_36run458_s_word_frame_is_widened_whole in rondata-46a644a2616a1bbe.5ac1unu7y0twfow5x1aalc5an.0ws02j3.rcgu.o
+            "_anon.ef2fee0ec2b6f9b4baaecf027782c5e3.98.llvm.1194746988893790955", referenced from:
+                __RNvNtNtNtCsbbcjweXQFBc_7rondata4diff5third5testss_29run457_s_gap_is_widened_whole in rondata-46a644a2616a1bbe.5ac1unu7y0twfow5x1aalc5an.0ws02j3.rcgu.o
+            "_anon.ef2fee0ec2b6f9b4baaecf027782c5e3.99.llvm.1194746988893790955", referenced from:
+                __RNvNtNtNtCsbbcjweXQFBc_7rondata4diff5third5testss_29run457_s_gap_is_widened_whole in rondata-46a644a2616a1bbe.5ac1unu7y0twfow5x1aalc5an.0ws02j3.rcgu.o
+          ld: symbol(s) not found for architecture arm64
+          clang: error: linker command failed with exit code 1 (use -v to see invocation)
+          
+
+error: could not compile `rondata` (lib test) due to 1 previous error
+resource budget timing: {"wait_seconds": 0.009995750151574612, "run_seconds": 66.71309887501411, "admitted": true, "cpu_slots": 8, "reservation_mib": 8192, "admission": "on"}
+"""
+
+REAL_COMPILE_ERROR_LOG = """\
+   Compiling rondata v0.1.0 (/tmp/gate/crates/rondata)
+error[E0425]: cannot find value `walk` in this scope
+  --> crates/rondata/src/diff/box_walk.rs:12:5
+   |
+12 |     walk
+   |     ^^^^ not found in this scope
+
+error: could not compile `rondata` (lib test) due to 1 previous error
+"""
+
+# A link that fails on a symbol the source asks for: no `.llvm.` suffix.
+REAL_LINK_ERROR_LOG = """\
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "/tmp/gate/target/release/deps/rustcX/symbols.o" … "-o" "/tmp/gate/target/release/deps/rondata-0a1b"
+  = note: Undefined symbols for architecture arm64:
+            "_ZSTD_compress", referenced from:
+                __RNvNtCs1_7rondata4pack8compress in rondata-0a1b.rcgu.o
+          ld: symbol(s) not found for architecture arm64
+
+error: could not compile `rondata` (lib test) due to 1 previous error
+"""
+
+
+class StaleBuildCache(unittest.TestCase):
+    """The pass of 2026-12-21 (T2): a step killed while cargo built leaves
+    a half-written release cache in the gate's tree, and the next gate there
+    failed to link `rondata` until someone cleaned it. A step that fails with
+    that signature alone is cleaned and run once more, the log saying so."""
+
+    GUARD = ['zsh', 'tools/guard.sh', '--built']
+
+    def test_the_real_log_s_signature_is_read(self):
+        self.assertEqual(gate.stale_link(STALE_LINK_LOG), ('rondata', 'release'))
+        debug = STALE_LINK_LOG.replace('/target/release/', '/target/debug/')
+        self.assertEqual(gate.stale_link(debug), ('rondata', 'debug'))
+
+    def test_a_real_error_is_never_the_signature(self):
+        self.assertIsNone(gate.stale_link(REAL_COMPILE_ERROR_LOG))
+        self.assertIsNone(gate.stale_link(REAL_LINK_ERROR_LOG))
+        # One symbol the source asks for among the stale ones: a real error.
+        mixed = STALE_LINK_LOG.replace('            "_anon.ef2fee0ec2b6f9b4baaecf027782c5e3.99.llvm.1194746988893790955"',
+                                       '            "_ZSTD_compress"')
+        self.assertIsNone(gate.stale_link(mixed))
+        # A compile error beside the link: a real error.
+        self.assertIsNone(gate.stale_link(REAL_COMPILE_ERROR_LOG.replace(
+            "error: could not compile `rondata` (lib test) due to 1 previous error\n", '') + STALE_LINK_LOG))
+        # Two packages failed: not the one-package cache this cleans.
+        self.assertIsNone(gate.stale_link(STALE_LINK_LOG + "error: could not compile `sim` (lib test) due to 1 previous error\n"))
+        self.assertIsNone(gate.stale_link(''))
+
+    def step(self, attempts, *, is_release=False, requests=False):
+        """`_run_step` on the guard (or release) step, each attempt's log
+        from `attempts`: a log text and an exit."""
+        calls, out = [], io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp)
+            audit = report / 'fixture-requests'
+            audit.mkdir()
+            queue = list(attempts)
+
+            def run(command, *, cwd, env, check, log=None):
+                calls.append(list(command))
+                if command[:2] == ['cargo', 'clean']:
+                    Path(log).write_text('     Removed 812 files, 3.1GiB total\n')
+                    return subprocess.CompletedProcess(command, 0)
+                text, code = queue.pop(0)
+                Path(log).write_text(text)
+                if requests:
+                    write_request(audit)
+                if code:
+                    raise subprocess.CalledProcessError(code, command)
+                return subprocess.CompletedProcess(command, 0)
+
+            command = ['zsh', 'tools/isolated_tests.py'] if is_release else self.GUARD
+            raised = None
+            with contextlib.redirect_stdout(out), \
+                    patch.object(gate, '_release_reports', return_value=({'observed_requests': 1}, {
+                        'failed_tests': [], 'binaries': [{'result': 'ok'}], 'binaries_failed': []})):
+                try:
+                    gate._run_step(command, run=run, env={'RON_GATE_RESOURCE_POLICY': '1'}, audit_dir=audit,
+                                   report_dir=report, require_fixtures=False, reached=[], lane=False,
+                                   word=(), seconds=None, verdicts=None, is_release=is_release)
+                except subprocess.CalledProcessError as error:
+                    raised = error
+            kept = sorted(p.name for p in report.iterdir() if p.suffix == '.log')
+        return calls, out.getvalue(), raised, kept
+
+    def test_the_signature_is_cleaned_and_run_once_more_and_the_log_says_so(self):
+        calls, out, raised, kept = self.step([(STALE_LINK_LOG, 101), ('test result: ok. 7 passed; 0 failed;\n', 0)])
+        self.assertIsNone(raised)
+        self.assertEqual(calls, [self.GUARD, ['cargo', 'clean', '--release', '-p', 'rondata'], self.GUARD])
+        self.assertIn('Stale build cache: the guard step failed to link `rondata` (release)', out)
+        self.assertIn('every one LLVM-local', out)
+        self.assertIn('cargo clean --release -p rondata', out)
+        self.assertIn('running the step once more', out)
+        # The first attempt's log is kept beside the second's.
+        self.assertEqual(kept, ['guard-stale-cache.log', 'guard.log', 'stale-cache-clean.log'])
+
+    def test_a_second_failure_is_the_step_s_verdict_with_no_third_run(self):
+        calls, out, raised, _ = self.step([(STALE_LINK_LOG, 101), (STALE_LINK_LOG, 101)])
+        self.assertIsInstance(raised, subprocess.CalledProcessError)
+        self.assertEqual(calls, [self.GUARD, ['cargo', 'clean', '--release', '-p', 'rondata'], self.GUARD])
+        self.assertIn('failed again after the clean', out)
+
+    def test_a_real_compile_error_is_never_retried(self):
+        for text in (REAL_COMPILE_ERROR_LOG, REAL_LINK_ERROR_LOG):
+            calls, out, raised, _ = self.step([(text, 101)])
+            self.assertIsInstance(raised, subprocess.CalledProcessError)
+            self.assertEqual(calls, [self.GUARD])
+            self.assertNotIn('Stale build cache', out)
+
+    def test_a_release_step_that_already_ran_tests_is_not_run_again(self):
+        calls, out, raised, _ = self.step([(STALE_LINK_LOG, 101)], is_release=True, requests=True)
+        self.assertIsInstance(raised, subprocess.CalledProcessError)
+        self.assertEqual(len(calls), 1)
+        self.assertIn('ran tests before it failed', out)
+
+
 if __name__ == '__main__':
     unittest.main()

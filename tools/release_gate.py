@@ -1902,6 +1902,8 @@ def gate(install, *, report_dir=None, require_fixtures=False, test_threads=2, ru
     if shadow_from is not None:
         env['RON_GATE_SHADOW_FROM'] = str(Path(shadow_from).resolve())
     env.pop('RON_TEST_MEMCAP_GIB', None)
+    # Each step's lease tells its own child its slots (`resource_budget.INSIDE`).
+    env.pop('RON_BUDGET_CPU', None)
     env['RUST_TEST_THREADS'] = '2'
     env['RON_INSTALL'] = str(install)
     env.pop('RON_GUARD_ADMITTED', None)
@@ -2777,6 +2779,90 @@ def _release_reports(audit_dir, report_dir, log, completed):
     return summary, tests
 
 
+# **A half-written build cache is cleaned and the step run once more** (the
+# pass of 2026-12-21, T2). `gate-book-5464-5465.log`'s guard step was killed
+# at its 1,800 s timeout while cargo built `rondata`'s release test library
+# under load 346; the next gate in that tree (`gate-book-5464-5465b.log`)
+# failed to link it on 180 undefined symbols, every one `.llvm.<n>`, until
+# `cargo clean --release -p rondata` was run there by hand. Such a symbol is a
+# name LLVM gives a function local to one codegen unit when another unit of
+# the same build calls it: no source asks for one, so only objects from two
+# different builds of the crate can disagree on it. The signature is the
+# whole failure: a link error, at least one undefined symbol and every one
+# LLVM-local, one package that could not compile, no other `error` line. A
+# real compile or link error has a name the source asks for, or an
+# `error[E…]`, and is never retried.
+STALE_LINK = re.compile(r'^error: linking with `[^`]+` failed')
+STALE_UNDEFINED = 'Undefined symbols for architecture'
+STALE_SYMBOL = re.compile(r'^\s+"([^"]+)", referenced from:$')
+LLVM_LOCAL = re.compile(r'\.llvm\.\d+$')
+COULD_NOT_COMPILE = re.compile(r'^error: could not compile `([A-Za-z0-9_-]+)`')
+BUILD_PROFILE = re.compile(r'/target/(release|debug)/deps/')
+STALE_CLEAN_LOG = 'stale-cache-clean.log'
+
+
+def stale_link(text):
+    """`(package, profile)` when a failed step's log is a half-written build
+    cache's link failure and nothing else, else None."""
+    lines = text.splitlines()
+    start = next((i for i, line in enumerate(lines) if STALE_LINK.match(line)), None)
+    if start is None or not any(STALE_UNDEFINED in line for line in lines[start:]):
+        return None
+    symbols = [m.group(1) for line in lines[start:] if (m := STALE_SYMBOL.match(line))]
+    if not symbols or not all(LLVM_LOCAL.search(symbol) for symbol in symbols):
+        return None
+    failed = [(i, m.group(1)) for i, line in enumerate(lines) if (m := COULD_NOT_COMPILE.match(line))]
+    if len(failed) != 1 or failed[0][0] < start:
+        return None
+    if any(line.startswith('error') and not STALE_LINK.match(line) and not COULD_NOT_COMPILE.match(line)
+           for line in lines):
+        return None
+    profiles = {m.group(1) for line in lines[start:failed[0][0]] for m in BUILD_PROFILE.finditer(line)}
+    if len(profiles) != 1:
+        return None
+    return failed[0][1], profiles.pop()
+
+
+def _run_cleaning_a_stale_cache(command, *, run, env, log, report_dir, audit_dir, is_release):
+    """`run` once; on the half-written cache's signature alone (`stale_link`),
+    clean that package's artifacts of that profile and run once more. The
+    first attempt's log is kept as `<step>-stale-cache.log`. A release step
+    that recorded a fixture request had run tests, and is never run twice."""
+    try:
+        return run(command, cwd=ROOT, env=env, check=True, log=log)
+    except subprocess.CalledProcessError:
+        try:
+            text = Path(log).read_text(errors='replace')
+        except OSError:
+            text = ''
+        found = stale_link(text)
+        if found is None:
+            raise
+        package, profile = found
+        name = step_name(command)
+        clean = ['cargo', 'clean'] + (['--release'] if profile == 'release' else []) + ['-p', package]
+        if is_release and any(Path(audit_dir).iterdir()):
+            print(f'Stale build cache: the {name} step failed to link `{package}` ({profile}), but it ran '
+                  f"tests before it failed, so it is not run again; `{' '.join(clean)}` in this tree "
+                  f'clears it', flush=True)
+            raise
+        symbols = sum(1 for line in text.splitlines() if STALE_SYMBOL.match(line))
+        print(f'Stale build cache: the {name} step failed to link `{package}` ({profile}) on {symbols} '
+              f'undefined symbol(s), every one LLVM-local (`.llvm.<n>`): objects of two builds, which a '
+              f'build killed mid-write leaves, never a source error (the pass of 2026-12-21). Cleaning '
+              f"with `{' '.join(clean)}` and running the step once more; the first attempt's log is "
+              f'{Path(log).stem}-stale-cache.log', flush=True)
+        os.replace(log, Path(log).with_name(Path(log).stem + '-stale-cache.log'))
+        clean_env = {k: v for k, v in env.items() if k != 'RON_GATE_RESOURCE_POLICY'}
+        run(clean, cwd=ROOT, env=clean_env, check=True, log=str(Path(report_dir) / STALE_CLEAN_LOG))
+        try:
+            return run(command, cwd=ROOT, env=env, check=True, log=log)
+        except subprocess.CalledProcessError:
+            print(f'Stale build cache: the {name} step failed again after the clean; that failure is its '
+                  f'verdict, and it is not run a third time', flush=True)
+            raise
+
+
 def _run_steps(commands, *, run, env, audit_dir, report_dir, require_fixtures, reached,
                lane=False, word=(), seconds=None, verdicts=None, release_slot=None,
                whole=True, offline_left=False):
@@ -2818,7 +2904,8 @@ def _run_step(command, *, run, env, audit_dir, report_dir, require_fixtures, rea
             _run_offline(command, run=run, env=child_env, log=extra['log'],
                          again_log=str(report_dir / 'offline-again.log'), lane=lane, left=offline_left)
         else:
-            run(command, cwd=ROOT, env=child_env, check=True, **extra)
+            _run_cleaning_a_stale_cache(command, run=run, env=child_env, log=extra['log'],
+                                        report_dir=report_dir, audit_dir=audit_dir, is_release=is_release)
             if is_merge_pins(command):
                 _check_merge_pins(extra['log'])
         completed = True

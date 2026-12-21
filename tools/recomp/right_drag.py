@@ -238,7 +238,10 @@ def search_map(s, who, box, first, out):
     from concurrent.futures import ThreadPoolExecutor
     x0, y0, x1, y1, step = box
     xs, ys = range(x0, x1 + 1, step), range(y0, y1 + 1, step)
-    with ThreadPoolExecutor(8) as ex:
+    # Eight `step4.py` at most, from the host budget (the pass of 2026-12-21).
+    sys.path.append(os.path.dirname(HERE))
+    import resource_budget
+    with resource_budget.fanout(8, label=f"right_drag search seat {who}") as width, ThreadPoolExecutor(width) as ex:
         got = dict(zip([(x, y) for y in ys for x in xs],
                        ex.map(lambda p: s.search(who, p, first), [(x, y) for y in ys for x in xs])))
     legend, lines, bad = {}, [], 0

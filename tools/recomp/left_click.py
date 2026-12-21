@@ -115,7 +115,10 @@ def main(argv):
     from concurrent.futures import ThreadPoolExecutor
     xs, ys = range(x0, x1 + 1, step), range(y0, y1 + 1, step)
     pixels = [(x, y) for y in ys for x in xs]
-    with ThreadPoolExecutor(8) as ex:
+    # Eight `step4.py` at most, from the host budget (the pass of 2026-12-21).
+    sys.path.append(os.path.dirname(HERE))
+    import resource_budget
+    with resource_budget.fanout(8, label=f"left_click seat {who} {packet}") as width, ThreadPoolExecutor(width) as ex:
         got = dict(zip(pixels, ex.map(lambda p: pick(s, who, *p, mode, group_who), pixels)))
     legend, lines, bad, stops = {}, [], 0, set()
     for y in ys:

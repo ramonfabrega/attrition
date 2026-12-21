@@ -117,6 +117,7 @@ SUITES = (
     'test_pin_found',  # the pass of 2026-12-18, second: a declared battery's rows pinned as found from the score test's print (DECISIONS 198 §4)
     'test_survey',  # the night survey of 2026-12-18: a wide sample planned, scored and clustered outside the gate
     'test_wall_clock',  # the pass of 2026-12-20: no offline test's verdict rides on how fast the host is
+    'test_fanout_budget',  # the pass of 2026-12-21: the emulator's fan-outs take their width from the host budget
 )
 
 # The lab's suites (`docs/DECISIONS.md` entry 38: merged whole, its ledger

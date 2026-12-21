@@ -461,7 +461,13 @@ def main(argv):
     import concurrent.futures
     from collections import Counter
     ok = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+    # The lift's compiles, from the host budget (the pass of 2026-12-21): a
+    # `step4.py` a budgeted wrapper launched is one slot of it and compiles
+    # one-wide; alone it reserves up to the cores it used to take.
+    sys.path.append(os.path.dirname(HERE))
+    import resource_budget
+    with resource_budget.fanout(os.cpu_count() or 4, label="step4 lift compiles") as width, \
+            concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:
         for e, good, _ in pool.map(lambda e: compile_one(out_dir, e, lifted[e]), lifted):
             ok += good
     print(f"of the {len(entered)} functions the frame entered: lifted {len(lifted)}, lifted and compiled {ok}")

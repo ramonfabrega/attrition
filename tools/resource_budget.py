@@ -14,6 +14,7 @@ them all, one drainer at a time: the booking gate's quiet clock, which holds the
 whole budget so no other admitted test process runs beside it.
 """
 import argparse
+import contextlib
 import fcntl
 import json
 import math
@@ -73,6 +74,16 @@ OFF_MARKER = Path.home() / 'Library/Caches/attrition/admission-off'
 # reads this ledger to replay a drain against every lease the host ran.
 LEDGER = 'ledger.jsonl'
 LEDGER_ROTATE_BYTES = 32 << 20
+# **A run inside a reservation is told its CPU slots** (the pass of
+# 2026-12-21, T2): `supervise` sets this in its child's environment and
+# `fanout` sets it for a pool's children, one worker's share. A fan-out that
+# finds it reserves nothing again and is no wider than it says.
+INSIDE = 'RON_BUDGET_CPU'
+# A fan-out's memory reservation, per worker. Unmeasured: a `step4.py` run
+# (unicorn on a packet, then one clang) was never sampled under the budget,
+# so this is the admission's share of the 96 GiB, not a measured peak; the
+# fan-out's CPU slots are what bind (lane 5468's load 346 was CPU).
+FANOUT_MIB_EACH = 512
 
 
 def admission_off():
@@ -467,7 +478,7 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
             # lines (item 5298): a queue is not a hang.
             print(f'resource budget: supervisor {os.getpid()} admitted after {admitted - requested:.1f} s',
                   file=sys.stderr)
-        env = dict(os.environ, RON_TEST_MEMCAP_GIB=str(math.ceil(limit_mib / 1024)))
+        env = dict(os.environ, RON_TEST_MEMCAP_GIB=str(math.ceil(limit_mib / 1024)), **{INSIDE: str(cpu)})
         child = subprocess.Popen(['/usr/bin/nice', '-n', '10', *command],
                                  start_new_session=True, pass_fds=lease.fds, env=env)
         lease.describe(child.pid)
@@ -523,6 +534,105 @@ def supervise(command, *, directory=DEFAULT, cpu=1, memory_mib=MEMORY_MIB, limit
                 exit=child.returncode if child is not None else None,
                 command=' '.join(command)[:300], cwd=(lease.cwd or '')[-200:]))
             print(f'resource budget: sampled peak {peak // 1024} MiB; combined peak {combined_peak // 1024} MiB', file=sys.stderr)
+
+
+def inside_slots(environ=None):
+    """The CPU slots an enclosing reservation leaves this process (`INSIDE`),
+    or None outside one."""
+    value = (os.environ if environ is None else environ).get(INSIDE)
+    try:
+        slots = int(value)
+    except (TypeError, ValueError):
+        return None
+    return slots if slots >= 1 else None
+
+
+@contextlib.contextmanager
+def _children_told(environ, share):
+    """`INSIDE` set to `share` for the pool's lifetime, so every child a
+    worker launches (`subprocess.run` inherits `os.environ`) reserves nothing
+    again; then put back as it stood."""
+    before = environ.get(INSIDE)
+    environ[INSIDE] = str(share)
+    try:
+        yield
+    finally:
+        if before is None:
+            environ.pop(INSIDE, None)
+        else:
+            environ[INSIDE] = before
+
+
+@contextlib.contextmanager
+def fanout(wanted, *, label=None, memory_mib_each=FANOUT_MIB_EACH, directory=None, poll=1.0,
+           environ=None, log=None):
+    """A parallel pool's width, from the host budget (the pass of 2026-12-21,
+    T2): `with fanout(8) as width, ThreadPoolExecutor(width) as pool:`.
+
+    Lane 5468's two `box_walk.py` seats ran a fixed eight `step4.py` each,
+    every one compiling its lift sixteen-wide, outside the budget: load 346,
+    and the booking gate's guard step killed at its 1,800 s. Here the pool
+    reserves its CPU slots for its lifetime and is no wider than the
+    reservation. A crowded budget narrows it to the slots free now; a full
+    one (or a drain under way) waits, as `supervise` does. Inside a
+    reservation already (`INSIDE`, which `supervise` sets and this sets for the
+    pool's children, one slot a worker) it reserves nothing and is no wider
+    than what it was left. The kill switch (`admission_off`) gives `wanted`,
+    the width the pool had before it joined. Admission alone: the RSS
+    ceilings and the timeout are `supervise`'s, and a fan-out has neither."""
+    environ = os.environ if environ is None else environ
+    log = sys.stderr if log is None else log
+    wanted = max(1, int(wanted))
+    if admission_off():
+        yield wanted
+        return
+    inside = inside_slots(environ)
+    if inside is not None:
+        width = min(wanted, inside)
+        with _children_told(environ, max(1, inside // width)):
+            yield width
+        return
+    directory = Path(DEFAULT if directory is None else directory)
+    label = label or ' '.join(sys.argv)[:300]
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
+    requested = time.monotonic()
+    waiting = False
+    lease = None
+    while lease is None:
+        for width in range(min(wanted, CPU), 0, -1):
+            candidate = Lease(directory, width, min(MEMORY_MIB, width * memory_mib_each))
+            candidate.command, candidate.cwd = [f'fanout {wanted}: {label}'], cwd
+            if candidate.try_acquire():
+                lease = candidate
+                break
+        if lease is None:
+            if not waiting:
+                print(f'resource budget: fan-out {os.getpid()} waiting for shared admission ({label})',
+                      file=log, flush=True)
+                waiting = True
+            time.sleep(poll)
+    admitted = time.monotonic()
+    admitted_wall = time.time()
+    if waiting:
+        print(f'resource budget: fan-out {os.getpid()} admitted after {admitted - requested:.1f} s',
+              file=log, flush=True)
+    if lease.cpu < wanted:
+        print(f'resource budget: fan-out {os.getpid()} narrowed to {lease.cpu} of {wanted} '
+              f'(the budget had {lease.cpu} CPU slot(s) free; {label})', file=log, flush=True)
+    try:
+        with _children_told(environ, 1):
+            yield lease.cpu
+    finally:
+        lease.close()
+        append_ledger(directory, dict(
+            lease=lease.identity, supervisor_pid=os.getpid(), since=round(admitted_wall, 1),
+            end=round(time.time(), 1), wait_seconds=round(admitted - requested, 1),
+            run_seconds=round(time.monotonic() - admitted, 1), admitted=True, cpu=lease.cpu,
+            memory_mib=lease.memory * QUANTUM_MIB, admission='fanout', timeout=None, exit=None,
+            command=f'fanout {wanted}: {label}'[:300], cwd=(cwd or '')[-200:]))
 
 
 def main():
