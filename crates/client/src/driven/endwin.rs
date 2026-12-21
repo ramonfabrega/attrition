@@ -109,6 +109,116 @@ fn the_game_s_end_opens_the_window_once_over_every_other() {
     assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
 }
 
+/// **The end window's opening sends the open chat line** (item 5480,
+/// `docs/CLIENT_INPUT.md` §109.5, F41), red first on ours' drop: the line
+/// typed in the window, the game ended, and `EndGameWin::exec`'s release
+/// issues the line's chat as its own Enter would (§109.2's `end / none /
+/// hi`); the file read back carries it in the frame's package. A second
+/// game's line, its last closed with Escape, sends nothing at the end.
+#[test]
+fn the_end_window_s_opening_sends_the_open_line() {
+    use rondata::commands::Command;
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    d.key(named(NamedKey::Enter));
+    for c in ["h", "i"] {
+        d.key(ch(c));
+    }
+    assert_eq!(d.app.input.line.as_deref(), Some("hi"), "the line typed");
+    assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
+    d.app.world.runner.sim_mut_for_a_test().resign(0);
+    d.tick(200);
+    assert!(d.app.end.open && d.app.input.line.is_none());
+    // The frame the window stands on as it opens, the one an input event
+    // there would be minted on.
+    let frame = d.app.world.runner.frame() as i32;
+    let who = i32::from(d.app.input.player);
+    let bits = d
+        .app
+        .world
+        .runner
+        .scene(Some(d.app.input.player))
+        .leaders
+        .iter()
+        .fold(1 << who, |b, l| b | 1 << l.who);
+    let chat = Command::Chat {
+        bits,
+        taunt: -1,
+        taunt_num: 0,
+        text: "hi".to_string(),
+    };
+    assert_eq!(
+        d.app.issued,
+        vec![(frame, who, vec![chat.clone()])],
+        "the end window's release sent the line"
+    );
+    // The file: the recording saves the frames stepped, so its frame
+    // steps first, as the diplomacy screen's drive does.
+    super::step_past(&mut d, i64::from(frame));
+    let path = fresh_path("end-chat");
+    let last = d.app.world.runner.frame();
+    d.app
+        .recording
+        .as_ref()
+        .expect("every game is recorded")
+        .save_to(&path, last)
+        .expect("the recording saves");
+    let rec = rondata::recgame::read(path.to_str().unwrap()).expect("the file reads back");
+    let _ = std::fs::remove_file(&path);
+    let carried: Vec<rondata::recgame::Order> = rec
+        .packages
+        .iter()
+        .filter_map(|p| {
+            let cmds = rondata::commands::decode(&p.data).ok()?;
+            cmds.iter()
+                .any(|c| matches!(c, Command::Chat { .. }))
+                .then_some((p.frame, p.play, cmds))
+        })
+        .collect();
+    assert_eq!(
+        carried,
+        vec![(frame, who, vec![chat])],
+        "the file carries the release's chat in its frame's package"
+    );
+    // The line's Escape writes `result` −1: the next line is held.
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    for k in [named(NamedKey::Enter), ch("a"), named(NamedKey::Escape)] {
+        d.key(k);
+    }
+    d.key(named(NamedKey::Enter));
+    d.key(ch("h"));
+    d.app.world.runner.sim_mut_for_a_test().resign(0);
+    d.tick(200);
+    assert!(d.app.end.open && d.app.input.line.is_none());
+    assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
+    // F10 is Escape's arm in `ChatBox::on_key_click` (§109.6): the line
+    // closes, `result` −1, and the end window sends nothing after it.
+    let Some(mut d) = Driver::game() else {
+        return;
+    };
+    d.tick(0);
+    d.tick(100);
+    for k in [named(NamedKey::Enter), ch("a"), named(NamedKey::F10)] {
+        d.key(k);
+    }
+    assert!(d.app.input.line.is_none(), "F10 left the line open");
+    assert!(!d.app.input.menu, "F10 on the line opened the menu");
+    assert_eq!(d.app.input.chat_result, -1);
+    d.key(named(NamedKey::Enter));
+    d.key(ch("h"));
+    d.app.world.runner.sim_mut_for_a_test().resign(0);
+    d.tick(200);
+    assert!(d.app.end.open && d.app.input.line.is_none());
+    assert!(d.app.issued.is_empty(), "issued {:?}", d.app.issued);
+}
+
 /// What `tools/recomp/key_window.py` printed on run1164's packet (item
 /// 5458, `docs/CLIENT_INPUT.md` §98.2): one code a row, in its order —
 /// the states none, the console, the end window, both, each over Escape,

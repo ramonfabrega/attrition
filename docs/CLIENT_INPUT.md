@@ -11386,17 +11386,45 @@ counted. Ours' window close exits at once, with no quit popup and no release. Wh
 ### 109.4 What is not established
 
 - The `parse` arm (`semaphore[0] & 4`): no row's packet has it set.
-- F10 inside the line, which writes `result` −1 like Escape. Ours' line does not close on F10.
+- ~~F10 inside the line, which writes `result` −1 like Escape. Ours' line does not close on F10.~~ Built from
+  the reading (§109.6); no packet row runs it.
 - A popup on the stack above the line. The end window's loop releases the top first, so a popup over the line
   would run its own `on_modal_end` before the line's. No key of ours opens one over the line.
 - What the original does with an issued chat after the game's end. The instrument names the call and not the
   order's fate.
+- The turn the original's release issues on. Ours mints it on the frame the window stands on when the end window
+  opens, after the step that ended the game: the frame an input event there takes (§109.6).
 
 ### 109.5 The next word
 
-The send, built red first on the four rows: an `Input` field for the original's `result` (0 at the start, 0 on
+~~The send, built red first on the four rows: an `Input` field for the original's `result` (0 at the start, 0 on
 the line's Enter, −1 on its Escape), and `end_opened` minting the line through `Input::chat` when it is 0. The test
-runs the 27 rows of `end`, `enter` and `escape` against the pin above.
+runs the 27 rows of `end`, `enter` and `escape` against the pin above.~~ Built by item 5480 (§109.6).
+
+### 109.6 The send, built (item 5480)
+
+*Item 5480, 2026-12-21. F41 moves from **Divergent** to **Provisional**. The comparison agrees on all 27 rows. Two
+parts of the row stay readings: F10, and `result` having one writer.*
+
+- **`Input::chat_result`** is `ChatBox::result`. It is 0 at the start. The chat line's own Enter writes 0 and its
+  Escape writes −1, in `Input::event`. The rename box's and the `~` console's keys never write it, because those
+  are other windows.
+- **`Input::release`** is the line's `on_modal_end` under `EndGameWin::exec`'s loop. It takes the line and the
+  rename box. When `chat_result` is 0 it mints the line through `Input::chat`, the same path as Enter, cheat arm
+  included. The `~` console's line is not modal, so it stays (§98).
+- **`App::end_opened`** (`main.rs`) issues that order through `issue_minted`, the diplomacy screen's door. The order
+  goes into the recording's package for its frame and then to the runner.
+- **F10**: `ChatBox::on_key_click@0093d760` takes the whole key `0x79` into Escape's arm: `result` −1,
+  `release_modal`, `pending_close`. Ours' line arm in `main.rs` maps bare F10 to Escape on the chat line. F10 with
+  a modifier is a different whole key. It goes to the edit box's handler and is not ours to type. This is a
+  reading: the packet's rows do not press F10.
+
+The pin is §109.2's, as `INPUT_RELEASE` in `input::tests::minted_chat_line_released_by_the_end_window`. It ran red
+first with 16 of 27 rows parting: the end window's 4 sends, plus 12 rows where `result` stayed 0 after an Escape.
+It is now 0 of 27. `driven::endwin::the_end_window_s_opening_sends_the_open_line` was red on the base's `main.rs`,
+which issued nothing. It runs `hi` typed into the window's line, the game resigned, and the end window's opening
+issuing `chat('hi')` with bits 3 and `taunt` −1 on frame 3. The saved file, read back, carries that order alone in
+frame 3's package. After an Escape, and after an F10, the next line sends nothing.
 
 ## 110. Reserved for the next item on the client track
 

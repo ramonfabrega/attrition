@@ -1621,16 +1621,31 @@ impl App {
     /// hides the game menu and the other windows, and `EndGameWin::exec`
     /// releases every modal window before its own: the chat line, the
     /// rename box, the diplomacy screen and ctrl Q's question. The chat
-    /// line is dropped (item 5428, §85.4: the original's release may send
-    /// it, F41). The `~` console's line stays (item 5458, §98): it is
-    /// `ConsoleWin`, a key capture and never modal, and nothing on the end
-    /// window's path writes `Window::key_capture`.
+    /// line's release sends what it holds unless the last line closed with
+    /// Escape (item 5480, §109.5, F41: [`input::Input::release`]), issued
+    /// as the diplomacy screen's orders are. The `~` console's line stays
+    /// (item 5458, §98): it is `ConsoleWin`, a key capture and never
+    /// modal, and nothing on the end window's path writes
+    /// `Window::key_capture`.
     fn end_opened(&mut self) {
         self.input.menu = false;
         self.input.quitting = false;
-        if !self.input.console {
-            self.input.line = None;
-            self.input.renaming = None;
+        let frame = self.world.runner.frame() as i32;
+        let viewer = Some(self.input.player);
+        let (scene, terrain) = (self.world.runner.scene(viewer), self.world.runner.terrain());
+        let view = input::View {
+            matrix: self.camera.to_screen_matrix(),
+            screen: pinned_screen(),
+            size: self.size(),
+            scene: &scene,
+            terrain: &terrain,
+            sim: Some(self.world.runner.sim()),
+            cells: &[],
+            bar: false,
+        };
+        let sent = self.input.release(frame, &view);
+        if let Some(order) = sent {
+            self.issue_minted(order);
         }
         self.diplomacy.close();
     }
@@ -1790,9 +1805,16 @@ impl App {
             if console {
                 return self.console_key(key);
             }
+            // `ChatBox::on_key_click@0093d760`: the whole key F10
+            // (`0x79`, no modifier) is Escape's arm, `result` −1 and the
+            // line closed (item 5480, §109.6); the rename popup is
+            // another window.
+            let bare = !self.input.mods.shift && !self.input.mods.ctrl && !self.input.mods.alt;
+            let f10_closes = bare && self.input.renaming.is_none();
             let ev = match key {
                 Key::Named(NamedKey::Enter) => Some(input::Event::Enter),
                 Key::Named(NamedKey::Escape) => Some(input::Event::Escape),
+                Key::Named(NamedKey::F10) if f10_closes => Some(input::Event::Escape),
                 Key::Named(NamedKey::Backspace) => Some(input::Event::Backspace),
                 Key::Named(NamedKey::Space) => Some(input::Event::Key(' ')),
                 Key::Character(c) => c.chars().next().map(input::Event::Key),
