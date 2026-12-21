@@ -188,6 +188,10 @@ mod held_thirty_first;
 mod held_thirty_fourth;
 #[cfg(test)]
 mod held_thirty_second;
+/// The thirty-sixth's lister (item 5461), the tests' alone until its
+/// declaration lands with its mint (DECISIONS 197 §4).
+#[cfg(test)]
+mod held_thirty_sixth;
 #[cfg(test)]
 mod held_thirty_third;
 #[cfg(test)]

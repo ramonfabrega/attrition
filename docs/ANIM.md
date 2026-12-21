@@ -2135,6 +2135,9 @@ two passes.
 - ~~**The 4-draw tail of frame 0** is still not a wrap (`docs/SYNC.md` §6).~~
   It is a wrap, at 110–113 rather than at the end (the trace, above); the
   farms are the tail.
+- **A crew figure that regains its track** starts its body's speeds at 0,
+  where `Guy::update_gpiece` keeps its own (`docs/RECGAME.md` §206; parked
+  5469a).
 
 ## 9.1 The docs-versus-code pass, 2026-09-05
 

@@ -259,6 +259,42 @@ pub struct GoodyItem {
 }
 
 impl Sim {
+    /// **`ItemData::is_seen@00677850(who, 0)`** (item 5471,
+    /// `docs/CLIENT_INPUT.md` §105): what admits goody box `i` to an empty
+    /// box's item walk when the display reveal is off. The box's
+    /// `ever_seen` against the leader's `ally_mask` first; failing that,
+    /// when the leader holds tribe bonus 9 ([`crate::ai::tribe::SPANISH`])
+    /// and the box's cell (`div_3_table[y >> 8]`, `div_3_table[x >> 8]`)
+    /// is `who`'s territory (`worldc +0x134`'s byte `+0xf`),
+    /// `WorldData::was_seen` ([`Sim::was_seen_fog`]) at its half-cell
+    /// (`div_3_table[x >> 7]`, `x / 0x180`); every other case
+    /// `WorldData::is_seen@006b55c0` there ([`Sim::world_is_seen_fog`]).
+    /// A reading: no packet runs the walk with the reveal off.
+    pub fn item_is_seen(&self, i: usize, who: Player) -> bool {
+        let Some(it) = self.gaia.goody_items.get(i) else {
+            return false;
+        };
+        let mask = self
+            .ai
+            .ai
+            .get(who as usize)
+            .map_or(0, |a| a.census.ally_mask)
+            | (1 << who);
+        if u32::from(it.ever_seen) & mask != 0 {
+            return true;
+        }
+        let (fx, fy) = (it.pos.x.div_euclid(0x180), it.pos.y.div_euclid(0x180));
+        let spanish = self.tech.get(who as usize).is_some_and(|p| {
+            self.tables
+                .tech_tree
+                .has_tribe_bonus(&self.tables.setup, p, crate::ai::tribe::SPANISH)
+        });
+        if spanish && self.world.owner(it.pos.cell()).player() == Some(who) {
+            return self.was_seen_fog(fx, fy, who);
+        }
+        self.world_is_seen_fog(fx, fy, who)
+    }
+
     /// A box from the dump's `ITEM` record (item 3335).
     pub fn add_goody_item(&mut self, pos: Pos, alive: bool, ever_seen: u8) {
         self.gaia.goody_items.push(GoodyItem {

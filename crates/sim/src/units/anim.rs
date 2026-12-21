@@ -490,6 +490,21 @@ pub struct Guy {
     /// 85's who 1 `88` (TI 269), bribed by who 1 on the tick from 9327: guys 1 and 3
     /// print 1927872512 in theirs, guy 0 −2029096344.
     pub own_angle: Option<Angle>,
+    /// **A trackless crew figure's own `avg_speed` (`+0x84`) while it is
+    /// not guy 0's** (item 5469, `docs/RECGAME.md` §206). `None` is the
+    /// rule: a trackless crew figure on guy 0's point takes guy 0's step as
+    /// its own `last_speed` every frame, because `Unit::process@00610bc0:540`
+    /// runs guy 0's `Guy::move@005d9240` first and the figure's own then
+    /// snaps it over the same remainder (`LAB_005d96cb`), so the two
+    /// running quarters (`:235`–`:236`) stay equal once they are. They are
+    /// not equal when a figure loses its track:
+    /// `Guy::update_gpiece@005d8530:66–68` zeroes the track and keeps the
+    /// figure's own `GuyData`, and no placement after writes `+0x80` or
+    /// `+0x84` (item 1164). From there the figure folds its own quarter,
+    /// and under truncation `(20·3 + 22) / 4` stays 20 while `(22·3 +
+    /// 22) / 4` stays 22. Row 1059's who 3 Caravan `119` (TI 61) on 21,876:
+    /// guy 1 prints 22 in theirs, guy 0 20.
+    pub own_avg: Option<i32>,
     /// A pivot figure's turret (`docs/COMBAT.md` §55): zero on every
     /// figure whose piece has no `<RESTRICTION>` row.
     pub turret: Turret,
@@ -694,6 +709,7 @@ impl Guy {
             follow: None,
             parked: None,
             own_angle: None,
+            own_avg: None,
             turret: Turret::ZERO,
             last: None,
             z_held: None,
@@ -1249,6 +1265,7 @@ impl Sim {
             self.units[u].movement.body.pos,
             self.units[u].movement.facing,
         );
+        let lead_avg = self.units[u].movement.body.avg_speed;
         let len = self.units[u].guys.len();
         let walk = gpiece_walk(
             SQUAD_SIZE as i8,
@@ -1277,6 +1294,11 @@ impl Sim {
                 (None, Some(track)) => {
                     guy.parked = None;
                     guy.own_angle = None;
+                    // SEAM: the body's two speeds (`+0x80`/`+0x84`) start
+                    // at 0 here, where the original writes neither and the
+                    // figure keeps its own (its own quarter, else guy 0's);
+                    // not built (parked 5469a).
+                    guy.own_avg = None;
                     Some(Follow {
                         body: crate::movement::Body::at(own.0),
                         des: own.1,
@@ -1290,6 +1312,8 @@ impl Sim {
                         at: f.body.pos,
                         des: f.des,
                     });
+                    // Its own quarter, kept ([`Guy::own_avg`]).
+                    guy.own_avg = (f.body.avg_speed != lead_avg).then_some(f.body.avg_speed);
                     None
                 }
                 (None, None) => None,
@@ -1687,6 +1711,7 @@ impl Sim {
                         f.body.last_speed = 0;
                         f.body.avg_speed = 0;
                     }
+                    g.own_avg = None;
                     if n == 0 {
                         // Guy 0's body is the unit's own
                         // (`Movement::body`).

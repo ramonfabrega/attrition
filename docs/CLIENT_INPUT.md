@@ -10927,14 +10927,16 @@ the packet maps (5468a).
 
 ### 103.5 What the build owes (the next word)
 
-`Input::item` exists and is cleared wherever `Input::good` is, but nothing writes it yet. Still owed: the `<ITEM>`
+~~`Input::item` exists and is cleared wherever `Input::good` is, but nothing writes it yet.~~ Built by item 5471
+(§105.1), all but the herd walk (§105.4). Owed as it stood: the `<ITEM>`
 volume (`effects_graphics.xml`, one box `x="15" y="9" z="0"`, ×3, §99.1) in `rondata::artdata`; a walk
 `View::boxed_item` before `boxed_good`, over `goody_items` (live, admitted, the cell's goody flag, the volume at the
 item's point and `find_data_z`); and the herd walk after it. Each is built red first against this table.
 
 ### 103.6 What is not established
 
-- Whether `goody_items`' order is the original's `items` index (§103.3).
+- ~~Whether `goody_items`' order is the original's `items` index (§103.3).~~ It is, for boxes 6, 7 and 50 (§105.2);
+  the others are not reached.
 - The 256 unrun boxes, and what stops them (5468a).
 - The herd walk's hit: no packet on disk is known to put a herd animal under a box.
 - `type_avail` of the goody box (`0x21f`), still unread (§99.5).
@@ -10999,12 +11001,74 @@ unknown word, the clipboard's three keys, and a line past `CHAT_LIMIT`.
   which outlives its lines.
 - §102.4's four still stand.
 
-## 105. Reserved for the next item on the client track
+## 105. The empty box's item walk, 2,754 of 2,754 on run2538 (item 5471, `docs/CLIENT_FIDELITY.md` F06)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+`Client fidelity:` does not move: F06 stays **Divergent** (DECISIONS 205 §5; reader D's D1, D2 and D4 are inside its
+question). `BOX_WALK_RUN2538_AGREED` moves from `(2754, 2676, 2754, 2676, 2754, 256)` to
+`(2754, 2754, 2754, 2754, 2754, 256)`: the 78 boxes of §103.2 now agree. `crates/sim` gains one public door
+(`Sim::item_is_seen`); no rule of the simulation changes, and no run number was used.
+
+### 105.1 The build
+
+- **`rondata::artdata::item_volumes`**: the `<BOUNDINGVOLUMES>` of the `<ITEM>` element at the root of
+  `effects_graphics.xml`, the one `GraphicPieces::init_item_data@008ef6a0` loads into the single piece at
+  `first_item_piece` and hands to `init_bounding_volumes@00904380`. The install declares one `<ITEM>` outside a
+  comment, with one box at `x="15" y="9" z="0"`; the test asserts exactly one volume.
+- **`Input::item_volumes`**, empty until the window sets it (as `good_volumes`, 5465a).
+- **`View::boxed_item`**, run by the drag before `boxed_good` when the group is empty and shift, ctrl and alt are up;
+  the goods are walked only when it takes nothing, as the original's walk stops at its first hit. The first goody box,
+  in `Sim::gaia.goody_items`' order, that is live, admitted (the reveal, or `Sim::item_is_seen`), whose cell still
+  carries the goody bit (`flags & 0x8000`), and whose `<ITEM>` volumes are `packet_around` the box at the item's
+  `(x, y)` and `World::data_z(x, y)`. That z is `TerrainOut::find_data_z@00866560` with its fourth argument 0
+  (`pushl $0x0` at `6772ce`), the live ground, not `Sim::good_z`'s refreshed z.
+- **`Sim::item_is_seen`** (`ItemData::is_seen@00677850(who, 0)`): `ever_seen` against the ally mask; failing that,
+  `was_seen` at the half-cell when the leader holds tribe bonus 9 and the cell is its territory; else
+  `WorldData::is_seen` there (`Sim::world_is_seen_fog`). A reading: §105.2's count is taken under the reveal.
+
+### 105.2 The value diff, and each term alone
+
+`a_box_s_three_walks_against_the_original_s_on_run2538` (§103.2), the 2,754 boxes run from seats 0 and 1:
+
+| ours | group | item | good | all three |
+|---|---|---|---|---|
+| **built** | 2,754 | **2,754** | 2,754 | **2,754** |
+| the walk off (the red, the old pin) | 2,754 | 2,676 | 2,754 | 2,676 |
+| z at 0, not `data_z` | 2,754 | 2,748 | 2,754 | 2,748 |
+| the box's offset dropped (a point at the item's own `(x, y, z)`) | 2,754 | 2,748 | 2,754 | 2,748 |
+| the test's input with the reveal off | 2,754 | 2,676 | 2,738 | 2,660 |
+
+The item taken on each of the 78 is the original's: goody box 6 on 9 boxes a seat, 7 on 15 and 50 on 15. So
+`goody_items`' order is the original's `items` index on these three (§103.6's first question, for them). With the
+reveal off, ours' `item_is_seen` admits none of the three on frame 2, and `good_is_seen` drops the 16 goods rows. The
+packet runs under the reveal, so it cannot say whether the original's `is_seen` would admit them (5462b).
+
+### 105.3 The three questions (DECISIONS 201 §5)
+
+1. **Readings inside the cell**: `type_avail(who, 0x21f, 1)`. Ours' tree has no entry for the goody box, and the walk
+   takes it as available. The packet's 78 hits show it nonzero for seats 0 and 1 on frame 2, and nothing more.
+   `ItemData::is_seen` with the reveal off; `Player::is_over` and the tournament.
+2. **Arms of ours inside the question that the comparison does not run**: a held modifier; a box over a cell whose
+   goody bit is cleared (a taken box: every box on this packet is untaken); an item under a box that also takes a
+   unit (the empty-group gate); an empty `item_volumes` (the live window, 5465a).
+3. **Cut out, and the row that took it**: the herd walk (§105.4). D1, D2 and D4 hold F06 Divergent (DECISIONS 205
+   §5).
+
+**Ours, not the original's:** the item walk asks no on-screen byte (`+0x1c`), as the good walk asks none (§101.3).
+
+### 105.4 The herd walk, unreached
+
+No box of run2538's packet reaches the herds' good arm. Every good this packet takes is taken by the goods walk, which
+refuses a herd good. Every row of the table now agrees with ours on `good_ox`, and ours has no herd walk, so no
+original hit came from a herd. The herd walk stays unported: it would be a reading with no count. No packet on disk
+is known to put a slot 8 animal with an available herd good under a box.
+
+### 105.5 What is not established
+
+- `type_avail` of the goody box (`0x21f`) beyond the packet's two seats on frame 2 (§105.3).
+- `ItemData::is_seen` with the reveal off on a box (5462b, 5471a): ours' port is one reading, and on run2538's
+  frame 2 it admits none of the three.
+- `goody_items`' order against `items` for any box but 6, 7 and 50.
+- The herd walk (§105.4), and the 256 boxes whose runs stop (5468a): 52 boxes on both seats, 152 on seat 1 alone.
 
 ## 106. Reserved for the next item on the client track
 
