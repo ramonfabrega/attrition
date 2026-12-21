@@ -17539,9 +17539,11 @@ earliest of its group):
 
 So the 288 declared games are **284**. The pass counted 285 from the
 thirty-fifth's three. The fourth was found by digesting every take
-against every other, where the census by recording (`takes_agree.py
---census`) groups only takes of one file. Rows 90 and 118 are one file,
-but under two items' recordings, so no census paired them.
+against every other. The census by recording (`takes_agree.py
+--census`) pairs runs 2351 and 2452 under their one SHA and counts them
+agreeing, as two takes of one file should, and it prints only the pairs
+that part. Whether one file is declared twice is a question it does not
+ask.
 
 **What holds it.**
 `twins::tests::a_declared_take_equal_to_an_earlier_one_is_a_named_twin`
