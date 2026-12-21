@@ -11867,6 +11867,7 @@ What is printed, by what becomes of the game:
 | a line parts (the driven game, the move of frame 621 with one field changed) | `11 of 12 lines part, of 6319 frames`, then a row a line: `units first parts on frame 622 (0:00:41): ours …, original …` | 1 |
 | the original ends the game sooner, by its rules (run2846) | `The original ended the game on frame 20453 (0:22:43); the file goes on to 24000 (0:26:40). Every line is read to that frame.`, then the lines | 0 or 1 |
 | the original dies, or stands on a package it cannot take (an opcode nothing has, given to it on frame 621) | `NO VERDICT: the take failed with the original on frame 620 (0:00:41): … the game stood on frame 620 for 120 s`, and the runner's log | 2 |
+| the original crashes on a damaged file (5,000 bytes of its header overwritten) | `NO VERDICT: the original crashed on the file before frame 0`, 20 s after the launch | 2 |
 | the original never starts the game | `NO VERDICT: the original never reached frame 0`, after two launches of five minutes | 2 |
 | the file is cut, or is not the client's | `NO VERDICT: … is not whole`, or `has no closing package`, before anything is launched | 2 |
 

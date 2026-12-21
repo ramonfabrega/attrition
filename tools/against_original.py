@@ -20,8 +20,9 @@ while the original plays. One take, never a retry: a take that fails says
 so and leaves its log.
 
 What it says, and how long it takes (`docs/CLIENT_INPUT.md` §114.6):
-  - the original refuses the file, or never starts it: `NO VERDICT: the
-    original never reached frame 0`, after two launches of five minutes;
+  - the original crashes on a damaged file: `NO VERDICT: the original crashed
+    on the file before frame 0`, in half a minute; or it never starts:
+    `never reached frame 0`, after two launches of five minutes;
   - the original stops before the file's close: the game's end by its rules
     is scored to that frame, and said; a crash, or two minutes on one frame
     (a package it cannot take), is `NO VERDICT` with the last frame it played;
@@ -129,7 +130,9 @@ def why(d, frame=None):
         return f'the original never reached frame 0: it refuses the file, or the display slept ({words})'
     if frame is not None:
         return f'the take failed with the original on frame {frame} ({clock(frame)}): {words}'
-    return f'the take failed: {words}'
+    if 'fault' in words or 'process failed' in words:
+        return f'the original crashed on the file before frame 0 ({words})'
+    return f'the take failed before frame 0: {words}'
 
 
 def ended(d, last):

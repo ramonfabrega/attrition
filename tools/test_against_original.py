@@ -75,6 +75,8 @@ class AgainstOriginal(unittest.TestCase):
         self.assertIn('on frame 600 (0:00:40): ValueError: process failed: 5',
                       ao.why({'success': False, 'error': 'ValueError: process failed: 5'}, 600))
         self.assertIn('no record', ao.why({}))
+        self.assertIn('crashed on the file before frame 0',
+                      ao.why({'error': 'ValueError: extra lifecycle or fault records'}))
         (self.dir / 'map-14').mkdir()
         self.assertEqual(ao.receipt(self.dir), {})
         (self.dir / 'map-14/receipt.json').write_text('{"last_frame": 7}')
