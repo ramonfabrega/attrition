@@ -2145,9 +2145,12 @@ impl View<'_> {
                     .is_some_and(|i| self.sim.is_some_and(|s| s.unit_stealth_hides(i, viewer)))
             })
             .filter(|u| {
+                // A unit that declares no volume: `GuyOut` answers false
+                // (item 5457, §97.3); the anchor only where no volume is
+                // loaded at all, a scene built by hand (ours).
                 unit_around(self, u, volumes.units, (x0, y0), (x1, y1)).unwrap_or_else(|| {
                     let (ax, ay) = self.pixel(u.pos.x, u.pos.y, u.z);
-                    l < ax && ax < r && t < ay && ay < b
+                    volumes.units.is_empty() && l < ax && ax < r && t < ay && ay < b
                 })
             })
             .map(|u| u.id)
@@ -2240,10 +2243,13 @@ impl View<'_> {
                 .filter(|b| b.id.who == who && (own || b.seen))
                 .filter(|bd| {
                     let key = volumes.keys.get(&bd.id).copied();
+                    // No key or no volume: `WallOut` answers false (item
+                    // 5457, §97.3); the anchor only where no volume is
+                    // loaded at all, a scene built by hand (ours).
                     building_around(self, bd, key, volumes.builds, (x0, y0), (x1, y1))
                         .unwrap_or_else(|| {
                             let (ax, ay) = self.pixel(bd.pos.x, bd.pos.y, bd.z);
-                            l < ax && ax < r && t < ay && ay < b
+                            volumes.builds.is_empty() && l < ax && ax < r && t < ay && ay < b
                         })
                 })
                 .map(|b| (b.id, b.ty))
@@ -12658,6 +12664,35 @@ pub(crate) mod tests {
                 );
             }
         }
+    }
+
+    /// **A unit that declares no volume is not boxed once volumes are
+    /// loaded** (item 5457, §97.3): `GuyOut::around_bounding_volume
+    /// @005dbd20` answers false for a piece with no packet. A box around
+    /// the gunner's anchor takes it when no volume is loaded at all (a
+    /// scene built by hand, ours), and leaves it out when the map holds
+    /// another piece's volume and not its own. Red first: the anchor
+    /// fallback took it on both.
+    #[test]
+    fn a_box_leaves_a_unit_with_no_volume_when_volumes_are_loaded() {
+        let terrain = TerrainScene::default();
+        let id = ObjId { who: 0, o: 2 };
+        let scene = Scene {
+            units: vec![gunner(0, 2, PICK_AT)],
+            ..Scene::default()
+        };
+        let c = pick_camera(1.0);
+        let v = view(&c, &scene, &terrain);
+        let (ax, ay) = v.pixel(PICK_AT.x, PICK_AT.y, 0);
+        let (a0, a1) = ((ax - 100, ay - 100), (ax + 100, ay + 100));
+        let mut bare = Input::new(0);
+        assert_eq!(dragged(&mut bare, &v, a0, a1), vec![id], "no volume loaded");
+        let mut loaded = Input::new(0);
+        loaded.volumes = std::sync::Arc::new([(GUNNER_PIECE + 1, vec![GUNNER])].into());
+        assert!(
+            dragged(&mut loaded, &v, a0, a1).is_empty(),
+            "another piece's volume loaded, none of its own"
+        );
     }
 
     /// **A box takes a building by its volume's centre** (item 5352, §64.2):
