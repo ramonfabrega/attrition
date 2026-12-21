@@ -1607,7 +1607,7 @@ pub(crate) const THIRTY_SIXTH_HUMANS: [Builds; 8] = [
 /// walk (item 5476's drafts of 2026-12-21) and held against each file.
 /// Rows 2000, 2001, 2003 and 2006 walk one war, the thirty-fifth's row
 /// 1021's: our walk reads none of their arms (`SCORE_GOAL`, `TIME_LIMIT`,
-/// `CHAIRS`, `POPWIN`) and the human falls on 17,053 in it. Row 2002
+/// `CHAIRS`, `POPWIN`), and it is over on 17,053 in ours. Row 2002
 /// (`GAME_RULES` 8) walks the largest and is never over in our walk.
 pub(crate) const THIRTY_SIXTH_WARS: [Option<(usize, u64)>; 8] = [
     Some((85, 0x94d8de7d2bf0ae5e)),  // row 2000
