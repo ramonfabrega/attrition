@@ -3067,12 +3067,16 @@ mod tests {
         let mut sim = sim::Sim::new(sim::Tuning::RON, sim::World::new(8, 8), 2);
         assert_eq!(endgame_headline(&sim, 0), None);
         let mut end = crate::endwin::EndWin::default();
-        assert!(!end.watch(sim.game_over()), "opened on a live game");
+        assert!(
+            !end.watch(sim.game_over(), rondata::prefs::DEFAULT_PREFS),
+            "opened on a live game"
+        );
         sim.leaders.endgame[1].defeated_by = 0;
         let (said, colour) = endgame_headline(&sim, 1).expect("defeat");
         assert_eq!(said, "DEFEAT");
         let mut p = Painter::new((1920, 1080));
-        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None);
+        let prefs = rondata::prefs::DEFAULT_PREFS;
+        crate::endwin::paint(&mut p, &sim, 1, (1920, 1080), None, prefs);
         assert!(p.col.contains(&colour), "drawn in its colour");
         sim.victory(0, 1);
         assert_eq!(endgame_headline(&sim, 0).map(|h| h.0), Some("VICTORY"));

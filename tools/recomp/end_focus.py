@@ -57,13 +57,28 @@ Rows, three enabled sets (`stats` and `playback`: Game Stats is disabled
 under `semaphore[2] & 0x88`, View Playback enabled only under the profile's
 `record_games`) over each sequence:
 
-    stats  playback  keys  focus  arm  calls
+    stats  playback  console  keys  focus  arm  calls
+
+**The console's rows** (item 5492, §111). `WHOLE_KEYS`' sequences run under
+the default profile's enabled set alone (`DEFAULT_PREFS & 0x1000000`: View
+Playback enabled), first with no console and then, `CONSOLE_KEYS`', with the
+console's line holding the keys as the window opens: `Window::key_capture`
+is `MiscAccess::console_win`, shown and enabled, as `ConsoleWin::show`
+leaves it, poked before `set_modal(2)` runs. Its `on_key_down`,
+`on_key_click` and `hide`, and `Window::hide`, run whole; the game's own
+`Console::on_key_down@007cc210` and `on_key_click@007ccf60`, which it
+forwards to, are answered 1. No row types a letter or Enter to the console,
+whose arms allocate. A whole key is composed as `OnKey` composes it:
+`0x10000` shift, `0x20000` ctrl, `0x40000` alt. Each row's character is the
+bare key's, the case that asks most of the window: a key Windows gives no
+character reaches no `on_char`.
 
 `focus` is the focused button after the opening and after each key
 (`-` none, `e` the end window itself). The last line printed is the pin
 (`crates/client/src/driven/endwin.rs`, `ORIGINAL_END_FOCUS`): one code a
-row, the focus trail, then `=` and the arm (`0` none). A reading
-instrument: nothing here is a source, and neither the packet nor the TSV
+row, the focus trail, then `=` and the arm (`0` none); the line after it is
+the pin of the whole keys' and the console's rows (`ORIGINAL_WHOLE_KEYS`).
+A reading instrument: nothing here is a source, and neither the packet nor the TSV
 enters the repository.
 """
 import os
@@ -95,7 +110,10 @@ STUBS = {
     0xA502E0: ("Window::update_cursor", 0, 0),
     0x83AC70: ("EndGameWin::on_button_clicked", 1, 0),
     0x97F770: ("SoundGlobal::play", 1, 0),
+    0x7CC210: ("Console::on_key_down", 1, 1),
+    0x7CCF60: ("Console::on_key_click", 2, 1),
 }
+CONSOLE_WIN_SIZE = 0x554  # `types.txt`, `struct ConsoleWin`
 SYMBOLS = {
     "key_capture": "?key_capture@Window@@2PAV1@A",
     "modal": "?modal@Window@@2PAV1@A",
@@ -104,14 +122,27 @@ SYMBOLS = {
     "mouse_capture": "?mouse_capture@Window@@2PAV1@A",
     "current_popup": "?current_popup@BasePop@@2PAV1@A",
     "end_game_win": "?end_game_win@@3VEndGameWin@@A",
+    "console_win": "?console_win@MiscAccess@@2PAVConsoleWin@@A",
     "int_str_array": "?int_str_array@@3PAVStringTable@@A",
 }
 # (name, virtual key, character or 0).
 KEYS = {"space": (0x20, 0x20), "enter": (0x0D, 0x0D), "escape": (0x1B, 0x1B), "a": (0x41, 0x61),
-        "f1": (0x70, 0), "tab": (0x09, 0x09), "shift_tab": (0x10009, 0x09)}
+        "f1": (0x70, 0), "tab": (0x09, 0x09), "shift_tab": (0x10009, 0x09),
+        "tilde": (0xC0, 0x60),
+        "shift_space": (0x10020, 0x20), "ctrl_space": (0x20020, 0x20), "alt_space": (0x40020, 0x20),
+        "ctrl_tab": (0x20009, 0x09), "alt_tab": (0x40009, 0x09), "ctrl_shift_tab": (0x30009, 0x09),
+        "shift_enter": (0x1000D, 0x0D), "ctrl_enter": (0x2000D, 0x0D), "alt_enter": (0x4000D, 0x0D),
+        "shift_escape": (0x1001B, 0x1B), "ctrl_escape": (0x2001B, 0x1B), "alt_escape": (0x4001B, 0x1B)}
 SEQUENCES = ("space", "enter", "escape", "a", "f1 space", "a space", "tab space", "tab tab space",
              "tab tab tab space", "tab tab tab tab space", "shift_tab space", "shift_tab shift_tab space",
              "tab shift_tab space", "tab enter", "tab escape")
+WHOLE_KEYS = ("shift_space space", "ctrl_space space", "alt_space space", "ctrl_tab space", "alt_tab space",
+              "ctrl_shift_tab space", "tab ctrl_tab space", "shift_enter space", "ctrl_enter space",
+              "alt_enter space", "shift_escape space", "ctrl_escape space", "alt_escape space")
+# The console's line open at the opening: the first key is the console's.
+CONSOLE_KEYS = ("escape space", "escape tab space", "escape shift_tab space", "escape shift_space",
+                "escape ctrl_tab space", "escape enter", "escape escape", "tilde space", "f1 escape space",
+                "escape f1 tab tab space")
 # (Game Stats enabled, View Playback enabled): `record_games` off, on, and
 # Game Stats off under `semaphore[2] & 0x88`.
 ENABLED = ((1, 0), (1, 1), (0, 0))
@@ -190,6 +221,13 @@ def main(argv):
     uc.mem_write(stub, bytes([0xA1]) + struct.pack("<I", cell) + bytes([0xC2, 0x08, 0x00]))
     w32(MAP_VIRTUAL_KEY, stub)
 
+    console = u32(g["console_win"])
+    if not console or u32(console + PARENT):
+        sys.exit("end_focus.py: the packet has no top-level console window")
+    page_in(console, CONSOLE_WIN_SIZE)
+    held.append((console, CONSOLE_WIN_SIZE, bytes(uc.mem_read(console, CONSOLE_WIN_SIZE))))
+    letter[console] = "c"
+
     calls, arms = [], []
 
     def on_code(uc, address, size, _):
@@ -220,58 +258,62 @@ def main(argv):
     def focus():
         return letter.get(u32(g["focus"]), "?")
 
-    lines, pin = [], []
-    for stats, playback in ENABLED:
-        for seq in SEQUENCES:
-            row = f"{stats}/{playback}/{seq}"
-            for a, n, data in held:
-                uc.mem_write(a, data)
-            uc.mem_write(BUTTONS_AT, bytes(0x2000))
-            for (code, _, _), b in zip(BUTTONS, buttons):
-                enabled = {"s": stats, "p": playback}.get(code, 1)
-                w32(b, BUTTON_VFTABLE)
-                w32(b + STYLE, BUTTON_STYLE)
-                w32(b + FLAGS, CREATED | 1 | (0 if enabled else 8))
-                w32(b + PARENT, end)
-            for i, b in enumerate(buttons):
-                w32(list_at + 4 * i, b)
-            w32(end + CHILDREN_COUNT, len(buttons))
-            w32(end + CHILDREN_LIST, list_at)
-            w32(end + FLAGS, CREATED)
-            w32(g["modal"], 0)
-            w32(g["modal_count"], 0)
-            w32(g["key_capture"], 0)
-            w32(g["current_popup"], 0)
-            calls.clear()
-            arms.clear()
-            # `set_modal(2, std::function<int()>{}, 0)`: the function's 0x28
-            # bytes by value, empty (its `_Impl` at +0x24 is 0).
-            run(SET_MODAL, (2,) + (0,) * 10 + (0,), end, row)
-            trail = [focus()]
-            for key in seq.split():
-                vk, ch = KEYS[key]
-                w32(cell, ch)
-                first = run(GET_KEY_WINDOW, (), 0, row)
-                if first:
-                    run(ON_KEY, (vk, 1), first, row)
-                if ch:
-                    second = run(GET_KEY_WINDOW, (), 0, row)
-                    if second:
-                        run(ON_CHAR, (ch,), second, row)
-                trail.append(focus())
-                if arms:
-                    break
-            arm = "".join(arms) or "0"
-            lines.append("\t".join([str(stats), str(playback), seq, "".join(trail), arm,
-                                    " ".join(calls) or "-"]))
-            pin.append("".join(trail) + "=" + arm)
+    lines, pin, whole = [], [], []
+    sets = [(ENABLED, 0, SEQUENCES, pin), (((1, 1),), 0, WHOLE_KEYS, whole), (((1, 1),), 1, CONSOLE_KEYS, whole)]
+    rows = [(s, p, held_by, seq, to) for sets_, held_by, seqs, to in sets for s, p in sets_ for seq in seqs]
+    for stats, playback, by_console, seq, to in rows:
+        row = f"{stats}/{playback}/{by_console}/{seq}"
+        for a, n, data in held:
+            uc.mem_write(a, data)
+        uc.mem_write(BUTTONS_AT, bytes(0x2000))
+        for (code, _, _), b in zip(BUTTONS, buttons):
+            enabled = {"s": stats, "p": playback}.get(code, 1)
+            w32(b, BUTTON_VFTABLE)
+            w32(b + STYLE, BUTTON_STYLE)
+            w32(b + FLAGS, CREATED | 1 | (0 if enabled else 8))
+            w32(b + PARENT, end)
+        for i, b in enumerate(buttons):
+            w32(list_at + 4 * i, b)
+        w32(end + CHILDREN_COUNT, len(buttons))
+        w32(end + CHILDREN_LIST, list_at)
+        w32(end + FLAGS, CREATED)
+        w32(g["modal"], 0)
+        w32(g["modal_count"], 0)
+        w32(g["key_capture"], console if by_console else 0)
+        if by_console:
+            w32(console + FLAGS, (u32(console + FLAGS) & ~0x19) | 1)
+        w32(g["current_popup"], 0)
+        calls.clear()
+        arms.clear()
+        # `set_modal(2, std::function<int()>{}, 0)`: the function's 0x28
+        # bytes by value, empty (its `_Impl` at +0x24 is 0).
+        run(SET_MODAL, (2,) + (0,) * 10 + (0,), end, row)
+        trail = [focus()]
+        for key in seq.split():
+            vk, ch = KEYS[key]
+            w32(cell, ch)
+            first = run(GET_KEY_WINDOW, (), 0, row)
+            if first:
+                run(ON_KEY, (vk, 1), first, row)
+            if ch:
+                second = run(GET_KEY_WINDOW, (), 0, row)
+                if second:
+                    run(ON_CHAR, (ch,), second, row)
+            trail.append(focus())
+            if arms:
+                break
+        arm = "".join(arms) or "0"
+        lines.append("\t".join([str(stats), str(playback), str(by_console), seq, "".join(trail), arm,
+                                " ".join(calls) or "-"]))
+        to.append("".join(trail) + "=" + arm)
     for a, n, data in held:
         uc.mem_write(a, data)
     with open(out, "w") as f:
-        f.write("stats\tplayback\tkeys\tfocus\tarm\tcalls\n" + "\n".join(lines) + "\n")
+        f.write("stats\tplayback\tconsole\tkeys\tfocus\tarm\tcalls\n" + "\n".join(lines) + "\n")
     print("found: " + " ".join(f"{k} {v:#x}" for k, v in found.items()))
     print(f"{len(lines)} rows -> {out}")
     print(" ".join(pin))
+    print(" ".join(whole))
     return 0
 
 

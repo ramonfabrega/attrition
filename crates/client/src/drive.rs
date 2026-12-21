@@ -29,6 +29,8 @@
 //! resize W H         the window's inner size
 //! focus on|off       enter              leave             (the pointer)
 //! tick MS            the clock on by MS ms, a present each 16 ms
+//! resign             the seat's player resigns, by the simulation's own
+//!                    resignation; the end window opens at the next present
 //! still NAME         a present at the clock as it stands, and its frame
 //!                    written as NAME.bmp
 //! where              print what stands where (the page's rows, the units,
@@ -54,6 +56,8 @@ pub enum Act {
     Tick(u64),
     /// A present, and its frame written under this name.
     Still(String),
+    /// The seat's player resigns ([`rondata::free`]'s `resign`).
+    Resign,
     /// What stands where, printed.
     Where,
 }
@@ -230,6 +234,7 @@ pub fn line(text: &str) -> Result<Vec<Act>, String> {
             }
             vec![Act::Still((*name).to_string())]
         }
+        ("resign", []) => vec![Act::Resign],
         ("where", []) => vec![Act::Where],
         _ => return Err(format!("no such line: {text}")),
     })
@@ -309,11 +314,12 @@ fn state(app: &App) -> String {
         "page".to_string()
     } else {
         format!(
-            "frame {}{}{}{}",
+            "frame {}{}{}{}{}",
             app.world.runner.frame(),
             if app.input.paused { " paused" } else { "" },
             if app.input.menu { " menu" } else { "" },
             if app.diplomacy.open { " diplomacy" } else { "" },
+            if app.end.open { " end" } else { "" },
         )
     };
     let size = app.size().unwrap_or((0, 0));
@@ -339,8 +345,8 @@ fn state(app: &App) -> String {
 
 /// **What stands where** (`where`): the pixels a drive's author needs,
 /// read off what the window would draw. On the page, each line's row at
-/// its middle; in a game, the menu's buttons while it is up, the bar's
-/// cells, and every unit and building on the screen.
+/// its middle; in a game, the end window's buttons and the menu's while
+/// each is up, the bar's cells, and every unit and building on the screen.
 pub fn whereabouts(app: &App) -> Vec<String> {
     let mut out = vec![state(app)];
     let Some(size) = app.size() else {
@@ -360,6 +366,21 @@ pub fn whereabouts(app: &App) -> Vec<String> {
             page.row
         ));
         return out;
+    }
+    if app.end.open {
+        for (b, r) in endwin::buttons(size) {
+            out.push(format!(
+                "end button at ({}, {}): {}{}",
+                r.x + r.w / 2,
+                r.y + r.h / 2,
+                b.title(),
+                if app.end.focus == Some(b) {
+                    " (the focus)"
+                } else {
+                    ""
+                }
+            ));
+        }
     }
     if app.input.menu {
         for b in playfeel::escape_menu_buttons(size, app.input.paused) {
@@ -452,6 +473,21 @@ pub fn run(app: &mut App, text: &str, out: &Path) -> Result<Vec<PathBuf>, String
                         .map_err(|e| format!("{}: {e}", path.display()))?;
                     println!("STILL {}: {}", path.display(), state(app));
                     stills.push(path);
+                }
+                Act::Resign => {
+                    if app.page.is_some() {
+                        return Err(format!("line {n}: no game to resign, the page is up"));
+                    }
+                    app.world.runner.resign(app.input.player);
+                    println!(
+                        "RESIGN player {}: the game is {}",
+                        app.input.player,
+                        if app.world.runner.sim().game_over() {
+                            "over"
+                        } else {
+                            "played on"
+                        }
+                    );
                 }
                 Act::Where => {
                     for l in whereabouts(app) {
@@ -583,6 +619,7 @@ mod tests {
         assert_eq!(ev("leave"), [Act::Event(CursorLeft)]);
         assert_eq!(ev("tick 250"), [Act::Tick(250)]);
         assert_eq!(ev("still a-1.b"), [Act::Still("a-1.b".into())]);
+        assert_eq!(ev("resign"), [Act::Resign]);
         assert_eq!(ev("where"), [Act::Where]);
         for bad in [
             "clack left 1 2",
@@ -595,6 +632,7 @@ mod tests {
             "still .x",
             "tick soon",
             "move 1 2 3",
+            "resign 1",
         ] {
             assert!(line(bad).is_err(), "`{bad}` parsed");
         }
@@ -1249,6 +1287,42 @@ mod tests {
             ),
             "with the stockpile back the press places: {:?}",
             d.app.minted
+        );
+        let _ = std::fs::remove_dir_all(&out);
+    }
+
+    /// **`resign` ends a game by its own resignation** (item 5492,
+    /// `docs/CLIENT_INPUT.md` §111.4): on the harness game the end window
+    /// is shut before the line and open at the next present, a still with
+    /// it is another picture, `where` names its buttons, and Tab and Space
+    /// walk it as a window's keys do; on the page the line is refused.
+    #[test]
+    fn a_drive_s_resign_opens_the_end_window() {
+        let out = scratch("resign");
+        let Some(mut d) = Driver::game() else {
+            return;
+        };
+        seat(&mut d.app).expect("a device");
+        run(&mut d.app, "tick 100\n", &out).expect("the drive");
+        assert!(!d.app.world.runner.sim().game_over() && !d.app.end.open);
+        let (before, _) = frame(&mut d.app).expect("a still");
+        run(&mut d.app, "resign\ntick 16\n", &out).expect("the drive");
+        assert!(d.app.world.runner.sim().game_over(), "the game went on");
+        assert!(d.app.end.open, "the end window did not open");
+        let (after, _) = frame(&mut d.app).expect("a still");
+        assert!(before != after, "the still shows no window");
+        let named: Vec<String> = whereabouts(&d.app)
+            .into_iter()
+            .filter(|l| l.starts_with("end button"))
+            .collect();
+        assert_eq!(named.len(), 4, "{named:?}");
+        assert!(named[0].ends_with("Examine Map (the focus)"), "{named:?}");
+        run(&mut d.app, "key Tab\nkey Tab\nkey Tab\nkey Space\n", &out).expect("the drive");
+        assert!(d.app.page.is_some(), "Space on Quit left no game");
+        let refused = run(&mut d.app, "resign\n", &out);
+        assert!(
+            refused.as_ref().is_err_and(|e| e.contains("line 1")),
+            "{refused:?}"
         );
         let _ = std::fs::remove_dir_all(&out);
     }

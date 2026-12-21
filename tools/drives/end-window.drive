@@ -1,0 +1,31 @@
+# The end window over a game (item 5492, docs/CLIENT_INPUT.md §111.4): Start
+# from the page, a second played, the seat's own resignation, then the window
+# as it opens, Tab's walk, a key that is not whole, a press on View Playback,
+# and Examine Map.
+#
+#   zsh tools/pass_look.sh <pass dir> --drive tools/drives/end-window.drive
+#
+# at 1920 x 1080. The buttons' pixels are §81.1's layout; `where` prints them.
+key Up
+key Enter
+tick 1000
+still 01-the-game
+resign
+tick 100
+where
+still 02-the-window
+key Tab
+key Tab
+where
+mods ctrl
+key Tab
+key Space
+mods
+still 03-ctrl-keys-do-nothing
+key Space
+still 04-view-playback-refused
+move 960 570
+still 05-the-pointer-on-examine-map
+key Escape
+tick 100
+still 06-the-map-examined
