@@ -10310,8 +10310,9 @@ and its release writes 0 and no package. C6 is a run: the one byte turns the cyc
   - `left_click`'s 2-D point is the midpoint (C7, :143). The same fault holds it.
   - `can_activate`'s arm for a group wholly off the map, and the box from `select_x` (:261-262) under 3.
 - **Not run** (ours' windows inside the question that no comparison runs):
-  - A press over the minimap under the console's capture: ours gives it to the minimap.
-  - A press while a minimap right stroke holds `WorldMap`'s capture: ours gives it to the console.
+  - ~~A press over the minimap under the console's capture: ours gives it to the minimap.~~
+  - ~~A press while a minimap right stroke holds `WorldMap`'s capture: ours gives it to the console.~~ Each run
+    on the original's routing, §107.2 (item 5474): the console's and the minimap's, as reader C's C-3 read.
   - The menu's release clearing its button's bit.
   - `selecting_spot` 2's release, which keeps the field.
   - The camera moving under a stroke (row 35).
@@ -11139,12 +11140,88 @@ itself (§102, §104).
 - Whether `solo_checks` runs on a loaded game, and on a game started from the multiplayer lobby.
 - §70.4's key name for `cheat_keys`, still unread.
 
-## 107. Reserved for the next item on the client track
+## 107. Who holds the mouse: `Window::mouse_capture`, read and run on the routing (item 5474, `docs/CLIENT_FIDELITY.md` F09)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+DECISIONS 205 §5: the mouse's capture is built as the original's field, as `dragging` was (§95), and its
+instrument runs the window's routing, never a handler alone. Reader C's C-1 and C-3
+(`gates/pass-1229-reader-c.md`) are the counterexamples. **This item's first act is the table and the run; the
+build is the next item's word** (§107.3). F09 stays Divergent.
+
+### 107.1 Every taker and dropper, ours beside it
+
+`grep -rn mouse_capture` and `release_mouse_capture` over the export: 39 functions. The field is one static
+pointer, `Window::mouse_capture`; `nc_mouse_capture` beside it is cleared by every taker. **Beside it stands a
+second field no row had named, `Window::internal_capture`**: `Window::on_l_button_down` and `on_r_button_down` set
+it to the window that receives every press, and `on_l_button_up` and `on_r_button_up` clear it at either release.
+
+| # | the original's site (export line) | what it does | ours as found |
+| --- | --- | --- | --- |
+| 1 | `Console::down@007cd8f0` :34-37 | a left or right press takes the capture when none stands, before the ping's arm and the empty selection's return | none: the window routes a release by its press |
+| 2 | `Console::on_left_up@007cde90` :90-102 | drops it at the head, before the `dragging` 2 return at :118 | none |
+| 3 | `Console::on_right_up@007cd3c0` :41-52 | drops it at the head | none |
+| 4 | `WorldMap::on_right_down` :8-13 | takes it when none stands; its own `dragging` 1, `down_x`/`down_y` the press's pixel | none; the right stroke's origin |
+| 5 | `WorldMap::on_left_down` :54-59 | takes it when none stands, after the armed spot's arms return; `moving_cam` 1, the camera jumps | `minimap_held` |
+| 6 | `WorldMap::on_left_up` :18-29 | drops it under `moving_cam` | `minimap_held` cleared |
+| 7 | `WorldMap::on_right_up@008c7050` :35-50 | its `dragging` 0, drops it; the move at `get_mouse_loc`, the trader at `down_x`/`down_x2` | the release fed to the minimap only when its press was |
+| 8 | `Window::get_mouse_window@00a4ede0` :12-26 | a disabled holder is dropped | none |
+| 9 | `get_mouse_window` :29-60 | a press: `internal_capture`, then `mouse_capture`, then the hit test; a release or a move: `mouse_capture`, then the hit test; a holder whose `check_mouse_accept` refuses the pixel falls to the hit test | the press's pixel decides both |
+| 10 | `Window::set_modal@00a55460` :47-49 | opening a modal window drops any other holder | the menu's arm clears the drag bits at a release |
+| 11 | `Window::release_mouse_capture` (from `Window::hide` :58, `Window::close` :48, `IFaceMiniMap::hide` :58) | a hidden or closed holder | not run |
+| 12 | `WorldMap::check_mouse_accept` :16-24 | under the open interface, the holder accepts every pixel | none |
+| 13 | `SysMessageHandler::OnMouseMove` :18-19 | a move leaves the last window only when no other holds the capture | not ours (the mouseover) |
+| 14 | the buttons, sliders, scrolls, edit boxes and pull-downs (`Button::on_left_down` :17-19 and 21 more sites) | take it at their press, drop it at their release | the menu's `menu_press`, the diplomacy panel's; another window's, out |
+
+No handler a move reaches writes either field.
+
+### 107.2 Run on the routing: `tools/recomp/mouse_capture.py`
+
+The instrument enters at the message handlers the window procedure calls, `SysMessageHandler::OnLButtonDown`,
+`OnLButtonUp`, `OnRButtonDown` and `OnRButtonUp`, on run1164's packet (frame 4528, slot 1, one land unit
+selected or none), every capture clear at the start. `get_mouse_window`, the four `Window::on_*_button_*`, the
+console's and the minimap's handlers all run. Answered: the sounds, the cursor's image, the minimap's camera
+(`BaseCamera::select`, `update_world_map`, recorded as `cam`) and `get_mouse_loc` (a point on the map over the
+minimap's pixel, one off it elsewhere, as `minimap_right.py`), and `Console::left_click` (F05's walk, recorded as
+`click`). `--scan` printed the hit test's layout: the console over the whole field above y 900, the minimap at
+(480, 1000). Ten chains, 38 events, every run returned, pinned in the tool (`PINNED`, exit 1 on a part; seen red
+with C-1's pinned as ours reads it). `~/ron-data/mouse-capture/routes-1164.tsv`.
+
+Each event is its button, `+` press or `-` release, the window it reached (`c` the console, `m` the minimap) and
+the holder after it; then the console's `dragging` and the package's size after the chain. Ours is **read** from
+`App::on_mouse` at the base, not run:
+
+| chain | the original | ours as found, read |
+| --- | --- | --- |
+| C-1: right drag, a left click that cycles, the right released on the minimap | `R+cc L+cc L-c- R-m-`, 2, 27 bytes: the minimap's move | the console's formation move; `dragging` 0 |
+| the same, then a left click on the main view | `… L+cc L-c-`, 2: the click cycles again | a selection click |
+| the same, released on the main view (control) | `R+cc L+cc L-c- R-c-`, 0, 27 | the same |
+| C-1's second: the right pressed still, a left click under 3, released on the minimap | `R+cc L+cc L-cclick- R-m-`, 0, 27 | nothing issued |
+| C-3: nothing selected, right held, a left click on the minimap | `R+cc L+cc L-cclick- R-m-`, 0, 0 | the minimap's camera jump |
+| C-3: nothing selected, left held, a right click on the minimap | `L+cc R+cc R-c- L-m-`, 0, 0 | `dragging` 1 kept; the left release a selection click |
+| a minimap right press released on the main view | `R+mm R-m-`, 0, 0 | the same |
+| a main-view right press released on the minimap | `R+cc R-c-`, 0, 27 | the same |
+| a minimap right press, a left click on the main view | `R+mm L+mcamm L-m- R-c-`, 0, 0 | a selection click on the main view |
+| a minimap left press, a right click on the main view | `L+mcamm R+mm R-m- L-c-`, 0, 0 | the console's move at the right release |
+
+So six of ten part as read. The last two are `internal_capture`'s: a second button's press goes to the first's
+window wherever the pointer is.
+
+### 107.3 The build owed (the next word)
+
+`App` holds `mouse_capture` and `internal_capture`, each none, the console or the minimap. `on_mouse` asks them
+as `get_mouse_window` does (a press: internal, mouse, the hit test; a release: mouse, the hit test) and calls the
+receiver's handler, which takes and drops them at rows 1 to 7. The minimap keeps its own `down` pixel (row 4), so
+a release it did not press reads its last one. The console's right press under a standing `dragging` keeps its
+anchor (`down` :69 runs only from 0). `driven::` runs the ten chains through `App::on_mouse` against `PINNED`,
+red first on the base.
+
+### 107.4 The three questions (DECISIONS 201 §5), and what is not established
+
+- **Readings**: ours' column above; rows 8 to 14; the minimap's `down_x` before its first press.
+- **Not run**: a capture held across a modal window's opening (row 10); a hidden minimap (row 11); the armed
+  spot's minimap press, which takes no capture; the moves between events, poked (`clicking` 0, `cursor` 14);
+  another seat's packet.
+- **Cut**: the other windows' captures (row 14), the menu's and the diplomacy panel's, which ours asks first
+  (§82.4); the wheel and the keys under a formation drag (C-2, its own row).
 
 ## 108. The end window's focus, and Space on its button (item 5475, `docs/CLIENT_FIDELITY.md` F38)
 
