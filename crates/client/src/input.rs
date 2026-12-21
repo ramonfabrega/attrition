@@ -2281,6 +2281,52 @@ impl View<'_> {
             .map(|(gi, _)| gi)
     }
 
+    /// **The empty box's item** (`Console::on_left_up@007cde90`'s items
+    /// walk, item 5471, `docs/CLIENT_INPUT.md` §105): the first goody box,
+    /// in `sim::Sim::gaia.goody_items`' order (the original's `items`
+    /// array, its index `item_ox`), that is live, admitted — under the
+    /// display reveal (`semaphore & 0x42`, `reveal`) or by
+    /// `ItemData::is_seen@00677850` ([`sim::Sim::item_is_seen`]) for
+    /// `who` — whose cell still carries the goody bit (`WData.flags &
+    /// 0x8000`, the `short < 0` at `worldc +0x134`), and around the box:
+    /// `ItemOut::around_bounding_volume@00677260`, the `<ITEM>` volumes
+    /// ([`Input::item_volumes`]) at the box's `(x, y)` and
+    /// `TerrainOut::find_data_z@00866560(x, y, 0)` there
+    /// ([`sim::World::data_z`]; the `pushl $0x0` at `6772ce`), through
+    /// [`packet_around`]. `None` without the walk.
+    ///
+    /// Not ours: the on-screen byte (`+0x1c`, as for goods), the
+    /// `Player::is_over` arm, and `type_avail(who, 0x21f, 1)`, which ours'
+    /// tree has no entry for and the walk takes as available (§105.3).
+    pub fn boxed_item(
+        &self,
+        who: u8,
+        reveal: bool,
+        p0: (i32, i32),
+        p1: (i32, i32),
+        volumes: &[rondata::artdata::Volume],
+    ) -> Option<usize> {
+        let sim = self.sim?;
+        if volumes.is_empty() {
+            return None;
+        }
+        sim.gaia
+            .goody_items
+            .iter()
+            .enumerate()
+            .find(|&(i, it)| {
+                it.alive
+                    && (reveal || sim.item_is_seen(i, who))
+                    && sim.world.cell_data(it.pos.cell()).flags & sim::world::cell::GOODY != 0
+                    && {
+                        let z = sim.world.data_z(it.pos.x, it.pos.y).0;
+                        let point = [it.pos.x, it.pos.y, z].map(f64::from);
+                        packet_around(self, point, volumes, p0, p1)
+                    }
+            })
+            .map(|(i, _)| i)
+    }
+
     /// **The box's buildings** (`Console::on_left_up@007cde90`, §7.1's
     /// second step; item 4318): walked only when the box took no unit.
     /// The issuing slot's buildings whose volume centre is within
@@ -3088,6 +3134,11 @@ pub struct Input {
     /// good is taken.
     pub good_volumes:
         std::sync::Arc<std::collections::BTreeMap<i32, Vec<rondata::artdata::Volume>>>,
+    /// **The goody box's bounding volumes** (item 5471,
+    /// `docs/CLIENT_INPUT.md` §105, [`rondata::artdata::item_volumes`]):
+    /// what an empty box's item walk tests a box against. Empty until the
+    /// window sets it, and then no item is taken.
+    pub item_volumes: std::sync::Arc<Vec<rondata::artdata::Volume>>,
     /// **The selected good** (item 5465, §101): `SelectGroup::good_ox`
     /// (`+0x9e0`), the index in [`sim::World::goods`] an empty box's good
     /// walk took. Every box and click that clears the group clears it
@@ -6494,10 +6545,11 @@ impl Input {
                 // `Group::add` leaves the slot it last added; an empty box
                 // leaves the clear's 0 (§93.1).
                 self.group_who = self.selection.last().map_or(0, |id| id.who);
-                // The box arm's `SelectGroup::clear` writes `good_ox` −1;
-                // with no modifier held and the group still empty, the
-                // goods are walked (item 5465, §101). The items' walk
-                // before it and the herds' after it are not ours (§101.3).
+                // The box arm's `SelectGroup::clear` writes `item_ox` and
+                // `good_ox` −1; with no modifier held and the group still
+                // empty, the items are walked (item 5471, §105), then, if
+                // none is taken, the goods (item 5465, §101). The herds'
+                // walk after them is not ours (§105.4).
                 self.good = None;
                 self.item = None;
                 if self.selection.is_empty()
@@ -6505,13 +6557,22 @@ impl Input {
                     && !self.mods.ctrl
                     && !self.mods.alt
                 {
-                    self.good = view.boxed_good(
+                    self.item = view.boxed_item(
                         self.player,
                         self.reveal,
                         (x0, y0),
                         (x1, y1),
-                        &self.good_volumes,
+                        &self.item_volumes,
                     );
+                    if self.item.is_none() {
+                        self.good = view.boxed_good(
+                            self.player,
+                            self.reveal,
+                            (x0, y0),
+                            (x1, y1),
+                            &self.good_volumes,
+                        );
+                    }
                 }
                 None
             }
@@ -17713,6 +17774,15 @@ pub(crate) mod tests {
         rondata::artdata::good_volumes(&rondata::Install::new(&root))
     }
 
+    /// **Ours' goody box volumes from the install** (item 5471,
+    /// [`rondata::artdata::item_volumes`]).
+    fn item_volumes() -> Vec<rondata::artdata::Volume> {
+        let root = std::env::var_os("RON_INSTALL")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(|| "../../game".into());
+        rondata::artdata::item_volumes(&rondata::Install::new(&root))
+    }
+
     /// **The empty box's good walk against the original's** (item 5465,
     /// §101, `docs/CLIENT_FIDELITY.md` F06): at every box of
     /// [`BOX_WALK_GRIDS`] from seats 0 and 1, the good ours' [`Event::Drag`]
@@ -17854,9 +17924,11 @@ pub(crate) mod tests {
     /// drag leaves the original's group in order, its `item_ox`
     /// ([`Input::item`]), its `good_ox` ([`Input::good`]), and all three;
     /// then the boxes run in all, and the boxes whose run stopped short
-    /// (the table's `?` rows, compared on nothing).
+    /// (the table's `?` rows, compared on nothing). Before the item walk
+    /// (item 5471, §105): item 2,676 and all three 2,676, the 78 boxes
+    /// that take goody box 6, 7 or 50.
     const BOX_WALK_RUN2538_AGREED: (usize, usize, usize, usize, usize, usize) =
-        (2754, 2676, 2754, 2676, 2754, 256);
+        (2754, 2754, 2754, 2754, 2754, 256);
 
     /// **The box and the empty box's three walks against the original's,
     /// on run2538** (item 5468, §103, `docs/CLIENT_FIDELITY.md` F06): at
@@ -17873,6 +17945,8 @@ pub(crate) mod tests {
         let c = run2538_camera();
         let unit_volumes = std::sync::Arc::new(unit_volumes().expect("the install's volumes"));
         let good_volumes = std::sync::Arc::new(good_volumes());
+        let item_volumes = std::sync::Arc::new(item_volumes());
+        assert_eq!(item_volumes.len(), 1, "the install's `<ITEM>`: one box");
         type Want = (Vec<ObjId>, i32, i32);
         let mut want = std::collections::BTreeMap::<(u8, i32, i32, i32, i32), Want>::new();
         let mut unrun = std::collections::BTreeSet::new();
@@ -17906,6 +17980,7 @@ pub(crate) mod tests {
             let mut input = Input {
                 volumes: unit_volumes.clone(),
                 good_volumes: good_volumes.clone(),
+                item_volumes: item_volumes.clone(),
                 reveal: true,
                 ..keyed_input(&scene, seat).expect("the install's volumes")
             };
