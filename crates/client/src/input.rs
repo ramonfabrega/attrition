@@ -4223,7 +4223,9 @@ impl Input {
     /// [`Input::press_select`] takes before its anchor fallback. `reveal`
     /// admits every object, as `find_target` does under [`Input::reveal`];
     /// `owner` keeps the owner condition. The press takes `(false, true)`:
-    /// the reveal, built and measured, loses 167 pixels (§93.3).
+    /// the reveal, built and measured, loses 152 pixels against the press
+    /// as built and 167 against neither term (§93.3, pinned per map as
+    /// `LEFT_CLICK_TERMS`, §96.3).
     #[cfg(test)]
     fn walk_pick(
         &self,
@@ -17201,8 +17203,22 @@ pub(crate) mod tests {
     /// the packet's frame and camera; then the pixels in all. Item 5441
     /// found 4,919 (§91.3). Item 5446 (§93.3) built the owner condition
     /// with the units walked by row: 4,940. The reveal, also built and
-    /// measured, lost 167, and the press does not take it.
+    /// measured, lost 152 against the press as built (167 against
+    /// neither term), and the press does not take it.
     const LEFT_CLICK_AGREED: (usize, usize) = (4940, 5043);
+
+    /// **`LEFT_CLICK_TERMS`**: per map of [`LEFT_CLICK_MAPS`], in its
+    /// order, the pixels ours' scored walk agrees on with each term alone
+    /// and both: (neither, the reveal, the owner condition, both). Item
+    /// 5446 measured them and printed them (§93.3); item 5456 pins them
+    /// (reader C's C4, §96.3), so the reveal's cost against the press as
+    /// built (owner on: 1,674 + 1,601 + 1,665 against 1,503 + 1,612 +
+    /// 1,673, −152) and the owner condition's gain (+21) can go red.
+    const LEFT_CLICK_TERMS: [[usize; 4]; 3] = [
+        [1661, 1478, 1674, 1503],
+        [1593, 1604, 1601, 1612],
+        [1665, 1670, 1665, 1673],
+    ];
 
     /// **The left click's pick against the original's** (item 5441, §91):
     /// at every pixel of [`LEFT_CLICK_MAPS`], the object ours' press selects
@@ -17224,6 +17240,7 @@ pub(crate) mod tests {
         let mut terms = [0usize; 4];
         let mut kinds = std::collections::BTreeMap::<String, usize>::new();
         let mut parted = Vec::new();
+        let mut by_map = Vec::new();
         for map in &LEFT_CLICK_MAPS {
             let scene = r.scene(Some(map.seat));
             let v = View {
@@ -17286,6 +17303,7 @@ pub(crate) mod tests {
             }
             // Each map is its own history (§93.3): scored apart.
             let by_term: Vec<usize> = terms.iter().zip(&terms0).map(|(t, t0)| t - t0).collect();
+            by_map.push([by_term[0], by_term[1], by_term[2], by_term[3]]);
             println!(
                 "LEFT CLICK seat {} who {}: {} of {}; by term {by_term:?}",
                 map.seat,
@@ -17301,6 +17319,65 @@ pub(crate) mod tests {
             (agreed, all),
             LEFT_CLICK_AGREED,
             "the pixels ours parts on, by kind: {kinds:#?}"
+        );
+        assert_eq!(
+            by_map,
+            LEFT_CLICK_TERMS.to_vec(),
+            "each map's count by term (neither, reveal, owner, both)"
+        );
+    }
+
+    /// **The buildings whose `on_screen` byte is set on run1164's
+    /// packet** (item 5456, §96.1): `SubObjectOut +0x1c`, which
+    /// `WallOut::distance_to_bounding_volume@0063dab0` asks before it
+    /// scores (`63dad1`–`63daff`, `1e5` when clear), as
+    /// `ObjectsOut::sort_all@00657320` left it at frame 4528. 2 of the
+    /// packet's 58 buildings; the other 56 are slot 1's, its anchor cell
+    /// outside the lit cells (`TerrainOut +0x47e8`).
+    const RUN1164_ON_SCREEN: [ObjId; 2] = [ObjId { who: 0, o: 2000 }, ObjId { who: 0, o: 2001 }];
+
+    /// **The on-screen gate against ours' cull** (item 5456, §96.1, the
+    /// ledger's A-14 C9): the buildings ours' [`building_score`] scores
+    /// at some pixel of the 1920 × 1080 screen (step 20) at run1164's
+    /// camera, beside [`RUN1164_ON_SCREEN`]. Ours asks no `on_screen`,
+    /// so equal sets say the term parts on no pixel of this view; a
+    /// building ours scores whose byte is clear would be a pixel where
+    /// the original finds nothing.
+    #[test]
+    fn the_buildings_ours_scores_on_screen_are_the_packet_s_on_screen_set() {
+        let Some(r) = run1164_walk() else {
+            return;
+        };
+        let terrain = r.terrain();
+        let c = run1164_camera();
+        let scene = r.scene(Some(0));
+        let v = View {
+            sim: Some(r.sim()),
+            ..view(&c, &scene, &terrain)
+        };
+        let input = keyed_input(&scene, 0).expect("the install's volumes");
+        let mut scored = std::collections::BTreeSet::new();
+        for y in (0..1080).step_by(20) {
+            for x in (0..1920).step_by(20) {
+                let Some(s) = v.sight(x, y) else { continue };
+                for b in &scene.buildings {
+                    let Some(&k) = input.buildings.get(&b.id) else {
+                        continue;
+                    };
+                    if building_score(&v, &s, b, k, &input.build_volumes, x, y).is_some() {
+                        scored.insert(b.id);
+                    }
+                }
+            }
+        }
+        println!(
+            "ON SCREEN: ours scores {scored:?} of {} buildings",
+            scene.buildings.len()
+        );
+        assert_eq!(
+            scored.into_iter().collect::<Vec<_>>(),
+            RUN1164_ON_SCREEN.to_vec(),
+            "the buildings ours scores on the screen, against the packet's `on_screen` set"
         );
     }
 
@@ -18753,13 +18830,23 @@ pub(crate) mod tests {
                 },
                 ..Input::new(who)
             };
+            // Ours' reach of entry 180 beside `lookup`'s answer (reader
+            // C's C8, item 5456): on the rows whose package is empty on
+            // both sides it is the only column that can part.
+            let reach = if input.stance_key('E').is_some() {
+                180
+            } else {
+                -1
+            };
             let got = input
                 .event(1, Event::Key('E'), &v)
                 .map(|o| rondata::commands::encode(&o.2))
                 .map(|b| b.iter().map(|x| format!("{x:02x}")).collect::<String>())
                 .unwrap_or_default();
-            let row = format!("{case}: lookup {answer}, the original {want:?}, ours {got:?}");
-            if got == want {
+            let row = format!(
+                "{case}: lookup {answer}, ours {reach}; the original {want:?}, ours {got:?}"
+            );
+            if got == want && reach == answer {
                 agreed.push(row);
             } else {
                 parted.push(row);
