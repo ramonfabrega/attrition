@@ -9,7 +9,9 @@ const STATES: [&str; 5] = [
     "Unverified",
     "Missing",
 ];
-const COUNTS: [usize; 5] = [6, 12, 8, 13, 3];
+// [6, 12, 8, 13, 3] → [6, 13, 7, 13, 3] on the merge of items 5480 (F41) and 5482 (F09), each of which
+// moved one row from Divergent to Provisional on its own branch; the driver re-pins on the merged tree.
+const COUNTS: [usize; 5] = [6, 13, 7, 13, 3];
 
 fn inventory(text: &str) -> Result<[usize; 5], String> {
     let mut counts = [0; 5];
