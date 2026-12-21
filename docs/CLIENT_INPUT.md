@@ -11468,12 +11468,69 @@ which issued nothing. It runs `hi` typed into the window's line, the game resign
 issuing `chat('hi')` with bits 3 and `taunt` −1 on frame 3. The saved file, read back, carries that order alone in
 frame 3's package. After an Escape, and after an F10, the next line sends nothing.
 
-## 110. Reserved for the next item on the client track
+## 110. An order the window mints reaches the game: the halt (item 5490, `docs/PLAY.md` P30)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5490, 2026-12-21, the first act. Run, not read: the panel's HALT was clicked in the window on a walking unit
+and the unit walked on. The halt and the resignation are built. The other dropped kinds are §110.3's list, open.*
+
+### 110.1 The drive, and what it found
+
+`driven::orders::a_halt_pressed_stops_the_unit_that_walks` puts a Catapult on the harness game, orders it 6,000
+east, clicks the panel's HALT cell after 40 frames, and reads the unit's place in the sim 2 and 42 frames later:
+
+| run | at the click | 2 frames on | 42 frames on |
+|---|---|---|---|
+| no click | (44903, 17326) | (44939, 17326) | (45659, 17326) |
+| HALT, as found | (44903, 17326) | (44939, 17326) | (45659, 17326) |
+| HALT, built | (44903, 17326) | (44903, 17326) | (44903, 17326) |
+
+The window minted `group` and `halt` in both HALT runs. `Stream::one` answered "not mapped", and `FreeRunner::step`
+throws away the `Applied` that counts it, so nothing said so.
+
+### 110.2 What is built
+
+- **`halt`**: `CommandPackage::process_halt@00949140` is `Group::action_halt@0070d0c0(0)` on the package's group.
+  `input::group_halt` pushes the group and calls `Sim::process_halt`, the swept walk (`groups/halt_view.rs`) with
+  its last write carried: `unit_masks & ~0x100`, the AUTO EXPLORE mark. The sim's own callers still leave that
+  mark, because with the clear the 2017 sample parts on 12663 (`docs/RECGAME.md` §19.1, 4973a). Without it a
+  halted Scout explored on: (43761, 15604) to (45186, 16873) in 60 frames, and now stays.
+- **`resign`**: `process_resign@009438c0` is `Player::resign(play, 0)`. The pump calls `Sim::resign` on the slot's
+  leader. No key or button of the client mints it.
+- **No file on disk carries either.** All 679 `.rcx` under `~/ron-golden/recordings` (623), `~/ron-data` (55) and
+  the install (1) were decoded. None holds a `halt`, a `resign`, or any kind of §110.3's table but `chat` and
+  `pause`, which were skipped before and still are. So mapping these kinds moves no recorded game.
+
+### 110.3 The kinds still dropped
+
+Counted by hand from the client's `Command::` constructions outside its tests: 47 kinds minted, 13 without an arm
+that acts as found, 12 now. **This count is a reading**; the lister that derives it is not built.
+
+| kind | what the pump does | what it wants |
+|---|---|---|
+| `patrol` | not mapped | `input::group_patrol` |
+| `form` | not mapped | `input::group_form` |
+| `alarm` | not mapped | `group_alarm` on buildings, `group_alarm_peasant` on units (`Group::action_alarm@0070ec30` splits on `+0x49`) |
+| `recall` | not mapped | `group_recall` on buildings, `group_recall_units` on units |
+| `flight` | not mapped | `group_launch_flight` on buildings, with the order's keys; `group_flight` on units |
+| `launch_patrol` | not mapped | `group_launch_patrol` on buildings; on units `action_launch_patrol@00703580` walks each member's planes inside, a Carrier's, which the sim's entry does not take |
+| `attack_ground` | not mapped | `group_air_attack_ground` for a plane leader; the ground arm has no sim entry (`attack_ground_view.rs` is not wired, 3425a) |
+| `trade` | not mapped | no sim entry (`trade_view.rs`, "Not wired") |
+| `speed_up`, `speed_down` | not mapped | nothing: `App::input` moves the window's clock |
+| `pause` | skipped, "the turn control's" | nothing: `Input::paused` stops the window's frames |
+| `chat` | skipped, "a cheat line, not an order" | a cheat's effect, `ConsoleWin::run_cmd`'s |
+
+The queue's `transport` is not among them: the button mints `set_transport`, which has its arm (§32.14).
+`eject_all`, `scramble` and `stop_spell` are not minted and not mapped; `group_eject_all` and `group_scramble` fit
+as they are. `group_stop_spell` does not: it issues one command a member, the key's whole loop, where the pump
+wants one.
+
+### 110.4 What is not established
+
+- That a mapped kind acts. The table reads arms. An arm can also act on nothing: `Sim::group_action_unitmask`
+  returns 0 for any mask but `0x100`, and the air repeat's key mints `0x200000` (§90.2), so that order is dropped
+  inside a mapped kind. A lister by kind alone would miss it; it wants a case for each kind and selection.
+- `Player::resign`'s `flags | 0x40`, its message and its sound; a `resign` naming another slot than its issuer's.
+- The original has not played a client's `halt`: no playback carries one.
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 

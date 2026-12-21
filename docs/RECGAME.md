@@ -3540,7 +3540,8 @@ no capture reaches it yet. **`Group::action_halt@0070d0c0`'s clear at its tail i
 (`SimHalt::clear_mask_bit`), built, parted the 2017 sample on 12663 — a units record whose `unit_masks` theirs prints
 `0x10a` and ours `0xa`, beside groups record 198's `order_num` 2 against ours 1 — and the ninth's row 126 on 11403,
 and with it stubbed again both are whole. So this crate halts a group, or a member, that the original does not; which
-is not read (parked 4973a).
+is not read (parked 4973a). A `halt` command's own call carries the clear since item 5490
+(`docs/CLIENT_INPUT.md` §110.2).
 
 | row | found | moved (item 4973) |
 |---|---|---|
