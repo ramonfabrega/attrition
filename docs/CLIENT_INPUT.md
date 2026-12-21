@@ -8364,8 +8364,9 @@ refuses the file with its number (`drive::parse`, `drive::line`).
 | `resize W H` | the window's inner size |
 | `focus on`, `focus off`, `enter`, `leave` | the window's focus, and the pointer entering or leaving it (the edge scroll reads both) |
 | `tick MS` | the clock on by MS milliseconds, a present every 16 ms (`drive::PRESENT_MS`) and one on the last |
+| `resign` | the seat's player resigns (§111.4) |
 | `still NAME` | a present at the clock as it stands, and the frame it would draw written to `NAME.bmp`. NAME is letters, digits, `-`, `_` and `.` |
-| `where` | prints what stands where and delivers nothing: on the page each line's row at its middle; in a game the menu's buttons, the bar's cells, the plain boxes, and every unit and building on the screen with its pixel. The pixels a drive's author needs |
+| `where` | prints what stands where and delivers nothing: on the page each line's row at its middle; in a game the end window's buttons, the menu's, the bar's cells, the plain boxes, and every unit and building on the screen with its pixel. The pixels a drive's author needs |
 
 `client --drive FILE [--drive-out DIR]` opens as a window does: with `--lobby` on the page, without it on the
 pair's game at `--frame`. `--size` is the window's size. The stills go under `--drive-out`, else beside FILE.
@@ -8826,7 +8827,7 @@ banner with no window, so a held arrow panned under it.
 |---|---|---|
 | `examine_map`, Examine Map | hides the window, `release_modal`, closes; the game stays on screen | the same: shut, the arrow pans again |
 | `achievements`, Game Stats | `AchieveWin::exec(1)`, the statistics window, over this one | drawn and disabled: ours has no statistics window |
-| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | drawn and disabled: ours has no viewer |
+| `view_playback`, View Playback | releases, closes, `CommandManager::issue_quit(play, 1, 0)`; enabled only under the profile's `record_games` (`EndGameWin::update_visibility`) | enabled as the profile has it (§111.3), the press refused by name: ours has no viewer |
 | `quit`, Quit | releases, closes, `game->playing = 0`: the game ends for the frontend | `return_to_lobby`: the page |
 
   `EndGameWin::on_key_click` sends Enter to Quit and Escape to Examine Map. It answers 1 for every key, so no
@@ -8889,8 +8890,8 @@ The check's answer under a modal count of one is the packet's (§77.2). That the
 one reading, of `exec`'s last call. When it opens is a reading of `do_frame`, `process_end_game` and
 `check_victory`, and ours' `game_over` is the bit `check_victory` sets (diff-backed under `LEADERS.md`). The
 buttons' layout is the install's, read by hand and not by a test against the file. **Not established**: whether
-the game's frames keep stepping under the window (ours steps them); the default of `record_games` in a new
-profile, which decides whether the original's View Playback is enabled; and what `issue_quit(play, 1, 0)` does
+the game's frames keep stepping under the window (ours steps them); ~~the default of `record_games` in a new
+profile, which decides whether the original's View Playback is enabled~~ (on: §111.1); and what `issue_quit(play, 1, 0)` does
 after it.
 
 ## 82. A left press during a right drag cycles the formation (item 5418, `docs/CLIENT_FIDELITY.md` F09)
@@ -11324,7 +11325,8 @@ Space reached nothing where the original's reaches Quit.
 
 - `endwin.rs`: `EndWin::focus`, set at the opening (`opened`) to the first focusable button. `EndKey`, and
   `EndWin::arm`: Enter is Quit's and Escape is Examine Map's from any focus, Space is the focused button's, and Tab
-  and shift Tab walk with a wrap. `Button::focusable` uses the original's enabled set with `RECORD_GAMES` false.
+  and shift Tab walk with a wrap. `Button::focusable` uses the original's enabled set with `RECORD_GAMES` false
+  (since item 5492 the profile's own bit, §111.3).
 - `main.rs`, `App::key`'s end-window arm: Space, Tab and shift Tab are handed to `EndWin::key`.
 - `endwin::tests::the_focus_and_space_walk_as_the_original_s` stands each of the 45 rows. **Red on ours as
   found**: 45 of 45 part (a probe putting back no focus and no Space or Tab arm).
@@ -11339,15 +11341,15 @@ Space reached nothing where the original's reaches Quit.
    out.
 2. **Which of ours' windows, arms or forms inside the question does no comparison run?** The console over the
    end window with the focus set: `get_key_window` asks the capture first, and the focus wins only as the
-   capture's descendant, so §98's rows stand, but the run did not take them again. A press that moves the focus
-   (`Button::on_left_down`). The focus box drawn on the button. Space under ctrl or alt.
+   capture's descendant, so §98's rows stand, but the run did not take them again (it has since, §111.2). A press that moves the focus
+   (`Button::on_left_down`). The focus box drawn on the button. ~~Space under ctrl or alt~~ (§111.2).
 3. **What was cut, and which row took it?** Game Stats' and View Playback's acts (F40). Enter on the console's
    empty line (C-5) is item 5470's, under F42, and F38 waits on it.
 
 ### 108.5 What is not established
 
-- The default of `record_games` in a new profile, which decides whether View Playback is in Tab's walk. Ours
-  takes it as off (`RECORD_GAMES`; "Ours, not the original's").
+- ~~The default of `record_games` in a new profile, which decides whether View Playback is in Tab's walk. Ours
+  takes it as off (`RECORD_GAMES`; "Ours, not the original's").~~ It is on: §111.1.
 - Whether a mouse press on a button takes the focus, so that Space after a click on Game Stats would press it.
 - What `semaphore[2] & 0x88` is. Ours never disables Game Stats.
 - How the original draws the focus. Ours draws none.
@@ -11530,12 +11532,94 @@ wants one.
 - `Player::resign`'s `flags | 0x40`, its message and its sound; a `resign` naming another slot than its issuer's.
 - The original has not played a client's `halt`: no playback carries one.
 
-## 111. Reserved for the next item on the client track
+## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
-A stub the pass lands so two client items' sections never touch adjacent
-lines (DECISIONS 192 §3): the booking assigns it by number in the queue's
-own words and edits nothing here; the item's worker renames the heading
-and writes the section in the stub's place.
+*Item 5492, 2026-12-21. The ledger's two A-16 rows on F38 (reader C's C2 and C3), run on the packet and built. View
+Playback is enabled as a new profile has it, and a drive can end a game. F38's state is the pass's to move
+(DECISIONS 206 §3).*
+
+### 111.1 What the original does, read
+
+- **A capture's key clears the focus.** `Window::get_key_window@00a4f5b0` with `key_capture` set returns the focus
+  only when it is the capture's descendant. The end window's button is not the console's, so the function writes
+  `focus = 0` and returns the console. With no capture, a modal window and no focus, it returns the modal window.
+- **Nothing sets it again.** `Window::hide@00a54780` passes the focus on only when the hidden window or its
+  descendant has it. `Window::key_click_event@00a509d0` walks Tab only when `has_focus(this)`, and the end window
+  itself has none. So after the console shuts, Space and Tab do nothing for the rest of the window. Enter and
+  Escape still reach `EndGameWin::on_key_click`.
+- **Keys are whole.** `SysMessageHandler::OnKey@00549450` ORs `0x10000`, `0x20000` and `0x40000` onto the virtual
+  key for shift, ctrl and alt. `Button::on_key_click@00525400` compares `0x20`, `key_click_event` compares `9` and
+  `0x10009`, and `EndGameWin::on_key_click` compares `0xd` and `0x1b`. The ledger's row names Space and Tab. Enter
+  and Escape are the same comparison, and ours took them under any modifier too.
+- **`record_games` is on in a new profile.** `EndGameWin::update_visibility` enables View Playback under
+  `prefs & 0x1000000`, and `rondata::prefs::DEFAULT_PREFS`, `0x1f2e5055`, has that bit. It is also disabled under
+  `semaphore[2] & 10` or `(semaphore[0] & 0x44) == 4`, which ours does not read.
+
+### 111.2 The run: `tools/recomp/end_focus.py`, 23 rows more
+
+The same command as §108.2's, to `~/ron-data/end-focus/run1164-whole.tsv`, exited 0 with 68 rows. The first 45 are
+§108.2's, unchanged. The new rows run under the new profile's enabled set. Thirteen are whole keys on the opened
+window. Ten have the console's line holding the keys as the window opens: `key_capture` is
+`MiscAccess::console_win`, shown, poked before `set_modal(2)` runs. `ConsoleWin`'s handlers and `hide` and
+`Window::hide` run whole; the game's own `Console::on_key_down` and `on_key_click` are answered 1. The pin:
+
+    xxx=x xxx=x xxx=x xxx=x xxx=x xxx=x xsss=s xxx=x xxx=x xxx=x xxx=x xxx=x xxx=x
+    x--=0 x---=0 x---=0 x--=0 x---=0 x--=q x--=x x--=0 x---=0 x-----=0
+
+The first line, each then a bare Space: shift, ctrl and alt Space; ctrl, alt and ctrl shift Tab; Tab then ctrl Tab;
+shift, ctrl and alt Enter; shift, ctrl and alt Escape. The second line, the console first: Escape Space; Escape Tab
+Space; Escape shift Tab Space; Escape then shift Space; Escape ctrl Tab Space; Escape Enter; Escape Escape; `~`
+Space; F1 Escape Space; Escape F1 Tab Tab Space.
+
+**The value diff, ours as found.** `driven::endwin`'s test stands 38 rows through the app's own routing: these 23,
+and §108.2's fifteen under the same enabled set. **27 of 38 parted**: all ten console rows (Escape Space: ours
+`xxx=x`, the original's `x--=0`), all thirteen whole keys (shift Space: ours `xx=x`, the original's `xxx=x`; shift
+Enter: ours left the game, `xx=q`), and the four that walk Tab over View Playback (Tab Tab Space: ours `xsqq=q`, the
+original's `xspp=p`).
+
+### 111.3 What is built
+
+- `endwin.rs`: `EndWin::captured_key` clears the focus, and Tab walks only from a focus. `EndKey::of` takes the
+  whole virtual key. `RECORD_GAMES` is the profile's bit, and `EndWin::watch` reads the client's own
+  `Input::prefs` as the window opens, so View Playback is enabled and a stop of Tab's walk.
+- `main.rs`, `App::key`: a key delivered while the console's line is open over the end window clears the focus
+  before the console has it. The window's own keys are composed by `wholekey::whole`.
+- **View Playback is enabled and does nothing yet.** Its press prints `END refused View Playback` and the window
+  stays (`Act::NoViewer`). What it does is F40's, item 5497.
+- `driven::endwin::the_console_s_line_keeps_the_keys_over_the_end_window` no longer skips Enter on the console,
+  which item 5470 built: the row's capture is compared as the other rows' are.
+
+### 111.4 A drive ends a game: `resign`
+
+`resign` (§78.1) issues the seat's player's `resign` order as a key's order is issued (`App::issue_minted`), so the
+recording carries it and the turn pump hands it to `Sim::resign` (§110), which is `Leader::defeat` and its
+`check_victory`. No flag is set by hand, and the end window opens by its own watch once a frame has stepped. **Ours,
+not the original's**: no key or button of the client mints a resignation yet. The line is refused on the page.
+`where` names the window's four buttons and the focused one. `tools/drives/end-window.drive` is the pass's: the
+window as it opens, Tab's walk, ctrl keys doing nothing, the refused press, and the map examined, six stills.
+
+### 111.5 The three questions (DECISIONS 201 §5)
+
+1. **What in the cell is a reading?** What §108.4 lists: the window's children and their order, and that no caller
+   sets the `default_focus`. Also the release loop and the hides of `exec`, and the character each whole key
+   carries: the run gives each the bare key's.
+2. **Which of ours' windows, arms or forms inside the question does no comparison run?** A press that moves the
+   focus (`Button::on_left_down`). The focus box, which ours does not draw. A letter or Enter typed to the console
+   and then the window's keys: in ours each clears the focus by the same line, and the original's arms allocate, so
+   no row runs them. A key let go, or a modifier pressed alone, under the console: each asks `get_key_window` in
+   the original and clears the focus; ours clears on the press of a key alone. The console shuts only on a key, so
+   the focus is already clear when it does.
+3. **What was cut, and which row took it?** Game Stats' and View Playback's acts (F40, item 5497 the second).
+
+### 111.6 What is not established
+
+- The window's title: the original's is the defeat's for any defeated console leader, and ours says GAME OVER to
+  one who resigned (one reading of `EndGameWin::exec@0083bcc0`; the journal's 5492a).
+- Whether a mouse press on a button takes the focus (item 5475's 5475a).
+- What `semaphore[2] & 10` and `(semaphore[0] & 0x44) == 4` are over ours' own games: ours enables View Playback on
+  the profile's bit alone.
+- Whether Windows gives ctrl Tab, alt Space or alt Enter a character, or keeps the key for itself. Each row holds
+  either way: the window does nothing with the key.
 
 ## 112. Reserved for the next item on the client track
 
