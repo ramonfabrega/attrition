@@ -1860,33 +1860,96 @@ impl Sim {
     /// over the Barracks' point: one `AIRATTACKGROUNDORDER` there, home
     /// `0/2007`, on 682.
     ///
-    /// SEAMS, none of which run1505b reaches: the missile arms — a missile
-    /// still in its silo's `launching` list is skipped, the first missile
-    /// ends the search for others (`local_28`), and a missile's strike asks
-    /// `war_allowed` and the target tile's ocean; a group holding type
-    /// `0x13b` asks each member its type's slot `+0x60`; the empty-tank
-    /// feedback is the interface's; the scenario's `ignore_orders` filter.
+    /// **The missile's arms** (item 5520, `docs/CLIENT_INPUT.md` §110.7, a
+    /// reading): one its host's `launching` holds is passed over
+    /// (`703f14`); a group with a member of the `NUCLEARMISSILE` line asks
+    /// that line alone (`704010`); once a missile is sent no later member
+    /// is asked, a plane included (`70404e`); and a missile goes only where
+    /// [`Self::missile_may_strike_ground`] lets it. A refused one ends
+    /// nothing, so the next is asked.
+    ///
+    /// SEAMS, none of which run1505b reaches: the empty-tank and the
+    /// refusals' feedback is the interface's (5516b); the scenario's
+    /// `ignore_orders` filter.
     pub fn group_action_air_attack_ground(&mut self, g: &Group, at: Pos, queue: QueuePos) {
+        const NUKE: crate::tech::TypeId = crate::air::airbase::NUCLEARMISSILE;
         let at = self.restrict_pos(at);
+        let nukes = g
+            .list
+            .iter()
+            .any(|&m| self.units[m].open() && self.air_line_is(m, NUKE));
         for &m in &g.list {
             if !self.units[m].alive() || !self.is_plane(m) {
                 continue;
             }
-            if self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE) {
+            let missile = self.profile(Obj::Unit(m)).has(crate::combat::mask::MISSILE);
+            if missile && self.is_launching(m) {
                 continue;
             }
             let busy = self.is_busy(m);
-            if busy {
+            if busy || nukes && !self.air_line_is(m, NUKE) {
                 continue;
             }
             let home = match self.current_air(m) {
                 Some(a) => a.home,
                 None => self.host_of(m),
             };
-            if home.is_some() {
-                self.add_air_attack_ground_order(m, at, home, queue, true);
+            let Some(home) = home else {
+                continue;
+            };
+            if missile && !self.missile_may_strike_ground(m, home, at) {
+                continue;
+            }
+            self.add_air_attack_ground_order(m, at, Some(home), queue, true);
+            if missile {
+                return;
             }
         }
+    }
+
+    /// Whether `u`'s host holds it in `launching` (`+0x44`).
+    fn is_launching(&self, u: usize) -> bool {
+        self.host_of(u).is_some_and(|h| match h {
+            Obj::Building(b) => self.buildings[b].launching.contains(&u),
+            Obj::Unit(c) => self.units[c].launching.contains(&u),
+        })
+    }
+
+    /// `Group::action_air_attack_ground@00703d80`'s questions of a missile
+    /// (item 5520, `docs/CLIENT_INPUT.md` §110.7), in its order: war is
+    /// allowed, whoever owns the point (`704180`); the point's owner
+    /// ([`Self::ground_owner_for_a_missile`]), when another player, holds
+    /// no Missile Shield (`704294`) and is not at peace with the sender
+    /// (`704307`); and the home is within `mana × get_speed(·, 1)` of the
+    /// point (`70436a`), what the tank has burnt not asked.
+    fn missile_may_strike_ground(&self, u: usize, home: Obj, at: Pos) -> bool {
+        if !self.war_allowed() {
+            return false;
+        }
+        let who = self.units[u].owner;
+        if let Some(l) = self.ground_owner_for_a_missile(at.cell())
+            && l != who
+            && (self.missile_defense_held(l) || self.is_peace(who, l))
+        {
+            return false;
+        }
+        let h = self.pos_of(home);
+        let d = crate::world::vector_dist(h.x - at.x, h.y - at.y);
+        d <= self.unit_mana(u) * self.get_speed(u, 1)
+    }
+
+    /// Whose ground a missile's point is (`7041ae`..`704276`): the cell's
+    /// owner, and for an ocean cell the first of `move_x/y[1..=120]`'s
+    /// cells that is on the map, no ocean and owned.
+    fn ground_owner_for_a_missile(&self, c: crate::world::Cell) -> Option<Player> {
+        if !self.world.is_ocean(c) {
+            return self.world.owner(c).player();
+        }
+        crate::world::MOVE_289[1..=120]
+            .iter()
+            .map(|&(dx, dy)| crate::world::Cell::new(c.x + dx, c.y + dy))
+            .filter(|&n| self.world.contains(n) && !self.world.is_ocean(n))
+            .find_map(|n| self.world.owner(n).player())
     }
 
     /// **`Group::action_recall@006fa7e0`**, the `recall` command's (byte
