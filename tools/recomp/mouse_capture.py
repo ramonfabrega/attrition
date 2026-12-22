@@ -542,15 +542,15 @@ PINNED = {
     "key_26": "R+cc V26c=1c R-c- 0/27/0 w50 -69,-68",
     "key_27": "R+cc V27c=1c R-c- 0/27/0 w50 96,0",
     "key_28": "R+cc V28c=1c R-c- 0/27/0 w50 68,69",
-    "key_61": "R+cc V61c=1c R-c- 0/27/0 w50 0,96",
-    "key_62": "R+cc V62c=1c R-c- 0/27/0 w50 68,69",
-    "key_63": "R+cc V63c=1c R-c- 0/27/0 w50 96,0",
-    "key_64": "R+cc V64c=1c R-c- 0/27/0 w50 -69,69",
-    "key_65": "R+cc V65c=1c R-c- 0/27/0 w50 -69,-68",
-    "key_66": "R+cc V66c=1c R-c- 0/27/0 w50 96,0",
-    "key_67": "R+cc V67c=1c R-c- 0/27/0 w50 -96,0",
-    "key_68": "R+cc V68c=1c R-c- 0/27/0 w50 -69,-68",
-    "key_69": "R+cc V69c=1c R-c- 0/27/0 w50 0,-96",
+    "key_61": "R+cc V61c=1c R-c- 0/0/0 w50 0,0",
+    "key_62": "R+cc V62c=1c R-c- 0/0/0 w50 0,0",
+    "key_63": "R+cc V63c=1c R-c- 0/0/0 w50 0,0",
+    "key_64": "R+cc V64c=1c R-c- 0/0/0 w50 0,0",
+    "key_65": "R+cc V65c=1c R-c- 0/0/0 w50 0,0",
+    "key_66": "R+cc V66c=1c R-c- 0/0/0 w50 0,0",
+    "key_67": "R+cc V67c=1c R-c- 0/0/0 w50 0,0",
+    "key_68": "R+cc V68c=1c R-c- 0/0/0 w50 0,0",
+    "key_69": "R+cc V69c=1c R-c- 0/0/0 w50 0,0",
     "sel_right_click": "R+IFaceSelected- R-IFaceSelected- 0/0/0",
     "sel_right_to_main": "R+IFaceSelected- R-c- 0/0/0",
     "sel_right_left_main": "R+IFaceSelected- L+IFaceSelected- L-c- R-c- 0/0/0",
@@ -672,6 +672,9 @@ ENTRY = {"L+": ON_L_DOWN, "L-": ON_L_UP, "R+": ON_R_DOWN, "R-": ON_R_UP, "~": ON
          "m": ON_MOVE}
 KEYPAD = (0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28,
           0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69)
+# What `d3dgl.dll`'s window procedure makes of a key before `OnKey` (`0x10012750`, run by item 5525): a
+# `V` event is a key at the message, so the console is handed the folded one.
+FOLD = {0x60 + d: 0x30 + d for d in range(10)} | {0x6E: 0xBE}
 DRAG = (("R+", MAIN), ("D", MAIN2))
 FOLLOW = (("L+", MAP), ("R+", MAIN), ("R-", MAIN), ("L-", MAIN))
 # The minimap's window is (326, 910) to (643, 1069) on this packet, the
@@ -952,7 +955,8 @@ def chain(rig, s, member, counted, events, more=False):
             if ev == "H":
                 rig.received.append(rig.hit(x, y))
             elif ev[0] == "V":
-                rig.calls.append(key(rig, int(ev[1:], 16)))
+                vk = int(ev[1:], 16)
+                rig.calls.append(key(rig, FOLD.get(vk, vk)))
             else:
                 rig.m.call(entry, args, ecx=this, max_insns=20_000_000)
             stop = RETURNED
