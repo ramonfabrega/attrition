@@ -12241,7 +12241,7 @@ taken, so it selects no type. That last arm was read and not run (§115.5): it s
 
 ### 115.8 The bar's windows, the resources strip and the chat box: run, and not built (item 5511, the first act)
 
-80 chains join the 82 (`panels()`; 162 chains, 565 events, 0 off their pins;
+80 chains join the 82 (`panels()`; then 162 chains, 565 events, 0 off their pins;
 `~/ron-data/mouse-capture/routes-1164-5511.tsv`): fourteen on each of five windows, and ten on the chat box and the
 minimap's capture. **Each window takes its own presses and releases and issues nothing; a notch over it does nothing.**
 Ours, driven, agrees on 97 and parts on 65, named in `driven::capture::OWED`:
@@ -12274,11 +12274,49 @@ A press on the main view let go over a window is the console's on both sides.
 Between and above them the bar is the console's: the parents of the left two carry style 2, which passes a pixel
 through. The buttons are windows of their own, over these.
 
-**A button** (a reading, `Button::on_left_down@00525cc0`, `on_mouse_move@00525610`, `on_up@00525330`): its press takes
-`mouse_capture`; its click runs at the release, or as the pointer leaves it held; `on_right_click` is another call.
+~~**A button** (a reading): its click runs at the release, or as the pointer leaves it held.~~ Run, and refuted: the
+leave does not click (§115.9).
 
 **Not run**: ctrl Q's popup, the menu and the end window (readings: each ends in the `set_modal` run here on the chat
-box); a button's own press; `IFaceOptions` or `IFaceGarrison` hidden; another size.
+box); ~~a button's own press~~ (§115.9); `IFaceOptions` or `IFaceGarrison` hidden; another size.
+
+### 115.9 A button of the bar, run: its click is the release's, never the leave's (item 5514)
+
+21 chains join the 162 (`buttons()`; 183 chains, 620 events, 0 off their pins; `routes-1164-5514.tsv`), on two buttons
+of the options' grid: its first cell, clear, at (32, 936), and one greyed, at (32, 1058). The moves are run whole here,
+since under a button's capture they are the button's. Answered beside the rest: `IFaceOptions::on_button_clicked@008164f0`
+and `on_button_right_clicked@008164a0` (recorded), the rectangle its picture gives `Button::on_mouse_move@00525610`, and
+`Time::stop@005382e0` and `Sleep`, which are the renderer's and the clock's.
+
+| chain | the original | ours |
+| --- | --- | --- |
+| a click on it | the button's; `on_button_clicked` once, **at the release** | the console's press at the release |
+| pressed, moved off, let go on the main view | the button's; **no click, at the leave or after** | the console's click or box |
+| pressed, moved off with no move run, let go there | the same | the same |
+| pressed, moved off, moved back, let go on it | one click, at the release | the console's |
+| pressed, a right click on the main view, let go on it | all four the button's; **no click** | the right cancels the left |
+| a right click on it | `on_button_right_clicked`, 0 bytes | the move, 27 |
+| a right press on it, let go on the main view | nothing | the move, 27 |
+| a middle or an extra click; a notch | nothing, no capture | `map_click`; a zoom |
+| pressed, the chat box opens, let go | the box's; no click | the console's click |
+| pressed on the panel, let go on the button | the release is the button's; no click | the console's click |
+| pressed on the main view, let go on it | the console's click | the same |
+| a right drag let go on it, or clicked over it | the console's | the same |
+| greyed: a click, a right click | the button's, **no capture**, nothing runs | the console's; the right's move, 27 |
+| greyed, then let go on the main view | the console's release, 0 bytes | the click; the right's move, 27 |
+| greyed and held, a right click on the main view | **the console's, 27 bytes** | 0 bytes |
+
+**The rule.** `Window::on_l_button_up@00a54d40` runs the click when the window of the release is `internal_capture`
+and the pixel is in its rectangle; the leave's arm (`on_mouse_move` :52) clears the pressed bit and calls vslot
+`+0x298`, `on_button_up`, which `IFaceOptions` does not override, and not `+0x2a8`, `on_button_clicked`. The other
+button's release clears `internal_capture`, so it cancels the click. A greyed button (`flags & 8`) is hit and takes
+its press, but `Button::on_left_down` returns before the capture, and the next event's `get_mouse_window@00a4ede0`
+drops an `internal_capture` that is not enabled, so its press holds nothing.
+
+**The three questions** (DECISIONS 201 §5). **A reading**: that the right side's buttons (`IFaceSelected`, the garrison's)
+route as the grid's, all being `IFaceButton`. **Not run**: a double press; the timed repeat (`pressed_delay`); what the
+two click handlers do. **Cut**: `on_button_right_clicked`'s effect (the stance and the formation backward); the drawn
+buttons ours does not press (the minimap's four, the bar's six), which are buttons to the hit test.
 
 ## 116. The hot-key group's keys, run on the packet: the first act (item 5507)
 
