@@ -11489,13 +11489,7 @@ and 5516 (§110.7) follow.*
 
 ### 110.1 The drive, and what it found
 
-`driven::orders::a_halt_pressed_stops_the_unit_that_walks` puts a Catapult on the harness game, orders it 6,000
-east, clicks the panel's HALT cell after 40 frames, and reads the unit's place in the sim 2 and 42 frames later.
-
-It walked on to (45659, 17326), as with no click; built, it stands at (44903, 17326) from the click on.
-
-The window minted `group` and `halt` in both HALT runs. `Stream::one` answered "not mapped", and `FreeRunner::step`
-throws away the `Applied` that counts it, so nothing said so.
+Item 5490's; the text is item 5520's journal, moved over the ceiling.
 
 ### 110.2 What is built
 
@@ -11522,10 +11516,6 @@ group pushed with nothing behind it, because every entry pushes first and a push
 | pump | kinds every case of which acts | cases that act |
 |---|---|---|
 | as item 5498 found it | **34 of 47** | 35 of 56 |
-| built | **38 of 47** | 47 of 56 |
-| with `resign`, a `--drive` line of item 5492 | **39 of 48** | 48 of 57 |
-| with item 5499's four (§110.5) | 43 of 48 | 52 of 57 |
-| with item 5515's Carrier (§110.6) | 44 of 48 | 53 of 57 |
 | with `leader_options`, the 49th (§110.7) | **45 of 49** | 55 of 59 |
 | with item 5520's Silo (§110.7) | **45 of 49** | 56 of 60 |
 
@@ -11590,31 +11580,15 @@ Read at the address, and each red on the lister's own case first.
   kills it. A point on the land of a player at peace kills it too.
 - **Only a caravan is ever sent to trade.** The head asks `is_trade` of the building, `is(0x19e, 0)`, the City's lineage,
   so a Dock is refused before the walk's sea arm can be reached.
-- ~~**The Carrier's launch is not built** (5499a).~~ Built, §110.6. What this item left: `Group::action_launch_patrol@00703580` walks a member's `inside_down`
-  whatever the member is, and its order's home is then a unit. In this crate `AirPatrolOrder::home`, `StrafeOrder::home`
-  and `AirAttackGroundOrder::home` are building indices, and `do_launch`, `come_out`, `land_plane`, `check_fuel` and the
-  re-home take a building. An order laid with no home would part the simulation, count as an effect and never fly.
-  **The home is not the whole of it: §110.6.**
+- ~~The Carrier's launch is not built (5499a).~~ Built, §110.6.
 
 ### 110.6 The Carrier's launch is a deck animation, and run1066 holds it whole (item 5508, the first act)
 
 *Item 5508, 2026-12-22, read at the address and diffed against run1066's dump. A unit host's `do_launch` puts nothing
 out. **Built by item 5515 the same day**, below.*
 
-**run1066 (`docs/GOLDEN.md` §147) flies `0/15`, a Jet Fighter Bomber (309), off the Carrier `0/14` (351).** Its widening
-(`run1066_s_carrier_window_is_widened_whole`) stops at 830, the frame of the strike's order. Run to 885 it goes from 69
-firsts to 111, ours laying no order:
-
-| frame | record | ours | theirs |
-|---|---|---|---|
-| 817..831 | `0/14` `launch_frames` (no reader on a unit, so no row) | not carried | 1 to 15 |
-| 832 | `0/15` orders | none | `STRAFE`, target `1/2025`, home **`0/14`**, `mandatory` 1 |
-| 832 | `0/14` `launching`, `launch_frames`, `trench_angle` | not carried | `[15]`, 0, `0x40000001` |
-| 832..881 | `0/14` `trench_angle` | not diffed | + 1 a frame, `0x4000001e` on 861, `0x40000032` on 881, 0 on 882 |
-| 861 | `0/15` `inside`, point, figure's `z` | 14, (1272, 7224), 0 | −1, (1528, 7382), 135 |
-| 862 | `0/15` point | the same | (1606, 7428), the strike's first step |
-| 883 | `1/2025` `damage` | 64 | 327 |
-| 1021 | `0/15`'s patrol: the point, the home | not walked | **(2568, 1224)**, `0/14` |
+**run1066 (`docs/GOLDEN.md` §147) flies `0/15`, a Jet Fighter Bomber (309), off the Carrier `0/14` (351).** What stood there before
+it was built is item 5520's journal.
 
 The mechanism, in the order it runs:
 
@@ -11646,13 +11620,7 @@ The mechanism, in the order it runs:
 a unit; `air/deck.rs` is the launch, `air/carrier_queue.rs` what a Carrier carries; `launch_patrol` on a group of units
 walks each member's planes, so the lister's Carrier case acts.
 
-| run1066, block | record | before | built | theirs |
-|---|---|---|---|---|
-| 832 | `0/15` orders | none | `STRAFE`, home `0/14` | the same |
-| 817..885 | `0/14` `launch_frames`, `launching`, `trench_angle` | not carried | every block | the same |
-| 861 | `0/15` point, `z` | (1272, 7224), 0 | (1528, 7382), 135 | the same |
-| 883 | `1/2025` `damage` | 64 | 327 | the same |
-| 1042.. | `0/15` patrol's point | (3840, 8448) | (2568, 1224) | the same |
+The value diff, block by block, is item 5515's journal and item 5520's.
 
 The widening ends on 885, its firsts 111 to 92, and one of them is the plane's: `cruising_alt` on 882, ours 1500 and
 theirs 1400, a roll of a random stream already parted. `0/5` parts on 850 and the Dock Carrier `0/16` holds seven planes on
@@ -11679,7 +11647,7 @@ else, its own plane always and another under `num_aircraft_limit`.
 
 ### 110.7 The seams the readers of 2026-12-21 named (item 5516)
 
-One reading each, no record behind any; the arms of each are its function's comment.
+One reading each, no record behind any.
 
 - **A trade's end, near or far, is open or not named**, else no order (`process_trade@00948b20:54`): `input::group_trade`.
 - **A strike on a non-ally** (`action_flight`, `6fbe61`) and **`can_attack_ground@0061db20`** ask `Game::war_allowed`. The
@@ -11690,15 +11658,14 @@ One reading each, no record behind any; the arms of each are its function's comm
 
 Not established: a refused strike's feedback; a far end that is open and no city.
 
-**A Silo's `attack_ground`** (item 5520), one reading at the address, no record behind it.
+**A Silo's `attack_ground`** (item 5520).
 
 The hand-off, `Group::action_attack_ground@00704520`, after its head (the clamp, and the cell's owner at peace, which ends the
 call for a group of any kind):
 
 - A group of buildings (`+0x49`), or one whose leader `can_carry(AIR)`: each member with `flags & 1` is walked down its
-  `inside_down` chain, every link into a stack group (`Group::add(o, who, 0, 0)`, 128 at most). No test of the building's
-  type or of the occupant's: an Airbase's planes go over as a Silo's missiles do.
-- The group itself is cleared (`Group::clear(−1)`) and takes the stack's members (`70496c`), so **the pushed slot holds the
+  `inside_down` chain into a stack group (`Group::add(o, who, 0, 0)`, 128 at most). No type is tested: an Airbase's planes go too.
+- The group itself is cleared (`Group::clear(−1)`) and takes the stack's members (`704936`), so **the pushed slot holds the
   missiles from then on, not the Silo**. An empty stack leaves it empty.
 - Then `action_air_attack_ground(x, y, queue)` on it.
 
@@ -11714,23 +11681,18 @@ call for a group of any kind):
 | 6 | `704058` | the home: a front air order's, else `get_inside`; none, nothing |
 | 7 | `704180` | a missile alone: `Game::war_allowed`, whoever owns the point |
 | 8 | `7041ae` | the owner: the cell's; on an ocean cell the first of `move_x/y[1..=120]` (11 × 11) that is on the map, no ocean and owned; none, −1 |
-| 9 | `704294` | an owner other than the sender that `has_preq(0x2b5)`, the Missile Shield: refused |
+| 9 | `704294` | an owner other than the sender that `has_preq(MISSILE_DEFENSE_BONUS)`, the Missile Shield: refused |
 | 10 | `704307` | an owner other than the sender at peace with it: refused |
 | 11 | `70436a` | `vector_dist(home − point) <= mana × get_speed(its own point, 1)`, no `mana_burn` in it: else refused |
 | 12 | `704494` | `add_air_attack_ground_order(point, home, queue, 1)`; a missile sets step 5's word |
 
 A refused missile does not set step 5's word, so the next is asked. The launch is `Object::do_launch`'s own, as after a strike.
-**There is no `can_nuke` here**: item 5516's row named it from the strike's arm (`action_flight`).
-The refill passes `Group::add` a `const` of 1, which skips the prune, and `action_begin` (`+0x14`) prunes nothing either. So the
-missiles, whose `+0x80` names no slot, stay for the call, and leave at the slot's next `normalize`.
+No `can_nuke` is asked here. The refill's `const` 1 skips `Group::add`'s prune, so the missiles, whose `+0x80` names no slot,
+stay for the call and leave at the slot's next `normalize`.
 
-Built: `Sim::group_action_attack_ground_buildings` over the same steps the ground arm runs, the pushed slot refilled, and the
-missile's arms in `group_action_air_attack_ground`. A Carrier's planes go by the same hand-off. In the driven game a Silo of two
-V2s fires the first and keeps the second; before, the pump skipped the order.
+Built as `Sim::group_action_attack_ground_buildings`; a Carrier's planes go by the same hand-off.
 
-Not established for it: every arm is one reading. `UnitData::mana` for a domain-2 type under the Space Program (`has_wonder(0x21e)`,
-`space_air_range`) is not in `Sim::unit_mana`, so step 11's reach is short by it (5520a), here and in a strike.
-What a refusal tells the console's own player is 5516b.
+Not established for it: each arm is one reading; the Space Program's range is not in `Sim::unit_mana` (5520a); a refusal's words (5516b).
 
 ## 111. The end window's whole keys, and the focus a console's key clears (item 5492, `docs/CLIENT_FIDELITY.md` F38)
 
