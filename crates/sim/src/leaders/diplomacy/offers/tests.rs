@@ -278,3 +278,111 @@ fn the_demand_waits_for_the_planned_war_s_frame() {
     sim.diplomacy_tail(1, 0, true, Rivals::default(), false, 5_000);
     assert_eq!(sim.leaders.tribute[1].tribute_demanded[0], 1);
 }
+
+/// Three seats at peace at style 0, who=0 a human and the rest computers;
+/// who=1's view of who=2 falls on 432 + 512·k.
+fn at_peace() -> Sim {
+    let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 3);
+    for l in 0..3 {
+        sim.cities.nation[l].human = l == 0;
+    }
+    sim.ai.lobby.team_style = 0;
+    sim.ai.lobby.difficulty = 0;
+    sim.ai.lobby.rush_rules = 0;
+    sim.ai.lobby.seed = Some(12_345);
+    sim.leaders.treaties[1][2] = 1;
+    sim.frame = 1_456;
+    sim
+}
+
+/// **A computer at peace with a leader it wants no war with tells it so,
+/// once** (item 5537, run2872: seat 5 to seat 1 on 1,720, both computers;
+/// `6c13ad`–`6c15e8`): `agendas[t] |= 0x40`, the receiver stamped, nothing
+/// else, and no draw of the game's.
+#[test]
+fn a_computer_at_peace_says_so_to_a_computer_and_draws_nothing() {
+    let mut sim = at_peace();
+    let seed = sim.rng.seed;
+    let deals = sim.leaders.tribute.clone();
+    sim.diplomacy(1);
+    assert_eq!(sim.ai.ai[1].aggression[2], 0);
+    assert_eq!(sim.leaders.agendas[1][2], 0x40);
+    assert_eq!(sim.ai.ai[2].got_diplo_message, 1_456);
+    assert_eq!(
+        sim.ai.ai[1].got_diplo_message, 0,
+        "the stamp is the target's"
+    );
+    assert_eq!(sim.leaders.agendas[2][1], 0, "the bit is the sender's");
+    assert_eq!(sim.rng.seed, seed, "no draw");
+    assert!(sim.leaders.tribute == deals, "no deal is touched");
+}
+
+/// The block's own conditions, each alone (`6c13d7`–`6c144a`).
+#[test]
+fn the_peace_s_message_waits_675_frames_and_goes_once() {
+    let say = |set: &dyn Fn(&mut Sim)| {
+        let mut sim = at_peace();
+        set(&mut sim);
+        let before = sim.leaders.agendas[1][2];
+        sim.offers_arm(1, 2, false, Rivals::default());
+        let sent = sim.leaders.agendas[1][2] != before;
+        assert_eq!(sent, sim.ai.ai[2].got_diplo_message == sim.frame);
+        sent
+    };
+    assert!(say(&|_| ()));
+    assert!(say(&|s| s.ai.ai[2].got_diplo_message = 1_456 - 0x2a3));
+    assert!(!say(&|s| s.ai.ai[2].got_diplo_message = 1_456 - 0x2a2));
+    assert!(!say(&|s| s.leaders.agendas[1][2] = 0x40));
+    assert!(!say(&|s| s.leaders.agendas[1][2] = 8));
+    assert!(say(&|s| s.leaders.agendas[1][2] = 0x10), "0x48 alone");
+    assert!(!say(&|s| s.ai.ai[1].aggression[2] = 1));
+    assert!(!say(&|s| s.set_diplo(1, 2, 0)), "at war");
+    assert!(!say(&|s| s.set_diplo(1, 2, 2)), "allied");
+    assert!(
+        say(&|s| s.leaders.allied[1][2] = true),
+        "allied one way is not both"
+    );
+}
+
+/// **Past the alliance's own frame the message still goes unless the
+/// alliance would** (`6c0a72`–`6c0e2f`): the gate is `((7·me + seed) % 15 +
+/// 15) · 900`, 19,800 for seat 1 at seed 12,345, and each test past it that
+/// refuses the alliance falls into the message.
+#[test]
+fn past_its_gate_an_alliance_wanted_keeps_the_message() {
+    // Seat 1 scores under its target, and seat 3 over both.
+    let wants = |set: &dyn Fn(&mut Sim)| {
+        let mut sim = Sim::new(Tuning::RON, World::new(2, 2), 4);
+        for l in 0..4 {
+            sim.cities.nation[l].human = l == 0;
+            sim.leaders.score[l].score = 10 * l as i32;
+        }
+        sim.ai.lobby.team_style = 0;
+        sim.ai.lobby.rush_rules = 0;
+        sim.ai.lobby.seed = Some(12_345);
+        sim.frame = 19_800;
+        set(&mut sim);
+        sim.own_alliance_wanted(1, 2, Rivals::default())
+    };
+    assert!(wants(&|_| ()));
+    assert!(!wants(&|s| s.frame = 19_799));
+    assert!(!wants(&|s| {
+        s.ai.lobby.rush_rules = 5; // no age reached
+    }));
+    assert!(!wants(&|s| s.ai.lobby.team_style = 1));
+    assert!(!wants(&|s| s.leaders.declare[2].blacken = 2));
+    assert!(!wants(&|s| s.leaders.score[1].score = 20), "not under it");
+    assert!(!wants(&|s| s.set_diplo(1, 3, 2)), "an ally of mine");
+    assert!(!wants(&|s| s.set_diplo(2, 0, 2)), "an ally of its");
+    assert!(!wants(&|s| s.leaders.score[3].score = 19), "no third party");
+    assert!(!wants(&|s| s.leaders.defeated[3] = true));
+    // A human target is told instead when the seed is a multiple of eight.
+    let human = |seed| {
+        wants(&|s| {
+            s.cities.nation[2].human = true;
+            s.ai.lobby.seed = Some(seed);
+            s.frame = 30_000;
+        })
+    };
+    assert!(human(12_345) && !human(12_344));
+}

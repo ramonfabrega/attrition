@@ -431,12 +431,12 @@ impl Sim {
     /// The attack requests' terms ([`Sim::attack_terms`], item 4298) come
     /// between the valuation and the shortfall.
     ///
-    /// SEAM: a positive need with a give
-    /// of mine (`6c035d`: a coin and a war) is not carried; with nothing
-    /// committed to me, the computer's own proposals past the top-scorer
-    /// arm (item 4496 carries that arm; `6c0a3f` on, a peace at war and an
-    /// alliance at peace) are not carried; nor the scenario's fixed
-    /// answers.
+    /// With nothing committed to me and no proposal standing, the top
+    /// scorer's alliance ([`Sim::top_scorer_alliance`]), then, while
+    /// `aggression[t]` is 0, [`Sim::own_proposals`].
+    ///
+    /// SEAM: a positive need with a give of mine (`6c035d`: a coin and a
+    /// war) is not carried, nor the scenario's fixed answers.
     pub(super) fn offers_arm(&mut self, me: usize, t: usize, cleared: bool, rivals: Rivals) {
         let frame = self.frame;
         let aggression = self.ai.ai[me].aggression[t];
@@ -452,8 +452,7 @@ impl Sim {
             if self.top_scorer_alliance(me, t) || aggression != 0 {
                 return;
             }
-            // SEAM: the computer's own proposals (`6c0a3f` on).
-            crate::seam!("own_proposals");
+            self.own_proposals(me, t, rivals);
             return;
         }
         let mut s = self.leaders.declare[me].good_deeds[t];
@@ -596,6 +595,95 @@ impl Sim {
         self.leaders.tribute[me].counteroffer[t] = 1;
         self.clear_agree(t, me);
         self.clear_agree(me, t);
+    }
+
+    /// **What a computer says of its own at a target it wants no war with**
+    /// (`6c0a3f`–`6c15e8`; item 5537, `docs/LEADERS.md` §8.2): nothing
+    /// committed to me, no proposal standing, `aggression[t]` 0.
+    ///
+    /// SEAM: the two proposals before the message are not carried: the
+    /// alliance at peace ([`Sim::own_alliance_wanted`] is its gate; its
+    /// third party's weight, the treaty and the attack asked of `t` are
+    /// `6c0d8b`–`6c0f45`), and the peace at war (`6c0fa1`–`6c13a5`: the
+    /// treaty asked and committed to, with a gift past frame 8,999 while
+    /// `weak[t]`, which draws). The second runs on into the message, whose
+    /// own tests then refuse it, the pair being still at war.
+    fn own_proposals(&mut self, me: usize, t: usize, rivals: Rivals) {
+        if self.own_alliance_wanted(me, t, rivals) {
+            crate::seam!("own_alliance");
+            return;
+        }
+        if !self.not_at_war(me, t) {
+            crate::seam!("own_peace");
+            return;
+        }
+        self.say_no_war(me, t);
+    }
+
+    /// **The gate of the computer's own alliance** (`6c0a72`–`6c0e2f`), at
+    /// peace and not allied with `t`: war allowed; the frame at or past
+    /// `((7 · me + seed) % 15 + 15) · 900` (`seed` the lobby's,
+    /// `Game::info.seed`; the 15 is `[ebp−0xb0]`, written once at
+    /// `6bca37`); not a human target under a seed divisible by eight; not a
+    /// target of `blacken` 2 and up with neither rival noted; my score under
+    /// the target's; neither of us with an ally; team style 0, 8 or 11; and
+    /// a third party to ask an attack on: in play, allied with neither, and
+    /// one of the rivals or scoring at least both of us. No draw.
+    pub(super) fn own_alliance_wanted(&self, me: usize, t: usize, rivals: Rivals) -> bool {
+        if t == me || !self.not_at_war(me, t) || self.allied_both(me, t) || !self.war_allowed() {
+            return false;
+        }
+        let seed = self.info_seed();
+        let gate = ((me as i32 * 7).wrapping_add(seed) % 15 + 15) * 900;
+        if self.frame < i64::from(gate) || (self.cities.nation[t].human && seed & 7 == 0) {
+            return false;
+        }
+        let noted = |k: usize| rivals.capital == Some(k) || rivals.racer == Some(k);
+        if self.leaders.declare[t].blacken >= 2
+            && rivals.capital.is_none()
+            && rivals.racer.is_none()
+        {
+            return false;
+        }
+        let score = |l: usize| self.leaders.score.get(l).map_or(0, |s| s.score);
+        if score(me) >= score(t)
+            || self.num_allies(me) != 0
+            || self.num_allies(t) != 0
+            || !matches!(self.ai.lobby.team_style, 0 | 8 | 11)
+        {
+            return false;
+        }
+        let players = self.territory.players.len().min(8);
+        (0..players).any(|k| {
+            k != me
+                && k != t
+                && !self.leaders.defeated[k]
+                && !self.allied_both(k, me)
+                && !self.allied_both(k, t)
+                && (noted(k) || score(k) >= score(me).max(score(t)))
+        })
+    }
+
+    /// **The peace's one message** (`6c13ad`–`6c15e8`): at peace or allied
+    /// on one side alone, `aggression[t]` 0, neither 8 nor 0x40 in
+    /// `agendas[t]`, and `t` told nothing for 675 frames (`0x2a3`):
+    /// `agendas[t] |= 0x40` and `t.got_diplo_message` is this frame. The
+    /// text is the console's own leader's alone (`6c145b`) and draws the
+    /// interface's stream (`0xeb697c`), so no target draws the game's.
+    fn say_no_war(&mut self, me: usize, t: usize) {
+        let frame = self.frame;
+        let last = self.ai.ai[t].got_diplo_message;
+        if t == me
+            || !self.not_at_war(me, t)
+            || self.allied_both(me, t)
+            || self.ai.ai[me].aggression[t] != 0
+            || self.leaders.agendas[me][t] & 0x48 != 0
+            || (last != 0 && frame - last < 0x2a3)
+        {
+            return;
+        }
+        self.leaders.agendas[me][t] |= 0x40;
+        self.ai.ai[t].got_diplo_message = frame;
     }
 
     /// **The attack requests' terms** (`Leader::diplomacy@006bc950`,
