@@ -113,3 +113,18 @@ failed the ledger count format. Reproduced with
 Interrupted only the waiting branch process (exit 130, zero steps run,
 `gate-7c72-window-keys-1222.log`). Merged the commander's one-line ledger fix
 `e63dd7d8a`. The same test passed. No client or comparison changes.
+
+## Required-fixture verdict
+
+`dc13f8dd5`, frozen and clean. The branch gate exited 0. All nine steps passed.
+The fixture audit counted 315,799 requests and zero missing fixtures. The clock
+passed beside load. The library totals include 3,385 rondata, 3,254 sim and
+608 client tests passed. The preceding queue for the shared lock took 1,309 s.
+
+```sh
+python3 tools/release_gate.py "$HOME/code/fun/attrition/game" --test-threads 4 --require-fixtures
+```
+
+Log under `~/Library/Caches/attrition/gates/gate-7c72-window-keys-1222b.log`.
+The follow-up changes only this record and the direct branch handoff.
+The integration owner's review and whole gate remain separate.
