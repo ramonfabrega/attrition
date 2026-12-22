@@ -570,7 +570,7 @@ pub(crate) mod tests {
     }
 
     pub(crate) fn set() -> Option<Set> {
-        let root = std::path::PathBuf::from(std::env::var_os("RON_INSTALL")?);
+        let root = crate::driven::install()?;
         Set::load(&root)
     }
 

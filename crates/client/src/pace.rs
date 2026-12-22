@@ -275,9 +275,7 @@ mod tests {
     fn the_timings_are_the_executable_s() {
         // `TIMINGS`' virtual address in `riseofnations.exe`.
         const TIMINGS_VA: u32 = 0x00af_c4a4;
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let exe = root.join("riseofnations.exe");
         if !exe.is_file() {
             eprintln!("no install at {}: TIMINGS unchecked", root.display());

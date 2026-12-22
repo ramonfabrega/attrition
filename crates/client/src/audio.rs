@@ -1675,9 +1675,7 @@ mod tests {
 
     #[test]
     fn sound_bank_loads_real_install_tables_and_decodes_clips() {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         if !root.join("Data/soundfiles.xml").is_file() {
             println!(
                 "skipping: no install at {} (set RON_INSTALL)",
@@ -2195,9 +2193,7 @@ mod tests {
 
         // 2. Age reached heard via `AudioEngine::poll`.
         let age_fix = RecordingPlayerFixture::new("p20-age");
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let age_bank = if root.join("Data/soundfiles.xml").is_file() {
             SoundBank::load(&root)
         } else {
@@ -2256,9 +2252,7 @@ mod tests {
     /// `Object::fire_ammo@0064c8b0`, `Objects::kill_guy@00659410`).
     #[test]
     fn a_unit_answers_in_its_own_voice_and_a_fight_is_heard() {
-        let root = std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let has_install = root.join("Data/soundtypes.xml").is_file();
 
         // 1. Table lister against the shipped install (`docs/FORMATS.md`,

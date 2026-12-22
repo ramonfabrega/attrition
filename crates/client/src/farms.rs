@@ -421,9 +421,7 @@ pub(crate) mod tests {
     }
 
     fn install() -> PathBuf {
-        std::env::var_os("RON_INSTALL")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("../../game"))
+        crate::driven::install_path()
     }
 
     /// The harness's lobby, the game run1814b captured, at its start.

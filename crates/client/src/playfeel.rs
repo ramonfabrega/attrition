@@ -2709,9 +2709,7 @@ mod tests {
     #[test]
     fn a_hover_s_help_is_read_at_the_help_s_level() {
         use rondata::load::{BASE_TECHTYPES, BASE_UNITTYPES};
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
@@ -2776,9 +2774,7 @@ mod tests {
     #[test]
     fn a_hover_prices_every_type_by_its_tree_id() {
         use rondata::load::{BASE_BUILDTYPES, BASE_TECHTYPES, BASE_UNITTYPES};
-        let root = std::env::var_os("RON_INSTALL")
-            .map(std::path::PathBuf::from)
-            .unwrap_or_else(|| std::path::PathBuf::from("../../game"));
+        let root = crate::driven::install_path();
         let world = match crate::world::World::open(&root, &crate::world::gamelog_dir()) {
             Ok(w) => w,
             Err(e) => {
