@@ -20,9 +20,12 @@
 //! A building's object rally also adds its trainee to the target's hot
 //! keys (`HotKeyGroups::copy`, item 4646), and a closing unit leaves every
 //! one of its owner's slots (`HotKeyGroups::kill`, item 4835).
-//! SEAM: a slot's other writers (`find_group`; the capital the original
-//! holds in its F1 slot from the first frame) are not carried. A slot no
-//! hot key wrote reads `None`.
+//! Each leader's F1 slot holds its capital from the first frame
+//! ([`Sim::store_capitals`], item 5509).
+//! SEAM: a slot's other writer (`find_group`) is not carried, nor
+//! `Game::solo_init@005883e0`'s, which in a solo game also puts a person at
+//! leader `w` in slot F(w + 1): F1 again for leader 0. A slot nothing wrote
+//! reads `None`.
 
 use crate::groups::group::{Group, GroupState};
 use crate::{Player, Sim};
@@ -118,6 +121,32 @@ impl Sim {
             slot.speed = speed;
             slot.new_speed = speed;
             slot.stamp = self.frame;
+        }
+    }
+
+    /// **`Game::run@00584590`:485-516, before the first frame of a start
+    /// that is not a load**: each leader's capital
+    /// (`LeaderData::find_capital`) goes into slot `who × 18 + 10`, F1's,
+    /// as a group of one building, by `HotKeyGroups::copy_group`. Run1562's
+    /// dump holds slots 10 and 28 so.
+    pub fn store_capitals(&mut self) {
+        for who in 0..self.tech.len().min(8) as Player {
+            let capital = self
+                .cities_of(who)
+                .into_iter()
+                .find(|&c| self.cities.cities[c].capital);
+            let Some(b) = capital.map(|c| self.cities.cities[c].building) else {
+                continue;
+            };
+            let list = vec![self.buildings[b].index];
+            let slot = self
+                .orders
+                .hotkeys
+                .entry(u16::from(who) * 18 + 10)
+                .or_default();
+            let group = GroupState::default();
+            copy_group(slot, who, &group, list, true, self.frame);
+            slot.valid = 0;
         }
     }
 
@@ -296,7 +325,7 @@ impl Sim {
     }
 
     /// Hot-key group `g` as a hot key last wrote it; `None` for a slot no
-    /// hot key wrote (the SEAM above).
+    /// hot key wrote (the SEAM above) and no capital filled.
     pub fn hotkey_slot(&self, g: u16) -> Option<&HotKeySlot> {
         self.orders.hotkeys.get(&g)
     }

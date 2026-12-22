@@ -14,11 +14,9 @@ use sim::observe::ObjId;
 use winit::keyboard::ModifiersState as M;
 
 const KEYS: u8 = 18;
+/// The table's rows pressed.
+const P32: usize = 293;
 const NONE: u32 = 0xbf80_0000;
-
-/// The cases the build has not reached: each is red on some key, and a case
-/// that is whole may not stay in it.
-const OWED: &[&str] = &["F1 at the start"];
 
 /// What stands after a press, and the orders it minted.
 #[derive(Clone, Debug, PartialEq)]
@@ -389,7 +387,5 @@ fn a_hot_key_does_by_a_press_what_the_original_s_table_says() {
         println!("RED {case}: {} keys, {}", lines.len(), lines[0]);
     }
     println!("P32: {rows} rows, {} cases red", red.len());
-    let mut owed = OWED.to_vec();
-    owed.sort_unstable();
-    assert_eq!(red.keys().copied().collect::<Vec<_>>(), owed);
+    assert_eq!((rows, red.len()), (P32, 0), "rows, and cases red");
 }
