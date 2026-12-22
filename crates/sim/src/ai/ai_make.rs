@@ -127,7 +127,7 @@ impl Sim {
         usize::try_from(t)
             .ok()
             .filter(|&t| t < self.tables.tech_tree.types.len())
-            .and_then(|t| self.type_price(who, t))
+            .and_then(|t| self.type_costs(who, t))
             .unwrap_or([0; RESOURCES])
     }
 
@@ -206,7 +206,11 @@ impl Sim {
         }
 
         // `saving` is the original's `local_14 == 0` after the knowledge
-        // override: a leader short of knowledge alone does not save up.
+        // override (`0x6c8c1c`, `cmpl %eax, -0x4c(%ebp)`): a leader short of
+        // the head's knowledge does not save up. **Nothing asks whether it
+        // can use knowledge**, and `get_cost` prices an unavailable good, so
+        // an Ancient leader behind a Coinage head (140 knowledge, charged as
+        // 210 food) buys its runners-up with no `need` (item 5534).
         let mut saving = !paid;
         let mut bought_head = false;
         if paid {

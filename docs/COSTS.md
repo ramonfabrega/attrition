@@ -376,6 +376,15 @@ the first thing it bought was the AI's **Coinage** — `14k/6t`, two hundred
 and ten food and sixty timber, taken in its library on East Indies frame
 **5177** exactly as the original does.
 
+**The unavailable good keeps its own price in `get_cost`'s answer** (item
+5534): the function tests nothing of the good it is asked for, and the payers
+each ask `type_avail` first. That Coinage is 210 food, 60 timber *and* 140
+knowledge. `cost::costs` is the answer whole and `cost::charges` the one with
+unavailable goods at zero. Three callers read the first: `make_stuff`'s
+knowledge override (`docs/AI.md` §2.6, diff-backed), `research_techs`:320 and
+`Unit::do_repair`:233, which asks the *repairer's* goods for the *owner's*
+price (both readings). Every other caller in the simulation asks its own leader.
+
 Two notes on the arithmetic. The redirected amount is the source good's own
 full price — base, ramp and all its discounts — and it is added *after* the
 target good's discounts, so it is not discounted twice. And Wealth's redirect

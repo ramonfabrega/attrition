@@ -226,6 +226,15 @@ impl Sim {
     /// no ramp, so it rides [`cost::Modifiers::late_discount`], the same
     /// expression at the same place (`docs/AI.md` §74).
     pub fn tech_price(&self, who: Player, t: tech::TypeId) -> [i32; economy::RESOURCES] {
+        crate::economy::cost::payable(
+            self.tech_costs(who, t),
+            &self.economy.holdings[who as usize].available,
+        )
+    }
+
+    /// [`Sim::tech_price`] with an unavailable good's own price standing
+    /// ([`cost::costs`](crate::economy::cost::costs)).
+    pub fn tech_costs(&self, who: Player, t: tech::TypeId) -> [i32; economy::RESOURCES] {
         // `get_cost:1048`–`1053`, right after `TECH_COST_FACTOR`: a
         // government (`TypeData::is_gov_type`, `0x26f..0x274`) costs an
         // American leader (`has_tribe_bonus(0x14)`) nothing, and every later
@@ -270,7 +279,7 @@ impl Sim {
             base: tech.cost,
             ..crate::economy::cost::Price::free()
         };
-        crate::economy::cost::charges(
+        crate::economy::cost::costs(
             &self.tables.tuning,
             &price,
             crate::economy::cost::Counts::default(),

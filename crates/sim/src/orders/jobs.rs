@@ -2471,10 +2471,12 @@ impl DoRepairView for SimDoRepair<'_> {
     fn price(&mut self, good: usize) -> i32 {
         // The site's owner is the `uid` the type's price is asked for
         // (`vslot +0x78(good, uid, ..)`), not the repairer: an ally
-        // mends at the owner's price (item 3346).
+        // mends at the owner's price (item 3346), and the good is the
+        // repairer's to have: one the owner cannot use still has its price
+        // (`do_repair@005ee420:233`, item 5534).
         let bd = &self.s.buildings[self.b];
         bd.ty
-            .map_or(0, |t| self.s.building_price(bd.owner, t)[good])
+            .map_or(0, |t| self.s.building_costs(bd.owner, t)[good])
     }
     fn bucket(&mut self, good: usize) -> i32 {
         self.s.economy.ledgers[self.s.units[self.u].owner as usize].bucket[good]

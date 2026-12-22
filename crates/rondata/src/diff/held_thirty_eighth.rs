@@ -108,7 +108,9 @@ pub(crate) const THIRTY_EIGHTH_PAGES: [EndPage; 8] = [
 /// the winners' and losers' slot masks, the two types. A prediction.
 pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
     (8_153, 0b1000_0000, 0b0111_1111, 5, 5),
-    (12_362, 0b1010_0000, 0b0101_1111, 3, 5),
+    // Item 5534: 12_362 and slots 5 and 7 -> 11_787 and slots 4 and 6. Its
+    // file ends apart, on the original's own frame: [`file_end`].
+    (11_787, 0b0101_0000, 0b1010_1111, 3, 5),
     (18_519, 0b1111_1101, 0b0000_0010, 0, 0),
     (20_807, 0b0000_0000, 0b0001_0001, -1, 2),
     // Item 5532: 14_631 -> 14_602, a defeated leader's cities off the
@@ -121,16 +123,20 @@ pub(crate) const THIRTY_EIGHTH_PREDICTED: [(i32, u8, u8, i32, i32); 8] = [
 ];
 
 /// **How ours ends minted file `k`**: [`THIRTY_EIGHTH_PREDICTED`]'s, but for
-/// row 2020's. Its file holds the orders the page's rule gave under the rules
+/// rows 2017's and 2020's. Row 2020's file holds the orders the page's rule gave under the rules
 /// of its mint (item 5521), and the page walked today gives others: since item
 /// 5536 the file is over on no frame, as in the original (−1, slot 7 alone
 /// defeated), and the page ends on 20,889. Item 5532 had left them on 14,597
 /// and 14,602, both on 14,631 before.
+/// Row 2017's the same since item 5534: the file on 11,587, where the
+/// original closes it, and the page on 11,787, both on 12,362 before.
 #[cfg(test)]
 fn file_end(k: usize) -> (i32, u8, u8, i32, i32) {
     let mut end = THIRTY_EIGHTH_PREDICTED[k];
-    if THIRTY_EIGHTH_ROWS[k] == 2020 {
-        end = (-1, 0b0000_0000, 0b1000_0000, -1, 3);
+    match THIRTY_EIGHTH_ROWS[k] {
+        2017 => end.0 = 11_587,
+        2020 => end = (-1, 0b0000_0000, 0b1000_0000, -1, 3),
+        _ => {}
     }
     end
 }
@@ -1407,7 +1413,15 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: None,
         },
-        moved: None,
+        // Item 5534: 2733 -> none. `get_cost` prices a good the leader cannot
+        // use, so an Ancient leader's Coinage head clears `make_stuff`'s
+        // `need` and who 3 buys its Farm.
+        moved: Some(super::held_out::Score {
+            states: 11588,
+            agreed: [11588; 12],
+            first: &[],
+            over: None,
+        }),
     }),
     // run2860: row 2018
     Some(super::held_out::FirstScore {

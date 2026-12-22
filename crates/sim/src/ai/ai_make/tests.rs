@@ -1472,3 +1472,45 @@ fn a_defeated_ally_s_nuke_embargo_still_binds() {
     sim.leaders.defeated[1] = true;
     assert_eq!(sim.nuke_embargo(0), base);
 }
+
+/// **The knowledge override asks no `type_avail`** (item 5534, row 2017's
+/// 2733): `make_stuff@006c8af0`'s `0x6c8c1c` compares the head's own
+/// knowledge cost, and `get_cost` prices a good the leader cannot use beside
+/// the redirect that charges it in food. An Ancient leader behind a Coinage
+/// head is short of its knowledge, saves nothing up, and buys the runner-up
+/// that `need` would have refused.
+#[test]
+fn an_unusable_knowledge_price_still_lifts_the_saving() {
+    fn case(knowledge_purse: i32, usable: bool) -> usize {
+        let mut f = fx();
+        let s = &mut f.sim;
+        let (fo, ti, kn) = (
+            Resource::Food as usize,
+            Resource::Timber as usize,
+            Resource::Knowledge as usize,
+        );
+        s.economy.holdings[1].available[kn] = usable;
+        s.economy.holdings[1].discovered[kn] = usable;
+        s.tables.tech_tree.types[f.tech].cost[kn] = 14;
+        s.tables.tech_tree.types[f.tech].cost[ti] = 100;
+        let costs = s.type_costs(1, f.tech).expect("a price");
+        let price = s.type_price(1, f.tech).expect("a price");
+        let food = if usable { 0 } else { 210 };
+        assert_eq!((costs[fo], costs[ti], costs[kn]), (food, 1000, 140));
+        assert_eq!(price[kn], if usable { 140 } else { 0 }, "what is charged");
+        let mut head = slot(f.tech, 100);
+        head.num = 1;
+        s.ai.ai[1].make_list.list[0] = head;
+        s.ai.ai[1].make_list.list[8] = slot(f.farm, 50);
+        // The farm's 600 and the head's 210 with ten over; no timber, so the
+        // head is unpaid and the mean shortfall is (−610 + 1000) / 2.
+        s.economy.ledgers[1].bucket[fo] = 820;
+        s.economy.ledgers[1].bucket[kn] = knowledge_purse;
+        let before = s.rng.seed;
+        s.make_stuff(1);
+        draws(before, s.rng.seed)
+    }
+    // One draw is the head's expiry alone; two mean slot 8 ran.
+    assert_eq!(case(0, false), 2, "short of a knowledge it cannot use");
+    assert_eq!(case(140, false), 1, "holding it, the leader saves up");
+}
