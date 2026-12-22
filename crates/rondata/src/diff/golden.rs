@@ -4263,6 +4263,25 @@ fn ammo_flag_rows(
     ]
 }
 
+/// **Chapter three's lobby and a Catapult ordered at the ground** (item
+/// 5499), run1029: the word is the capture's end.
+#[test]
+fn chapter_three_s_attack_ground_holds_to_the_golden_word() {
+    cases_01_09::chapter_three_s_attack_ground_holds_to_the_golden_word();
+}
+
+/// **A Caravan right-clicked onto a second city** (item 5499), run1060.
+#[test]
+fn run1060_s_trade_is_the_original_s() {
+    cases_01_09::run1060_s_trade_is_the_original_s();
+}
+
+/// The same run widened whole, both directions.
+#[test]
+fn chapter_three_s_attack_ground_is_widened_whole() {
+    cases_01_09::chapter_three_s_attack_ground_is_widened_whole();
+}
+
 /// **Chapter three's word, widened whole, both directions** (item 587,
 /// `docs/DECISIONS.md` 43), on run145. The walk is [`widen_chapter_three`],
 /// which run146 shares.

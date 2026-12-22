@@ -1126,12 +1126,12 @@ impl Sim {
     /// is halted and its move replayed to the same point in the new
     /// formation.
     ///
-    /// SEAMS, none reached by a capture on file: the three negative
-    /// formations — −1 and −3 step `get_form_option@0070beb0` forward and
-    /// back through the five buttons, −2 is `Options::do_rotate`'s, which
-    /// keeps the leader's own formation, sets the group's `form` to −2 and
-    /// skips the insert dance — are not acted on here; the scenario's
-    /// `ignore_orders` sweep (`action_begin`); a buildings group, which the
+    /// The three negative formations act too, unreached by any capture on
+    /// file: −1 and −3 step `get_form_option@0070beb0` forward and back
+    /// through the five buttons (two units go from form 0 to 1, item 5498),
+    /// −2 is `Options::do_rotate`'s, which keeps the leader's own
+    /// formation, sets the group's `form` to −2 and skips the insert dance.
+    /// SEAMS: the scenario's `ignore_orders` sweep (`action_begin`); a buildings group, which the
     /// command's `process_group` cannot build from units.
     pub fn group_action_form(&mut self, g: &Group, form: i32, rotate: i32, queue: QueuePos) {
         self.group_action_form_at(g, form, rotate, queue, false);

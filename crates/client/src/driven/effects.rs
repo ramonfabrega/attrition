@@ -13,7 +13,10 @@ use super::*;
 use rondata::commands::Command;
 use rondata::diff::Built;
 use rondata::input::{Stream, is_input};
-use sim::ids::order::{AIR_ATTACK_GROUND, AIR_PATROL, GARRISON, GROUP_PATROL, STRAFE};
+use sim::ids::order::{
+    AIR_ATTACK_GROUND, AIR_PATROL, ATTACK_GROUND, GARRISON, GROUP_PATROL, MOVE_TO, STRAFE,
+    TRADE_ROUTE,
+};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -723,33 +726,19 @@ fn cases(s: &Stage) -> Vec<Case> {
 }
 
 /// The kinds every case of which acts, of the kinds minted: 34 of 47 as
-/// item 5498 found the pump, 38 of 47 with its arms, and `resign` since
-/// (a `--drive` line of item 5492 mints it).
-const EFFECTS: (usize, usize) = (39, 48);
+/// item 5498 found the pump, 38 of 47 with its arms, `resign` since (a
+/// `--drive` line of item 5492 mints it), and the four of item 5499.
+const EFFECTS: (usize, usize) = (43, 48);
 
 /// **The cases that act on nothing, each with what it lacks**, the reason
 /// as `Applied` gives it, or `""` for one the pump calls answered and the
 /// simulation drops.
-const DROPPED: [(&str, &str); 9] = [
-    // `sim::groups::attack_ground_view` is walked and not wired (3425a).
-    (
-        "attack_ground, a Catapult",
-        "only a plane's attack_ground has an entry",
-    ),
+const DROPPED: [(&str, &str); 5] = [
     // `Group::action_launch_patrol@00703580`'s walk of a member's own
-    // planes inside.
+    // planes inside: an air order's home is a building here (5499a).
     (
         "launch_patrol, a Carrier",
         "a unit group's planes have no launch entry",
-    ),
-    // `Sim::group_action_flight`'s SEAM: an `AIR_PATROL`'s home as the
-    // member's "inside" (5498a).
-    ("flight, a plane on patrol", ""),
-    ("trade", "no entry: `trade_view` is walked and not wired"),
-    // `Sim::group_action_unitmask` carries mask 0x100 alone (5490a).
-    (
-        "unitmask, the air repeat",
-        "the selection acted on nothing in the simulation",
     ),
     // The window's own, and a cheat's line: nothing is owed.
     ("pause", "the turn control's, not the simulation's"),
@@ -899,9 +888,87 @@ fn a_flight_minted_strikes() {
     let cmd = s.order_of("flight, a plane inside");
     let got = [
         s.queued("plane in", "plane in", cmd.clone()),
-        s.queued("airbase", "plane in", cmd),
+        s.queued("airbase", "plane in", cmd.clone()),
     ];
     assert_eq!(got, [[vec![], vec![STRAFE]], [vec![], vec![STRAFE]]]);
+    // A plane on patrol strikes from its patrol's home (item 5499), and
+    // the strafe is homed there.
+    let home = s.built.sim.building_by_o(0, s.own["airbase"]);
+    let got = s.both(&["plane"], cmd, |sim| {
+        let u = sim.unit_by_o(0, s.own["plane"]).expect("staged");
+        match sim.units[u].orders.front().map(|o| o.body) {
+            Some(sim::orders::Body::Strafe(sf)) => (STRAFE, sf.home, sf.returning),
+            Some(sim::orders::Body::AirPatrol(p)) => (AIR_PATROL, p.home, p.returning),
+            other => panic!("{other:?}"),
+        }
+    });
+    assert_eq!(got, [(AIR_PATROL, home, false), (STRAFE, home, false)]);
+}
+
+#[test]
+fn a_trade_minted_sends_the_caravan() {
+    let Some(s) = stage() else {
+        return;
+    };
+    let got = s.queued("caravan", "caravan", s.order_of("trade"));
+    assert_eq!(got, [vec![], vec![TRADE_ROUTE]]);
+    // A unit that is no caravan takes none.
+    let got = s.queued("scout", "scout", s.order_of("trade"));
+    assert_eq!(got, [vec![], vec![]]);
+}
+
+#[test]
+fn an_air_repeat_minted_turns_the_plane_s_bit() {
+    let Some(s) = stage() else {
+        return;
+    };
+    let got = ["plane", "carrier"].map(|n| {
+        s.both(&[n], s.order_of("unitmask, the air repeat"), |sim| {
+            sim.units[sim.unit_by_o(0, s.own[n]).expect("staged")].repeat_toggled
+        })
+    });
+    assert_eq!(got, [[false, true]; 2]);
+}
+
+/// A Catapult ordered at the ground out of its range walks in, the order
+/// behind the move, and fires from there; run1029 holds the shot itself
+/// (`chapter_three_s_attack_ground_is_widened_whole`), never the walk.
+#[test]
+fn an_attack_ground_minted_walks_the_catapult_into_range() {
+    let Some(mut s) = stage() else {
+        return;
+    };
+    s.built.sim.set_diplo(0, 1, 1);
+    let cmd = s.order_of("attack_ground, a Catapult");
+    // It stands deploying when the order comes (its unpack cast).
+    let got = s.queued("catapult", "catapult", cmd.clone());
+    assert_eq!(
+        got,
+        [vec![sim::ids::order::CAST_SPELL], vec![ATTACK_GROUND]]
+    );
+    let (mut built, _) = s.after(vec![group_of(&[s.own["catapult"]]), cmd]);
+    let sim = &mut built.sim;
+    let u = sim.unit_by_o(0, s.own["catapult"]).expect("staged");
+    let far = |sim: &sim::Sim| {
+        let p = sim.units[u].pos;
+        sim::world::vector_dist(p.x - s.to.x, p.y - s.to.y)
+    };
+    let start = far(sim);
+    let mut walked = false;
+    let mut fired = None;
+    for f in 0..1_500 {
+        sim.command().tick();
+        let kinds: Vec<u8> = sim.units[u].orders.iter().map(|o| o.index()).collect();
+        walked |= kinds == [MOVE_TO, ATTACK_GROUND];
+        assert_eq!(kinds.last(), Some(&ATTACK_GROUND), "the order stands");
+        if sim.units[u].combat.recharging != 0 {
+            fired = Some((f, far(sim)));
+            break;
+        }
+    }
+    println!("from {start} fired {fired:?}");
+    let (_, at) = fired.expect("it fires");
+    assert!(walked && at < start, "it walked in");
 }
 
 #[test]

@@ -4312,6 +4312,111 @@ pub(super) fn chapter_three_holds_to_the_golden_word() {
     );
 }
 
+/// **A Caravan right-clicked onto a second city** (item 5499,
+/// `docs/CLIENT_INPUT.md` §110.5), run1060: chapter seven's lobby with a
+/// Small City `0/2007`, and `process_trade 2007 0 -1 -1 2 651` off a
+/// person's click. The script's `@rclick` is a gesture this walk has no
+/// window for, so the command it minted is issued here, on its frame,
+/// through the pump's own entry; every block after it is held whole and
+/// the draws are counted against the trace.
+pub(super) fn run1060_s_trade_is_the_original_s() {
+    use std::collections::BTreeMap;
+    const LAST: i64 = 910;
+    let Some(mut s) = stage_script("run1060", "../coverage/click3443-ch7-trade") else {
+        return;
+    };
+    let (_, tracepath) = golden("run1060").expect("it is staged");
+    let trace = crate::trace::Trace::read(std::path::Path::new(&tracepath))
+        .expect("a finalized golden trace")
+        .expect("missing RONT header");
+    s.built.sim.trace.trace_phases = true;
+    let players = s.built.sim.territory.players.len();
+    let mut firsts: BTreeMap<(i64, i64, String), (i64, String)> = BTreeMap::new();
+    let mut blocks = 0;
+    for f in 0..LAST {
+        s.script.pump(f, &mut s.built);
+        // The dump's own tick for it: a click on 650 is the next pump's.
+        if f == 651 {
+            let n = crate::input::group_trade(&mut s.built, 0, &[7], (2007, 0), (-1, -1), 2);
+            assert_eq!(n, 1, "the Caravan 0/7");
+        }
+        s.script.stage(f, &mut s.built, &s.loaded);
+        s.built.tick();
+        let n = f + 1;
+        if n < 605 {
+            continue;
+        }
+        let Some(at) = s.ix.frames().iter().position(|x| x.number == n) else {
+            continue;
+        };
+        let frame = s.ix.frame_state(at).unwrap();
+        blocks += 1;
+        crate::diff::harness::widen_block(&s.built, &frame, players, n, &mut firsts);
+    }
+    let parted = s
+        .built
+        .frame_sites
+        .iter()
+        .find(|(f, ours)| *f < LAST && *ours != trace.labels(*f))
+        .map(|(f, ours)| (*f, ours.clone(), trace.labels(*f)));
+    assert_eq!(
+        (blocks, parted),
+        (306, None),
+        "blocks, the first draw to part"
+    );
+    // `UnitData::play`, which this crate does not carry, is all that parts
+    // past the standing `form`: the Caravan's route, its road and its walk
+    // agree on every block.
+    let rows: Vec<String> = firsts
+        .iter()
+        .filter(|((_, _, what), _)| what != "form")
+        .map(|((who, o, what), (f, row))| format!("{f} {who}/{o} {what}: {row}"))
+        .collect();
+    assert_eq!(rows, ["652 0/7 play: ours -1 theirs 0"]);
+}
+
+/// **A Catapult ordered at the ground** (item 5499, `docs/CLIENT_INPUT.md`
+/// §110.5): chapter three's lobby and `630 @attackground 0 2328 9480 9`,
+/// run1029, draw for draw to the capture's end. The point is in range, so
+/// `do_attack_ground`'s walk is not entered.
+pub(super) fn chapter_three_s_attack_ground_holds_to_the_golden_word() {
+    let Some(w) = walk_script("run1029", "chapter3-attackground", 3, 7, 900) else {
+        return;
+    };
+    assert_eq!((w.word, w.sequence, w.value), (900, 900, None));
+}
+
+pub(super) fn chapter_three_s_attack_ground_is_widened_whole() {
+    let Some(w) = widen_chapter_three(
+        "run1029",
+        "chapter3-attackground",
+        WIDENING_CHAPTER_THREE,
+        900,
+        9,
+        &[],
+    ) else {
+        return;
+    };
+    // Chapter three's own standing families, and the two targets a round
+    // loses here on its target's death (run145's family). The Catapult
+    // `0/9` parts on nothing, its orders, figures and rounds included.
+    let rows: Vec<String> = w
+        .firsts
+        .iter()
+        .filter(|((_, _, what), _)| what != "form" && what != "build:extra")
+        .map(|((who, o, what), (f, row))| format!("{f} {who}/{o} {what}: {row}"))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            "685 0/6 ammo[2].ox: ours -1 theirs 8",
+            "685 0/6 ammo[2].whom: ours -1 theirs 1",
+            "685 0/8 ammo[1].ox: ours -1 theirs 8",
+            "685 0/8 ammo[1].whom: ours -1 theirs 1",
+        ]
+    );
+}
+
 pub(super) fn chapter_three_s_word_frame_is_widened_whole() {
     let _pins = Pins::hold();
     const FIRST: i64 = WIDENING_CHAPTER_THREE.0;
