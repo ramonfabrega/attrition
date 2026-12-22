@@ -1464,15 +1464,13 @@ pub(crate) const THIRTY_EIGHTH_SCORES: [Option<super::held_out::FirstScore>; 8] 
             ],
             over: Some(20808),
         },
-        // Item 5535: 14,587 -> 20,734 on `leaders` alone, the other eleven
-        // lines whole and ours over with the original on 21,309: a decoy of a
-        // supply wagon is no wagon to `Army::find_target`.
+        // Item 5535: 14,587 -> 20,734 on `leaders` alone, a decoy of a supply
+        // wagon being no wagon to `Army::find_target`; and whole beside item
+        // 5536's rule, a defeated leader's units in the production value.
         moved: Some(super::held_out::Score {
             states: 21310,
-            agreed: [
-                21310, 21310, 21310, 21310, 21310, 21310, 21310, 20734, 21310, 21310, 21310, 21310,
-            ],
-            first: &[("leaders", (20734, Some(372945840), 1955836806))],
+            agreed: [21310; 12],
+            first: &[],
             over: None,
         }),
     }),
