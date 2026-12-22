@@ -80,9 +80,15 @@ pub fn activate_head_steps<V: ActivateHeadView>(
 /// rest of [`Sim::activate`], so [`ActivateHeadView::wall_activate`] does
 /// nothing here.
 pub(crate) struct SimHead<'a> {
-    pub(crate) sim: &'a mut Sim,
-    pub(crate) b: usize,
-    pub(crate) who: Player,
+    sim: &'a mut Sim,
+    b: usize,
+    who: Player,
+}
+
+impl<'a> SimHead<'a> {
+    pub(crate) fn new(sim: &'a mut Sim, b: usize, who: Player) -> Self {
+        SimHead { sim, b, who }
+    }
 }
 
 impl ActivateHeadView for SimHead<'_> {
