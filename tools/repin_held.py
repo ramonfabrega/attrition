@@ -56,7 +56,8 @@ value's place in the sweep; the thirty-sixth's, each end arm under its own
 `VICTORY` on the Huge map, in `held_thirty_sixth.rs` (item 5476), whose rows
 are 2000 plus each game's place in the lister's order; the thirty-seventh's, the
 end arms' ways no game had fired, in `held_thirty_seventh.rs` (item 5504), whose
-rows are 2008 plus each game's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
+rows are 2008 plus each game's place; the thirty-eighth's, the ends no closed game had
+fired, in `held_thirty_eighth.rs` (item 5521), whose rows are 2016 plus each page's place. Their rows are the first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, eleventh, twelfth and thirteenth batteries' numbers, so the print's run says which table a row is
 ([`REPLAYED`]), and the log is keyed by row and run: a log scoring both
 holds both.
 """
@@ -96,7 +97,8 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
          'THIRTY_FOURTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_fourth.rs',
          'THIRTY_FIFTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_fifth.rs',
          'THIRTY_SIXTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_sixth.rs',
-         'THIRTY_SEVENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_seventh.rs'}
+         'THIRTY_SEVENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_seventh.rs',
+         'THIRTY_EIGHTH_SCORES': ROOT / 'crates/rondata/src/diff/held_thirty_eighth.rs'}
 # A battery that plays rows again at another map size, by its const: the rows
 # it declares and the runs its takes are (item 5126: the nineteenth, residue 0
 # on the Huge map, run2258 + k). Its rows are found by row and run, the rest by
@@ -121,16 +123,19 @@ FILES = {'SIXTEENTH_SCORES': ROOT / 'crates/rondata/src/diff/held_sixteenth.rs',
 # Huge map, rows 1000 + k, run2825 + k; the thirty-sixth (item 5476): each end
 # arm under its own VICTORY on the Huge map, rows 2000 + k, run2841 + k; the
 # thirty-seventh (item 5504): the end arms' unfired ways on the Huge map, rows
-# 2008 + k, run2850 + k.
+# 2008 + k, run2850 + k; the thirty-eighth (item 5521): the ends no closed game
+# had fired, rows 2016 + k, run2858 + k.
 
 # A value game's row is 1000 plus the value's place in the sweep
 # (`held_thirty_fifth::VALUE_ROW0`): no rule lobby's row, so no residue's. An
 # end game's is 2000 plus its place (`held_thirty_sixth::END_ROW0`), past every
 # value row, and no residue's either; a way game's follows them
-# (`held_thirty_seventh::WAY_ROW0`).
+# (`held_thirty_seventh::WAY_ROW0`), and a page's those
+# (`held_thirty_eighth::PAGE_ROW0`).
 VALUE_ROW0 = 1000
 END_ROW0 = 2000
 WAY_ROW0 = END_ROW0 + 8
+PAGE_ROW0 = WAY_ROW0 + 8
 
 
 def residue_rows(residue):
@@ -157,9 +162,10 @@ REPLAYED = {'NINETEENTH_SCORES': (residue_rows(0), range(2258, 2266)),
             'THIRTY_FIFTH_SCORES': ((1021, 1035, 1059, 1087, 1100, 1111, 1112, 1169),
                                     range(2825, 2833)),
             'THIRTY_SIXTH_SCORES': (tuple(range(END_ROW0, END_ROW0 + 8)), range(2841, 2849)),
-            'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), range(2850, 2858))}
+            'THIRTY_SEVENTH_SCORES': (tuple(range(WAY_ROW0, WAY_ROW0 + 8)), range(2850, 2858)),
+            'THIRTY_EIGHTH_SCORES': (tuple(range(PAGE_ROW0, PAGE_ROW0 + 8)), range(2858, 2866))}
 # The newest battery's table: the only one that may hold a row no take has scored.
-NEWEST = 'THIRTY_SEVENTH_SCORES'
+NEWEST = 'THIRTY_EIGHTH_SCORES'
 # How a table outside `held_out.rs` spells the types: by path.
 QUAL = r'(?:super::held_out::)?'
 LINES = ('units', 'builds', 'walls', 'ammo', 'deaths', 'groups', 'guys', 'leaders', 'cities',
@@ -177,7 +183,7 @@ def battery_of(row, run=None):
     """The table that holds `row` played as `run`: a [`REPLAYED`] battery's when
     the run is one of its takes, else the residue's. A value game's row
     ([`VALUE_ROW0`] and on, item 5425) is no lobby's and has no residue, nor an
-    end or a way game's ([`END_ROW0`] and on, items 5476 and 5504)."""
+    end or a way game's ([`END_ROW0`] and on, items 5476, 5504 and 5521)."""
     for const, (rows, runs) in REPLAYED.items():
         if row in rows and run is not None and str(run).isdigit() and int(run) in runs:
             return const

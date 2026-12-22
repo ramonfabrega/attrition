@@ -2581,7 +2581,7 @@ pub(crate) mod tests {
     /// **Every fighting battery's wars, by its label** (DECISIONS 197 §4):
     /// a battery whose human fights carries a `_WARS` pin, one entry a row,
     /// pinned off its mint's walk.
-    const DECLARED_WARS: [(&str, &Wars); 10] = [
+    const DECLARED_WARS: [(&str, &Wars); 11] = [
         (
             super::super::held_twenty_eighth::TWENTY_EIGHTH.label,
             &super::super::held_twenty_eighth::TWENTY_EIGHTH_WARS,
@@ -2618,6 +2618,10 @@ pub(crate) mod tests {
         (
             crate::diff::held_thirty_seventh::THIRTY_SEVENTH.label,
             &crate::diff::held_thirty_seventh::THIRTY_SEVENTH_WARS,
+        ),
+        (
+            crate::diff::held_thirty_eighth::THIRTY_EIGHTH.label,
+            &crate::diff::held_thirty_eighth::THIRTY_EIGHTH_WARS,
         ),
     ];
 

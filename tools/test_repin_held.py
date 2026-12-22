@@ -283,6 +283,12 @@ class RepinHeld(unittest.TestCase):
         self.assertEqual(rh.battery_of(2008, '2848'), None)
         self.assertEqual(rh.battery_of(2015, '2858'), None)
         self.assertEqual(rh.FILES[rh.battery_of(2012, '2854')].name, 'held_thirty_seventh.rs')
+        # The thirty-eighth is the pages, rows 2016 + k, by its runs (item 5521).
+        self.assertEqual(rh.battery_of(2016, '2858'), 'THIRTY_EIGHTH_SCORES')
+        self.assertEqual(rh.battery_of(2023, '2865'), 'THIRTY_EIGHTH_SCORES')
+        self.assertEqual(rh.battery_of(2016, '2857'), None)
+        self.assertEqual(rh.battery_of(2023, '2866'), None)
+        self.assertEqual(rh.FILES[rh.battery_of(2021, '2863')].name, 'held_thirty_eighth.rs')
         log = LOG_33.replace('row 33 run1789', 'row 0 run1462') + LOG_33.replace('row 33 run1789', 'row 0 run2258')
         self.assertEqual(sorted(rh.parse(log)), [(0, '1462'), (0, '2258')])
         table = (TABLE.replace('SCORES_SIXTH', 'NINETEENTH_SCORES').replace('row 13', 'row 0')
