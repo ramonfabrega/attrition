@@ -113,6 +113,9 @@ fn one_plane_leaves_on_the_thirtieth_frame_and_the_clock_ends_after_the_animatio
     assert!(s.units[c].launching.is_empty());
     assert_eq!(s.home_base(p[0]), Some(Obj::Unit(c)), "homed in the air");
     assert_eq!(s.num_aircraft_here(c), 1);
+    s.units[c].closed_with_hits = true;
+    assert_eq!(s.home_base(p[0]), None, "a Carrier gone is no home");
+    s.units[c].closed_with_hits = false;
     for _ in 31..=50 {
         step(&mut s, c);
         assert_ne!(s.units[c].combat.trench_angle.0, 0);
@@ -133,6 +136,7 @@ fn two_planes_leave_on_the_two_launch_s_own_events() {
     assert_eq!(*s.units[c].launching, p[..], "both on one call");
     for &u in &p {
         s.units[u].airframe.pitch = Single::from_i32(3);
+        s.units[u].airframe.z = 7;
     }
     let mut out = Vec::new();
     for k in 1..=60 {
@@ -155,6 +159,7 @@ fn two_planes_leave_on_the_two_launch_s_own_events() {
     for (&u, d) in p.iter().zip([0, 330]) {
         assert_eq!(s.units[u].movement.heading, turned(d), "{d}");
         let af = &s.units[u].airframe;
+        assert_eq!(af.last_z, 7, "the height it had aboard");
         assert_eq!(
             (af.last_pitch, af.pitch),
             (Single::from_i32(3), Single::ZERO)
@@ -333,4 +338,47 @@ fn an_entrenched_unit_s_angle_is_no_deck_clock() {
     s.units[man].combat.trench_angle = Angle(0x4000_0123);
     s.deck_events(man);
     assert_eq!(s.units[man].combat.trench_angle, Angle(0x4000_0123));
+}
+
+#[test]
+fn a_strike_whose_target_dies_is_dropped_before_it_is_listed_and_not_after() {
+    for listed in [false, true] {
+        let (mut s, c, p) = deck(1);
+        let foe = put(&mut s, 0x32, Domain::Land, Pos::new(9000, 9000));
+        s.units[foe].owner = 1;
+        let (foe_o, home) = (Some(Obj::Unit(foe)), Some(Obj::Unit(c)));
+        s.add_strafe_order(p[0], foe_o, home, true, QueuePos::New, true);
+        if listed {
+            s.units[c].launching.push(p[0]);
+        }
+        // A strike with a point left flies to it; this one has none.
+        if let Some(Body::Strafe(q)) = s.units[p[0]].orders.front_mut().map(|o| &mut o.body) {
+            q.at = None;
+        }
+        s.units[foe].health = 0;
+        for _ in 0..16 {
+            s.do_launch_deck(c);
+        }
+        assert_eq!(s.units[p[0]].orders.len(), usize::from(listed));
+        assert_eq!(s.units[c].launching.len(), usize::from(listed));
+    }
+}
+
+#[test]
+fn a_plane_put_out_sees_from_the_deck_s_node() {
+    let (mut s, c, p) = deck(1);
+    assert!(s.world.set_fog(vec![0; 256 * 256]));
+    s.units[p[0]].mylos = 6;
+    s.units[c].launching.push(p[0]);
+    // The node just over a half-cell's border from the spot the plane comes
+    // out on: inside one half-cell the move lights nothing.
+    s.set_new_location(c, Pos::new(5896, 6000), true);
+    let node = Pos::new(6152, 6158);
+    let far = Pos::new(node.x + 2 * crate::vision::UNITS_PER_FOG, node.y);
+    assert!(!s.world_sees(far, 0));
+    for _ in 1..=30 {
+        step(&mut s, c);
+    }
+    assert_eq!(s.units[p[0]].pos, node);
+    assert!(s.world_sees(far, 0), "its disc is round the node");
 }
