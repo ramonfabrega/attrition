@@ -373,7 +373,7 @@ fn a_stroke_the_menu_ate_holds_no_edge_off() {
     assert!(!d.app.input.menu, "Escape left the menu open");
     assert_eq!(d.app.dragging, 1, "the menu's release ended the stroke");
     let (_, h) = d.app.size().expect("the driver has a size");
-    d.move_to(0, h as i32 / 2);
+    d.move_to(0, h / 2);
     d.tick(100);
     let at = d.app.camera;
     d.tick(200);
