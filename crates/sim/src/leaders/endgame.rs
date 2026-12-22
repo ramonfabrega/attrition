@@ -502,7 +502,7 @@ impl Sim {
     /// a teammate. That runs on frame 0, where `is_team` is the lobby's team
     /// alone, and nothing in play writes the bit, so it is two seats on one
     /// of the teams 0 to 3 whatever is allied since.
-    pub(crate) fn is_team_game(&self) -> bool {
+    pub fn is_team_game(&self) -> bool {
         let seats = self.leaders.endgame.len().min(8);
         let team = |p: usize| self.leaders.team.get(p).copied().unwrap_or(8);
         (0..seats)

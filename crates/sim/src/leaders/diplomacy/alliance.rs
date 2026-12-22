@@ -46,7 +46,7 @@ impl Sim {
     /// under team style 7 a seat on team 8 is nobody's; else, in play
     /// without `live`, `is_ally`; else the same lobby team in 0..3 — and in
     /// play with `live` at team styles 0, 8 and 11 also allied both ways.
-    pub(crate) fn is_team(&self, me: usize, l: usize, live: bool) -> bool {
+    pub fn is_team(&self, me: usize, l: usize, live: bool) -> bool {
         if me == l {
             return true;
         }
