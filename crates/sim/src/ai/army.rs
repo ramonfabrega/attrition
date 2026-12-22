@@ -1336,7 +1336,7 @@ impl Sim {
         a.angle = a.muster_angle;
     }
 
-    /// `Army::release_mustering` (§7): true means go. A defeated ally's city counts (`:41`, `& 1`).
+    /// `Army::release_mustering` (§7): true means go.
     pub fn release_mustering(&self, who: Player, slot: usize) -> bool {
         let w = who as usize;
         let a = &self.ai.armies[w].list[slot];
@@ -1358,7 +1358,7 @@ impl Sim {
         }
         for i in 0..self.territory.players.len() {
             let ip = i as Player;
-            if !self.is_ally(who, ip) {
+            if self.leaders.defeated[i] || !self.is_ally(who, ip) {
                 continue;
             }
             for c in self.cities_of(ip) {

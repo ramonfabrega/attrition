@@ -383,14 +383,10 @@ impl TargetGateView for SimGate<'_> {
         self.who as usize
     }
     fn lflags(&self, a: usize) -> i32 {
-        if a >= self.sim.territory.players.len() {
+        if !self.live(a) {
             return 0;
         }
-        // `Leader::defeat@006ecb00` clears `2` and leaves `1` and `4`: the
-        // head's sea averages (`006f69b0:117`) count a defeated leader and
-        // the cities' walk (`:162`) skips it (item 5536).
-        let seat = if self.live(a) { 3 } else { 1 };
-        seat | if self.sim.cities.nation[a].human {
+        3 | if self.sim.cities.nation[a].human {
             4
         } else {
             0

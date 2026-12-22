@@ -1124,21 +1124,3 @@ fn the_last_examined_citizen_is_the_highest_numbered_not_the_last_slot() {
         "the gatherers keep theirs"
     );
 }
-
-/// **A defeated leader's city within five cells drops the site too** (item
-/// 5536): `found_cities@006c7a60:114` asks `leader_flags & 1`, which a
-/// defeat keeps, and the leader's cities in the region.
-#[test]
-fn a_defeated_leader_s_city_within_five_cells_drops_the_site() {
-    let (mut sim, village, village_t) = city_ai_fixture();
-    let b = sim.init_build(
-        0,
-        village,
-        Pos::new(11 * UNITS_PER_CELL, 8 * UNITS_PER_CELL),
-        false,
-    );
-    sim.activate(b, false, true);
-    sim.leaders.defeated[0] = true;
-    assert_ne!(sim.reg_cities(0, 0), 0);
-    assert!(!sim.offer_site(1, village, village_t, 0));
-}

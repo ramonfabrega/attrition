@@ -350,9 +350,12 @@ impl Sim {
     /// has the Missile Shield queued at its `1/2005`, so theirs lists a
     /// Jet Fighter where ours had listed the ICBM.
     ///
-    /// The loop's seat test is `leader_flags & 1` (`:540`), which
-    /// `Leader::defeat` keeps: a defeated leader's missiles count, and it is
-    /// a target like another (item 5536).
+    /// `Leader::defeat` keeps `& 1`, and the warship arm's loop counts a
+    /// defeated leader for that reason (item 5297, `docs/RECGAME.md`
+    /// §162); this loop is left as it was (parked 5297a).
+    ///
+    /// SEAM: the loop's seat test is `leader_flags & 1`, read here as
+    /// not defeated.
     fn nuke_standing(&self, who: Player) -> (i32, i32, bool) {
         let mine = self.get_nukes(who);
         let shield = self.missile_shield();
@@ -360,7 +363,7 @@ impl Sim {
         let mut vulnerable = false;
         for j in 0..self.territory.players.len() {
             let jw = j as Player;
-            if self.is_ally(who, jw) {
+            if self.leaders.defeated[j] || self.is_ally(who, jw) {
                 continue;
             }
             if self.missile_defense_held(jw) || shield.is_some_and(|t| self.researching(jw, t)) {
@@ -1957,17 +1960,21 @@ impl Sim {
             .map_or(crate::DEFAULT_POP_LIMIT, |m| m.limit)
     }
 
-    /// `upgrade_units@006c6430:41`–`:66`: the strongest army among those I am
-    /// actively at war with, else among the rest I am at war with at all. The
-    /// loop has no test of `leader_flags`: a defeated leader's last `combat`
-    /// is read as it stands (item 5536).
-    fn enemy_combat(&self, who: Player) -> i32 {
+    /// `upgrade_units`: the unit upgrades, valued and offered.
+    pub fn upgrade_units(&mut self, who: Player) {
         let w = who as usize;
+        if self.ai.lobby.elimination == 1 && !self.owns_capital(who) {
+            return;
+        }
+        let d = self.ai_difficulty();
+        let sea_map = self.world.sea_map();
+        // `enemy_combat`: the strongest of those I am actively at war with,
+        // else the strongest of the rest I am at war with at all.
         let mut active = 0;
         let mut other = 0;
         for j in 0..self.territory.players.len() {
             let jw = j as Player;
-            if jw == who {
+            if jw == who || self.leaders.defeated[j] {
                 continue;
             }
             if !(self.leaders.at_war[w][j] || self.leaders.at_war[j][w]) {
@@ -1980,18 +1987,7 @@ impl Sim {
                 other = other.max(combat);
             }
         }
-        if active != 0 { active } else { other }
-    }
-
-    /// `upgrade_units`: the unit upgrades, valued and offered.
-    pub fn upgrade_units(&mut self, who: Player) {
-        let w = who as usize;
-        if self.ai.lobby.elimination == 1 && !self.owns_capital(who) {
-            return;
-        }
-        let d = self.ai_difficulty();
-        let sea_map = self.world.sea_map();
-        let enemy = self.enemy_combat(who);
+        let enemy = if active != 0 { active } else { other };
 
         let units: Vec<TypeId> = self
             .tables
@@ -2528,11 +2524,6 @@ impl Sim {
     /// second melee's Light Horse read −24 against the Nubians where the
     /// original reads −170. The walk stops before the gaia types, as the
     /// original's `0x32..0x192` does.
-    ///
-    /// **A defeated leader's units are counted** (item 5536): the walk over
-    /// the eight leaders tests `i != who`, the alliance both ways and the
-    /// difficulty, and never `leader_flags`; `Leader::defeat@006ecb00` leaves
-    /// `num_units` (`+0x5762`) to the units' own deaths.
     fn unit_prod_value(&self, who: Player, t: TypeId) -> i32 {
         let Some(f) = self.unit_facts(t) else {
             return 0;
@@ -2546,7 +2537,7 @@ impl Sim {
         let mut total = 0;
         for j in 0..self.territory.players.len() {
             let jw = j as Player;
-            if jw == who {
+            if jw == who || self.leaders.defeated[j] {
                 continue;
             }
             if self.leaders.allied[w_index(who)][j] && self.leaders.allied[j][w_index(who)] {

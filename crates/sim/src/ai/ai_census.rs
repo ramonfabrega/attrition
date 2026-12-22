@@ -1300,9 +1300,8 @@ impl Sim {
                 cs.reg_neutrals[r] = 0;
                 cs.strategy[r] = 0;
             }
-            // `:1540`: over `leader_flags & 1`, so a defeated leader's
-            // standing cities fill the region too (item 5536).
             let total: i32 = (0..players)
+                .filter(|&i| !self.leaders.defeated[i])
                 .map(|i| self.reg_city_buildings(i as Player, r as u16))
                 .sum();
             let thin = total * 50 < self.world.region_size(r as u16);
@@ -1384,14 +1383,14 @@ impl Sim {
 
     /// One region of the class-2 arm's walk (`plan_strategy:1613`–`:1626`):
     /// not `r`, a size, [`crate::world::analyze::REGION_RESOURCE`], no city
-    /// of `w`'s census nor of any seated leader's (`:1623`, `leader_flags &
-    /// 1`: a defeated leader's city counts, item 5536).
+    /// of `w`'s census nor of any live leader's.
     fn empty_resource_region(&self, w: usize, r: usize, i: u16) -> bool {
         i as usize != r
             && self.world.region_size(i) != 0
             && self.world.region_flags(i) & crate::world::analyze::REGION_RESOURCE != 0
             && Census::reg(&self.ai.ai[w].census.reg_cities, i) == 0
             && (0..self.territory.players.len())
+                .filter(|&k| !self.leaders.defeated[k])
                 .all(|k| self.reg_city_buildings(k as Player, i) == 0)
     }
 

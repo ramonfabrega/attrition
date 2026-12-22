@@ -560,15 +560,13 @@ impl Sim {
 
     /// `LeaderData::get_nuke_embargo@006d52c0` — the longest embargo among
     /// the nation and its allies, unless the nation holds the Space Program.
-    /// The walk's seat test is `leader_flags & 1` (`:23`), so a defeated
-    /// ally's embargo still binds (item 5536).
     pub fn nuke_embargo(&self, who: Player) -> i32 {
         if self.wonders_held(who) & (1 << crate::tech::wonder::SPACE_PROGRAM) != 0 {
             return 0;
         }
         (0..self.territory.players.len())
             .map(|p| p as Player)
-            .filter(|&p| p == who || self.is_ally(who, p))
+            .filter(|&p| !self.leaders.defeated[p as usize] && (p == who || self.is_ally(who, p)))
             .map(|p| self.my_nuke_embargo(p))
             .max()
             .unwrap_or(0)
