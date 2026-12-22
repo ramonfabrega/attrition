@@ -12038,10 +12038,49 @@ The numbers: `PANEL_AGREED` 155 of 155, `ORIGINAL_KEYS` (310, 360), `UNANSWERED`
 - ~~That the panel's `disable` is ever set on the other twelve.~~ What a set `disable` does is run (§113.2); that the
   original ever sets it on the other twelve is not read, and ours greys none of them.
 - What `do_airstrike` leaves to the next press under option 10 on a mixed air group: ours arms the pick alone.
-- The keys with a build page open. `lookup` was run in mode 0 alone; §63 has the page's keys first.
+- The keys with a build page open. `lookup` was run in mode 0 alone; §63 has the page's keys first. One was found since
+  to differ: ctrl E leaves the page up in ours (§113.6).
+- A group's join of a greyed Transport (`Options::add`), for the two rows of two units, is read; each member's grey is run
+  (§113.6).
 - The zoom twins' and entry 85's arms are read, not run.
 - Of a city's three refusals the packet runs one, a capital's (the `city` row). The other two are read.
 - Alt Z on another slot's citizen reaches 393 and clears an armed pick; ours counts the slot's own and leaves it.
+
+### 113.6 The keys counted by a press (item 5512)
+
+`ORIGINAL_KEYS` compares the client's table with the install's, and never asks the window. `driven::press` delivers each
+of the 310 keys through `App::deliver`, on a started game with what the entry needs selected, and compares the whole
+effect: the last command minted, and 25 fields of the window. The expected side is the entry's `(option, param)`, kind
+and mode from the install, through the option's arm as this document reads it.
+
+| pressed | agree | red |
+|---|---|---|
+| the 310 rows | 309 | 1: ctrl M (301) |
+| the 167 of them a decided game stops, the game decided | 1 | 166 |
+| three states no row holds | 0 | 3 |
+
+**So P21 by a press is 309 of 360.** All 310 were reached. What each red is:
+
+- **Ctrl M** (301, a Stable's ctrl `_UPGRADE` with param 261, the War Elephants) queues 261 in the original. Ours'
+  mute takes the key in `App::game_key` ahead of the layer. The original has no mute key. Only the line's own nation is
+  offered it, so the row is pressed with slot 0 of that nation.
+- **A decided game** (`semaphore[0] & 0x40`): `Options::exec@007188c0` returns at `caseD_3`, ahead of its second and third
+  switches, so every order, pick, craft, train, research and placement does nothing. A page's opener comes before it and asks
+  `Group::can_activate(1)`, 0 under the same bit. Ours asks `App::decided` on none of these keys. The one row that
+  agrees is 301, for the wrong reason: the mute has it.
+- **Ctrl E with a build page open** orders the exploring in both, and `Options::do_auto_explore@0071cbf0` ends in
+  `Options::reset`, which shuts the page. Ours leaves it up.
+- **The keypad's `.`** is Delete to `KeyMap::lookup@007d4780` (`0x6e` read as `0x2e`): entry 147 plain, 148 with ctrl.
+  Ours cycles the Citizens on the plain one, and does nothing on the other.
+
+**Four rows of §113.2 took their expected side from ours' greying** (`PANEL_GREYED`). `UnitOut::make_options@00615fc0`, run
+on the same packet in the standard mode, adds Transport with `disable` 1 for the citizen (object 1) and for unit 88, and
+adds none for the plane (45). So the grey is the original's on every member of the four.
+
+Where the count still leans on ours: the type a train or research param resolves to (`input::key_type`), whether a craft
+takes a target (the scene's), and which units the military and general cycles walk. The feedback sound is compared only
+where ours counts it. Every press is a first press, so a cycle's second and third levels are not here. A key's logical
+form under ctrl is the letter, as winit gives it on a Mac.
 
 ## 114. A person's game is kept (item 5500, `docs/PLAY.md` P31)
 
